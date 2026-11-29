@@ -21,6 +21,15 @@ export default function DownloadAppPage() {
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <InstallAppTrigger />
+          <a
+            href="https://github.com/wandemcphill/THE-REMNANT-CLAN/releases/latest/download/The-Remnant-Clan-Android.apk"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-400/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-200 hover:bg-amber-400/20 transition"
+          >
+            <Download className="h-4 w-4" />
+            <span>Direct Download Android .APK</span>
+          </a>
         </div>
       </section>
 

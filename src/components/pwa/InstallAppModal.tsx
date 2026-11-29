@@ -118,6 +118,15 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
                   <strong className="text-amber-300">&ldquo;Install App&rdquo;</strong> or{" "}
                   <strong className="text-amber-300">&ldquo;Add to Home Screen&rdquo;</strong>. TRC installs directly into your Android app drawer with full-screen performance.
                 </p>
+                <a
+                  href="https://github.com/wandemcphill/THE-REMNANT-CLAN/releases/latest/download/The-Remnant-Clan-Android.apk"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/45 bg-amber-400/15 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/25 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Or Download Direct Android .APK</span>
+                </a>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-black/40 p-3.5">
