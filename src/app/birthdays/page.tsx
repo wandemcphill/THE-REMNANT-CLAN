@@ -1,0 +1,56 @@
+import { createClient } from "@/lib/supabase/server";
+import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
+import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
+import type { BirthdayWish, Profile } from "@/types/database";
+
+export default async function BirthdaysPage() {
+  const supabase = await createClient();
+
+  const [
+    {
+      data: { user },
+    },
+    { data: birthdayProfiles },
+    { data: wishes },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("profiles")
+      .select("*")
+      .not("birth_day", "is", null)
+      .not("birth_month", "is", null),
+    supabase
+      .from("birthday_wishes")
+      .select(
+        "*, sender:profiles!birthday_wishes_sender_id_fkey(username, display_name, avatar_url, role), celebrant:profiles!birthday_wishes_celebrant_id_fkey(username, display_name, tiktok_handle)"
+      )
+      .order("created_at", { ascending: false })
+      .limit(30),
+  ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (me as Profile | null) ?? null;
+  }
+
+  const { todaysCelebrants, upcomingCelebrants } = splitTodayAndUpcomingBirthdays(
+    (birthdayProfiles || []) as Profile[]
+  );
+
+  return (
+    <div className="space-y-6">
+      <BirthdayCelebrationSection
+        currentUser={currentUser}
+        todaysCelebrants={todaysCelebrants}
+        upcomingCelebrants={upcomingCelebrants}
+        initialWishes={(wishes || []) as BirthdayWish[]}
+        compact={false}
+      />
+    </div>
+  );
+}

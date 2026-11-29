@@ -259,3 +259,14 @@ export interface AdCampaign {
   clicks_count: number;
   is_active: boolean;
 }
+
+export interface BirthdayWish {
+  id: string;
+  celebrant_id: string;
+  sender_id: string;
+  wish_message: string;
+  celebration_year: number;
+  created_at: string;
+  sender?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role">;
+  celebrant?: Pick<Profile, "username" | "display_name" | "tiktok_handle">;
+}

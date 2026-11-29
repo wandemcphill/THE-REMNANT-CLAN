@@ -4,7 +4,6 @@ import {
   Swords,
   Gift,
   HeartHandshake,
-  Crown,
   Shield,
   CheckCircle2,
   ExternalLink,
@@ -17,6 +16,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import type {
   AdCampaign,
+  BirthdayWish,
   BoxEvent,
   Broadcast,
   ClanSettings,
@@ -29,7 +29,10 @@ import { ROLE_META } from "@/lib/clan-config";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { MediaComposer } from "@/components/feed/MediaComposer";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
-import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
+import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
+import { GiftersSponsorsSwiper } from "@/components/home/GiftersSponsorsSwiper";
+import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
+import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -46,6 +49,8 @@ export default async function HomePage() {
     { data: activeGiveaways },
     { data: rawPosts },
     { data: campaigns },
+    { data: birthdayProfiles },
+    { data: birthdayWishes },
     { count: subscribersCount },
     { count: affiliatesCount },
   ] = await Promise.all([
@@ -60,7 +65,7 @@ export default async function HomePage() {
       .select("*")
       .in("role", ["gifter", "partner"])
       .order("top_gifter_rank", { ascending: true, nullsFirst: false })
-      .limit(6),
+      .order("gifter_coins_manual", { ascending: false }),
     supabase
       .from("broadcasts")
       .select("*")
@@ -93,6 +98,18 @@ export default async function HomePage() {
       .order("impressions_count", { ascending: false }),
     supabase
       .from("profiles")
+      .select("*")
+      .not("birth_day", "is", null)
+      .not("birth_month", "is", null),
+    supabase
+      .from("birthday_wishes")
+      .select(
+        "*, sender:profiles!birthday_wishes_sender_id_fkey(username, display_name, avatar_url, role), celebrant:profiles!birthday_wishes_celebrant_id_fkey(username, display_name, tiktok_handle)"
+      )
+      .order("created_at", { ascending: false })
+      .limit(8),
+    supabase
+      .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("is_subscriber", true),
     supabase
@@ -119,7 +136,7 @@ export default async function HomePage() {
     const { data: allComments } = await supabase
       .from("post_comments")
       .select(
-        "*, author:profiles(username, display_name, avatar_url, role, is_verified)"
+        "*, author:profiles!post_comments_author_id_fkey(username, display_name, avatar_url, role, is_verified)"
       )
       .in("post_id", postIds)
       .order("created_at", { ascending: true });
@@ -131,7 +148,6 @@ export default async function HomePage() {
     }
   }
 
-  // Sort Leadership cleanly: Mumcy Imisi #1 -> Chief Moderators -> Moderators
   const roleOrder: Record<string, number> = {
     mumcy_imisi: 1,
     chief_moderator: 2,
@@ -149,11 +165,8 @@ export default async function HomePage() {
     live_stream_url: "https://www.tiktok.com/@mumcyimisi/live",
   };
 
-  const heroAd = ((campaigns || []) as AdCampaign[]).find(
-    (c) => c.placement === "homepage_hero"
-  );
-  const feedAd = ((campaigns || []) as AdCampaign[]).find(
-    (c) => c.placement !== "homepage_hero"
+  const { todaysCelebrants, upcomingCelebrants } = splitTodayAndUpcomingBirthdays(
+    (birthdayProfiles || []) as Profile[]
   );
 
   return (
@@ -185,7 +198,7 @@ export default async function HomePage() {
             <span className="trc-gold-text">{clan.founder_name}</span>
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-zinc-300 leading-relaxed">
-            {clan.live_title}. Register in seconds, apply for State, Church (C&amp;S, CAC, CCC), Akewi &amp; Bible Quiz Box Battles, claim Recharge Card drops, and connect with Official Gifters, Partners &amp; Affiliates.
+            {clan.live_title}. Register in seconds, apply for State, Church (C&amp;S, CAC, CCC), Akewi &amp; Bible Quiz Box Battles, claim Recharge Card drops, celebrate Clan birthdays, and connect with Official Gifters, Sponsors &amp; Affiliates.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -213,7 +226,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. FIRST-PAGE LEADERSHIP SHOWCASE: MUMCY IMISI, CHIEF MODERATORS & MODERATORS */}
+      {/* 2. MODERN SELF-APPEARING & SELF-DISMISSING CONTINUOUS ADVERT DISPLAY */}
+      <DynamicAdStage campaigns={(campaigns || []) as AdCampaign[]} />
+
+      {/* 3. BOLD CONTINUOUS PAGE-TO-PAGE AUTO-SWIPING GIFTERS & PROGRAM SPONSORS */}
+      <GiftersSponsorsSwiper pillars={(giftersAndPartners || []) as Profile[]} />
+
+      {/* 4. CLAN LEADERSHIP SHOWCASE: MUMCY IMISI, CHIEF MODERATORS & MODERATORS */}
       <section>
         <div className="flex items-center justify-between mb-3">
           <div>
@@ -291,10 +310,16 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. HEADLINE SPONSORED CAMPAIGN */}
-      {heroAd && <SponsoredBannerCard campaign={heroAd} />}
+      {/* 5. CLAN BIRTHDAY CELEBRATION & LIVE WISHES STAGE */}
+      <BirthdayCelebrationSection
+        currentUser={currentUser}
+        todaysCelebrants={todaysCelebrants}
+        upcomingCelebrants={upcomingCelebrants}
+        initialWishes={(birthdayWishes || []) as BirthdayWish[]}
+        compact
+      />
 
-      {/* 4. OFFICIAL BROADCASTS TICKER */}
+      {/* 6. OFFICIAL BROADCASTS TICKER */}
       {broadcasts && broadcasts.length > 0 && (
         <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {((broadcasts || []) as Broadcast[]).map((b) => (
@@ -323,7 +348,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 5. UPCOMING BOX BATTLES & DAILY RETENTION HUB */}
+      {/* 7. UPCOMING BOX BATTLES & DAILY RETENTION HUB */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between">
@@ -377,7 +402,6 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* Daily Retention: Giveaways + Help Queue + Subscribers + Affiliates */}
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
@@ -462,82 +486,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. OFFICIAL GIFTERS & CORPORATE PARTNERS SHOWCASE */}
-      <section>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 flex items-center gap-1.5">
-              <Crown className="h-3.5 w-3.5" /> Pillars of the Clan
-            </div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-white">
-              Official Gifters &amp; Business Sponsors
-            </h2>
-          </div>
-          <div className="flex items-center gap-3 text-xs font-bold">
-            <Link href="/gifters" className="text-amber-300 hover:underline">
-              Gifters Hall →
-            </Link>
-            <Link href="/partners" className="text-sky-300 hover:underline">
-              Partners Directory →
-            </Link>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {((giftersAndPartners || []) as Profile[]).map((gp) => (
-            <Link
-              key={gp.id}
-              href={`/profile/${gp.username}`}
-              className="trc-card rounded-2xl p-4 hover:border-amber-400/45 transition flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 shrink-0 rounded-full overflow-hidden border border-amber-400/50 bg-zinc-900">
-                    {gp.avatar_url && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={gp.avatar_url}
-                        alt={gp.display_name}
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-white truncate">
-                      {gp.display_name}
-                    </div>
-                    <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[9px] font-bold ${
-                        ROLE_META[gp.role].badgeClass
-                      }`}
-                    >
-                      {gp.top_gifter_rank
-                        ? `#${gp.top_gifter_rank} TOP GIFTER`
-                        : ROLE_META[gp.role].shortBadge}
-                    </span>
-                  </div>
-                </div>
-                {gp.business_name && (
-                  <div className="mt-3 rounded-lg bg-amber-400/10 border border-amber-400/20 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 truncate">
-                    {gp.business_name}
-                  </div>
-                )}
-                <p className="mt-2 text-xs text-zinc-400 line-clamp-2">
-                  {gp.business_description || gp.bio}
-                </p>
-              </div>
-              <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
-                <span>
-                  {gp.city ? `${gp.city}, ${gp.country}` : gp.country || "Global"}
-                </span>
-                <span className="text-amber-300 font-semibold">Open Page →</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. CONTROLLED MEDIA FEED (PHOTOS, ALBUMS & 2-MINUTE VIDEOS) */}
+      {/* 8. CONTROLLED MEDIA FEED (PHOTOS, ALBUMS & 2-MINUTE VIDEOS) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8">
           <div className="flex items-center justify-between mb-3">
@@ -554,21 +503,18 @@ export default async function HomePage() {
           <MediaComposer currentUser={currentUser} />
 
           <div className="space-y-5">
-            {posts.map((post, idx) => (
-              <div key={post.id} className="space-y-5">
-                <FeedPostCard
-                  post={post}
-                  currentUser={currentUser}
-                  initiallyLiked={likedPostIds.has(post.id)}
-                  initialComments={commentsByPost.get(post.id) || []}
-                />
-                {idx === 0 && feedAd && <SponsoredBannerCard campaign={feedAd} />}
-              </div>
+            {posts.map((post) => (
+              <FeedPostCard
+                key={post.id}
+                post={post}
+                currentUser={currentUser}
+                initiallyLiked={likedPostIds.has(post.id)}
+                initialComments={commentsByPost.get(post.id) || []}
+              />
             ))}
           </div>
         </div>
 
-        {/* Right Marketing & Quick CTA Rail */}
         <div className="lg:col-span-4 space-y-4 sticky top-16">
           <div className="trc-card-glow rounded-2xl p-5">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
@@ -578,7 +524,7 @@ export default async function HomePage() {
               Advertise Your Business on The Remnant Clan
             </h3>
             <p className="mt-1.5 text-xs text-zinc-300 leading-relaxed">
-              Put your brand, product launch, or social handles directly in front of Mumcy Imisi&apos;s active community with measurable impression &amp; click analytics.
+              Put your brand, product launch, or social handles directly into our continuous Front-Page Billboard &amp; Sponsor Spotlight with measurable analytics.
             </p>
             <Link
               href="/advertise"
@@ -595,7 +541,7 @@ export default async function HomePage() {
             </h3>
             <ul className="space-y-2 text-xs text-zinc-400 leading-relaxed">
               <li>
-                • <strong className="text-zinc-200">Public Engagement:</strong> Every registered member can like and comment on all photos, albums, and short videos.
+                • <strong className="text-zinc-200">Public Engagement:</strong> Every registered member can like, comment, and send Birthday Wishes.
               </li>
               <li>
                 • <strong className="text-zinc-200">No Live Video Hosting:</strong> Livestreams happen on TikTok — tap any LIVE button to jump directly to TikTok.
