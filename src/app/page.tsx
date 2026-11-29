@@ -17,8 +17,11 @@ import {
   PlayCircle,
   ShieldCheck,
   Lock,
+  Heart,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
+import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import type {
   AdCampaign,
   BirthdayWish,
@@ -62,6 +65,7 @@ export default async function HomePage() {
     { data: featuredTutorials },
     { count: subscribersCount },
     { count: affiliatesCount },
+    tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -137,6 +141,7 @@ export default async function HomePage() {
     supabase
       .from("affiliate_communities")
       .select("id", { count: "exact", head: true }),
+    getMumcyTikTokStats(),
   ]);
 
   let currentUser: Profile | null = null;
@@ -245,6 +250,8 @@ export default async function HomePage() {
 
             <InstallAppTrigger />
           </div>
+
+          <MumcyTikTokStatsBanner stats={tiktokStats} compact />
         </div>
       </section>
 
@@ -325,6 +332,18 @@ export default async function HomePage() {
                   <p className="mt-3 text-xs text-zinc-300 line-clamp-2 leading-relaxed">
                     {leader.bio}
                   </p>
+                )}
+                {isFounder && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10 text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 font-extrabold text-amber-200 tabular-nums">
+                      <Users className="h-3 w-3 text-amber-300" />
+                      {formatTikTokCompact(tiktokStats.followerCount)} ({tiktokStats.followerCount.toLocaleString()}) Followers
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 font-extrabold text-rose-200 tabular-nums">
+                      <Heart className="h-3 w-3 text-rose-400 fill-rose-500/30" />
+                      {formatTikTokCompact(tiktokStats.heartCount)} ({tiktokStats.heartCount.toLocaleString()}) Likes
+                    </span>
+                  </div>
                 )}
               </Link>
             );

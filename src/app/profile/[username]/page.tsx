@@ -19,6 +19,8 @@ import {
   ROLE_META,
 } from "@/lib/clan-config";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
+import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
+import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 
 export default async function ProfilePage({
   params,
@@ -61,6 +63,9 @@ export default async function ProfilePage({
     likedIds = new Set((likes || []).map((l) => l.post_id));
   }
 
+  const founderTikTokStats =
+    profile.role === "mumcy_imisi" ? await getMumcyTikTokStats() : null;
+
   const { data: userPostsRaw } = await supabase
     .from("posts")
     .select(
@@ -75,7 +80,7 @@ export default async function ProfilePage({
     const { data: comments } = await supabase
       .from("post_comments")
       .select(
-        "*, author:profiles(username, display_name, avatar_url, role, is_verified)"
+        "*, author:profiles!post_comments_author_id_fkey(username, display_name, avatar_url, role, is_verified)"
       )
       .in(
         "post_id",
@@ -229,6 +234,8 @@ export default async function ProfilePage({
           </div>
         </div>
       </div>
+
+      {founderTikTokStats && <MumcyTikTokStatsBanner stats={founderTikTokStats} />}
 
       {/* Business & Products Showcase (Gifters & Partners) */}
       {(profile.business_name ||

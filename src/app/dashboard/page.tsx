@@ -40,6 +40,8 @@ import {
 import { CheckinButton } from "@/components/dashboard/CheckinButton";
 import { RoleToolsWorkbench } from "@/components/dashboard/RoleToolsWorkbench";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
+import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 
 const CASHOUT_LABEL: Record<string, string> = {
   pending_transfer: "Awaiting coins",
@@ -76,6 +78,7 @@ export default async function DashboardPage() {
     { count: openAdminCashouts },
     { count: pendingVerifications },
     { count: pendingHelps },
+    tiktokStats,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -143,6 +146,7 @@ export default async function DashboardPage() {
       .from("help_requests")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
+    getMumcyTikTokStats(),
   ]);
 
   const profile = me as Profile | null;
@@ -216,6 +220,9 @@ export default async function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {/* Mumcy Imisi Official TikTok Followers & Total Likes */}
+      <MumcyTikTokStatsBanner stats={tiktokStats} />
 
       {/* KPI tiles */}
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { AdvertiseClient } from "@/components/ads/AdvertiseClient";
+import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
 
 export default async function AdvertisePage() {
@@ -12,6 +13,7 @@ export default async function AdvertisePage() {
     { count: registeredCount },
     { data: settings },
     { data: campaigns },
+    tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
@@ -21,6 +23,7 @@ export default async function AdvertisePage() {
       .select("*")
       .eq("is_active", true)
       .order("impressions_count", { ascending: false }),
+    getMumcyTikTokStats(),
   ]);
 
   let currentUser: Profile | null = null;
@@ -38,7 +41,8 @@ export default async function AdvertisePage() {
       currentUser={currentUser}
       registeredCount={registeredCount ?? 0}
       baselineReach={
-        (settings as ClanSettings | null)?.baseline_community_reach ?? 64200
+        tiktokStats.followerCount ||
+        ((settings as ClanSettings | null)?.baseline_community_reach ?? 81500)
       }
       campaigns={(campaigns || []) as AdCampaign[]}
     />

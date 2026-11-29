@@ -31,9 +31,11 @@ import {
   LogIn,
   Sparkles,
   ExternalLink,
+  Heart,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
+import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
 import { CLAN_CONFIG, ROLE_META, isClanAdmin } from "@/lib/clan-config";
 import { createClient } from "@/lib/supabase/client";
@@ -44,6 +46,7 @@ interface AppShellProps {
   settings: ClanSettings;
   registeredCount: number;
   helpedCount: number;
+  tiktokStats: MumcyTikTokStats;
 }
 
 const NAV_ITEMS = [
@@ -75,6 +78,7 @@ export function AppShell({
   settings,
   registeredCount,
   helpedCount,
+  tiktokStats,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -95,6 +99,7 @@ export function AppShell({
         communityReach={settings.baseline_community_reach}
         helpedCount={helpedCount}
         isLiveNow={settings.is_live_now}
+        tiktokStats={tiktokStats}
       />
 
       {/* Mobile Header */}
@@ -271,13 +276,30 @@ export function AppShell({
             )}
 
             <a
-              href={settings.founder_tiktok_url}
+              href={tiktokStats.profileUrl || settings.founder_tiktok_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] py-2 text-[11px] font-semibold text-zinc-300 hover:border-amber-400/40 hover:text-amber-200 transition"
+              className="mt-2.5 block rounded-2xl border border-amber-400/25 bg-white/[0.03] p-3 hover:border-amber-400/50 transition"
             >
-              <span>Follow {settings.founder_name} on TikTok</span>
-              <ExternalLink className="h-3 w-3" />
+              <div className="flex items-center justify-between text-[11px] font-bold text-amber-200">
+                <span>{settings.founder_name} on TikTok</span>
+                <ExternalLink className="h-3 w-3 text-amber-300" />
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+                <div className="rounded-lg bg-black/45 py-1.5 border border-white/5">
+                  <div className="text-xs font-black text-white tabular-nums">
+                    {formatTikTokCompact(tiktokStats.followerCount)}
+                  </div>
+                  <div className="text-[9px] text-zinc-400 uppercase">Followers</div>
+                </div>
+                <div className="rounded-lg bg-black/45 py-1.5 border border-white/5">
+                  <div className="text-xs font-black text-rose-300 tabular-nums inline-flex items-center gap-1">
+                    <Heart className="h-2.5 w-2.5 fill-rose-400/40 text-rose-400" />
+                    {formatTikTokCompact(tiktokStats.heartCount)}
+                  </div>
+                  <div className="text-[9px] text-zinc-400 uppercase">Total Likes</div>
+                </div>
+              </div>
             </a>
           </div>
         </aside>

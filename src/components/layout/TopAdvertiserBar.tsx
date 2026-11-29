@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, TrendingUp, HeartHandshake, Megaphone, Coins } from "lucide-react";
+import { Users, Heart, HeartHandshake, Megaphone, Coins } from "lucide-react";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import { createClient } from "@/lib/supabase/client";
 
 interface TopAdvertiserBarProps {
@@ -12,13 +13,14 @@ interface TopAdvertiserBarProps {
   communityReach: number;
   helpedCount: number;
   isLiveNow: boolean;
+  tiktokStats: MumcyTikTokStats;
 }
 
 export function TopAdvertiserBar({
   registeredCount: initialRegisteredCount,
-  communityReach,
   helpedCount,
   isLiveNow,
+  tiktokStats,
 }: TopAdvertiserBarProps) {
   const [liveRegistered, setLiveRegistered] = useState(initialRegisteredCount);
   const [pulseCount, setPulseCount] = useState(false);
@@ -67,13 +69,33 @@ export function TopAdvertiserBar({
             <span className="text-zinc-300 font-medium">Accounts Registered</span>
           </div>
 
-          <div className="hidden md:inline-flex items-center gap-1.5 text-zinc-300">
-            <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="font-bold text-white tabular-nums">
-              {(communityReach + liveRegistered).toLocaleString()}+
+          <a
+            href={tiktokStats.profileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-zinc-200 hover:border-amber-400/45 transition"
+            title={`Mumcy Imisi (${tiktokStats.handle}) has ${tiktokStats.followerCount.toLocaleString()} TikTok Followers`}
+          >
+            <Users className="h-3.5 w-3.5 text-emerald-400" />
+            <span className="font-extrabold text-white tabular-nums">
+              {formatTikTokCompact(tiktokStats.followerCount)}
             </span>
-            <span className="text-zinc-400">Active Market Reach</span>
-          </div>
+            <span className="text-zinc-400">TikTok Followers</span>
+          </a>
+
+          <a
+            href={tiktokStats.profileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-zinc-200 hover:border-rose-400/60 transition"
+            title={`Mumcy Imisi (${tiktokStats.handle}) has ${tiktokStats.heartCount.toLocaleString()} Total Likes on TikTok`}
+          >
+            <Heart className="h-3.5 w-3.5 text-rose-400 fill-rose-500/30" />
+            <span className="font-extrabold text-white tabular-nums">
+              {formatTikTokCompact(tiktokStats.heartCount)}
+            </span>
+            <span className="text-zinc-400">TikTok Likes</span>
+          </a>
 
           <Link
             href="/coins"

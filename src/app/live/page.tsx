@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
+import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
+import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type {
   BoxApplication,
   BoxEvent,
@@ -24,6 +26,7 @@ export default async function LivePage() {
     { data: broadcasts },
     { data: missions },
     { data: chatRows },
+    tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -62,6 +65,7 @@ export default async function LivePage() {
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(35),
+    getMumcyTikTokStats(),
   ]);
 
   let currentUser: Profile | null = null;
@@ -99,31 +103,34 @@ export default async function LivePage() {
   }
 
   return (
-    <LiveDashboardClient
-      currentUser={currentUser}
-      settings={
-        (settings as ClanSettings | null) ?? {
-          id: "trc",
-          clan_name: "The Remnant Clan",
-          short_code: "TRC",
-          founder_name: "Mumcy Imisi",
-          founder_tiktok_handle: "@mumcyimisiioluwa",
-          founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
-          is_live_now: true,
-          live_title: "Mumcy Imisi LIVE — Box Battles Arena",
-          live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
-          baseline_community_reach: 64200,
-          updated_at: new Date().toISOString(),
+    <div className="space-y-6">
+      <MumcyTikTokStatsBanner stats={tiktokStats} />
+      <LiveDashboardClient
+        currentUser={currentUser}
+        settings={
+          (settings as ClanSettings | null) ?? {
+            id: "trc",
+            clan_name: "The Remnant Clan",
+            short_code: "TRC",
+            founder_name: "Mumcy Imisi",
+            founder_tiktok_handle: "@mumcyimisiioluwa",
+            founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
+            is_live_now: true,
+            live_title: "Mumcy Imisi LIVE — Box Battles Arena",
+            live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
+            baseline_community_reach: 81500,
+            updated_at: new Date().toISOString(),
+          }
         }
-      }
-      featuredBattle={featuredBattle}
-      battleContestants={contestants}
-      userVotedAppId={userVotedAppId}
-      activeGiveaways={(giveaways || []) as Giveaway[]}
-      topGifters={(gifters || []) as Profile[]}
-      liveBroadcasts={(broadcasts || []) as Broadcast[]}
-      missions={(missions || []) as Mission[]}
-      initialChat={chatRows || []}
-    />
+        featuredBattle={featuredBattle}
+        battleContestants={contestants}
+        userVotedAppId={userVotedAppId}
+        activeGiveaways={(giveaways || []) as Giveaway[]}
+        topGifters={(gifters || []) as Profile[]}
+        liveBroadcasts={(broadcasts || []) as Broadcast[]}
+        missions={(missions || []) as Mission[]}
+        initialChat={chatRows || []}
+      />
+    </div>
   );
 }

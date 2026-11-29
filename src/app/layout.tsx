@@ -3,6 +3,7 @@ import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
 
 export const metadata: Metadata = {
@@ -61,6 +62,7 @@ export default async function RootLayout({
     { data: settingsRow },
     { count: registeredCount },
     { count: helpedCount },
+    tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -69,6 +71,7 @@ export default async function RootLayout({
       .from("help_requests")
       .select("id", { count: "exact", head: true })
       .in("status", ["queued", "helped"]),
+    getMumcyTikTokStats(),
   ]);
 
   let currentUser: Profile | null = null;
@@ -97,6 +100,7 @@ export default async function RootLayout({
             settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
             registeredCount={registeredCount ?? 0}
             helpedCount={helpedCount ?? 0}
+            tiktokStats={tiktokStats}
           >
             {children}
           </AppShell>
