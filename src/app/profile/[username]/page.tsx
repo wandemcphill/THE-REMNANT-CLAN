@@ -64,7 +64,7 @@ export default async function ProfilePage({
   const { data: userPostsRaw } = await supabase
     .from("posts")
     .select(
-      "*, author:profiles(*), media:post_media(*), album:albums(id, title)"
+      "*, author:profiles!posts_author_id_fkey(*), media:post_media(*), album:albums(id, title)"
     )
     .eq("author_id", profile.id)
     .order("created_at", { ascending: false });

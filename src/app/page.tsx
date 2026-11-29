@@ -81,7 +81,7 @@ export default async function HomePage() {
     supabase
       .from("posts")
       .select(
-        "*, author:profiles(*), media:post_media(*), album:albums(id, title)"
+        "*, author:profiles!posts_author_id_fkey(*), media:post_media(*), album:albums(id, title)"
       )
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })

@@ -17,7 +17,7 @@ export default async function AlbumsPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("post_media")
-      .select("*, post:posts(caption, author:profiles(username))")
+      .select("*, post:posts(caption, author:profiles!posts_author_id_fkey(username))")
       .order("created_at", { ascending: false })
       .limit(16),
   ]);
