@@ -1,0 +1,372 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Heart,
+  MessageCircle,
+  Share2,
+  Pin,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Trash2,
+  CheckCircle2,
+  Images,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import type { Post, PostComment, Profile } from "@/types/database";
+import { ROLE_META, isClanStaff } from "@/lib/clan-config";
+
+interface FeedPostCardProps {
+  post: Post;
+  currentUser: Profile | null;
+  initiallyLiked: boolean;
+  initialComments: PostComment[];
+}
+
+export function FeedPostCard({
+  post,
+  currentUser,
+  initiallyLiked,
+  initialComments,
+}: FeedPostCardProps) {
+  const router = useRouter();
+  const [liked, setLiked] = useState(initiallyLiked);
+  const [likesCount, setLikesCount] = useState(post.likes_count);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState<PostComment[]>(initialComments);
+  const [commentText, setCommentText] = useState("");
+  const [mediaIdx, setMediaIdx] = useState(0);
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  const author = post.author;
+  const mediaList = post.media || [];
+  const activeMedia = mediaList[mediaIdx];
+
+  async function toggleLike() {
+    if (!currentUser) {
+      router.push("/auth");
+      return;
+    }
+    const supabase = createClient();
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikesCount((c) => Math.max(0, c + (nextLiked ? 1 : -1)));
+
+    if (nextLiked) {
+      await supabase
+        .from("post_likes")
+        .insert({ post_id: post.id, user_id: currentUser.id });
+    } else {
+      await supabase
+        .from("post_likes")
+        .delete()
+        .eq("post_id", post.id)
+        .eq("user_id", currentUser.id);
+    }
+  }
+
+  async function handleCommentSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentUser) {
+      router.push("/auth");
+      return;
+    }
+    if (!commentText.trim()) return;
+
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("post_comments")
+      .insert({
+        post_id: post.id,
+        author_id: currentUser.id,
+        body: commentText.trim(),
+      })
+      .select("*")
+      .single();
+
+    if (!error && data) {
+      setComments((prev) => [
+        ...prev,
+        {
+          ...(data as PostComment),
+          author: {
+            username: currentUser.username,
+            display_name: currentUser.display_name,
+            avatar_url: currentUser.avatar_url,
+            role: currentUser.role,
+            is_verified: currentUser.is_verified,
+          },
+        },
+      ]);
+      setCommentText("");
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("post_comments")
+      .delete()
+      .eq("id", commentId);
+    if (!error) {
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    }
+  }
+
+  function handleShare() {
+    const shareUrl = `${window.location.origin}/profile/${author?.username || ""}`;
+    if (navigator.share) {
+      navigator
+        .share({
+          title: `${author?.display_name || "The Remnant Clan"} on TRC`,
+          text: post.caption.slice(0, 120),
+          url: shareUrl,
+        })
+        .catch(() => {});
+    } else {
+      navigator.clipboard.writeText(shareUrl);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    }
+  }
+
+  return (
+    <article className="trc-card rounded-2xl overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 pb-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href={`/profile/${author?.username || ""}`}
+            className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-amber-400/50 bg-zinc-900 flex items-center justify-center font-bold text-amber-300"
+          >
+            {author?.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={author.avatar_url}
+                alt={author.display_name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              (author?.display_name || "TC").slice(0, 2).toUpperCase()
+            )}
+          </Link>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link
+                href={`/profile/${author?.username || ""}`}
+                className="text-sm font-bold text-white hover:text-amber-300 truncate"
+              >
+                {author?.display_name || "Clan Leader"}
+              </Link>
+              {author?.is_verified && (
+                <CheckCircle2 className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              )}
+              {author && (
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
+                    ROLE_META[author.role].badgeClass
+                  }`}
+                >
+                  {ROLE_META[author.role].shortBadge}
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-zinc-400 flex items-center gap-2">
+              <span>@{author?.username}</span>
+              {post.album?.title && (
+                <span className="inline-flex items-center gap-1 text-amber-300">
+                  · <Images className="h-3 w-3" /> {post.album.title}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {post.is_pinned && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-1 text-[10px] font-bold text-amber-300">
+            <Pin className="h-3 w-3" /> Pinned
+          </span>
+        )}
+      </div>
+
+      {/* Caption */}
+      {post.caption && (
+        <p className="px-4 pb-3 text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
+          {post.caption}
+        </p>
+      )}
+
+      {/* Media Viewer (Photo, Multi-Photo Album, or 2-Minute Video) */}
+      {activeMedia && (
+        <div className="relative bg-black border-y border-white/5">
+          {activeMedia.media_type === "video" ? (
+            <video
+              src={activeMedia.media_url}
+              controls
+              playsInline
+              preload="metadata"
+              className="max-h-[480px] w-full object-contain bg-black"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={activeMedia.media_url}
+              alt={post.caption.slice(0, 60) || "Clan media"}
+              className="max-h-[460px] w-full object-cover"
+            />
+          )}
+
+          {mediaList.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setMediaIdx((i) => (i === 0 ? mediaList.length - 1 : i - 1))
+                }
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/75 p-2 text-white hover:bg-black cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setMediaIdx((i) => (i === mediaList.length - 1 ? 0 : i + 1))
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/75 p-2 text-white hover:bg-black cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <div className="absolute right-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-amber-300 border border-amber-400/30">
+                Album {mediaIdx + 1} / {mediaList.length}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Optional Business / Partner CTA */}
+      {post.sponsor_cta_url && (
+        <div className="px-4 pt-3">
+          {post.sponsor_cta_url.startsWith("/") ? (
+            <Link
+              href={post.sponsor_cta_url}
+              className="flex items-center justify-between rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+            >
+              <span>{post.sponsor_cta_label || "View Partner Details"}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <a
+              href={post.sponsor_cta_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+            >
+              <span>{post.sponsor_cta_label || "Explore Offer"}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Engagement Actions */}
+      <div className="flex items-center justify-between px-4 py-3 text-xs text-zinc-400">
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={toggleLike}
+            className={`inline-flex items-center gap-1.5 font-semibold transition cursor-pointer ${
+              liked ? "text-rose-400" : "hover:text-rose-300"
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${liked ? "fill-rose-500 text-rose-500" : ""}`} />
+            <span>{likesCount.toLocaleString()}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCommentsOpen(!commentsOpen)}
+            className="inline-flex items-center gap-1.5 font-semibold hover:text-amber-300 transition cursor-pointer"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>{comments.length.toLocaleString()} Comments</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleShare}
+          className="inline-flex items-center gap-1.5 font-semibold hover:text-white transition cursor-pointer"
+        >
+          <Share2 className="h-4 w-4" />
+          <span>{copiedShare ? "Link Copied!" : "Share"}</span>
+        </button>
+      </div>
+
+      {/* Comments Section */}
+      {commentsOpen && (
+        <div className="border-t border-white/10 bg-black/35 px-4 py-3 space-y-3">
+          {comments.length === 0 ? (
+            <p className="text-xs text-zinc-500">
+              Be the first Clan member to respond to this post.
+            </p>
+          ) : (
+            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              {comments.map((c) => {
+                const canDelete =
+                  currentUser &&
+                  (currentUser.id === c.author_id || isClanStaff(currentUser.role));
+                return (
+                  <div
+                    key={c.id}
+                    className="flex items-start justify-between gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-amber-200 mr-1.5">
+                        @{c.author?.username || "member"}
+                      </span>
+                      <span className="text-zinc-200">{c.body}</span>
+                    </div>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteComment(c.id)}
+                        className="text-zinc-500 hover:text-rose-400 p-0.5 cursor-pointer"
+                        title="Remove comment"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <form onSubmit={handleCommentSubmit} className="flex gap-2">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder={
+                currentUser
+                  ? "Write a public comment..."
+                  : "Sign in with username to comment..."
+              }
+              className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+            >
+              Reply
+            </button>
+          </form>
+        </div>
+      )}
+    </article>
+  );
+}

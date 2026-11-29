@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+:root {
+  --trc-obsidian: #070709;
+  --trc-surface: #101016;
+  --trc-surface-elevated: #171721;
+  --trc-gold: #e6b953;
+  --trc-gold-bright: #f7d27a;
+  --trc-crimson: #b81d3a;
+  --trc-border: rgba(230, 185, 83, 0.16);
+}
+
+html,
+body {
+  background-color: #070709;
+  color: #f6f3ec;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0e;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(230, 185, 83, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(230, 185, 83, 0.5);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Luxury surface & gold accents */
+.trc-card {
+  background: linear-gradient(180deg, rgba(22, 22, 31, 0.92) 0%, rgba(13, 13, 19, 0.96) 100%);
+  border: 1px solid rgba(230, 185, 83, 0.14);
+  box-shadow: 0 14px 40px -18px rgba(0, 0, 0, 0.85);
+}
+
+.trc-card-glow {
+  background: radial-gradient(circle at top right, rgba(230, 185, 83, 0.12), transparent 55%),
+    radial-gradient(circle at bottom left, rgba(184, 29, 58, 0.12), transparent 55%),
+    linear-gradient(180deg, #161621 0%, #0d0d14 100%);
+  border: 1px solid rgba(230, 185, 83, 0.28);
+}
+
+.trc-gold-btn {
+  background: linear-gradient(135deg, #f7d27a 0%, #dca83e 52%, #b98321 100%);
+  color: #090806;
+  font-weight: 700;
+  box-shadow: 0 8px 24px -6px rgba(230, 185, 83, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+.trc-gold-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -6px rgba(230, 185, 83, 0.6);
+}
+.trc-gold-btn:active {
+  transform: translateY(0);
+}
+
+.trc-gold-text {
+  background: linear-gradient(135deg, #fff1c2 0%, #e6b953 55%, #c58d27 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.live-dot-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  background: #f43f5e;
+  animation: pulse-ring 1.8s infinite;
+  z-index: -1;
+}
+
+/* 3D Passport Flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}

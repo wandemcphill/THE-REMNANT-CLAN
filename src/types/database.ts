@@ -1,0 +1,261 @@
+export type ClanRole =
+  | "mumcy_imisi"
+  | "chief_moderator"
+  | "moderator"
+  | "gifter"
+  | "partner"
+  | "affiliate"
+  | "member";
+
+export interface BusinessProduct {
+  name: string;
+  price?: string;
+  url?: string;
+}
+
+export interface SocialLinks {
+  tiktok?: string;
+  instagram?: string;
+  whatsapp?: string;
+  website?: string;
+}
+
+export interface Profile {
+  id: string;
+  username: string;
+  display_name: string;
+  tiktok_handle: string | null;
+  role: ClanRole;
+  is_subscriber: boolean;
+  is_verified: boolean;
+  avatar_url: string | null;
+  cover_url: string | null;
+  bio: string | null;
+  birth_day: number | null;
+  birth_month: number | null;
+  city: string | null;
+  country: string | null;
+  social_links: SocialLinks;
+  business_name: string | null;
+  business_category: string | null;
+  business_description: string | null;
+  business_products: BusinessProduct[];
+  loyalty_points: number;
+  raffle_tickets: number;
+  daily_streak: number;
+  last_checkin_date: string | null;
+  top_gifter_rank: number | null;
+  gifter_coins_manual: number;
+  gifter_level: number;
+  seal_serial_code: string;
+  badges: string[];
+  created_at: string;
+}
+
+export interface ClanSettings {
+  id: string;
+  clan_name: string;
+  short_code: string;
+  founder_name: string;
+  founder_tiktok_handle: string;
+  founder_tiktok_url: string;
+  is_live_now: boolean;
+  live_title: string;
+  live_stream_url: string;
+  baseline_community_reach: number;
+  updated_at: string;
+}
+
+export interface PostMedia {
+  id: string;
+  post_id: string;
+  album_id: string | null;
+  media_url: string;
+  media_type: "image" | "video";
+  thumbnail_url: string | null;
+  duration_seconds: number | null;
+  storage_provider: "r2" | "supabase" | "external";
+  sort_order: number;
+}
+
+export interface PostComment {
+  id: string;
+  post_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  author?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role" | "is_verified">;
+}
+
+export interface Post {
+  id: string;
+  author_id: string;
+  album_id: string | null;
+  caption: string;
+  post_type: "photo" | "album" | "video" | "announcement" | "sponsored";
+  is_pinned: boolean;
+  sponsor_cta_label: string | null;
+  sponsor_cta_url: string | null;
+  likes_count: number;
+  comments_count: number;
+  created_at: string;
+  author?: Profile;
+  media?: PostMedia[];
+  album?: { id: string; title: string } | null;
+}
+
+export interface Broadcast {
+  id: string;
+  author_id: string | null;
+  title: string;
+  body: string;
+  category: "general" | "live" | "battle" | "giveaway" | "urgent";
+  action_label: string | null;
+  action_url: string | null;
+  is_live_ticker: boolean;
+  created_at: string;
+}
+
+export interface BoxCategory {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  icon_name: string;
+  group_label: string;
+  preset_options: string[];
+  requires_media: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface BoxApplication {
+  id: string;
+  event_id: string;
+  user_id: string;
+  tiktok_handle: string;
+  representing_group: string | null;
+  pitch_note: string | null;
+  media_url: string | null;
+  status: "pending" | "approved" | "finalist" | "winner" | "rejected";
+  votes_count: number;
+  created_at: string;
+  applicant?: Pick<Profile, "username" | "display_name" | "avatar_url" | "city" | "country">;
+}
+
+export interface BoxEvent {
+  id: string;
+  category_id: string;
+  created_by: string | null;
+  sponsor_partner_id: string | null;
+  sponsor_name: string | null;
+  title: string;
+  description: string;
+  rules: string | null;
+  banner_url: string | null;
+  starts_at: string;
+  status: "open" | "live" | "voting" | "completed";
+  max_contestants: number;
+  prize_pool: string | null;
+  tiktok_live_url: string | null;
+  winner_name: string | null;
+  winner_tiktok: string | null;
+  created_at: string;
+  category?: BoxCategory;
+  applications?: BoxApplication[];
+}
+
+export interface Giveaway {
+  id: string;
+  created_by: string | null;
+  sponsor_partner_id: string | null;
+  sponsor_name: string | null;
+  title: string;
+  description: string;
+  giveaway_type: "lucky_draw" | "recharge_card" | "raffle" | "cash";
+  audience_scope: "all" | "subscribers_only";
+  prize_summary: string;
+  winner_count: number;
+  ticket_cost: number;
+  entries_count: number;
+  ends_at: string;
+  status: "active" | "completed";
+  created_at: string;
+}
+
+export interface RechargePin {
+  id: string;
+  giveaway_id: string;
+  network: "MTN" | "Airtel" | "Glo" | "9mobile";
+  denomination: string;
+  secret_pin: string;
+  dial_code: string;
+  winner_user_id: string | null;
+  is_redeemed: boolean;
+  revealed_at: string | null;
+}
+
+export interface HelpRequest {
+  id: string;
+  user_id: string;
+  category: "Medical" | "Business Support" | "Education / Fees" | "Food & Welfare" | "Emergency Rent" | "Other";
+  title: string;
+  story: string;
+  location: string | null;
+  status: "pending" | "queued" | "helped" | "declined";
+  is_public: boolean;
+  admin_note: string | null;
+  helped_at: string | null;
+  created_at: string;
+  requester?: Pick<Profile, "username" | "display_name" | "avatar_url">;
+}
+
+export interface Mission {
+  id: string;
+  sponsor_partner_id: string | null;
+  title: string;
+  description: string;
+  mission_type: "daily" | "live" | "social" | "sponsored";
+  action_label: string;
+  action_url: string | null;
+  points_reward: number;
+  raffle_reward: number;
+  is_active: boolean;
+}
+
+export interface AffiliateCommunity {
+  id: string;
+  owner_id: string | null;
+  slug: string;
+  community_name: string;
+  host_name: string;
+  tiktok_handle: string;
+  tiktok_url: string;
+  avatar_url: string | null;
+  banner_url: string | null;
+  bio: string;
+  what_they_do: string;
+  community_member_count: number;
+  weekly_schedule: { day: string; time: string; show: string }[];
+  upcoming_games: { title: string; date: string }[];
+  is_featured: boolean;
+  tiktok_clicks: number;
+}
+
+export interface AdCampaign {
+  id: string;
+  partner_id: string | null;
+  brand_name: string;
+  tier: "bronze" | "silver" | "gold" | "platinum";
+  placement: "top_banner" | "feed_card" | "arena_sponsor" | "giveaway_sponsor" | "homepage_hero";
+  headline: string;
+  body: string;
+  media_url: string | null;
+  cta_label: string;
+  target_url: string;
+  social_platform: "tiktok" | "instagram" | "whatsapp" | "website";
+  impressions_count: number;
+  clicks_count: number;
+  is_active: boolean;
+}

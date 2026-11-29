@@ -1,0 +1,97 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/layout/AppShell";
+import type { ClanSettings, Profile } from "@/types/database";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  title: "The Remnant Clan (TRC) — Mumcy Imisi Official Digital HQ",
+  description:
+    "Official Digital Headquarters for Mumcy Imisi's TikTok Community. Apply for State, Church (C&S, CAC, CCC), Akewi & Bible Quiz Box Battles, enter Recharge Card & Subscriber Giveaways, explore Official Gifters, Partners & Affiliate Creators.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "TRC Clan",
+  },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
+  openGraph: {
+    title: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
+    description:
+      "Community Box Battles, Automated Giveaways, Official Gifters, Corporate Sponsors & Affiliate Creator Hub.",
+    images: ["/brand/trc-hero.jpg"],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#070709",
+  width: "device-width",
+  initialScale: 1,
+};
+
+const DEFAULT_SETTINGS: ClanSettings = {
+  id: "trc",
+  clan_name: "The Remnant Clan",
+  short_code: "TRC",
+  founder_name: "Mumcy Imisi",
+  founder_tiktok_handle: "@mumcyimisi",
+  founder_tiktok_url: "https://www.tiktok.com/@mumcyimisi",
+  is_live_now: true,
+  live_title: "Mumcy Imisi LIVE — Community Box Games Arena",
+  live_stream_url: "https://www.tiktok.com/@mumcyimisi/live",
+  baseline_community_reach: 64200,
+  updated_at: new Date().toISOString(),
+};
+
+export default async function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const supabase = await createClient();
+
+  const [
+    {
+      data: { user },
+    },
+    { data: settingsRow },
+    { count: registeredCount },
+    { count: helpedCount },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase
+      .from("help_requests")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["queued", "helped"]),
+  ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (profile as Profile | null) ?? null;
+  }
+
+  return (
+    <html lang="en" className="dark">
+      <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
+        <AppShell
+          currentUser={currentUser}
+          settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
+          registeredCount={registeredCount ?? 0}
+          helpedCount={helpedCount ?? 0}
+        >
+          {children}
+        </AppShell>
+      </body>
+    </html>
+  );
+}

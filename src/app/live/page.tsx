@@ -1,0 +1,129 @@
+import { createClient } from "@/lib/supabase/server";
+import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
+import type {
+  BoxApplication,
+  BoxEvent,
+  Broadcast,
+  ClanSettings,
+  Giveaway,
+  Mission,
+  Profile,
+} from "@/types/database";
+
+export default async function LivePage() {
+  const supabase = await createClient();
+
+  const [
+    {
+      data: { user },
+    },
+    { data: settings },
+    { data: battles },
+    { data: giveaways },
+    { data: gifters },
+    { data: broadcasts },
+    { data: missions },
+    { data: chatRows },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase
+      .from("box_events")
+      .select("*, category:box_categories(*)")
+      .in("status", ["voting", "live", "open"])
+      .order("starts_at", { ascending: true })
+      .limit(1),
+    supabase
+      .from("giveaways")
+      .select("*")
+      .eq("status", "active")
+      .order("ends_at", { ascending: true })
+      .limit(3),
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("role", "gifter")
+      .order("gifter_coins_manual", { ascending: false })
+      .limit(5),
+    supabase
+      .from("broadcasts")
+      .select("*")
+      .eq("is_live_ticker", true)
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase
+      .from("missions")
+      .select("*")
+      .eq("is_active", true)
+      .order("points_reward", { ascending: false }),
+    supabase
+      .from("live_chat_messages")
+      .select("*, user:profiles(username, display_name, role)")
+      .order("is_pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(35),
+  ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (me as Profile | null) ?? null;
+  }
+
+  const featuredBattle = ((battles || [])[0] as BoxEvent | undefined) ?? null;
+  let contestants: BoxApplication[] = [];
+  let userVotedAppId: string | null = null;
+
+  if (featuredBattle) {
+    const { data: apps } = await supabase
+      .from("box_applications")
+      .select("*")
+      .eq("event_id", featuredBattle.id)
+      .in("status", ["approved", "finalist", "winner"])
+      .order("votes_count", { ascending: false });
+    contestants = (apps || []) as BoxApplication[];
+
+    if (user) {
+      const { data: myVote } = await supabase
+        .from("box_votes")
+        .select("application_id")
+        .eq("event_id", featuredBattle.id)
+        .eq("voter_id", user.id)
+        .maybeSingle();
+      userVotedAppId = myVote?.application_id ?? null;
+    }
+  }
+
+  return (
+    <LiveDashboardClient
+      currentUser={currentUser}
+      settings={
+        (settings as ClanSettings | null) ?? {
+          id: "trc",
+          clan_name: "The Remnant Clan",
+          short_code: "TRC",
+          founder_name: "Mumcy Imisi",
+          founder_tiktok_handle: "@mumcyimisi",
+          founder_tiktok_url: "https://www.tiktok.com/@mumcyimisi",
+          is_live_now: true,
+          live_title: "Mumcy Imisi LIVE — Box Battles Arena",
+          live_stream_url: "https://www.tiktok.com/@mumcyimisi/live",
+          baseline_community_reach: 64200,
+          updated_at: new Date().toISOString(),
+        }
+      }
+      featuredBattle={featuredBattle}
+      battleContestants={contestants}
+      userVotedAppId={userVotedAppId}
+      activeGiveaways={(giveaways || []) as Giveaway[]}
+      topGifters={(gifters || []) as Profile[]}
+      liveBroadcasts={(broadcasts || []) as Broadcast[]}
+      missions={(missions || []) as Mission[]}
+      initialChat={chatRows || []}
+    />
+  );
+}

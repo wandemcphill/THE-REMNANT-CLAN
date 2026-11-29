@@ -1,0 +1,713 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Swords,
+  Plus,
+  CheckCircle2,
+  Vote,
+  Upload,
+  Trophy,
+  Calendar,
+  X,
+  Sparkles,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { uploadClanMedia } from "@/lib/upload-media";
+import type { BoxApplication, BoxCategory, BoxEvent, Profile } from "@/types/database";
+import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
+
+interface BattlesArenaClientProps {
+  currentUser: Profile | null;
+  categories: BoxCategory[];
+  events: BoxEvent[];
+  myAppliedEventIds: string[];
+  myVotesByEvent: Record<string, string>;
+}
+
+export function BattlesArenaClient({
+  currentUser,
+  categories,
+  events,
+  myAppliedEventIds: initialApplied,
+  myVotesByEvent: initialVotes,
+}: BattlesArenaClientProps) {
+  const router = useRouter();
+  const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
+  const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
+  const [appliedIds, setAppliedIds] = useState<string[]>(initialApplied);
+  const [votesByEvent, setVotesByEvent] = useState<Record<string, string>>(initialVotes);
+
+  // Application Form State
+  const [tiktokHandle, setTiktokHandle] = useState(
+    currentUser?.tiktok_handle || (currentUser ? `@${currentUser.username}` : "")
+  );
+  const [representingGroup, setRepresentingGroup] = useState("");
+  const [customGroup, setCustomGroup] = useState("");
+  const [pitchNote, setPitchNote] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [submittingApp, setSubmittingApp] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  // Admin: Add New Custom Box Category or Schedule Battle
+  const [showAdminCreator, setShowAdminCreator] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatSubtitle, setNewCatSubtitle] = useState("");
+  const [newCatDesc, setNewCatDesc] = useState("");
+  const [newCatGroupLabel, setNewCatGroupLabel] = useState("Group / Team");
+  const [newCatOptionsCsv, setNewCatOptionsCsv] = useState("");
+
+  const [newEvCatId, setNewEvCatId] = useState(categories[0]?.id || "");
+  const [newEvTitle, setNewEvTitle] = useState("");
+  const [newEvDesc, setNewEvDesc] = useState("");
+  const [newEvPrize, setNewEvPrize] = useState("₦100,000 Cash Prize");
+  const [newEvSponsor, setNewEvSponsor] = useState("");
+  const [newEvDate, setNewEvDate] = useState("");
+
+  const filteredEvents =
+    selectedCatSlug === "all"
+      ? events
+      : events.filter((e) => e.category?.slug === selectedCatSlug);
+
+  async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    try {
+      const res = await uploadClanMedia(file, "battle");
+      setMediaUrl(res.url);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
+  async function submitApplication(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentUser) {
+      router.push("/auth");
+      return;
+    }
+    if (!applyingEvent) return;
+
+    setSubmittingApp(true);
+    setFeedback(null);
+    const supabase = createClient();
+
+    const finalGroup =
+      representingGroup === "__custom__" ? customGroup.trim() : representingGroup;
+
+    const { error } = await supabase.from("box_applications").insert({
+      event_id: applyingEvent.id,
+      user_id: currentUser.id,
+      tiktok_handle: tiktokHandle.trim() || `@${currentUser.username}`,
+      representing_group: finalGroup || null,
+      pitch_note: pitchNote.trim() || null,
+      media_url: mediaUrl || null,
+      status: "pending",
+    });
+
+    setSubmittingApp(false);
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
+
+    setAppliedIds((prev) => [...prev, applyingEvent.id]);
+    setApplyingEvent(null);
+    setPitchNote("");
+    setMediaUrl("");
+    router.refresh();
+  }
+
+  async function castBattleVote(eventId: string, applicationId: string) {
+    if (!currentUser) {
+      router.push("/auth");
+      return;
+    }
+    if (votesByEvent[eventId]) return;
+
+    const supabase = createClient();
+    const { error } = await supabase.from("box_votes").insert({
+      event_id: eventId,
+      application_id: applicationId,
+      voter_id: currentUser.id,
+    });
+    if (!error) {
+      setVotesByEvent((prev) => ({ ...prev, [eventId]: applicationId }));
+      router.refresh();
+    }
+  }
+
+  async function handleCreateCategory(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newCatName.trim()) return;
+    const supabase = createClient();
+    const slug = newCatName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const options = newCatOptionsCsv
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const { error } = await supabase.from("box_categories").insert({
+      slug: `${slug}-${Date.now().toString(36).slice(-3)}`,
+      name: newCatName.trim(),
+      subtitle: newCatSubtitle.trim() || "Official TRC Box Battle Format",
+      description: newCatDesc.trim() || "Community Box Battle hosted by Mumcy Imisi.",
+      group_label: newCatGroupLabel.trim() || "Representing",
+      preset_options: options,
+    });
+
+    if (!error) {
+      setNewCatName("");
+      setNewCatSubtitle("");
+      setNewCatDesc("");
+      setNewCatOptionsCsv("");
+      router.refresh();
+    }
+  }
+
+  async function handleCreateEvent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newEvTitle.trim() || !newEvCatId || !currentUser) return;
+    const supabase = createClient();
+    const startsAt = newEvDate
+      ? new Date(newEvDate).toISOString()
+      : new Date(Date.now() + 86400000).toISOString();
+
+    const { error } = await supabase.from("box_events").insert({
+      category_id: newEvCatId,
+      created_by: currentUser.id,
+      sponsor_name: newEvSponsor.trim() || null,
+      title: newEvTitle.trim(),
+      description:
+        newEvDesc.trim() || "Apply now to secure your box slot on Mumcy Imisi LIVE!",
+      prize_pool: newEvPrize.trim() || null,
+      starts_at: startsAt,
+      status: "open",
+    });
+
+    if (!error) {
+      setNewEvTitle("");
+      setNewEvDesc("");
+      setNewEvSponsor("");
+      setShowAdminCreator(false);
+      router.refresh();
+    }
+  }
+
+  async function updateApplicantStatus(
+    appId: string,
+    status: "approved" | "finalist" | "winner" | "rejected"
+  ) {
+    const supabase = createClient();
+    await supabase.from("box_applications").update({ status }).eq("id", appId);
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-7">
+      {/* Header */}
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+            <Swords className="h-3.5 w-3.5" /> Official Competition Engine
+          </div>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+            The Remnant Clan Box Battles Arena
+          </h1>
+          <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
+            Apply for State Box Game, Church Box Game (C&amp;S, CAC, CCC &amp; more), Country, Most Beautiful, Most Handsome, Football, Akewi &amp; Bible Quiz Box Battles — or vote for finalists!
+          </p>
+        </div>
+
+        {isClanStaff(currentUser?.role) && (
+          <button
+            type="button"
+            onClick={() => setShowAdminCreator(!showAdminCreator)}
+            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add New Box Battle / Format</span>
+          </button>
+        )}
+      </section>
+
+      {/* Dynamic Box Battle & Category Builder for Mumcy Imisi & Leadership */}
+      {showAdminCreator && isClanStaff(currentUser?.role) && (
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {isClanAdmin(currentUser?.role) && (
+            <form
+              onSubmit={handleCreateCategory}
+              className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/35"
+            >
+              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" /> Create Brand-New Box Battle Category
+              </div>
+              <input
+                type="text"
+                required
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+                placeholder="Category Name (e.g. Cooking / Chef Box Battle, Debate Box...)"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={newCatSubtitle}
+                onChange={(e) => setNewCatSubtitle(e.target.value)}
+                placeholder="Short Tagline"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={newCatGroupLabel}
+                  onChange={(e) => setNewCatGroupLabel(e.target.value)}
+                  placeholder="Dropdown Label (e.g. Campus / Team)"
+                  className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                />
+                <input
+                  type="text"
+                  value={newCatOptionsCsv}
+                  onChange={(e) => setNewCatOptionsCsv(e.target.value)}
+                  placeholder="Options comma-separated (Option A, B, C)"
+                  className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={newCatDesc}
+                onChange={(e) => setNewCatDesc(e.target.value)}
+                placeholder="Category description..."
+                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+              />
+              <button
+                type="submit"
+                className="trc-gold-btn rounded-xl px-4 py-2 text-xs cursor-pointer"
+              >
+                Save New Box Format
+              </button>
+            </form>
+          )}
+
+          <form
+            onSubmit={handleCreateEvent}
+            className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/35"
+          >
+            <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              Schedule Upcoming Box Battle Event
+            </div>
+            <select
+              value={newEvCatId}
+              onChange={(e) => setNewEvCatId(e.target.value)}
+              className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={newEvTitle}
+              onChange={(e) => setNewEvTitle(e.target.value)}
+              placeholder="Battle Event Title (e.g. Friday State Knockout)"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={newEvPrize}
+                onChange={(e) => setNewEvPrize(e.target.value)}
+                placeholder="Prize Pool (e.g. ₦100,000)"
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="datetime-local"
+                value={newEvDate}
+                onChange={(e) => setNewEvDate(e.target.value)}
+                className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <input
+              type="text"
+              value={newEvSponsor}
+              onChange={(e) => setNewEvSponsor(e.target.value)}
+              placeholder="Optional Sponsor Name"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+            />
+            <textarea
+              rows={2}
+              value={newEvDesc}
+              onChange={(e) => setNewEvDesc(e.target.value)}
+              placeholder="Rules & event details..."
+              className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+            />
+            <button
+              type="submit"
+              className="trc-gold-btn rounded-xl px-4 py-2 text-xs cursor-pointer"
+            >
+              Publish Battle Event
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* All Box Categories Filter Pills */}
+      <section>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+          <button
+            type="button"
+            onClick={() => setSelectedCatSlug("all")}
+            className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
+              selectedCatSlug === "all"
+                ? "bg-amber-400 text-black border-amber-400"
+                : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+            }`}
+          >
+            All Box Battles ({events.length})
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setSelectedCatSlug(cat.slug)}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
+                selectedCatSlug === cat.slug
+                  ? "bg-amber-400 text-black border-amber-400"
+                  : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Scheduled & Live Box Events */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {filteredEvents.map((ev) => {
+          const hasApplied = appliedIds.includes(ev.id);
+          const apps = ev.applications || [];
+          const approvedApps = apps.filter((a) =>
+            ["approved", "finalist", "winner"].includes(a.status)
+          );
+          const myVotedApp = votesByEvent[ev.id];
+
+          return (
+            <div
+              key={ev.id}
+              className="trc-card rounded-2xl overflow-hidden flex flex-col justify-between"
+            >
+              <div>
+                {ev.banner_url && (
+                  <div className="h-40 relative bg-black">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={ev.banner_url}
+                      alt={ev.title}
+                      className="h-full w-full object-cover opacity-80"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#101016] to-transparent" />
+                    <div className="absolute left-4 top-3 flex items-center gap-2">
+                      <span className="rounded-full bg-black/80 border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-300">
+                        {ev.category?.name}
+                      </span>
+                      {ev.sponsor_name && (
+                        <span className="rounded-full bg-amber-400/90 px-2.5 py-1 text-[10px] font-extrabold text-black">
+                          Sponsored by {ev.sponsor_name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-5">
+                  {!ev.banner_url && (
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+                        {ev.category?.name}
+                      </span>
+                      {ev.sponsor_name && (
+                        <span className="text-[10px] font-bold text-amber-300">
+                          Sponsored by {ev.sponsor_name}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <h3 className="text-lg font-extrabold text-white">{ev.title}</h3>
+                  <p className="mt-1.5 text-xs text-zinc-300 leading-relaxed">
+                    {ev.description}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                    {ev.prize_pool && (
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-300">
+                        <Trophy className="h-3.5 w-3.5" /> {ev.prize_pool}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                      {new Date(ev.starts_at).toLocaleString()}
+                    </span>
+                    <span>· {apps.length} Applied</span>
+                  </div>
+
+                  {/* Contestant Voting & Staff Approval List */}
+                  {approvedApps.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
+                      <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+                        <Vote className="h-3.5 w-3.5" /> Confirmed Contestants &amp; Live Votes
+                      </div>
+                      {approvedApps.map((app) => (
+                        <div
+                          key={app.id}
+                          className="flex items-center justify-between rounded-xl bg-black/45 border border-white/5 px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <span className="font-bold text-white">
+                              {app.representing_group || app.tiktok_handle}
+                            </span>
+                            <span className="text-zinc-400 ml-1.5 text-[11px]">
+                              {app.tiktok_handle}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-extrabold text-amber-300">
+                              {app.votes_count} votes
+                            </span>
+                            <button
+                              type="button"
+                              disabled={Boolean(myVotedApp)}
+                              onClick={() => castBattleVote(ev.id, app.id)}
+                              className={`rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                                myVotedApp === app.id
+                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                                  : myVotedApp
+                                  ? "bg-zinc-900 text-zinc-500"
+                                  : "bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
+                              }`}
+                            >
+                              {myVotedApp === app.id ? "Voted ✓" : "Vote"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Staff Pending Applicant Quick-Review */}
+                  {isClanStaff(currentUser?.role) &&
+                    apps.some((a) => a.status === "pending") && (
+                      <div className="mt-3 pt-3 border-t border-rose-500/20 space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase text-rose-300">
+                          Moderator Queue: Pending Applicants
+                        </div>
+                        {apps
+                          .filter((a) => a.status === "pending")
+                          .map((a) => (
+                            <div
+                              key={a.id}
+                              className="flex items-center justify-between rounded-lg bg-rose-500/5 border border-rose-500/20 px-2.5 py-1.5 text-[11px]"
+                            >
+                              <span>
+                                <strong>{a.tiktok_handle}</strong>{" "}
+                                {a.representing_group && `(${a.representing_group})`}
+                              </span>
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => updateApplicantStatus(a.id, "finalist")}
+                                  className="rounded bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200 cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateApplicantStatus(a.id, "rejected")}
+                                  className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400 cursor-pointer"
+                                >
+                                  Decline
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                </div>
+              </div>
+
+              <div className="p-4 pt-0">
+                {hasApplied ? (
+                  <div className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4" /> Application Submitted
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!currentUser) {
+                        router.push("/auth");
+                        return;
+                      }
+                      const opts = ev.category?.preset_options || [];
+                      setRepresentingGroup(opts[0] || "");
+                      setApplyingEvent(ev);
+                    }}
+                    className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer"
+                  >
+                    Apply for This Box Battle
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Apply Modal */}
+      {applyingEvent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <form
+            onSubmit={submitApplication}
+            className="trc-card-glow relative w-full max-w-lg rounded-2xl p-6 space-y-4"
+          >
+            <button
+              type="button"
+              onClick={() => setApplyingEvent(null)}
+              className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-400 hover:bg-white/10"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                {applyingEvent.category?.name}
+              </span>
+              <h3 className="text-lg font-extrabold text-white mt-0.5">
+                Apply: {applyingEvent.title}
+              </h3>
+            </div>
+
+            {feedback && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                {feedback}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                Your TikTok @Handle *
+              </label>
+              <input
+                type="text"
+                required
+                value={tiktokHandle}
+                onChange={(e) => setTiktokHandle(e.target.value)}
+                placeholder="@yourtiktokhandle"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                {applyingEvent.category?.group_label || "Representing"} *
+              </label>
+              {applyingEvent.category?.preset_options &&
+              applyingEvent.category.preset_options.length > 0 ? (
+                <select
+                  value={representingGroup}
+                  onChange={(e) => setRepresentingGroup(e.target.value)}
+                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs text-white"
+                >
+                  {applyingEvent.category.preset_options.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                  <option value="__custom__">Other (Type Custom Below)</option>
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  required
+                  value={representingGroup}
+                  onChange={(e) => setRepresentingGroup(e.target.value)}
+                  placeholder="Enter your state, church, team, or category..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                />
+              )}
+              {representingGroup === "__custom__" && (
+                <input
+                  type="text"
+                  required
+                  value={customGroup}
+                  onChange={(e) => setCustomGroup(e.target.value)}
+                  placeholder="Specify your church, state, or group..."
+                  className="mt-2 w-full rounded-xl border border-amber-400/35 bg-black/50 px-3.5 py-2 text-xs text-white"
+                />
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                Why Should You Enter the Box? (Short Pitch)
+              </label>
+              <textarea
+                rows={2}
+                value={pitchNote}
+                onChange={(e) => setPitchNote(e.target.value)}
+                placeholder="Tell Mumcy Imisi & the Moderators why you're bringing fire..."
+                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                {applyingEvent.category?.requires_media
+                  ? "Portrait Photo or ≤2-Min Audition Clip *"
+                  : "Optional Photo / Audition Clip"}
+              </label>
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer">
+                  <Upload className="h-3.5 w-3.5 text-amber-300" />
+                  <span>{uploadingMedia ? "Uploading..." : "Upload Photo / Clip"}</span>
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm"
+                    onChange={handleMediaUpload}
+                    className="hidden"
+                  />
+                </label>
+                {mediaUrl && (
+                  <span className="text-xs text-emerald-300 font-semibold">
+                    ✓ Media attached
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submittingApp || uploadingMedia}
+              className="w-full trc-gold-btn rounded-xl py-3 text-xs font-extrabold cursor-pointer"
+            >
+              {submittingApp ? "Submitting..." : "Lock In Box Battle Application"}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

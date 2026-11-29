@@ -1,0 +1,46 @@
+import { createClient } from "@/lib/supabase/server";
+import { AdvertiseClient } from "@/components/ads/AdvertiseClient";
+import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
+
+export default async function AdvertisePage() {
+  const supabase = await createClient();
+
+  const [
+    {
+      data: { user },
+    },
+    { count: registeredCount },
+    { data: settings },
+    { data: campaigns },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase
+      .from("ad_campaigns")
+      .select("*")
+      .eq("is_active", true)
+      .order("impressions_count", { ascending: false }),
+  ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (me as Profile | null) ?? null;
+  }
+
+  return (
+    <AdvertiseClient
+      currentUser={currentUser}
+      registeredCount={registeredCount ?? 0}
+      baselineReach={
+        (settings as ClanSettings | null)?.baseline_community_reach ?? 64200
+      }
+      campaigns={(campaigns || []) as AdCampaign[]}
+    />
+  );
+}

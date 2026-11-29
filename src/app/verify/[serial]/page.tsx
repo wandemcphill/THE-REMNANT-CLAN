@@ -1,0 +1,119 @@
+import Link from "next/link";
+import { ShieldCheck, ShieldAlert, CheckCircle2, ExternalLink } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import type { Profile } from "@/types/database";
+import { ROLE_META } from "@/lib/clan-config";
+import { TrcLogo } from "@/components/brand/TrcLogo";
+
+export default async function VerifySealPage({
+  params,
+}: {
+  params: Promise<{ serial: string }>;
+}) {
+  const { serial } = await params;
+  const cleanSerial = decodeURIComponent(serial).trim().toUpperCase();
+  const supabase = await createClient();
+
+  const { data: match } = await supabase
+    .from("profiles")
+    .select("*")
+    .ilike("seal_serial_code", cleanSerial)
+    .maybeSingle();
+
+  const profile = match as Profile | null;
+
+  return (
+    <div className="mx-auto max-w-xl py-8">
+      <div className="trc-card-glow rounded-3xl p-6 sm:p-8 text-center">
+        <div className="flex justify-center mb-4">
+          <TrcLogo size="md" showWordmark={false} />
+        </div>
+
+        {profile ? (
+          <>
+            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-4 py-1 text-xs font-extrabold text-emerald-300">
+              <ShieldCheck className="h-4 w-4" /> AUTHENTIC TRC BRAND SEAL
+            </div>
+            <h1 className="text-2xl font-black text-white">
+              Verified Member of The Remnant Clan
+            </h1>
+            <p className="mt-1 text-xs text-zinc-400">
+              Serial Code <code className="text-amber-300">{profile.seal_serial_code}</code> belongs exclusively to the account below. Any other TikTok handle using this serial number is an impersonator.
+            </p>
+
+            <div className="mt-6 rounded-2xl border border-amber-400/35 bg-black/50 p-5 text-left flex items-center gap-4">
+              <div className="h-16 w-16 rounded-2xl overflow-hidden border-2 border-amber-400 bg-zinc-900 shrink-0 flex items-center justify-center font-black text-amber-300">
+                {profile.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.display_name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  profile.display_name.slice(0, 2).toUpperCase()
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-base font-extrabold text-white">
+                    {profile.display_name}
+                  </span>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                </div>
+                <div className="text-xs text-amber-300 font-mono font-bold mt-0.5">
+                  Authorized TikTok Handle:{" "}
+                  {profile.tiktok_handle || `@${profile.username}`}
+                </div>
+                <span
+                  className={`mt-1.5 inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                    ROLE_META[profile.role].badgeClass
+                  }`}
+                >
+                  {ROLE_META[profile.role].label}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-center gap-3">
+              {!profile.is_subscriber || profile.role !== "member" ? (
+                <Link
+                  href={`/profile/${profile.username}`}
+                  className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs"
+                >
+                  <span>Open Official TRC Profile</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <Link
+                  href="/subscribers"
+                  className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs"
+                >
+                  <span>View Official Subscribers Roll</span>
+                </Link>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/15 px-4 py-1 text-xs font-extrabold text-rose-300">
+              <ShieldAlert className="h-4 w-4" /> UNRECOGNIZED / COUNTERFEIT CODE
+            </div>
+            <h1 className="text-2xl font-black text-white">
+              Serial {cleanSerial} Not Found
+            </h1>
+            <p className="mt-2 text-xs text-zinc-400">
+              This code does not match any official Remnant Clan badge. Beware of fake accounts pretending to represent Mumcy Imisi or TRC Leadership.
+            </p>
+            <Link
+              href="/"
+              className="mt-6 inline-block trc-gold-btn rounded-xl px-5 py-2.5 text-xs"
+            >
+              Return to Official TRC HQ
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
