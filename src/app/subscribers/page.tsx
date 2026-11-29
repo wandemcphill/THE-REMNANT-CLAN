@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { Users, Gift, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import type { Giveaway } from "@/types/database";
+import type { Giveaway, Profile } from "@/types/database";
+import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
 
 export default async function SubscribersPage() {
   const supabase = await createClient();
 
-  const [{ data: subscribers }, { data: subGiveaways }] = await Promise.all([
+  const [
+    {
+      data: { user },
+    },
+    { data: subscribers },
+    { data: subGiveaways },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
     supabase
       .from("profiles")
       .select("id, username, tiktok_handle, avatar_url")
@@ -18,6 +26,16 @@ export default async function SubscribersPage() {
       .eq("audience_scope", "subscribers_only")
       .eq("status", "active"),
   ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (me as Profile | null) ?? null;
+  }
 
   const list = subscribers || [];
   const programs = (subGiveaways || []) as Giveaway[];
@@ -38,13 +56,20 @@ export default async function SubscribersPage() {
           </p>
         </div>
 
-        <Link
-          href="/giveaways"
-          className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs"
-        >
-          <Gift className="h-4 w-4" />
-          <span>Subscriber Giveaways ({programs.length})</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <VerificationRequestTrigger
+            currentUser={currentUser}
+            requestType="subscriber"
+            buttonLabel="I'm Subscribed — Verify Me"
+          />
+          <Link
+            href="/giveaways"
+            className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs"
+          >
+            <Gift className="h-4 w-4" />
+            <span>Subscriber Giveaways ({programs.length})</span>
+          </Link>
+        </div>
       </section>
 
       {/* Active Subscriber-Only Programs Banner */}

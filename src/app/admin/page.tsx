@@ -23,7 +23,7 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  const [{ data: settings }, { data: members }, { data: inquiries }] =
+  const [{ data: settings }, { data: members }, { data: inquiries }, { data: verifications }] =
     await Promise.all([
       supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
       supabase
@@ -33,6 +33,11 @@ export default async function AdminPage() {
       supabase
         .from("ad_inquiries")
         .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("verification_requests")
+        .select("*, user:profiles!verification_requests_user_id_fkey(username, display_name)")
+        .eq("status", "pending")
         .order("created_at", { ascending: false }),
     ]);
 
@@ -56,6 +61,7 @@ export default async function AdminPage() {
       }
       members={(members || []) as Profile[]}
       inquiries={inquiries || []}
+      pendingVerifications={verifications || []}
     />
   );
 }

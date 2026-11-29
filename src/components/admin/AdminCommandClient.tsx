@@ -26,16 +26,28 @@ interface AdInquiryRow {
   created_at: string;
 }
 
+interface VerificationReqRow {
+  id: string;
+  request_type: string;
+  tiktok_handle: string;
+  community_member_count: number | null;
+  note: string | null;
+  created_at: string;
+  user?: { username: string; display_name: string };
+}
+
 export function AdminCommandClient({
   currentUser,
   settings,
   members,
   inquiries,
+  pendingVerifications = [],
 }: {
   currentUser: Profile;
   settings: ClanSettings;
   members: Profile[];
   inquiries: AdInquiryRow[];
+  pendingVerifications?: VerificationReqRow[];
 }) {
   const router = useRouter();
   const [isLive, setIsLive] = useState(settings.is_live_now);
@@ -145,6 +157,17 @@ export function AdminCommandClient({
     }
   }
 
+  async function approveVerification(reqId: string) {
+    const supabase = createClient();
+    const { error } = await supabase.rpc("approve_verification_request", {
+      p_request_id: reqId,
+    });
+    if (!error) {
+      setToast("Verification approved & role/subscriber badge unlocked!");
+      router.refresh();
+    }
+  }
+
   return (
     <div className="space-y-7">
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
@@ -163,6 +186,46 @@ export function AdminCommandClient({
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-200 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" /> {toast}
         </div>
+      )}
+
+      {pendingVerifications.length > 0 && (
+        <section className="trc-card-glow rounded-2xl p-5 space-y-3 border border-amber-400/40">
+          <h2 className="text-sm font-extrabold text-amber-300">
+            Pending Subscriber &amp; Affiliate Verification Queue ({pendingVerifications.length})
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {pendingVerifications.map((req) => (
+              <div
+                key={req.id}
+                className="rounded-xl bg-black/50 border border-white/10 p-3.5 flex items-center justify-between gap-3 text-xs"
+              >
+                <div>
+                  <span className="uppercase text-[10px] font-extrabold text-amber-300">
+                    {req.request_type} request
+                  </span>
+                  <div className="font-bold text-white mt-0.5">
+                    @{req.user?.username} → TikTok: {req.tiktok_handle}
+                  </div>
+                  {req.community_member_count !== null && (
+                    <div className="text-[11px] text-sky-300">
+                      Community Members: {req.community_member_count.toLocaleString()}
+                    </div>
+                  )}
+                  {req.note && (
+                    <p className="text-[11px] text-zinc-400 mt-0.5">{req.note}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => approveVerification(req.id)}
+                  className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs shrink-0 cursor-pointer"
+                >
+                  Approve ✓
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -1,29 +1,56 @@
 import Link from "next/link";
 import { Globe2, Users, ExternalLink, Calendar, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import type { AffiliateCommunity } from "@/types/database";
+import type { AffiliateCommunity, Profile } from "@/types/database";
+import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
 
 export default async function AffiliatesPage() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("affiliate_communities")
-    .select("*")
-    .order("community_member_count", { ascending: false });
+  const [
+    {
+      data: { user },
+    },
+    { data },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("affiliate_communities")
+      .select("*")
+      .order("community_member_count", { ascending: false }),
+  ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (me as Profile | null) ?? null;
+  }
 
   const affiliates = (data || []) as AffiliateCommunity[];
 
   return (
     <div className="space-y-6">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-sky-300">
-          <Globe2 className="h-3.5 w-3.5" /> Creator Collaboration Network
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-sky-300">
+            <Globe2 className="h-3.5 w-3.5" /> Creator Collaboration Network
+          </div>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+            Affiliate Creator Hub
+          </h1>
+          <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
+            Explore fellow TikTok Box Game Hosts partnered with The Remnant Clan. View their weekly schedules, upcoming box games, community numbers, and jump directly to their TikTok pages in one click.
+          </p>
         </div>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
-          Affiliate Creator Hub
-        </h1>
-        <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 max-w-2xl">
-          Explore fellow TikTok Box Game Hosts partnered with The Remnant Clan. View their weekly schedules, upcoming box games, community numbers, and jump directly to their TikTok pages in one click.
-        </p>
+
+        <VerificationRequestTrigger
+          currentUser={currentUser}
+          requestType="affiliate"
+          buttonLabel="Apply as Affiliate Host"
+        />
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">

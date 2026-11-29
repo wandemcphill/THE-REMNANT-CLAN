@@ -66,10 +66,31 @@ export function BattlesArenaClient({
   const [newEvSponsor, setNewEvSponsor] = useState("");
   const [newEvDate, setNewEvDate] = useState("");
 
+  const activeOnlyEvents = events.filter((e) => e.status !== "completed");
+  const completedChampions = events.filter((e) => e.status === "completed");
+
   const filteredEvents =
     selectedCatSlug === "all"
-      ? events
-      : events.filter((e) => e.category?.slug === selectedCatSlug);
+      ? activeOnlyEvents
+      : activeOnlyEvents.filter((e) => e.category?.slug === selectedCatSlug);
+
+  async function crownEventChampion(ev: BoxEvent, app: BoxApplication) {
+    const supabase = createClient();
+    await Promise.all([
+      supabase.from("box_applications").update({ status: "winner" }).eq("id", app.id),
+      supabase
+        .from("box_events")
+        .update({
+          status: "completed",
+          winner_name: app.representing_group
+            ? `${app.tiktok_handle} (${app.representing_group})`
+            : app.tiktok_handle,
+          winner_tiktok: app.tiktok_handle,
+        })
+        .eq("id", ev.id),
+    ]);
+    router.refresh();
+  }
 
   async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -375,7 +396,7 @@ export function BattlesArenaClient({
                 : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
             }`}
           >
-            All Box Battles ({events.length})
+            All Box Battles ({activeOnlyEvents.length})
           </button>
           {categories.map((cat) => (
             <button
@@ -501,6 +522,16 @@ export function BattlesArenaClient({
                             >
                               {myVotedApp === app.id ? "Voted ✓" : "Vote"}
                             </button>
+                            {isClanStaff(currentUser?.role) && (
+                              <button
+                                type="button"
+                                onClick={() => crownEventChampion(ev, app)}
+                                title="Crown Champion & Close Battle"
+                                className="rounded-lg bg-rose-500/20 border border-rose-400/40 px-2 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-500/30 cursor-pointer"
+                              >
+                                👑 Crown
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -575,6 +606,44 @@ export function BattlesArenaClient({
           );
         })}
       </section>
+
+      {/* Hall of Champions — Completed Box Battle Winners Archive */}
+      {completedChampions.length > 0 && (
+        <section className="space-y-3 pt-2">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-amber-300" />
+            <h2 className="text-lg font-extrabold text-white">
+              Hall of Champions — Past Box Battle Winners
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {completedChampions.map((champ) => (
+              <div
+                key={champ.id}
+                className="trc-card-glow rounded-2xl p-5 flex items-center justify-between gap-4"
+              >
+                <div>
+                  <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                    {champ.category?.name || "Championship"}
+                  </span>
+                  <h3 className="mt-2 text-sm font-extrabold text-white">
+                    {champ.title}
+                  </h3>
+                  <div className="mt-1 text-xs text-emerald-300 font-bold">
+                    🏆 Champion: {champ.winner_name || champ.winner_tiktok || "Crowned"}
+                  </div>
+                  {champ.prize_pool && (
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                      Prize Awarded: {champ.prize_pool}
+                    </div>
+                  )}
+                </div>
+                <Trophy className="h-9 w-9 text-amber-400 shrink-0 opacity-80" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Apply Modal */}
       {applyingEvent && (

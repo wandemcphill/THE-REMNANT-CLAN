@@ -18,6 +18,8 @@ import {
   MessageSquareLock,
   Megaphone,
   ShieldAlert,
+  Images,
+  Smartphone,
   Menu,
   X,
   LogOut,
@@ -43,6 +45,7 @@ const NAV_ITEMS = [
   { href: "/", label: "HQ Home", icon: Home },
   { href: "/live", label: "LIVE Dashboard", icon: Radio, highlight: true },
   { href: "/battles", label: "Box Games Arena", icon: Swords },
+  { href: "/albums", label: "Photo Albums & Clips", icon: Images },
   { href: "/giveaways", label: "Giveaways & Raffles", icon: Gift },
   { href: "/help", label: "Help Segment", icon: HeartHandshake },
   { href: "/gifters", label: "Official Gifters", icon: Crown },
@@ -53,6 +56,7 @@ const NAV_ITEMS = [
   { href: "/passport", label: "Clan Passport & Seal", icon: IdCard },
   { href: "/messages", label: "Leadership DMs", icon: MessageSquareLock },
   { href: "/advertise", label: "Advertise With TRC", icon: Megaphone },
+  { href: "/download", label: "Download Mobile App", icon: Smartphone },
 ];
 
 export function AppShell({
