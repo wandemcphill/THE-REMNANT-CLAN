@@ -17,6 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Giveaway, Profile, RechargePin } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
+import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 
 interface WinnerEntry {
   id: string;
@@ -45,6 +46,7 @@ export function GiveawaysClient({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [copiedPinId, setCopiedPinId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [regModalOpen, setRegModalOpen] = useState(false);
 
   // Admin Create Giveaway + Optional Hidden Recharge PINs
   const [title, setTitle] = useState("");
@@ -62,7 +64,7 @@ export function GiveawaysClient({
 
   async function handleEnterGiveaway(giveawayId: string) {
     if (!currentUser) {
-      router.push("/auth");
+      setRegModalOpen(true);
       return;
     }
     setErrorMsg(null);
@@ -499,6 +501,12 @@ export function GiveawaysClient({
           </div>
         </section>
       )}
+
+      <RegistrationPromptModal
+        open={regModalOpen}
+        onClose={() => setRegModalOpen(false)}
+        reason="partake in Recharge Card Drops, Raffles, and Cash Giveaways"
+      />
     </div>
   );
 }

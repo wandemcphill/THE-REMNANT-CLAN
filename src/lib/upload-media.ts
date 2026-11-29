@@ -26,21 +26,21 @@ export function getVideoDuration(file: File): Promise<number> {
 
 export async function uploadClanMedia(
   file: File,
-  purpose: "feed" | "avatar" | "battle" | "affiliate" | "ad" = "feed"
+  purpose: "feed" | "avatar" | "battle" | "affiliate" | "ad" | "tutorial" = "feed"
 ): Promise<UploadedMediaResult> {
   const isVideo = file.type.startsWith("video/");
   const isImage = file.type.startsWith("image/");
 
   if (!isVideo && !isImage) {
-    throw new Error("Please select an image or a short video file.");
+    throw new Error("Please select an image or a video file.");
   }
 
   let durationSeconds: number | null = null;
   if (isVideo) {
     durationSeconds = await getVideoDuration(file);
-    if (durationSeconds > 121) {
+    if (purpose !== "tutorial" && durationSeconds > 121) {
       throw new Error(
-        `Video is ${Math.round(durationSeconds)}s long. Maximum allowed on TRC is 2 minutes (120 seconds).`
+        `Video is ${Math.round(durationSeconds)}s long. Maximum allowed on feed is 2 minutes (120 seconds).`
       );
     }
   }

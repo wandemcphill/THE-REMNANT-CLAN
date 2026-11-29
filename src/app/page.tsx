@@ -12,6 +12,11 @@ import {
   Globe2,
   Megaphone,
   Sparkles,
+  Coins,
+  GraduationCap,
+  PlayCircle,
+  ShieldCheck,
+  Lock,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -20,10 +25,12 @@ import type {
   BoxEvent,
   Broadcast,
   ClanSettings,
+  CoinListing,
   Giveaway,
   Post,
   PostComment,
   Profile,
+  TikTokTutorial,
 } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
@@ -51,6 +58,8 @@ export default async function HomePage() {
     { data: campaigns },
     { data: birthdayProfiles },
     { data: birthdayWishes },
+    { data: topCoinListings },
+    { data: featuredTutorials },
     { count: subscribersCount },
     { count: affiliatesCount },
   ] = await Promise.all([
@@ -109,6 +118,19 @@ export default async function HomePage() {
       .order("created_at", { ascending: false })
       .limit(8),
     supabase
+      .from("coin_listings")
+      .select("*")
+      .eq("status", "active")
+      .order("is_verified_vendor", { ascending: false })
+      .order("rate_per_1000", { ascending: true })
+      .limit(4),
+    supabase
+      .from("tiktok_tutorials")
+      .select("*")
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("is_subscriber", true),
@@ -159,10 +181,10 @@ export default async function HomePage() {
 
   const clan = (settings as ClanSettings | null) ?? {
     founder_name: "Mumcy Imisi",
-    founder_tiktok_url: "https://www.tiktok.com/@mumcyimisi",
+    founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
     is_live_now: true,
     live_title: "State & Church Box Games Arena — LIVE NOW",
-    live_stream_url: "https://www.tiktok.com/@mumcyimisi/live",
+    live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
   };
 
   const { todaysCelebrants, upcomingCelebrants } = splitTodayAndUpcomingBirthdays(
@@ -318,6 +340,140 @@ export default async function HomePage() {
         initialWishes={(birthdayWishes || []) as BirthdayWish[]}
         compact
       />
+
+      {/* 5B. TIKTOK COIN MARKETPLACE & MUMCY IMISI TIKTOK ACADEMY SHOWCASE */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Cheap TikTok Coins & Active Buyers Preview */}
+        <div className="lg:col-span-6 trc-card-glow rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
+                <Coins className="h-4 w-4" /> TikTok Coin Marketplace
+              </span>
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                Save ~28% vs App Store
+              </span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-black text-white">
+              Buy TikTok Coins Cheaply or Sell to Ready Buyers
+            </h2>
+            <p className="mt-1 text-xs text-zinc-300">
+              Connect with TRC Verified Coin Vendors or browse active Clan buyers looking for coins right now.
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              {((topCoinListings || []) as CoinListing[]).map((c) => (
+                <Link
+                  key={c.id}
+                  href="/coins"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/45 px-3.5 py-2.5 text-xs hover:border-amber-400/45 transition"
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                          c.listing_type === "sell_coins"
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-sky-500/20 text-sky-300"
+                        }`}
+                      >
+                        {c.listing_type === "sell_coins" ? "SELLING" : "BUYING"}
+                      </span>
+                      {c.is_verified_vendor && (
+                        <ShieldCheck className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      )}
+                      <span className="font-bold text-white truncate">
+                        {c.title}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-black text-amber-300">
+                    ₦{Number(c.rate_per_1000).toLocaleString()}/1k
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <Link
+            href="/coins"
+            className="mt-4 w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs"
+          >
+            {!currentUser && <Lock className="h-3.5 w-3.5" />}
+            <span>
+              {currentUser
+                ? "Open TikTok Coin Marketplace"
+                : "Browse Market · Register to Unlock Vendors"}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {/* Mumcy Imisi "How to Operate on TikTok" Video Academy Preview */}
+        <div className="lg:col-span-6 trc-card-glow rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
+                <GraduationCap className="h-4 w-4" /> Mumcy Imisi Creator Academy
+              </span>
+              <span className="text-[10px] font-bold text-zinc-400">
+                @mumcyimisiioluwa
+              </span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-black text-white">
+              Learn How to Operate on TikTok (Withdrawals, LIVE &amp; More)
+            </h2>
+            <p className="mt-1 text-xs text-zinc-300">
+              Step-by-step video guides by Mumcy Imisi. Visitors get a free preview — register free in 10 seconds to watch full lessons!
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              {((featuredTutorials || []) as TikTokTutorial[]).map((t) => (
+                <Link
+                  key={t.id}
+                  href="/tutorials"
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/45 p-2.5 hover:border-amber-400/45 transition"
+                >
+                  <div className="relative h-12 w-20 shrink-0 rounded-lg overflow-hidden bg-black border border-white/10">
+                    {t.thumbnail_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={t.thumbnail_url}
+                        alt={t.title}
+                        className="h-full w-full object-cover opacity-80"
+                      />
+                    )}
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+                      <PlayCircle className="h-5 w-5 text-amber-300" />
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-bold text-amber-300">
+                      {t.category} · {t.duration_label}
+                    </div>
+                    <div className="text-xs font-extrabold text-white truncate">
+                      {t.title}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <Link
+            href="/tutorials"
+            className="mt-4 w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs"
+          >
+            {!currentUser && <Lock className="h-3.5 w-3.5" />}
+            <span>
+              {currentUser
+                ? "Watch All TikTok How-To Videos"
+                : "Preview Lessons · Register to Watch Full Videos"}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </section>
 
       {/* 6. OFFICIAL BROADCASTS TICKER */}
       {broadcasts && broadcasts.length > 0 && (

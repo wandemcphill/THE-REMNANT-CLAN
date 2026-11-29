@@ -1,0 +1,38 @@
+import { createClient } from "@/lib/supabase/server";
+import { TikTokAcademyClient } from "@/components/tutorials/TikTokAcademyClient";
+import type { Profile, TikTokTutorial } from "@/types/database";
+
+export default async function TutorialsPage() {
+  const supabase = await createClient();
+
+  const [
+    {
+      data: { user },
+    },
+    { data: tutorials },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("tiktok_tutorials")
+      .select("*, author:profiles!tiktok_tutorials_author_id_fkey(username, display_name, avatar_url)")
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false }),
+  ]);
+
+  let currentUser: Profile | null = null;
+  if (user) {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUser = (me as Profile | null) ?? null;
+  }
+
+  return (
+    <TikTokAcademyClient
+      currentUser={currentUser}
+      tutorials={(tutorials || []) as TikTokTutorial[]}
+    />
+  );
+}

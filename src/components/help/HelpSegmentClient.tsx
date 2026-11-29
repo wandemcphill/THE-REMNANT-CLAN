@@ -6,6 +6,7 @@ import { HeartHandshake, CheckCircle2, Clock, Plus, MapPin } from "lucide-react"
 import { createClient } from "@/lib/supabase/client";
 import type { HelpRequest, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
+import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 
 interface HelpSegmentClientProps {
   currentUser: Profile | null;
@@ -18,6 +19,7 @@ export function HelpSegmentClient({
 }: HelpSegmentClientProps) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
+  const [regModalOpen, setRegModalOpen] = useState(false);
   const [category, setCategory] =
     useState<HelpRequest["category"]>("Business Support");
   const [title, setTitle] = useState("");
@@ -104,7 +106,7 @@ export function HelpSegmentClient({
             type="button"
             onClick={() => {
               if (!currentUser) {
-                router.push("/auth");
+                setRegModalOpen(true);
                 return;
               }
               setShowForm(!showForm);
@@ -258,6 +260,12 @@ export function HelpSegmentClient({
           </div>
         ))}
       </section>
+
+      <RegistrationPromptModal
+        open={regModalOpen}
+        onClose={() => setRegModalOpen(false)}
+        reason="join the Community Help Seeker List and submit a support request"
+      />
     </div>
   );
 }

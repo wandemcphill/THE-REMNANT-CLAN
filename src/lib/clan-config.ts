@@ -5,9 +5,9 @@ export const CLAN_CONFIG = {
   shortCode: "TRC",
   tagline: "Official Digital Headquarters · Mumcy Imisi Community",
   founderName: "Mumcy Imisi",
-  founderHandle: process.env.NEXT_PUBLIC_CLAN_FOUNDER_HANDLE || "@mumcyimisi",
+  founderHandle: process.env.NEXT_PUBLIC_CLAN_FOUNDER_HANDLE || "@mumcyimisiioluwa",
   founderTikTokUrl:
-    process.env.NEXT_PUBLIC_CLAN_TIKTOK_URL || "https://www.tiktok.com/@mumcyimisi",
+    process.env.NEXT_PUBLIC_CLAN_TIKTOK_URL || "https://www.tiktok.com/@mumcyimisiioluwa",
   authInternalDomain: "members.theremnantclan.local",
 } as const;
 

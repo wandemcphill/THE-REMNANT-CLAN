@@ -270,3 +270,53 @@ export interface BirthdayWish {
   sender?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role">;
   celebrant?: Pick<Profile, "username" | "display_name" | "tiktok_handle">;
 }
+
+export interface CoinListing {
+  id: string;
+  user_id: string;
+  listing_type: "sell_coins" | "buy_request";
+  is_verified_vendor: boolean;
+  title: string;
+  coins_amount: number;
+  price_amount: number;
+  currency: "NGN" | "USD" | "GBP" | "EUR";
+  rate_per_1000: number;
+  min_coins: number;
+  max_coins: number;
+  delivery_speed: string;
+  payment_methods: string;
+  notes: string | null;
+  status: "active" | "paused" | "completed";
+  completed_trades: number;
+  created_at: string;
+  trader?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role" | "is_verified" | "seal_serial_code">;
+}
+
+export interface CoinListingContact {
+  listing_id: string;
+  user_id: string;
+  whatsapp_contact: string | null;
+  tiktok_handle: string;
+  trade_instructions: string | null;
+}
+
+export interface TikTokTutorial {
+  id: string;
+  author_id: string;
+  title: string;
+  category:
+    | "Withdrawals & Payouts"
+    | "Going LIVE & Box Setup"
+    | "Cheap Coins & Gifting"
+    | "Account Growth & Safety"
+    | "TikTok Monetization";
+  summary: string;
+  key_steps: string[];
+  video_url: string;
+  thumbnail_url: string | null;
+  duration_label: string;
+  views_count: number;
+  is_featured: boolean;
+  created_at: string;
+  author?: Pick<Profile, "username" | "display_name" | "avatar_url">;
+}

@@ -21,6 +21,8 @@ import {
   Images,
   Smartphone,
   Cake,
+  Coins,
+  GraduationCap,
   Menu,
   X,
   LogOut,
@@ -45,6 +47,8 @@ interface AppShellProps {
 const NAV_ITEMS = [
   { href: "/", label: "HQ Home", icon: Home },
   { href: "/live", label: "LIVE Dashboard", icon: Radio, highlight: true },
+  { href: "/coins", label: "TikTok Coin Market", icon: Coins },
+  { href: "/tutorials", label: "TikTok How-To Videos", icon: GraduationCap },
   { href: "/battles", label: "Box Games Arena", icon: Swords },
   { href: "/albums", label: "Photo Albums & Clips", icon: Images },
   { href: "/giveaways", label: "Giveaways & Raffles", icon: Gift },

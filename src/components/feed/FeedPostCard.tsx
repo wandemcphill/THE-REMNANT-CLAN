@@ -18,6 +18,8 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Post, PostComment, Profile } from "@/types/database";
 import { ROLE_META, isClanStaff } from "@/lib/clan-config";
+import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
+import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 
 interface FeedPostCardProps {
   post: Post;
@@ -40,6 +42,7 @@ export function FeedPostCard({
   const [commentText, setCommentText] = useState("");
   const [mediaIdx, setMediaIdx] = useState(0);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [regModalOpen, setRegModalOpen] = useState(false);
 
   const author = post.author;
   const mediaList = post.media || [];
@@ -47,7 +50,7 @@ export function FeedPostCard({
 
   async function toggleLike() {
     if (!currentUser) {
-      router.push("/auth");
+      setRegModalOpen(true);
       return;
     }
     const supabase = createClient();
@@ -71,7 +74,7 @@ export function FeedPostCard({
   async function handleCommentSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!currentUser) {
-      router.push("/auth");
+      setRegModalOpen(true);
       return;
     }
     if (!commentText.trim()) return;
@@ -203,12 +206,11 @@ export function FeedPostCard({
       {activeMedia && (
         <div className="relative bg-black border-y border-white/5">
           {activeMedia.media_type === "video" ? (
-            <video
+            <GatedVideoPlayer
               src={activeMedia.media_url}
-              controls
-              playsInline
-              preload="metadata"
-              className="max-h-[480px] w-full object-contain bg-black"
+              poster={activeMedia.thumbnail_url}
+              isRegistered={Boolean(currentUser)}
+              previewSeconds={8}
             />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -367,6 +369,12 @@ export function FeedPostCard({
           </form>
         </div>
       )}
+
+      <RegistrationPromptModal
+        open={regModalOpen}
+        onClose={() => setRegModalOpen(false)}
+        reason="like, comment, and watch full videos on The Remnant Clan"
+      />
     </article>
   );
 }

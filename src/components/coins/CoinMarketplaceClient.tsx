@@ -1,0 +1,587 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Coins,
+  ShieldCheck,
+  ArrowLeftRight,
+  Lock,
+  Plus,
+  Zap,
+  CheckCircle2,
+  Calculator,
+  PhoneCall,
+  AlertTriangle,
+  X,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import type { CoinListing, CoinListingContact, Profile } from "@/types/database";
+import { isClanAdmin } from "@/lib/clan-config";
+import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+
+interface CoinMarketplaceClientProps {
+  currentUser: Profile | null;
+  listings: CoinListing[];
+  contactsMap: Record<string, CoinListingContact>;
+}
+
+export function CoinMarketplaceClient({
+  currentUser,
+  listings,
+  contactsMap,
+}: CoinMarketplaceClientProps) {
+  const router = useRouter();
+  const [tab, setTab] = useState<"sell_coins" | "buy_request">("sell_coins");
+  const [calcCoins, setCalcCoins] = useState("2000");
+  const [unlockedListingId, setUnlockedListingId] = useState<string | null>(null);
+  const [regModalOpen, setRegModalOpen] = useState(false);
+  const [showPostForm, setShowPostForm] = useState(false);
+
+  // Create Listing State
+  const [postType, setPostType] = useState<"sell_coins" | "buy_request">("sell_coins");
+  const [title, setTitle] = useState("");
+  const [coinsAmount, setCoinsAmount] = useState("1000");
+  const [priceAmount, setPriceAmount] = useState("18200");
+  const [minCoins, setMinCoins] = useState("500");
+  const [maxCoins, setMaxCoins] = useState("50000");
+  const [deliverySpeed, setDeliverySpeed] = useState("Instant (2–5 mins)");
+  const [paymentMethods, setPaymentMethods] = useState("Bank Transfer / OPay");
+  const [whatsappContact, setWhatsappContact] = useState("");
+  const [tiktokHandle, setTiktokHandle] = useState(
+    currentUser?.tiktok_handle || (currentUser ? `@${currentUser.username}` : "")
+  );
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const sellOffers = listings.filter((l) => l.listing_type === "sell_coins");
+  const buyRequests = listings.filter((l) => l.listing_type === "buy_request");
+  const activeList = tab === "sell_coins" ? sellOffers : buyRequests;
+
+  // Savings Calculator
+  const bestVendorRate =
+    sellOffers.length > 0
+      ? Math.min(...sellOffers.map((s) => Number(s.rate_per_1000)))
+      : 18000;
+  const appStoreRatePer1000 = 25200; // Typical ~30% higher in-app store rate
+  const desiredQty = Math.max(0, parseInt(calcCoins, 10) || 0);
+  const trcCost = Math.round((desiredQty / 1000) * bestVendorRate);
+  const storeCost = Math.round((desiredQty / 1000) * appStoreRatePer1000);
+  const savings = Math.max(0, storeCost - trcCost);
+
+  async function handlePublishListing(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentUser) {
+      setRegModalOpen(true);
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+
+    const coins = Math.max(10, parseInt(coinsAmount, 10) || 1000);
+    const price = Math.max(1, parseFloat(priceAmount) || 18000);
+    const ratePer1000 = Number(((price / coins) * 1000).toFixed(2));
+
+    const supabase = createClient();
+    const { data: created, error: listErr } = await supabase
+      .from("coin_listings")
+      .insert({
+        user_id: currentUser.id,
+        listing_type: postType,
+        title: title.trim(),
+        coins_amount: coins,
+        price_amount: price,
+        currency: "NGN",
+        rate_per_1000: ratePer1000,
+        min_coins: Math.max(1, parseInt(minCoins, 10) || 100),
+        max_coins: Math.max(coins, parseInt(maxCoins, 10) || coins),
+        delivery_speed: deliverySpeed.trim(),
+        payment_methods: paymentMethods.trim(),
+        notes: notes.trim() || null,
+      })
+      .select("id")
+      .single();
+
+    if (listErr || !created) {
+      setSubmitting(false);
+      setError(listErr?.message || "Could not create listing");
+      return;
+    }
+
+    await supabase.from("coin_listing_contacts").insert({
+      listing_id: created.id,
+      user_id: currentUser.id,
+      whatsapp_contact: whatsappContact.trim() || null,
+      tiktok_handle: tiktokHandle.trim() || `@${currentUser.username}`,
+      trade_instructions: notes.trim() || null,
+    });
+
+    setSubmitting(false);
+    setTitle("");
+    setNotes("");
+    setShowPostForm(false);
+    router.refresh();
+  }
+
+  async function toggleVerifyVendor(listing: CoinListing) {
+    const supabase = createClient();
+    await supabase
+      .from("coin_listings")
+      .update({ is_verified_vendor: !listing.is_verified_vendor })
+      .eq("id", listing.id);
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-7">
+      {/* Hero & Savings Calculator */}
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+              <Coins className="h-3.5 w-3.5" /> TRC P2P &amp; Verified Vendor Exchange
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
+              TikTok Coin Marketplace —{" "}
+              <span className="trc-gold-text">Buy Cheaply &amp; Find Ready Buyers</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Skip the ~30% phone app-store fee! Buy TikTok coins cheaply from{" "}
+              <strong className="text-amber-300">TRC Verified Coin Vendors</strong>, or see active Clan buyers ready to buy your surplus TikTok coins immediately.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!currentUser) {
+                    setRegModalOpen(true);
+                    return;
+                  }
+                  setPostType("sell_coins");
+                  setShowPostForm(true);
+                }}
+                className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Sell TikTok Coins</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!currentUser) {
+                    setRegModalOpen(true);
+                    return;
+                  }
+                  setPostType("buy_request");
+                  setShowPostForm(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+                <span>Post Coin Buy Request</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Instant Coin Savings Estimator */}
+          <div className="lg:col-span-5 rounded-2xl border border-amber-400/35 bg-black/55 p-5 space-y-3">
+            <div className="flex items-center justify-between text-xs font-extrabold text-amber-300">
+              <span className="flex items-center gap-1.5">
+                <Calculator className="h-4 w-4" /> Instant Coin Savings Calculator
+              </span>
+              <span className="text-emerald-300">Save ~28%</span>
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-zinc-400 mb-1">
+                Enter TikTok Coins Needed:
+              </label>
+              <input
+                type="number"
+                min="100"
+                step="100"
+                value={calcCoins}
+                onChange={(e) => setCalcCoins(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2 text-sm font-black text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-xl bg-white/[0.03] border border-white/5 p-3">
+                <div className="text-[10px] text-zinc-400">In-App Store Cost</div>
+                <div className="mt-0.5 text-sm font-bold text-zinc-400 line-through">
+                  ₦{storeCost.toLocaleString()}
+                </div>
+              </div>
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/35 p-3">
+                <div className="text-[10px] text-emerald-300 font-bold">
+                  TRC Verified Rate
+                </div>
+                <div className="mt-0.5 text-sm font-black text-white">
+                  ₦{trcCost.toLocaleString()}
+                </div>
+              </div>
+            </div>
+
+            <div className="text-center text-xs font-bold text-amber-300">
+              You save ~₦{savings.toLocaleString()} buying through TRC Vendors!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Safety Notice */}
+      <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 px-4 py-3 flex items-start gap-3 text-xs text-zinc-300">
+        <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
+        <p>
+          <strong className="text-amber-200">TRC Safe-Trade Rule:</strong> Prioritize sellers carrying the{" "}
+          <strong className="text-emerald-300">✓ TRC Verified Coin Vendor</strong> shield, or request a Chief Moderator middleman for P2P member trades. Never share your TikTok password.
+        </p>
+      </div>
+
+      {/* Create Sell Offer or Buy Request Form */}
+      {showPostForm && currentUser && (
+        <form
+          onSubmit={handlePublishListing}
+          className="trc-card rounded-2xl p-5 sm:p-6 space-y-4 border border-amber-400/45 relative"
+        >
+          <button
+            type="button"
+            onClick={() => setShowPostForm(false)}
+            className="absolute right-4 top-4 rounded-full p-1 text-zinc-400 hover:bg-white/10"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <div className="text-sm font-extrabold text-white">
+            {postType === "sell_coins"
+              ? "List TikTok Coins for Sale"
+              : "Post a TikTok Coin Buy Request (So Sellers Can Reach You)"}
+          </div>
+
+          {error && (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select
+              value={postType}
+              onChange={(e) =>
+                setPostType(e.target.value as "sell_coins" | "buy_request")
+              }
+              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+            >
+              <option value="sell_coins">Selling TikTok Coins</option>
+              <option value="buy_request">Looking to Buy Coins</option>
+            </select>
+            <input
+              type="text"
+              required
+              minLength={4}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Listing Headline *"
+              className="sm:col-span-2 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Coins Quantity *
+              </label>
+              <input
+                type="number"
+                required
+                min="50"
+                value={coinsAmount}
+                onChange={(e) => setCoinsAmount(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Total Price (₦ NGN) *
+              </label>
+              <input
+                type="number"
+                required
+                min="100"
+                value={priceAmount}
+                onChange={(e) => setPriceAmount(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Min Order (Coins)
+              </label>
+              <input
+                type="number"
+                value={minCoins}
+                onChange={(e) => setMinCoins(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Max Stock / Need
+              </label>
+              <input
+                type="number"
+                value={maxCoins}
+                onChange={(e) => setMaxCoins(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              required
+              value={whatsappContact}
+              onChange={(e) => setWhatsappContact(e.target.value)}
+              placeholder="WhatsApp / Trade Contact (Registered Only) *"
+              className="rounded-xl border border-amber-400/30 bg-black/50 px-3.5 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              value={tiktokHandle}
+              onChange={(e) => setTiktokHandle(e.target.value)}
+              placeholder="Your TikTok @Handle *"
+              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={paymentMethods}
+              onChange={(e) => setPaymentMethods(e.target.value)}
+              placeholder="Payment Methods (e.g. OPay, GTBank)"
+              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              type="text"
+              value={deliverySpeed}
+              onChange={(e) => setDeliverySpeed(e.target.value)}
+              placeholder="Delivery / Readiness Speed"
+              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Extra trade notes..."
+              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer"
+          >
+            {submitting ? "Publishing..." : "Publish to Coin Marketplace"}
+          </button>
+        </form>
+      )}
+
+      {/* Dual-Sided Marketplace Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-2xl bg-black/60 p-1.5 border border-white/10">
+          <button
+            type="button"
+            onClick={() => setTab("sell_coins")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+              tab === "sell_coins"
+                ? "bg-amber-400 text-black"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Buy Coins Cheaply ({sellOffers.length} Sellers)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("buy_request")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+              tab === "buy_request"
+                ? "bg-amber-400 text-black"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Active Coin Buyers ({buyRequests.length} Ready to Buy)
+          </button>
+        </div>
+
+        {!currentUser && (
+          <span className="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5" /> Register free to unlock Verified Vendor contacts
+          </span>
+        )}
+      </div>
+
+      {/* Listings Grid */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {activeList.map((item) => {
+          const contact = contactsMap[item.id];
+          const isUnlocked = Boolean(currentUser) && unlockedListingId === item.id;
+
+          return (
+            <div
+              key={item.id}
+              className={`rounded-2xl p-5 flex flex-col justify-between ${
+                item.is_verified_vendor
+                  ? "trc-card-glow border-amber-400/50"
+                  : "trc-card"
+              }`}
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  {item.is_verified_vendor ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                      <ShieldCheck className="h-3.5 w-3.5" /> TRC VERIFIED{" "}
+                      {item.listing_type === "sell_coins" ? "COIN VENDOR" : "VIP BUYER"}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-zinc-300">
+                      Member P2P Offer
+                    </span>
+                  )}
+
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                    <Zap className="h-3.5 w-3.5" /> {item.delivery_speed}
+                  </span>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  {item.title}
+                </h3>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-black/45 border border-white/10 p-3 text-center">
+                  <div>
+                    <div className="text-[10px] text-zinc-400">Bundle</div>
+                    <div className="text-sm font-black text-amber-300">
+                      {item.coins_amount.toLocaleString()} Coins
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-zinc-400">Bundle Price</div>
+                    <div className="text-sm font-black text-white">
+                      ₦{Number(item.price_amount).toLocaleString()}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-zinc-400">Rate / 1,000</div>
+                    <div className="text-sm font-black text-emerald-300">
+                      ₦{Number(item.rate_per_1000).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+                  <span>
+                    Trader:{" "}
+                    <strong className="text-white">
+                      {item.trader?.display_name || "Clan Trader"}
+                    </strong>{" "}
+                    (@{item.trader?.username})
+                  </span>
+                  {item.completed_trades > 0 && (
+                    <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
+                      <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                      {item.completed_trades} Completed Trades
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-1.5 text-[11px] text-zinc-400">
+                  Limits: {item.min_coins.toLocaleString()} –{" "}
+                  {item.max_coins.toLocaleString()} Coins ·{" "}
+                  <span className="text-zinc-300">{item.payment_methods}</span>
+                </div>
+
+                {item.notes && (
+                  <p className="mt-2.5 text-xs text-zinc-300 leading-relaxed">
+                    {item.notes}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3.5 border-t border-white/10 space-y-2">
+                {isUnlocked && contact ? (
+                  <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/30 p-3.5 space-y-1 text-xs">
+                    <div className="font-extrabold text-emerald-300 flex items-center gap-1.5">
+                      <PhoneCall className="h-3.5 w-3.5" /> Direct Trade Desk Unlocked
+                    </div>
+                    {contact.whatsapp_contact && (
+                      <div className="text-white font-bold">
+                        Contact: {contact.whatsapp_contact}
+                      </div>
+                    )}
+                    <div className="text-amber-200">
+                      TikTok: {contact.tiktok_handle}
+                    </div>
+                    {contact.trade_instructions && (
+                      <p className="text-[11px] text-zinc-300 pt-1">
+                        {contact.trade_instructions}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!currentUser) {
+                        setRegModalOpen(true);
+                        return;
+                      }
+                      setUnlockedListingId(item.id);
+                    }}
+                    className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs cursor-pointer"
+                  >
+                    {!currentUser && <Lock className="h-3.5 w-3.5" />}
+                    <span>
+                      {item.listing_type === "sell_coins"
+                        ? currentUser
+                          ? "Connect With Vendor & Buy Coins"
+                          : "Register Free to Unlock Verified Vendor"
+                        : currentUser
+                        ? "Connect With Buyer & Sell Coins"
+                        : "Register Free to Connect With Buyer"}
+                    </span>
+                  </button>
+                )}
+
+                {isClanAdmin(currentUser?.role) && (
+                  <button
+                    type="button"
+                    onClick={() => toggleVerifyVendor(item)}
+                    className="w-full rounded-xl border border-white/15 bg-white/5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-white/10 cursor-pointer"
+                  >
+                    {item.is_verified_vendor
+                      ? "Remove Verified Vendor Badge (Admin)"
+                      : "✓ Grant TRC Verified Coin Vendor Badge (Admin)"}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <RegistrationPromptModal
+        open={regModalOpen}
+        onClose={() => setRegModalOpen(false)}
+        reason="connect with Verified TikTok Coin Vendors, buy coins cheaply, or see active buyers"
+      />
+    </div>
+  );
+}

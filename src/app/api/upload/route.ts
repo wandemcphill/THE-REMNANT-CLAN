@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const { filename, contentType, purpose = "feed", durationSeconds } = body as {
       filename: string;
       contentType: string;
-      purpose?: "feed" | "avatar" | "battle" | "affiliate" | "ad";
+      purpose?: "feed" | "avatar" | "battle" | "affiliate" | "ad" | "tutorial";
       durationSeconds?: number;
     };
 
@@ -26,9 +26,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing filename or contentType" }, { status: 400 });
     }
 
-    if (contentType.startsWith("video/") && durationSeconds && durationSeconds > 125) {
+    if (
+      contentType.startsWith("video/") &&
+      purpose !== "tutorial" &&
+      durationSeconds &&
+      durationSeconds > 125
+    ) {
       return NextResponse.json(
-        { error: "Videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter." },
+        { error: "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter." },
         { status: 400 }
       );
     }
