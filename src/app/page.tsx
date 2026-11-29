@@ -395,18 +395,23 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <Link
-            href="/coins"
-            className="mt-4 w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs"
-          >
-            {!currentUser && <Lock className="h-3.5 w-3.5" />}
-            <span>
-              {currentUser
-                ? "Open TikTok Coin Marketplace"
-                : "Browse Market · Register to Unlock Vendors"}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Link
+              href="/coins"
+              className="trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-xs"
+            >
+              {!currentUser && <Lock className="h-3.5 w-3.5" />}
+              <span>Buy / Sell Coins</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/cashout"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 py-2.5 px-3 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25 transition"
+            >
+              <span>Withdraw Coins to Cash ₦/$</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         {/* Mumcy Imisi "How to Operate on TikTok" Video Academy Preview */}

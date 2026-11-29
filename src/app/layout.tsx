@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { ClanSettings, Profile } from "@/types/database";
 
 export const metadata: Metadata = {
@@ -81,16 +82,25 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" data-theme="sovereign-obsidian" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem('trc-theme');if(t){document.documentElement.setAttribute('data-theme',t)}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
-        <AppShell
-          currentUser={currentUser}
-          settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
-          registeredCount={registeredCount ?? 0}
-          helpedCount={helpedCount ?? 0}
-        >
-          {children}
-        </AppShell>
+        <ThemeProvider>
+          <AppShell
+            currentUser={currentUser}
+            settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
+            registeredCount={registeredCount ?? 0}
+            helpedCount={helpedCount ?? 0}
+          >
+            {children}
+          </AppShell>
+        </ThemeProvider>
       </body>
     </html>
   );

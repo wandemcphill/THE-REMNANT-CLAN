@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Users, TrendingUp, HeartHandshake, Megaphone, Coins } from "lucide-react";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
+import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { createClient } from "@/lib/supabase/client";
 
 interface TopAdvertiserBarProps {
@@ -103,6 +104,7 @@ export function TopAdvertiserBar({
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeSwitcher compact />
           <InstallAppTrigger compact />
           <Link
             href="/advertise"

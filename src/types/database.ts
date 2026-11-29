@@ -320,3 +320,53 @@ export interface TikTokTutorial {
   created_at: string;
   author?: Pick<Profile, "username" | "display_name" | "avatar_url">;
 }
+
+export interface CashoutSettings {
+  id: string;
+  is_desk_open: boolean;
+  rate_ngn_per_1000_coins: number;
+  rate_usd_per_1000_coins: number;
+  rate_gbp_per_1000_coins: number;
+  service_fee_percent: number;
+  min_coins: number;
+  max_coins: number;
+  official_receiving_handle: string;
+  transfer_instructions: string;
+  payout_sla_text: string;
+  updated_at: string;
+}
+
+export type CashoutStatus =
+  | "pending_transfer"
+  | "verifying"
+  | "processing_payout"
+  | "paid"
+  | "declined"
+  | "cancelled";
+
+export interface CoinCashoutRequest {
+  id: string;
+  reference_code: string;
+  user_id: string;
+  source_type: "tiktok_coins" | "live_diamonds" | "gift_balance";
+  coins_amount: number;
+  payout_currency: "NGN" | "USD" | "GBP";
+  applied_rate_per_1000: number;
+  gross_amount: number;
+  fee_amount: number;
+  net_payout_amount: number;
+  sender_tiktok_handle: string;
+  payout_bank_name: string;
+  payout_account_number: string;
+  payout_account_name: string;
+  proof_screenshot_url: string | null;
+  user_note: string | null;
+  status: CashoutStatus;
+  payout_receipt_ref: string | null;
+  admin_note: string | null;
+  reviewed_by: string | null;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+  requester?: Pick<Profile, "username" | "display_name" | "avatar_url">;
+}

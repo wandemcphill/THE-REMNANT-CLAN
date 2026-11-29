@@ -233,6 +233,17 @@ export function CoinMarketplaceClient({
         </div>
       </section>
 
+      {/* Cash-out cross-promo */}
+      <a
+        href="/cashout"
+        className="trc-card-glow rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 hover:border-amber-400/60 transition"
+      >
+        <span className="text-sm font-extrabold text-white">
+          Holding TikTok coins you want as cash? Use the Coin Cash-Out Desk.
+        </span>
+        <span className="text-xs font-bold text-amber-300">Cash Out Now →</span>
+      </a>
+
       {/* Safety Notice */}
       <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 px-4 py-3 flex items-start gap-3 text-xs text-zinc-300">
         <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
