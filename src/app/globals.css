@@ -121,10 +121,14 @@
   --color-amber-400: #b07a10;
   --color-rose-200: #9f1239;
   --color-rose-300: #be123c;
+  --color-emerald-200: #065f46;
   --color-emerald-300: #047857;
   --color-emerald-400: #059669;
+  --color-sky-200: #075985;
   --color-sky-300: #0369a1;
   --color-sky-400: #0284c7;
+  --color-purple-200: #6b21a8;
+  --color-purple-300: #7e22ce;
   color-scheme: light;
 }
 
