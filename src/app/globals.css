@@ -136,10 +136,34 @@ html,
 body {
   background-color: var(--trc-bg);
   color: var(--trc-body-text);
-  transition: background-color 0.35s ease, color 0.35s ease;
+  font-family: var(--font-trc-sans), system-ui, -apple-system, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-trc-display), var(--font-trc-sans), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-trc-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(230, 185, 83, 0.65);
+  outline-offset: 2px;
 }
 
 /* Custom sleek scrollbar */
@@ -296,7 +320,17 @@ body {
   -webkit-text-fill-color: transparent;
 }
 [data-theme="ivory-daylight"] [class*="bg-black/"] {
-  background-color: rgba(255, 255, 255, 0.78) !important;
+  background-color: rgba(244, 238, 224, 0.72) !important;
+}
+[data-theme="ivory-daylight"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="ivory-daylight"] select,
+[data-theme="ivory-daylight"] textarea {
+  background-color: #fbf8f1 !important;
+  border-color: rgba(140, 105, 32, 0.32) !important;
+  color: #1c1710 !important;
+}
+[data-theme="ivory-daylight"] .trc-card {
+  box-shadow: 0 10px 30px -16px rgba(60, 42, 10, 0.14);
 }
 [data-theme="ivory-daylight"] ::-webkit-scrollbar-track {
   background: #efe8d8;
@@ -307,4 +341,19 @@ body {
 }
 [data-theme="ivory-daylight"] .theme-popover-panel * {
   color: inherit;
+}
+
+@keyframes trc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.trc-fade-in {
+  animation: trc-fade-up 0.22s ease-out both;
 }

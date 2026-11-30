@@ -377,7 +377,7 @@ export function BattleFlyerModal({ preset, onClose }: BattleFlyerModalProps) {
               />
             </div>
             <span className="mt-2 text-[11px] text-zinc-400">
-              HD 1080×1920 (`9:16`) · Ready for TikTok Story &amp; WhatsApp Status
+              HD 1080×1920 (9:16) · Ready for TikTok Story &amp; WhatsApp Status
             </span>
           </div>
 

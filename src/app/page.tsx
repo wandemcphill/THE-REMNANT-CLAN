@@ -18,6 +18,9 @@ import {
   ShieldCheck,
   Lock,
   Heart,
+  BookOpen,
+  Banknote,
+  Crown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
@@ -253,6 +256,63 @@ export default async function HomePage() {
 
           <MumcyTikTokStatsBanner stats={tiktokStats} compact />
         </div>
+      </section>
+
+      {/* 1B. SCANNABLE 4-PILLAR QUICK-ENTRY HUB */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            href: "/battles",
+            title: "Box Battles & Q&As",
+            sub: "Read candidate profiles & vote",
+            icon: Swords,
+            accent: "text-amber-300 bg-amber-400/15 border-amber-400/30",
+          },
+          {
+            href: "/quizzes",
+            title: "Bible & Fun Quizzes",
+            sub: "Play live & climb scoreboard",
+            icon: BookOpen,
+            accent: "text-emerald-300 bg-emerald-500/15 border-emerald-400/30",
+          },
+          {
+            href: "/cashout",
+            title: "Coins & Cash-Out",
+            sub: "Buy cheap or convert to cash",
+            icon: Banknote,
+            accent: "text-sky-300 bg-sky-500/15 border-sky-400/30",
+          },
+          {
+            href: "/gifters",
+            title: "Gifters & Destiny Helpers",
+            sub: "Weekly, Monthly & All-Time",
+            icon: Crown,
+            accent: "text-rose-300 bg-rose-500/15 border-rose-400/30",
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <Link
+              key={card.href}
+              href={card.href}
+              className="trc-card rounded-2xl p-4 flex items-start gap-3 hover:border-amber-400/50 hover:-translate-y-0.5 transition"
+            >
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${card.accent}`}
+              >
+                <Icon className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-extrabold text-white truncate">
+                  {card.title}
+                </div>
+                <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                  {card.sub}
+                </div>
+              </div>
+            </Link>
+          );
+        })}
       </section>
 
       {/* 2. MODERN SELF-APPEARING & SELF-DISMISSING CONTINUOUS ADVERT DISPLAY */}

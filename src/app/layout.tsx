@@ -1,10 +1,29 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
+
+const fontSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-trc-sans",
+  display: "swap",
+});
+
+const fontDisplay = Outfit({
+  subsets: ["latin"],
+  variable: "--font-trc-display",
+  display: "swap",
+});
+
+const fontMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-trc-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
@@ -85,7 +104,12 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className="dark" data-theme="sovereign-obsidian" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`dark ${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable}`}
+      data-theme="sovereign-obsidian"
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{

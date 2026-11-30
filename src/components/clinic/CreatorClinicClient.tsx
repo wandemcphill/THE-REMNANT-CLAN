@@ -262,7 +262,7 @@ export function CreatorClinicClient({
               <span className="trc-gold-text">Master Box Battles</span> with Mumcy Imisi
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Directly powered by <strong>@mumcyimisiioluwa</strong> (*OMO EMI · TikTok Coach · LIVE Mon–Sun 2PM &amp; 8PM*). Run your 30-second LIVE Readiness Check below and book a personalized clinic review or 1-on-1 session.
+              Directly powered by <strong>@mumcyimisiioluwa</strong> (<em>OMO EMI · TikTok Coach · LIVE Mon–Sun 2PM &amp; 8PM</em>). Run your 30-second LIVE Readiness Check below and book a personalized clinic review or 1-on-1 session.
             </p>
           </div>
 

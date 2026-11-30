@@ -216,27 +216,27 @@ export function ContestantSpotlightClient({
         ctx.fillText("GET TO KNOW YOUR CONTESTANT", W / 2, 190);
 
         ctx.textAlign = "left";
-        let y = 265;
+        let y = 250;
         qaList.slice(0, 4).forEach((qa, idx) => {
-          ctx.fillStyle = "rgba(255,255,255,0.05)";
-          ctx.strokeStyle = "rgba(245,197,66,0.32)";
-          ctx.lineWidth = 2;
+          ctx.fillStyle = "rgba(255,255,255,0.06)";
+          ctx.strokeStyle = "rgba(245,197,66,0.4)";
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(86, y, W - 172, 310, 26);
+          ctx.roundRect(80, y, W - 160, 325, 28);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = "#f5c542";
-          ctx.font = "800 25px system-ui";
-          const qLines = wrapText(ctx, `Q${idx + 1}: ${qa.question}`, W - 240, 2);
-          qLines.forEach((ql, qi) => ctx.fillText(ql, 120, y + 54 + qi * 34));
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "900 28px system-ui";
+          const qLines = wrapText(ctx, `Q${idx + 1}: ${qa.question}`, W - 230, 2);
+          qLines.forEach((ql, qi) => ctx.fillText(ql, 115, y + 58 + qi * 38));
 
           ctx.fillStyle = "#ffffff";
-          ctx.font = "600 26px system-ui";
-          const aLines = wrapText(ctx, `"${qa.answer}"`, W - 240, 4);
-          aLines.forEach((al, ai) => ctx.fillText(al, 120, y + 145 + ai * 36));
+          ctx.font = "700 29px system-ui";
+          const aLines = wrapText(ctx, `"${qa.answer}"`, W - 230, 3);
+          aLines.forEach((al, ai) => ctx.fillText(al, 115, y + 162 + ai * 42));
 
-          y += 338;
+          y += 352;
         });
 
         ctx.textAlign = "center";

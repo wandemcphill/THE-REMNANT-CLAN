@@ -1,0 +1,413 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Search,
+  X,
+  ArrowRight,
+  Radio,
+  Tv,
+  Swords,
+  BookOpen,
+  Gift,
+  Coins,
+  Banknote,
+  Stethoscope,
+  GraduationCap,
+  UserPlus,
+  Crown,
+  Building2,
+  Globe2,
+  Users,
+  Images,
+  Cake,
+  HeartHandshake,
+  Target,
+  IdCard,
+  LayoutDashboard,
+  Megaphone,
+  Smartphone,
+  BellRing,
+  ShieldAlert,
+} from "lucide-react";
+import { isClanAdmin } from "@/lib/clan-config";
+import type { ClanRole } from "@/types/database";
+
+interface CommandItem {
+  href: string;
+  title: string;
+  subtitle: string;
+  section: string;
+  keywords: string;
+  icon: React.ComponentType<{ className?: string }>;
+  adminOnly?: boolean;
+}
+
+const COMMAND_ITEMS: CommandItem[] = [
+  {
+    href: "/",
+    title: "HQ Home",
+    subtitle: "Official Front Page, Leadership, Feed & Sponsors",
+    section: "Core HQ",
+    keywords: "home feed front page mumcy imisi",
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/dashboard",
+    title: "My Dashboard & Workspace",
+    subtitle: "Points, Wallet, Cash-Outs, Listings & Profile Settings",
+    section: "Core HQ",
+    keywords: "dashboard workspace profile settings streak",
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/live",
+    title: "LIVE Companion Dashboard",
+    subtitle: "Join @mumcyimisiioluwa LIVE, Arena Chat & Live Voting",
+    section: "LIVE & Competitions",
+    keywords: "live stream chat tiktok",
+    icon: Radio,
+  },
+  {
+    href: "/live/stage",
+    title: "TV Stage Mode & Spin-the-Wheel",
+    subtitle: "Full-screen Raffle Wheel, Live Battle Scoreboard & SFX",
+    section: "LIVE & Competitions",
+    keywords: "stage spin wheel scoreboard soundboard tv",
+    icon: Tv,
+  },
+  {
+    href: "/battles",
+    title: "Box Battles Arena & Contestant Q&A",
+    subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting",
+    section: "LIVE & Competitions",
+    keywords: "box battle vote state church contestant flyer",
+    icon: Swords,
+  },
+  {
+    href: "/quizzes",
+    title: "Bible Quiz & Fun General Knowledge",
+    subtitle: "Play live quizzes & view automatic TRC leaderboard",
+    section: "LIVE & Competitions",
+    keywords: "quiz bible trivia general knowledge score",
+    icon: BookOpen,
+  },
+  {
+    href: "/giveaways",
+    title: "Giveaways & Recharge Card PINs",
+    subtitle: "Enter draws & claim MTN/Airtel/Glo/9mobile PINs",
+    section: "LIVE & Competitions",
+    keywords: "giveaway raffle recharge card pin win",
+    icon: Gift,
+  },
+  {
+    href: "/coins",
+    title: "TikTok Coin Marketplace",
+    subtitle: "Buy cheap coins or ping Verified Traders on WhatsApp",
+    section: "Coins, Cash-Out & Coaching",
+    keywords: "buy sell tiktok coins vendor whatsapp",
+    icon: Coins,
+  },
+  {
+    href: "/cashout",
+    title: "Coin-to-Cash Withdrawal Desk",
+    subtitle: "Convert TikTok coins to NGN, USD or GBP bank payout",
+    section: "Coins, Cash-Out & Coaching",
+    keywords: "withdraw cashout convert coins bank naira",
+    icon: Banknote,
+  },
+  {
+    href: "/clinic",
+    title: "TikTok Coach & LIVE Readiness Clinic",
+    subtitle: "Unlock LIVE Studio, Account Audit & Box Host Training",
+    section: "Coins, Cash-Out & Coaching",
+    keywords: "coach clinic unlock go live audit mentorship",
+    icon: Stethoscope,
+  },
+  {
+    href: "/tutorials",
+    title: "Mumcy Imisi TikTok Academy",
+    subtitle: "Step-by-step video guides on TikTok withdrawals & LIVE",
+    section: "Coins, Cash-Out & Coaching",
+    keywords: "tutorials academy videos how to learn",
+    icon: GraduationCap,
+  },
+  {
+    href: "/referrals",
+    title: "Invite Friends & Top Recruiters (+50 Pts)",
+    subtitle: "Copy your ?ref= link & earn points + raffle tickets",
+    section: "Community & Growth",
+    keywords: "invite referral share link leaderboard",
+    icon: UserPlus,
+  },
+  {
+    href: "/gifters",
+    title: "Top Gifters & Destiny Helpers Hall",
+    subtitle: "Weekly, Monthly & All-Time Gifters + Box Blessers",
+    section: "Community & Growth",
+    keywords: "gifters destiny helpers leaderboard coins",
+    icon: Crown,
+  },
+  {
+    href: "/partners",
+    title: "Corporate Partners & Sponsors",
+    subtitle: "Explore official TRC partner businesses & catalogs",
+    section: "Community & Growth",
+    keywords: "partners sponsors businesses products",
+    icon: Building2,
+  },
+  {
+    href: "/affiliates",
+    title: "Affiliate Creator Hub",
+    subtitle: "Partner TikTok Box Hosts, schedules & communities",
+    section: "Community & Growth",
+    keywords: "affiliates creators hosts",
+    icon: Globe2,
+  },
+  {
+    href: "/subscribers",
+    title: "Verified Subscribers Roll",
+    subtitle: "Official TikTok Subscribers list & 1-tap verification",
+    section: "Community & Growth",
+    keywords: "subscribers verify list",
+    icon: Users,
+  },
+  {
+    href: "/albums",
+    title: "Photo Albums & Short Clips",
+    subtitle: "Community gallery, multi-photo lightbox & ≤2-min clips",
+    section: "Community & Growth",
+    keywords: "photos albums videos gallery media",
+    icon: Images,
+  },
+  {
+    href: "/birthdays",
+    title: "Clan Birthdays & Wishes",
+    subtitle: "Celebrate today's & upcoming Clan birthdays",
+    section: "Community & Growth",
+    keywords: "birthday celebrants wishes",
+    icon: Cake,
+  },
+  {
+    href: "/help",
+    title: "Community Help Segment",
+    subtitle: "Submit welfare/business support requests & view queue",
+    section: "Community & Growth",
+    keywords: "help support welfare assistance",
+    icon: HeartHandshake,
+  },
+  {
+    href: "/missions",
+    title: "Daily Mission Center",
+    subtitle: "Complete daily & live tasks for Loyalty Points",
+    section: "Community & Growth",
+    keywords: "missions tasks points rewards",
+    icon: Target,
+  },
+  {
+    href: "/passport",
+    title: "Clan Passport & Anti-Copy Seal Studio",
+    subtitle: "Download your serialized TikTok profile ring & badge",
+    section: "Core HQ",
+    keywords: "passport seal badge ring verify",
+    icon: IdCard,
+  },
+  {
+    href: "/alerts",
+    title: "WhatsApp & Email Show Alert Preferences",
+    subtitle: "Opt in or opt out of direct LIVE stream links anytime",
+    section: "Core HQ",
+    keywords: "alerts whatsapp email opt in unsubscribe",
+    icon: BellRing,
+  },
+  {
+    href: "/advertise",
+    title: "Advertise With TRC",
+    subtitle: "Sponsorship tiers, reach metrics & campaign proposals",
+    section: "Business & App",
+    keywords: "advertise sponsor ads",
+    icon: Megaphone,
+  },
+  {
+    href: "/download",
+    title: "Download TRC Mobile App",
+    subtitle: "1-Tap Android install, APK download & iOS guide",
+    section: "Business & App",
+    keywords: "download app android ios apk install",
+    icon: Smartphone,
+  },
+  {
+    href: "/admin",
+    title: "Executive Command Center (Admin)",
+    subtitle: "LIVE controls, verifications, roles & broadcasts",
+    section: "Staff Operations",
+    keywords: "admin command roles broadcast",
+    icon: ShieldAlert,
+    adminOnly: true,
+  },
+  {
+    href: "/admin/cashouts",
+    title: "Coin-to-Cash Payout Desk (Admin)",
+    subtitle: "Verify coin transfers, pay out & set live NGN/USD/GBP rates",
+    section: "Staff Operations",
+    keywords: "admin cashout payout rates",
+    icon: Banknote,
+    adminOnly: true,
+  },
+  {
+    href: "/admin/audience",
+    title: "Audience Demographics & LIVE Blast (Admin)",
+    subtitle: "Gender/Age breakdown, CSV export & WhatsApp/Email blast",
+    section: "Staff Operations",
+    keywords: "admin audience crm csv email whatsapp blast",
+    icon: Users,
+    adminOnly: true,
+  },
+];
+
+export function CommandPaletteModal({
+  open,
+  onClose,
+  userRole,
+}: {
+  open: boolean;
+  onClose: () => void;
+  userRole?: ClanRole | null;
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const visibleItems = useMemo(() => {
+    const canAdmin = isClanAdmin(userRole || undefined);
+    const q = query.trim().toLowerCase();
+    return COMMAND_ITEMS.filter((item) => {
+      if (item.adminOnly && !canAdmin) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.subtitle.toLowerCase().includes(q) ||
+        item.keywords.includes(q) ||
+        item.section.toLowerCase().includes(q)
+      );
+    });
+  }, [query, userRole]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        onClose();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((prev) =>
+          visibleItems.length > 0 ? (prev + 1) % visibleItems.length : 0
+        );
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex((prev) =>
+          visibleItems.length > 0
+            ? (prev - 1 + visibleItems.length) % visibleItems.length
+            : 0
+        );
+      } else if (e.key === "Enter" && visibleItems[activeIndex]) {
+        e.preventDefault();
+        router.push(visibleItems[activeIndex].href);
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, visibleItems, activeIndex, router, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 backdrop-blur-md p-3 sm:pt-20">
+      <div
+        className="fixed inset-0"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div className="trc-card-glow trc-fade-in relative z-10 w-full max-w-2xl rounded-3xl border border-amber-400/45 overflow-hidden shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
+          <Search className="h-4 w-4 text-amber-300 shrink-0" />
+          <input
+            type="text"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Jump anywhere — search Quizzes, Cash-Out, Flyers, Destiny Helpers, Coaching..."
+            className="flex-1 bg-transparent text-sm text-white placeholder:text-zinc-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="max-h-[62vh] overflow-y-auto p-2.5 space-y-1">
+          {visibleItems.length === 0 ? (
+            <div className="py-10 text-center text-xs text-zinc-400">
+              No matching TRC page or tool for &ldquo;{query}&rdquo;.
+            </div>
+          ) : (
+            visibleItems.map((item, idx) => {
+              const Icon = item.icon;
+              const selected = idx === activeIndex;
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => {
+                    router.push(item.href);
+                    onClose();
+                  }}
+                  className={`w-full flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition cursor-pointer ${
+                    selected
+                      ? "bg-amber-400/15 border border-amber-400/40"
+                      : "border border-transparent hover:bg-white/5"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/45 border border-white/10 text-amber-300">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs sm:text-sm font-extrabold text-white truncate">
+                          {item.title}
+                        </span>
+                        <span className="hidden sm:inline-block rounded-md bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
+                          {item.section}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-zinc-400 truncate">
+                        {item.subtitle}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[10px] text-zinc-400">
+          <span>↑↓ Navigate · Enter to Open · Esc to Close</span>
+          <span className="font-mono text-amber-300">Ctrl / ⌘ + K</span>
+        </div>
+      </div>
+    </div>
+  );
+}
