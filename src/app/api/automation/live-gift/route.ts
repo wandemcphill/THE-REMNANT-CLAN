@@ -50,6 +50,63 @@ export async function POST(req: NextRequest) {
     const synced = await fetchPublicTikTokProfile(senderHandleRaw);
 
     const supabase = await createClient();
+    const bridgeToken =
+      req.headers.get("x-trc-bridge-token") ||
+      body.bridgeToken ||
+      process.env.TRC_LIVE_BRIDGE_TOKEN ||
+      "trc-live-bridge-2026";
+
+    // Route Affiliate stream gifts strictly to that Affiliate's Top Gifters Hall
+    if (body.affiliateId || body.affiliateSlug) {
+      let resolvedAffId = body.affiliateId ? String(body.affiliateId) : null;
+      if (!resolvedAffId && body.affiliateSlug) {
+        const { data: affRow } = await supabase
+          .from("affiliate_communities")
+          .select("id")
+          .eq("slug", String(body.affiliateSlug))
+          .maybeSingle();
+        resolvedAffId = (affRow?.id as string | undefined) ?? null;
+      }
+      if (!resolvedAffId) {
+        return NextResponse.json(
+          { ok: false, error: "Affiliate community not found" },
+          { status: 404 }
+        );
+      }
+
+      const { data: affEventId, error: affErr } = await supabase.rpc(
+        "record_affiliate_gift_event",
+        {
+          p_affiliate_id: resolvedAffId,
+          p_sender_handle: senderHandleRaw,
+          p_sender_display_name:
+            body.senderDisplayName ||
+            body.nickname ||
+            synced?.nickname ||
+            senderHandleRaw,
+          p_coins_spent: Math.round(coinsSpent),
+          p_gift_name: String(body.giftName || "TikTok Gift"),
+          p_source:
+            body.source === "moderator_log" ? "moderator_log" : "live_connector",
+          p_webhook_bridge_token: bridgeToken,
+        }
+      );
+
+      if (affErr) {
+        return NextResponse.json(
+          { ok: false, error: affErr.message },
+          { status: 403 }
+        );
+      }
+
+      return NextResponse.json({
+        ok: true,
+        classifiedAs: "affiliate_gifter",
+        affiliateId: resolvedAffId,
+        eventId: affEventId,
+      });
+    }
+
     const { data, error } = await supabase.rpc("record_tiktok_gift_event", {
       p_sender_handle: senderHandleRaw,
       p_sender_display_name:

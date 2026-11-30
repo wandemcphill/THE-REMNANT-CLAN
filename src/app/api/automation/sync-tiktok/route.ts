@@ -4,25 +4,39 @@ import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 
 /**
  * Automated Zero-API-Key TikTok Profile Sync for Mumcy Imisi, Chief Moderators,
- * Moderators, Official Gifters, and Destiny Helpers.
+ * Moderators, Official Gifters, Approved Affiliates, and Destiny Helpers.
  */
 export async function POST() {
   const supabase = await createClient();
 
-  const { data: profiles, error } = await supabase
-    .from("profiles")
-    .select("id, username, tiktok_handle, role, is_destiny_helper")
-    .or(
-      "role.in.(mumcy_imisi,chief_moderator,moderator,gifter),is_destiny_helper.eq.true"
-    )
-    .limit(30);
+  const [{ data: profiles, error }, { data: affiliateHubs }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, username, tiktok_handle, role, is_destiny_helper")
+      .or(
+        "role.in.(mumcy_imisi,chief_moderator,moderator,gifter,affiliate),is_destiny_helper.eq.true"
+      )
+      .limit(40),
+    supabase
+      .from("affiliate_communities")
+      .select("id, slug, tiktok_handle, owner_id")
+      .limit(30),
+  ]);
 
   if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: error.message },
+      { status: 500 }
+    );
   }
 
   let syncedCount = 0;
-  const results: { username: string; handle: string; followers: number; likes: number }[] = [];
+  const results: {
+    username: string;
+    handle: string;
+    followers: number;
+    likes: number;
+  }[] = [];
 
   await Promise.all(
     (profiles || []).map(async (p) => {
@@ -47,10 +61,30 @@ export async function POST() {
     })
   );
 
+  let syncedAffiliates = 0;
+  await Promise.all(
+    (affiliateHubs || []).map(async (hub) => {
+      const stats = await fetchPublicTikTokProfile(hub.tiktok_handle);
+      if (stats) {
+        await supabase
+          .from("affiliate_communities")
+          .update({
+            tiktok_followers: stats.followerCount,
+            tiktok_likes: stats.heartCount,
+            tiktok_synced_at: new Date().toISOString(),
+            avatar_url: stats.avatarUrl || undefined,
+          })
+          .eq("id", hub.id);
+        syncedAffiliates += 1;
+      }
+    })
+  );
+
   return NextResponse.json({
     ok: true,
     checked: (profiles || []).length,
     synced: syncedCount,
+    syncedAffiliates,
     results,
   });
 }

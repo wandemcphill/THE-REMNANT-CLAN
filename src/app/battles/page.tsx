@@ -21,6 +21,7 @@ export default async function BattlesPage() {
     supabase
       .from("box_events")
       .select("*, category:box_categories(*), applications:box_applications(*)")
+      .is("affiliate_id", null)
       .order("starts_at", { ascending: true }),
   ]);
 

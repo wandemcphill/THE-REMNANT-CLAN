@@ -14,6 +14,7 @@ export default async function AlbumsPage() {
       .select(
         "*, author:profiles(username, display_name, avatar_url, role), media:post_media(*)"
       )
+      .is("affiliate_id", null)
       .order("created_at", { ascending: false }),
     supabase
       .from("post_media")

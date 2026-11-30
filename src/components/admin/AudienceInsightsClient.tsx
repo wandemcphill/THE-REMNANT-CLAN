@@ -3,24 +3,46 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Users,
+  BarChart3,
+  Compass,
   Download,
-  Send,
+  ExternalLink,
+  Globe2,
   Mail,
+  MapPin,
   MessageCircle,
   Radio,
-  ExternalLink,
-  BarChart3,
+  Send,
+  Users,
 } from "lucide-react";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type { MemberAudienceCrm, Profile } from "@/types/database";
+import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
 
 interface CrmWithProfile extends MemberAudienceCrm {
-  member?: Pick<Profile, "username" | "display_name" | "city" | "country">;
+  member?: Pick<
+    Profile,
+    "username" | "display_name" | "city" | "country" | "state_of_origin"
+  >;
 }
 
 interface AudienceInsightsClientProps {
   rows: CrmWithProfile[];
+  allProfiles: Pick<
+    Profile,
+    | "id"
+    | "username"
+    | "display_name"
+    | "city"
+    | "country"
+    | "state_of_origin"
+    | "role"
+  >[];
+  affiliateMemberships: {
+    affiliate_id: string;
+    user_id: string;
+    affiliate: { id: string; slug: string; community_name: string } | null;
+  }[];
   totalRegistered: number;
 }
 
@@ -28,6 +50,8 @@ const AGE_BUCKETS = ["18-24", "25-34", "35-44", "45-54", "55+"] as const;
 
 export function AudienceInsightsClient({
   rows,
+  allProfiles,
+  affiliateMemberships,
   totalRegistered,
 }: AudienceInsightsClientProps) {
   const [headline, setHeadline] = useState(
@@ -83,6 +107,79 @@ export function AudienceInsightsClient({
     };
   }, [rows]);
 
+  // Global Nationality, Diaspora & Regional Assessment Metrics across ALL platform accounts
+  const geoStats = useMemo(() => {
+    const byCountry = new Map<string, number>();
+    const byCity = new Map<string, number>();
+    const byOrigin = new Map<string, number>();
+    let nigeriaBased = 0;
+    let diasporaBased = 0;
+    let lagosBased = 0;
+
+    for (const p of allProfiles) {
+      const normCountry = normalizeCountryLabel(p.country);
+      if (normCountry !== "Unspecified") {
+        byCountry.set(normCountry, (byCountry.get(normCountry) || 0) + 1);
+        if (normCountry === "Nigeria") {
+          nigeriaBased += 1;
+        } else {
+          diasporaBased += 1;
+        }
+      }
+
+      if (p.city && p.city.trim()) {
+        const cityClean = p.city.trim();
+        const label =
+          normCountry !== "Unspecified"
+            ? `${cityClean}, ${normCountry}`
+            : cityClean;
+        byCity.set(label, (byCity.get(label) || 0) + 1);
+        if (cityClean.toLowerCase().includes("lagos")) {
+          lagosBased += 1;
+        }
+      }
+
+      if (p.state_of_origin && p.state_of_origin.trim()) {
+        const orig = p.state_of_origin.trim();
+        byOrigin.set(orig, (byOrigin.get(orig) || 0) + 1);
+      }
+    }
+
+    const uniqueCommunityMembers = new Set(
+      affiliateMemberships.map((m) => m.user_id)
+    ).size;
+
+    const byAffiliate = new Map<
+      string,
+      { slug: string; name: string; count: number }
+    >();
+    for (const m of affiliateMemberships) {
+      if (!m.affiliate) continue;
+      const cur = byAffiliate.get(m.affiliate.id) || {
+        slug: m.affiliate.slug,
+        name: m.affiliate.community_name,
+        count: 0,
+      };
+      cur.count += 1;
+      byAffiliate.set(m.affiliate.id, cur);
+    }
+
+    const locatedTotal = Math.max(1, nigeriaBased + diasporaBased);
+
+    return {
+      countries: [...byCountry.entries()].sort((a, b) => b[1] - a[1]),
+      cities: [...byCity.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+      origins: [...byOrigin.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+      affiliates: [...byAffiliate.values()].sort((a, b) => b.count - a.count),
+      nigeriaBased,
+      diasporaBased,
+      diasporaPct: Math.round((diasporaBased / locatedTotal) * 100),
+      lagosBased,
+      uniqueCommunityMembers,
+      locatedTotal,
+    };
+  }, [allProfiles, affiliateMemberships]);
+
   function handleExportCsv() {
     const headers = [
       "username",
@@ -95,6 +192,7 @@ export function AudienceInsightsClient({
       "opt_in_email",
       "city",
       "country",
+      "state_of_origin",
     ];
     const lines = rows.map((r) =>
       [
@@ -108,6 +206,7 @@ export function AudienceInsightsClient({
         String(r.opt_in_email),
         r.member?.city || "",
         r.member?.country || "",
+        r.member?.state_of_origin || "",
       ]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(",")
@@ -117,7 +216,7 @@ export function AudienceInsightsClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `TRC-Audience-Campaign-CRM-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `TRC-Audience-Diaspora-CRM-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -147,14 +246,17 @@ export function AudienceInsightsClient({
   return (
     <div className="space-y-7">
       <AdminSubNav />
+
       {/* Header */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Audience Demographics &amp; Automated LIVE Campaign Engine
+            Audience Demographics, Diaspora Assessment &amp; LIVE Campaign Engine
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-zinc-300 max-w-2xl">
-            Gender split, age-range breakdown, opted-in WhatsApp &amp; Email contacts (zero SMS fees), CSV export for future campaigns, and 1-click LIVE stream URL dispatch.
+            Total TRC &amp; Affiliate network headcount, where members are based
+            (UK, Canada, USA, Nigeria, Lagos &amp; States of Origin), gender/age
+            split, and automated WhatsApp + Email LIVE stream dispatch.
           </p>
         </div>
 
@@ -164,34 +266,53 @@ export function AudienceInsightsClient({
           className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs cursor-pointer"
         >
           <Download className="h-4 w-4" />
-          <span>Export Opted-In CSV ({rows.length})</span>
+          <span>Export Audience &amp; Location CSV ({rows.length})</span>
         </button>
       </section>
 
       {/* Top KPI Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <section className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
         <div className="trc-card rounded-2xl p-4">
           <Users className="h-4 w-4 text-amber-300" />
           <div className="mt-2 text-2xl font-black text-white tabular-nums">
             {totalRegistered.toLocaleString()}
           </div>
-          <div className="text-[11px] text-zinc-400">Total TRC Accounts</div>
+          <div className="text-[11px] text-zinc-400">
+            Total TRC Accounts (Incl. Affiliates)
+          </div>
         </div>
         <div className="trc-card rounded-2xl p-4">
-          <div className="text-[11px] font-bold text-rose-300">Female Members</div>
-          <div className="mt-1 text-2xl font-black text-white tabular-nums">
-            {stats.female}{" "}
-            <span className="text-xs text-rose-300">({stats.femalePct}%)</span>
+          <Globe2 className="h-4 w-4 text-indigo-300" />
+          <div className="mt-2 text-2xl font-black text-indigo-200 tabular-nums">
+            {geoStats.diasporaBased}{" "}
+            <span className="text-xs text-indigo-300">
+              ({geoStats.diasporaPct}%)
+            </span>
           </div>
-          <div className="text-[11px] text-zinc-400">Gender Breakdown</div>
+          <div className="text-[11px] text-zinc-400">
+            Based Abroad (UK/CA/US/EU)
+          </div>
         </div>
         <div className="trc-card rounded-2xl p-4">
-          <div className="text-[11px] font-bold text-sky-300">Male Members</div>
-          <div className="mt-1 text-2xl font-black text-white tabular-nums">
-            {stats.male}{" "}
-            <span className="text-xs text-sky-300">({stats.malePct}%)</span>
+          <MapPin className="h-4 w-4 text-emerald-400" />
+          <div className="mt-2 text-2xl font-black text-emerald-200 tabular-nums">
+            {geoStats.nigeriaBased}{" "}
+            <span className="text-xs text-emerald-300">
+              ({geoStats.lagosBased} Lagos)
+            </span>
           </div>
-          <div className="text-[11px] text-zinc-400">Gender Breakdown</div>
+          <div className="text-[11px] text-zinc-400">Based in Nigeria</div>
+        </div>
+        <div className="trc-card rounded-2xl p-4">
+          <div className="text-[11px] font-bold text-rose-300">
+            Female / Male
+          </div>
+          <div className="mt-1 text-xl font-black text-white tabular-nums">
+            {stats.femalePct}% / {stats.malePct}%
+          </div>
+          <div className="text-[11px] text-zinc-400">
+            {stats.female}F · {stats.male}M
+          </div>
         </div>
         <div className="trc-card rounded-2xl p-4">
           <MessageCircle className="h-4 w-4 text-emerald-400" />
@@ -209,11 +330,127 @@ export function AudienceInsightsClient({
         </div>
       </section>
 
+      {/* Denomination of Nationalities / Where Members Are Based */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-white flex items-center gap-2">
+              <Globe2 className="h-4 w-4 text-amber-300" /> Where Members Are
+              Based (Country / Diaspora)
+            </h2>
+            <span className="text-[11px] text-zinc-400">
+              {geoStats.countries.length} countries
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {geoStats.countries.length === 0 ? (
+              <p className="text-xs text-zinc-400">
+                Location metrics populate automatically as members complete
+                their profiles.
+              </p>
+            ) : (
+              geoStats.countries.map(([country, count]) => {
+                const pct = Math.round(
+                  (count / Math.max(1, geoStats.locatedTotal)) * 100
+                );
+                return (
+                  <div key={country} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-white">
+                        {getCountryFlag(country)} {country}
+                      </span>
+                      <span className="font-extrabold text-amber-300 tabular-nums">
+                        {count} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-amber-300 to-emerald-400"
+                        style={{ width: `${Math.max(5, pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-emerald-400" /> Top Cities &amp;
+            States of Origin
+          </h2>
+
+          <div className="space-y-2">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+              Cities / Regional Hubs (Lagos, London, Toronto...)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {geoStats.cities.map(([city, cnt]) => (
+                <span
+                  key={city}
+                  className="rounded-xl border border-white/10 bg-black/45 px-2.5 py-1 text-xs text-zinc-200"
+                >
+                  <strong>{city}</strong> ·{" "}
+                  <span className="text-amber-300 font-bold">{cnt}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
+              <Compass className="h-3 w-3 text-emerald-400" /> States of Origin
+              Represented
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {geoStats.origins.map(([orig, cnt]) => (
+                <span
+                  key={orig}
+                  className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-100"
+                >
+                  {orig} · <strong>{cnt}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-3 trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <h2 className="text-sm font-black text-white">
+            Affiliate Community Rollup
+          </h2>
+          <p className="text-xs text-zinc-400">
+            <strong>{geoStats.uniqueCommunityMembers}</strong> distinct TRC
+            members subscribed across{" "}
+            <strong>{geoStats.affiliates.length}</strong> Affiliate Hubs (all
+            counted in Total TRC Accounts).
+          </p>
+          <div className="space-y-2 pt-1">
+            {geoStats.affiliates.map((a) => (
+              <Link
+                key={a.slug}
+                href={`/affiliates/${a.slug}?tab=members`}
+                className="flex items-center justify-between rounded-xl border border-white/10 bg-black/45 hover:border-amber-400/40 px-3 py-2 text-xs transition"
+              >
+                <span className="font-bold text-white truncate">{a.name}</span>
+                <span className="font-extrabold text-amber-300 shrink-0 ml-2">
+                  {a.count}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Age Range Distribution */}
         <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-black text-white">
-            <BarChart3 className="h-4 w-4 text-amber-300" /> Audience Age Range Distribution
+            <BarChart3 className="h-4 w-4 text-amber-300" /> Audience Age Range
+            Distribution
           </div>
           <div className="space-y-3">
             {AGE_BUCKETS.map((bucket) => {
@@ -245,7 +482,8 @@ export function AudienceInsightsClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-black uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
-                <Radio className="h-3.5 w-3.5 animate-pulse" /> Zero-SMS Multi-Channel Automation
+                <Radio className="h-3.5 w-3.5 animate-pulse" /> Zero-SMS
+                Multi-Channel Automation
               </span>
               <h2 className="text-lg font-black text-white">
                 Send Automated LIVE Stream URL (WhatsApp + Email + Push)
@@ -292,7 +530,8 @@ export function AudienceInsightsClient({
 
             <div>
               <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                Message Sent to Opted-In Followers (Includes Automatic Opt-Out Link)
+                Message Sent to Opted-In Followers (Includes Automatic Opt-Out
+                Link)
               </label>
               <textarea
                 rows={2}
@@ -320,7 +559,13 @@ export function AudienceInsightsClient({
           {blastResult && (
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 space-y-2.5 text-xs">
               <div className="font-extrabold text-emerald-300">
-                ✓ Web Push Blasted Live · {blastResult.emailEligibleCount} Emails Prepared ({blastResult.emailMode === "live_resend_api" ? `${blastResult.emailsDispatched} sent via Resend` : "Queue ready — add RESEND_API_KEY in .env.local for instant inbox delivery"}) · {blastResult.whatsappEligibleCount} Direct WhatsApp Links Ready:
+                ✓ Web Push Blasted Live · {blastResult.emailEligibleCount}{" "}
+                Emails Prepared (
+                {blastResult.emailMode === "live_resend_api"
+                  ? `${blastResult.emailsDispatched} sent via Resend`
+                  : "Queue ready — add RESEND_API_KEY in .env.local for instant inbox delivery"}
+                ) · {blastResult.whatsappEligibleCount} Direct WhatsApp Links
+                Ready:
               </div>
               {blastResult.whatsappDirectLinks.length > 0 && (
                 <div className="flex flex-wrap gap-2">

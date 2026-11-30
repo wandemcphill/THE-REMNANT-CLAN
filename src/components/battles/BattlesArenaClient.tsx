@@ -30,6 +30,11 @@ interface BattlesArenaClientProps {
   events: BoxEvent[];
   myAppliedEventIds: string[];
   myVotesByEvent: Record<string, string>;
+  affiliateScope?: {
+    affiliateId: string;
+    communityName: string;
+    canManage: boolean;
+  };
 }
 
 export function BattlesArenaClient({
@@ -38,8 +43,12 @@ export function BattlesArenaClient({
   events,
   myAppliedEventIds: initialApplied,
   myVotesByEvent: initialVotes,
+  affiliateScope,
 }: BattlesArenaClientProps) {
   const router = useRouter();
+  const canManageArena = affiliateScope
+    ? affiliateScope.canManage
+    : isClanStaff(currentUser?.role);
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
   const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
@@ -233,12 +242,16 @@ export function BattlesArenaClient({
       : new Date(Date.now() + 86400000).toISOString();
 
     const { error } = await supabase.from("box_events").insert({
+      affiliate_id: affiliateScope?.affiliateId ?? null,
       category_id: newEvCatId,
       created_by: currentUser.id,
-      sponsor_name: newEvSponsor.trim() || null,
+      sponsor_name: affiliateScope ? null : newEvSponsor.trim() || null,
       title: newEvTitle.trim(),
       description:
-        newEvDesc.trim() || "Apply now to secure your box slot on Mumcy Imisi LIVE!",
+        newEvDesc.trim() ||
+        (affiliateScope
+          ? `Apply now to secure your box slot on ${affiliateScope.communityName}!`
+          : "Apply now to secure your box slot on Mumcy Imisi LIVE!"),
       prize_pool: newEvPrize.trim() || null,
       starts_at: startsAt,
       status: "open",
@@ -288,32 +301,49 @@ export function BattlesArenaClient({
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
-            <Swords className="h-3.5 w-3.5" /> Official Competition Engine
+            <Swords className="h-3.5 w-3.5" />{" "}
+            {affiliateScope
+              ? "Affiliate Internal Box Arena"
+              : "Official Competition Engine"}
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
-            The Remnant Clan Box Battles Arena
-          </h1>
+          <h2 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+            {affiliateScope
+              ? `${affiliateScope.communityName} — Box Games & Voting`
+              : "The Remnant Clan Box Battles Arena"}
+          </h2>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
-            Apply for State Box Game, Church Box Game (C&amp;S, CAC, CCC &amp; more), Country, Most Beautiful, Most Handsome, Football, Akewi &amp; Bible Quiz Box Battles — or vote for finalists!
+            {affiliateScope
+              ? `Apply to compete in ${affiliateScope.communityName}'s upcoming Box Battles, read Contestant Q&A Spotlights, and cast your live votes!`
+              : "Apply for State Box Game, Church Box Game (C&S, CAC, CCC & more), Country, Most Beautiful, Most Handsome, Football, Akewi & Bible Quiz Box Battles — or vote for finalists!"}
           </p>
         </div>
 
-        {isClanStaff(currentUser?.role) && (
+        {canManageArena && (
           <button
             type="button"
             onClick={() => setShowAdminCreator(!showAdminCreator)}
             className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Add New Box Battle / Format</span>
+            <span>
+              {affiliateScope
+                ? "Host New Affiliate Box Game"
+                : "Add New Box Battle / Format"}
+            </span>
           </button>
         )}
       </section>
 
-      {/* Dynamic Box Battle & Category Builder for Mumcy Imisi & Leadership */}
-      {showAdminCreator && isClanStaff(currentUser?.role) && (
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {isClanAdmin(currentUser?.role) && (
+      {/* Dynamic Box Battle & Category Builder */}
+      {showAdminCreator && canManageArena && (
+        <section
+          className={`grid grid-cols-1 ${
+            !affiliateScope && isClanAdmin(currentUser?.role)
+              ? "lg:grid-cols-2"
+              : ""
+          } gap-5`}
+        >
+          {!affiliateScope && isClanAdmin(currentUser?.role) && (
             <form
               onSubmit={handleCreateCategory}
               className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/35"
@@ -409,13 +439,15 @@ export function BattlesArenaClient({
                 className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
               />
             </div>
-            <input
-              type="text"
-              value={newEvSponsor}
-              onChange={(e) => setNewEvSponsor(e.target.value)}
-              placeholder="Optional Sponsor Name"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
-            />
+            {!affiliateScope && (
+              <input
+                type="text"
+                value={newEvSponsor}
+                onChange={(e) => setNewEvSponsor(e.target.value)}
+                placeholder="Optional Sponsor Name"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+            )}
             <textarea
               rows={2}
               value={newEvDesc}
@@ -541,7 +573,7 @@ export function BattlesArenaClient({
                         <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
                           <Vote className="h-3.5 w-3.5" /> Confirmed Contestants, Q&amp;A Profiles &amp; Live Votes
                         </div>
-                        {isClanStaff(currentUser?.role) && (
+                        {canManageArena && (
                           <button
                             type="button"
                             onClick={() => publishAllEventProfiles(ev.id)}
@@ -563,7 +595,7 @@ export function BattlesArenaClient({
                             <span className="text-zinc-400 ml-1.5 text-[11px]">
                               {app.tiktok_handle}
                             </span>
-                            {(app.is_published || isClanStaff(currentUser?.role)) && (
+                            {(app.is_published || canManageArena) && (
                               <Link
                                 href={`/battles/contestant/${app.id}`}
                                 className="ml-2 inline-flex items-center rounded-md bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-200 hover:bg-amber-400/25"
@@ -610,7 +642,7 @@ export function BattlesArenaClient({
                             >
                               Flyer
                             </button>
-                            {isClanStaff(currentUser?.role) && (
+                            {canManageArena && (
                               <button
                                 type="button"
                                 onClick={() => crownEventChampion(ev, app)}
@@ -627,7 +659,7 @@ export function BattlesArenaClient({
                   )}
 
                   {/* Staff Pending Applicant Quick-Review */}
-                  {isClanStaff(currentUser?.role) &&
+                  {canManageArena &&
                     apps.some((a) => a.status === "pending") && (
                       <div className="mt-3 pt-3 border-t border-rose-500/20 space-y-1.5">
                         <div className="text-[10px] font-bold uppercase text-rose-300">

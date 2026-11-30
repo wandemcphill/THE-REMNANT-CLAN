@@ -22,6 +22,7 @@ export default async function QuizzesPage() {
     supabase
       .from("quiz_sessions")
       .select("*")
+      .is("affiliate_id", null)
       .in("status", ["live", "completed"])
       .order("created_at", { ascending: false }),
     supabase

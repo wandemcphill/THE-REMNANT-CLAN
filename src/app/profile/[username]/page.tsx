@@ -10,6 +10,8 @@ import {
   Briefcase,
   ShoppingBag,
   Crown,
+  Globe2,
+  Compass,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Post, PostComment, Profile } from "@/types/database";
@@ -18,6 +20,7 @@ import {
   MONTH_NAMES,
   ROLE_META,
 } from "@/lib/clan-config";
+import { getCountryFlag } from "@/lib/geography";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
@@ -66,8 +69,9 @@ export default async function ProfilePage({
   const syncedRoleStats =
     profile.role === "mumcy_imisi"
       ? await getMumcyTikTokStats()
-      : ["chief_moderator", "moderator", "gifter"].includes(profile.role) ||
-        profile.is_destiny_helper
+      : ["chief_moderator", "moderator", "gifter", "affiliate"].includes(
+          profile.role
+        ) || profile.is_destiny_helper
       ? await fetchPublicTikTokProfile(profile.tiktok_handle || profile.username)
       : null;
 
@@ -111,14 +115,86 @@ export default async function ProfilePage({
     }
   }
 
-  // Strict Direct Messaging Eligibility Check
-  const canDmThisProfile =
-    currentUser &&
-    currentUser.id !== profile.id &&
-    ((profile.role === "mumcy_imisi" &&
-      canDirectMessageFounder(currentUser.role)) ||
-      (currentUser.role === "mumcy_imisi" &&
-        canDirectMessageFounder(profile.role)));
+  const [
+    { data: profileMembershipsRaw },
+    { data: sharedAffiliatesRaw },
+    { data: sharedModsRaw },
+    { data: viewerMembershipsRaw },
+  ] = await Promise.all([
+    supabase
+      .from("affiliate_community_members")
+      .select("affiliate_id, affiliate:affiliate_communities(id, slug, community_name)")
+      .eq("user_id", profile.id),
+    supabase.from("affiliate_communities").select("id, owner_id, slug, community_name"),
+    supabase.from("affiliate_moderators").select("affiliate_id, user_id"),
+    currentUser
+      ? supabase
+          .from("affiliate_community_members")
+          .select("affiliate_id")
+          .eq("user_id", currentUser.id)
+      : Promise.resolve({ data: [] as { affiliate_id: string }[] }),
+  ]);
+
+  const profileCommunities = (profileMembershipsRaw || [])
+    .map(
+      (r) =>
+        r.affiliate as unknown as
+          | { id: string; slug: string; community_name: string }
+          | null
+    )
+    .filter((a): a is { id: string; slug: string; community_name: string } =>
+      Boolean(a)
+    );
+
+  // Strict 3-Tier Direct Messaging Eligibility Check
+  let canDmThisProfile = false;
+  if (currentUser && currentUser.id !== profile.id) {
+    const rMe = currentUser.role;
+    const rTarget = profile.role;
+    const isBlockedAffiliatePoach =
+      (rMe === "affiliate" && (rTarget === "gifter" || rTarget === "partner")) ||
+      (rTarget === "affiliate" && (rMe === "gifter" || rMe === "partner"));
+
+    if (!isBlockedAffiliatePoach) {
+      if (
+        (rTarget === "mumcy_imisi" && canDirectMessageFounder(rMe)) ||
+        (rMe === "mumcy_imisi" && canDirectMessageFounder(rTarget))
+      ) {
+        canDmThisProfile = true;
+      } else if (
+        (rMe === "affiliate" &&
+          (rTarget === "chief_moderator" || rTarget === "moderator")) ||
+        (rTarget === "affiliate" &&
+          (rMe === "chief_moderator" || rMe === "moderator"))
+      ) {
+        canDmThisProfile = true;
+      } else if (rMe !== "mumcy_imisi" && rTarget !== "mumcy_imisi") {
+        const targetMemIds = new Set(
+          (profileMembershipsRaw || []).map((m) => m.affiliate_id as string)
+        );
+        const myMemIds = new Set(
+          (viewerMembershipsRaw || []).map((m) => m.affiliate_id as string)
+        );
+        for (const aff of sharedAffiliatesRaw || []) {
+          const modsForAff = (sharedModsRaw || [])
+            .filter((m) => m.affiliate_id === aff.id)
+            .map((m) => m.user_id as string);
+          const meIsLead =
+            aff.owner_id === currentUser.id ||
+            modsForAff.includes(currentUser.id);
+          const targetIsLead =
+            aff.owner_id === profile.id || modsForAff.includes(profile.id);
+          if (
+            (meIsLead && (targetIsLead || targetMemIds.has(aff.id))) ||
+            (targetIsLead && (meIsLead || myMemIds.has(aff.id)))
+          ) {
+            canDmThisProfile = true;
+            break;
+          }
+        }
+      }
+    }
+  }
 
   const tiktokLink =
     profile.social_links?.tiktok ||
@@ -230,9 +306,18 @@ export default async function ProfilePage({
 
           <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-zinc-400">
             {(profile.city || profile.country) && (
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 text-zinc-200 font-semibold">
                 <MapPin className="h-3.5 w-3.5 text-amber-400" />
-                {[profile.city, profile.country].filter(Boolean).join(", ")}
+                <span>
+                  {getCountryFlag(profile.country)}{" "}
+                  {[profile.city, profile.country].filter(Boolean).join(", ")}
+                </span>
+              </span>
+            )}
+            {profile.state_of_origin && (
+              <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                <Compass className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Origin: {profile.state_of_origin}</span>
               </span>
             )}
             {profile.birth_day && profile.birth_month && (
@@ -249,6 +334,23 @@ export default async function ProfilePage({
               </span>
             )}
           </div>
+
+          {profileCommunities.length > 0 && (
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 inline-flex items-center gap-1">
+                <Globe2 className="h-3 w-3 text-sky-400" /> Subscribed Communities:
+              </span>
+              {profileCommunities.map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/affiliates/${c.slug}`}
+                  className="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-200 hover:bg-indigo-500/25 transition"
+                >
+                  {c.community_name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -90,6 +90,7 @@ export default async function HomePage() {
     supabase
       .from("box_events")
       .select("*, category:box_categories(*)")
+      .is("affiliate_id", null)
       .in("status", ["open", "live", "voting"])
       .order("starts_at", { ascending: true })
       .limit(4),
@@ -104,6 +105,7 @@ export default async function HomePage() {
       .select(
         "*, author:profiles!posts_author_id_fkey(*), media:post_media(*), album:albums(id, title)"
       )
+      .is("affiliate_id", null)
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(12),

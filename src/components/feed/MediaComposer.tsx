@@ -8,7 +8,17 @@ import { uploadClanMedia, type UploadedMediaResult } from "@/lib/upload-media";
 import type { Profile } from "@/types/database";
 import { canPublishControlledPosts, ROLE_META } from "@/lib/clan-config";
 
-export function MediaComposer({ currentUser }: { currentUser: Profile | null }) {
+export function MediaComposer({
+  currentUser,
+  affiliateScope,
+}: {
+  currentUser: Profile | null;
+  affiliateScope?: {
+    affiliateId: string;
+    communityName: string;
+    canPublish: boolean;
+  };
+}) {
   const router = useRouter();
   const [caption, setCaption] = useState("");
   const [albumTitle, setAlbumTitle] = useState("");
@@ -21,7 +31,11 @@ export function MediaComposer({ currentUser }: { currentUser: Profile | null }) 
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!currentUser || !canPublishControlledPosts(currentUser.role)) {
+  const allowed = affiliateScope
+    ? Boolean(currentUser && affiliateScope.canPublish)
+    : Boolean(currentUser && canPublishControlledPosts(currentUser.role));
+
+  if (!currentUser || !allowed) {
     return null;
   }
 
@@ -64,6 +78,7 @@ export function MediaComposer({ currentUser }: { currentUser: Profile | null }) 
           .from("albums")
           .insert({
             author_id: currentUser!.id,
+            affiliate_id: affiliateScope?.affiliateId ?? null,
             title: albumTitle.trim(),
             cover_url: uploadedItems[0]?.url ?? null,
           })
@@ -86,11 +101,12 @@ export function MediaComposer({ currentUser }: { currentUser: Profile | null }) 
         .from("posts")
         .insert({
           author_id: currentUser!.id,
+          affiliate_id: affiliateScope?.affiliateId ?? null,
           album_id: albumId,
           caption: caption.trim(),
           post_type: postType,
-          sponsor_cta_label: ctaLabel.trim() || null,
-          sponsor_cta_url: ctaUrl.trim() || null,
+          sponsor_cta_label: affiliateScope ? null : ctaLabel.trim() || null,
+          sponsor_cta_url: affiliateScope ? null : ctaUrl.trim() || null,
         })
         .select("id")
         .single();
@@ -131,7 +147,9 @@ export function MediaComposer({ currentUser }: { currentUser: Profile | null }) 
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2.5">
           <span className="text-xs font-bold text-white">
-            Publish to Clan Feed
+            {affiliateScope
+              ? `Publish to ${affiliateScope.communityName}`
+              : "Publish to Clan Feed"}
           </span>
           <span
             className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -256,18 +274,20 @@ export function MediaComposer({ currentUser }: { currentUser: Profile | null }) 
             <span>Album Title</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowCta(!showCta)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-              showCta
-                ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
-                : "border-white/10 bg-white/5 text-zinc-300"
-            }`}
-          >
-            <Link2 className="h-3.5 w-3.5" />
-            <span>Promo Link</span>
-          </button>
+          {!affiliateScope && (
+            <button
+              type="button"
+              onClick={() => setShowCta(!showCta)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                showCta
+                  ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
+                  : "border-white/10 bg-white/5 text-zinc-300"
+              }`}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              <span>Promo Link</span>
+            </button>
+          )}
         </div>
 
         <button

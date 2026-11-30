@@ -63,6 +63,10 @@ import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
 import type { MumcyTikTokStats } from "@/lib/tiktok-stats";
+import {
+  COUNTRIES_AND_DIASPORA,
+  NIGERIAN_STATES_OF_ORIGIN,
+} from "@/lib/geography";
 
 type WorkspaceTab = "overview" | "wallet" | "activity" | "settings";
 
@@ -95,6 +99,12 @@ interface DashboardWorkspaceClientProps {
   myWishes: { id: string; wish_message: string; sender?: { username: string } | null }[];
   myCampaigns: AdCampaign[];
   myAffiliate: AffiliateCommunity | null;
+  mySubscribedCommunities?: {
+    id: string;
+    slug: string;
+    community_name: string;
+    host_name: string;
+  }[];
   giveawayEntriesCount: number;
   giveawayWinsCount: number;
   activeMissions: Mission[];
@@ -128,6 +138,7 @@ export function DashboardWorkspaceClient({
   myWishes,
   myCampaigns,
   myAffiliate,
+  mySubscribedCommunities = [],
   giveawayEntriesCount,
   giveawayWinsCount,
   activeMissions,
@@ -167,6 +178,9 @@ export function DashboardWorkspaceClient({
   );
   const [city, setCity] = useState(initialProfile.city || "");
   const [country, setCountry] = useState(initialProfile.country || "Nigeria");
+  const [stateOfOrigin, setStateOfOrigin] = useState(
+    initialProfile.state_of_origin || ""
+  );
   const [birthDay, setBirthDay] = useState(
     initialProfile.birth_day ? String(initialProfile.birth_day) : ""
   );
@@ -256,7 +270,9 @@ export function DashboardWorkspaceClient({
       display_name: displayName.trim() || profile.username,
       tiktok_handle: cleanHandle,
       city: city.trim() || null,
+      residence_state: city.trim() || null,
       country: country.trim() || null,
+      state_of_origin: stateOfOrigin.trim() || null,
       birth_day: birthDay ? parseInt(birthDay, 10) : null,
       birth_month: birthMonth ? parseInt(birthMonth, 10) : null,
       bio: bio.trim() || null,
@@ -338,7 +354,15 @@ export function DashboardWorkspaceClient({
     { href: "/passport", label: "Passport & Seal", sub: profile.seal_serial_code, icon: IdCard, show: true },
     { href: "/help", label: "Help Segment", sub: "Community welfare", icon: HeartHandshake, show: true },
     { href: "/", label: "Publish Feed Post", sub: "Photos & ≤2m clips", icon: Megaphone, show: canPublishControlledPosts(profile.role) },
-    { href: "/messages", label: "Leadership DMs", sub: `${unreadDms} unread`, icon: MessageSquareLock, show: canDirectMessageFounder(profile.role) },
+    {
+      href: "/messages",
+      label: "Direct Messages",
+      sub: `${unreadDms} unread`,
+      icon: MessageSquareLock,
+      show:
+        canDirectMessageFounder(profile.role) ||
+        mySubscribedCommunities.length > 0,
+    },
     { href: "/admin/audience", label: "Audience CRM & Blast", sub: "Gender/Age & LIVE URL", icon: BellRing, show: isClanAdmin(profile.role) },
     { href: "/admin", label: "Command Center", sub: "Roles & verifications", icon: Crown, show: isClanAdmin(profile.role) },
   ].filter((t) => t.show);
@@ -639,6 +663,51 @@ export function DashboardWorkspaceClient({
           </section>
 
           <SubtleAudiencePrompt existingCrm={existingCrm} />
+
+          {/* Affiliate Host Studio & Multi-Community Subscriptions */}
+          {(myAffiliate || mySubscribedCommunities.length > 0) && (
+            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3 border border-indigo-400/30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm font-black text-white flex items-center gap-2">
+                  <Crown className="h-4 w-4 text-amber-300" />
+                  <span>
+                    {myAffiliate
+                      ? `My Affiliate Hub: ${myAffiliate.community_name}`
+                      : `My Subscribed Affiliate Communities (${mySubscribedCommunities.length})`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {myAffiliate && (
+                    <Link
+                      href={`/affiliates/${myAffiliate.slug}?tab=studio`}
+                      className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs"
+                    >
+                      Open My Affiliate Studio →
+                    </Link>
+                  )}
+                  <Link
+                    href="/affiliates"
+                    className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:border-amber-400/40"
+                  >
+                    Explore All Hubs
+                  </Link>
+                </div>
+              </div>
+              {mySubscribedCommunities.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {mySubscribedCommunities.map((c) => (
+                    <Link
+                      key={c.id}
+                      href={`/affiliates/${c.slug}`}
+                      className="rounded-xl border border-indigo-400/35 bg-indigo-500/15 px-3 py-1.5 text-xs font-bold text-indigo-100 hover:bg-indigo-500/25 transition"
+                    >
+                      {c.community_name} ({c.host_name})
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Streak Milestone + Inline 1-Tap Daily Missions Deck */}
           {activeMissions.length > 0 && (
@@ -1120,7 +1189,7 @@ export function DashboardWorkspaceClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
                   Display Name
@@ -1146,26 +1215,48 @@ export function DashboardWorkspaceClient({
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  City / State
+                  Country (Where Based)
+                </label>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                >
+                  {COUNTRIES_AND_DIASPORA.map((c) => (
+                    <option key={c.code} value={c.name}>
+                      {c.flag} {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                  City / State Where You Live
                 </label>
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Lagos / London"
+                  placeholder="e.g. Lagos, London, Toronto"
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Country
+                  State of Origin
                 </label>
-                <input
-                  type="text"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
-                />
+                <select
+                  value={stateOfOrigin}
+                  onChange={(e) => setStateOfOrigin(e.target.value)}
+                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                >
+                  <option value="">Select origin...</option>
+                  {NIGERIAN_STATES_OF_ORIGIN.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

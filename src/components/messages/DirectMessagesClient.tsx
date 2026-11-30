@@ -8,11 +8,11 @@ import {
   Check,
   CheckCheck,
   ExternalLink,
+  Globe2,
   HeartHandshake,
   Loader2,
   Lock,
   MessageSquareLock,
-  Plus,
   Radio,
   Search,
   Send,
@@ -21,11 +21,32 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { ClanRole, DmMessage, DmThread, Profile } from "@/types/database";
-import { canDirectMessageFounder, ROLE_META } from "@/lib/clan-config";
+import { ROLE_META } from "@/lib/clan-config";
 
 const MAX_DM_LENGTH = 1000;
 
-type RoleFilter = "all" | "unread" | "staff" | "gifter" | "partner" | "affiliate";
+export interface DmDirectoryContact {
+  profile: Profile;
+  channelTag: string;
+  category:
+    | "founder"
+    | "staff"
+    | "gifter"
+    | "partner"
+    | "affiliate"
+    | "community_mod"
+    | "community_member";
+  affiliateId: string | null;
+}
+
+type InboxFilter =
+  | "all"
+  | "unread"
+  | "staff"
+  | "affiliate"
+  | "community"
+  | "gifter"
+  | "partner";
 
 function formatShortTime(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -79,6 +100,12 @@ function getQuickStarters(role: ClanRole): string[] {
         "Thank you for standing with The Remnant Clan!",
         "Let's coordinate details for our upcoming Box Battle.",
       ];
+    case "affiliate":
+      return [
+        "Hello! Checking in from our TRC Affiliate Community Hub.",
+        "Sharing our upcoming Box Game & Follow-for-Follow schedule.",
+        "Welcome to our Affiliate Community — glad to have you with us!",
+      ];
     case "partner":
       return [
         "Hello Mumcy Imisi! Writing regarding a Brand Sponsorship / Giveaway.",
@@ -89,43 +116,42 @@ function getQuickStarters(role: ClanRole): string[] {
         "Blessings Mumcy Imisi! Checking in ahead of the next LIVE stream.",
         "Confirming support for the upcoming Box Game / Clan Giveaway.",
       ];
-    case "affiliate":
+    case "chief_moderator":
+    case "moderator":
       return [
-        "Hello Mumcy Imisi! Sharing our Affiliate Community show update.",
-        "Would love to coordinate a joint Clan raid / Box Game session.",
+        "Moderator Desk: Standing by to coordinate LIVE & Box Game support.",
+        "Checking in on verification / Affiliate schedule updates.",
       ];
     default:
       return [
-        "Moderator report: Ready on standby for the next TikTok LIVE.",
-        "Sharing an update on Box Contestant / Clan verification queue.",
+        "Hello! Subscribed Community Member checking in!",
+        "Excited to join the upcoming Box Game / Follow-for-Follow session.",
       ];
   }
 }
 
 export function DirectMessagesClient({
   currentUser,
-  founderProfile,
-  eligibleCounterparts,
+  canUseDirectMessages,
+  directoryContacts,
   initialThreads,
   initialActiveThreadId,
   initialMessages,
   initialUnreadByThread,
   preselectedPartnerId,
+  preselectedAffiliateId,
 }: {
   currentUser: Profile | null;
-  founderProfile: Profile | null;
-  eligibleCounterparts: Profile[];
+  canUseDirectMessages: boolean;
+  directoryContacts: DmDirectoryContact[];
   initialThreads: DmThread[];
   initialActiveThreadId: string | null;
   initialMessages: DmMessage[];
   initialUnreadByThread: Record<string, number>;
   preselectedPartnerId?: string;
+  preselectedAffiliateId?: string;
 }) {
   const router = useRouter();
-  const isMeFounder = currentUser?.role === "mumcy_imisi";
-  const eligible = Boolean(
-    currentUser && canDirectMessageFounder(currentUser.role)
-  );
 
   const [threads, setThreads] = useState<DmThread[]>(() =>
     sortThreadsDesc(initialThreads)
@@ -133,6 +159,13 @@ export function DirectMessagesClient({
   const [activeThreadId, setActiveThreadId] = useState<string | null>(
     initialActiveThreadId ?? initialThreads[0]?.id ?? null
   );
+  const [pendingContact, setPendingContact] =
+    useState<DmDirectoryContact | null>(() => {
+      if (initialThreads.length === 0 && directoryContacts.length === 1) {
+        return directoryContacts[0];
+      }
+      return null;
+    });
   const [messages, setMessages] = useState<DmMessage[]>(initialMessages);
   const [unreadByThread, setUnreadByThread] = useState<Record<string, number>>(
     initialUnreadByThread
@@ -142,11 +175,14 @@ export function DirectMessagesClient({
   const [sending, setSending] = useState(false);
   const [text, setText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [filter, setFilter] = useState<InboxFilter>("all");
   const [error, setError] = useState<string | null>(null);
   const [realtimeReady, setRealtimeReady] = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState<boolean>(() =>
-    Boolean(!isMeFounder || preselectedPartnerId || initialThreads.length === 1)
+    Boolean(
+      preselectedPartnerId ||
+        (initialThreads.length === 1 && directoryContacts.length <= 1)
+    )
   );
 
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -157,12 +193,17 @@ export function DirectMessagesClient({
   activeThreadIdRef.current = activeThreadId;
   threadsRef.current = threads;
 
+  const contactByUserId = useMemo(() => {
+    const m = new Map<string, DmDirectoryContact>();
+    for (const c of directoryContacts) m.set(c.profile.id, c);
+    return m;
+  }, [directoryContacts]);
+
   const totalUnread = useMemo(
     () => Object.values(unreadByThread).reduce((sum, n) => sum + (n || 0), 0),
     [unreadByThread]
   );
 
-  // Sync global navigation unread badge whenever local unread map changes
   useEffect(() => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(
@@ -173,10 +214,17 @@ export function DirectMessagesClient({
     }
   }, [totalUnread]);
 
-  // Smooth scroll to bottom when messages change
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, activeThreadId]);
+
+  const getOtherParticipant = useCallback(
+    (t: DmThread): Profile | undefined => {
+      if (!currentUser) return t.counterpart ?? t.founder;
+      return t.founder_id === currentUser.id ? t.counterpart : t.founder;
+    },
+    [currentUser]
+  );
 
   const markThreadRead = useCallback(
     async (threadId: string) => {
@@ -208,89 +256,90 @@ export function DirectMessagesClient({
     [currentUser, router]
   );
 
-  const fetchSingleThread = useCallback(
-    async (threadId: string): Promise<DmThread | null> => {
-      const supabase = createClient();
-      const { data } = await supabase
-        .from("dm_threads")
-        .select(
-          "*, founder:profiles!dm_threads_founder_id_fkey(*), counterpart:profiles!dm_threads_counterpart_id_fkey(*)"
-        )
-        .eq("id", threadId)
-        .maybeSingle();
-      return (data as DmThread | null) ?? null;
-    },
-    []
-  );
+  const selectSpec =
+    "*, founder:profiles!dm_threads_founder_id_fkey(*), counterpart:profiles!dm_threads_counterpart_id_fkey(*), affiliate:affiliate_communities(id, slug, community_name)";
+
+  const fetchSingleThread = useCallback(async (threadId: string) => {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("dm_threads")
+      .select(selectSpec)
+      .eq("id", threadId)
+      .maybeSingle();
+    return (data as DmThread | null) ?? null;
+  }, []);
 
   const ensureThreadWith = useCallback(
-    async (otherUserId: string): Promise<DmThread | null> => {
-      if (!currentUser || !founderProfile) return null;
+    async (
+      otherUserId: string,
+      explicitAffiliateId?: string | null
+    ): Promise<DmThread | null> => {
+      if (!currentUser) return null;
       setError(null);
 
-      const founderId = isMeFounder ? currentUser.id : founderProfile.id;
-      const counterpartId = isMeFounder ? otherUserId : currentUser.id;
-
-      if (founderId === counterpartId) {
+      if (otherUserId === currentUser.id) {
         setError("Cannot open a direct message channel with yourself.");
         return null;
       }
 
       const localMatch = threadsRef.current.find(
-        (t) => t.founder_id === founderId && t.counterpart_id === counterpartId
+        (t) =>
+          (t.founder_id === currentUser.id &&
+            t.counterpart_id === otherUserId) ||
+          (t.founder_id === otherUserId && t.counterpart_id === currentUser.id)
       );
       if (localMatch) {
+        setPendingContact(null);
         setActiveThreadId(localMatch.id);
         setMobileShowChat(true);
         return localMatch;
       }
 
+      const dirEntry = contactByUserId.get(otherUserId);
+      const resolvedAffiliateId =
+        explicitAffiliateId ?? dirEntry?.affiliateId ?? null;
+
       setCreatingThread(true);
       try {
         const supabase = createClient();
-        const selectSpec =
-          "*, founder:profiles!dm_threads_founder_id_fkey(*), counterpart:profiles!dm_threads_counterpart_id_fkey(*)";
+        const pairFilter = `and(founder_id.eq.${currentUser.id},counterpart_id.eq.${otherUserId}),and(founder_id.eq.${otherUserId},counterpart_id.eq.${currentUser.id})`;
 
-        // Check database first to avoid duplicate-key race conditions
         const { data: existingRow } = await supabase
           .from("dm_threads")
           .select(selectSpec)
-          .eq("founder_id", founderId)
-          .eq("counterpart_id", counterpartId)
+          .or(pairFilter)
           .maybeSingle();
 
         if (existingRow) {
-          const threadObj = existingRow as DmThread;
+          const found = existingRow as DmThread;
           setThreads((prev) =>
             sortThreadsDesc(
-              prev.some((t) => t.id === threadObj.id)
-                ? prev
-                : [threadObj, ...prev]
+              prev.some((t) => t.id === found.id) ? prev : [found, ...prev]
             )
           );
-          setActiveThreadId(threadObj.id);
+          setPendingContact(null);
+          setActiveThreadId(found.id);
           setMobileShowChat(true);
-          return threadObj;
+          return found;
         }
 
         const { data: createdRow, error: insertErr } = await supabase
           .from("dm_threads")
           .insert({
-            founder_id: founderId,
-            counterpart_id: counterpartId,
-            subject: "Direct Leadership Channel",
+            founder_id: currentUser.id,
+            counterpart_id: otherUserId,
+            affiliate_id: resolvedAffiliateId,
+            subject: dirEntry?.channelTag || "Direct Channel",
           })
           .select(selectSpec)
           .single();
 
         if (insertErr) {
-          // Recover cleanly if a concurrent request created the thread simultaneously
           if (insertErr.code === "23505") {
             const { data: retryRow } = await supabase
               .from("dm_threads")
               .select(selectSpec)
-              .eq("founder_id", founderId)
-              .eq("counterpart_id", counterpartId)
+              .or(pairFilter)
               .maybeSingle();
             if (retryRow) {
               const recovered = retryRow as DmThread;
@@ -301,6 +350,7 @@ export function DirectMessagesClient({
                     : [recovered, ...prev]
                 )
               );
+              setPendingContact(null);
               setActiveThreadId(recovered.id);
               setMobileShowChat(true);
               return recovered;
@@ -316,6 +366,7 @@ export function DirectMessagesClient({
             prev.some((t) => t.id === created.id) ? prev : [created, ...prev]
           )
         );
+        setPendingContact(null);
         setActiveThreadId(created.id);
         setMobileShowChat(true);
         return created;
@@ -323,36 +374,30 @@ export function DirectMessagesClient({
         setCreatingThread(false);
       }
     },
-    [currentUser, founderProfile, isMeFounder]
+    [currentUser, contactByUserId]
   );
 
-  // Handle ?partner=<uuid> deep link on arrival
+  // Open ?partner=<uuid> deep link on arrival
   useEffect(() => {
-    if (!eligible || !currentUser || !founderProfile || !preselectedPartnerId) {
-      return;
-    }
-    const targetId = isMeFounder ? preselectedPartnerId : founderProfile.id;
-    if (targetId === currentUser.id) return;
-    void ensureThreadWith(targetId);
+    if (!canUseDirectMessages || !currentUser || !preselectedPartnerId) return;
+    if (preselectedPartnerId === currentUser.id) return;
+    void ensureThreadWith(preselectedPartnerId, preselectedAffiliateId ?? null);
   }, [
-    eligible,
+    canUseDirectMessages,
     currentUser,
-    founderProfile,
-    isMeFounder,
     preselectedPartnerId,
+    preselectedAffiliateId,
     ensureThreadWith,
   ]);
 
   // Load messages when activeThreadId changes + mark incoming messages read
   useEffect(() => {
-    if (!eligible || !currentUser || !activeThreadId) {
+    if (!canUseDirectMessages || !currentUser || !activeThreadId) {
       if (!activeThreadId) setMessages([]);
       return;
     }
 
     let cancelled = false;
-
-    // Skip redundant client fetch on initial SSR-hydrated thread
     if (initialPreloadedThreadRef.current === activeThreadId) {
       initialPreloadedThreadRef.current = null;
       void markThreadRead(activeThreadId);
@@ -380,11 +425,11 @@ export function DirectMessagesClient({
     return () => {
       cancelled = true;
     };
-  }, [eligible, currentUser, activeThreadId, markThreadRead]);
+  }, [canUseDirectMessages, currentUser, activeThreadId, markThreadRead]);
 
   // Persistent realtime subscription for both dm_threads and dm_messages
   useEffect(() => {
-    if (!eligible || !currentUser) return;
+    if (!canUseDirectMessages || !currentUser) return;
 
     const supabase = createClient();
     const channel = supabase
@@ -450,7 +495,6 @@ export function DirectMessagesClient({
           const msg = payload.new as DmMessage;
           const currentActive = activeThreadIdRef.current;
 
-          // Update thread preview + sort order immediately
           const knownThread = threadsRef.current.some(
             (t) => t.id === msg.thread_id
           );
@@ -520,7 +564,7 @@ export function DirectMessagesClient({
       setRealtimeReady(false);
       void supabase.removeChannel(channel);
     };
-  }, [eligible, currentUser, fetchSingleThread, markThreadRead]);
+  }, [canUseDirectMessages, currentUser, fetchSingleThread, markThreadRead]);
 
   async function handleSendMessage(e?: React.FormEvent, presetBody?: string) {
     if (e) e.preventDefault();
@@ -539,15 +583,17 @@ export function DirectMessagesClient({
     try {
       let targetThreadId = activeThreadId;
 
-      // Auto-open/create Mumcy Imisi direct thread on first send for eligible counterparts
-      if (!targetThreadId && !isMeFounder && founderProfile) {
-        const ensured = await ensureThreadWith(founderProfile.id);
+      if (!targetThreadId && pendingContact) {
+        const ensured = await ensureThreadWith(
+          pendingContact.profile.id,
+          pendingContact.affiliateId
+        );
         if (!ensured) return;
         targetThreadId = ensured.id;
       }
 
       if (!targetThreadId) {
-        setError("Please select a channel first.");
+        setError("Select an authorized channel on the left first.");
         return;
       }
 
@@ -603,29 +649,24 @@ export function DirectMessagesClient({
     }
   }
 
-  // Filtered threads & unstarted directory contacts for Mumcy Imisi
   const filteredThreads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return threads.filter((t) => {
-      const other = isMeFounder ? t.counterpart : t.founder;
+      const other = getOtherParticipant(t);
       const unread = unreadByThread[t.id] || 0;
 
-      if (roleFilter === "unread" && unread === 0) return false;
+      if (filter === "unread" && unread === 0) return false;
       if (
-        roleFilter === "staff" &&
+        filter === "staff" &&
         other &&
-        !["chief_moderator", "moderator"].includes(other.role)
+        !["mumcy_imisi", "chief_moderator", "moderator"].includes(other.role)
       ) {
         return false;
       }
-      if (
-        roleFilter !== "all" &&
-        roleFilter !== "unread" &&
-        roleFilter !== "staff" &&
-        other?.role !== roleFilter
-      ) {
-        return false;
-      }
+      if (filter === "affiliate" && other?.role !== "affiliate") return false;
+      if (filter === "community" && !t.affiliate_id) return false;
+      if (filter === "gifter" && other?.role !== "gifter") return false;
+      if (filter === "partner" && other?.role !== "partner") return false;
 
       if (!q) return true;
       const hay = [
@@ -633,6 +674,7 @@ export function DirectMessagesClient({
         other?.username,
         other?.tiktok_handle,
         other ? ROLE_META[other.role].label : "",
+        t.affiliate?.community_name,
         t.last_message_preview,
       ]
         .filter(Boolean)
@@ -640,52 +682,60 @@ export function DirectMessagesClient({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [threads, isMeFounder, unreadByThread, roleFilter, searchQuery]);
+  }, [threads, getOtherParticipant, unreadByThread, filter, searchQuery]);
 
-  const unstartedCounterparts = useMemo(() => {
-    if (!isMeFounder) return [];
-    const connectedIds = new Set(threads.map((t) => t.counterpart_id));
+  const unstartedContacts = useMemo(() => {
+    const connectedIds = new Set<string>();
+    for (const t of threads) {
+      const other = getOtherParticipant(t);
+      if (other) connectedIds.add(other.id);
+    }
     const q = searchQuery.trim().toLowerCase();
-    return eligibleCounterparts.filter((person) => {
-      if (connectedIds.has(person.id)) return false;
-      if (roleFilter === "unread") return false;
+    return directoryContacts.filter((c) => {
+      if (connectedIds.has(c.profile.id)) return false;
+      if (filter === "unread") return false;
       if (
-        roleFilter === "staff" &&
-        !["chief_moderator", "moderator"].includes(person.role)
+        filter === "staff" &&
+        !["founder", "staff"].includes(c.category)
       ) {
         return false;
       }
+      if (filter === "affiliate" && c.category !== "affiliate") return false;
       if (
-        roleFilter !== "all" &&
-        roleFilter !== "staff" &&
-        person.role !== roleFilter
+        filter === "community" &&
+        !["community_mod", "community_member"].includes(c.category) &&
+        !c.affiliateId
       ) {
         return false;
       }
+      if (filter === "gifter" && c.category !== "gifter") return false;
+      if (filter === "partner" && c.category !== "partner") return false;
+
       if (!q) return true;
       return [
-        person.display_name,
-        person.username,
-        person.tiktok_handle,
-        ROLE_META[person.role].label,
+        c.profile.display_name,
+        c.profile.username,
+        c.profile.tiktok_handle,
+        c.channelTag,
+        ROLE_META[c.profile.role].label,
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
         .includes(q);
     });
-  }, [isMeFounder, threads, eligibleCounterparts, roleFilter, searchQuery]);
+  }, [threads, getOtherParticipant, directoryContacts, filter, searchQuery]);
 
   if (!currentUser) {
     return (
       <div className="trc-card-glow rounded-3xl p-8 text-center max-w-lg mx-auto">
         <MessageSquareLock className="h-10 w-10 text-amber-300 mx-auto mb-3" />
         <h1 className="text-xl font-black text-white">
-          Leadership Direct Messaging
+          Protected Direct Messaging
         </h1>
         <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
-          Sign in with an authorized Chief Moderator, Moderator, Gifter, Partner,
-          or Affiliate account to message Mumcy Imisi directly.
+          Sign in to message authorized TRC Leadership, Affiliate Staff, or the
+          Affiliate Community you have subscribed to.
         </p>
         <Link
           href="/auth"
@@ -697,7 +747,7 @@ export function DirectMessagesClient({
     );
   }
 
-  if (!eligible) {
+  if (!canUseDirectMessages) {
     return (
       <div className="trc-card-glow rounded-3xl p-8 max-w-xl mx-auto space-y-4">
         <div className="flex items-center gap-3">
@@ -706,35 +756,49 @@ export function DirectMessagesClient({
           </div>
           <div>
             <h1 className="text-xl font-black text-white">
-              Protected Leadership Messaging Policy
+              Protected Direct Messaging Policy
             </h1>
             <p className="text-xs text-zinc-400">
-              No member-to-member private messaging on The Remnant Clan
+              Structured Leadership &amp; Subscribed Affiliate Community Inbox
             </p>
           </div>
         </div>
         <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-          To keep The Remnant Clan safe, spam-free, and focused, private 1-on-1
-          Direct Messages are strictly reserved between{" "}
-          <strong className="text-amber-300">Mumcy Imisi</strong> and official{" "}
-          <strong className="text-white">
-            Chief Moderators, Moderators, Gifters, Sponsors/Partners, and
-            Affiliate Owners
-          </strong>
-          .
+          To keep The Remnant Clan spam-free:
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <ul className="space-y-1.5 text-xs text-zinc-300 list-disc pl-5">
+          <li>
+            <strong className="text-amber-300">Mumcy Imisi&apos;s Inbox</strong>{" "}
+            is reserved for Chief Moderators, Moderators, Official Gifters,
+            Sponsors/Partners, and Approved Affiliates.
+          </li>
+          <li>
+            <strong className="text-sky-300">
+              Affiliate Community Members
+            </strong>{" "}
+            can unlock Direct Messaging with an Affiliate Host and their
+            Community Moderators by completing their profile and subscribing to
+            any Affiliate Community Hub!
+          </li>
+        </ul>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+          <Link
+            href="/affiliates"
+            className="trc-gold-btn flex items-center justify-center gap-1.5 rounded-xl py-3 text-xs"
+          >
+            <Globe2 className="h-4 w-4" /> Explore Affiliates
+          </Link>
           <Link
             href="/live"
-            className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-bold text-white hover:border-amber-400/40"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-bold text-white hover:border-amber-400/40"
           >
-            <Radio className="h-4 w-4 text-rose-400" /> Join Public LIVE Chat
+            <Radio className="h-4 w-4 text-rose-400" /> LIVE Chat
           </Link>
           <Link
             href="/help"
-            className="trc-gold-btn flex items-center justify-center gap-2 rounded-xl py-3 text-xs"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-bold text-white hover:border-amber-400/40"
           >
-            <HeartHandshake className="h-4 w-4" /> Submit a Help Request
+            <HeartHandshake className="h-4 w-4 text-amber-300" /> Help Desk
           </Link>
         </div>
       </div>
@@ -743,25 +807,82 @@ export function DirectMessagesClient({
 
   const activeThread = threads.find((t) => t.id === activeThreadId) ?? null;
   const activePartnerProfile: Profile | null = activeThread
-    ? (isMeFounder ? activeThread.counterpart : activeThread.founder) ??
-      (!isMeFounder ? founderProfile : null)
-    : !isMeFounder
-    ? founderProfile
-    : null;
+    ? getOtherParticipant(activeThread) ?? null
+    : pendingContact?.profile ?? null;
+  const activeChannelSubtitle = activeThread?.affiliate?.community_name
+    ? `${activeThread.affiliate.community_name} · Community Direct Channel`
+    : pendingContact?.channelTag ||
+      activeThread?.subject ||
+      "Protected 1-on-1 Direct Channel";
 
-  const canComposeNow = Boolean(
-    activeThread || (!isMeFounder && founderProfile)
-  );
+  const canComposeNow = Boolean(activeThread || pendingContact);
   const quickStarters = getQuickStarters(currentUser.role);
+
+  const filterPills: { id: InboxFilter; label: string; show: boolean }[] = [
+    { id: "all", label: `All (${threads.length})`, show: true },
+    {
+      id: "unread",
+      label: totalUnread > 0 ? `Unread (${totalUnread})` : "Unread",
+      show: true,
+    },
+    {
+      id: "staff",
+      label: "HQ Staff",
+      show: ["mumcy_imisi", "chief_moderator", "moderator", "affiliate"].includes(
+        currentUser.role
+      ),
+    },
+    {
+      id: "affiliate",
+      label: "Affiliates",
+      show:
+        ["mumcy_imisi", "chief_moderator", "moderator"].includes(
+          currentUser.role
+        ) || directoryContacts.some((c) => c.category === "affiliate"),
+    },
+    {
+      id: "community",
+      label: "My Community",
+      show:
+        currentUser.role === "affiliate" ||
+        directoryContacts.some(
+          (c) =>
+            c.category === "community_mod" ||
+            c.category === "community_member" ||
+            Boolean(c.affiliateId)
+        ),
+    },
+    {
+      id: "gifter",
+      label: "Gifters",
+      show: currentUser.role === "mumcy_imisi",
+    },
+    {
+      id: "partner",
+      label: "Partners",
+      show: currentUser.role === "mumcy_imisi",
+    },
+  ];
+
+  const inboxHeading =
+    currentUser.role === "mumcy_imisi"
+      ? "Mumcy Imisi — Leadership, Gifters, Partners & Affiliates Inbox"
+      : currentUser.role === "affiliate"
+      ? "Affiliate Host Inbox — Mumcy Imisi, TRC Mods & Your Community"
+      : currentUser.role === "chief_moderator" ||
+        currentUser.role === "moderator"
+      ? "Moderation Inbox — Mumcy Imisi & Approved Affiliates"
+      : currentUser.role === "gifter" || currentUser.role === "partner"
+      ? "Direct Line with Mumcy Imisi"
+      : "Affiliate Community Direct Inbox";
 
   return (
     <div className="space-y-4">
-      {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 flex items-center gap-2">
+          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 flex flex-wrap items-center gap-2">
             <MessageSquareLock className="h-3.5 w-3.5" />
-            <span>RLS-Protected 1-on-1 Direct Line</span>
+            <span>RLS-Protected Direct Messaging</span>
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-extrabold tracking-normal ${
                 realtimeReady
@@ -776,36 +897,22 @@ export function DirectMessagesClient({
               />
               {realtimeReady ? "Realtime Synced" : "Connecting"}
             </span>
+            {currentUser.role === "affiliate" && (
+              <span className="rounded-full border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 text-[9px] font-bold tracking-normal text-sky-200">
+                Gifters &amp; Sponsors Protected
+              </span>
+            )}
           </div>
           <h1 className="mt-0.5 text-xl sm:text-2xl font-black text-white">
-            {isMeFounder
-              ? "Mumcy Imisi — Leadership, Gifters & Partners Inbox"
-              : "Direct Channel with Mumcy Imisi"}
+            {inboxHeading}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          {totalUnread > 0 && (
-            <span className="rounded-full border border-amber-400/45 bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold text-amber-200 tabular-nums">
-              {totalUnread} unread
-            </span>
-          )}
-          {!isMeFounder && founderProfile && threads.length === 0 && (
-            <button
-              type="button"
-              disabled={creatingThread}
-              onClick={() => void ensureThreadWith(founderProfile.id)}
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs cursor-pointer disabled:opacity-60"
-            >
-              {creatingThread ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
-              <span>Initialize Channel</span>
-            </button>
-          )}
-        </div>
+        {totalUnread > 0 && (
+          <span className="rounded-full border border-amber-400/45 bg-amber-400/15 px-3 py-1 text-[11px] font-extrabold text-amber-200 tabular-nums">
+            {totalUnread} unread
+          </span>
+        )}
       </div>
 
       {error && (
@@ -822,46 +929,34 @@ export function DirectMessagesClient({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100vh-13.5rem)] lg:min-h-[560px] lg:max-h-[740px]">
-        {/* Left Inbox / Channel Directory */}
+        {/* Left Inbox & Authorized Contacts Directory */}
         <div
           className={`lg:col-span-4 trc-card rounded-2xl p-3.5 flex-col overflow-hidden h-[560px] lg:h-full ${
             mobileShowChat ? "hidden lg:flex" : "flex"
           }`}
         >
-          {isMeFounder ? (
-            <div className="space-y-2.5 pb-3 border-b border-white/10">
-              <div className="relative">
-                <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search leader, gifter, partner..."
-                  className="w-full rounded-xl border border-white/10 bg-black/50 pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400/50 focus:outline-none"
-                />
-              </div>
+          <div className="space-y-2.5 pb-3 border-b border-white/10">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, @handle, community..."
+                className="w-full rounded-xl border border-white/10 bg-black/50 pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400/50 focus:outline-none"
+              />
+            </div>
 
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
-                {(
-                  [
-                    { id: "all", label: `All (${threads.length})` },
-                    {
-                      id: "unread",
-                      label:
-                        totalUnread > 0 ? `Unread (${totalUnread})` : "Unread",
-                    },
-                    { id: "staff", label: "Mods" },
-                    { id: "gifter", label: "Gifters" },
-                    { id: "partner", label: "Partners" },
-                    { id: "affiliate", label: "Affiliates" },
-                  ] as { id: RoleFilter; label: string }[]
-                ).map((pill) => (
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+              {filterPills
+                .filter((p) => p.show)
+                .map((pill) => (
                   <button
                     key={pill.id}
                     type="button"
-                    onClick={() => setRoleFilter(pill.id)}
+                    onClick={() => setFilter(pill.id)}
                     className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-extrabold transition cursor-pointer ${
-                      roleFilter === pill.id
+                      filter === pill.id
                         ? "bg-amber-400 text-black"
                         : "bg-white/[0.04] text-zinc-400 hover:text-white"
                     }`}
@@ -869,24 +964,16 @@ export function DirectMessagesClient({
                     {pill.label}
                   </button>
                 ))}
-              </div>
             </div>
-          ) : (
-            <div className="pb-2.5 mb-2 border-b border-white/10 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                Authorized Direct Line
-              </span>
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            </div>
-          )}
+          </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 pt-2 pr-0.5">
             {filteredThreads.length > 0 ? (
               filteredThreads.map((t) => {
-                const other = isMeFounder ? t.counterpart : t.founder;
+                const other = getOtherParticipant(t);
                 const selected = t.id === activeThreadId;
                 const unread = unreadByThread[t.id] || 0;
-                const displayName = other?.display_name || "Mumcy Imisi";
+                const displayName = other?.display_name || "Authorized Contact";
                 const initials = displayName.slice(0, 2).toUpperCase();
 
                 return (
@@ -894,6 +981,7 @@ export function DirectMessagesClient({
                     key={t.id}
                     type="button"
                     onClick={() => {
+                      setPendingContact(null);
                       setActiveThreadId(t.id);
                       setMobileShowChat(true);
                     }}
@@ -929,18 +1017,23 @@ export function DirectMessagesClient({
                           </span>
                         </div>
 
-                        <div className="mt-0.5 flex items-center justify-between gap-2">
-                          {other ? (
-                            <span
-                              className={`inline-block rounded-full border px-2 py-0.2 text-[8px] font-bold ${
-                                ROLE_META[other.role].badgeClass
-                              }`}
-                            >
-                              {ROLE_META[other.role].shortBadge}
-                            </span>
-                          ) : (
-                            <span />
-                          )}
+                        <div className="mt-0.5 flex items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-1 min-w-0">
+                            {other && (
+                              <span
+                                className={`shrink-0 rounded-full border px-2 py-0.2 text-[8px] font-bold ${
+                                  ROLE_META[other.role].badgeClass
+                                }`}
+                              >
+                                {ROLE_META[other.role].shortBadge}
+                              </span>
+                            )}
+                            {t.affiliate?.community_name && (
+                              <span className="truncate rounded-full border border-indigo-400/35 bg-indigo-500/15 px-1.5 py-0.2 text-[8px] font-bold text-indigo-200">
+                                {t.affiliate.community_name}
+                              </span>
+                            )}
+                          </div>
                           {unread > 0 && (
                             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[10px] font-black text-black tabular-nums">
                               {unread}
@@ -964,60 +1057,43 @@ export function DirectMessagesClient({
                   </button>
                 );
               })
-            ) : !isMeFounder && founderProfile ? (
-              <button
-                type="button"
-                onClick={() => setMobileShowChat(true)}
-                className="w-full text-left rounded-xl p-3.5 border border-amber-400/40 bg-amber-400/10 cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-white">
-                    {founderProfile.display_name}
-                  </span>
-                  <span className="rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[8px] font-bold text-amber-200">
-                    FOUNDER
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-zinc-300">
-                  Ready — send your first message on the right to open your
-                  direct channel.
-                </p>
-              </button>
             ) : (
-              <div className="rounded-xl border border-white/5 bg-black/25 p-4 text-center text-xs text-zinc-500">
-                {roleFilter === "unread"
+              <div className="rounded-xl border border-white/5 bg-black/25 p-3.5 text-center text-xs text-zinc-500">
+                {filter === "unread"
                   ? "All caught up — zero unread threads."
-                  : "No matching active threads yet."}
+                  : "No active threads yet — select a contact below to start."}
               </div>
             )}
 
-            {isMeFounder && unstartedCounterparts.length > 0 && (
+            {unstartedContacts.length > 0 && (
               <div className="pt-3 mt-2 border-t border-white/10 space-y-1.5">
                 <div className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                  Start New Channel ({unstartedCounterparts.length})
+                  Authorized Contacts ({unstartedContacts.length})
                 </div>
-                {unstartedCounterparts.map((person) => (
+                {unstartedContacts.map((entry) => (
                   <button
-                    key={person.id}
+                    key={`${entry.profile.id}-${entry.affiliateId ?? "hq"}`}
                     type="button"
                     disabled={creatingThread}
-                    onClick={() => void ensureThreadWith(person.id)}
+                    onClick={() =>
+                      void ensureThreadWith(entry.profile.id, entry.affiliateId)
+                    }
                     className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.03] hover:bg-white/10 hover:border-amber-400/30 px-2.5 py-2 text-xs transition cursor-pointer disabled:opacity-50"
                   >
                     <div className="min-w-0 text-left">
                       <div className="truncate font-bold text-zinc-100">
-                        {person.display_name}
+                        {entry.profile.display_name}
                       </div>
-                      <div className="truncate text-[10px] text-zinc-500">
-                        @{person.username}
+                      <div className="truncate text-[10px] text-zinc-400">
+                        @{entry.profile.username} · {entry.channelTag}
                       </div>
                     </div>
                     <span
                       className={`shrink-0 rounded-full border px-2 py-0.5 text-[8px] font-bold ${
-                        ROLE_META[person.role].badgeClass
+                        ROLE_META[entry.profile.role].badgeClass
                       }`}
                     >
-                      {ROLE_META[person.role].shortBadge}
+                      {ROLE_META[entry.profile.role].shortBadge}
                     </span>
                   </button>
                 ))}
@@ -1026,7 +1102,10 @@ export function DirectMessagesClient({
           </div>
 
           <div className="pt-2.5 mt-2 border-t border-white/10 text-[10px] text-zinc-500 flex items-center justify-between">
-            <span>Strict 1-on-1 Founder Policy</span>
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="h-3 w-3 text-emerald-400" />
+              Role-Scoped Channels
+            </span>
             <span className="text-emerald-400 font-semibold">RLS Enforced</span>
           </div>
         </div>
@@ -1039,7 +1118,6 @@ export function DirectMessagesClient({
         >
           {canComposeNow ? (
             <>
-              {/* Active Conversation Header */}
               <div className="px-4 py-3 border-b border-white/10 bg-black/30 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
@@ -1065,7 +1143,7 @@ export function DirectMessagesClient({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      (activePartnerProfile?.display_name || "MI")
+                      (activePartnerProfile?.display_name || "DM")
                         .slice(0, 2)
                         .toUpperCase()
                     )}
@@ -1074,7 +1152,7 @@ export function DirectMessagesClient({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-extrabold text-white truncate">
-                        {activePartnerProfile?.display_name || "Mumcy Imisi"}
+                        {activePartnerProfile?.display_name || "Direct Channel"}
                       </span>
                       {activePartnerProfile && (
                         <span
@@ -1088,8 +1166,8 @@ export function DirectMessagesClient({
                     </div>
                     <div className="text-[11px] text-zinc-400 truncate">
                       {activePartnerProfile
-                        ? `@${activePartnerProfile.username} · Private Leadership & Sponsor Channel`
-                        : "Private Leadership & Sponsor Direct Line"}
+                        ? `@${activePartnerProfile.username} · ${activeChannelSubtitle}`
+                        : activeChannelSubtitle}
                     </div>
                   </div>
                 </div>
@@ -1105,12 +1183,11 @@ export function DirectMessagesClient({
                 )}
               </div>
 
-              {/* Message Stream */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {loadingMessages ? (
                   <div className="h-full flex items-center justify-center text-xs text-zinc-400 gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
-                    <span>Loading encrypted conversation...</span>
+                    <span>Loading conversation...</span>
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto px-4 space-y-4">
@@ -1122,15 +1199,15 @@ export function DirectMessagesClient({
                         Direct Channel Ready
                       </div>
                       <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
-                        Messages here are visible strictly to{" "}
+                        Private 1-on-1 line between{" "}
                         <strong className="text-zinc-200">
                           {currentUser.display_name}
                         </strong>{" "}
                         and{" "}
                         <strong className="text-amber-300">
-                          {activePartnerProfile?.display_name || "Mumcy Imisi"}
+                          {activePartnerProfile?.display_name || "your contact"}
                         </strong>
-                        . Tap a quick note below or write your own message.
+                        .
                       </p>
                     </div>
                     <div className="w-full space-y-1.5">
@@ -1139,7 +1216,9 @@ export function DirectMessagesClient({
                           key={starter}
                           type="button"
                           disabled={sending || creatingThread}
-                          onClick={() => void handleSendMessage(undefined, starter)}
+                          onClick={() =>
+                            void handleSendMessage(undefined, starter)
+                          }
                           className="w-full text-left rounded-xl border border-white/10 bg-white/[0.04] hover:border-amber-400/40 hover:bg-amber-400/10 px-3.5 py-2 text-[11px] text-zinc-200 transition cursor-pointer disabled:opacity-50"
                         >
                           “{starter}”
@@ -1215,7 +1294,6 @@ export function DirectMessagesClient({
                 <div ref={endRef} />
               </div>
 
-              {/* Composer */}
               <form
                 onSubmit={(e) => void handleSendMessage(e)}
                 className="p-3 border-t border-white/10 bg-black/35 space-y-1.5"
@@ -1228,7 +1306,7 @@ export function DirectMessagesClient({
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder={`Message ${
-                      activePartnerProfile?.display_name || "Mumcy Imisi"
+                      activePartnerProfile?.display_name || "contact"
                     }... (Enter to send, Shift+Enter for new line)`}
                     className="flex-1 max-h-32 min-h-[42px] resize-y rounded-xl border border-white/15 bg-black/65 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                   />
@@ -1257,12 +1335,11 @@ export function DirectMessagesClient({
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
               <MessageSquareLock className="h-8 w-8 text-amber-300/70" />
               <div className="text-sm font-extrabold text-white">
-                Select a Leadership or Partner Channel
+                Select an Authorized Channel
               </div>
               <p className="max-w-sm text-xs text-zinc-400">
-                Choose an existing conversation or click any Chief Moderator,
-                Moderator, Gifter, Partner, or Affiliate on the left to start a
-                protected 1-on-1 thread.
+                Choose an active thread or click any authorized contact on the
+                left to start messaging.
               </p>
             </div>
           )}

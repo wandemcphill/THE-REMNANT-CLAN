@@ -162,6 +162,11 @@ interface QuizArenaClientProps {
   initialQuestions: QuizQuestion[];
   initialScores: QuizScore[];
   myAnsweredMap: Record<string, { selectedIndex: number; isCorrect: boolean }>;
+  affiliateScope?: {
+    affiliateId: string;
+    communityName: string;
+    canHost: boolean;
+  };
 }
 
 export function QuizArenaClient({
@@ -170,9 +175,12 @@ export function QuizArenaClient({
   initialQuestions,
   initialScores,
   myAnsweredMap: initialAnswered,
+  affiliateScope,
 }: QuizArenaClientProps) {
   const router = useRouter();
-  const staff = isClanStaff(currentUser?.role);
+  const staff = affiliateScope
+    ? affiliateScope.canHost
+    : isClanStaff(currentUser?.role);
 
   const [sessions, setSessions] = useState<QuizSession[]>(initialSessions);
   const [selectedSessionId, setSelectedSessionId] = useState<string>(
@@ -205,14 +213,16 @@ export function QuizArenaClient({
   // Realtime sync of active Quiz Session state + Live Scoreboard!
   useEffect(() => {
     const supabase = createClient();
+    const targetAffId = affiliateScope?.affiliateId ?? null;
     const channel = supabase
-      .channel("trc-live-quiz-sync")
+      .channel(`trc-live-quiz-sync-${targetAffId || "hq"}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "quiz_sessions" },
         (payload) => {
           const next = payload.new as QuizSession;
           if (!next?.id) return;
+          if ((next.affiliate_id ?? null) !== targetAffId) return;
           setSessions((prev) => {
             const exists = prev.some((s) => s.id === next.id);
             return exists
@@ -348,6 +358,7 @@ export function QuizArenaClient({
     const { data: created, error } = await supabase
       .from("quiz_sessions")
       .insert({
+        affiliate_id: affiliateScope?.affiliateId ?? null,
         created_by: currentUser.id,
         title,
         theme: newQuizTheme,

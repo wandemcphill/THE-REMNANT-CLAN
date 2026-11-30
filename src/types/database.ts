@@ -33,6 +33,8 @@ export interface Profile {
   bio: string | null;
   birth_day: number | null;
   birth_month: number | null;
+  state_of_origin?: string | null;
+  residence_state?: string | null;
   city: string | null;
   country: string | null;
   social_links: SocialLinks;
@@ -73,6 +75,7 @@ export interface ClanSettings {
   live_title: string;
   live_stream_url: string;
   baseline_community_reach: number;
+  subscribed_formats?: string[];
   updated_at: string;
 }
 
@@ -100,6 +103,7 @@ export interface PostComment {
 export interface Post {
   id: string;
   author_id: string;
+  affiliate_id?: string | null;
   album_id: string | null;
   caption: string;
   post_type: "photo" | "album" | "video" | "announcement" | "sponsored";
@@ -167,6 +171,7 @@ export interface BoxApplication {
 
 export interface BoxEvent {
   id: string;
+  affiliate_id?: string | null;
   category_id: string;
   created_by: string | null;
   sponsor_partner_id: string | null;
@@ -260,8 +265,39 @@ export interface AffiliateCommunity {
   community_member_count: number;
   weekly_schedule: { day: string; time: string; show: string }[];
   upcoming_games: { title: string; date: string }[];
+  subscribed_formats?: string[];
+  is_live_now?: boolean;
+  live_title?: string | null;
+  live_stream_url?: string | null;
+  tiktok_followers?: number;
+  tiktok_likes?: number;
+  tiktok_synced_at?: string | null;
   is_featured: boolean;
   tiktok_clicks: number;
+}
+
+export interface AffiliateModerator {
+  id: string;
+  affiliate_id: string;
+  user_id: string;
+  title: string;
+  added_by: string | null;
+  created_at: string;
+  moderator?: Profile;
+}
+
+export interface AffiliateCommunityMember {
+  id: string;
+  affiliate_id: string;
+  user_id: string;
+  joined_via: "self_subscribe" | "affiliate_invite" | "share_link";
+  member_note: string | null;
+  created_at: string;
+  member?: Profile;
+  affiliate?: Pick<
+    AffiliateCommunity,
+    "id" | "slug" | "community_name" | "avatar_url" | "host_name" | "tiktok_handle"
+  >;
 }
 
 export interface AdCampaign {
@@ -447,6 +483,7 @@ export type GiftScope = "host_stream" | "box_contestant" | "destiny_helper_rain"
 
 export interface TikTokGiftEvent {
   id: string;
+  affiliate_id?: string | null;
   sender_user_id: string | null;
   sender_tiktok_handle: string;
   sender_display_name: string;
@@ -486,6 +523,7 @@ export type QuizTheme =
 
 export interface QuizSession {
   id: string;
+  affiliate_id?: string | null;
   created_by: string | null;
   title: string;
   theme: QuizTheme;
@@ -523,12 +561,14 @@ export interface DmThread {
   id: string;
   founder_id: string;
   counterpart_id: string;
+  affiliate_id?: string | null;
   subject: string | null;
   last_message_preview: string | null;
   last_message_at: string;
   created_at?: string;
   founder?: Profile;
   counterpart?: Profile;
+  affiliate?: Pick<AffiliateCommunity, "id" | "slug" | "community_name">;
 }
 
 export interface DmMessage {
@@ -539,4 +579,39 @@ export interface DmMessage {
   is_read: boolean;
   created_at: string;
 }
+
+export interface FollowTrainEntry {
+  id: string;
+  affiliate_id: string | null;
+  user_id: string;
+  tiktok_handle: string;
+  display_name: string;
+  current_followers: number;
+  goal_label: string;
+  niche_tag: string;
+  follows_count: number;
+  created_at: string;
+}
+
+export interface LiveInteractiveSession {
+  id: string;
+  affiliate_id: string | null;
+  created_by: string | null;
+  format_id:
+    | "pop_the_balloon"
+    | "hot_seat_debate"
+    | "talent_showcase"
+    | "king_of_the_box";
+  title: string;
+  prompt_or_contestant: string;
+  option_a_label: string;
+  option_b_label: string;
+  votes_a: number;
+  votes_b: number;
+  streak_count: number;
+  balloons_intact: number;
+  status: "live" | "closed";
+  created_at: string;
+}
+
 

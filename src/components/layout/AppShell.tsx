@@ -158,11 +158,7 @@ export function AppShell({
 
   // Keep unread DM badge live while browsing non-messages routes
   useEffect(() => {
-    if (
-      !currentUser ||
-      !canDirectMessageFounder(currentUser.role) ||
-      pathname.startsWith("/messages")
-    ) {
+    if (!currentUser || pathname.startsWith("/messages")) {
       return;
     }
 

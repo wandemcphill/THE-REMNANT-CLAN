@@ -19,6 +19,11 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { ClanRole, ClanSettings, Profile } from "@/types/database";
 import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
+import {
+  DEFAULT_HOST_FORMATS,
+  TIKTOK_LIVE_FORMATS,
+  getFormatSpec,
+} from "@/lib/tiktok-formats";
 
 interface AdInquiryRow {
   id: string;
@@ -35,6 +40,8 @@ interface VerificationReqRow {
   id: string;
   request_type: string;
   tiktok_handle: string;
+  community_name?: string | null;
+  subscribed_formats?: string[] | null;
   community_member_count: number | null;
   note: string | null;
   created_at: string;
@@ -66,6 +73,11 @@ export function AdminCommandClient({
   const [isLive, setIsLive] = useState(settings.is_live_now);
   const [liveTitle, setLiveTitle] = useState(settings.live_title);
   const [liveUrl, setLiveUrl] = useState(settings.live_stream_url);
+  const [hostFormats, setHostFormats] = useState<string[]>(
+    settings.subscribed_formats && settings.subscribed_formats.length > 0
+      ? settings.subscribed_formats
+      : DEFAULT_HOST_FORMATS
+  );
   const [toast, setToast] = useState<string | null>(null);
 
   // Broadcast composer
@@ -96,6 +108,12 @@ export function AdminCommandClient({
     });
   }, [members, memberSearch, roleFilter]);
 
+  function toggleHostFormat(fid: string) {
+    setHostFormats((prev) =>
+      prev.includes(fid) ? prev.filter((x) => x !== fid) : [...prev, fid]
+    );
+  }
+
   async function saveLiveSettings(e: React.FormEvent) {
     e.preventDefault();
     const supabase = createClient();
@@ -105,11 +123,12 @@ export function AdminCommandClient({
         is_live_now: isLive,
         live_title: liveTitle.trim(),
         live_stream_url: liveUrl.trim(),
+        subscribed_formats: hostFormats,
       })
       .eq("id", "trc");
 
     if (!error) {
-      setToast("✓ LIVE Broadcast banner & TikTok link updated!");
+      setToast("✓ LIVE Broadcast banner, TikTok link & Subscribed Formats updated!");
       router.refresh();
     }
   }
@@ -192,13 +211,25 @@ export function AdminCommandClient({
     }
   }
 
-  async function approveVerification(reqId: string) {
+  async function approveVerification(req: VerificationReqRow) {
     const supabase = createClient();
-    const { error } = await supabase.rpc("approve_verification_request", {
-      p_request_id: reqId,
-    });
+    const { error } =
+      req.request_type === "affiliate"
+        ? await supabase.rpc("approve_affiliate_verification", {
+            p_request_id: req.id,
+          })
+        : await supabase.rpc("approve_verification_request", {
+            p_request_id: req.id,
+          });
     if (!error) {
-      setToast("✓ Verification approved & role/subscriber badge unlocked!");
+      if (req.request_type === "affiliate") {
+        void fetch("/api/automation/sync-tiktok", { method: "POST" });
+        setToast(
+          "✓ Affiliate approved! Dedicated Landing Hub, subscribed game tools & TikTok sync activated!"
+        );
+      } else {
+        setToast("✓ Verification approved & role/subscriber badge unlocked!");
+      }
       router.refresh();
     }
   }
@@ -345,6 +376,32 @@ export function AdminCommandClient({
                 placeholder="https://www.tiktok.com/@mumcyimisiioluwa/live"
                 className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
               />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-300 mb-1.5">
+                Mumcy Imisi Subscribed TikTok LIVE Formats (Auto-Unlocks Tools)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {TIKTOK_LIVE_FORMATS.map((fmt) => {
+                  const activeFmt = hostFormats.includes(fmt.id);
+                  return (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      onClick={() => toggleHostFormat(fmt.id)}
+                      className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
+                        activeFmt
+                          ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                          : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      {activeFmt ? "✓ " : "+ "}
+                      {fmt.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -578,10 +635,27 @@ export function AdminCommandClient({
                     <div className="font-bold text-white mt-0.5">
                       @{req.user?.username} → TikTok: {req.tiktok_handle}
                     </div>
+                    {req.community_name && (
+                      <div className="text-[11px] font-bold text-amber-200 mt-0.5">
+                        Hub Name: {req.community_name}
+                      </div>
+                    )}
                     {req.community_member_count !== null && (
                       <div className="text-[11px] text-sky-300">
                         Community Members:{" "}
                         {req.community_member_count.toLocaleString()}
+                      </div>
+                    )}
+                    {req.subscribed_formats && req.subscribed_formats.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {req.subscribed_formats.map((fid) => (
+                          <span
+                            key={fid}
+                            className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-bold text-zinc-200"
+                          >
+                            {getFormatSpec(fid)?.shortLabel || fid}
+                          </span>
+                        ))}
                       </div>
                     )}
                     {req.note && (
@@ -592,7 +666,7 @@ export function AdminCommandClient({
                   </div>
                   <button
                     type="button"
-                    onClick={() => approveVerification(req.id)}
+                    onClick={() => approveVerification(req)}
                     className="trc-gold-btn rounded-xl px-4 py-2 text-xs shrink-0 cursor-pointer"
                   >
                     Approve ✓

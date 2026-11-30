@@ -23,6 +23,7 @@ export default async function GiftersPage() {
     supabase
       .from("tiktok_gift_events")
       .select("*")
+      .is("affiliate_id", null)
       .order("gifted_at", { ascending: false })
       .limit(300),
   ]);

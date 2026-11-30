@@ -51,6 +51,7 @@ export default async function DashboardPage() {
     { count: openClinicCount },
     tiktokStats,
     { data: crmRow },
+    { data: myJoinedAffsRaw },
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -157,7 +158,34 @@ export default async function DashboardPage() {
       .select("*")
       .eq("user_id", user.id)
       .maybeSingle(),
+    supabase
+      .from("affiliate_community_members")
+      .select(
+        "affiliate_id, affiliate:affiliate_communities(id, slug, community_name, host_name)"
+      )
+      .eq("user_id", user.id),
   ]);
+
+  const mySubscribedCommunities = (myJoinedAffsRaw || [])
+    .map(
+      (r) =>
+        r.affiliate as unknown as {
+          id: string;
+          slug: string;
+          community_name: string;
+          host_name: string;
+        } | null
+    )
+    .filter(
+      (
+        a
+      ): a is {
+        id: string;
+        slug: string;
+        community_name: string;
+        host_name: string;
+      } => Boolean(a)
+    );
 
   const profile = me as Profile | null;
   if (!profile) redirect("/auth");
@@ -193,6 +221,7 @@ export default async function DashboardPage() {
       myWishes={formattedWishes}
       myCampaigns={(myCampaigns || []) as AdCampaign[]}
       myAffiliate={(myAffiliate as AffiliateCommunity | null) ?? null}
+      mySubscribedCommunities={mySubscribedCommunities}
       giveawayEntriesCount={(entries || []).length}
       giveawayWinsCount={wins}
       activeMissions={(activeMissions || []) as Mission[]}

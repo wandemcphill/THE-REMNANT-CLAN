@@ -2,14 +2,20 @@ import Link from "next/link";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
+import { FollowTrainClient } from "@/components/live/FollowTrainClient";
+import { InteractiveBoxToolsClient } from "@/components/live/InteractiveBoxToolsClient";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
+import { isClanStaff } from "@/lib/clan-config";
+import { DEFAULT_HOST_FORMATS } from "@/lib/tiktok-formats";
 import type {
   BoxApplication,
   BoxEvent,
   Broadcast,
   ClanSettings,
+  FollowTrainEntry,
   Giveaway,
+  LiveInteractiveSession,
   Mission,
   Profile,
 } from "@/types/database";
@@ -28,6 +34,8 @@ export default async function LivePage() {
     { data: broadcasts },
     { data: missions },
     { data: chatRows },
+    { data: interactiveSessions },
+    { data: followTrainRows },
     tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
@@ -35,6 +43,7 @@ export default async function LivePage() {
     supabase
       .from("box_events")
       .select("*, category:box_categories(*)")
+      .is("affiliate_id", null)
       .in("status", ["voting", "live", "open"])
       .order("starts_at", { ascending: true })
       .limit(1),
@@ -67,18 +76,65 @@ export default async function LivePage() {
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(35),
+    supabase
+      .from("live_interactive_sessions")
+      .select("*")
+      .is("affiliate_id", null)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("follow_train_entries")
+      .select("*")
+      .is("affiliate_id", null)
+      .order("created_at", { ascending: false })
+      .limit(60),
     getMumcyTikTokStats(),
   ]);
 
   let currentUser: Profile | null = null;
+  const myInteractiveVotes: Record<string, "a" | "b"> = {};
+  let myPledgedEntryIds: string[] = [];
+
   if (user) {
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [{ data: me }, { data: myIVotes }, { data: myPledges }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase
+          .from("live_interactive_votes")
+          .select("session_id, choice")
+          .eq("user_id", user.id),
+        supabase
+          .from("follow_train_pledges")
+          .select("entry_id")
+          .eq("follower_user_id", user.id),
+      ]);
     currentUser = (me as Profile | null) ?? null;
+    for (const v of myIVotes || []) {
+      myInteractiveVotes[v.session_id as string] = v.choice as "a" | "b";
+    }
+    myPledgedEntryIds = (myPledges || []).map((p) => p.entry_id as string);
   }
+
+  const resolvedSettings: ClanSettings = (settings as ClanSettings | null) ?? {
+    id: "trc",
+    clan_name: "The Remnant Clan",
+    short_code: "TRC",
+    founder_name: "Mumcy Imisi",
+    founder_tiktok_handle: "@mumcyimisiioluwa",
+    founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
+    is_live_now: true,
+    live_title: "Mumcy Imisi LIVE — Box Battles Arena",
+    live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
+    baseline_community_reach: 81500,
+    subscribed_formats: DEFAULT_HOST_FORMATS,
+    updated_at: new Date().toISOString(),
+  };
+
+  const subscribedFormats =
+    resolvedSettings.subscribed_formats &&
+    resolvedSettings.subscribed_formats.length > 0
+      ? resolvedSettings.subscribed_formats
+      : DEFAULT_HOST_FORMATS;
 
   const featuredBattle = ((battles || [])[0] as BoxEvent | undefined) ?? null;
   let contestants: BoxApplication[] = [];
@@ -111,7 +167,9 @@ export default async function LivePage() {
           <Tv className="h-4 w-4 text-amber-300 shrink-0" />
           <span>
             Hosting on TikTok LIVE? Launch the Full-Screen{" "}
-            <span className="text-amber-300">TV Spin-the-Wheel &amp; Battle Scoreboard Stage</span>
+            <span className="text-amber-300">
+              TV Spin-the-Wheel &amp; Battle Scoreboard Stage
+            </span>
           </span>
         </div>
         <Link
@@ -122,24 +180,12 @@ export default async function LivePage() {
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+
       <MumcyTikTokStatsBanner stats={tiktokStats} />
+
       <LiveDashboardClient
         currentUser={currentUser}
-        settings={
-          (settings as ClanSettings | null) ?? {
-            id: "trc",
-            clan_name: "The Remnant Clan",
-            short_code: "TRC",
-            founder_name: "Mumcy Imisi",
-            founder_tiktok_handle: "@mumcyimisiioluwa",
-            founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
-            is_live_now: true,
-            live_title: "Mumcy Imisi LIVE — Box Battles Arena",
-            live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
-            baseline_community_reach: 81500,
-            updated_at: new Date().toISOString(),
-          }
-        }
+        settings={resolvedSettings}
         featuredBattle={featuredBattle}
         battleContestants={contestants}
         userVotedAppId={userVotedAppId}
@@ -149,6 +195,23 @@ export default async function LivePage() {
         missions={(missions || []) as Mission[]}
         initialChat={chatRows || []}
       />
+
+      <InteractiveBoxToolsClient
+        currentUser={currentUser}
+        subscribedFormats={subscribedFormats}
+        initialSessions={(interactiveSessions || []) as LiveInteractiveSession[]}
+        myVotesBySession={myInteractiveVotes}
+        canManage={isClanStaff(currentUser?.role)}
+      />
+
+      {subscribedFormats.includes("follow_for_follow") && (
+        <FollowTrainClient
+          currentUser={currentUser}
+          initialEntries={(followTrainRows || []) as FollowTrainEntry[]}
+          myPledgedEntryIds={myPledgedEntryIds}
+          canModerate={isClanStaff(currentUser?.role)}
+        />
+      )}
     </div>
   );
 }
