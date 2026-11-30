@@ -51,6 +51,14 @@ export interface Profile {
   badges: string[];
   referred_by?: string | null;
   referrals_count?: number;
+  tiktok_followers?: number;
+  tiktok_likes?: number;
+  tiktok_following?: number;
+  tiktok_bio?: string | null;
+  tiktok_synced_at?: string | null;
+  is_destiny_helper?: boolean;
+  destiny_helper_coins?: number;
+  destiny_helper_blessings_count?: number;
   created_at: string;
 }
 
@@ -118,6 +126,11 @@ export interface Broadcast {
   created_at: string;
 }
 
+export interface BoxQaItem {
+  question: string;
+  answer: string;
+}
+
 export interface BoxCategory {
   id: string;
   slug: string;
@@ -127,6 +140,7 @@ export interface BoxCategory {
   icon_name: string;
   group_label: string;
   preset_options: string[];
+  application_questions?: string[];
   requires_media: boolean;
   is_active: boolean;
   sort_order: number;
@@ -136,10 +150,15 @@ export interface BoxApplication {
   id: string;
   event_id: string;
   user_id: string;
+  full_name?: string | null;
   tiktok_handle: string;
   representing_group: string | null;
   pitch_note: string | null;
   media_url: string | null;
+  qa_responses?: BoxQaItem[];
+  is_published?: boolean;
+  published_at?: string | null;
+  tiktok_caption?: string | null;
   status: "pending" | "approved" | "finalist" | "winner" | "rejected";
   votes_count: number;
   created_at: string;
@@ -422,4 +441,80 @@ export interface LiveAlert {
   body: string;
   target_url: string;
   created_at: string;
+}
+
+export type GiftScope = "host_stream" | "box_contestant" | "destiny_helper_rain";
+
+export interface TikTokGiftEvent {
+  id: string;
+  sender_user_id: string | null;
+  sender_tiktok_handle: string;
+  sender_display_name: string;
+  sender_avatar_url: string | null;
+  sender_followers: number;
+  sender_likes: number;
+  gift_scope: GiftScope;
+  recipient_handle: string;
+  people_blessed_count: number;
+  gift_name: string;
+  coins_spent: number;
+  source: "live_connector" | "webhook" | "moderator_log";
+  external_event_id: string | null;
+  gifted_at: string;
+}
+
+export interface MemberAudienceCrm {
+  user_id: string;
+  gender: "male" | "female" | "prefer_not_to_say" | null;
+  age_range: "18-24" | "25-34" | "35-44" | "45-54" | "55+" | null;
+  email: string | null;
+  whatsapp_phone: string | null;
+  opt_in_email: boolean;
+  opt_in_whatsapp: boolean;
+  unsubscribe_token: string;
+  reward_claimed: boolean;
+  dismissed_prompt: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type QuizTheme =
+  | "bible_quiz"
+  | "general_knowledge"
+  | "naija_culture"
+  | "clan_trivia";
+
+export interface QuizSession {
+  id: string;
+  created_by: string | null;
+  title: string;
+  theme: QuizTheme;
+  status: "draft" | "live" | "completed";
+  current_question_index: number;
+  question_open: boolean;
+  reveal_answer: boolean;
+  prize_note: string | null;
+  winner_username: string | null;
+  created_at: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  session_id: string;
+  sort_order: number;
+  prompt: string;
+  options: string[];
+  correct_index: number;
+  fun_fact: string | null;
+  points: number;
+}
+
+export interface QuizScore {
+  id: string;
+  session_id: string;
+  user_id: string | null;
+  participant_label: string;
+  correct_count: number;
+  total_points: number;
+  updated_at: string;
 }

@@ -78,16 +78,27 @@ export default async function AdminPage() {
           );
         })}
       </section>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Link
           href="/admin/cashouts"
           className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
         >
           <span className="text-sm font-extrabold text-white">
-            Coin-to-Cash Operations Desk — verify coins, pay out &amp; set rates
+            Coin-to-Cash Operations Desk
           </span>
           <span className="text-xs font-bold text-amber-300 shrink-0 ml-2">
             {m1.count ?? 0} open →
+          </span>
+        </Link>
+        <Link
+          href="/admin/audience"
+          className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
+        >
+          <span className="text-sm font-extrabold text-white">
+            Audience Demographics &amp; LIVE Email/WhatsApp Blast
+          </span>
+          <span className="text-xs font-bold text-emerald-300 shrink-0 ml-2">
+            CRM &amp; CSV →
           </span>
         </Link>
         <Link
@@ -95,9 +106,9 @@ export default async function AdminPage() {
           className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
         >
           <span className="text-sm font-extrabold text-white">
-            TikTok Coach Clinic &amp; 1-Tap &ldquo;LIVE NOW&rdquo; Push Bell Desk
+            TikTok Coach Clinic &amp; Push Bell Desk
           </span>
-          <span className="text-xs font-bold text-emerald-300 shrink-0 ml-2">
+          <span className="text-xs font-bold text-amber-300 shrink-0 ml-2">
             Open Desk →
           </span>
         </Link>

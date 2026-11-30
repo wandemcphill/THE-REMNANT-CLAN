@@ -23,6 +23,8 @@ import {
   UserPlus,
   Stethoscope,
   Tv,
+  BookOpen,
+  BellRing,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -31,6 +33,7 @@ import type {
   CoinCashoutRequest,
   CoinListing,
   HelpRequest,
+  MemberAudienceCrm,
   Profile,
 } from "@/types/database";
 import {
@@ -44,6 +47,7 @@ import { CheckinButton } from "@/components/dashboard/CheckinButton";
 import { RoleToolsWorkbench } from "@/components/dashboard/RoleToolsWorkbench";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
+import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 
 const CASHOUT_LABEL: Record<string, string> = {
@@ -82,6 +86,7 @@ export default async function DashboardPage() {
     { count: pendingVerifications },
     { count: pendingHelps },
     tiktokStats,
+    { data: crmRow },
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -150,6 +155,11 @@ export default async function DashboardPage() {
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
     getMumcyTikTokStats(),
+    supabase
+      .from("member_audience_crm")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle(),
   ]);
 
   const profile = me as Profile | null;
@@ -175,9 +185,11 @@ export default async function DashboardPage() {
   ];
 
   const tools = [
+    { href: "/quizzes", label: "Bible & Fun Quizzes", icon: BookOpen, show: true },
     { href: "/referrals", label: "Invite & Earn (+50 Pts)", icon: UserPlus, show: true },
     { href: "/clinic", label: "TikTok Coach Clinic", icon: Stethoscope, show: true },
     { href: "/live/stage", label: "TV Stage & Spin Wheel", icon: Tv, show: true },
+    { href: "/alerts", label: "WhatsApp / Email Alerts", icon: BellRing, show: true },
     { href: "/cashout", label: "Cash Out TikTok Coins", icon: Banknote, show: true },
     { href: "/coins", label: "Coin Marketplace", icon: Coins, show: true },
     { href: "/passport", label: "Clan Passport & Seal", icon: IdCard, show: true },
@@ -230,6 +242,9 @@ export default async function DashboardPage() {
 
       {/* Mumcy Imisi Official TikTok Followers & Total Likes */}
       <MumcyTikTokStatsBanner stats={tiktokStats} />
+
+      {/* Subtle Audience Demographics & Direct WhatsApp/Email LIVE Link Opt-In */}
+      <SubtleAudiencePrompt existingCrm={(crmRow as MemberAudienceCrm | null) ?? null} />
 
       {/* KPI tiles */}
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">

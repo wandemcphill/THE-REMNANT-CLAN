@@ -14,11 +14,24 @@ import {
   PhoneCall,
   AlertTriangle,
   X,
+  MessageCircle,
+  ExternalLink,
+  BellRing,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { CoinListing, CoinListingContact, Profile } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+
+function normalizeWhatsAppPhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/[^0-9]/g, "");
+  if (digits.length < 8) return null;
+  if (digits.startsWith("0") && digits.length === 11) {
+    return `234${digits.slice(1)}`;
+  }
+  return digits;
+}
 
 interface CoinMarketplaceClientProps {
   currentUser: Profile | null;
@@ -131,6 +144,33 @@ export function CoinMarketplaceClient({
       .update({ is_verified_vendor: !listing.is_verified_vendor })
       .eq("id", listing.id);
     router.refresh();
+  }
+
+  async function pingTraderAndOpenWhatsApp(
+    listing: CoinListing,
+    waUrl: string | null
+  ) {
+    if (!currentUser) {
+      setRegModalOpen(true);
+      return;
+    }
+    setUnlockedListingId(listing.id);
+
+    // Fire realtime TRC phone push ping to the trader so their device alerts immediately
+    if (listing.user_id !== currentUser.id) {
+      const supabase = createClient();
+      await supabase.from("coin_trade_pings").insert({
+        listing_id: listing.id,
+        trader_id: listing.user_id,
+        initiator_id: currentUser.id,
+        initiator_username: currentUser.username,
+        coins_requested: desiredQty || listing.coins_amount,
+      });
+    }
+
+    if (waUrl && typeof window !== "undefined") {
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
   }
 
   return (
@@ -527,49 +567,89 @@ export function CoinMarketplaceClient({
               </div>
 
               <div className="mt-4 pt-3.5 border-t border-white/10 space-y-2">
-                {isUnlocked && contact ? (
-                  <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/30 p-3.5 space-y-1 text-xs">
-                    <div className="font-extrabold text-emerald-300 flex items-center gap-1.5">
-                      <PhoneCall className="h-3.5 w-3.5" /> Direct Trade Desk Unlocked
-                    </div>
-                    {contact.whatsapp_contact && (
-                      <div className="text-white font-bold">
-                        Contact: {contact.whatsapp_contact}
+                {(() => {
+                  const waDigits = normalizeWhatsAppPhone(contact?.whatsapp_contact);
+                  const prefilledText =
+                    item.listing_type === "sell_coins"
+                      ? `Hello ${contact?.tiktok_handle || "Trader"}! I found your TRC TikTok Coin listing ("${item.title}" @ ₦${Number(item.rate_per_1000).toLocaleString()}/1k) on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I want to buy coins now!`
+                      : `Hello ${contact?.tiktok_handle || "Buyer"}! I saw your TRC Coin Buy Request ("${item.title}") on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I have TikTok coins ready for you!`;
+                  const directWaUrl = waDigits
+                    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(prefilledText)}`
+                    : null;
+
+                  if (isUnlocked && contact) {
+                    return (
+                      <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/30 p-3.5 space-y-2 text-xs">
+                        <div className="font-extrabold text-emerald-300 flex items-center justify-between gap-1.5">
+                          <span className="inline-flex items-center gap-1.5">
+                            <PhoneCall className="h-3.5 w-3.5" /> Trader Alerted · Direct Desk Open
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-200">
+                            <BellRing className="h-3 w-3" /> Push Ping Sent
+                          </span>
+                        </div>
+
+                        {directWaUrl ? (
+                          <a
+                            href={directWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-black hover:bg-emerald-400 transition"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                            <span>Open Direct WhatsApp Chat ({contact.whatsapp_contact})</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        ) : (
+                          contact.whatsapp_contact && (
+                            <div className="text-white font-bold">
+                              Contact: {contact.whatsapp_contact}
+                            </div>
+                          )
+                        )}
+
+                        <div className="text-amber-200">
+                          TikTok: {contact.tiktok_handle}
+                        </div>
+                        {contact.trade_instructions && (
+                          <p className="text-[11px] text-zinc-300">
+                            {contact.trade_instructions}
+                          </p>
+                        )}
                       </div>
-                    )}
-                    <div className="text-amber-200">
-                      TikTok: {contact.tiktok_handle}
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => pingTraderAndOpenWhatsApp(item, directWaUrl)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 py-2.5 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer transition"
+                      >
+                        <MessageCircle className="h-4 w-4 text-emerald-300" />
+                        <span>
+                          {currentUser
+                            ? "WhatsApp Trader Directly"
+                            : "Register to WhatsApp Trader"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => pingTraderAndOpenWhatsApp(item, null)}
+                        className="trc-gold-btn inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs cursor-pointer"
+                      >
+                        {!currentUser && <Lock className="h-3.5 w-3.5" />}
+                        <span>
+                          {item.listing_type === "sell_coins"
+                            ? "Ping Vendor & Buy Coins"
+                            : "Ping Buyer & Sell Coins"}
+                        </span>
+                      </button>
                     </div>
-                    {contact.trade_instructions && (
-                      <p className="text-[11px] text-zinc-300 pt-1">
-                        {contact.trade_instructions}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!currentUser) {
-                        setRegModalOpen(true);
-                        return;
-                      }
-                      setUnlockedListingId(item.id);
-                    }}
-                    className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs cursor-pointer"
-                  >
-                    {!currentUser && <Lock className="h-3.5 w-3.5" />}
-                    <span>
-                      {item.listing_type === "sell_coins"
-                        ? currentUser
-                          ? "Connect With Vendor & Buy Coins"
-                          : "Register Free to Unlock Verified Vendor"
-                        : currentUser
-                        ? "Connect With Buyer & Sell Coins"
-                        : "Register Free to Connect With Buyer"}
-                    </span>
-                  </button>
-                )}
+                  );
+                })()}
 
                 {isClanAdmin(currentUser?.role) && (
                   <button

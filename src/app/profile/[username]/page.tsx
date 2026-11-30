@@ -20,7 +20,7 @@ import {
 } from "@/lib/clan-config";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
-import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
+import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 
 export default async function ProfilePage({
   params,
@@ -63,8 +63,25 @@ export default async function ProfilePage({
     likedIds = new Set((likes || []).map((l) => l.post_id));
   }
 
-  const founderTikTokStats =
-    profile.role === "mumcy_imisi" ? await getMumcyTikTokStats() : null;
+  const syncedRoleStats =
+    profile.role === "mumcy_imisi"
+      ? await getMumcyTikTokStats()
+      : ["chief_moderator", "moderator", "gifter"].includes(profile.role) ||
+        profile.is_destiny_helper
+      ? await fetchPublicTikTokProfile(profile.tiktok_handle || profile.username)
+      : null;
+
+  if (syncedRoleStats && profile.role !== "mumcy_imisi") {
+    await supabase.rpc("apply_synced_tiktok_profile", {
+      p_profile_id: profile.id,
+      p_followers: syncedRoleStats.followerCount,
+      p_likes: syncedRoleStats.heartCount,
+      p_following: syncedRoleStats.followingCount,
+      p_bio: syncedRoleStats.signature || null,
+    });
+  }
+
+  const founderTikTokStats = syncedRoleStats;
 
   const { data: userPostsRaw } = await supabase
     .from("posts")

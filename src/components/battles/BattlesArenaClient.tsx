@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Swords,
@@ -46,11 +47,13 @@ export function BattlesArenaClient({
   const [votesByEvent, setVotesByEvent] = useState<Record<string, string>>(initialVotes);
 
   // Application Form State
+  const [fullName, setFullName] = useState(currentUser?.display_name || "");
   const [tiktokHandle, setTiktokHandle] = useState(
     currentUser?.tiktok_handle || (currentUser ? `@${currentUser.username}` : "")
   );
   const [representingGroup, setRepresentingGroup] = useState("");
   const [customGroup, setCustomGroup] = useState("");
+  const [qaAnswers, setQaAnswers] = useState<string[]>(["", "", "", ""]);
   const [pitchNote, setPitchNote] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [uploadingMedia, setUploadingMedia] = useState(false);
@@ -127,11 +130,31 @@ export function BattlesArenaClient({
     const finalGroup =
       representingGroup === "__custom__" ? customGroup.trim() : representingGroup;
 
+    const categoryQuestions =
+      applyingEvent.category?.application_questions &&
+      applyingEvent.category.application_questions.length > 0
+        ? applyingEvent.category.application_questions
+        : [
+            `What do you love most about representing ${finalGroup || "your team"}?`,
+            "What are the best hangout spots or must-visit places there?",
+            "What will first-time visitors enjoy most?",
+            "What makes your entry special for tonight's Box Battle?",
+          ];
+
+    const qaPayload = categoryQuestions
+      .map((question, idx) => ({
+        question,
+        answer: (qaAnswers[idx] || "").trim(),
+      }))
+      .filter((item) => item.answer.length > 0);
+
     const { error } = await supabase.from("box_applications").insert({
       event_id: applyingEvent.id,
       user_id: currentUser.id,
+      full_name: fullName.trim() || currentUser.display_name,
       tiktok_handle: tiktokHandle.trim() || `@${currentUser.username}`,
       representing_group: finalGroup || null,
+      qa_responses: qaPayload,
       pitch_note: pitchNote.trim() || null,
       media_url: mediaUrl || null,
       status: "pending",
@@ -235,7 +258,27 @@ export function BattlesArenaClient({
     status: "approved" | "finalist" | "winner" | "rejected"
   ) {
     const supabase = createClient();
-    await supabase.from("box_applications").update({ status }).eq("id", appId);
+    await supabase
+      .from("box_applications")
+      .update({
+        status,
+        is_published: status === "approved" || status === "finalist" || status === "winner",
+        published_at: new Date().toISOString(),
+      })
+      .eq("id", appId);
+    router.refresh();
+  }
+
+  async function publishAllEventProfiles(eventId: string) {
+    const supabase = createClient();
+    await supabase
+      .from("box_applications")
+      .update({
+        is_published: true,
+        published_at: new Date().toISOString(),
+      })
+      .eq("event_id", eventId)
+      .in("status", ["approved", "finalist", "winner"]);
     router.refresh();
   }
 
@@ -494,21 +537,40 @@ export function BattlesArenaClient({
                   {/* Contestant Voting & Staff Approval List */}
                   {approvedApps.length > 0 && (
                     <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
-                      <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
-                        <Vote className="h-3.5 w-3.5" /> Confirmed Contestants &amp; Live Votes
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+                          <Vote className="h-3.5 w-3.5" /> Confirmed Contestants, Q&amp;A Profiles &amp; Live Votes
+                        </div>
+                        {isClanStaff(currentUser?.role) && (
+                          <button
+                            type="button"
+                            onClick={() => publishAllEventProfiles(ev.id)}
+                            className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                          >
+                            Publish All Profiles ✓
+                          </button>
+                        )}
                       </div>
                       {approvedApps.map((app) => (
                         <div
                           key={app.id}
-                          className="flex items-center justify-between rounded-xl bg-black/45 border border-white/5 px-3 py-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/5 px-3 py-2 text-xs"
                         >
-                          <div>
+                          <div className="min-w-0">
                             <span className="font-bold text-white">
                               {app.representing_group || app.tiktok_handle}
                             </span>
                             <span className="text-zinc-400 ml-1.5 text-[11px]">
                               {app.tiktok_handle}
                             </span>
+                            {(app.is_published || isClanStaff(currentUser?.role)) && (
+                              <Link
+                                href={`/battles/contestant/${app.id}`}
+                                className="ml-2 inline-flex items-center rounded-md bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-200 hover:bg-amber-400/25"
+                              >
+                                Read Q&amp;A Profile →
+                              </Link>
+                            )}
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="font-extrabold text-amber-300">
@@ -722,10 +784,10 @@ export function BattlesArenaClient({
 
       {/* Apply Modal */}
       {applyingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
           <form
             onSubmit={submitApplication}
-            className="trc-card-glow relative w-full max-w-lg rounded-2xl p-6 space-y-4"
+            className="trc-card-glow relative w-full max-w-xl rounded-2xl p-6 space-y-3.5 my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               type="button"
@@ -740,7 +802,7 @@ export function BattlesArenaClient({
                 {applyingEvent.category?.name}
               </span>
               <h3 className="text-lg font-extrabold text-white mt-0.5">
-                Apply: {applyingEvent.title}
+                Apply &amp; Create Contestant Spotlight: {applyingEvent.title}
               </h3>
             </div>
 
@@ -750,18 +812,33 @@ export function BattlesArenaClient({
               </div>
             )}
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                Your TikTok @Handle *
-              </label>
-              <input
-                type="text"
-                required
-                value={tiktokHandle}
-                onChange={(e) => setTiktokHandle(e.target.value)}
-                placeholder="@yourtiktokhandle"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                  Your Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="My name is..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">
+                  Your TikTok @Handle *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={tiktokHandle}
+                  onChange={(e) => setTiktokHandle(e.target.value)}
+                  placeholder="@yourtiktokhandle"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
             </div>
 
             <div>
@@ -802,6 +879,40 @@ export function BattlesArenaClient({
                   className="mt-2 w-full rounded-xl border border-amber-400/35 bg-black/50 px-3.5 py-2 text-xs text-white"
                 />
               )}
+            </div>
+
+            <div className="rounded-2xl border border-amber-400/25 bg-black/35 p-3.5 space-y-2.5">
+              <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                Contestant Spotlight Q&amp;A (Published Before Your Box Game!)
+              </div>
+              {(applyingEvent.category?.application_questions &&
+              applyingEvent.category.application_questions.length > 0
+                ? applyingEvent.category.application_questions
+                : [
+                    "What do you love most about the State / Church / Team you are representing?",
+                    "What are the best hangout spots or must-visit places there?",
+                    "What will first-time visitors enjoy most?",
+                    "What makes your entry special for tonight's Box Battle?",
+                  ]
+              ).map((qText, idx) => (
+                <div key={idx}>
+                  <label className="block text-[11px] font-semibold text-zinc-200 mb-1">
+                    {idx + 1}. {qText} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={qaAnswers[idx] || ""}
+                    onChange={(e) => {
+                      const next = [...qaAnswers];
+                      next[idx] = e.target.value;
+                      setQaAnswers(next);
+                    }}
+                    placeholder="Share something fun & memorable..."
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              ))}
             </div>
 
             <div>

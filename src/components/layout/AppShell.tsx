@@ -35,6 +35,7 @@ import {
   Tv,
   Stethoscope,
   UserPlus,
+  BookOpen,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
@@ -58,6 +59,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "My Dashboard", icon: LayoutDashboard },
   { href: "/live", label: "LIVE Dashboard", icon: Radio, highlight: true },
   { href: "/live/stage", label: "TV Stage & Spin Wheel", icon: Tv, highlight: true },
+  { href: "/quizzes", label: "Bible & Fun Quizzes", icon: BookOpen },
   { href: "/clinic", label: "TikTok Coach Clinic", icon: Stethoscope },
   { href: "/referrals", label: "Invite & Earn (+50 Pts)", icon: UserPlus },
   { href: "/coins", label: "TikTok Coin Market", icon: Coins },
@@ -68,7 +70,7 @@ const NAV_ITEMS = [
   { href: "/giveaways", label: "Giveaways & Raffles", icon: Gift },
   { href: "/birthdays", label: "Birthdays & Wishes", icon: Cake },
   { href: "/help", label: "Help Segment", icon: HeartHandshake },
-  { href: "/gifters", label: "Official Gifters", icon: Crown },
+  { href: "/gifters", label: "Gifters & Destiny Helpers", icon: Crown },
   { href: "/partners", label: "Partners & Sponsors", icon: Building2 },
   { href: "/subscribers", label: "Subscribers List", icon: Users },
   { href: "/affiliates", label: "Affiliate Creator Hub", icon: Globe2 },
@@ -108,6 +110,7 @@ export function AppShell({
         helpedCount={helpedCount}
         isLiveNow={settings.is_live_now}
         tiktokStats={tiktokStats}
+        currentUserId={currentUser?.id || null}
       />
 
       {/* Mobile Header */}

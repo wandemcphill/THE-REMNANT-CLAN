@@ -50,7 +50,13 @@ export async function triggerBrowserLiveNotification(
   }
 }
 
-export function LiveAlertBell({ initialBellCount = 0 }: { initialBellCount?: number }) {
+export function LiveAlertBell({
+  initialBellCount = 0,
+  currentUserId = null,
+}: {
+  initialBellCount?: number;
+  currentUserId?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [bellCount, setBellCount] = useState(initialBellCount);
@@ -109,6 +115,50 @@ export function LiveAlertBell({ initialBellCount = 0 }: { initialBellCount?: num
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Realtime Coin Marketplace Trader Phone Ping Listener
+  useEffect(() => {
+    if (!currentUserId) return;
+    const supabase = createClient();
+    const tradeChannel = supabase
+      .channel(`trc-trader-pings-${currentUserId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "coin_trade_pings",
+          filter: `trader_id=eq.${currentUserId}`,
+        },
+        (payload) => {
+          const ping = payload.new as {
+            id: string;
+            initiator_username: string;
+            coins_requested: number;
+            created_at: string;
+          };
+          const headline = `💰 Coin Trade Request from @${ping.initiator_username}!`;
+          const body = `@${ping.initiator_username} wants to trade ~${Number(
+            ping.coins_requested || 1000
+          ).toLocaleString()} TikTok coins with you right now. Check your WhatsApp or Coin Desk!`;
+          setIncomingAlert({
+            id: ping.id,
+            sent_by: null,
+            show_slot: "live_now",
+            headline,
+            body,
+            target_url: "/coins",
+            created_at: ping.created_at,
+          });
+          triggerBrowserLiveNotification(headline, body, "/coins");
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(tradeChannel);
+    };
+  }, [currentUserId]);
 
   const handleEnableBell = useCallback(async () => {
     setStatusMsg(null);

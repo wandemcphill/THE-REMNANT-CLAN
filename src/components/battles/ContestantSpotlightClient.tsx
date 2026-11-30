@@ -1,0 +1,571 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Vote,
+  Share2,
+  Download,
+  ExternalLink,
+  CheckCircle2,
+  Sparkles,
+  Copy,
+  Check,
+  Users,
+  Heart,
+  Lock,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import type { BoxApplication, BoxEvent, Profile } from "@/types/database";
+import { isClanStaff } from "@/lib/clan-config";
+import { formatTikTokCompact } from "@/lib/tiktok-stats";
+import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+
+interface ContestantSpotlightClientProps {
+  currentUser: Profile | null;
+  application: BoxApplication;
+  event: BoxEvent;
+  hasVotedInEvent: boolean;
+  votedForThisCandidate: boolean;
+  syncedTikTok: { followers: number; likes: number } | null;
+}
+
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines = 4
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width <= maxWidth || !line) {
+      line = test;
+    } else {
+      lines.push(line);
+      line = w;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, maxLines);
+}
+
+export function ContestantSpotlightClient({
+  currentUser,
+  application,
+  event,
+  hasVotedInEvent: initialHasVoted,
+  votedForThisCandidate: initialVotedThis,
+  syncedTikTok,
+}: ContestantSpotlightClientProps) {
+  const router = useRouter();
+  const staff = isClanStaff(currentUser?.role);
+  const slide1Ref = useRef<HTMLCanvasElement | null>(null);
+  const slide2Ref = useRef<HTMLCanvasElement | null>(null);
+
+  const [votesCount, setVotesCount] = useState(application.votes_count);
+  const [hasVoted, setHasVoted] = useState(initialHasVoted);
+  const [votedThis, setVotedThis] = useState(initialVotedThis);
+  const [regModalOpen, setRegModalOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [publishStatus, setPublishStatus] = useState<string | null>(null);
+
+  const displayName =
+    application.full_name ||
+    application.applicant?.display_name ||
+    application.tiktok_handle;
+  const groupLabel =
+    application.representing_group || event.category?.name || "Contestant";
+  const qaList = Array.isArray(application.qa_responses)
+    ? application.qa_responses
+    : [];
+
+  const defaultCaption =
+    application.tiktok_caption ||
+    `🔥 Meet ${displayName} (${application.tiktok_handle}) representing ${groupLabel} in ${event.title} on @mumcyimisiioluwa LIVE! Swipe to read their Q&A answers & vote for your favorite candidate on The Remnant Clan (TRC) HQ! #TheRemnantClan #MumcyImisi #BoxBattle`;
+
+  // Render 2-Slide TikTok Photo Mode Carousel (Slide 1: Cover Profile, Slide 2: Q&A Intrigue Card)
+  const renderTikTokSlides = useCallback(() => {
+    const W = 1080;
+    const H = 1920;
+
+    // SLIDE 1: Cover Spotlight
+    const c1 = slide1Ref.current;
+    if (c1) {
+      const ctx = c1.getContext("2d");
+      if (ctx) {
+        c1.width = W;
+        c1.height = H;
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#09080f");
+        bg.addColorStop(0.5, "#190a12");
+        bg.addColorStop(1, "#08080c");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#f5c542";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f5c542";
+        ctx.font = "900 32px system-ui";
+        ctx.fillText("THE REMNANT CLAN · CONTESTANT SPOTLIGHT", W / 2, 155);
+
+        ctx.fillStyle = "#fecdd3";
+        ctx.font = "800 26px system-ui";
+        ctx.fillText(
+          (event.category?.name || "OFFICIAL BOX GAME").toUpperCase(),
+          W / 2,
+          210
+        );
+
+        // Monogram Medallion
+        ctx.beginPath();
+        ctx.arc(W / 2, 610, 210, 0, Math.PI * 2);
+        ctx.fillStyle = "#17141f";
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "#f5c542";
+        ctx.stroke();
+
+        ctx.fillStyle = "#f5c542";
+        ctx.font = "900 115px system-ui";
+        ctx.fillText(
+          displayName.replace(/^@/, "").slice(0, 2).toUpperCase(),
+          W / 2,
+          650
+        );
+
+        // Representing Ribbon
+        ctx.fillStyle = "#f5c542";
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 310, 800, 620, 74, 37);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.font = "900 30px system-ui";
+        ctx.fillText(
+          `REPRESENTING ${groupLabel.toUpperCase()}`.slice(0, 32),
+          W / 2,
+          848
+        );
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 64px system-ui";
+        ctx.fillText(displayName.slice(0, 24), W / 2, 990);
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "800 36px system-ui";
+        ctx.fillText(application.tiktok_handle, W / 2, 1055);
+
+        ctx.fillStyle = "#e4e4e7";
+        ctx.font = "800 38px system-ui";
+        const evLines = wrapText(ctx, event.title, W - 220, 2);
+        evLines.forEach((l, i) => ctx.fillText(l, W / 2, 1185 + i * 52));
+
+        ctx.fillStyle = "#34d399";
+        ctx.font = "900 34px system-ui";
+        ctx.fillText("👉 SWIPE TO READ MY Q&A ANSWERS →", W / 2, 1430);
+
+        ctx.fillStyle = "rgba(245,197,66,0.14)";
+        ctx.beginPath();
+        ctx.roundRect(90, 1520, W - 180, 250, 30);
+        ctx.fill();
+
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "900 32px system-ui";
+        ctx.fillText("VOTE FOR ME ON TRC HQ!", W / 2, 1605);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 27px system-ui";
+        ctx.fillText("Hosted LIVE by Mumcy Imisi (@mumcyimisiioluwa)", W / 2, 1675);
+      }
+    }
+
+    // SLIDE 2: Intrigue Q&A Answers Card
+    const c2 = slide2Ref.current;
+    if (c2) {
+      const ctx = c2.getContext("2d");
+      if (ctx) {
+        c2.width = W;
+        c2.height = H;
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#09080f");
+        bg.addColorStop(1, "#120d18");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#f5c542";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f5c542";
+        ctx.font = "900 34px system-ui";
+        ctx.fillText(
+          `${displayName.toUpperCase()} · ${groupLabel.toUpperCase()}`,
+          W / 2,
+          145
+        );
+        ctx.fillStyle = "#a1a1aa";
+        ctx.font = "700 24px system-ui";
+        ctx.fillText("GET TO KNOW YOUR CONTESTANT", W / 2, 190);
+
+        ctx.textAlign = "left";
+        let y = 265;
+        qaList.slice(0, 4).forEach((qa, idx) => {
+          ctx.fillStyle = "rgba(255,255,255,0.05)";
+          ctx.strokeStyle = "rgba(245,197,66,0.32)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(86, y, W - 172, 310, 26);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#f5c542";
+          ctx.font = "800 25px system-ui";
+          const qLines = wrapText(ctx, `Q${idx + 1}: ${qa.question}`, W - 240, 2);
+          qLines.forEach((ql, qi) => ctx.fillText(ql, 120, y + 54 + qi * 34));
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "600 26px system-ui";
+          const aLines = wrapText(ctx, `"${qa.answer}"`, W - 240, 4);
+          aLines.forEach((al, ai) => ctx.fillText(al, 120, y + 145 + ai * 36));
+
+          y += 338;
+        });
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#34d399";
+        ctx.font = "900 30px system-ui";
+        ctx.fillText(
+          "CAST YOUR OFFICIAL VOTE ON TRC HQ · @mumcyimisiioluwa",
+          W / 2,
+          1765
+        );
+      }
+    }
+  }, [displayName, groupLabel, application.tiktok_handle, event, qaList]);
+
+  useEffect(() => {
+    renderTikTokSlides();
+  }, [renderTikTokSlides]);
+
+  async function handleVote() {
+    if (!currentUser) {
+      setRegModalOpen(true);
+      return;
+    }
+    if (hasVoted) return;
+    const supabase = createClient();
+    const { error } = await supabase.from("box_votes").insert({
+      event_id: event.id,
+      application_id: application.id,
+      voter_id: currentUser.id,
+    });
+    if (!error) {
+      setHasVoted(true);
+      setVotedThis(true);
+      setVotesCount((v) => v + 1);
+      router.refresh();
+    }
+  }
+
+  async function handleCopyVoteLink() {
+    const url = window.location.href;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2200);
+  }
+
+  function downloadSlide(canvas: HTMLCanvasElement | null, suffix: string) {
+    if (!canvas) return;
+    const a = document.createElement("a");
+    a.download = `TRC-TikTok-${application.tiktok_handle.replace(
+      /[^a-zA-Z0-9]/g,
+      ""
+    )}-${suffix}.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  }
+
+  async function handlePublishStraightToTikTok() {
+    setPublishStatus("Preparing TikTok Photo Carousel & Caption...");
+    await navigator.clipboard.writeText(defaultCaption).catch(() => {});
+
+    // Download both 9:16 Carousel Slides automatically
+    downloadSlide(slide1Ref.current, "Slide1-Cover");
+    setTimeout(() => downloadSlide(slide2Ref.current, "Slide2-QA"), 350);
+
+    // Call Direct TikTok Publish Bridge (uses Direct API if token set, else launches TikTok Studio)
+    const res = await fetch("/api/automation/tiktok-publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        caption: defaultCaption,
+        imageUrls: application.media_url ? [application.media_url] : [],
+      }),
+    }).catch(() => null);
+
+    const data = res ? await res.json().catch(() => null) : null;
+    if (data?.mode === "direct_tiktok_api") {
+      setPublishStatus(
+        "✓ Published directly to @mumcyimisiioluwa TikTok via Content Posting API!"
+      );
+    } else {
+      setPublishStatus(
+        "✓ 2-Slide 9:16 TikTok Carousel downloaded & Viral Caption copied! Opening TikTok Studio Upload..."
+      );
+      window.open(
+        "https://www.tiktok.com/tiktokstudio/upload",
+        "_blank",
+        "noopener,noreferrer"
+      );
+    }
+  }
+
+  return (
+    <div className="space-y-7">
+      {/* Top Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/battles"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Box Battles Arena
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleCopyVoteLink}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+        >
+          {copiedLink ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Copied Direct Voting Link!</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              <span>Copy Candidate Voting URL for LIVE Chat</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Candidate Spotlight Hero */}
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-4 flex flex-col items-center">
+            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shadow-2xl flex items-center justify-center text-5xl font-black text-amber-300">
+              {application.media_url || application.applicant?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={
+                    application.media_url ||
+                    application.applicant?.avatar_url ||
+                    ""
+                  }
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                displayName.replace(/^@/, "").slice(0, 2).toUpperCase()
+              )}
+            </div>
+          </div>
+
+          <div className="md:col-span-8 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black uppercase text-black">
+                Representing {groupLabel}
+              </span>
+              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-zinc-200">
+                {event.category?.name} · {event.title}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-4xl font-black text-white">
+              Hi, I&apos;m <span className="trc-gold-text">{displayName}</span>
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+              <a
+                href={`https://www.tiktok.com/${
+                  application.tiktok_handle.startsWith("@")
+                    ? application.tiktok_handle
+                    : `@${application.tiktok_handle}`
+                }`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-amber-300 hover:underline inline-flex items-center gap-1"
+              >
+                TikTok: {application.tiktok_handle}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+
+              {syncedTikTok && syncedTikTok.followers > 0 && (
+                <>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 font-bold text-white">
+                    <Users className="h-3 w-3 text-amber-300" />
+                    {formatTikTokCompact(syncedTikTok.followers)} Followers
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 border border-rose-500/25 px-2.5 py-0.5 font-bold text-rose-200">
+                    <Heart className="h-3 w-3 text-rose-400" />
+                    {formatTikTokCompact(syncedTikTok.likes)} Likes
+                  </span>
+                </>
+              )}
+            </div>
+
+            {application.pitch_note && (
+              <p className="text-sm text-zinc-200 italic leading-relaxed">
+                &ldquo;{application.pitch_note}&rdquo;
+              </p>
+            )}
+
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={hasVoted}
+                onClick={handleVote}
+                className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-xs sm:text-sm font-black transition cursor-pointer ${
+                  votedThis
+                    ? "border border-emerald-400 bg-emerald-500/25 text-emerald-200"
+                    : hasVoted
+                    ? "border border-white/10 bg-zinc-900 text-zinc-400"
+                    : "trc-gold-btn shadow-xl"
+                }`}
+              >
+                {!currentUser && <Lock className="h-4 w-4" />}
+                {votedThis ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Voted for {displayName} ✓</span>
+                  </>
+                ) : hasVoted ? (
+                  <span>Vote Recorded in This Battle</span>
+                ) : (
+                  <>
+                    <Vote className="h-4 w-4" />
+                    <span>Vote for {displayName} Now</span>
+                  </>
+                )}
+              </button>
+
+              <div className="rounded-2xl border border-amber-400/35 bg-black/50 px-5 py-2.5 text-center">
+                <div className="text-xl font-black text-amber-300 tabular-nums">
+                  {votesCount.toLocaleString()}
+                </div>
+                <div className="text-[10px] font-bold uppercase text-zinc-400">
+                  Official TRC Votes
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Readable Intrigue Q&A Spotlight Answers */}
+      <section className="space-y-4">
+        <div>
+          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-300 flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5" /> Contestant Intrigue Q&amp;A
+          </span>
+          <h2 className="text-lg sm:text-2xl font-black text-white">
+            Get to Know {displayName} &amp; {groupLabel}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {qaList.map((qa, idx) => (
+            <div
+              key={idx}
+              className="trc-card rounded-2xl p-5 space-y-2 border border-amber-400/20"
+            >
+              <div className="text-xs font-black uppercase tracking-wider text-amber-300">
+                Question {idx + 1}
+              </div>
+              <h3 className="text-sm sm:text-base font-extrabold text-white">
+                {qa.question}
+              </h3>
+              <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed pt-1">
+                {qa.answer}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Publish Profile Straight to TikTok Carousel Studio */}
+      <section className="trc-card-glow rounded-3xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+              TikTok Photo-Mode Carousel Studio
+            </span>
+            <h2 className="text-lg font-black text-white">
+              Publish {displayName}&apos;s Q&amp;A Profile Straight to TikTok
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Auto-generates Slide 1 (Cover Portrait) + Slide 2 (Full Q&amp;A Answers) in `1080×1920` for swipeable TikTok Photo Carousels!
+            </p>
+          </div>
+
+          {staff ? (
+            <button
+              type="button"
+              onClick={handlePublishStraightToTikTok}
+              className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs cursor-pointer"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>Publish Profile Straight to TikTok</span>
+            </button>
+          ) : (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => downloadSlide(slide1Ref.current, "Slide1")}
+                className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" /> Slide 1
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadSlide(slide2Ref.current, "Slide2")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-extrabold text-amber-200 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" /> Slide 2 (Q&amp;A)
+              </button>
+            </div>
+          )}
+        </div>
+
+        {publishStatus && (
+          <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-300">
+            {publishStatus}
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 max-w-lg gap-4 mx-auto pt-2">
+          <div className="aspect-[9/16] rounded-2xl overflow-hidden border border-amber-400/40 bg-black">
+            <canvas ref={slide1Ref} className="h-full w-full object-contain" />
+          </div>
+          <div className="aspect-[9/16] rounded-2xl overflow-hidden border border-amber-400/40 bg-black">
+            <canvas ref={slide2Ref} className="h-full w-full object-contain" />
+          </div>
+        </div>
+      </section>
+
+      <RegistrationPromptModal
+        open={regModalOpen}
+        onClose={() => setRegModalOpen(false)}
+        reason={`cast your official vote for ${displayName} (${groupLabel}) in ${event.title}`}
+      />
+    </div>
+  );
+}

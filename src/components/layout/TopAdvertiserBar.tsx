@@ -15,6 +15,7 @@ interface TopAdvertiserBarProps {
   helpedCount: number;
   isLiveNow: boolean;
   tiktokStats: MumcyTikTokStats;
+  currentUserId?: string | null;
 }
 
 export function TopAdvertiserBar({
@@ -22,6 +23,7 @@ export function TopAdvertiserBar({
   helpedCount,
   isLiveNow,
   tiktokStats,
+  currentUserId = null,
 }: TopAdvertiserBarProps) {
   const [liveRegistered, setLiveRegistered] = useState(initialRegisteredCount);
   const [pulseCount, setPulseCount] = useState(false);
@@ -127,7 +129,7 @@ export function TopAdvertiserBar({
         </div>
 
         <div className="flex items-center gap-2">
-          <LiveAlertBell initialBellCount={3} />
+          <LiveAlertBell initialBellCount={3} currentUserId={currentUserId} />
           <ThemeSwitcher compact />
           <InstallAppTrigger compact />
           <Link

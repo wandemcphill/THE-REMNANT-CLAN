@@ -333,7 +333,7 @@ export default async function HomePage() {
                     {leader.bio}
                   </p>
                 )}
-                {isFounder && (
+                {isFounder ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10 text-[11px]">
                     <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 border border-amber-400/30 px-2 py-0.5 font-extrabold text-amber-200 tabular-nums">
                       <Users className="h-3 w-3 text-amber-300" />
@@ -344,7 +344,20 @@ export default async function HomePage() {
                       {formatTikTokCompact(tiktokStats.heartCount)} ({tiktokStats.heartCount.toLocaleString()}) Likes
                     </span>
                   </div>
-                )}
+                ) : (leader.tiktok_followers ?? 0) > 0 ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10 text-[10px]">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 font-bold text-zinc-200 tabular-nums">
+                      <Users className="h-3 w-3 text-amber-300" />
+                      {formatTikTokCompact(leader.tiktok_followers || 0)} TikTok Followers
+                    </span>
+                    {(leader.tiktok_likes ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 border border-rose-500/25 px-2 py-0.5 font-bold text-rose-200 tabular-nums">
+                        <Heart className="h-3 w-3 text-rose-400" />
+                        {formatTikTokCompact(leader.tiktok_likes || 0)} Likes
+                      </span>
+                    )}
+                  </div>
+                ) : null}
               </Link>
             );
           })}
