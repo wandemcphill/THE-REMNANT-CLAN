@@ -43,13 +43,14 @@ export async function POST() {
       const handle = p.tiktok_handle || p.username;
       const stats = await fetchPublicTikTokProfile(handle);
       if (stats) {
-        await supabase.rpc("apply_synced_tiktok_profile", {
+        const { error: profileErr } = await supabase.rpc("apply_synced_tiktok_profile", {
           p_profile_id: p.id,
           p_followers: stats.followerCount,
           p_likes: stats.heartCount,
           p_following: stats.followingCount,
           p_bio: stats.signature || null,
         });
+        if (profileErr) return;
         syncedCount += 1;
         results.push({
           username: p.username,
@@ -64,18 +65,19 @@ export async function POST() {
   let syncedAffiliates = 0;
   await Promise.all(
     (affiliateHubs || []).map(async (hub) => {
+      if (!hub.tiktok_handle) return;
       const stats = await fetchPublicTikTokProfile(hub.tiktok_handle);
       if (stats) {
-        await supabase
-          .from("affiliate_communities")
-          .update({
-            tiktok_followers: stats.followerCount,
-            tiktok_likes: stats.heartCount,
-            tiktok_synced_at: new Date().toISOString(),
-            avatar_url: stats.avatarUrl || undefined,
-          })
-          .eq("id", hub.id);
-        syncedAffiliates += 1;
+        const { error: affiliateErr } = await supabase.rpc(
+          "apply_synced_affiliate_tiktok",
+          {
+            p_affiliate_id: hub.id,
+            p_followers: stats.followerCount,
+            p_likes: stats.heartCount,
+            p_avatar_url: stats.avatarUrl || null,
+          }
+        );
+        if (!affiliateErr) syncedAffiliates += 1;
       }
     })
   );

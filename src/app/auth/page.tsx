@@ -2,9 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Sparkles, ChevronDown, ChevronUp, Lock, User, Gift } from "lucide-react";
+import {
+  ShieldCheck,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Lock,
+  User,
+  Gift,
+  ImagePlus,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MONTH_NAMES, usernameToInternalAuthEmail } from "@/lib/clan-config";
+import {
+  COUNTRIES_AND_DIASPORA,
+  NIGERIAN_STATES_OF_ORIGIN,
+  normalizeCountryLabel,
+} from "@/lib/geography";
+import { uploadClanMedia } from "@/lib/upload-media";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
 
@@ -19,6 +34,8 @@ export default function AuthPage() {
   const [tiktokHandle, setTiktokHandle] = useState("");
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("Nigeria");
+  const [stateOfOrigin, setStateOfOrigin] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [birthDay, setBirthDay] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
   const [bio, setBio] = useState("");
@@ -75,6 +92,8 @@ export default function AuthPage() {
           throw new Error("That username is already registered in The Remnant Clan.");
         }
 
+        const normalizedCountry = normalizeCountryLabel(country.trim() || "Nigeria");
+
         const { data, error: signUpErr } = await supabase.auth.signUp({
           email: internalEmail,
           password,
@@ -84,7 +103,7 @@ export default function AuthPage() {
               display_name: displayName.trim() || cleanUsername,
               tiktok_handle: tiktokHandle.trim() || `@${cleanUsername}`,
               city: city.trim() || null,
-              country: country.trim() || "Nigeria",
+              country: normalizedCountry,
               bio: bio.trim() || null,
               birth_day: birthDay || null,
               birth_month: birthMonth || null,
@@ -102,10 +121,33 @@ export default function AuthPage() {
           if (signInErr) throw signInErr;
         }
 
-        if (socialLink.trim() && data.user) {
+        if (data.user) {
+          let uploadedAvatarUrl: string | undefined;
+          if (avatarFile) {
+            try {
+              const up = await uploadClanMedia(avatarFile, "avatar");
+              uploadedAvatarUrl = up.url;
+            } catch {
+              // Non-fatal: user can upload avatar later from Dashboard
+            }
+          }
+
+          const profilePatch: Record<string, unknown> = {
+            country: normalizedCountry,
+          };
+          if (stateOfOrigin.trim()) {
+            profilePatch.state_of_origin = stateOfOrigin.trim();
+          }
+          if (socialLink.trim()) {
+            profilePatch.social_links = { website: socialLink.trim() };
+          }
+          if (uploadedAvatarUrl) {
+            profilePatch.avatar_url = uploadedAvatarUrl;
+          }
+
           await supabase
             .from("profiles")
-            .update({ social_links: { website: socialLink.trim() } })
+            .update(profilePatch)
             .eq("id", data.user.id);
         }
 
@@ -333,30 +375,73 @@ export default function AuthPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 mb-1">
+                      Profile Photo File (Optional)
+                    </label>
+                    <label className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-amber-400/35 bg-black/50 hover:border-amber-400 px-3 py-2 text-xs text-zinc-200 cursor-pointer">
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <ImagePlus className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                        <span className="truncate">
+                          {avatarFile
+                            ? `Selected: ${avatarFile.name}`
+                            : "Upload Profile Photo From Device"}
+                        </span>
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[11px] text-zinc-400 mb-1">
-                        City / State
+                        Country Based In
+                      </label>
+                      <select
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        className="w-full rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-xs text-white"
+                      >
+                        {COUNTRIES_AND_DIASPORA.map((c) => (
+                          <option key={c.code} value={c.name}>
+                            {c.flag} {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-zinc-400 mb-1">
+                        City / State Living In
                       </label>
                       <input
                         type="text"
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
-                        placeholder="e.g. Lagos / London"
+                        placeholder="e.g. Lagos / London / Toronto"
                         className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-white"
                       />
                     </div>
                     <div>
                       <label className="block text-[11px] text-zinc-400 mb-1">
-                        Country
+                        State of Origin
                       </label>
-                      <input
-                        type="text"
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value)}
-                        placeholder="Nigeria"
-                        className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-white"
-                      />
+                      <select
+                        value={stateOfOrigin}
+                        onChange={(e) => setStateOfOrigin(e.target.value)}
+                        className="w-full rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-xs text-white"
+                      >
+                        <option value="">Select Origin</option>
+                        {NIGERIAN_STATES_OF_ORIGIN.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 

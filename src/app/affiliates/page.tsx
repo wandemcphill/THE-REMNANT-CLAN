@@ -12,7 +12,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import type { AffiliateCommunity, Profile } from "@/types/database";
 import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
-import { formatTikTokCompact } from "@/lib/tiktok-stats";
+import { fetchPublicTikTokProfile, formatTikTokCompact } from "@/lib/tiktok-stats";
 import { getFormatSpec } from "@/lib/tiktok-formats";
 
 export default async function AffiliatesPage() {
@@ -46,6 +46,39 @@ export default async function AffiliatesPage() {
   }
 
   const affiliates = (data || []) as AffiliateCommunity[];
+
+  // Auto-sync stale Affiliate TikTok profiles in parallel (up to 4 per render)
+  const staleAffiliates = affiliates
+    .filter(
+      (a) =>
+        Boolean(a.tiktok_handle) &&
+        (!a.tiktok_synced_at ||
+          Date.now() - new Date(a.tiktok_synced_at).getTime() > 30 * 60_000)
+    )
+    .slice(0, 4);
+
+  if (staleAffiliates.length > 0) {
+    await Promise.all(
+      staleAffiliates.map(async (aff) => {
+        const stats = await fetchPublicTikTokProfile(aff.tiktok_handle);
+        if (stats) {
+          aff.tiktok_followers = stats.followerCount;
+          aff.tiktok_likes = stats.heartCount;
+          aff.tiktok_synced_at = new Date().toISOString();
+          if (!aff.avatar_url && stats.avatarUrl) {
+            aff.avatar_url = stats.avatarUrl;
+          }
+          await supabase.rpc("apply_synced_affiliate_tiktok", {
+            p_affiliate_id: aff.id,
+            p_followers: stats.followerCount,
+            p_likes: stats.heartCount,
+            p_avatar_url: stats.avatarUrl || null,
+          });
+        }
+      })
+    );
+  }
+
   const myJoinedSet = new Set<string>();
   const regCountByAff = new Map<string, number>();
 
