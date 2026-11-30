@@ -267,6 +267,32 @@ export function QuizArenaClient({
       .sort((a, b) => b.total_points - a.total_points);
   }, [activeSession, scores]);
 
+  // Game-show keyboard shortcuts (A-D or 1-4) when not typing in an input
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!activeSession?.question_open || !currentQuestion) return;
+      const k = e.key.toLowerCase();
+      const map: Record<string, number> = {
+        a: 0,
+        "1": 0,
+        b: 1,
+        "2": 1,
+        c: 2,
+        "3": 2,
+        d: 3,
+        "4": 3,
+      };
+      if (map[k] !== undefined && map[k] < (currentQuestion.options || []).length) {
+        handleSelectOption(map[k]);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSession, currentQuestion, answered, currentUser]);
+
   async function handleSelectOption(idx: number) {
     if (!currentUser) {
       setRegModalOpen(true);
@@ -580,16 +606,30 @@ export function QuizArenaClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Question Card + Host Controls */}
           <section className="lg:col-span-7 trc-card-glow rounded-3xl p-5 sm:p-7 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-0.5 text-[10px] font-black uppercase text-amber-200">
-                Question {(activeSession.current_question_index ?? 0) + 1} of{" "}
-                {Math.max(1, sessionQuestions.length)}
-              </span>
-              {activeSession.prize_note && (
-                <span className="text-xs font-extrabold text-emerald-300 flex items-center gap-1">
-                  <Trophy className="h-3.5 w-3.5" /> {activeSession.prize_note}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                  Question {(activeSession.current_question_index ?? 0) + 1} of{" "}
+                  {Math.max(1, sessionQuestions.length)} · Keys A–D / 1–4
                 </span>
-              )}
+                {activeSession.prize_note && (
+                  <span className="text-xs font-extrabold text-emerald-300 flex items-center gap-1">
+                    <Trophy className="h-3.5 w-3.5" /> {activeSession.prize_note}
+                  </span>
+                )}
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-black/60 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
+                  style={{
+                    width: `${Math.round(
+                      (((activeSession.current_question_index ?? 0) + 1) /
+                        Math.max(1, sessionQuestions.length)) *
+                        100
+                    )}%`,
+                  }}
+                />
+              </div>
             </div>
 
             {currentQuestion ? (

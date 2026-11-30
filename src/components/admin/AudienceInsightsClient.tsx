@@ -8,11 +8,11 @@ import {
   Send,
   Mail,
   MessageCircle,
-  ArrowLeft,
   Radio,
   ExternalLink,
   BarChart3,
 } from "lucide-react";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type { MemberAudienceCrm, Profile } from "@/types/database";
 
 interface CrmWithProfile extends MemberAudienceCrm {
@@ -146,15 +146,10 @@ export function AudienceInsightsClient({
 
   return (
     <div className="space-y-7">
+      <AdminSubNav />
       {/* Header */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:underline mb-2"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Command Center
-          </Link>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             Audience Demographics &amp; Automated LIVE Campaign Engine
           </h1>

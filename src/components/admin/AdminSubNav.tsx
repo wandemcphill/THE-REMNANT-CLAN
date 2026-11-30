@@ -1,0 +1,54 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ShieldAlert,
+  Banknote,
+  Users,
+  Stethoscope,
+  Tv,
+  LayoutDashboard,
+} from "lucide-react";
+
+const ADMIN_TABS = [
+  { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
+  { href: "/admin/cashouts", label: "Coin Cash-Out Desk", icon: Banknote },
+  { href: "/admin/audience", label: "Audience CRM & LIVE Blast", icon: Users },
+  { href: "/clinic", label: "Coach Clinic Queue", icon: Stethoscope },
+  { href: "/live/stage", label: "TV Stage Mode", icon: Tv },
+  { href: "/dashboard", label: "My Workspace", icon: LayoutDashboard },
+];
+
+export function AdminSubNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label="Executive Suite Navigation"
+      className="flex items-center gap-2 overflow-x-auto no-scrollbar rounded-2xl border border-amber-400/25 bg-black/45 p-1.5"
+    >
+      {ADMIN_TABS.map((item) => {
+        const Icon = item.icon;
+        const active = item.exact
+          ? pathname === item.href
+          : pathname.startsWith(item.href);
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+              active
+                ? "bg-amber-400 text-black shadow"
+                : "text-zinc-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

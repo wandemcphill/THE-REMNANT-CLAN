@@ -107,31 +107,34 @@ export function TopAdvertiserBar({
               </span>
               <span className="text-zinc-400 hidden sm:inline">Likes</span>
             </a>
-          </div>
 
-          {isLiveNow && (
-            <Link
-              href="/live"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-rose-600/20 border border-rose-500/45 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-rose-200 hover:bg-rose-600/30 transition"
-            >
-              <span className="relative h-2 w-2 rounded-full bg-rose-500 live-dot-ring" />
-              <span>LIVE</span>
-            </Link>
-          )}
+            {isLiveNow && (
+              <>
+                <span className="h-3 w-px bg-white/15" />
+                <Link
+                  href="/live"
+                  className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-rose-300 hover:text-rose-200"
+                >
+                  <span className="relative h-1.5 w-1.5 rounded-full bg-rose-500 live-dot-ring" />
+                  <span>LIVE</span>
+                </Link>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Right: Quick Search, Bell, Theme, Install & Sponsor CTA */}
+        {/* Right: Quick Search (Desktop), Bell, Theme, Install & Sponsor CTA */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-200 transition cursor-pointer"
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-200 transition cursor-pointer"
               title="Quick Jump & Search (Ctrl+K)"
             >
               <Search className="h-3.5 w-3.5 text-amber-300" />
-              <span className="hidden md:inline">Jump</span>
-              <kbd className="hidden lg:inline rounded bg-black/40 px-1.5 py-0.2 text-[9px] font-mono text-zinc-400">
+              <span>Jump</span>
+              <kbd className="rounded bg-black/40 px-1.5 py-0.2 text-[9px] font-mono text-zinc-400">
                 ⌘K
               </kbd>
             </button>

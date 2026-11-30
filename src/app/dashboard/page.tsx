@@ -9,6 +9,7 @@ import type {
   CoinListing,
   HelpRequest,
   MemberAudienceCrm,
+  Mission,
   Profile,
   RechargePin,
 } from "@/types/database";
@@ -36,7 +37,7 @@ export default async function DashboardPage() {
     { data: clinicBookings },
     { data: wishes },
     { data: missionsDone },
-    { count: missionsTotal },
+    { data: activeMissions },
     { count: postsCount },
     { count: unreadDms },
     { data: myCampaigns },
@@ -96,13 +97,14 @@ export default async function DashboardPage() {
       .limit(5),
     supabase
       .from("user_missions")
-      .select("id")
+      .select("id, mission_id")
       .eq("user_id", user.id)
       .eq("completed_date", today),
     supabase
       .from("missions")
-      .select("id", { count: "exact", head: true })
-      .eq("is_active", true),
+      .select("*")
+      .eq("is_active", true)
+      .order("points_reward", { ascending: false }),
     supabase
       .from("posts")
       .select("id", { count: "exact", head: true })
@@ -177,8 +179,10 @@ export default async function DashboardPage() {
       myAffiliate={(myAffiliate as AffiliateCommunity | null) ?? null}
       giveawayEntriesCount={(entries || []).length}
       giveawayWinsCount={wins}
+      activeMissions={(activeMissions || []) as Mission[]}
+      completedMissionIdsToday={(missionsDone || []).map((m) => m.mission_id)}
       missionsDoneToday={(missionsDone || []).length}
-      missionsTotal={missionsTotal ?? 0}
+      missionsTotal={(activeMissions || []).length}
       postsCount={postsCount ?? 0}
       unreadDms={unreadDms ?? 0}
       checkedInToday={profile.last_checkin_date === today}

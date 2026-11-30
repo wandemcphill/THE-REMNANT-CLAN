@@ -25,11 +25,17 @@ export function HelpSegmentClient({
   const [title, setTitle] = useState("");
   const [story, setStory] = useState("");
   const [location, setLocation] = useState(currentUser?.city || "");
+  const [statusFilter, setStatusFilter] = useState<"all" | "helped" | "queued" | "pending">("all");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   const helpedTotal = requests.filter((r) => r.status === "helped").length;
   const queuedTotal = requests.filter((r) => r.status === "queued").length;
+  const filteredRequests =
+    statusFilter === "all"
+      ? requests
+      : requests.filter((r) => r.status === statusFilter);
 
   async function handleSubmitHelp(e: React.FormEvent) {
     e.preventDefault();
@@ -60,6 +66,7 @@ export function HelpSegmentClient({
     setTitle("");
     setStory("");
     setShowForm(false);
+    setToast("✓ Your request has been submitted for Moderator verification.");
     router.refresh();
   }
 
@@ -75,6 +82,11 @@ export function HelpSegmentClient({
         helped_at: status === "helped" ? new Date().toISOString() : null,
       })
       .eq("id", id);
+    setToast(
+      status === "helped"
+        ? "✓ Marked as Helped & Fulfilled!"
+        : `✓ Request updated to ${status}.`
+    );
     router.refresh();
   }
 
@@ -183,9 +195,42 @@ export function HelpSegmentClient({
         </form>
       )}
 
+      {/* Status Filter Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap rounded-2xl border border-white/10 bg-black/45 p-1 gap-1">
+          {(
+            [
+              { id: "all", label: `All (${requests.length})` },
+              { id: "queued", label: `In Queue (${queuedTotal})` },
+              { id: "helped", label: `Fulfilled ✓ (${helpedTotal})` },
+              {
+                id: "pending",
+                label: `Pending (${requests.filter((r) => r.status === "pending").length})`,
+              },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setStatusFilter(f.id)}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                statusFilter === f.id
+                  ? "bg-amber-400 text-black"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {toast && (
+          <span className="text-xs font-bold text-emerald-300">{toast}</span>
+        )}
+      </div>
+
       {/* Structured Support List */}
       <section className="space-y-3">
-        {requests.map((req, idx) => (
+        {filteredRequests.map((req, idx) => (
           <div
             key={req.id}
             className="trc-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"

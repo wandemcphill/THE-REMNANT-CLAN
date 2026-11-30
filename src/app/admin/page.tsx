@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminCommandClient } from "@/components/admin/AdminCommandClient";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type { ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 
@@ -61,6 +62,7 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav />
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {metrics.map((m) => {
           const body = (

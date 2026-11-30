@@ -47,6 +47,7 @@ import type {
   CoinListing,
   HelpRequest,
   MemberAudienceCrm,
+  Mission,
   Profile,
   RechargePin,
 } from "@/types/database";
@@ -96,6 +97,8 @@ interface DashboardWorkspaceClientProps {
   myAffiliate: AffiliateCommunity | null;
   giveawayEntriesCount: number;
   giveawayWinsCount: number;
+  activeMissions: Mission[];
+  completedMissionIdsToday: string[];
   missionsDoneToday: number;
   missionsTotal: number;
   postsCount: number;
@@ -123,7 +126,8 @@ export function DashboardWorkspaceClient({
   myAffiliate,
   giveawayEntriesCount,
   giveawayWinsCount,
-  missionsDoneToday,
+  activeMissions,
+  completedMissionIdsToday: initialCompletedMissionIds,
   missionsTotal,
   postsCount,
   unreadDms,
@@ -134,10 +138,15 @@ export function DashboardWorkspaceClient({
   const [tab, setTab] = useState<WorkspaceTab>("overview");
   const [profile, setProfile] = useState<Profile>(initialProfile);
 
-  // Optimistic Daily Check-In State
+  // Optimistic Daily Check-In & Inline Missions State
   const [checkedIn, setCheckedIn] = useState(initialCheckedIn);
   const [points, setPoints] = useState(initialProfile.loyalty_points);
+  const [tickets, setTickets] = useState(initialProfile.raffle_tickets);
   const [streak, setStreak] = useState(initialProfile.daily_streak);
+  const [doneMissionIds, setDoneMissionIds] = useState<string[]>(
+    initialCompletedMissionIds
+  );
+  const [claimingMissionId, setClaimingMissionId] = useState<string | null>(null);
   const [checkinBusy, setCheckinBusy] = useState(false);
   const [checkinToast, setCheckinToast] = useState<string | null>(null);
 
@@ -280,7 +289,7 @@ export function DashboardWorkspaceClient({
     },
     {
       label: "Raffle Tickets",
-      value: String(profile.raffle_tickets),
+      value: String(tickets),
       icon: Ticket,
       tone: "text-emerald-300",
       onClick: () => setTab("wallet"),
@@ -308,7 +317,7 @@ export function DashboardWorkspaceClient({
     },
     {
       label: "Missions Today",
-      value: `${missionsDoneToday}/${missionsTotal}`,
+      value: `${doneMissionIds.length}/${missionsTotal}`,
       icon: Target,
       tone: "text-sky-300",
       href: "/missions",
@@ -333,6 +342,37 @@ export function DashboardWorkspaceClient({
   const lifetimePaidNgn = myCashouts
     .filter((c) => c.status === "paid" && c.payout_currency === "NGN")
     .reduce((sum, c) => sum + Number(c.net_payout_amount), 0);
+
+  const walletCount = myCashouts.length + myListings.length + myWonPins.length;
+  const activityCount =
+    myBattleApps.length + myClinicBookings.length + myHelps.length;
+  const streakCycle = streak % 5 === 0 && streak > 0 ? 5 : streak % 5;
+  const daysToNextTicket = 5 - (streak % 5);
+
+  async function handleQuickClaimMission(mission: Mission) {
+    if (doneMissionIds.includes(mission.id)) return;
+    setClaimingMissionId(mission.id);
+    if (mission.action_url && mission.action_url.startsWith("http")) {
+      window.open(mission.action_url, "_blank", "noopener,noreferrer");
+    }
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("complete_clan_mission", {
+      p_mission_id: mission.id,
+      p_proof: "dashboard_quick_claim",
+    });
+    setClaimingMissionId(null);
+    if (!error && !data?.already_completed) {
+      setDoneMissionIds((prev) => [...prev, mission.id]);
+      setPoints((p) => p + (mission.points_reward || 0));
+      setTickets((t) => t + (mission.raffle_reward || 0));
+      setCheckinToast(
+        `✓ Mission completed! +${mission.points_reward} Points${
+          mission.raffle_reward ? ` & +${mission.raffle_reward} Raffle Ticket` : ""
+        }!`
+      );
+      router.refresh();
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -430,20 +470,25 @@ export function DashboardWorkspaceClient({
           <div className="inline-flex flex-wrap rounded-2xl border border-white/10 bg-black/45 p-1 gap-1">
             {(
               [
-                { id: "overview", label: "Overview", icon: LayoutDashboard },
+                { id: "overview", label: "Overview", badge: 0, icon: LayoutDashboard },
                 {
                   id: "wallet",
-                  label: `Wallet & Coins (${myCashouts.length + myListings.length})`,
+                  label: "Wallet & Coins",
+                  badge: walletCount,
                   icon: Wallet,
                 },
                 {
                   id: "activity",
-                  label: `My Activity (${
-                    myBattleApps.length + myClinicBookings.length + myHelps.length
-                  })`,
+                  label: "My Activity",
+                  badge: activityCount,
                   icon: Activity,
                 },
-                { id: "settings", label: "Profile & Preferences", icon: UserCog },
+                {
+                  id: "settings",
+                  label: "Profile & Preferences",
+                  badge: 0,
+                  icon: UserCog,
+                },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -461,6 +506,17 @@ export function DashboardWorkspaceClient({
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{item.label}</span>
+                  {item.badge > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
+                        active
+                          ? "bg-black/20 text-black"
+                          : "bg-amber-400/20 text-amber-300"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -527,6 +583,76 @@ export function DashboardWorkspaceClient({
           </section>
 
           <SubtleAudiencePrompt existingCrm={existingCrm} />
+
+          {/* Streak Milestone + Inline 1-Tap Daily Missions Deck */}
+          {activeMissions.length > 0 && (
+            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                    <Target className="h-4 w-4 text-sky-400" /> Today&apos;s Quick Missions ({doneMissionIds.length}/{activeMissions.length} Claimed)
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    Complete missions in 1 tap right here — every 5 streak days also unlocks +1 Bonus Raffle Ticket ({daysToNextTicket} day{daysToNextTicket === 1 ? "" : "s"} left).
+                  </p>
+                </div>
+                <div className="w-40">
+                  <div className="flex justify-between text-[10px] font-bold text-amber-300 mb-1">
+                    <span>Streak Ticket Cycle</span>
+                    <span>{streakCycle}/5🔥</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all"
+                      style={{ width: `${(streakCycle / 5) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {activeMissions.slice(0, 4).map((m) => {
+                  const done = doneMissionIds.includes(m.id);
+                  return (
+                    <div
+                      key={m.id}
+                      className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 text-xs ${
+                        done
+                          ? "border-emerald-400/40 bg-emerald-500/10"
+                          : "border-white/10 bg-black/40"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-white truncate">
+                          {m.title}
+                        </div>
+                        <div className="text-[11px] text-amber-300 font-bold mt-0.5">
+                          +{m.points_reward} pts
+                          {m.raffle_reward ? ` · +${m.raffle_reward} Ticket` : ""}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={done || claimingMissionId === m.id}
+                        onClick={() => handleQuickClaimMission(m)}
+                        className={`shrink-0 rounded-xl px-3.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                          done
+                            ? "bg-emerald-500/20 text-emerald-300 cursor-default"
+                            : "trc-gold-btn"
+                        }`}
+                      >
+                        {done
+                          ? "Claimed ✓"
+                          : claimingMissionId === m.id
+                          ? "Claiming..."
+                          : m.action_label || "Claim"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           <RoleToolsWorkbench
             profile={profile}

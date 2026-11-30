@@ -295,6 +295,22 @@ export function CashoutHubClient({
                 onChange={(e) => setCoins(e.target.value)}
                 className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2 text-sm font-black text-white focus:border-amber-400 focus:outline-none"
               />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[1000, 2500, 5000, 10000, 25000, 50000].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCoins(String(preset))}
+                    className={`rounded-lg border px-2 py-0.5 text-[10px] font-extrabold transition cursor-pointer ${
+                      coins === String(preset)
+                        ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                        : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                    }`}
+                  >
+                    {preset >= 1000 ? `${preset / 1000}k` : preset}
+                  </button>
+                ))}
+              </div>
               <div className="mt-1 text-[10px] text-zinc-500">
                 Min {settings.min_coins.toLocaleString()} · Max {settings.max_coins.toLocaleString()} coins
               </div>
@@ -423,17 +439,48 @@ export function CashoutHubClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">Bank / Wallet Name *</label>
-              <input
-                required
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                placeholder="GTBank, OPay, Wise..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
-              />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                Quick Bank:
+              </span>
+              {[
+                "OPay",
+                "PalmPay",
+                "Moniepoint",
+                "GTBank",
+                "Access Bank",
+                "Zenith Bank",
+                "UBA",
+                "FirstBank",
+                "Kuda",
+              ].map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setBankName(b)}
+                  className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                    bankName === b
+                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                      : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                  }`}
+                >
+                  {b}
+                </button>
+              ))}
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">Bank / Wallet Name *</label>
+                <input
+                  required
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  placeholder="GTBank, OPay, Wise..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
             <div>
               <label className="block text-[11px] text-zinc-400 mb-1">Account Number / IBAN *</label>
               <input
@@ -446,13 +493,14 @@ export function CashoutHubClient({
             </div>
             <div>
               <label className="block text-[11px] text-zinc-400 mb-1">Account Name *</label>
-              <input
-                required
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value)}
-                placeholder="Exactly as on bank"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
-              />
+                <input
+                  required
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                  placeholder="Exactly as on bank"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
             </div>
           </div>
 

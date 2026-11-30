@@ -11,8 +11,12 @@ import {
   ExternalLink,
   Save,
   XCircle,
+  Search,
+  Copy,
+  Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type {
   CashoutSettings,
   CashoutStatus,
@@ -40,6 +44,8 @@ export function CashoutDeskAdminClient({
   const router = useRouter();
   const [requests, setRequests] = useState(initial);
   const [filter, setFilter] = useState<"all" | CashoutStatus>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -64,7 +70,19 @@ export function CashoutDeskAdminClient({
     .filter((r) => ["pending_transfer", "verifying", "processing_payout"].includes(r.status))
     .reduce((s, r) => s + r.coins_amount, 0);
 
-  const shown = filter === "all" ? requests : requests.filter((r) => r.status === filter);
+  const shown = (
+    filter === "all" ? requests : requests.filter((r) => r.status === filter)
+  ).filter((r) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.reference_code.toLowerCase().includes(q) ||
+      (r.requester?.username || "").toLowerCase().includes(q) ||
+      r.sender_tiktok_handle.toLowerCase().includes(q) ||
+      r.payout_account_number.toLowerCase().includes(q) ||
+      r.payout_account_name.toLowerCase().includes(q)
+    );
+  });
 
   async function setStatus(r: CoinCashoutRequest, status: CashoutStatus) {
     const supabase = createClient();
@@ -126,6 +144,7 @@ export function CashoutDeskAdminClient({
 
   return (
     <div className="space-y-6">
+      <AdminSubNav />
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-rose-300">
           <ShieldAlert className="h-3.5 w-3.5" /> Staff Only · Coin Cash Desk
@@ -158,6 +177,16 @@ export function CashoutDeskAdminClient({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Queue */}
         <section className="xl:col-span-8 space-y-3">
+          <div className="relative">
+            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by TRC-CASH code, @username, TikTok handle, or account number..."
+              className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+            />
+          </div>
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {FILTERS.map((f) => (
               <button
@@ -208,8 +237,22 @@ export function CashoutDeskAdminClient({
                   <div className="rounded-xl bg-black/40 border border-white/10 p-3">
                     <div className="text-[10px] uppercase font-bold text-zinc-500">Bank Details</div>
                     <div className="mt-0.5 font-bold text-white">{r.payout_bank_name}</div>
-                    <div className="font-mono text-amber-200">{r.payout_account_number}</div>
-                    <div className="text-zinc-300">{r.payout_account_name}</div>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className="font-mono font-bold text-amber-200">{r.payout_account_number}</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(r.payout_account_number).catch(() => {});
+                          setCopiedId(r.id);
+                          setTimeout(() => setCopiedId(null), 1800);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold text-zinc-200 hover:text-amber-200 cursor-pointer"
+                      >
+                        {copiedId === r.id ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                        {copiedId === r.id ? "Copied" : "Copy"}
+                      </button>
+                    </div>
+                    <div className="text-zinc-300 mt-0.5">{r.payout_account_name}</div>
                   </div>
                   <div className="rounded-xl bg-black/40 border border-white/10 p-3">
                     <div className="text-[10px] uppercase font-bold text-zinc-500">Coin Sender</div>

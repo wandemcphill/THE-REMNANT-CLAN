@@ -450,9 +450,28 @@ export function LiveDashboardClient({
             })}
           </div>
 
+          {/* 1-Tap Quick Hype Chips */}
+          <div className="px-3 pt-2 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {[
+              "🔥 Let's Go Mumcy!",
+              "👑 TRC To The World!",
+              "🙌 Destiny Helper Blessing!",
+              "⚔️ Vote Locked In!",
+            ].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setChatInput(chip)}
+                className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-zinc-300 hover:border-amber-400/45 hover:text-amber-200 transition cursor-pointer"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
           <form
             onSubmit={sendChat}
-            className="p-3 border-t border-white/10 flex items-center gap-2"
+            className="p-3 flex items-center gap-2"
           >
             <input
               type="text"

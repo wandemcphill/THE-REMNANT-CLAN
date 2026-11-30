@@ -17,6 +17,7 @@ import {
   MessageCircle,
   ExternalLink,
   BellRing,
+  Search,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { CoinListing, CoinListingContact, Profile } from "@/types/database";
@@ -46,6 +47,9 @@ export function CoinMarketplaceClient({
 }: CoinMarketplaceClientProps) {
   const router = useRouter();
   const [tab, setTab] = useState<"sell_coins" | "buy_request">("sell_coins");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<"rate" | "stock" | "trades">("rate");
   const [calcCoins, setCalcCoins] = useState("2000");
   const [unlockedListingId, setUnlockedListingId] = useState<string | null>(null);
   const [regModalOpen, setRegModalOpen] = useState(false);
@@ -70,7 +74,23 @@ export function CoinMarketplaceClient({
 
   const sellOffers = listings.filter((l) => l.listing_type === "sell_coins");
   const buyRequests = listings.filter((l) => l.listing_type === "buy_request");
-  const activeList = tab === "sell_coins" ? sellOffers : buyRequests;
+  const activeList = (tab === "sell_coins" ? sellOffers : buyRequests)
+    .filter((item) => {
+      if (verifiedOnly && !item.is_verified_vendor) return false;
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        (item.trader?.username || "").toLowerCase().includes(q) ||
+        (item.trader?.display_name || "").toLowerCase().includes(q) ||
+        item.payment_methods.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "stock") return b.coins_amount - a.coins_amount;
+      if (sortBy === "trades") return b.completed_trades - a.completed_trades;
+      return Number(a.rate_per_1000) - Number(b.rate_per_1000);
+    });
 
   // Savings Calculator
   const bestVendorRate =
@@ -477,6 +497,43 @@ export function CoinMarketplaceClient({
             <Lock className="h-3.5 w-3.5" /> Register free to unlock Verified Vendor contacts
           </span>
         )}
+      </div>
+
+      {/* Instant Search, Verified Filter & Sort Toolbar */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[210px]">
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search trader @username, OPay, GTBank, or bundle..."
+            className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setVerifiedOnly((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+            verifiedOnly
+              ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+              : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+          }`}
+        >
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <span>Verified Vendors Only</span>
+        </button>
+
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as "rate" | "stock" | "trades")}
+          className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold text-white"
+        >
+          <option value="rate">Sort: Best Rate / 1,000</option>
+          <option value="stock">Sort: Largest Bundle</option>
+          <option value="trades">Sort: Most Completed Trades</option>
+        </select>
       </div>
 
       {/* Listings Grid */}
