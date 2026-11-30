@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
@@ -104,6 +106,22 @@ export default async function LivePage() {
 
   return (
     <div className="space-y-6">
+      <div className="trc-card-glow rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm font-extrabold text-white">
+          <Tv className="h-4 w-4 text-amber-300 shrink-0" />
+          <span>
+            Hosting on TikTok LIVE? Launch the Full-Screen{" "}
+            <span className="text-amber-300">TV Spin-the-Wheel &amp; Battle Scoreboard Stage</span>
+          </span>
+        </div>
+        <Link
+          href="/live/stage"
+          className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
+        >
+          <span>Open TV Stage Mode</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
       <MumcyTikTokStatsBanner stats={tiktokStats} />
       <LiveDashboardClient
         currentUser={currentUser}

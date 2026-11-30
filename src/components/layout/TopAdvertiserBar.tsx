@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Users, Heart, HeartHandshake, Megaphone, Coins } from "lucide-react";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import { LiveAlertBell } from "@/components/live/LiveAlertBell";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import { createClient } from "@/lib/supabase/client";
 
@@ -126,6 +127,7 @@ export function TopAdvertiserBar({
         </div>
 
         <div className="flex items-center gap-2">
+          <LiveAlertBell initialBellCount={3} />
           <ThemeSwitcher compact />
           <InstallAppTrigger compact />
           <Link

@@ -32,9 +32,13 @@ import {
   Sparkles,
   ExternalLink,
   Heart,
+  Tv,
+  Stethoscope,
+  UserPlus,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
+import { ReferralTracker } from "@/components/referrals/ReferralTracker";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
 import { CLAN_CONFIG, ROLE_META, isClanAdmin } from "@/lib/clan-config";
@@ -53,6 +57,9 @@ const NAV_ITEMS = [
   { href: "/", label: "HQ Home", icon: Home },
   { href: "/dashboard", label: "My Dashboard", icon: LayoutDashboard },
   { href: "/live", label: "LIVE Dashboard", icon: Radio, highlight: true },
+  { href: "/live/stage", label: "TV Stage & Spin Wheel", icon: Tv, highlight: true },
+  { href: "/clinic", label: "TikTok Coach Clinic", icon: Stethoscope },
+  { href: "/referrals", label: "Invite & Earn (+50 Pts)", icon: UserPlus },
   { href: "/coins", label: "TikTok Coin Market", icon: Coins },
   { href: "/cashout", label: "Coin Cash-Out Desk", icon: Banknote },
   { href: "/tutorials", label: "TikTok How-To Videos", icon: GraduationCap },
@@ -94,6 +101,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#070709] text-zinc-100">
+      <ReferralTracker />
       <TopAdvertiserBar
         registeredCount={registeredCount}
         communityReach={settings.baseline_community_reach}
@@ -149,8 +157,8 @@ export function AppShell({
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active =
-                  item.href === "/"
-                    ? pathname === "/"
+                  item.href === "/" || item.href === "/live"
+                    ? pathname === item.href
                     : pathname.startsWith(item.href);
 
                 return (
@@ -331,8 +339,8 @@ export function AppShell({
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active =
-                  item.href === "/"
-                    ? pathname === "/"
+                  item.href === "/" || item.href === "/live"
+                    ? pathname === item.href
                     : pathname.startsWith(item.href);
                 return (
                   <Link

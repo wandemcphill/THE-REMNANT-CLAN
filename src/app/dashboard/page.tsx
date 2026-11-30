@@ -20,6 +20,9 @@ import {
   Swords,
   ShieldAlert,
   Palette,
+  UserPlus,
+  Stethoscope,
+  Tv,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -166,11 +169,15 @@ export default async function DashboardPage() {
     { label: "Loyalty Points", value: profile.loyalty_points.toLocaleString(), icon: Sparkles, tone: "text-amber-300" },
     { label: "Raffle Tickets", value: String(profile.raffle_tickets), icon: Ticket, tone: "text-emerald-300" },
     { label: "Day Streak", value: `${profile.daily_streak}🔥`, icon: Flame, tone: "text-orange-400" },
+    { label: "Members Recruited", value: String(profile.referrals_count ?? 0), icon: UserPlus, tone: "text-purple-300" },
     { label: "Giveaway Entries / Wins", value: `${(entries || []).length} / ${wins}`, icon: Gift, tone: "text-rose-300" },
     { label: "Missions Today", value: `${doneToday}/${missionsTotal ?? 0}`, icon: Target, tone: "text-sky-300" },
   ];
 
   const tools = [
+    { href: "/referrals", label: "Invite & Earn (+50 Pts)", icon: UserPlus, show: true },
+    { href: "/clinic", label: "TikTok Coach Clinic", icon: Stethoscope, show: true },
+    { href: "/live/stage", label: "TV Stage & Spin Wheel", icon: Tv, show: true },
     { href: "/cashout", label: "Cash Out TikTok Coins", icon: Banknote, show: true },
     { href: "/coins", label: "Coin Marketplace", icon: Coins, show: true },
     { href: "/passport", label: "Clan Passport & Seal", icon: IdCard, show: true },

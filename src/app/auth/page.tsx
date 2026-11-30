@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Sparkles, ChevronDown, ChevronUp, Lock, User } from "lucide-react";
+import { ShieldCheck, Sparkles, ChevronDown, ChevronUp, Lock, User, Gift } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MONTH_NAMES, usernameToInternalAuthEmail } from "@/lib/clan-config";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -22,9 +23,26 @@ export default function AuthPage() {
   const [birthMonth, setBirthMonth] = useState("");
   const [bio, setBio] = useState("");
   const [socialLink, setSocialLink] = useState("");
+  const [referralCode, setReferralCode] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get("ref")?.trim().replace(/^@/, "");
+      if (fromUrl) {
+        setReferralCode(fromUrl);
+        localStorage.setItem(REFERRAL_STORAGE_KEY, fromUrl);
+      } else {
+        const stored = localStorage.getItem(REFERRAL_STORAGE_KEY);
+        if (stored) setReferralCode(stored);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -89,6 +107,18 @@ export default function AuthPage() {
             .from("profiles")
             .update({ social_links: { website: socialLink.trim() } })
             .eq("id", data.user.id);
+        }
+
+        const cleanRef = referralCode.trim().replace(/^@/, "");
+        if (cleanRef && cleanRef.toLowerCase() !== cleanUsername.toLowerCase()) {
+          await supabase.rpc("claim_referral_code", {
+            p_referrer_username: cleanRef,
+          });
+          try {
+            localStorage.removeItem(REFERRAL_STORAGE_KEY);
+          } catch {
+            // Ignore
+          }
         }
       } else {
         const { error: loginErr } = await supabase.auth.signInWithPassword({
@@ -161,6 +191,17 @@ export default function AuthPage() {
           </div>
         )}
 
+        {mode === "register" && referralCode && (
+          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+            <Gift className="h-4 w-4 text-emerald-300 shrink-0" />
+            <span>
+              Invited by <strong>@{referralCode.replace(/^@/, "")}</strong> —{" "}
+              <strong className="text-amber-300">+25 Bonus Clan Points</strong>{" "}
+              will be added to your account!
+            </span>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
@@ -195,6 +236,21 @@ export default function AuthPage() {
               />
             </div>
           </div>
+
+          {mode === "register" && (
+            <div>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                Invited By (Optional Referral Username)
+              </label>
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value)}
+                placeholder="e.g. mumcyimisi (+25 Bonus Points)"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+          )}
 
           {mode === "register" && (
             <div className="pt-1">

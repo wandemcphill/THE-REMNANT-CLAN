@@ -12,11 +12,16 @@ import {
   Calendar,
   X,
   Sparkles,
+  Share2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
 import type { BoxApplication, BoxCategory, BoxEvent, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
+import {
+  BattleFlyerModal,
+  type BattleFlyerPreset,
+} from "@/components/battles/BattleFlyerModal";
 
 interface BattlesArenaClientProps {
   currentUser: Profile | null;
@@ -36,6 +41,7 @@ export function BattlesArenaClient({
   const router = useRouter();
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
+  const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
   const [appliedIds, setAppliedIds] = useState<string[]>(initialApplied);
   const [votesByEvent, setVotesByEvent] = useState<Record<string, string>>(initialVotes);
 
@@ -522,6 +528,26 @@ export function BattlesArenaClient({
                             >
                               {myVotedApp === app.id ? "Voted ✓" : "Vote"}
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFlyerPreset({
+                                  mode: "contestant",
+                                  categoryName: ev.category?.name || "TRC Box Battle",
+                                  eventTitle: ev.title,
+                                  contestantHandle: app.tiktok_handle,
+                                  representingGroup:
+                                    app.representing_group || ev.category?.name,
+                                  prizePool: ev.prize_pool,
+                                  startsAt: ev.starts_at,
+                                  referralUsername: currentUser?.username,
+                                })
+                              }
+                              title="Generate 9:16 TikTok Story / WhatsApp Status Flyer"
+                              className="rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-bold text-zinc-200 hover:border-amber-400/50 hover:text-amber-200 cursor-pointer"
+                            >
+                              Flyer
+                            </button>
                             {isClanStaff(currentUser?.role) && (
                               <button
                                 type="button"
@@ -579,28 +605,51 @@ export function BattlesArenaClient({
                 </div>
               </div>
 
-              <div className="p-4 pt-0">
-                {hasApplied ? (
-                  <div className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-300">
-                    <CheckCircle2 className="h-4 w-4" /> Application Submitted
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!currentUser) {
-                        router.push("/auth");
-                        return;
-                      }
-                      const opts = ev.category?.preset_options || [];
-                      setRepresentingGroup(opts[0] || "");
-                      setApplyingEvent(ev);
-                    }}
-                    className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer"
-                  >
-                    Apply for This Box Battle
-                  </button>
-                )}
+              <div className="p-4 pt-0 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div className="sm:col-span-8">
+                  {hasApplied ? (
+                    <div className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4" /> Application Submitted
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!currentUser) {
+                          router.push("/auth");
+                          return;
+                        }
+                        const opts = ev.category?.preset_options || [];
+                        setRepresentingGroup(opts[0] || "");
+                        setApplyingEvent(ev);
+                      }}
+                      className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer"
+                    >
+                      Apply for This Box Battle
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFlyerPreset({
+                      mode: "event",
+                      categoryName: ev.category?.name || "TRC Box Battle",
+                      eventTitle: ev.title,
+                      contestantHandle:
+                        currentUser?.tiktok_handle ||
+                        (currentUser ? `@${currentUser.username}` : "@mumcyimisiioluwa"),
+                      representingGroup: ev.category?.name || "Official Arena",
+                      prizePool: ev.prize_pool,
+                      startsAt: ev.starts_at,
+                      referralUsername: currentUser?.username,
+                    })
+                  }
+                  className="sm:col-span-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 py-2.5 px-3 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer transition"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>9:16 Flyer</span>
+                </button>
               </div>
             </div>
           );
@@ -638,12 +687,38 @@ export function BattlesArenaClient({
                     </div>
                   )}
                 </div>
-                <Trophy className="h-9 w-9 text-amber-400 shrink-0 opacity-80" />
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  <Trophy className="h-8 w-8 text-amber-400 opacity-85" />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFlyerPreset({
+                        mode: "champion",
+                        categoryName: champ.category?.name || "TRC Championship",
+                        eventTitle: champ.title,
+                        contestantHandle:
+                          champ.winner_tiktok || champ.winner_name || "@champion",
+                        representingGroup: "Official TRC Champion",
+                        prizePool: champ.prize_pool,
+                        startsAt: champ.starts_at,
+                        referralUsername: currentUser?.username,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+                  >
+                    <Share2 className="h-3 w-3" /> Poster
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </section>
       )}
+
+      <BattleFlyerModal
+        preset={flyerPreset}
+        onClose={() => setFlyerPreset(null)}
+      />
 
       {/* Apply Modal */}
       {applyingEvent && (

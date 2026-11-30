@@ -78,17 +78,30 @@ export default async function AdminPage() {
           );
         })}
       </section>
-      <Link
-        href="/admin/cashouts"
-        className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
-      >
-        <span className="text-sm font-extrabold text-white">
-          Open Coin-to-Cash Operations Desk — verify coins, pay out & set live rates
-        </span>
-        <span className="text-xs font-bold text-amber-300">
-          {m1.count ?? 0} open →
-        </span>
-      </Link>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <Link
+          href="/admin/cashouts"
+          className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
+        >
+          <span className="text-sm font-extrabold text-white">
+            Coin-to-Cash Operations Desk — verify coins, pay out &amp; set rates
+          </span>
+          <span className="text-xs font-bold text-amber-300 shrink-0 ml-2">
+            {m1.count ?? 0} open →
+          </span>
+        </Link>
+        <Link
+          href="/clinic"
+          className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
+        >
+          <span className="text-sm font-extrabold text-white">
+            TikTok Coach Clinic &amp; 1-Tap &ldquo;LIVE NOW&rdquo; Push Bell Desk
+          </span>
+          <span className="text-xs font-bold text-emerald-300 shrink-0 ml-2">
+            Open Desk →
+          </span>
+        </Link>
+      </div>
     <AdminCommandClient
       currentUser={currentUser}
       settings={

@@ -1,0 +1,895 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Maximize2,
+  Minimize2,
+  Volume2,
+  VolumeX,
+  Sparkles,
+  Trophy,
+  Swords,
+  Gift,
+  Plus,
+  RotateCcw,
+  Crown,
+  Radio,
+  CheckCircle2,
+  ArrowLeft,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import type { BoxApplication, BoxEvent, Giveaway, Profile } from "@/types/database";
+import { isClanAdmin } from "@/lib/clan-config";
+import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
+
+export interface StageGiveawayEntrant {
+  giveawayId: string;
+  userId: string;
+  label: string;
+  handle: string;
+  isWinner: boolean;
+}
+
+interface LiveStageClientProps {
+  currentUser: Profile | null;
+  giveaways: Giveaway[];
+  entrants: StageGiveawayEntrant[];
+  subscriberWheels: { userId: string; label: string; handle: string }[];
+  battles: BoxEvent[];
+  tiktokStats: MumcyTikTokStats;
+  registeredCount: number;
+}
+
+const SLICE_PALETTE = [
+  { bg: "#17130a", accent: "#f5c542", text: "#fef08a" },
+  { bg: "#2b0b14", accent: "#fb7185", text: "#ffe4e6" },
+  { bg: "#092219", accent: "#34d399", text: "#d1fae5" },
+  { bg: "#1d1630", accent: "#c084fc", text: "#f3e8ff" },
+  { bg: "#261b07", accent: "#fbbf24", text: "#ffffff" },
+  { bg: "#0d1f2d", accent: "#38bdf8", text: "#e0f2fe" },
+];
+
+export function LiveStageClient({
+  currentUser,
+  giveaways,
+  entrants,
+  subscriberWheels,
+  battles: initialBattles,
+  tiktokStats,
+  registeredCount,
+}: LiveStageClientProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const wheelCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const [tab, setTab] = useState<"wheel" | "scoreboard" | "soundboard">("wheel");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // Wheel State
+  const [wheelSource, setWheelSource] = useState<string>(
+    giveaways[0]?.id || "__subscribers__"
+  );
+  const [customEntries, setCustomEntries] = useState<
+    { userId?: string; label: string; handle: string }[]
+  >([]);
+  const [newHandleInput, setNewHandleInput] = useState("");
+  const [rotationRad, setRotationRad] = useState(0);
+  const [spinning, setSpinning] = useState(false);
+  const [winnerSlot, setWinnerSlot] = useState<{
+    userId?: string;
+    label: string;
+    handle: string;
+  } | null>(null);
+  const [awardingStatus, setAwardingStatus] = useState<string | null>(null);
+
+  // Scoreboard State
+  const [battles, setBattles] = useState<BoxEvent[]>(initialBattles);
+  const [selectedBattleId, setSelectedBattleId] = useState<string>(
+    initialBattles[0]?.id || ""
+  );
+  const [spotlightLeader, setSpotlightLeader] = useState(false);
+
+  // Lower-third broadcast ticker
+  const [tickerText, setTickerText] = useState(
+    "LIVE ON @mumcyimisiioluwa · REGISTER FREE ON TRC HQ TO ENTER SPIN DRAWS, VOTE IN BOX BATTLES & CLAIM RECHARGE PINS!"
+  );
+
+  const activeSlices = useMemo(() => {
+    if (wheelSource === "__custom__") {
+      return customEntries.length > 0
+        ? customEntries
+        : [
+            { label: "Add @handles", handle: "@contestant1" },
+            { label: "Below to Spin", handle: "@contestant2" },
+          ];
+    }
+    if (wheelSource === "__subscribers__") {
+      return subscriberWheels.length > 0
+        ? subscriberWheels
+        : [{ label: "Verified Clan", handle: "@mumcyimisiioluwa" }];
+    }
+    const fromGa = entrants
+      .filter((e) => e.giveawayId === wheelSource && !e.isWinner)
+      .map((e) => ({ userId: e.userId, label: e.label, handle: e.handle }));
+    if (fromGa.length > 0) return fromGa;
+    return subscriberWheels.length > 0
+      ? subscriberWheels
+      : [
+          { label: "Eniola Glam", handle: "@eniola_glam" },
+          { label: "Segun Vibez", handle: "@segunvibez" },
+          { label: "Amaka Sings", handle: "@amaka_sings" },
+          { label: "Kola Trades", handle: "@kola_trades" },
+        ];
+  }, [wheelSource, customEntries, subscriberWheels, entrants]);
+
+  function getAudio(): AudioContext | null {
+    if (!soundEnabled || typeof window === "undefined") return null;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new Ctx();
+    }
+    if (audioCtxRef.current.state === "suspended") {
+      audioCtxRef.current.resume().catch(() => {});
+    }
+    return audioCtxRef.current;
+  }
+
+  const playTick = useCallback(() => {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(720, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.035);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.045);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soundEnabled]);
+
+  const playSoundCue = useCallback(
+    (cue: "fanfare" | "drumroll" | "airhorn" | "countdown") => {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (cue === "fanfare") {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.58);
+        });
+      } else if (cue === "airhorn") {
+        [390, 466.16, 587.33].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq * 0.94, now);
+          osc.frequency.linearRampToValueAtTime(freq, now + 0.06);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.68);
+        });
+      } else if (cue === "drumroll") {
+        for (let i = 0; i < 18; i++) {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(150 + (i % 2) * 25, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.065);
+        }
+      } else if (cue === "countdown") {
+        [0, 0.5, 1.0, 1.5].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(idx === 3 ? 987.77 : 493.88, now + offset);
+          gain.gain.setValueAtTime(0.15, now + offset);
+          gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            now + offset + (idx === 3 ? 0.5 : 0.2)
+          );
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + (idx === 3 ? 0.55 : 0.22));
+        });
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [soundEnabled]
+  );
+
+  // Draw Wheel Canvas
+  const drawWheel = useCallback(
+    (angle: number) => {
+      const canvas = wheelCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const size = 680;
+      canvas.width = size;
+      canvas.height = size;
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size / 2 - 26;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // Outer Gold Rim
+      const rimGrad = ctx.createLinearGradient(0, 0, size, size);
+      rimGrad.addColorStop(0, "#fef08a");
+      rimGrad.addColorStop(0.5, "#f59e0b");
+      rimGrad.addColorStop(1, "#92400e");
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 16, 0, Math.PI * 2);
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      const count = Math.max(1, activeSlices.length);
+      const arc = (Math.PI * 2) / count;
+
+      for (let i = 0; i < count; i++) {
+        const start = angle + i * arc;
+        const end = start + arc;
+        const pal = SLICE_PALETTE[i % SLICE_PALETTE.length];
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = pal.bg;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "rgba(245,197,66,0.45)";
+        ctx.stroke();
+
+        // Label along slice radius
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = pal.text;
+        ctx.font = count > 12 ? "800 17px system-ui" : "800 21px system-ui";
+        const text = activeSlices[i].handle || activeSlices[i].label;
+        ctx.fillText(text.slice(0, 18), r - 24, 7);
+        ctx.restore();
+      }
+
+      // Rim Stud Lights
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI * 2) / 24;
+        ctx.beginPath();
+        ctx.arc(
+          cx + Math.cos(a) * (r + 8),
+          cy + Math.sin(a) * (r + 8),
+          4,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#fef08a";
+        ctx.fill();
+      }
+
+      // Center Royal Medallion
+      ctx.beginPath();
+      ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+      ctx.fillStyle = "#09090d";
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#f5c542";
+      ctx.stroke();
+
+      ctx.fillStyle = "#f5c542";
+      ctx.textAlign = "center";
+      ctx.font = "900 22px system-ui";
+      ctx.fillText("TRC", cx, cy + 8);
+
+      // Top Pointer Needle (at -PI/2)
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, 6);
+      ctx.lineTo(cx + 20, 6);
+      ctx.lineTo(cx, 52);
+      ctx.closePath();
+      ctx.fillStyle = "#fb7185";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    },
+    [activeSlices]
+  );
+
+  useEffect(() => {
+    drawWheel(rotationRad);
+  }, [drawWheel, rotationRad]);
+
+  // Realtime Box Battle Vote Listener
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel("trc-stage-live-votes")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "box_applications" },
+        (payload) => {
+          const updated = payload.new as BoxApplication | undefined;
+          if (!updated?.id) return;
+          setBattles((prev) =>
+            prev.map((ev) => {
+              if (ev.id !== updated.event_id) return ev;
+              const apps = ev.applications || [];
+              const exists = apps.some((a) => a.id === updated.id);
+              const nextApps = exists
+                ? apps.map((a) => (a.id === updated.id ? { ...a, ...updated } : a))
+                : [...apps, updated];
+              return { ...ev, applications: nextApps };
+            })
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  function spinWheel() {
+    if (spinning || activeSlices.length === 0) return;
+    setSpinning(true);
+    setWinnerSlot(null);
+    setAwardingStatus(null);
+
+    const startAngle = rotationRad;
+    const extraSpins = (6 + Math.random() * 4) * Math.PI * 2;
+    const targetAngle = startAngle + extraSpins;
+    const duration = 5200;
+    const startTime = performance.now();
+    const arc = (Math.PI * 2) / activeSlices.length;
+    let lastTickIndex = -1;
+
+    function animate(now: number) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // Smooth cubic ease-out
+      const eased = 1 - Math.pow(1 - t, 3.6);
+      const current = startAngle + (targetAngle - startAngle) * eased;
+      setRotationRad(current);
+
+      const pointerAngle = ((-Math.PI / 2 - current) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const sliceIdx = Math.floor(pointerAngle / arc) % activeSlices.length;
+      if (sliceIdx !== lastTickIndex) {
+        lastTickIndex = sliceIdx;
+        playTick();
+      }
+
+      if (t < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        setSpinning(false);
+        const chosen = activeSlices[sliceIdx];
+        setWinnerSlot(chosen);
+        playSoundCue("fanfare");
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  async function handleConfirmOfficialWinner() {
+    if (!winnerSlot?.userId || !wheelSource || wheelSource.startsWith("__")) return;
+    setAwardingStatus("Recording official winner...");
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("crown_stage_giveaway_winner", {
+      p_giveaway_id: wheelSource,
+      p_winner_user_id: winnerSlot.userId,
+    });
+    if (error) {
+      setAwardingStatus(`Error: ${error.message}`);
+      return;
+    }
+    setAwardingStatus(
+      data?.pin_assigned
+        ? "✓ Winner officially crowned, +100 pts credited & Recharge PIN unlocked in their account!"
+        : "✓ Winner officially crowned & +100 Loyalty Points credited!"
+    );
+  }
+
+  function addCustomSlice(e: React.FormEvent) {
+    e.preventDefault();
+    const raw = newHandleInput.trim();
+    if (!raw) return;
+    const clean = raw.startsWith("@") ? raw : `@${raw}`;
+    setCustomEntries((prev) => [...prev, { label: clean, handle: clean }]);
+    setWheelSource("__custom__");
+    setNewHandleInput("");
+  }
+
+  async function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      await stageRef.current?.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      await document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  }
+
+  const activeBattle =
+    battles.find((b) => b.id === selectedBattleId) || battles[0] || null;
+  const sortedContestants = useMemo(() => {
+    if (!activeBattle?.applications) return [];
+    return [...activeBattle.applications]
+      .filter((a) => ["approved", "finalist", "winner"].includes(a.status))
+      .sort((a, b) => b.votes_count - a.votes_count);
+  }, [activeBattle]);
+
+  const totalBattleVotes = sortedContestants.reduce(
+    (sum, a) => sum + (a.votes_count || 0),
+    0
+  );
+
+  return (
+    <div
+      ref={stageRef}
+      className="trc-card-glow rounded-3xl p-4 sm:p-7 bg-[#06060a] text-white space-y-6 relative overflow-hidden"
+    >
+      {/* Top Broadcast Control Ribbon */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/live"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-amber-400/45"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> LIVE Hub
+          </Link>
+          <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/50 bg-rose-600/25 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-rose-200">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500 live-dot-ring" />
+            TV STAGE · {tiktokStats.handle}
+          </span>
+          <span className="rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-[11px] font-extrabold text-amber-200 tabular-nums">
+            {formatTikTokCompact(tiktokStats.followerCount)} Followers ·{" "}
+            {formatTikTokCompact(tiktokStats.heartCount)} Likes ·{" "}
+            {registeredCount.toLocaleString()} TRC Accounts
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:border-amber-400/45 cursor-pointer"
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-4 w-4 text-emerald-400" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-zinc-400" />
+            )}
+            <span>{soundEnabled ? "SFX On" : "Muted"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4" />
+            ) : (
+              <Maximize2 className="h-4 w-4" />
+            )}
+            <span>{isFullscreen ? "Exit Fullscreen" : "Full-Screen TV Mode"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mode Tabs */}
+      <div className="grid grid-cols-3 gap-2.5">
+        {(
+          [
+            { id: "wheel", label: "Spin-the-Wheel Draw", icon: Gift },
+            { id: "scoreboard", label: "Live Battle Scoreboard", icon: Swords },
+            { id: "soundboard", label: "Studio Soundboard & Ticker", icon: Radio },
+          ] as const
+        ).map((m) => {
+          const Icon = m.icon;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setTab(m.id)}
+              className={`flex items-center justify-center gap-2 rounded-2xl border py-3 px-3 text-xs sm:text-sm font-black transition cursor-pointer ${
+                tab === m.id
+                  ? "border-amber-400 bg-amber-400/20 text-amber-200 shadow-lg"
+                  : "border-white/10 bg-black/45 text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{m.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: ANIMATED GOLD CLAN SPIN-THE-WHEEL */}
+      {tab === "wheel" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 flex flex-col items-center">
+            <div className="relative w-full max-w-[420px] aspect-square flex items-center justify-center">
+              <canvas
+                ref={wheelCanvasRef}
+                className="h-full w-full object-contain drop-shadow-[0_0_40px_rgba(245,197,66,0.22)]"
+              />
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={spinning}
+                onClick={spinWheel}
+                className="trc-gold-btn inline-flex items-center gap-2 rounded-2xl px-8 py-4 text-sm sm:text-base font-black shadow-2xl disabled:opacity-60 cursor-pointer"
+              >
+                <Sparkles className="h-5 w-5" />
+                <span>{spinning ? "SPINNING WHEEL..." : "SPIN CLAN WHEEL NOW!"}</span>
+              </button>
+              {winnerSlot && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWinnerSlot(null);
+                    setAwardingStatus(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-4 py-4 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" /> Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-4">
+            {winnerSlot ? (
+              <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-500/20 via-black to-rose-500/15 p-6 text-center space-y-3 shadow-2xl">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black uppercase text-black">
+                  <Crown className="h-4 w-4" /> WINNER SELECTED LIVE!
+                </div>
+                <div className="text-3xl sm:text-4xl font-black text-white break-all">
+                  {winnerSlot.handle}
+                </div>
+                <div className="text-sm font-bold text-amber-200">
+                  {winnerSlot.label}
+                </div>
+
+                {isClanAdmin(currentUser?.role) &&
+                  winnerSlot.userId &&
+                  !wheelSource.startsWith("__") && (
+                    <div className="pt-2 space-y-2">
+                      <button
+                        type="button"
+                        onClick={handleConfirmOfficialWinner}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400 bg-emerald-500/25 py-3 px-4 text-xs font-black text-emerald-200 hover:bg-emerald-500/35 cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Officially Record Winner &amp; Unlock Prize</span>
+                      </button>
+                      {awardingStatus && (
+                        <p className="text-xs font-bold text-emerald-300">
+                          {awardingStatus}
+                        </p>
+                      )}
+                    </div>
+                  )}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-white/10 bg-black/45 p-5 space-y-3">
+                <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
+                  1. Choose Entrant Pool ({activeSlices.length} on Wheel)
+                </h3>
+                <select
+                  value={wheelSource}
+                  onChange={(e) => {
+                    setWheelSource(e.target.value);
+                    setWinnerSlot(null);
+                  }}
+                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs font-bold text-white"
+                >
+                  {giveaways.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      Giveaway: {g.title} ({g.prize_summary})
+                    </option>
+                  ))}
+                  <option value="__subscribers__">
+                    All Verified TRC Subscribers ({subscriberWheels.length})
+                  </option>
+                  <option value="__custom__">
+                    Custom Live Chat @Handles ({customEntries.length})
+                  </option>
+                </select>
+
+                <form onSubmit={addCustomSlice} className="pt-2 space-y-2">
+                  <label className="block text-[11px] font-bold text-zinc-300">
+                    Quick-Add Live TikTok Viewer @Handle to Wheel
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newHandleInput}
+                      onChange={(e) => setNewHandleInput(e.target.value)}
+                      placeholder="@viewer_handle"
+                      className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-extrabold text-amber-200 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add
+                    </button>
+                  </div>
+                </form>
+
+                {wheelSource === "__custom__" && customEntries.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {customEntries.map((c, idx) => (
+                      <span
+                        key={`${c.handle}-${idx}`}
+                        className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-zinc-200"
+                      >
+                        {c.handle}
+                      </span>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setCustomEntries([])}
+                      className="text-[11px] font-bold text-rose-300 underline ml-1 cursor-pointer"
+                    >
+                      Clear list
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: LIVE BOX BATTLE TV SCOREBOARD */}
+      {tab === "scoreboard" && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex-1 min-w-[240px]">
+              <select
+                value={selectedBattleId}
+                onChange={(e) => setSelectedBattleId(e.target.value)}
+                className="w-full rounded-xl border border-amber-400/35 bg-zinc-950 px-4 py-2.5 text-sm font-extrabold text-white"
+              >
+                {battles.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.category?.name}: {b.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-black text-emerald-300 tabular-nums">
+                {totalBattleVotes.toLocaleString()} Total Live Votes
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSpotlightLeader(!spotlightLeader);
+                  if (!spotlightLeader) playSoundCue("fanfare");
+                }}
+                className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs cursor-pointer"
+              >
+                <Trophy className="h-4 w-4" />
+                <span>{spotlightLeader ? "Hide Spotlight" : "Crown Leader Overlay"}</span>
+              </button>
+            </div>
+          </div>
+
+          {activeBattle && (
+            <div className="rounded-3xl border border-amber-400/35 bg-black/55 p-5 sm:p-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-black uppercase tracking-widest text-amber-300">
+                    {activeBattle.category?.name}
+                  </span>
+                  <h2 className="text-xl sm:text-3xl font-black text-white">
+                    {activeBattle.title}
+                  </h2>
+                </div>
+                {activeBattle.prize_pool && (
+                  <span className="rounded-2xl border border-amber-400/50 bg-amber-400/15 px-4 py-2 text-sm font-black text-amber-200">
+                    🏆 {activeBattle.prize_pool}
+                  </span>
+                )}
+              </div>
+
+              {spotlightLeader && sortedContestants[0] && (
+                <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500/25 via-amber-400/10 to-rose-500/20 p-5 text-center">
+                  <div className="text-xs font-black uppercase tracking-widest text-amber-300">
+                    👑 CURRENT ARENA LEADER
+                  </div>
+                  <div className="mt-1 text-3xl sm:text-4xl font-black text-white">
+                    {sortedContestants[0].representing_group ||
+                      sortedContestants[0].tiktok_handle}
+                  </div>
+                  <div className="text-sm font-bold text-amber-200">
+                    {sortedContestants[0].tiktok_handle} ·{" "}
+                    {sortedContestants[0].votes_count.toLocaleString()} Verified TRC Votes
+                  </div>
+                </div>
+              )}
+
+              {sortedContestants.length === 0 ? (
+                <p className="text-sm text-zinc-400 py-6 text-center">
+                  No approved finalists in this battle yet — approve applicants in{" "}
+                  <Link href="/battles" className="text-amber-300 underline">
+                    /battles
+                  </Link>{" "}
+                  to display live vote bars.
+                </p>
+              ) : (
+                <div className="space-y-3.5 pt-2">
+                  {sortedContestants.map((c, idx) => {
+                    const pct =
+                      totalBattleVotes > 0
+                        ? Math.round((c.votes_count / totalBattleVotes) * 100)
+                        : 0;
+                    const isFirst = idx === 0;
+                    return (
+                      <div
+                        key={c.id}
+                        className={`rounded-2xl border p-4 ${
+                          isFirst
+                            ? "border-amber-400/60 bg-amber-400/10"
+                            : "border-white/10 bg-black/50"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3 mb-2">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black ${
+                                isFirst
+                                  ? "bg-amber-400 text-black"
+                                  : "bg-white/10 text-zinc-200"
+                              }`}
+                            >
+                              #{idx + 1}
+                            </span>
+                            <div>
+                              <div className="text-base sm:text-lg font-black text-white">
+                                {c.representing_group || c.tiktok_handle}
+                              </div>
+                              <div className="text-xs text-zinc-400">
+                                {c.tiktok_handle}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-xl sm:text-2xl font-black text-amber-300 tabular-nums">
+                              {c.votes_count.toLocaleString()}{" "}
+                              <span className="text-xs font-bold text-zinc-400">
+                                ({pct}%)
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="h-4 w-full rounded-full bg-black/70 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-700 ${
+                              isFirst
+                                ? "bg-gradient-to-r from-amber-300 via-amber-400 to-rose-500"
+                                : "bg-gradient-to-r from-sky-400 to-emerald-400"
+                            }`}
+                            style={{ width: `${Math.max(4, pct)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: STUDIO SOUNDBOARD & LOWER-THIRD TICKER */}
+      {tab === "soundboard" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="rounded-2xl border border-white/10 bg-black/45 p-5 space-y-3">
+            <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
+              Instant Live Show Sound Effects
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  { id: "drumroll", label: "🥁 Suspense Drumroll" },
+                  { id: "fanfare", label: "🎺 Champion Fanfare" },
+                  { id: "airhorn", label: "📢 Arena Hype Horn" },
+                  { id: "countdown", label: "⏱️ Final Countdown" },
+                ] as const
+              ).map((pad) => (
+                <button
+                  key={pad.id}
+                  type="button"
+                  onClick={() => playSoundCue(pad.id)}
+                  className="rounded-2xl border border-amber-400/35 bg-amber-400/10 py-5 px-3 text-xs sm:text-sm font-black text-amber-100 hover:bg-amber-400/25 active:scale-95 transition cursor-pointer"
+                >
+                  {pad.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-black/45 p-5 space-y-3">
+            <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
+              On-Screen Broadcast Lower-Third Banner
+            </h3>
+            <textarea
+              rows={3}
+              value={tickerText}
+              onChange={(e) => setTickerText(e.target.value)}
+              className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-xs text-white"
+            />
+            <div className="flex flex-wrap gap-2">
+              {[
+                "DROP YOUR STATE OR CHURCH IN THE CHAT NOW!",
+                "DOUBLE-TAP THE SCREEN TO HIT 100K LIKES!",
+                "REGISTER ON TRC HQ FOR TODAY'S RECHARGE CARD SPIN!",
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setTickerText(preset)}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-zinc-300 hover:border-amber-400/40 cursor-pointer"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Persistent TV Lower-Third Ticker */}
+      <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-black/80 to-rose-500/20 px-4 py-3 flex items-center gap-3">
+        <span className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-black uppercase text-black">
+          LIVE STAGE
+        </span>
+        <div className="text-xs sm:text-sm font-extrabold text-amber-100 truncate">
+          {tickerText}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -49,6 +49,8 @@ export interface Profile {
   gifter_level: number;
   seal_serial_code: string;
   badges: string[];
+  referred_by?: string | null;
+  referrals_count?: number;
   created_at: string;
 }
 
@@ -369,4 +371,55 @@ export interface CoinCashoutRequest {
   created_at: string;
   updated_at: string;
   requester?: Pick<Profile, "username" | "display_name" | "avatar_url">;
+}
+
+export type CoachingServiceType =
+  | "go_live_unlock"
+  | "account_audit"
+  | "box_host_training"
+  | "one_on_one_coaching"
+  | "live_ban_appeal_guide";
+
+export type CoachingBookingStatus =
+  | "pending"
+  | "reviewing"
+  | "scheduled"
+  | "completed"
+  | "declined";
+
+export interface CoachingBooking {
+  id: string;
+  reference_code: string;
+  user_id: string;
+  tiktok_handle: string;
+  follower_count: number;
+  readiness_score: number;
+  service_type: CoachingServiceType;
+  preferred_schedule: string | null;
+  whatsapp_or_contact: string;
+  current_challenge: string;
+  status: CoachingBookingStatus;
+  scheduled_slot: string | null;
+  coach_feedback: string | null;
+  reviewed_by: string | null;
+  created_at: string;
+  updated_at: string;
+  creator?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role">;
+}
+
+export type LiveAlertSlot =
+  | "live_now"
+  | "afternoon_2pm"
+  | "night_8pm"
+  | "box_battle"
+  | "flash_giveaway";
+
+export interface LiveAlert {
+  id: string;
+  sent_by: string | null;
+  show_slot: LiveAlertSlot;
+  headline: string;
+  body: string;
+  target_url: string;
+  created_at: string;
 }

@@ -6,6 +6,7 @@ import { Lock, User, ShieldCheck, X, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { usernameToInternalAuthEmail } from "@/lib/clan-config";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
 
 interface RegistrationPromptModalProps {
   open: boolean;
@@ -76,6 +77,18 @@ export function RegistrationPromptModal({
             password,
           });
           if (loginErr) throw loginErr;
+        }
+
+        try {
+          const storedRef = localStorage.getItem(REFERRAL_STORAGE_KEY)?.trim().replace(/^@/, "");
+          if (storedRef && storedRef.toLowerCase() !== clean.toLowerCase()) {
+            await supabase.rpc("claim_referral_code", {
+              p_referrer_username: storedRef,
+            });
+            localStorage.removeItem(REFERRAL_STORAGE_KEY);
+          }
+        } catch {
+          // Ignore
         }
       } else {
         const { error: loginErr } = await supabase.auth.signInWithPassword({
