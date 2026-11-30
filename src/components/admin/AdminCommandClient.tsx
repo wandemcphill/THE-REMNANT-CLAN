@@ -14,10 +14,11 @@ import {
   Search,
   RefreshCw,
   Crown,
+  MessageSquareLock,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { ClanRole, ClanSettings, Profile } from "@/types/database";
-import { ROLE_META } from "@/lib/clan-config";
+import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
 
 interface AdInquiryRow {
   id: string;
@@ -530,6 +531,19 @@ export function AdminCommandClient({
                             ? "Destiny Helper"
                             : "+ Destiny Helper"}
                         </button>
+                        {m.id !== currentUser.id &&
+                          ((currentUser.role === "mumcy_imisi" &&
+                            canDirectMessageFounder(m.role)) ||
+                            (m.role === "mumcy_imisi" &&
+                              canDirectMessageFounder(currentUser.role))) && (
+                            <Link
+                              href={`/messages?partner=${m.id}`}
+                              className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25 inline-flex items-center gap-1"
+                            >
+                              <MessageSquareLock className="h-2.5 w-2.5" />
+                              <span>DM</span>
+                            </Link>
+                          )}
                       </div>
                     </td>
                   </tr>

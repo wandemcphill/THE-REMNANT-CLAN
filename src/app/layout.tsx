@@ -94,13 +94,18 @@ export default async function RootLayout({
   ]);
 
   let currentUser: Profile | null = null;
+  let initialUnreadDmCount = 0;
   if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [{ data: profile }, { count: unreadCount }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("dm_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("is_read", false)
+        .neq("sender_id", user.id),
+    ]);
     currentUser = (profile as Profile | null) ?? null;
+    initialUnreadDmCount = unreadCount ?? 0;
   }
 
   return (
@@ -125,6 +130,7 @@ export default async function RootLayout({
             registeredCount={registeredCount ?? 0}
             helpedCount={helpedCount ?? 0}
             tiktokStats={tiktokStats}
+            initialUnreadDmCount={initialUnreadDmCount}
           >
             {children}
           </AppShell>

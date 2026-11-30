@@ -46,7 +46,12 @@ import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { ReferralTracker } from "@/components/referrals/ReferralTracker";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
-import { CLAN_CONFIG, ROLE_META, isClanAdmin } from "@/lib/clan-config";
+import {
+  CLAN_CONFIG,
+  ROLE_META,
+  canDirectMessageFounder,
+  isClanAdmin,
+} from "@/lib/clan-config";
 import { createClient } from "@/lib/supabase/client";
 
 interface AppShellProps {
@@ -56,6 +61,7 @@ interface AppShellProps {
   registeredCount: number;
   helpedCount: number;
   tiktokStats: MumcyTikTokStats;
+  initialUnreadDmCount?: number;
 }
 
 interface NavEntry {
@@ -126,11 +132,63 @@ export function AppShell({
   registeredCount,
   helpedCount,
   tiktokStats,
+  initialUnreadDmCount = 0,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [unreadDmCount, setUnreadDmCount] = useState(initialUnreadDmCount);
+
+  useEffect(() => {
+    setUnreadDmCount(initialUnreadDmCount);
+  }, [initialUnreadDmCount]);
+
+  // Listen for instant unread count updates emitted by DirectMessagesClient
+  useEffect(() => {
+    function onDmUnreadSync(e: Event) {
+      const detail = (e as CustomEvent<{ count?: number }>).detail;
+      if (typeof detail?.count === "number") {
+        setUnreadDmCount(detail.count);
+      }
+    }
+    window.addEventListener("trc:dm-unread-sync", onDmUnreadSync);
+    return () => window.removeEventListener("trc:dm-unread-sync", onDmUnreadSync);
+  }, []);
+
+  // Keep unread DM badge live while browsing non-messages routes
+  useEffect(() => {
+    if (
+      !currentUser ||
+      !canDirectMessageFounder(currentUser.role) ||
+      pathname.startsWith("/messages")
+    ) {
+      return;
+    }
+
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`shell-dm-badge-${currentUser.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "dm_messages",
+        },
+        (payload) => {
+          const row = payload.new as { sender_id?: string };
+          if (row.sender_id && row.sender_id !== currentUser.id) {
+            setUnreadDmCount((prev) => prev + 1);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [currentUser, pathname]);
 
   // Global Ctrl+K / Cmd+K Quick-Jump Palette shortcut
   useEffect(() => {
@@ -185,6 +243,16 @@ export function AppShell({
           >
             <Search className="h-4 w-4" />
           </button>
+          {currentUser && unreadDmCount > 0 && (
+            <Link
+              href="/messages"
+              aria-label={`${unreadDmCount} unread direct messages`}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-400/45 bg-amber-400/15 px-2.5 py-1 text-[11px] font-black text-amber-200 tabular-nums"
+            >
+              <MessageSquareLock className="h-3 w-3 text-amber-300" />
+              <span>{unreadDmCount}</span>
+            </Link>
+          )}
           {currentUser ? (
             <Link
               href="/dashboard"
@@ -272,7 +340,11 @@ export function AppShell({
                           />
                           <span className="truncate">{item.label}</span>
                         </span>
-                        {item.highlight && settings.is_live_now ? (
+                        {item.href === "/messages" && unreadDmCount > 0 ? (
+                          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[9px] font-black text-black tabular-nums shrink-0">
+                            {unreadDmCount > 99 ? "99+" : unreadDmCount}
+                          </span>
+                        ) : item.highlight && settings.is_live_now ? (
                           <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
                         ) : item.badge ? (
                           <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-black text-amber-300 shrink-0">
@@ -482,14 +554,21 @@ export function AppShell({
                         key={item.href}
                         href={item.href}
                         onClick={() => setDrawerOpen(false)}
-                        className={`flex items-center gap-3 rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                        className={`flex items-center justify-between gap-3 rounded-xl px-3.5 py-2 text-xs font-semibold ${
                           active
                             ? "bg-amber-400/15 text-amber-200 border border-amber-400/35"
                             : "text-zinc-300 hover:bg-white/5"
                         }`}
                       >
-                        <Icon className="h-4 w-4 text-amber-300 shrink-0" />
-                        <span>{item.label}</span>
+                        <span className="flex items-center gap-3 truncate">
+                          <Icon className="h-4 w-4 text-amber-300 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.href === "/messages" && unreadDmCount > 0 && (
+                          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[9px] font-black text-black tabular-nums shrink-0">
+                            {unreadDmCount > 99 ? "99+" : unreadDmCount}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}

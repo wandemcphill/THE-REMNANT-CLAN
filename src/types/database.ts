@@ -518,3 +518,25 @@ export interface QuizScore {
   total_points: number;
   updated_at: string;
 }
+
+export interface DmThread {
+  id: string;
+  founder_id: string;
+  counterpart_id: string;
+  subject: string | null;
+  last_message_preview: string | null;
+  last_message_at: string;
+  created_at?: string;
+  founder?: Profile;
+  counterpart?: Profile;
+}
+
+export interface DmMessage {
+  id: string;
+  thread_id: string;
+  sender_id: string;
+  body: string;
+  is_read: boolean;
+  created_at: string;
+}
+
