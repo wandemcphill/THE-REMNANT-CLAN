@@ -13,10 +13,10 @@ import {
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
-  { href: "/admin/cashouts", label: "Coin Cash-Out Desk", icon: Banknote },
-  { href: "/admin/audience", label: "Audience CRM & LIVE Blast", icon: Users },
-  { href: "/clinic", label: "Coach Clinic Queue", icon: Stethoscope },
-  { href: "/live/stage", label: "TV Stage Mode", icon: Tv },
+  { href: "/admin/cashouts", label: "Cash-Out Desk", icon: Banknote },
+  { href: "/admin/audience", label: "Audience & LIVE Blast", icon: Users },
+  { href: "/clinic", label: "Clinic Queue", icon: Stethoscope },
+  { href: "/live/stage", label: "TV Stage", icon: Tv },
   { href: "/dashboard", label: "My Workspace", icon: LayoutDashboard },
 ];
 
@@ -26,7 +26,7 @@ export function AdminSubNav() {
   return (
     <nav
       aria-label="Executive Suite Navigation"
-      className="flex items-center gap-2 overflow-x-auto no-scrollbar rounded-2xl border border-amber-400/25 bg-black/45 p-1.5"
+      className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-amber-400/25 bg-black/45 p-1.5"
     >
       {ADMIN_TABS.map((item) => {
         const Icon = item.icon;
