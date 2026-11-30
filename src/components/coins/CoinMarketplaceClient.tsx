@@ -1,27 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Coins,
-  ShieldCheck,
-  ArrowLeftRight,
-  Lock,
-  Plus,
-  Zap,
-  CheckCircle2,
-  Calculator,
-  PhoneCall,
   AlertTriangle,
-  X,
-  MessageCircle,
-  ExternalLink,
+  ArrowLeftRight,
   BellRing,
+  Calculator,
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  Coins,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  Loader2,
+  Lock,
+  MessageCircle,
+  PhoneCall,
+  Plus,
   Search,
+  Settings2,
+  ShieldCheck,
+  Upload,
+  X,
+  Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { CoinListing, CoinListingContact, Profile } from "@/types/database";
-import { isClanAdmin } from "@/lib/clan-config";
+import { uploadClanMedia } from "@/lib/upload-media";
+import type {
+  CoinListing,
+  CoinListingContact,
+  CoinSubscriptionSettings,
+  CoinTraderPayment,
+  CoinTraderSubscription,
+  Profile,
+} from "@/types/database";
+import { ROLE_META, isClanAdmin } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 
 function normalizeWhatsAppPhone(raw: string | null | undefined): string | null {
@@ -36,14 +51,22 @@ function normalizeWhatsAppPhone(raw: string | null | undefined): string | null {
 
 interface CoinMarketplaceClientProps {
   currentUser: Profile | null;
+  subSettings: CoinSubscriptionSettings;
+  mySubscription: CoinTraderSubscription | null;
+  myUnlistedCount: number;
   listings: CoinListing[];
   contactsMap: Record<string, CoinListingContact>;
+  recentPayments: CoinTraderPayment[];
 }
 
 export function CoinMarketplaceClient({
   currentUser,
+  subSettings,
+  mySubscription,
+  myUnlistedCount,
   listings,
   contactsMap,
+  recentPayments,
 }: CoinMarketplaceClientProps) {
   const router = useRouter();
   const [tab, setTab] = useState<"sell_coins" | "buy_request">("sell_coins");
@@ -51,12 +74,38 @@ export function CoinMarketplaceClient({
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<"rate" | "stock" | "trades">("rate");
   const [calcCoins, setCalcCoins] = useState("2000");
-  const [unlockedListingId, setUnlockedListingId] = useState<string | null>(null);
+  const [unlockedListingId, setUnlockedListingId] = useState<string | null>(
+    null
+  );
   const [regModalOpen, setRegModalOpen] = useState(false);
+  const [subModalOpen, setSubModalOpen] = useState(false);
   const [showPostForm, setShowPostForm] = useState(false);
+  const [showAdminDesk, setShowAdminDesk] = useState(false);
+
+  // Subscription / Renewal Form State (Actual File Upload)
+  const [receiptFileUrl, setReceiptFileUrl] = useState<string | null>(null);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [paymentRef, setPaymentRef] = useState("");
+  const [submittingSub, setSubmittingSub] = useState(false);
+  const [copiedAcct, setCopiedAcct] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Admin Settings State
+  const [feeNgn, setFeeNgn] = useState(String(subSettings.monthly_fee_ngn));
+  const [bankName, setBankName] = useState(subSettings.settlement_bank_name);
+  const [acctNumber, setAcctNumber] = useState(
+    subSettings.settlement_account_number
+  );
+  const [acctName, setAcctName] = useState(subSettings.settlement_account_name);
+  const [autoActivate, setAutoActivate] = useState(
+    subSettings.auto_activate_on_receipt
+  );
 
   // Create Listing State
-  const [postType, setPostType] = useState<"sell_coins" | "buy_request">("sell_coins");
+  const [postType, setPostType] = useState<"sell_coins" | "buy_request">(
+    "sell_coins"
+  );
   const [title, setTitle] = useState("");
   const [coinsAmount, setCoinsAmount] = useState("1000");
   const [priceAmount, setPriceAmount] = useState("18200");
@@ -70,7 +119,50 @@ export function CoinMarketplaceClient({
   );
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
+  // Compute current user's subscription state
+  const subStatus = useMemo(() => {
+    if (!currentUser) {
+      return {
+        isActive: false,
+        daysLeft: 0,
+        isExpiringSoon: false,
+        isExpired: false,
+        isPending: false,
+      };
+    }
+    if (currentUser.role === "mumcy_imisi") {
+      return {
+        isActive: true,
+        daysLeft: 999,
+        isExpiringSoon: false,
+        isExpired: false,
+        isPending: false,
+      };
+    }
+    if (!mySubscription) {
+      return {
+        isActive: false,
+        daysLeft: 0,
+        isExpiringSoon: false,
+        isExpired: false,
+        isPending: false,
+      };
+    }
+    const msLeft =
+      new Date(mySubscription.expires_at).getTime() - Date.now();
+    const daysLeft = Math.max(0, Math.ceil(msLeft / 86400_000));
+    const isActive = mySubscription.status === "active" && msLeft > 0;
+    return {
+      isActive,
+      daysLeft,
+      isExpiringSoon: isActive && daysLeft <= 5,
+      isExpired:
+        mySubscription.status === "expired" ||
+        (mySubscription.status === "active" && msLeft <= 0),
+      isPending: mySubscription.status === "pending_verification",
+    };
+  }, [currentUser, mySubscription]);
 
   const sellOffers = listings.filter((l) => l.listing_type === "sell_coins");
   const buyRequests = listings.filter((l) => l.listing_type === "buy_request");
@@ -92,16 +184,136 @@ export function CoinMarketplaceClient({
       return Number(a.rate_per_1000) - Number(b.rate_per_1000);
     });
 
-  // Savings Calculator
   const bestVendorRate =
     sellOffers.length > 0
       ? Math.min(...sellOffers.map((s) => Number(s.rate_per_1000)))
       : 18000;
-  const appStoreRatePer1000 = 25200; // Typical ~30% higher in-app store rate
+  const appStoreRatePer1000 = 25200;
   const desiredQty = Math.max(0, parseInt(calcCoins, 10) || 0);
   const trcCost = Math.round((desiredQty / 1000) * bestVendorRate);
   const storeCost = Math.round((desiredQty / 1000) * appStoreRatePer1000);
   const savings = Math.max(0, storeCost - trcCost);
+
+  function requireActiveCoinPass(onAuthorized: () => void) {
+    if (!currentUser) {
+      setRegModalOpen(true);
+      return;
+    }
+    if (!subStatus.isActive) {
+      setSubModalOpen(true);
+      return;
+    }
+    onAuthorized();
+  }
+
+  async function handleReceiptFileChange(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingReceipt(true);
+    setError(null);
+    try {
+      const res = await uploadClanMedia(file, "receipt");
+      setReceiptFileUrl(res.url);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not upload receipt file"
+      );
+    } finally {
+      setUploadingReceipt(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleSubmitSubscription(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentUser) return;
+    if (!receiptFileUrl) {
+      setError("Please upload your payment receipt image file from your device.");
+      return;
+    }
+
+    setSubmittingSub(true);
+    setError(null);
+    const supabase = createClient();
+    const { data, error: subErr } = await supabase.rpc(
+      "submit_coin_trader_subscription",
+      {
+        p_receipt_file_url: receiptFileUrl,
+        p_payment_reference: paymentRef.trim() || null,
+      }
+    );
+
+    setSubmittingSub(false);
+    if (subErr) {
+      setError(subErr.message);
+      return;
+    }
+
+    setSubModalOpen(false);
+    setReceiptFileUrl(null);
+    setPaymentRef("");
+    if (data?.status === "active") {
+      const relistedNote =
+        Number(data.relisted_listings) > 0
+          ? ` (${data.relisted_listings} paused listing${
+              Number(data.relisted_listings) === 1 ? "" : "s"
+            } automatically re-listed!)`
+          : "";
+      setToast(
+        `✓ ₦${subSettings.monthly_fee_ngn.toLocaleString()} Monthly Coin Pass Activated for 30 days!${relistedNote}`
+      );
+    } else {
+      setToast(
+        "✓ Payment receipt submitted! Admin verification will activate your 30-day pass shortly."
+      );
+    }
+    router.refresh();
+  }
+
+  async function handleSaveAdminSubSettings(e: React.FormEvent) {
+    e.preventDefault();
+    const supabase = createClient();
+    const { error: upErr } = await supabase
+      .from("coin_subscription_settings")
+      .update({
+        monthly_fee_ngn: Math.max(500, parseInt(feeNgn, 10) || 3000),
+        settlement_bank_name: bankName.trim(),
+        settlement_account_number: acctNumber.trim(),
+        settlement_account_name: acctName.trim(),
+        auto_activate_on_receipt: autoActivate,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", "trc");
+
+    if (!upErr) {
+      setToast("✓ ₦3,000 Monthly Coin Subscription settings updated!");
+      router.refresh();
+    }
+  }
+
+  async function handleAdminReviewPayment(
+    paymentId: string,
+    action: "approve" | "revoke"
+  ) {
+    const supabase = createClient();
+    const { error: revErr } = await supabase.rpc(
+      "admin_review_coin_subscription",
+      {
+        p_payment_id: paymentId,
+        p_action: action,
+      }
+    );
+    if (!revErr) {
+      setToast(
+        action === "approve"
+          ? "✓ Trader subscription approved (+30 days & auto-relisted)!"
+          : "✓ Trader subscription suspended & active listings automatically unlisted!"
+      );
+      router.refresh();
+    }
+  }
 
   async function handlePublishListing(e: React.FormEvent) {
     e.preventDefault();
@@ -109,6 +321,11 @@ export function CoinMarketplaceClient({
       setRegModalOpen(true);
       return;
     }
+    if (!subStatus.isActive) {
+      setSubModalOpen(true);
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -154,6 +371,7 @@ export function CoinMarketplaceClient({
     setTitle("");
     setNotes("");
     setShowPostForm(false);
+    setToast("✓ Your TikTok Coin listing is now live on the marketplace!");
     router.refresh();
   }
 
@@ -174,9 +392,13 @@ export function CoinMarketplaceClient({
       setRegModalOpen(true);
       return;
     }
+    if (!subStatus.isActive && listing.user_id !== currentUser.id) {
+      setSubModalOpen(true);
+      return;
+    }
+
     setUnlockedListingId(listing.id);
 
-    // Fire realtime TRC phone push ping to the trader so their device alerts immediately
     if (listing.user_id !== currentUser.id) {
       const supabase = createClient();
       await supabase.from("coin_trade_pings").insert({
@@ -195,33 +417,310 @@ export function CoinMarketplaceClient({
 
   return (
     <div className="space-y-7">
+      {/* ₦3,000/Month Automatic Coin Trading Pass Status Banner */}
+      <section
+        className={`rounded-3xl border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 ${
+          subStatus.isActive
+            ? subStatus.isExpiringSoon
+              ? "border-amber-400/60 bg-amber-500/15"
+              : "border-emerald-400/45 bg-emerald-500/10"
+            : subStatus.isExpired || myUnlistedCount > 0
+            ? "border-rose-500/50 bg-rose-500/15"
+            : "border-amber-400/40 bg-amber-400/10"
+        }`}
+      >
+        <div className="flex items-start gap-3 max-w-2xl">
+          <div className="rounded-2xl bg-black/50 border border-white/10 p-2.5 text-amber-300 shrink-0">
+            <CalendarClock className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-xs sm:text-sm font-black text-white flex flex-wrap items-center gap-2">
+              <span>
+                ₦{subSettings.monthly_fee_ngn.toLocaleString()} / Month Coin
+                Buyer &amp; Seller Subscription
+              </span>
+              {subStatus.isActive ? (
+                <span className="rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-black text-black">
+                  ACTIVE ·{" "}
+                  {currentUser?.role === "mumcy_imisi"
+                    ? "FOUNDER PASS"
+                    : `${subStatus.daysLeft} DAYS LEFT`}
+                </span>
+              ) : subStatus.isExpired ? (
+                <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black text-white">
+                  EXPIRED · AUTO-UNLISTED
+                </span>
+              ) : subStatus.isPending ? (
+                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-black">
+                  PENDING VERIFICATION
+                </span>
+              ) : (
+                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-black">
+                  OPEN TO ALL ROLES
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-zinc-200 leading-relaxed">
+              {subStatus.isActive ? (
+                currentUser?.role === "mumcy_imisi" ? (
+                  "Founder account permanently authorized to buy, sell & audit Coin Trader subscriptions."
+                ) : (
+                  <>
+                    Your monthly Coin Pass is active until{" "}
+                    <strong>
+                      {mySubscription
+                        ? new Date(
+                            mySubscription.expires_at
+                          ).toLocaleDateString()
+                        : ""}
+                    </strong>
+                    . Unrenewed accounts are automatically unlisted when their
+                    30-day pass expires.
+                  </>
+                )
+              ) : subStatus.isExpired || myUnlistedCount > 0 ? (
+                <>
+                  Your 30-day Coin Trading subscription expired and{" "}
+                  <strong>
+                    {myUnlistedCount} listing
+                    {myUnlistedCount === 1 ? " was" : "s were"} automatically
+                    unlisted
+                  </strong>
+                  . Renew for ₦{subSettings.monthly_fee_ngn.toLocaleString()} to
+                  re-list immediately!
+                </>
+              ) : (
+                "Any Member, Moderator, Gifter, Partner, or Affiliate can subscribe for ₦3,000/month to buy and sell TikTok coins on TRC. Subscriptions are tracked automatically — expired accounts are auto-unlisted."
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {currentUser?.role !== "mumcy_imisi" && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!currentUser) {
+                  setRegModalOpen(true);
+                  return;
+                }
+                setSubModalOpen(true);
+              }}
+              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+            >
+              <CreditCard className="h-4 w-4" />
+              <span>
+                {subStatus.isActive
+                  ? `Renew Early (+30 Days · ₦${subSettings.monthly_fee_ngn.toLocaleString()})`
+                  : subStatus.isExpired
+                  ? `Renew ₦${subSettings.monthly_fee_ngn.toLocaleString()} & Re-List`
+                  : `Subscribe ₦${subSettings.monthly_fee_ngn.toLocaleString()} / Month`}
+              </span>
+            </button>
+          )}
+
+          {isClanAdmin(currentUser?.role) && (
+            <button
+              type="button"
+              onClick={() => setShowAdminDesk((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs font-bold text-white hover:border-amber-400/50 cursor-pointer"
+            >
+              <Settings2 className="h-3.5 w-3.5 text-amber-300" />
+              <span>Subscription Audit ({recentPayments.length})</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {toast && (
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-200 flex items-center justify-between gap-2">
+          <span>{toast}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="text-emerald-300 hover:text-white cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Admin ₦3,000 Subscription Settings & Receipt Audit Panel */}
+      {showAdminDesk && isClanAdmin(currentUser?.role) && (
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-5 border border-amber-400/40">
+          <div className="text-sm font-black text-amber-300 uppercase tracking-wider">
+            Admin: ₦3,000/Month Coin Subscription Settings &amp; Receipt Audit
+          </div>
+
+          <form
+            onSubmit={handleSaveAdminSubSettings}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+          >
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Monthly Fee (₦ NGN)
+              </label>
+              <input
+                type="number"
+                min="500"
+                value={feeNgn}
+                onChange={(e) => setFeeNgn(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Settlement Bank
+              </label>
+              <input
+                type="text"
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Account Number
+              </label>
+              <input
+                type="text"
+                value={acctNumber}
+                onChange={(e) => setAcctNumber(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-zinc-400 mb-1">
+                Account Name
+              </label>
+              <input
+                type="text"
+                value={acctName}
+                onChange={(e) => setAcctName(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoActivate}
+                  onChange={(e) => setAutoActivate(e.target.checked)}
+                  className="accent-amber-400"
+                />
+                <span>Auto-activate on receipt upload</span>
+              </label>
+              <button
+                type="submit"
+                className="trc-gold-btn rounded-xl py-2 text-xs cursor-pointer"
+              >
+                Save Settings
+              </button>
+            </div>
+          </form>
+
+          {recentPayments.length > 0 && (
+            <div className="space-y-2 pt-3 border-t border-white/10">
+              <div className="text-xs font-extrabold text-white">
+                Recent ₦3,000 Subscription Receipts
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto">
+                {recentPayments.map((pay) => (
+                  <div
+                    key={pay.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/45 p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-white truncate">
+                        @{pay.payer?.username || "member"}{" "}
+                        {pay.payer?.role && (
+                          <span className="text-[10px] text-amber-300">
+                            ({ROLE_META[pay.payer.role].shortBadge})
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-zinc-400">
+                        ₦{pay.amount_ngn.toLocaleString()} ·{" "}
+                        <span className="uppercase font-bold text-emerald-300">
+                          {pay.status}
+                        </span>{" "}
+                        ·{" "}
+                        <a
+                          href={pay.receipt_file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-amber-300 underline"
+                        >
+                          View Receipt File ↗
+                        </a>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {pay.status !== "approved" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAdminReviewPayment(pay.id, "approve")
+                          }
+                          className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-[10px] font-bold text-emerald-200 cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {pay.status !== "revoked" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleAdminReviewPayment(pay.id, "revoke")
+                          }
+                          className="rounded-lg bg-rose-500/20 border border-rose-400/40 px-2.5 py-1 text-[10px] font-bold text-rose-200 cursor-pointer"
+                        >
+                          Revoke &amp; Unlist
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Hero & Savings Calculator */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
-              <Coins className="h-3.5 w-3.5" /> TRC P2P &amp; Verified Vendor Exchange
+              <Coins className="h-3.5 w-3.5" /> TRC Subscribed Coin Exchange
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
               TikTok Coin Marketplace —{" "}
-              <span className="trc-gold-text">Buy Cheaply &amp; Find Ready Buyers</span>
+              <span className="trc-gold-text">
+                Buy Cheaply &amp; Find Ready Buyers
+              </span>
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Skip the ~30% phone app-store fee! Buy TikTok coins cheaply from{" "}
-              <strong className="text-amber-300">TRC Verified Coin Vendors</strong>, or see active Clan buyers ready to buy your surplus TikTok coins immediately.
+              Skip the ~30% phone app-store fee! Active{" "}
+              <strong className="text-amber-300">
+                ₦{subSettings.monthly_fee_ngn.toLocaleString()}/month subscribers
+              </strong>{" "}
+              (Members, Moderators, Gifters, Partners &amp; Affiliates) can list
+              coins for sale, post buy requests, and connect directly on
+              WhatsApp.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  if (!currentUser) {
-                    setRegModalOpen(true);
-                    return;
-                  }
-                  setPostType("sell_coins");
-                  setShowPostForm(true);
-                }}
+                onClick={() =>
+                  requireActiveCoinPass(() => {
+                    setPostType("sell_coins");
+                    setShowPostForm(true);
+                  })
+                }
                 className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
@@ -230,14 +729,12 @@ export function CoinMarketplaceClient({
 
               <button
                 type="button"
-                onClick={() => {
-                  if (!currentUser) {
-                    setRegModalOpen(true);
-                    return;
-                  }
-                  setPostType("buy_request");
-                  setShowPostForm(true);
-                }}
+                onClick={() =>
+                  requireActiveCoinPass(() => {
+                    setPostType("buy_request");
+                    setShowPostForm(true);
+                  })
+                }
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
               >
                 <ArrowLeftRight className="h-4 w-4" />
@@ -246,11 +743,11 @@ export function CoinMarketplaceClient({
             </div>
           </div>
 
-          {/* Instant Coin Savings Estimator */}
           <div className="lg:col-span-5 rounded-2xl border border-amber-400/35 bg-black/55 p-5 space-y-3">
             <div className="flex items-center justify-between text-xs font-extrabold text-amber-300">
               <span className="flex items-center gap-1.5">
-                <Calculator className="h-4 w-4" /> Instant Coin Savings Calculator
+                <Calculator className="h-4 w-4" /> Instant Coin Savings
+                Calculator
               </span>
               <span className="text-emerald-300">Save ~28%</span>
             </div>
@@ -271,7 +768,9 @@ export function CoinMarketplaceClient({
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="rounded-xl bg-white/[0.03] border border-white/5 p-3">
-                <div className="text-[10px] text-zinc-400">In-App Store Cost</div>
+                <div className="text-[10px] text-zinc-400">
+                  In-App Store Cost
+                </div>
                 <div className="mt-0.5 text-sm font-bold text-zinc-400 line-through">
                   ₦{storeCost.toLocaleString()}
                 </div>
@@ -293,7 +792,6 @@ export function CoinMarketplaceClient({
         </div>
       </section>
 
-      {/* Cash-out cross-promo */}
       <a
         href="/cashout"
         className="trc-card-glow rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 hover:border-amber-400/60 transition"
@@ -304,17 +802,21 @@ export function CoinMarketplaceClient({
         <span className="text-xs font-bold text-amber-300">Cash Out Now →</span>
       </a>
 
-      {/* Safety Notice */}
       <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 px-4 py-3 flex items-start gap-3 text-xs text-zinc-300">
         <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
         <p>
-          <strong className="text-amber-200">TRC Safe-Trade Rule:</strong> Prioritize sellers carrying the{" "}
-          <strong className="text-emerald-300">✓ TRC Verified Coin Vendor</strong> shield, or request a Chief Moderator middleman for P2P member trades. Never share your TikTok password.
+          <strong className="text-amber-200">TRC Safe-Trade Rule:</strong> Every
+          listed seller &amp; buyer maintains an active{" "}
+          <strong className="text-emerald-300">
+            ₦{subSettings.monthly_fee_ngn.toLocaleString()}/month subscription
+          </strong>{" "}
+          (unrenewed traders are automatically unlisted). Never share your
+          TikTok password.
         </p>
       </div>
 
       {/* Create Sell Offer or Buy Request Form */}
-      {showPostForm && currentUser && (
+      {showPostForm && currentUser && subStatus.isActive && (
         <form
           onSubmit={handlePublishListing}
           className="trc-card rounded-2xl p-5 sm:p-6 space-y-4 border border-amber-400/45 relative"
@@ -322,7 +824,7 @@ export function CoinMarketplaceClient({
           <button
             type="button"
             onClick={() => setShowPostForm(false)}
-            className="absolute right-4 top-4 rounded-full p-1 text-zinc-400 hover:bg-white/10"
+            className="absolute right-4 top-4 rounded-full p-1 text-zinc-400 hover:bg-white/10 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -418,7 +920,7 @@ export function CoinMarketplaceClient({
               required
               value={whatsappContact}
               onChange={(e) => setWhatsappContact(e.target.value)}
-              placeholder="WhatsApp / Trade Contact (Registered Only) *"
+              placeholder="WhatsApp Number (e.g. 08012345678) *"
               className="rounded-xl border border-amber-400/30 bg-black/50 px-3.5 py-2 text-xs text-white"
             />
             <input
@@ -477,7 +979,7 @@ export function CoinMarketplaceClient({
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            Buy Coins Cheaply ({sellOffers.length} Sellers)
+            Buy Coins Cheaply ({sellOffers.length} Active Sellers)
           </button>
           <button
             type="button"
@@ -492,9 +994,11 @@ export function CoinMarketplaceClient({
           </button>
         </div>
 
-        {!currentUser && (
+        {!subStatus.isActive && (
           <span className="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5" /> Register free to unlock Verified Vendor contacts
+            <Lock className="h-3.5 w-3.5" /> ₦
+            {subSettings.monthly_fee_ngn.toLocaleString()}/mo pass unlocks
+            direct buying &amp; selling
           </span>
         )}
       </div>
@@ -527,7 +1031,9 @@ export function CoinMarketplaceClient({
 
         <select
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as "rate" | "stock" | "trades")}
+          onChange={(e) =>
+            setSortBy(e.target.value as "rate" | "stock" | "trades")
+          }
           className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold text-white"
         >
           <option value="rate">Sort: Best Rate / 1,000</option>
@@ -540,7 +1046,10 @@ export function CoinMarketplaceClient({
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {activeList.map((item) => {
           const contact = contactsMap[item.id];
-          const isUnlocked = Boolean(currentUser) && unlockedListingId === item.id;
+          const isUnlocked =
+            Boolean(currentUser) &&
+            (subStatus.isActive || item.user_id === currentUser?.id) &&
+            unlockedListingId === item.id;
 
           return (
             <div
@@ -556,11 +1065,16 @@ export function CoinMarketplaceClient({
                   {item.is_verified_vendor ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-300">
                       <ShieldCheck className="h-3.5 w-3.5" /> TRC VERIFIED{" "}
-                      {item.listing_type === "sell_coins" ? "COIN VENDOR" : "VIP BUYER"}
+                      {item.listing_type === "sell_coins"
+                        ? "COIN VENDOR"
+                        : "VIP BUYER"}
                     </span>
                   ) : (
                     <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-zinc-300">
-                      Member P2P Offer
+                      Subscribed Trader{" "}
+                      {item.trader?.role
+                        ? `· ${ROLE_META[item.trader.role].shortBadge}`
+                        : ""}
                     </span>
                   )}
 
@@ -625,13 +1139,17 @@ export function CoinMarketplaceClient({
 
               <div className="mt-4 pt-3.5 border-t border-white/10 space-y-2">
                 {(() => {
-                  const waDigits = normalizeWhatsAppPhone(contact?.whatsapp_contact);
+                  const waDigits = normalizeWhatsAppPhone(
+                    contact?.whatsapp_contact
+                  );
                   const prefilledText =
                     item.listing_type === "sell_coins"
                       ? `Hello ${contact?.tiktok_handle || "Trader"}! I found your TRC TikTok Coin listing ("${item.title}" @ ₦${Number(item.rate_per_1000).toLocaleString()}/1k) on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I want to buy coins now!`
                       : `Hello ${contact?.tiktok_handle || "Buyer"}! I saw your TRC Coin Buy Request ("${item.title}") on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I have TikTok coins ready for you!`;
                   const directWaUrl = waDigits
-                    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(prefilledText)}`
+                    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                        prefilledText
+                      )}`
                     : null;
 
                   if (isUnlocked && contact) {
@@ -639,7 +1157,8 @@ export function CoinMarketplaceClient({
                       <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/30 p-3.5 space-y-2 text-xs">
                         <div className="font-extrabold text-emerald-300 flex items-center justify-between gap-1.5">
                           <span className="inline-flex items-center gap-1.5">
-                            <PhoneCall className="h-3.5 w-3.5" /> Trader Alerted · Direct Desk Open
+                            <PhoneCall className="h-3.5 w-3.5" /> Trader Alerted
+                            · Direct Desk Open
                           </span>
                           <span className="inline-flex items-center gap-1 text-[10px] text-amber-200">
                             <BellRing className="h-3 w-3" /> Push Ping Sent
@@ -654,7 +1173,10 @@ export function CoinMarketplaceClient({
                             className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-black hover:bg-emerald-400 transition"
                           >
                             <MessageCircle className="h-4 w-4" />
-                            <span>Open Direct WhatsApp Chat ({contact.whatsapp_contact})</span>
+                            <span>
+                              Open Direct WhatsApp Chat (
+                              {contact.whatsapp_contact})
+                            </span>
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
                         ) : (
@@ -681,14 +1203,19 @@ export function CoinMarketplaceClient({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => pingTraderAndOpenWhatsApp(item, directWaUrl)}
+                        onClick={() =>
+                          pingTraderAndOpenWhatsApp(item, directWaUrl)
+                        }
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 py-2.5 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer transition"
                       >
                         <MessageCircle className="h-4 w-4 text-emerald-300" />
                         <span>
-                          {currentUser
+                          {!currentUser
+                            ? "Register to Trade"
+                            : subStatus.isActive ||
+                              item.user_id === currentUser.id
                             ? "WhatsApp Trader Directly"
-                            : "Register to WhatsApp Trader"}
+                            : `Subscribe ₦${subSettings.monthly_fee_ngn.toLocaleString()} to Trade`}
                         </span>
                       </button>
 
@@ -697,7 +1224,7 @@ export function CoinMarketplaceClient({
                         onClick={() => pingTraderAndOpenWhatsApp(item, null)}
                         className="trc-gold-btn inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs cursor-pointer"
                       >
-                        {!currentUser && <Lock className="h-3.5 w-3.5" />}
+                        {!subStatus.isActive && <Lock className="h-3.5 w-3.5" />}
                         <span>
                           {item.listing_type === "sell_coins"
                             ? "Ping Vendor & Buy Coins"
@@ -725,10 +1252,163 @@ export function CoinMarketplaceClient({
         })}
       </section>
 
+      {/* ₦3,000 / Month Subscription & Renewal Modal (Actual File Upload Only) */}
+      {subModalOpen && currentUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
+          <div className="trc-card-glow relative w-full max-w-lg rounded-3xl p-6 space-y-4 my-8">
+            <button
+              type="button"
+              onClick={() => setSubModalOpen(false)}
+              className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div>
+              <span className="rounded-full border border-amber-400/45 bg-amber-400/15 px-3 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                MONTHLY COIN TRADER PASS · ₦
+                {subSettings.monthly_fee_ngn.toLocaleString()} /{" "}
+                {subSettings.duration_days} DAYS
+              </span>
+              <h3 className="mt-1.5 text-lg font-black text-white">
+                {subStatus.isActive
+                  ? "Extend Your 30-Day Coin Trading Subscription"
+                  : subStatus.isExpired
+                  ? "Renew Your Coin Subscription & Auto-Relist Offers"
+                  : "Activate Monthly Subscription to Buy & Sell Coins"}
+              </h3>
+              <p className="mt-1 text-xs text-zinc-300 leading-relaxed">
+                {subSettings.payment_instructions}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-amber-400/35 bg-black/55 p-4 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Monthly Fee:</span>
+                <strong className="text-base font-black text-amber-300">
+                  ₦{subSettings.monthly_fee_ngn.toLocaleString()}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Bank / Wallet:</span>
+                <strong className="text-white">
+                  {subSettings.settlement_bank_name}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400">Account Number:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(
+                      subSettings.settlement_account_number
+                    );
+                    setCopiedAcct(true);
+                    setTimeout(() => setCopiedAcct(false), 2000);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-mono font-black text-emerald-300 hover:underline cursor-pointer"
+                >
+                  <span>{subSettings.settlement_account_number}</span>
+                  {copiedAcct ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Account Name:</span>
+                <strong className="text-zinc-100">
+                  {subSettings.settlement_account_name}
+                </strong>
+              </div>
+            </div>
+
+            {error && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitSubscription} className="space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-300 mb-1.5">
+                  Upload Payment Receipt Image File (From Device) *
+                </label>
+                <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400/40 bg-black/45 hover:border-amber-400 px-4 py-5 text-xs text-zinc-300 cursor-pointer transition">
+                  {uploadingReceipt ? (
+                    <span className="inline-flex items-center gap-2 font-bold text-amber-300">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Uploading Receipt File...
+                    </span>
+                  ) : receiptFileUrl ? (
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={receiptFileUrl}
+                        alt="Uploaded payment receipt"
+                        className="h-14 w-14 rounded-xl object-cover border border-emerald-400"
+                      />
+                      <div className="text-left">
+                        <div className="font-extrabold text-emerald-300">
+                          ✓ Receipt File Uploaded
+                        </div>
+                        <div className="text-[11px] text-zinc-400">
+                          Tap to choose a different receipt image
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="h-5 w-5 text-amber-300" />
+                      <span className="font-bold text-white">
+                        Select Transfer Receipt Screenshot / Photo
+                      </span>
+                      <span className="text-[10px] text-zinc-400">
+                        PNG, JPG or WebP file from your phone or computer
+                      </span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleReceiptFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-zinc-400 mb-1">
+                  Transfer Session ID / Bank Reference (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={paymentRef}
+                  onChange={(e) => setPaymentRef(e.target.value)}
+                  placeholder="e.g. OPay / NIP reference"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2 text-xs text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submittingSub || uploadingReceipt || !receiptFileUrl}
+                className="w-full trc-gold-btn rounded-xl py-3 text-xs font-black cursor-pointer disabled:opacity-50"
+              >
+                {submittingSub
+                  ? "Activating 30-Day Pass..."
+                  : `Confirm ₦${subSettings.monthly_fee_ngn.toLocaleString()} Payment & Activate 30 Days`}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       <RegistrationPromptModal
         open={regModalOpen}
         onClose={() => setRegModalOpen(false)}
-        reason="connect with Verified TikTok Coin Vendors, buy coins cheaply, or see active buyers"
+        reason="subscribe for ₦3,000/month and buy or sell TikTok coins on The Remnant Clan"
       />
     </div>
   );

@@ -28,11 +28,13 @@ import {
   Sparkles,
   Swords,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { uploadClanMedia } from "@/lib/upload-media";
 import { formatTikTokCompact } from "@/lib/tiktok-stats";
 import {
   DEFAULT_HOST_FORMATS,
@@ -214,6 +216,33 @@ export function AffiliateDetailClient({
   const [newSlotShow, setNewSlotShow] = useState("");
   const [savingStudio, setSavingStudio] = useState(false);
   const [syncingTikTok, setSyncingTikTok] = useState(false);
+  const [hubAvatarUrl, setHubAvatarUrl] = useState<string | null>(
+    affiliate.avatar_url
+  );
+  const [hubBannerUrl, setHubBannerUrl] = useState<string | null>(
+    affiliate.banner_url
+  );
+  const [uploadingHubMedia, setUploadingHubMedia] = useState(false);
+
+  async function handleHubImageUpload(
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: "avatar" | "banner"
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingHubMedia(true);
+    setError(null);
+    try {
+      const res = await uploadClanMedia(file, "affiliate");
+      if (target === "avatar") setHubAvatarUrl(res.url);
+      else setHubBannerUrl(res.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed");
+    } finally {
+      setUploadingHubMedia(false);
+      e.target.value = "";
+    }
+  }
 
   // Studio: Add Moderator & Add Community Member
   const [modUsername, setModUsername] = useState("");
@@ -540,6 +569,8 @@ export function AffiliateDetailClient({
         is_live_now: isLiveNow,
         live_title: liveTitle.trim(),
         live_stream_url: liveUrl.trim(),
+        avatar_url: hubAvatarUrl,
+        banner_url: hubBannerUrl,
         community_member_count: Math.max(0, parseInt(memberReach, 10) || 0),
         bio: bioText.trim(),
         what_they_do: whatTheyDo.trim(),
@@ -1654,6 +1685,42 @@ export function AffiliateDetailClient({
                   </button>
                 );
               })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10">
+              <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-amber-400/40 bg-black/50 hover:border-amber-400 p-3 text-xs text-amber-200 cursor-pointer transition">
+                <Upload className="h-4 w-4" />
+                <span>
+                  {uploadingHubMedia
+                    ? "Uploading Image File..."
+                    : hubAvatarUrl
+                    ? "✓ Hub Avatar Ready — Tap to Upload New File"
+                    : "Upload Hub Avatar Image File"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => void handleHubImageUpload(e, "avatar")}
+                  className="hidden"
+                />
+              </label>
+
+              <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-black/50 hover:border-amber-400/50 p-3 text-xs text-zinc-200 cursor-pointer transition">
+                <Upload className="h-4 w-4" />
+                <span>
+                  {uploadingHubMedia
+                    ? "Uploading Image File..."
+                    : hubBannerUrl
+                    ? "✓ Hub Cover Banner Ready — Tap to Upload New File"
+                    : "Upload Hub Cover Banner Image File"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => void handleHubImageUpload(e, "banner")}
+                  className="hidden"
+                />
+              </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-white/10">

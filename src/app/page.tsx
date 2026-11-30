@@ -33,22 +33,26 @@ import type {
   ClanSettings,
   CoinListing,
   Giveaway,
+  MovieTrailer,
   Post,
   PostComment,
   Profile,
   TikTokTutorial,
 } from "@/types/database";
-import { ROLE_META } from "@/lib/clan-config";
+import { ROLE_META, isClanStaff } from "@/lib/clan-config";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { MediaComposer } from "@/components/feed/MediaComposer";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { GiftersSponsorsSwiper } from "@/components/home/GiftersSponsorsSwiper";
 import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
+import { HomeTrailerSpotlight } from "@/components/trailers/HomeTrailerSpotlight";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 
 export default async function HomePage() {
   const supabase = await createClient();
+
+  await supabase.rpc("sweep_expired_coin_subscriptions");
 
   const [
     {
@@ -68,6 +72,7 @@ export default async function HomePage() {
     { data: featuredTutorials },
     { count: subscribersCount },
     { count: affiliatesCount },
+    { data: featuredTrailersRaw },
     tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
@@ -146,6 +151,12 @@ export default async function HomePage() {
     supabase
       .from("affiliate_communities")
       .select("id", { count: "exact", head: true }),
+    supabase
+      .from("movie_trailers")
+      .select("*")
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(4),
     getMumcyTikTokStats(),
   ]);
 
@@ -260,7 +271,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 1B. SCANNABLE 4-PILLAR QUICK-ENTRY HUB */}
+      {/* 1B. MOVIE TRAILER CINEMA SPOTLIGHT (NATIVE VIDEO PLAYBACK + YOUTUBE FULL MOVIE CTA) */}
+      <HomeTrailerSpotlight
+        trailers={(featuredTrailersRaw || []) as MovieTrailer[]}
+        canUpload={isClanStaff(currentUser?.role)}
+      />
+
+      {/* 1C. SCANNABLE 4-PILLAR QUICK-ENTRY HUB */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           {

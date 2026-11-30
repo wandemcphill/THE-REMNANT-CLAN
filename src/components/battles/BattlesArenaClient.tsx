@@ -83,6 +83,25 @@ export function BattlesArenaClient({
   const [newEvPrize, setNewEvPrize] = useState("₦100,000 Cash Prize");
   const [newEvSponsor, setNewEvSponsor] = useState("");
   const [newEvDate, setNewEvDate] = useState("");
+  const [newEvBannerUrl, setNewEvBannerUrl] = useState<string | null>(null);
+  const [uploadingEvBanner, setUploadingEvBanner] = useState(false);
+
+  async function handleEventBannerUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingEvBanner(true);
+    try {
+      const uploaded = await uploadClanMedia(file, "battle");
+      setNewEvBannerUrl(uploaded.url);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Banner upload failed");
+    } finally {
+      setUploadingEvBanner(false);
+      e.target.value = "";
+    }
+  }
 
   const activeOnlyEvents = events.filter((e) => e.status !== "completed");
   const completedChampions = events.filter((e) => e.status === "completed");
@@ -246,6 +265,7 @@ export function BattlesArenaClient({
       category_id: newEvCatId,
       created_by: currentUser.id,
       sponsor_name: affiliateScope ? null : newEvSponsor.trim() || null,
+      banner_url: newEvBannerUrl,
       title: newEvTitle.trim(),
       description:
         newEvDesc.trim() ||
@@ -261,6 +281,7 @@ export function BattlesArenaClient({
       setNewEvTitle("");
       setNewEvDesc("");
       setNewEvSponsor("");
+      setNewEvBannerUrl(null);
       setShowAdminCreator(false);
       router.refresh();
     }
@@ -448,6 +469,22 @@ export function BattlesArenaClient({
                 className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
               />
             )}
+            <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/40 bg-black/45 hover:border-amber-400 px-3 py-2 text-xs text-amber-200 cursor-pointer transition">
+              <Upload className="h-3.5 w-3.5" />
+              <span>
+                {uploadingEvBanner
+                  ? "Uploading Event Banner File..."
+                  : newEvBannerUrl
+                  ? "✓ Event Banner Image Uploaded — Tap to Replace"
+                  : "Upload Event Banner Image File (Optional)"}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleEventBannerUpload}
+                className="hidden"
+              />
+            </label>
             <textarea
               rows={2}
               value={newEvDesc}

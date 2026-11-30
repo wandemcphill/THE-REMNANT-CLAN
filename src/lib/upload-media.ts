@@ -1,5 +1,15 @@
 import { createClient } from "@/lib/supabase/client";
 
+export type UploadMediaPurpose =
+  | "feed"
+  | "avatar"
+  | "battle"
+  | "affiliate"
+  | "ad"
+  | "tutorial"
+  | "trailer"
+  | "receipt";
+
 export interface UploadedMediaResult {
   url: string;
   mediaType: "image" | "video";
@@ -18,7 +28,7 @@ export function getVideoDuration(file: File): Promise<number> {
     };
     video.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error("Could not read video metadata"));
+      reject(new Error("Could not read video file metadata"));
     };
     video.src = objectUrl;
   });
@@ -26,21 +36,33 @@ export function getVideoDuration(file: File): Promise<number> {
 
 export async function uploadClanMedia(
   file: File,
-  purpose: "feed" | "avatar" | "battle" | "affiliate" | "ad" | "tutorial" = "feed"
+  purpose: UploadMediaPurpose = "feed"
 ): Promise<UploadedMediaResult> {
   const isVideo = file.type.startsWith("video/");
   const isImage = file.type.startsWith("image/");
 
   if (!isVideo && !isImage) {
-    throw new Error("Please select an image or a video file.");
+    throw new Error("Please select an actual image or video file from your device.");
   }
 
   let durationSeconds: number | null = null;
   if (isVideo) {
     durationSeconds = await getVideoDuration(file);
-    if (purpose !== "tutorial" && durationSeconds > 121) {
+    if (
+      purpose !== "tutorial" &&
+      purpose !== "trailer" &&
+      durationSeconds > 121
+    ) {
       throw new Error(
         `Video is ${Math.round(durationSeconds)}s long. Maximum allowed on feed is 2 minutes (120 seconds).`
+      );
+    }
+    if (
+      (purpose === "trailer" || purpose === "tutorial") &&
+      durationSeconds > 605
+    ) {
+      throw new Error(
+        `Video is ${Math.round(durationSeconds)}s long. Trailers and tutorials must be 10 minutes or shorter.`
       );
     }
   }
@@ -58,7 +80,7 @@ export async function uploadClanMedia(
 
   const prep = await prepRes.json();
   if (!prepRes.ok) {
-    throw new Error(prep.error || "Failed to initialize media upload");
+    throw new Error(prep.error || "Failed to initialize file upload");
   }
 
   if (prep.provider === "r2" && prep.signedUploadUrl) {
@@ -68,17 +90,16 @@ export async function uploadClanMedia(
       body: file,
     });
     if (!putRes.ok) {
-      throw new Error("Cloudflare R2 upload failed");
+      throw new Error("Cloudflare R2 file upload failed");
     }
     return {
       url: prep.publicUrl,
       mediaType: isVideo ? "video" : "image",
-      durationSeconds,
+      durationSeconds: durationSeconds ? Math.round(durationSeconds) : null,
       provider: "r2",
     };
   }
 
-  // Fallback to Supabase Storage
   const supabase = createClient();
   const { error: uploadErr } = await supabase.storage
     .from(prep.bucket || "trc-media")
@@ -99,7 +120,7 @@ export async function uploadClanMedia(
   return {
     url: pub.publicUrl,
     mediaType: isVideo ? "video" : "image",
-    durationSeconds,
+    durationSeconds: durationSeconds ? Math.round(durationSeconds) : null,
     provider: "supabase",
   };
 }

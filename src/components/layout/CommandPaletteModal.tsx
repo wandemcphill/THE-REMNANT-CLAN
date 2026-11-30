@@ -30,6 +30,7 @@ import {
   Smartphone,
   BellRing,
   ShieldAlert,
+  Clapperboard,
 } from "lucide-react";
 import { isClanAdmin } from "@/lib/clan-config";
 import type { ClanRole } from "@/types/database";
@@ -68,6 +69,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "LIVE & Competitions",
     keywords: "live stream chat tiktok",
     icon: Radio,
+  },
+  {
+    href: "/trailers",
+    title: "Movie Trailers & Cinema Premieres",
+    subtitle: "Watch uploaded movie trailers & open full movies on YouTube",
+    section: "LIVE & Competitions",
+    keywords: "movie trailer cinema film youtube video premiere upload",
+    icon: Clapperboard,
   },
   {
     href: "/live/stage",

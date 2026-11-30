@@ -53,8 +53,10 @@ export function TikTokAcademyClient({
   const [summary, setSummary] = useState("");
   const [stepsMultiline, setStepsMultiline] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const [durationLabel, setDurationLabel] = useState("05:00");
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,9 +114,28 @@ export function TikTokAcademyClient({
     }
   }
 
+  async function handleThumbFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingThumb(true);
+    setError(null);
+    try {
+      const res = await uploadClanMedia(file, "tutorial");
+      setThumbnailUrl(res.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Thumbnail upload failed");
+    } finally {
+      setUploadingThumb(false);
+    }
+  }
+
   async function handlePublishTutorial(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentUser || !title.trim() || !videoUrl.trim()) return;
+    if (!currentUser || !title.trim()) return;
+    if (!videoUrl.trim()) {
+      setError("Please upload an actual video file from your device first.");
+      return;
+    }
     setPublishing(true);
     setError(null);
 
@@ -135,6 +156,7 @@ export function TikTokAcademyClient({
           "Official step-by-step TikTok guide by Mumcy Imisi.",
         key_steps: steps,
         video_url: videoUrl.trim(),
+        thumbnail_url: thumbnailUrl,
         duration_label: durationLabel.trim() || "04:30",
         is_featured: true,
       })
@@ -247,11 +269,15 @@ export function TikTokAcademyClient({
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer">
-              <Upload className="h-3.5 w-3.5" />
-              <span>
-                {uploadingVideo ? "Uploading Video..." : "Upload Video File"}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-amber-400/45 bg-black/50 hover:border-amber-400 p-4 text-center text-xs cursor-pointer transition">
+              <Upload className="h-4 w-4 text-amber-300" />
+              <span className="font-bold text-amber-200">
+                {uploadingVideo
+                  ? "Uploading Tutorial Video File..."
+                  : videoUrl
+                  ? `✓ Video File Uploaded (${durationLabel}) — Tap to Replace`
+                  : "Select Tutorial Video File (MP4 / WebM / MOV) *"}
               </span>
               <input
                 type="file"
@@ -261,15 +287,32 @@ export function TikTokAcademyClient({
               />
             </label>
 
-            <input
-              type="url"
-              required
-              value={videoUrl}
-              onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="Or paste hosted MP4 video URL *"
-              className="flex-1 min-w-[220px] rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
-            />
+            <label className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-white/20 bg-black/50 hover:border-amber-400/50 p-4 text-center text-xs cursor-pointer transition">
+              <Upload className="h-4 w-4 text-zinc-300" />
+              <span className="font-bold text-zinc-200">
+                {uploadingThumb
+                  ? "Uploading Cover Thumbnail..."
+                  : thumbnailUrl
+                  ? "✓ Cover Thumbnail Uploaded — Tap to Replace"
+                  : "Select Optional Cover Thumbnail Image File"}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleThumbFileUpload}
+                className="hidden"
+              />
+            </label>
           </div>
+
+          {videoUrl && (
+            <video
+              src={videoUrl}
+              controls
+              preload="metadata"
+              className="w-full max-h-48 rounded-xl bg-black border border-white/10"
+            />
+          )}
 
           <textarea
             rows={2}

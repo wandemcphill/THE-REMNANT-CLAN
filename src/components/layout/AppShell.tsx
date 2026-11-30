@@ -38,6 +38,7 @@ import {
   BookOpen,
   Search,
   BellRing,
+  Clapperboard,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
@@ -88,6 +89,7 @@ const NAV_GROUPS: { section: string; items: NavEntry[] }[] = [
       { href: "/live/stage", label: "TV Stage & Spin Wheel", icon: Tv, highlight: true },
       { href: "/battles", label: "Box Games Arena", icon: Swords },
       { href: "/quizzes", label: "Bible & Fun Quizzes", icon: BookOpen, badge: "LIVE" },
+      { href: "/trailers", label: "Movie Trailers", icon: Clapperboard, badge: "NEW" },
       { href: "/giveaways", label: "Giveaways & PINs", icon: Gift },
     ],
   },

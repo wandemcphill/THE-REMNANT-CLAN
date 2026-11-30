@@ -24,6 +24,8 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth");
 
+  await supabase.rpc("sweep_expired_coin_subscriptions");
+
   const today = new Date().toISOString().slice(0, 10);
 
   const [

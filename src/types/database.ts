@@ -344,9 +344,48 @@ export interface CoinListing {
   payment_methods: string;
   notes: string | null;
   status: "active" | "paused" | "completed";
+  unlisted_reason?: string | null;
   completed_trades: number;
   created_at: string;
   trader?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role" | "is_verified" | "seal_serial_code">;
+}
+
+export interface CoinSubscriptionSettings {
+  id: string;
+  monthly_fee_ngn: number;
+  duration_days: number;
+  settlement_bank_name: string;
+  settlement_account_number: string;
+  settlement_account_name: string;
+  payment_instructions: string;
+  auto_activate_on_receipt: boolean;
+  updated_at: string;
+}
+
+export interface CoinTraderSubscription {
+  user_id: string;
+  status: "pending_verification" | "active" | "expired" | "suspended";
+  monthly_fee_ngn: number;
+  started_at: string;
+  expires_at: string;
+  last_receipt_url: string | null;
+  last_payment_ref: string | null;
+  renewals_count: number;
+  updated_at: string;
+}
+
+export interface CoinTraderPayment {
+  id: string;
+  user_id: string;
+  amount_ngn: number;
+  receipt_file_url: string;
+  payment_reference: string | null;
+  status: "pending" | "approved" | "revoked";
+  period_start: string | null;
+  period_end: string | null;
+  reviewed_by: string | null;
+  created_at: string;
+  payer?: Pick<Profile, "username" | "display_name" | "role">;
 }
 
 export interface CoinListingContact {
@@ -613,5 +652,27 @@ export interface LiveInteractiveSession {
   status: "live" | "closed";
   created_at: string;
 }
+
+export interface MovieTrailer {
+  id: string;
+  uploaded_by: string | null;
+  title: string;
+  genre: string;
+  synopsis: string;
+  starring_or_director: string | null;
+  release_badge: string;
+  video_file_url: string;
+  poster_file_url: string | null;
+  duration_seconds: number | null;
+  full_movie_url: string;
+  cta_label: string;
+  is_featured: boolean;
+  views_count: number;
+  likes_count: number;
+  youtube_clicks_count: number;
+  created_at: string;
+  uploader?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role">;
+}
+
 
 

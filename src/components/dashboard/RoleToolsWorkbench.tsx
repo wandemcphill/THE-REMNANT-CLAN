@@ -71,13 +71,19 @@ export function RoleToolsWorkbench({
       .from("coin_listings")
       .update({ status: nextStatus })
       .eq("id", item.id);
-    if (!error) {
-      setListings((prev) =>
-        prev.map((l) => (l.id === item.id ? { ...l, status: nextStatus } : l))
-      );
-      setToast(`Listing ${nextStatus === "active" ? "resumed" : "paused"}.`);
-      router.refresh();
+    if (error) {
+      setToast(error.message);
+      return;
     }
+    setListings((prev) =>
+      prev.map((l) =>
+        l.id === item.id
+          ? { ...l, status: nextStatus, unlisted_reason: null }
+          : l
+      )
+    );
+    setToast(`Listing ${nextStatus === "active" ? "resumed" : "paused"}.`);
+    router.refresh();
   }
 
   async function deleteListing(id: string) {
@@ -292,6 +298,14 @@ export function RoleToolsWorkbench({
                     <strong className="uppercase text-amber-300">
                       {item.status}
                     </strong>
+                    {item.unlisted_reason === "subscription_expired" && (
+                      <Link
+                        href="/coins"
+                        className="ml-2 text-rose-300 font-bold underline"
+                      >
+                        (Auto-Unlisted: Renew ₦3,000/mo →)
+                      </Link>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
