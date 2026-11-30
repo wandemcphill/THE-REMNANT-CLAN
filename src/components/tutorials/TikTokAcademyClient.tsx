@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
@@ -12,6 +12,7 @@ import {
   Eye,
   Clock,
   X,
+  Search,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
@@ -37,6 +38,8 @@ export function TikTokAcademyClient({
 }) {
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [activeTutorial, setActiveTutorial] = useState<TikTokTutorial | null>(
     tutorials[0] || null
   );
@@ -55,10 +58,37 @@ export function TikTokAcademyClient({
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const filtered =
-    selectedCategory === "All"
-      ? tutorials
-      : tutorials.filter((t) => t.category === selectedCategory);
+  const filtered = tutorials.filter((t) => {
+    if (selectedCategory !== "All" && t.category !== selectedCategory) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      t.title.toLowerCase().includes(q) ||
+      t.summary.toLowerCase().includes(q) ||
+      (t.key_steps || []).some((s) => s.toLowerCase().includes(q))
+    );
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("trc_completed_lessons");
+      if (raw) setCompletedIds(JSON.parse(raw));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  function toggleLessonComplete(id: string) {
+    setCompletedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem("trc_completed_lessons", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
 
   async function handleVideoFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -140,7 +170,7 @@ export function TikTokAcademyClient({
             How to Operate &amp; Succeed on TikTok
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
-            Practical video guides taught by <strong className="text-amber-300">Mumcy Imisi</strong> (`@mumcyimisiioluwa`) — how to withdraw your LIVE rewards safely, how to go LIVE &amp; host Box Battles, how to recharge coins cheaply, and how to protect your account.
+            Practical video guides taught by <strong className="text-amber-300">Mumcy Imisi</strong> (<span className="font-mono text-amber-200">@mumcyimisiioluwa</span>) — how to withdraw your LIVE rewards safely, how to go LIVE &amp; host Box Battles, how to recharge coins cheaply, and how to protect your account.
           </p>
         </div>
 
@@ -357,9 +387,41 @@ export function TikTokAcademyClient({
                 <span>Full TRC Member Access Unlocked</span>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() => toggleLessonComplete(activeTutorial.id)}
+              className={`w-full rounded-xl border py-2.5 text-xs font-extrabold transition cursor-pointer ${
+                completedIds.includes(activeTutorial.id)
+                  ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+                  : "border-white/15 bg-white/5 text-zinc-200 hover:border-amber-400/45"
+              }`}
+            >
+              {completedIds.includes(activeTutorial.id)
+                ? "✓ Lesson Completed — Tap to Undo"
+                : "Mark This Lesson as Completed"}
+            </button>
           </div>
         </section>
       )}
+
+      {/* Search + Progress */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search lessons: withdraw, go LIVE, box setup, safety..."
+            className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+          />
+        </div>
+        <span className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-extrabold text-emerald-300 tabular-nums">
+          {completedIds.filter((id) => tutorials.some((t) => t.id === id)).length}/
+          {tutorials.length} Lessons Completed
+        </span>
+      </div>
 
       {/* Category Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -422,6 +484,9 @@ export function TikTokAcademyClient({
                   {tut.title}
                 </h3>
                 <div className="mt-1.5 text-[11px] text-zinc-400">
+                  {completedIds.includes(tut.id) && (
+                    <span className="mr-1.5 font-bold text-emerald-300">✓ Done ·</span>
+                  )}
                   {tut.views_count.toLocaleString()} views ·{" "}
                   {currentUser ? "Watch Full Lesson →" : "8s Preview / Register →"}
                 </div>

@@ -11,6 +11,9 @@ import {
   Upload,
   Save,
   Award,
+  Copy,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
@@ -44,6 +47,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || "");
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [copiedVerify, setCopiedVerify] = useState(false);
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -198,6 +202,38 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
                 </p>
               </div>
             </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const url = `${window.location.origin}/verify/${profile.seal_serial_code}`;
+                await navigator.clipboard.writeText(url).catch(() => {});
+                setCopiedVerify(true);
+                setTimeout(() => setCopiedVerify(false), 2200);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+            >
+              {copiedVerify ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Verification Link Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-amber-300" />
+                  <span>Copy Bio Verification Link</span>
+                </>
+              )}
+            </button>
+            <Link
+              href={`/verify/${profile.seal_serial_code}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold text-zinc-200 hover:border-emerald-400/40"
+            >
+              <span>Public Verify Page</span>
+              <ExternalLink className="h-3 w-3 text-emerald-300" />
+            </Link>
           </div>
         </div>
       </section>

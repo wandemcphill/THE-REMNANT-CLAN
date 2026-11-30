@@ -45,6 +45,10 @@ export default async function DashboardPage() {
     { count: openAdminCashouts },
     { count: pendingVerifications },
     { count: pendingHelps },
+    { count: totalMembersCount },
+    { count: crmContactsCount },
+    { count: spotlightsCount },
+    { count: openClinicCount },
     tiktokStats,
     { data: crmRow },
   ] = await Promise.all([
@@ -135,6 +139,18 @@ export default async function DashboardPage() {
       .from("help_requests")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase
+      .from("member_audience_crm")
+      .select("user_id", { count: "exact", head: true }),
+    supabase
+      .from("box_applications")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true),
+    supabase
+      .from("coaching_bookings")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["pending", "reviewing", "scheduled"]),
     getMumcyTikTokStats(),
     supabase
       .from("member_audience_crm")
@@ -192,6 +208,10 @@ export default async function DashboardPage() {
               openCashouts: openAdminCashouts ?? 0,
               pendingVerifications: pendingVerifications ?? 0,
               pendingHelps: pendingHelps ?? 0,
+              totalMembers: totalMembersCount ?? 0,
+              optedInContacts: crmContactsCount ?? 0,
+              publishedSpotlights: spotlightsCount ?? 0,
+              openClinicBookings: openClinicCount ?? 0,
             }
           : undefined
       }

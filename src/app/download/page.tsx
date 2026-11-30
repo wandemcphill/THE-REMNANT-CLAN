@@ -77,7 +77,7 @@ export default function DownloadAppPage() {
             3. Native Store &amp; Direct APK Builds
           </h2>
           <p className="text-xs text-zinc-300 leading-relaxed">
-            Native Android (`android/`) and iOS (`ios/`) Capacitor store shells (`com.theremnantclan.app`) are pre-built for Play Store `.aab`, direct `.apk` hosting, and App Store `.ipa` submission.
+            Native Android (<code className="font-mono text-amber-200">android/</code>) and iOS (<code className="font-mono text-amber-200">ios/</code>) Capacitor store shells (<code className="font-mono text-amber-200">com.theremnantclan.app</code>) are pre-built for Play Store <code className="font-mono text-amber-200">.aab</code>, direct <code className="font-mono text-amber-200">.apk</code> hosting, and App Store <code className="font-mono text-amber-200">.ipa</code> submission.
           </p>
           <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-semibold pt-1">
             <ShieldCheck className="h-4 w-4" /> Store Bundle Configured

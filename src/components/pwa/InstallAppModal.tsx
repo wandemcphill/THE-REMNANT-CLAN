@@ -144,7 +144,7 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2.5 text-[11px] text-emerald-200">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
                 <span>
-                  Play Store &amp; App Store native Capacitor bundle (`com.theremnantclan.app`) configured &amp; verified.
+                  Play Store &amp; App Store native Capacitor bundle (<code className="font-mono text-emerald-300">com.theremnantclan.app</code>) configured &amp; verified.
                 </span>
               </div>
             </div>

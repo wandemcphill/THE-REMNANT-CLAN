@@ -43,6 +43,7 @@ export function FeedPostCard({
   const [mediaIdx, setMediaIdx] = useState(0);
   const [copiedShare, setCopiedShare] = useState(false);
   const [regModalOpen, setRegModalOpen] = useState(false);
+  const [heartBurst, setHeartBurst] = useState(false);
 
   const author = post.author;
   const mediaList = post.media || [];
@@ -218,7 +219,18 @@ export function FeedPostCard({
               src={activeMedia.media_url}
               alt={post.caption.slice(0, 60) || "Clan media"}
               className="max-h-[460px] w-full object-cover"
+              onDoubleClick={() => {
+                if (!liked) toggleLike();
+                setHeartBurst(true);
+                setTimeout(() => setHeartBurst(false), 700);
+              }}
             />
+          )}
+
+          {heartBurst && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <Heart className="h-20 w-20 fill-rose-500 text-rose-500 animate-ping" />
+            </div>
           )}
 
           {mediaList.length > 1 && (

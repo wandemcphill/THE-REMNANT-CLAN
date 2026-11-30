@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MessageSquareLock, Send, Lock, HeartHandshake, Radio } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -46,6 +46,11 @@ export function DirectMessagesClient({
   const [messages, setMessages] = useState<DmMsg[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, activeThreadId]);
 
   const eligible = currentUser && canDirectMessageFounder(currentUser.role);
 
@@ -353,6 +358,7 @@ export function DirectMessagesClient({
                     </div>
                   );
                 })}
+                <div ref={endRef} />
               </div>
 
               <form

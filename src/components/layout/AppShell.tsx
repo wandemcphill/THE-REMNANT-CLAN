@@ -42,6 +42,7 @@ import {
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
 import { CommandPaletteModal } from "@/components/layout/CommandPaletteModal";
+import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { ReferralTracker } from "@/components/referrals/ReferralTracker";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
@@ -570,6 +571,7 @@ export function AppShell({
         onClose={() => setSearchOpen(false)}
         userRole={currentUser?.role || null}
       />
+      <ScrollToTop />
     </div>
   );
 }

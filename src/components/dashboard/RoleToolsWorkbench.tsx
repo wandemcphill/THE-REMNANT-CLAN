@@ -38,6 +38,10 @@ interface RoleToolsWorkbenchProps {
     openCashouts: number;
     pendingVerifications: number;
     pendingHelps: number;
+    totalMembers?: number;
+    optedInContacts?: number;
+    publishedSpotlights?: number;
+    openClinicBookings?: number;
   };
 }
 
@@ -215,6 +219,47 @@ export function RoleToolsWorkbench({
               </div>
             </Link>
           </div>
+
+          {typeof openAdminCounts.totalMembers === "number" && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-white/10 text-xs">
+              <Link
+                href="/admin"
+                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-amber-400/40 transition"
+              >
+                <div className="text-[10px] text-zinc-400">Registered Clan</div>
+                <div className="text-sm font-black text-white tabular-nums">
+                  {openAdminCounts.totalMembers.toLocaleString()}
+                </div>
+              </Link>
+              <Link
+                href="/admin/audience"
+                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-emerald-400/40 transition"
+              >
+                <div className="text-[10px] text-zinc-400">CRM Contacts</div>
+                <div className="text-sm font-black text-emerald-300 tabular-nums">
+                  {(openAdminCounts.optedInContacts ?? 0).toLocaleString()} Opted-In
+                </div>
+              </Link>
+              <Link
+                href="/battles"
+                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-amber-400/40 transition"
+              >
+                <div className="text-[10px] text-zinc-400">Q&amp;A Spotlights</div>
+                <div className="text-sm font-black text-amber-300 tabular-nums">
+                  {(openAdminCounts.publishedSpotlights ?? 0).toLocaleString()} Live
+                </div>
+              </Link>
+              <Link
+                href="/clinic"
+                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-sky-400/40 transition"
+              >
+                <div className="text-[10px] text-zinc-400">Coach Clinic</div>
+                <div className="text-sm font-black text-sky-300 tabular-nums">
+                  {(openAdminCounts.openClinicBookings ?? 0).toLocaleString()} Open
+                </div>
+              </Link>
+            </div>
+          )}
         </section>
       )}
 

@@ -108,6 +108,10 @@ interface DashboardWorkspaceClientProps {
     openCashouts: number;
     pendingVerifications: number;
     pendingHelps: number;
+    totalMembers?: number;
+    optedInContacts?: number;
+    publishedSpotlights?: number;
+    openClinicBookings?: number;
   };
 }
 
@@ -346,8 +350,39 @@ export function DashboardWorkspaceClient({
   const walletCount = myCashouts.length + myListings.length + myWonPins.length;
   const activityCount =
     myBattleApps.length + myClinicBookings.length + myHelps.length;
-  const streakCycle = streak % 5 === 0 && streak > 0 ? 5 : streak % 5;
-  const daysToNextTicket = 5 - (streak % 5);
+  const streakCycle =
+    streak % 5 === 0 ? (checkedIn ? 5 : 0) : streak % 5;
+  const daysToNextTicket =
+    streak % 5 === 0 && checkedIn ? 0 : 5 - (streak % 5);
+
+  const tierInfo =
+    points >= 5000
+      ? {
+          name: "Royal Sovereign",
+          nextLabel: "Max Clan Prestige Reached",
+          pct: 100,
+          accent: "text-amber-300",
+        }
+      : points >= 1000
+      ? {
+          name: "Gold Pillar",
+          nextLabel: `${(5000 - points).toLocaleString()} pts to Royal Sovereign`,
+          pct: Math.round(((points - 1000) / 4000) * 100),
+          accent: "text-amber-200",
+        }
+      : points >= 250
+      ? {
+          name: "Silver Vanguard",
+          nextLabel: `${(1000 - points).toLocaleString()} pts to Gold Pillar`,
+          pct: Math.round(((points - 250) / 750) * 100),
+          accent: "text-sky-300",
+        }
+      : {
+          name: "Bronze Initiate",
+          nextLabel: `${(250 - points).toLocaleString()} pts to Silver Vanguard`,
+          pct: Math.round((points / 250) * 100),
+          accent: "text-emerald-300",
+        };
 
   async function handleQuickClaimMission(mission: Mission) {
     if (doneMissionIds.includes(mission.id)) return;
@@ -464,6 +499,27 @@ export function DashboardWorkspaceClient({
         {checkinToast && (
           <p className="text-xs font-bold text-emerald-300">{checkinToast}</p>
         )}
+
+        {/* Clan Prestige Tier & XP Progress Bar */}
+        <div className="rounded-2xl border border-white/10 bg-black/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs">
+            <Crown className={`h-4 w-4 ${tierInfo.accent}`} />
+            <span className="font-extrabold text-white">
+              Clan Prestige: <span className={tierInfo.accent}>{tierInfo.name}</span>
+            </span>
+            <span className="text-zinc-400 hidden sm:inline">
+              · {tierInfo.nextLabel}
+            </span>
+          </div>
+          <div className="w-full sm:w-52">
+            <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400 transition-all duration-500"
+                style={{ width: `${Math.max(6, tierInfo.pct)}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
         {/* Compact Invite Link Bar + Workspace Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
@@ -593,7 +649,11 @@ export function DashboardWorkspaceClient({
                     <Target className="h-4 w-4 text-sky-400" /> Today&apos;s Quick Missions ({doneMissionIds.length}/{activeMissions.length} Claimed)
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    Complete missions in 1 tap right here — every 5 streak days also unlocks +1 Bonus Raffle Ticket ({daysToNextTicket} day{daysToNextTicket === 1 ? "" : "s"} left).
+                    {daysToNextTicket === 0
+                      ? "🎉 Bonus Raffle Ticket milestone reached! Keep your streak alive tomorrow."
+                      : `Complete missions in 1 tap right here — ${daysToNextTicket} streak day${
+                          daysToNextTicket === 1 ? "" : "s"
+                        } until your next +1 Bonus Raffle Ticket.`}
                   </p>
                 </div>
                 <div className="w-40">
