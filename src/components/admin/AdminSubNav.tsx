@@ -9,12 +9,16 @@ import {
   Stethoscope,
   Tv,
   LayoutDashboard,
+  Clapperboard,
+  Coins,
 } from "lucide-react";
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/cashouts", label: "Cash-Out Desk", icon: Banknote },
-  { href: "/admin/audience", label: "Audience & LIVE Blast", icon: Users },
+  { href: "/admin/audience", label: "Audience & Diaspora", icon: Users },
+  { href: "/trailers", label: "Movie Trailers Studio", icon: Clapperboard },
+  { href: "/coins", label: "₦3k Coin Passes", icon: Coins },
   { href: "/clinic", label: "Clinic Queue", icon: Stethoscope },
   { href: "/live/stage", label: "TV Stage", icon: Tv },
   { href: "/dashboard", label: "My Workspace", icon: LayoutDashboard },

@@ -31,6 +31,7 @@ import {
   BellRing,
   ShieldAlert,
   Clapperboard,
+  Compass,
 } from "lucide-react";
 import { isClanAdmin } from "@/lib/clan-config";
 import type { ClanRole } from "@/types/database";
@@ -77,6 +78,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "LIVE & Competitions",
     keywords: "movie trailer cinema film youtube video premiere upload",
     icon: Clapperboard,
+  },
+  {
+    href: "/directory",
+    title: "Community & Diaspora Member Directory",
+    subtitle: "Browse verified profiles by UK, Canada, Nigeria, Lagos & Origin",
+    section: "Clan & Growth",
+    keywords: "directory community members diaspora uk canada nigeria lagos origin",
+    icon: Compass,
   },
   {
     href: "/live/stage",

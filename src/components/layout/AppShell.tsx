@@ -39,6 +39,7 @@ import {
   Search,
   BellRing,
   Clapperboard,
+  Compass,
 } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
@@ -109,6 +110,7 @@ const NAV_GROUPS: { section: string; items: NavEntry[] }[] = [
       { href: "/gifters", label: "Gifters & Destiny Helpers", icon: Crown },
       { href: "/partners", label: "Partners & Sponsors", icon: Building2 },
       { href: "/affiliates", label: "Affiliate Creator Hub", icon: Globe2 },
+      { href: "/directory", label: "Community & Diaspora", icon: Compass },
       { href: "/subscribers", label: "Subscribers List", icon: Users },
       { href: "/albums", label: "Photo Albums & Clips", icon: Images },
       { href: "/birthdays", label: "Birthdays & Wishes", icon: Cake },

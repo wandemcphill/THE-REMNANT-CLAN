@@ -15,9 +15,11 @@ import {
   RefreshCw,
   Crown,
   MessageSquareLock,
+  Upload,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { ClanRole, ClanSettings, Profile } from "@/types/database";
+import { uploadClanMedia } from "@/lib/upload-media";
+import type { AdCampaign, ClanRole, ClanSettings, Profile } from "@/types/database";
 import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
 import {
   DEFAULT_HOST_FORMATS,
@@ -56,16 +58,19 @@ export function AdminCommandClient({
   members: initialMembers,
   inquiries,
   pendingVerifications = [],
+  campaigns: initialCampaigns = [],
 }: {
   currentUser: Profile;
   settings: ClanSettings;
   members: Profile[];
   inquiries: AdInquiryRow[];
   pendingVerifications?: VerificationReqRow[];
+  campaigns?: AdCampaign[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>("studio");
   const [members, setMembers] = useState<Profile[]>(initialMembers);
+  const [campaigns, setCampaigns] = useState<AdCampaign[]>(initialCampaigns);
   const [memberSearch, setMemberSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [syncingTikTok, setSyncingTikTok] = useState(false);
@@ -93,6 +98,84 @@ export function AdminCommandClient({
   const [affHandle, setAffHandle] = useState("");
   const [affCount, setAffCount] = useState("5000");
   const [affWhat, setAffWhat] = useState("");
+
+  // Exclusive TRC HQ Commercial Sponsor Campaign Publisher (Actual File Upload)
+  const [adBrand, setAdBrand] = useState("");
+  const [adTier, setAdTier] = useState<AdCampaign["tier"]>("gold");
+  const [adPlacement, setAdPlacement] =
+    useState<AdCampaign["placement"]>("homepage_hero");
+  const [adHeadline, setAdHeadline] = useState("");
+  const [adBody, setAdBody] = useState("");
+  const [adCta, setAdCta] = useState("Explore Offer");
+  const [adTargetUrl, setAdTargetUrl] = useState("");
+  const [adPlatform, setAdPlatform] =
+    useState<AdCampaign["social_platform"]>("whatsapp");
+  const [adMediaUrl, setAdMediaUrl] = useState<string | null>(null);
+  const [uploadingAdFile, setUploadingAdFile] = useState(false);
+
+  async function handleAdBannerFileChange(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAdFile(true);
+    try {
+      const uploaded = await uploadClanMedia(file, "ad");
+      setAdMediaUrl(uploaded.url);
+    } finally {
+      setUploadingAdFile(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleCreateAdCampaign(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adBrand.trim() || !adHeadline.trim() || !adTargetUrl.trim()) return;
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("ad_campaigns")
+      .insert({
+        partner_id: null,
+        brand_name: adBrand.trim(),
+        tier: adTier,
+        placement: adPlacement,
+        headline: adHeadline.trim(),
+        body: adBody.trim() || "Official TRC Corporate Sponsor",
+        media_url: adMediaUrl,
+        cta_label: adCta.trim() || "Visit Sponsor",
+        target_url: adTargetUrl.trim(),
+        social_platform: adPlatform,
+        is_active: true,
+      })
+      .select("*")
+      .single();
+
+    if (!error && data) {
+      setCampaigns((prev) => [data as AdCampaign, ...prev]);
+      setAdBrand("");
+      setAdHeadline("");
+      setAdBody("");
+      setAdTargetUrl("");
+      setAdMediaUrl(null);
+      setToast("✓ Exclusive TRC Sponsor Ad Campaign published live!");
+      router.refresh();
+    }
+  }
+
+  async function toggleCampaignActive(campaign: AdCampaign) {
+    const supabase = createClient();
+    const next = !campaign.is_active;
+    const { error } = await supabase
+      .from("ad_campaigns")
+      .update({ is_active: next })
+      .eq("id", campaign.id);
+    if (!error) {
+      setCampaigns((prev) =>
+        prev.map((c) => (c.id === campaign.id ? { ...c, is_active: next } : c))
+      );
+      router.refresh();
+    }
+  }
 
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
@@ -711,6 +794,159 @@ export function AdminCommandClient({
                 ))}
               </div>
             )}
+
+            {/* Exclusive TRC Commercial Ad Campaign Publisher (Actual Banner File Upload) */}
+            <div className="pt-4 mt-4 border-t border-white/10 space-y-3">
+              <div className="text-sm font-black text-amber-300 flex items-center gap-1.5">
+                <Megaphone className="h-4 w-4" /> Publish Official Sponsor Ad
+                Campaign (TRC Exclusive Monopoly)
+              </div>
+
+              <form onSubmit={handleCreateAdCampaign} className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={adBrand}
+                    onChange={(e) => setAdBrand(e.target.value)}
+                    placeholder="Sponsor Brand Name *"
+                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  />
+                  <select
+                    value={adTier}
+                    onChange={(e) =>
+                      setAdTier(e.target.value as AdCampaign["tier"])
+                    }
+                    className="rounded-xl border border-white/15 bg-zinc-950 px-2.5 py-2 text-xs text-white"
+                  >
+                    <option value="platinum">Platinum Takeover</option>
+                    <option value="gold">Gold Arena Sponsor</option>
+                    <option value="silver">Silver Spotlight</option>
+                    <option value="bronze">Bronze Feed Card</option>
+                  </select>
+                  <select
+                    value={adPlacement}
+                    onChange={(e) =>
+                      setAdPlacement(e.target.value as AdCampaign["placement"])
+                    }
+                    className="rounded-xl border border-white/15 bg-zinc-950 px-2.5 py-2 text-xs text-white"
+                  >
+                    <option value="homepage_hero">Homepage Hero Stage</option>
+                    <option value="top_banner">Top Ticker Banner</option>
+                    <option value="feed_card">Clan Feed Card</option>
+                    <option value="arena_sponsor">Box Arena Sponsor</option>
+                    <option value="giveaway_sponsor">Giveaway Sponsor</option>
+                  </select>
+                </div>
+
+                <input
+                  type="text"
+                  required
+                  value={adHeadline}
+                  onChange={(e) => setAdHeadline(e.target.value)}
+                  placeholder="Campaign Headline *"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                />
+
+                <textarea
+                  rows={2}
+                  value={adBody}
+                  onChange={(e) => setAdBody(e.target.value)}
+                  placeholder="Short promotional copy..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 p-2.5 text-xs text-white"
+                />
+
+                <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/45 bg-black/50 hover:border-amber-400 p-3 text-xs text-amber-200 cursor-pointer transition">
+                  <Upload className="h-4 w-4" />
+                  <span>
+                    {uploadingAdFile
+                      ? "Uploading Banner File..."
+                      : adMediaUrl
+                      ? "✓ Creative Banner File Uploaded — Tap to Replace"
+                      : "Upload Sponsor Banner Image / Video File (Optional)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm"
+                    onChange={handleAdBannerFileChange}
+                    className="hidden"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={adCta}
+                    onChange={(e) => setAdCta(e.target.value)}
+                    placeholder="CTA Label (Shop Now)"
+                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    type="url"
+                    required
+                    value={adTargetUrl}
+                    onChange={(e) => setAdTargetUrl(e.target.value)}
+                    placeholder="Sponsor Destination URL (https://...) *"
+                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  />
+                  <select
+                    value={adPlatform}
+                    onChange={(e) =>
+                      setAdPlatform(
+                        e.target.value as AdCampaign["social_platform"]
+                      )
+                    }
+                    className="rounded-xl border border-white/15 bg-zinc-950 px-2.5 py-2 text-xs text-white"
+                  >
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="website">Website</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="instagram">Instagram</option>
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={uploadingAdFile}
+                  className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer disabled:opacity-50"
+                >
+                  Publish Sponsor Ad Campaign
+                </button>
+              </form>
+
+              {campaigns.length > 0 && (
+                <div className="space-y-1.5 pt-2 max-h-56 overflow-y-auto">
+                  {campaigns.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/45 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-white truncate">
+                          {c.brand_name} — {c.headline}
+                        </div>
+                        <div className="text-[10px] text-zinc-400">
+                          {c.impressions_count.toLocaleString()} views ·{" "}
+                          {c.clicks_count.toLocaleString()} clicks ·{" "}
+                          <span className="uppercase">{c.tier}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void toggleCampaignActive(c)}
+                        className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                          c.is_active
+                            ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
+                            : "bg-zinc-800 text-zinc-400"
+                        }`}
+                      >
+                        {c.is_active ? "Active ✓" : "Paused"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         </div>
       )}

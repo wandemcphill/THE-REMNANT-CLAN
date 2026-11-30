@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminCommandClient } from "@/components/admin/AdminCommandClient";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
-import type { ClanSettings, Profile } from "@/types/database";
+import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 
 export default async function AdminPage() {
@@ -25,22 +25,38 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  const [{ data: settings }, { data: members }, { data: inquiries }, { data: verifications }, m1, m2, m3, m4, m5, m6] =
-    await Promise.all([
-      supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
-      supabase
-        .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("ad_inquiries")
-        .select("*")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("verification_requests")
-        .select("*, user:profiles!verification_requests_user_id_fkey(username, display_name)")
-        .eq("status", "pending")
-        .order("created_at", { ascending: false }),
+  const [
+    { data: settings },
+    { data: members },
+    { data: inquiries },
+    { data: verifications },
+    { data: campaigns },
+    m1,
+    m2,
+    m3,
+    m4,
+    m5,
+    m6,
+  ] = await Promise.all([
+    supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("*")
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("ad_inquiries")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("verification_requests")
+      .select("*, user:profiles!verification_requests_user_id_fkey(username, display_name)")
+      .eq("status", "pending")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("ad_campaigns")
+      .select("*")
+      .order("is_active", { ascending: false })
+      .order("impressions_count", { ascending: false }),
       supabase.from("coin_cashout_requests").select("id", { count: "exact", head: true }).in("status", ["pending_transfer", "verifying", "processing_payout"]),
       supabase.from("help_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
       supabase.from("box_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
@@ -135,6 +151,7 @@ export default async function AdminPage() {
       members={(members || []) as Profile[]}
       inquiries={inquiries || []}
       pendingVerifications={verifications || []}
+      campaigns={(campaigns || []) as AdCampaign[]}
     />
     </div>
   );

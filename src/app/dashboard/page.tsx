@@ -7,6 +7,7 @@ import type {
   CoachingBooking,
   CoinCashoutRequest,
   CoinListing,
+  CoinTraderSubscription,
   HelpRequest,
   MemberAudienceCrm,
   Mission,
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
     tiktokStats,
     { data: crmRow },
     { data: myJoinedAffsRaw },
+    { data: myCoinSubRow },
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -166,6 +168,11 @@ export default async function DashboardPage() {
         "affiliate_id, affiliate:affiliate_communities(id, slug, community_name, host_name)"
       )
       .eq("user_id", user.id),
+    supabase
+      .from("coin_trader_subscriptions")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle(),
   ]);
 
   const mySubscribedCommunities = (myJoinedAffsRaw || [])
@@ -224,6 +231,9 @@ export default async function DashboardPage() {
       myCampaigns={(myCampaigns || []) as AdCampaign[]}
       myAffiliate={(myAffiliate as AffiliateCommunity | null) ?? null}
       mySubscribedCommunities={mySubscribedCommunities}
+      myCoinSubscription={
+        (myCoinSubRow as CoinTraderSubscription | null) ?? null
+      }
       giveawayEntriesCount={(entries || []).length}
       giveawayWinsCount={wins}
       activeMissions={(activeMissions || []) as Mission[]}
