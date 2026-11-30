@@ -74,10 +74,11 @@ export function ContestantSpotlightClient({
   const [copiedLink, setCopiedLink] = useState(false);
   const [publishStatus, setPublishStatus] = useState<string | null>(null);
 
-  const displayName =
+  const displayName = (
     application.full_name ||
     application.applicant?.display_name ||
-    application.tiktok_handle;
+    application.tiktok_handle
+  ).trim();
   const groupLabel =
     application.representing_group || event.category?.name || "Contestant";
   const qaList = Array.isArray(application.qa_responses)
@@ -512,7 +513,7 @@ export function ContestantSpotlightClient({
               Publish {displayName}&apos;s Q&amp;A Profile Straight to TikTok
             </h2>
             <p className="text-xs text-zinc-400">
-              Auto-generates Slide 1 (Cover Portrait) + Slide 2 (Full Q&amp;A Answers) in `1080×1920` for swipeable TikTok Photo Carousels!
+              Auto-generates Slide 1 (Cover Portrait) + Slide 2 (Full Q&amp;A Answers) in 1080×1920 for swipeable TikTok Photo Carousels!
             </p>
           </div>
 
