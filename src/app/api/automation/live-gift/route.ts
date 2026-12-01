@@ -1,17 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
+import { isClanStaff } from "@/lib/clan-config";
+import {
+  bridgeTokenMatches,
+  createServiceRoleClient,
+} from "@/lib/automation-auth";
+import type { ClanRole } from "@/types/database";
 
 const FOUNDER_HANDLE = "mumcyimisiioluwa";
 
 /**
- * Zero-Paid-API TikTok LIVE Gift & Destiny Helper Webhook Ingestion Endpoint.
- * Compatible with tiktok-live-connector (scripts/tiktok-live-bridge.mjs), TikFinity,
- * StreamToEarn webhooks, and TRC Moderator quick-logging.
+ * TikTok LIVE gift ingestion.
+ * Signed-in TRC staff record gifts with their session.
+ * The local bridge must send x-trc-bridge-token matching TRC_LIVE_BRIDGE_TOKEN
+ * and the server must have SUPABASE_SERVICE_ROLE_KEY. The old published token is rejected.
  */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const bridgeOk = bridgeTokenMatches(req.headers.get("x-trc-bridge-token"));
+    const service = bridgeOk ? createServiceRoleClient() : null;
+
+    if (!user && !service) {
+      if (bridgeOk) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "The bridge token is configured, but this server has no service-role key.",
+          },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json(
+        { ok: false, error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+
+    let staff = Boolean(service);
+    if (!staff && user) {
+      const { data: me } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+      staff = isClanStaff((me?.role as ClanRole | undefined) ?? null);
+    }
+
+    const affiliateAttempt = Boolean(body.affiliateId || body.affiliateSlug);
+    if (!service && !staff && !affiliateAttempt) {
+      return NextResponse.json(
+        { ok: false, error: "Only TRC staff can record gift events" },
+        { status: 403 }
+      );
+    }
+
     const senderHandleRaw = String(
       body.senderHandle || body.uniqueId || body.username || ""
     ).trim();
@@ -32,7 +82,6 @@ export async function POST(req: NextRequest) {
     const recipientClean = recipientRaw.replace(/^@/, "").toLowerCase();
     const peopleBlessed = Math.max(1, Number(body.peopleBlessed || 1));
 
-    // Automatically distinguish Direct Host Gifting vs. "Destiny Helper" Box Gifting!
     let giftScope: "host_stream" | "box_contestant" | "destiny_helper_rain" =
       "host_stream";
     if (
@@ -46,21 +95,13 @@ export async function POST(req: NextRequest) {
       giftScope = "box_contestant";
     }
 
-    // Opportunistically pull real TikTok follower & like counts for the gifter!
     const synced = await fetchPublicTikTokProfile(senderHandleRaw);
+    const db = service ?? supabase;
 
-    const supabase = await createClient();
-    const bridgeToken =
-      req.headers.get("x-trc-bridge-token") ||
-      body.bridgeToken ||
-      process.env.TRC_LIVE_BRIDGE_TOKEN ||
-      "trc-live-bridge-2026";
-
-    // Route Affiliate stream gifts strictly to that Affiliate's Top Gifters Hall
     if (body.affiliateId || body.affiliateSlug) {
       let resolvedAffId = body.affiliateId ? String(body.affiliateId) : null;
       if (!resolvedAffId && body.affiliateSlug) {
-        const { data: affRow } = await supabase
+        const { data: affRow } = await db
           .from("affiliate_communities")
           .select("id")
           .eq("slug", String(body.affiliateSlug))
@@ -74,7 +115,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const { data: affEventId, error: affErr } = await supabase.rpc(
+      const { data: affEventId, error: affErr } = await db.rpc(
         "record_affiliate_gift_event",
         {
           p_affiliate_id: resolvedAffId,
@@ -88,7 +129,7 @@ export async function POST(req: NextRequest) {
           p_gift_name: String(body.giftName || "TikTok Gift"),
           p_source:
             body.source === "moderator_log" ? "moderator_log" : "live_connector",
-          p_webhook_bridge_token: bridgeToken,
+          p_webhook_bridge_token: null,
         }
       );
 
@@ -107,7 +148,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { data, error } = await supabase.rpc("record_tiktok_gift_event", {
+    const { data, error } = await db.rpc("record_tiktok_gift_event", {
       p_sender_handle: senderHandleRaw,
       p_sender_display_name:
         body.senderDisplayName ||
@@ -126,11 +167,7 @@ export async function POST(req: NextRequest) {
       p_sender_avatar_url: body.avatarUrl || synced?.avatarUrl || null,
       p_source: body.source === "moderator_log" ? "moderator_log" : "live_connector",
       p_external_event_id: body.eventId ? String(body.eventId) : null,
-      p_webhook_bridge_token:
-        req.headers.get("x-trc-bridge-token") ||
-        body.bridgeToken ||
-        process.env.TRC_LIVE_BRIDGE_TOKEN ||
-        "trc-live-bridge-2026",
+      p_webhook_bridge_token: null,
     });
 
     if (error) {

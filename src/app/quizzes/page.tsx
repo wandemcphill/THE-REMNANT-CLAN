@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PUBLIC_QUIZ_QUESTION_COLUMNS } from "@/lib/quiz-public";
 import { QuizArenaClient } from "@/components/quizzes/QuizArenaClient";
 import type {
   Profile,
@@ -27,7 +28,7 @@ export default async function QuizzesPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("quiz_questions")
-      .select("*")
+      .select(PUBLIC_QUIZ_QUESTION_COLUMNS)
       .order("sort_order", { ascending: true }),
     supabase
       .from("quiz_scores")

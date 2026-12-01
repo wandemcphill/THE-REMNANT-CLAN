@@ -1,4 +1,4 @@
-name: Build Android APK & Play Store Bundle
+name: Build Android release APK
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-android:
@@ -43,32 +43,15 @@ jobs:
           npm ci
           npx cap sync android
 
-      - name: Build Direct-Download Android APK & Play Store AAB
+      - name: Build release Android APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
-      - name: Prepare named release artifacts
-        run: |
-          mkdir -p dist-mobile
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist-mobile/The-Remnant-Clan-Android.apk
-          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp android/app/build/outputs/bundle/release/app-release.aab dist-mobile/The-Remnant-Clan-PlayStore.aab
-          fi
-
-      - name: Upload Artifacts
+      - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: trc-android-builds
-          path: dist-mobile/*
-
-      - name: Publish Latest Direct-Download APK Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="apk-latest"
-          gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" dist-mobile/* \
-            --title "The Remnant Clan (TRC) — Official Android APK & Play Store Bundle" \
-            --notes "Automated Android browser-direct APK build and Google Play Store AAB bundle for The Remnant Clan (TRC)."
+          name: trc-android-release
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

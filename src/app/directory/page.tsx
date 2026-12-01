@@ -2,8 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import {
   CommunityDirectoryClient,
   type DirectoryMemberCard,
+  type DirectoryProfile,
 } from "@/components/directory/CommunityDirectoryClient";
-import type { Profile } from "@/types/database";
 
 export default async function CommunityDirectoryPage() {
   const supabase = await createClient();
@@ -15,7 +15,9 @@ export default async function CommunityDirectoryPage() {
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("*")
+      .select(
+        "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, state_of_origin, city, country, is_destiny_helper"
+      )
       .order("role", { ascending: true })
       .order("created_at", { ascending: true }),
     supabase
@@ -47,7 +49,7 @@ export default async function CommunityDirectoryPage() {
   }
 
   // Show all Leadership/Gifters/Partners/Affiliates, Subscribed Community Members, and members with completed location profiles
-  const entries: DirectoryMemberCard[] = ((profilesRaw || []) as Profile[])
+  const entries: DirectoryMemberCard[] = ((profilesRaw || []) as DirectoryProfile[])
     .filter((p) => {
       const comms = communitiesByUser.get(p.id) || [];
       return (

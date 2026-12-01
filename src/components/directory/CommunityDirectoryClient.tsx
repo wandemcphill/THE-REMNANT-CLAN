@@ -14,8 +14,22 @@ import type { ClanRole, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
 
+export type DirectoryProfile = Pick<
+  Profile,
+  | "id"
+  | "username"
+  | "display_name"
+  | "tiktok_handle"
+  | "role"
+  | "is_verified"
+  | "avatar_url"
+  | "state_of_origin"
+  | "city"
+  | "country"
+> & { is_destiny_helper?: boolean };
+
 export interface DirectoryMemberCard {
-  profile: Profile;
+  profile: DirectoryProfile;
   communities: { id: string; slug: string; community_name: string }[];
 }
 

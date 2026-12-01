@@ -98,9 +98,6 @@ export function CoinMarketplaceClient({
     subSettings.settlement_account_number
   );
   const [acctName, setAcctName] = useState(subSettings.settlement_account_name);
-  const [autoActivate, setAutoActivate] = useState(
-    subSettings.auto_activate_on_receipt
-  );
 
   // Create Listing State
   const [postType, setPostType] = useState<"sell_coins" | "buy_request">(
@@ -282,7 +279,7 @@ export function CoinMarketplaceClient({
         settlement_bank_name: bankName.trim(),
         settlement_account_number: acctNumber.trim(),
         settlement_account_name: acctName.trim(),
-        auto_activate_on_receipt: autoActivate,
+        auto_activate_on_receipt: false,
         updated_at: new Date().toISOString(),
       })
       .eq("id", "trc");
@@ -603,15 +600,9 @@ export function CoinMarketplaceClient({
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-200 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoActivate}
-                  onChange={(e) => setAutoActivate(e.target.checked)}
-                  className="accent-amber-400"
-                />
-                <span>Auto-activate on receipt upload</span>
-              </label>
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                Receipts stay pending until leadership verifies the transfer. Uploading a receipt does not turn the pass on.
+              </p>
               <button
                 type="submit"
                 className="trc-gold-btn rounded-xl py-2 text-xs cursor-pointer"

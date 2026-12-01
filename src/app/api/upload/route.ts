@@ -66,11 +66,13 @@ export async function POST(request: Request) {
       contentType,
       purpose = "feed",
       durationSeconds,
+      byteSize,
     } = body as {
       filename: string;
       contentType: string;
       purpose?: UploadPurpose;
       durationSeconds?: number;
+      byteSize?: number;
     };
 
     if (!filename || !contentType) {
@@ -90,35 +92,56 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      contentType.startsWith("video/") &&
-      purpose !== "tutorial" &&
-      purpose !== "trailer" &&
-      durationSeconds &&
-      durationSeconds > 125
-    ) {
+    const isVideo = contentType.startsWith("video/");
+    const maxBytes = isVideo ? 80 * 1024 * 1024 : 8 * 1024 * 1024;
+    if (!Number.isFinite(byteSize) || !byteSize || byteSize <= 0) {
+      return NextResponse.json(
+        { error: "File size is required." },
+        { status: 400 }
+      );
+    }
+    if (byteSize > maxBytes) {
       return NextResponse.json(
         {
-          error:
-            "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+          error: isVideo
+            ? "Videos must be 80 MB or smaller."
+            : "Images must be 8 MB or smaller.",
         },
         { status: 400 }
       );
     }
 
-    if (
-      contentType.startsWith("video/") &&
-      (purpose === "trailer" || purpose === "tutorial") &&
-      durationSeconds &&
-      durationSeconds > 610
-    ) {
+    if (purpose === "receipt" && isVideo) {
       return NextResponse.json(
-        {
-          error:
-            "Movie trailers and tutorial videos must be 10 minutes or shorter.",
-        },
+        { error: "Payment receipts must be image files." },
         { status: 400 }
       );
+    }
+
+    if (isVideo) {
+      if (
+        typeof durationSeconds !== "number" ||
+        !Number.isFinite(durationSeconds) ||
+        durationSeconds <= 0
+      ) {
+        return NextResponse.json(
+          { error: "Video duration is required before upload." },
+          { status: 400 }
+        );
+      }
+
+      const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : 125;
+      if (durationSeconds > cap) {
+        return NextResponse.json(
+          {
+            error:
+              cap === 610
+                ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
+                : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     if (purpose === "trailer") {
@@ -157,6 +180,64 @@ export async function POST(request: Request) {
           {
             error:
               "Commercial advertising uploads are exclusive to TRC Headquarters Leadership.",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (purpose === "tutorial") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      if (
+        !profile ||
+        !["mumcy_imisi", "chief_moderator", "moderator"].includes(profile.role)
+      ) {
+        return NextResponse.json(
+          { error: "Only TRC leadership and moderators can upload tutorials." },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (purpose === "affiliate") {
+      const [{ data: profile }, { data: affMod }, { data: ownedHub }] =
+        await Promise.all([
+          supabase.from("profiles").select("role").eq("id", user.id).single(),
+          supabase
+            .from("affiliate_moderators")
+            .select("id")
+            .eq("user_id", user.id)
+            .limit(1)
+            .maybeSingle(),
+          supabase
+            .from("affiliate_communities")
+            .select("id")
+            .eq("owner_id", user.id)
+            .limit(1)
+            .maybeSingle(),
+        ]);
+
+      const allowed = [
+        "mumcy_imisi",
+        "chief_moderator",
+        "moderator",
+        "affiliate",
+        "partner",
+      ];
+      if (
+        (!profile || !allowed.includes(profile.role)) &&
+        !affMod &&
+        !ownedHub
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Only affiliate hosts, their moderators, and TRC leadership can upload hub media.",
           },
           { status: 403 }
         );

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
-  Sparkles,
   ChevronDown,
   ChevronUp,
   Lock,
@@ -288,7 +287,7 @@ export default function AuthPage() {
                 type="text"
                 value={referralCode}
                 onChange={(e) => setReferralCode(e.target.value)}
-                placeholder="e.g. mumcyimisi (+25 Bonus Points)"
+                placeholder="Referrer username (+25 Bonus Points)"
                 className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
               />
             </div>
@@ -490,21 +489,11 @@ export default function AuthPage() {
 
         <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-zinc-400">
           <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>Zero email or phone collection · Instant Clan Passport issued</span>
-        </div>
-
-        <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-[11px] text-zinc-300">
-          <div className="font-bold text-amber-300 flex items-center gap-1 mb-1">
-            <Sparkles className="h-3.5 w-3.5" /> Founder &amp; Leadership Test Accounts
-          </div>
-          <p className="text-zinc-400 leading-relaxed">
-            Founder: <code className="text-amber-200">mumcyimisi</code> /{" "}
-            <code className="text-amber-200">RemnantClan2026!</code> · Chief Mod:{" "}
-            <code className="text-amber-200">chiefmod_ade</code> /{" "}
-            <code className="text-amber-200">RemnantMod2026!</code> · Gifter:{" "}
-            <code className="text-amber-200">gifter_bayo</code> /{" "}
-            <code className="text-amber-200">RemnantVip2026!</code>
-          </p>
+          <span>
+            Zero email or phone collection · Instant Clan Passport issued. Clan
+            usernames are not email inboxes, so password reset is done in person
+            with leadership.
+          </span>
         </div>
       </div>
     </div>
