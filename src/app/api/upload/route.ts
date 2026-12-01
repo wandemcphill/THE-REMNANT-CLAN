@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -12,6 +13,38 @@ export type UploadPurpose =
   | "tutorial"
   | "trailer"
   | "receipt";
+
+interface CloudinaryCredentials {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+function getCloudinaryCredentials(): CloudinaryCredentials | null {
+  const rawUrl = process.env.CLOUDINARY_URL?.trim();
+  if (rawUrl && rawUrl.startsWith("cloudinary://")) {
+    try {
+      const parsed = new URL(rawUrl);
+      const cloudName = parsed.hostname;
+      const apiKey = decodeURIComponent(parsed.username);
+      const apiSecret = decodeURIComponent(parsed.password);
+      if (cloudName && apiKey && apiSecret) {
+        return { cloudName, apiKey, apiSecret };
+      }
+    } catch {
+      // Fall through to split env variables if malformed
+    }
+  }
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (cloudName && apiKey && apiSecret) {
+    return { cloudName, apiKey, apiSecret };
+  }
+
+  return null;
+}
 
 export async function POST(request: Request) {
   try {
@@ -52,7 +85,7 @@ export async function POST(request: Request) {
       !contentType.startsWith("video/")
     ) {
       return NextResponse.json(
-        { error: "Only image and video files are supported." },
+        { error: "Only actual image and video files are supported." },
         { status: 400 }
       );
     }
@@ -109,6 +142,27 @@ export async function POST(request: Request) {
       }
     }
 
+    if (purpose === "ad") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      if (
+        !profile ||
+        !["mumcy_imisi", "chief_moderator"].includes(profile.role)
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Commercial advertising uploads are exclusive to TRC Headquarters Leadership.",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     if (purpose === "feed") {
       const [{ data: profile }, { data: affMod }] = await Promise.all([
         supabase.from("profiles").select("role").eq("id", user.id).single(),
@@ -139,14 +193,40 @@ export async function POST(request: Request) {
       }
     }
 
+    const randSuffix = Math.random().toString(36).slice(2, 8);
+    const cloudinary = getCloudinaryCredentials();
+
+    // 1. Primary Global Video & Media CDN: Cloudinary Signed Direct/Chunked Upload
+    if (cloudinary) {
+      const resourceType = contentType.startsWith("video/") ? "video" : "image";
+      const timestamp = Math.floor(Date.now() / 1000);
+      const folder = `trc/${purpose}`;
+      const publicId = `${user.id.slice(0, 8)}-${purpose}-${Date.now()}-${randSuffix}`;
+
+      // Official Cloudinary SHA-1 parameter signing (alphabetical keys + api_secret)
+      const paramsToSign = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
+      const signature = createHash("sha1").update(paramsToSign).digest("hex");
+
+      return NextResponse.json({
+        provider: "cloudinary",
+        cloudName: cloudinary.cloudName,
+        apiKey: cloudinary.apiKey,
+        timestamp,
+        folder,
+        publicId,
+        signature,
+        resourceType,
+        uploadUrl: `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/${resourceType}/upload`,
+      });
+    }
+
     const safeExt = (filename.split(".").pop() || "bin").replace(
       /[^a-zA-Z0-9]/g,
       ""
     );
-    const objectKey = `${user.id}/${purpose}-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}.${safeExt}`;
+    const objectKey = `${user.id}/${purpose}-${Date.now()}-${randSuffix}.${safeExt}`;
 
+    // 2. Secondary Object Storage: Cloudflare R2 Presigned Upload
     const r2AccountId = process.env.R2_ACCOUNT_ID;
     const r2AccessKey = process.env.R2_ACCESS_KEY_ID;
     const r2SecretKey = process.env.R2_SECRET_ACCESS_KEY;
@@ -182,6 +262,7 @@ export async function POST(request: Request) {
       });
     }
 
+    // 3. Fallback Storage: Supabase Storage Bucket
     return NextResponse.json({
       provider: "supabase",
       bucket: "trc-media",

@@ -461,40 +461,77 @@ export function RoleToolsWorkbench({
 
       {/* 4. Affiliate Host Studio Tool */}
       {myAffiliate && (
-        <section className="trc-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-              <Globe2 className="h-4 w-4" /> Affiliate Creator Studio · {myAffiliate.community_name}
+        <section className="trc-card rounded-2xl p-5 space-y-3 border border-sky-400/30">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <Globe2 className="h-4 w-4" /> Autonomous Affiliate Hub ·{" "}
+                {myAffiliate.community_name}
+              </div>
+              <div className="mt-1 text-xs text-zinc-300 flex flex-wrap items-center gap-3">
+                <span>
+                  Tracked TikTok Visits:{" "}
+                  <strong className="text-emerald-300">
+                    {Number(myAffiliate.tiktok_clicks).toLocaleString()} clicks
+                  </strong>
+                </span>
+                <span>
+                  Subscribed Formats:{" "}
+                  <strong className="text-amber-300">
+                    {(myAffiliate.subscribed_formats || []).length} active
+                  </strong>
+                </span>
+              </div>
             </div>
-            <div className="mt-1 text-xs text-zinc-300">
-              Tracked TikTok Visits Sent From TRC:{" "}
-              <strong className="text-emerald-300">
-                {Number(myAffiliate.tiktok_clicks).toLocaleString()} clicks
-              </strong>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const shareUrl = `${window.location.origin}/affiliates/${myAffiliate.slug}?join=1`;
+                  navigator.clipboard.writeText(shareUrl);
+                  setToast(`Copied shareable landing URL: ${shareUrl}`);
+                }}
+                className="rounded-xl border border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/20 px-3.5 py-2 text-xs font-bold text-amber-200 cursor-pointer"
+              >
+                Copy Shareable Hub URL
+              </button>
+              <Link
+                href={`/affiliates/${myAffiliate.slug}?tab=studio`}
+                className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs"
+              >
+                Open Studio &amp; Box Games →
+              </Link>
+              <Link
+                href="/messages"
+                className="rounded-xl border border-white/15 bg-white/5 hover:border-sky-400/40 px-3.5 py-2 text-xs font-bold text-white"
+              >
+                Affiliate DMs
+              </Link>
             </div>
           </div>
 
-          <form onSubmit={saveAffiliateCount} className="flex items-center gap-2">
+          <form
+            onSubmit={saveAffiliateCount}
+            className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10"
+          >
+            <span className="text-[11px] text-zinc-400">
+              External TikTok Community Reach Baseline:
+            </span>
             <input
               type="number"
               min="0"
               value={affMemberCount}
               onChange={(e) => setAffMemberCount(e.target.value)}
-              className="w-32 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="w-32 rounded-xl border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white"
               placeholder="Members"
             />
             <button
               type="submit"
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs cursor-pointer"
+              className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-200 cursor-pointer"
             >
-              <Save className="h-3.5 w-3.5" /> Update Count
+              <Save className="h-3.5 w-3.5 text-amber-300" /> Save Baseline
             </button>
-            <Link
-              href={`/affiliates/${myAffiliate.slug}`}
-              className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold text-white"
-            >
-              Manage Schedule →
-            </Link>
           </form>
         </section>
       )}

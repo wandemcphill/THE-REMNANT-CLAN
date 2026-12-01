@@ -62,15 +62,12 @@ export default async function AffiliateDetailPage({
       if (!affiliate.avatar_url && stats.avatarUrl) {
         affiliate.avatar_url = stats.avatarUrl;
       }
-      await supabase
-        .from("affiliate_communities")
-        .update({
-          tiktok_followers: stats.followerCount,
-          tiktok_likes: stats.heartCount,
-          tiktok_synced_at: affiliate.tiktok_synced_at,
-          avatar_url: affiliate.avatar_url,
-        })
-        .eq("id", affiliate.id);
+      await supabase.rpc("apply_synced_affiliate_tiktok", {
+        p_affiliate_id: affiliate.id,
+        p_followers: stats.followerCount,
+        p_likes: stats.heartCount,
+        p_avatar_url: stats.avatarUrl || null,
+      });
 
       if (affiliate.owner_id) {
         await supabase.rpc("apply_synced_tiktok_profile", {

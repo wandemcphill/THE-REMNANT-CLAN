@@ -77,7 +77,9 @@ export function MovieTrailersClient({
   const [videoFileUrl, setVideoFileUrl] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
   const [posterFileUrl, setPosterFileUrl] = useState<string | null>(null);
+  const [posterIsAutoFrame, setPosterIsAutoFrame] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,14 +107,21 @@ export function MovieTrailersClient({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingVideo(true);
+    setVideoUploadProgress(2);
     setError(null);
     try {
-      const uploaded = await uploadClanMedia(file, "trailer");
+      const uploaded = await uploadClanMedia(file, "trailer", {
+        onProgress: (pct) => setVideoUploadProgress(pct),
+      });
       if (uploaded.mediaType !== "video") {
         throw new Error("Please select an actual video file (MP4, WebM, or MOV).");
       }
       setVideoFileUrl(uploaded.url);
       setVideoDuration(uploaded.durationSeconds);
+      if (uploaded.thumbnailUrl && (!posterFileUrl || posterIsAutoFrame)) {
+        setPosterFileUrl(uploaded.thumbnailUrl);
+        setPosterIsAutoFrame(true);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not upload trailer video"
@@ -133,6 +142,7 @@ export function MovieTrailersClient({
     try {
       const uploaded = await uploadClanMedia(file, "trailer");
       setPosterFileUrl(uploaded.url);
+      setPosterIsAutoFrame(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not upload poster image"
@@ -351,12 +361,12 @@ export function MovieTrailersClient({
 
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              <Sparkles className="h-3.5 w-3.5" /> Movie Trailer Upload Studio
+              <Sparkles className="h-3.5 w-3.5" /> Movie Trailer Upload Studio · Cloudinary Adaptive Video CDN
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
               Upload the actual MP4/WebM/MOV trailer file from your computer or
-              phone so it plays natively on TRC, then attach the YouTube link
-              for the full movie.
+              phone (streams natively on TRC via Cloudinary CDN), then attach
+              the YouTube link for the full movie.
             </p>
           </div>
 
@@ -374,10 +384,18 @@ export function MovieTrailersClient({
               </label>
               <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400/45 bg-black/50 hover:border-amber-400 p-5 text-center cursor-pointer transition min-h-[150px]">
                 {uploadingVideo ? (
-                  <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Uploading Trailer Video File...
-                  </span>
+                  <div className="w-full max-w-xs space-y-2">
+                    <span className="inline-flex items-center justify-center gap-2 text-xs font-bold text-amber-300">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Uploading Trailer Video ({videoUploadProgress}%)...
+                    </span>
+                    <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
+                        style={{ width: `${Math.max(4, videoUploadProgress)}%` }}
+                      />
+                    </div>
+                  </div>
                 ) : videoFileUrl ? (
                   <div className="w-full space-y-2">
                     <video
@@ -399,7 +417,7 @@ export function MovieTrailersClient({
                       Select Trailer Video File From Device
                     </span>
                     <span className="text-[10px] text-zinc-400">
-                      Actual video file upload only (up to 50MB / 10 mins)
+                      Actual video file upload only (up to 100MB+ HD / 10 mins)
                     </span>
                   </>
                 )}
@@ -414,7 +432,7 @@ export function MovieTrailersClient({
 
             <div>
               <label className="block text-[11px] font-bold text-zinc-300 mb-1.5">
-                2. Movie Poster / Cover Image File (Optional)
+                2. Movie Poster / Cover Image File (Optional · Auto-Frames Video)
               </label>
               <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/20 bg-black/50 hover:border-amber-400/50 p-5 text-center cursor-pointer transition min-h-[150px]">
                 {uploadingPoster ? (
@@ -431,7 +449,9 @@ export function MovieTrailersClient({
                       className="h-28 rounded-xl object-cover mx-auto border border-amber-400/40"
                     />
                     <div className="text-[11px] font-extrabold text-emerald-300">
-                      ✓ Poster Image File Ready · Click to replace
+                      {posterIsAutoFrame
+                        ? "✓ Auto-Extracted HD Frame · Click to upload custom poster"
+                        : "✓ Custom Poster Image Ready · Click to replace"}
                     </div>
                   </div>
                 ) : (
@@ -441,7 +461,7 @@ export function MovieTrailersClient({
                       Select Movie Poster Image File
                     </span>
                     <span className="text-[10px] text-zinc-400">
-                      JPG, PNG or WebP thumbnail frame
+                      JPG, PNG or WebP (or auto-extracted from trailer video)
                     </span>
                   </>
                 )}
