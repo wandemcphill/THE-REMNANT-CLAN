@@ -387,7 +387,7 @@ export function GiftersDestinyHubClient({
               </h2>
             </div>
             <span className="text-[11px] font-mono text-zinc-400">
-              Auto-Bridge Webhook: POST /api/automation/live-gift
+              Bridge: signed-in staff, or a server token on POST /api/automation/live-gift
             </span>
           </div>
 

@@ -18,8 +18,8 @@ const DEFAULT_SUB_SETTINGS: CoinSubscriptionSettings = {
   settlement_account_number: "8012345678",
   settlement_account_name: "The Remnant Clan Official",
   payment_instructions:
-    "Transfer ₦3,000 monthly Coin Trading Pass fee to the official account above, then upload your payment receipt image file below to activate 30 days of buying & selling.",
-  auto_activate_on_receipt: true,
+    "Transfer the monthly Coin Trading Pass fee to the official account, then upload your receipt. Leadership verifies it before the pass is activated.",
+  auto_activate_on_receipt: false,
   updated_at: new Date().toISOString(),
 };
 

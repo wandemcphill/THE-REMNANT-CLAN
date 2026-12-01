@@ -87,7 +87,7 @@ export interface PostMedia {
   media_type: "image" | "video";
   thumbnail_url: string | null;
   duration_seconds: number | null;
-  storage_provider: "r2" | "supabase" | "external";
+  storage_provider: "r2" | "supabase" | "external" | "cloudinary";
   sort_order: number;
 }
 
@@ -581,8 +581,8 @@ export interface QuizQuestion {
   sort_order: number;
   prompt: string;
   options: string[];
-  correct_index: number;
-  fun_fact: string | null;
+  correct_index?: number;
+  fun_fact?: string | null;
   points: number;
 }
 

@@ -285,6 +285,7 @@ export async function uploadClanMedia(
       contentType: file.type,
       purpose,
       durationSeconds,
+      byteSize: file.size,
     }),
   });
 

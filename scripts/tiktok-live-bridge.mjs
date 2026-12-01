@@ -14,7 +14,14 @@ const HANDLE = process.env.TIKTOK_HOST_HANDLE || "mumcyimisiioluwa";
 const TRC_WEBHOOK =
   process.env.TRC_GIFT_WEBHOOK_URL ||
   "http://localhost:3000/api/automation/live-gift";
-const BRIDGE_TOKEN = process.env.TRC_LIVE_BRIDGE_TOKEN || "trc-live-bridge-2026";
+const BRIDGE_TOKEN = process.env.TRC_LIVE_BRIDGE_TOKEN || "";
+const RETIRED_BRIDGE_TOKEN = "trc-live-bridge-2026";
+if (!BRIDGE_TOKEN || BRIDGE_TOKEN === RETIRED_BRIDGE_TOKEN) {
+  console.error(
+    "[TRC Bridge] Set TRC_LIVE_BRIDGE_TOKEN to a new secret. The previously published token is retired, and the server also needs SUPABASE_SERVICE_ROLE_KEY."
+  );
+  process.exit(1);
+}
 
 async function startBridge() {
   const { WebcastPushConnection } = await import("tiktok-live-connector");

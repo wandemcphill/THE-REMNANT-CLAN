@@ -595,7 +595,11 @@ export function AffiliateDetailClient({
   async function handleSyncTikTokNow() {
     setSyncingTikTok(true);
     try {
-      await fetch("/api/automation/sync-tiktok", { method: "POST" });
+      await fetch("/api/automation/sync-tiktok", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ affiliateId: affiliate.id }),
+      });
       setToast("✓ Synced latest TikTok Followers, Likes & Profile!");
       router.refresh();
     } finally {

@@ -149,7 +149,7 @@ export default async function AffiliateDetailPage({
     const [{ data: qq }, { data: qs }] = await Promise.all([
       supabase
         .from("quiz_questions")
-        .select("*")
+        .select("id, session_id, sort_order, prompt, options, points")
         .in("session_id", quizSessionIds)
         .order("sort_order", { ascending: true }),
       supabase

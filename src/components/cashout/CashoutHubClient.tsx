@@ -152,26 +152,17 @@ export function CashoutHubClient({
     setSubmitting(true);
     setMsg(null);
     const supabase = createClient();
-    const { data, error } = await supabase
-      .from("coin_cashout_requests")
-      .insert({
-        user_id: currentUser.id,
-        source_type: sourceType,
-        coins_amount: coinsNum,
-        payout_currency: currency,
-        applied_rate_per_1000: rate,
-        gross_amount: Number(gross.toFixed(2)),
-        fee_amount: Number(fee.toFixed(2)),
-        net_payout_amount: Number(net.toFixed(2)),
-        sender_tiktok_handle: senderHandle.trim(),
-        payout_bank_name: bankName.trim(),
-        payout_account_number: accountNumber.trim(),
-        payout_account_name: accountName.trim(),
-        proof_screenshot_url: proofUrl || null,
-        user_note: note.trim() || null,
-      })
-      .select("*")
-      .single();
+    const { data, error } = await supabase.rpc("submit_coin_cashout", {
+      p_source_type: sourceType,
+      p_coins_amount: coinsNum,
+      p_payout_currency: currency,
+      p_sender_tiktok_handle: senderHandle.trim(),
+      p_payout_bank_name: bankName.trim(),
+      p_payout_account_number: accountNumber.trim(),
+      p_payout_account_name: accountName.trim(),
+      p_proof_screenshot_url: proofUrl || null,
+      p_user_note: note.trim() || null,
+    });
 
     setSubmitting(false);
     if (error || !data) {

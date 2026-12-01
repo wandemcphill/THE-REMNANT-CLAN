@@ -26,135 +26,8 @@ import type {
   QuizTheme,
 } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
+import { QUIZ_BANK_LABELS } from "@/lib/quiz-bank-labels";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
-
-const READY_QUIZ_BANKS: Record<
-  QuizTheme,
-  {
-    label: string;
-    badge: string;
-    questions: {
-      prompt: string;
-      options: string[];
-      correct_index: number;
-      fun_fact: string;
-    }[];
-  }
-> = {
-  bible_quiz: {
-    label: "📖 Bible Quiz Pack",
-    badge: "Scripture & Stories",
-    questions: [
-      {
-        prompt: "Which young shepherd defeated Goliath with a sling and a smooth stone?",
-        options: ["Samson", "David", "Gideon", "Joshua"],
-        correct_index: 1,
-        fun_fact: "1 Samuel 17 — Young David trusted in the Lord of Hosts!",
-      },
-      {
-        prompt: "On which mountain did Moses receive the Ten Commandments?",
-        options: ["Mount Carmel", "Mount Zion", "Mount Sinai", "Mount Ararat"],
-        correct_index: 2,
-        fun_fact: "Exodus 19–20 — God spoke with Moses on Mount Sinai!",
-      },
-      {
-        prompt: "Who was swallowed by a great fish after fleeing from Nineveh?",
-        options: ["Jonah", "Nahum", "Amos", "Micah"],
-        correct_index: 0,
-        fun_fact: "Jonah spent three days and three nights in the belly of the fish!",
-      },
-      {
-        prompt: "What was Jesus's very first recorded miracle in the Gospel of John?",
-        options: [
-          "Walking on water",
-          "Turning water into wine at Cana",
-          "Healing blind Bartimaeus",
-          "Calming the storm",
-        ],
-        correct_index: 1,
-        fun_fact: "John 2:1–11 — Water turned into the finest wine at the wedding in Cana!",
-      },
-    ],
-  },
-  general_knowledge: {
-    label: "🌍 Fun General Knowledge",
-    badge: "Everyday Trivia",
-    questions: [
-      {
-        prompt: "Which ocean lies along the coast of Lagos and West Africa?",
-        options: ["Indian Ocean", "Pacific Ocean", "Atlantic Ocean", "Arctic Ocean"],
-        correct_index: 2,
-        fun_fact: "The Atlantic Ocean borders the entire West African coastline!",
-      },
-      {
-        prompt: "How many minutes are there in two full hours?",
-        options: ["100 minutes", "120 minutes", "140 minutes", "180 minutes"],
-        correct_index: 1,
-        fun_fact: "60 minutes × 2 = 120 minutes!",
-      },
-      {
-        prompt: "Which fruit is famously green on the outside and bright red with black seeds inside?",
-        options: ["Pineapple", "Mango", "Watermelon", "Papaya"],
-        correct_index: 2,
-        fun_fact: "Refreshing watermelon — 92% water!",
-      },
-      {
-        prompt: "How many colors are in a classic rainbow?",
-        options: ["5", "6", "7", "8"],
-        correct_index: 2,
-        fun_fact: "ROYGBIV — Red, Orange, Yellow, Green, Blue, Indigo, Violet!",
-      },
-    ],
-  },
-  naija_culture: {
-    label: "🇳🇬 Naija Culture & States",
-    badge: "Culture & Lifestyle",
-    questions: [
-      {
-        prompt: "Which Nigerian state is known as the 'Coal City State'?",
-        options: ["Enugu State", "Anambra State", "Plateau State", "Kogi State"],
-        correct_index: 0,
-        fun_fact: "Enugu is proudly celebrated as the Coal City State!",
-      },
-      {
-        prompt: "Olumo Rock is a famous tourist landmark located in which city?",
-        options: ["Akure", "Abeokuta", "Ilorin", "Osogbo"],
-        correct_index: 1,
-        fun_fact: "Olumo Rock is in Abeokuta, Ogun State!",
-      },
-      {
-        prompt: "What is the official currency symbol of Nigeria?",
-        options: ["₵", "₦", "£", "R"],
-        correct_index: 1,
-        fun_fact: "₦ — The Nigerian Naira!",
-      },
-      {
-        prompt: "Which traditional fabric is popularly worn uniformly by families and friends at Nigerian owambe celebrations?",
-        options: ["Tuxedo", "Aso-Ebi", "Kimono", "Poncho"],
-        correct_index: 1,
-        fun_fact: "Aso-Ebi brings unity, color, and celebration to every event!",
-      },
-    ],
-  },
-  clan_trivia: {
-    label: "🕊️ TRC & TikTok Show Trivia",
-    badge: "Clan Fun",
-    questions: [
-      {
-        prompt: "What are Mumcy Imisi's daily signature TikTok LIVE show times?",
-        options: ["9AM & 1PM", "2PM & 8PM", "6AM & 12PM", "4PM & 11PM"],
-        correct_index: 1,
-        fun_fact: "Mumcy Imisi goes LIVE Mon–Sun at 2PM or 8PM!",
-      },
-      {
-        prompt: "What do we call generous people on TRC who step into Box Games and gift contestants across the boxes?",
-        options: ["Gatekeepers", "Destiny Helpers", "Spectators", "Referees"],
-        correct_index: 1,
-        fun_fact: "Destiny Helpers bless people across Mumcy Imisi's Box Games!",
-      },
-    ],
-  },
-};
 
 interface QuizArenaClientProps {
   currentUser: Profile | null;
@@ -193,6 +66,8 @@ export function QuizArenaClient({
     );
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [revealedIndex, setRevealedIndex] = useState<number | null>(null);
+  const [revealedFact, setRevealedFact] = useState<string | null>(null);
 
   // Host Tools: 1-Click Auto-Generate Quiz Pack or Add Custom Question or Score Box Guest
   const [showHostBuilder, setShowHostBuilder] = useState(false);
@@ -269,6 +144,29 @@ export function QuizArenaClient({
     sessionQuestions[activeSession?.current_question_index ?? 0] ||
     sessionQuestions[0] ||
     null;
+
+  useEffect(() => {
+    if (!currentQuestion) return;
+    const mine = answered[currentQuestion.id];
+    if (!activeSession?.reveal_answer && !mine) {
+      setRevealedIndex(null);
+      setRevealedFact(null);
+      return;
+    }
+    let cancelled = false;
+    const supabase = createClient();
+    supabase
+      .rpc("quiz_question_feedback", { p_question_id: currentQuestion.id })
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        const index = data.correct_index;
+        setRevealedIndex(index === null || index === undefined ? null : Number(index));
+        setRevealedFact(data.fun_fact ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSession?.reveal_answer, answered, currentQuestion]);
 
   const sessionLeaderboard = useMemo(() => {
     if (!activeSession) return [];
@@ -350,40 +248,22 @@ export function QuizArenaClient({
   async function handleAutoCreatePack(e: React.FormEvent) {
     e.preventDefault();
     if (!currentUser) return;
-    const bank = READY_QUIZ_BANKS[newQuizTheme];
-    const title =
-      newQuizTitle.trim() || `${bank.label.replace(/^[^\s]+\s/, "")} — LIVE Round`;
-
-    const supabase = createClient();
-    const { data: created, error } = await supabase
-      .from("quiz_sessions")
-      .insert({
-        affiliate_id: affiliateScope?.affiliateId ?? null,
-        created_by: currentUser.id,
-        title,
+    setFeedback(null);
+    const res = await fetch("/api/quizzes/create-pack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
         theme: newQuizTheme,
-        status: "live",
-        current_question_index: 0,
-        question_open: true,
-        reveal_answer: false,
-        prize_note: newQuizPrize.trim() || null,
-      })
-      .select("*")
-      .single();
-
-    if (error || !created) return;
-
-    await supabase.from("quiz_questions").insert(
-      bank.questions.map((q, idx) => ({
-        session_id: created.id,
-        sort_order: idx,
-        prompt: q.prompt,
-        options: q.options,
-        correct_index: q.correct_index,
-        fun_fact: q.fun_fact,
-        points: 10,
-      }))
-    );
+        title: newQuizTitle.trim(),
+        prize: newQuizPrize.trim(),
+        affiliateId: affiliateScope?.affiliateId ?? null,
+      }),
+    });
+    const created = await res.json().catch(() => null);
+    if (!res.ok || !created?.id) {
+      setFeedback(created?.error || "Could not open that quiz pack.");
+      return;
+    }
 
     setNewQuizTitle("");
     setShowHostBuilder(false);
@@ -494,7 +374,7 @@ export function QuizArenaClient({
               onChange={(e) => setNewQuizTheme(e.target.value as QuizTheme)}
               className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs font-bold text-white"
             >
-              {Object.entries(READY_QUIZ_BANKS).map(([k, v]) => (
+              {Object.entries(QUIZ_BANK_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v.label} ({v.badge})
                 </option>
@@ -607,7 +487,7 @@ export function QuizArenaClient({
                 : "border-white/10 bg-black/45 text-zinc-400 hover:text-white"
             }`}
           >
-            {READY_QUIZ_BANKS[s.theme]?.label.split(" ")[0]} {s.title}
+            {QUIZ_BANK_LABELS[s.theme]?.label.split(" ")[0]} {s.title}
           </button>
         ))}
       </div>
@@ -653,17 +533,16 @@ export function QuizArenaClient({
                   {(currentQuestion.options || []).map((opt, idx) => {
                     const letters = ["A", "B", "C", "D"];
                     const myPick = answered[currentQuestion.id];
-                    const showCorrect =
-                      activeSession.reveal_answer || Boolean(myPick);
-                    const isRightOption = idx === currentQuestion.correct_index;
                     const isPicked = myPick?.selectedIndex === idx;
+                    const isRightOption =
+                      revealedIndex !== null && idx === revealedIndex;
 
                     let style =
                       "border-white/15 bg-black/50 text-white hover:border-amber-400/60";
-                    if (showCorrect && isRightOption) {
+                    if (isRightOption || (isPicked && myPick?.isCorrect)) {
                       style =
                         "border-emerald-400 bg-emerald-500/25 text-emerald-200";
-                    } else if (isPicked && !isRightOption) {
+                    } else if (isPicked && myPick && !myPick.isCorrect) {
                       style = "border-rose-400 bg-rose-500/20 text-rose-200";
                     }
 
@@ -681,7 +560,7 @@ export function QuizArenaClient({
                           {letters[idx]}
                         </span>
                         <span className="flex-1">{opt}</span>
-                        {showCorrect && isRightOption && (
+                        {(isRightOption || (isPicked && myPick?.isCorrect)) && (
                           <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
                         )}
                       </button>
@@ -689,12 +568,10 @@ export function QuizArenaClient({
                   })}
                 </div>
 
-                {(activeSession.reveal_answer ||
-                  Boolean(answered[currentQuestion.id])) &&
-                  currentQuestion.fun_fact && (
+                {revealedFact && (
                     <div className="rounded-2xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs text-amber-100">
                       <strong className="text-amber-300">Did You Know? </strong>
-                      {currentQuestion.fun_fact}
+                      {revealedFact}
                     </div>
                   )}
 
