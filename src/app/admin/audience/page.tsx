@@ -10,7 +10,7 @@ export default async function AdminAudiencePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth");
+  if (!user) redirect("/auth?next=/admin/audience&mode=login");
 
   const { data: me } = await supabase
     .from("profiles")

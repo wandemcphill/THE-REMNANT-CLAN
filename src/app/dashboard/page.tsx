@@ -23,7 +23,7 @@ export default async function DashboardPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/auth");
+  if (!user) redirect("/auth?next=/dashboard&mode=login");
 
   await supabase.rpc("sweep_expired_coin_subscriptions");
 
@@ -197,7 +197,7 @@ export default async function DashboardPage() {
     );
 
   const profile = me as Profile | null;
-  if (!profile) redirect("/auth");
+  if (!profile) redirect("/auth?next=/dashboard&mode=login");
 
   const wins = (entries || []).filter((e) => e.is_winner).length;
   const formattedWishes = (wishes || []).map(

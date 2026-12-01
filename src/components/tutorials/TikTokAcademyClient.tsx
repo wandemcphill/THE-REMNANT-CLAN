@@ -20,6 +20,7 @@ import type { Profile, TikTokTutorial } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { isFillerMedia } from "@/lib/presentation";
 
 const CATEGORIES: TikTokTutorial["category"][] = [
   "Withdrawals & Payouts",
@@ -345,14 +346,26 @@ export function TikTokAcademyClient({
       {activeTutorial && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 trc-card rounded-3xl overflow-hidden border border-amber-400/35">
-            <GatedVideoPlayer
-              key={activeTutorial.id}
-              src={activeTutorial.video_url}
-              poster={activeTutorial.thumbnail_url}
-              isRegistered={Boolean(currentUser)}
-              previewSeconds={8}
-              className="w-full aspect-video object-cover bg-black"
-            />
+            {isFillerMedia(activeTutorial.video_url) ? (
+              <div className="flex aspect-video items-center justify-center bg-[#120e09] px-6 text-center">
+                <p className="text-sm text-zinc-200">
+                  This lesson does not have a clan video yet. The steps beside it are the lesson.
+                </p>
+              </div>
+            ) : (
+              <GatedVideoPlayer
+                key={activeTutorial.id}
+                src={activeTutorial.video_url}
+                poster={
+                  isFillerMedia(activeTutorial.thumbnail_url)
+                    ? null
+                    : activeTutorial.thumbnail_url
+                }
+                isRegistered={Boolean(currentUser)}
+                previewSeconds={8}
+                className="w-full aspect-video object-cover bg-black"
+              />
+            )}
 
             <div className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -503,11 +516,11 @@ export function TikTokAcademyClient({
               }`}
             >
               <div className="relative h-20 w-32 shrink-0 rounded-xl overflow-hidden bg-black border border-white/10">
-                {tut.thumbnail_url && (
+                {tut.thumbnail_url && !isFillerMedia(tut.thumbnail_url) && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={tut.thumbnail_url}
-                    alt={tut.title}
+                    alt=""
                     className="h-full w-full object-cover opacity-80"
                   />
                 )}

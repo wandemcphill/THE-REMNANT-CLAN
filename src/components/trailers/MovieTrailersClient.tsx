@@ -23,6 +23,7 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import type { MovieTrailer, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { isFillerMedia } from "@/lib/presentation";
 
 const GENRES = [
   "Nollywood & Faith Drama",
@@ -577,7 +578,12 @@ export function MovieTrailersClient({
                 key={activeTrailer.id}
                 ref={stageVideoRef}
                 src={activeTrailer.video_file_url}
-                poster={activeTrailer.poster_file_url || undefined}
+                poster={
+                  activeTrailer.poster_file_url &&
+                  !isFillerMedia(activeTrailer.poster_file_url)
+                    ? activeTrailer.poster_file_url
+                    : undefined
+                }
                 controls
                 playsInline
                 preload="metadata"
@@ -772,7 +778,7 @@ export function MovieTrailersClient({
                       }}
                       className="w-full relative aspect-video bg-black overflow-hidden block cursor-pointer"
                     >
-                      {tr.poster_file_url ? (
+                      {tr.poster_file_url && !isFillerMedia(tr.poster_file_url) ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={tr.poster_file_url}

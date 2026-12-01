@@ -103,14 +103,14 @@ export function CreatorClinicClient({
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [selectedService, setSelectedService] =
     useState<CoachingServiceType>("go_live_unlock");
-  const [checks, setChecks] = useState<boolean[]>([true, true, true, true, false]);
+  const [checks, setChecks] = useState<boolean[]>(() =>
+    READINESS_QUESTIONS.map(() => false)
+  );
   const [tiktokHandle, setTiktokHandle] = useState(
     currentUser?.tiktok_handle || (currentUser ? `@${currentUser.username}` : "")
   );
-  const [followerCount, setFollowerCount] = useState("650");
-  const [preferredSchedule, setPreferredSchedule] = useState(
-    "Weekday Evening (After 5PM WAT)"
-  );
+  const [followerCount, setFollowerCount] = useState("");
+  const [preferredSchedule, setPreferredSchedule] = useState("");
   const [whatsappContact, setWhatsappContact] = useState("");
   const [challenge, setChallenge] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -266,8 +266,18 @@ export function CreatorClinicClient({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/10 px-5 py-4 text-center">
-            <div className="text-3xl font-black text-emerald-300 tabular-nums">
+          <div
+            className={`rounded-2xl border px-5 py-4 text-center ${
+              readinessScore === 0
+                ? "border-white/15 bg-white/5"
+                : "border-emerald-400/35 bg-emerald-500/10"
+            }`}
+          >
+            <div
+              className={`text-3xl font-black tabular-nums ${
+                readinessScore === 0 ? "text-zinc-300" : "text-emerald-300"
+              }`}
+            >
               {readinessScore}%
             </div>
             <div className="text-[11px] font-bold text-zinc-300">
@@ -349,7 +359,7 @@ export function CreatorClinicClient({
         <h2 className="text-base sm:text-lg font-black text-white">
           1. Select Your Coaching or Clinic Track
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {SERVICE_TRACKS.map((track) => {
             const active = selectedService === track.id;
             return (
@@ -463,7 +473,8 @@ export function CreatorClinicClient({
                   required
                   value={followerCount}
                   onChange={(e) => setFollowerCount(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  placeholder="How many followers you have now"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
             </div>

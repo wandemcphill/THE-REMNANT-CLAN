@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ShieldCheck,
   ChevronDown,
@@ -21,10 +21,29 @@ import {
 import { uploadClanMedia } from "@/lib/upload-media";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
+import { destinationName, safeNextPath } from "@/lib/presentation";
 
 export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-lg py-10 text-sm text-zinc-300">
+          Opening sign in…
+        </div>
+      }
+    >
+      <AuthCard />
+    </Suspense>
+  );
+}
+
+function AuthCard() {
   const router = useRouter();
-  const [mode, setMode] = useState<"register" | "login">("register");
+  const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
+  const [mode, setMode] = useState<"register" | "login">(
+    searchParams.get("mode") === "login" || nextPath ? "login" : "register"
+  );
   const [showOptional, setShowOptional] = useState(false);
 
   const [username, setUsername] = useState("");
@@ -46,8 +65,7 @@ export default function AuthPage() {
 
   useEffect(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const fromUrl = params.get("ref")?.trim().replace(/^@/, "");
+      const fromUrl = searchParams.get("ref")?.trim().replace(/^@/, "");
       if (fromUrl) {
         setReferralCode(fromUrl);
         localStorage.setItem(REFERRAL_STORAGE_KEY, fromUrl);
@@ -58,7 +76,7 @@ export default function AuthPage() {
     } catch {
       // Ignore storage errors
     }
-  }, []);
+  }, [searchParams]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -171,7 +189,7 @@ export default function AuthPage() {
         }
       }
 
-      router.push("/");
+      router.push(nextPath || "/");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
@@ -190,8 +208,20 @@ export default function AuthPage() {
               ? "Join The Remnant Clan (TRC)"
               : "Welcome Back to TRC HQ"}
           </h1>
-          <p className="mt-1.5 text-xs text-zinc-400 max-w-sm">
-            Minimal privacy-first registration: <strong className="text-amber-300">Username + Password only</strong>. No email, phone number, or external social login required.
+          <p className="mt-1.5 text-sm text-zinc-300 max-w-sm">
+            {mode === "login" ? (
+              <>
+                Sign in to open {destinationName(nextPath) || "your account"}.
+                Password reset is done in person with leadership.
+              </>
+            ) : nextPath ? (
+              <>
+                Create a username and password to continue to{" "}
+                {destinationName(nextPath)}.
+              </>
+            ) : (
+              <>Username and password only. No email or phone number.</>
+            )}
           </p>
         </div>
 
@@ -487,14 +517,12 @@ export default function AuthPage() {
           </button>
         </form>
 
-        <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-zinc-400">
-          <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>
-            Zero email or phone collection · Instant Clan Passport issued. Clan
-            usernames are not email inboxes, so password reset is done in person
-            with leadership.
-          </span>
-        </div>
+        {mode === "register" && (
+          <div className="mt-5 flex items-center justify-center gap-2 text-sm text-zinc-400">
+            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+            <span>No email or phone number is collected.</span>
+          </div>
+        )}
       </div>
     </div>
   );

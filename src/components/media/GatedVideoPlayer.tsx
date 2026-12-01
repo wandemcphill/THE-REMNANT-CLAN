@@ -52,7 +52,7 @@ export function GatedVideoPlayer({
       {!isRegistered && !gated && (
         <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/75 backdrop-blur-md border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-200 flex items-center gap-1.5">
           <Play className="h-3 w-3 fill-amber-300 text-amber-300" />
-          <span>{previewSeconds}s Free Preview · Register to Watch Full Video</span>
+          <span>Sign in to watch the full lesson</span>
         </div>
       )}
 

@@ -28,6 +28,7 @@ import type {
 import { isClanStaff } from "@/lib/clan-config";
 import { QUIZ_BANK_LABELS } from "@/lib/quiz-bank-labels";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { isDemoAccount } from "@/lib/presentation";
 
 interface QuizArenaClientProps {
   currentUser: Profile | null;
@@ -171,7 +172,10 @@ export function QuizArenaClient({
   const sessionLeaderboard = useMemo(() => {
     if (!activeSession) return [];
     return scores
-      .filter((s) => s.session_id === activeSession.id)
+      .filter(
+        (s) =>
+          s.session_id === activeSession.id && !isDemoAccount(s.participant_label)
+      )
       .sort((a, b) => b.total_points - a.total_points);
   }, [activeSession, scores]);
 
@@ -503,11 +507,6 @@ export function QuizArenaClient({
                   Question {(activeSession.current_question_index ?? 0) + 1} of{" "}
                   {Math.max(1, sessionQuestions.length)} · Keys A–D / 1–4
                 </span>
-                {activeSession.prize_note && (
-                  <span className="text-xs font-extrabold text-emerald-300 flex items-center gap-1">
-                    <Trophy className="h-3.5 w-3.5" /> {activeSession.prize_note}
-                  </span>
-                )}
               </div>
               <div className="h-1.5 w-full rounded-full bg-black/60 overflow-hidden">
                 <div
@@ -529,7 +528,7 @@ export function QuizArenaClient({
                   {currentQuestion.prompt}
                 </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4">
                   {(currentQuestion.options || []).map((opt, idx) => {
                     const letters = ["A", "B", "C", "D"];
                     const myPick = answered[currentQuestion.id];
@@ -709,8 +708,8 @@ export function QuizArenaClient({
 
             <div className="space-y-2.5">
               {sessionLeaderboard.length === 0 ? (
-                <p className="text-xs text-zinc-400">
-                  Answer Question 1 to take the #1 spot on the live scoreboard!
+                <p className="text-sm text-zinc-300">
+                  Scores appear here after a member answers. Sample names are not listed.
                 </p>
               ) : (
                 sessionLeaderboard.map((row, idx) => (

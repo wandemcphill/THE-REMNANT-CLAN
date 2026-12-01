@@ -4,7 +4,6 @@ import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { ClanSettings, Profile } from "@/types/database";
 
 const fontSans = Plus_Jakarta_Sans({
@@ -79,18 +78,9 @@ export default async function RootLayout({
       data: { user },
     },
     { data: settingsRow },
-    { count: registeredCount },
-    { count: helpedCount },
-    tiktokStats,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
-    supabase
-      .from("help_requests")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["queued", "helped"]),
-    getMumcyTikTokStats(),
   ]);
 
   let currentUser: Profile | null = null;
@@ -127,9 +117,6 @@ export default async function RootLayout({
           <AppShell
             currentUser={currentUser}
             settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
-            registeredCount={registeredCount ?? 0}
-            helpedCount={helpedCount ?? 0}
-            tiktokStats={tiktokStats}
             initialUnreadDmCount={initialUnreadDmCount}
           >
             {children}

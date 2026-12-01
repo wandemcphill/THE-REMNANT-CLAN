@@ -414,121 +414,6 @@ export function CoinMarketplaceClient({
 
   return (
     <div className="space-y-7">
-      {/* ₦3,000/Month Automatic Coin Trading Pass Status Banner */}
-      <section
-        className={`rounded-3xl border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 ${
-          subStatus.isActive
-            ? subStatus.isExpiringSoon
-              ? "border-amber-400/60 bg-amber-500/15"
-              : "border-emerald-400/45 bg-emerald-500/10"
-            : subStatus.isExpired || myUnlistedCount > 0
-            ? "border-rose-500/50 bg-rose-500/15"
-            : "border-amber-400/40 bg-amber-400/10"
-        }`}
-      >
-        <div className="flex items-start gap-3 max-w-2xl">
-          <div className="rounded-2xl bg-black/50 border border-white/10 p-2.5 text-amber-300 shrink-0">
-            <CalendarClock className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-xs sm:text-sm font-black text-white flex flex-wrap items-center gap-2">
-              <span>
-                ₦{subSettings.monthly_fee_ngn.toLocaleString()} / Month Coin
-                Buyer &amp; Seller Subscription
-              </span>
-              {subStatus.isActive ? (
-                <span className="rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-black text-black">
-                  ACTIVE ·{" "}
-                  {currentUser?.role === "mumcy_imisi"
-                    ? "FOUNDER PASS"
-                    : `${subStatus.daysLeft} DAYS LEFT`}
-                </span>
-              ) : subStatus.isExpired ? (
-                <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black text-white">
-                  EXPIRED · AUTO-UNLISTED
-                </span>
-              ) : subStatus.isPending ? (
-                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-black">
-                  PENDING VERIFICATION
-                </span>
-              ) : (
-                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-black">
-                  OPEN TO ALL ROLES
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-xs text-zinc-200 leading-relaxed">
-              {subStatus.isActive ? (
-                currentUser?.role === "mumcy_imisi" ? (
-                  "Founder account permanently authorized to buy, sell & audit Coin Trader subscriptions."
-                ) : (
-                  <>
-                    Your monthly Coin Pass is active until{" "}
-                    <strong>
-                      {mySubscription
-                        ? new Date(
-                            mySubscription.expires_at
-                          ).toLocaleDateString()
-                        : ""}
-                    </strong>
-                    . Unrenewed accounts are automatically unlisted when their
-                    30-day pass expires.
-                  </>
-                )
-              ) : subStatus.isExpired || myUnlistedCount > 0 ? (
-                <>
-                  Your 30-day Coin Trading subscription expired and{" "}
-                  <strong>
-                    {myUnlistedCount} listing
-                    {myUnlistedCount === 1 ? " was" : "s were"} automatically
-                    unlisted
-                  </strong>
-                  . Renew for ₦{subSettings.monthly_fee_ngn.toLocaleString()} to
-                  re-list immediately!
-                </>
-              ) : (
-                "Any Member, Moderator, Gifter, Partner, or Affiliate can subscribe for ₦3,000/month to buy and sell TikTok coins on TRC. Subscriptions are tracked automatically — expired accounts are auto-unlisted."
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {currentUser?.role !== "mumcy_imisi" && (
-            <button
-              type="button"
-              onClick={() => {
-                if (!currentUser) {
-                  setRegModalOpen(true);
-                  return;
-                }
-                setSubModalOpen(true);
-              }}
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
-            >
-              <CreditCard className="h-4 w-4" />
-              <span>
-                {subStatus.isActive
-                  ? `Renew Early (+30 Days · ₦${subSettings.monthly_fee_ngn.toLocaleString()})`
-                  : subStatus.isExpired
-                  ? `Renew ₦${subSettings.monthly_fee_ngn.toLocaleString()} & Re-List`
-                  : `Subscribe ₦${subSettings.monthly_fee_ngn.toLocaleString()} / Month`}
-              </span>
-            </button>
-          )}
-
-          {isClanAdmin(currentUser?.role) && (
-            <button
-              type="button"
-              onClick={() => setShowAdminDesk((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs font-bold text-white hover:border-amber-400/50 cursor-pointer"
-            >
-              <Settings2 className="h-3.5 w-3.5 text-amber-300" />
-              <span>Subscription Audit ({recentPayments.length})</span>
-            </button>
-          )}
-        </div>
-      </section>
 
       {toast && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-200 flex items-center justify-between gap-2">
@@ -679,6 +564,419 @@ export function CoinMarketplaceClient({
           )}
         </section>
       )}
+
+      <header className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-black text-white">TikTok coin listings</h1>
+        <p className="text-sm text-zinc-300">Offers from clan members. Search and the two lists are on this screen first.</p>
+      </header>
+
+      {/* Dual-Sided Marketplace Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-2xl bg-black/60 p-1.5 border border-white/10">
+          <button
+            type="button"
+            onClick={() => setTab("sell_coins")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+              tab === "sell_coins"
+                ? "bg-amber-400 text-black"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Buy Coins Cheaply ({sellOffers.length} Active Sellers)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("buy_request")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+              tab === "buy_request"
+                ? "bg-amber-400 text-black"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Active Coin Buyers ({buyRequests.length} Ready to Buy)
+          </button>
+        </div>
+
+        {!subStatus.isActive && (
+          <span className="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5" /> ₦
+            {subSettings.monthly_fee_ngn.toLocaleString()}/mo pass unlocks
+            direct buying &amp; selling
+          </span>
+        )}
+      </div>
+
+      {/* Instant Search, Verified Filter & Sort Toolbar */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[210px]">
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search trader @username, OPay, GTBank, or bundle..."
+            className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setVerifiedOnly((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+            verifiedOnly
+              ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+              : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+          }`}
+        >
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <span>Verified Vendors Only</span>
+        </button>
+
+        <select
+          value={sortBy}
+          onChange={(e) =>
+            setSortBy(e.target.value as "rate" | "stock" | "trades")
+          }
+          className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold text-white"
+        >
+          <option value="rate">Sort: Best Rate / 1,000</option>
+          <option value="stock">Sort: Largest Bundle</option>
+          <option value="trades">Sort: Most Completed Trades</option>
+        </select>
+      </div>
+
+      {/* Listings Grid */}
+      {activeList.length === 0 ? (
+        <section className="trc-card rounded-3xl p-8 text-center">
+          <p className="text-sm text-zinc-200">
+            No coin listings yet. Offers from clan members will appear here.
+          </p>
+        </section>
+      ) : null}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {activeList.map((item) => {
+          const contact = contactsMap[item.id];
+          const isUnlocked =
+            Boolean(currentUser) &&
+            (subStatus.isActive || item.user_id === currentUser?.id) &&
+            unlockedListingId === item.id;
+
+          return (
+            <div
+              key={item.id}
+              className={`rounded-2xl p-5 flex flex-col justify-between ${
+                item.is_verified_vendor
+                  ? "trc-card-glow border-amber-400/50"
+                  : "trc-card"
+              }`}
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  {item.is_verified_vendor ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                      <ShieldCheck className="h-3.5 w-3.5" /> TRC VERIFIED{" "}
+                      {item.listing_type === "sell_coins"
+                        ? "COIN VENDOR"
+                        : "VIP BUYER"}
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-zinc-300">
+                      Subscribed Trader{" "}
+                      {item.trader?.role
+                        ? `· ${ROLE_META[item.trader.role].shortBadge}`
+                        : ""}
+                    </span>
+                  )}
+
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                    <Zap className="h-3.5 w-3.5" /> {item.delivery_speed}
+                  </span>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  {item.title}
+                </h3>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-black/45 border border-white/10 p-3 text-center">
+                  <div>
+                    <div className="text-[10px] text-zinc-400">Bundle</div>
+                    <div className="text-sm font-black text-amber-300">
+                      {item.coins_amount.toLocaleString()} Coins
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-zinc-400">Bundle Price</div>
+                    <div className="text-sm font-black text-white">
+                      ₦{Number(item.price_amount).toLocaleString()}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-zinc-400">Rate / 1,000</div>
+                    <div className="text-sm font-black text-emerald-300">
+                      ₦{Number(item.rate_per_1000).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+                  <span>
+                    Trader:{" "}
+                    <strong className="text-white">
+                      {item.trader?.display_name || "Clan Trader"}
+                    </strong>{" "}
+                    (@{item.trader?.username})
+                  </span>
+                  {item.completed_trades > 0 && (
+                    <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
+                      <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                      {item.completed_trades} Completed Trades
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-1.5 text-[11px] text-zinc-400">
+                  Limits: {item.min_coins.toLocaleString()} –{" "}
+                  {item.max_coins.toLocaleString()} Coins ·{" "}
+                  <span className="text-zinc-300">{item.payment_methods}</span>
+                </div>
+
+                {item.notes && (
+                  <p className="mt-2.5 text-xs text-zinc-300 leading-relaxed">
+                    {item.notes}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3.5 border-t border-white/10 space-y-2">
+                {(() => {
+                  const waDigits = normalizeWhatsAppPhone(
+                    contact?.whatsapp_contact
+                  );
+                  const prefilledText =
+                    item.listing_type === "sell_coins"
+                      ? `Hello ${contact?.tiktok_handle || "Trader"}! I found your TRC TikTok Coin listing ("${item.title}" @ ₦${Number(item.rate_per_1000).toLocaleString()}/1k) on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I want to buy coins now!`
+                      : `Hello ${contact?.tiktok_handle || "Buyer"}! I saw your TRC Coin Buy Request ("${item.title}") on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I have TikTok coins ready for you!`;
+                  const directWaUrl = waDigits
+                    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                        prefilledText
+                      )}`
+                    : null;
+
+                  if (isUnlocked && contact) {
+                    return (
+                      <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/30 p-3.5 space-y-2 text-xs">
+                        <div className="font-extrabold text-emerald-300 flex items-center justify-between gap-1.5">
+                          <span className="inline-flex items-center gap-1.5">
+                            <PhoneCall className="h-3.5 w-3.5" /> Trader Alerted
+                            · Direct Desk Open
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-200">
+                            <BellRing className="h-3 w-3" /> Push Ping Sent
+                          </span>
+                        </div>
+
+                        {directWaUrl ? (
+                          <a
+                            href={directWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-black hover:bg-emerald-400 transition"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                            <span>
+                              Open Direct WhatsApp Chat (
+                              {contact.whatsapp_contact})
+                            </span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        ) : (
+                          contact.whatsapp_contact && (
+                            <div className="text-white font-bold">
+                              Contact: {contact.whatsapp_contact}
+                            </div>
+                          )
+                        )}
+
+                        <div className="text-amber-200">
+                          TikTok: {contact.tiktok_handle}
+                        </div>
+                        {contact.trade_instructions && (
+                          <p className="text-[11px] text-zinc-300">
+                            {contact.trade_instructions}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          pingTraderAndOpenWhatsApp(item, directWaUrl)
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 py-2 text-sm font-semibold text-emerald-200 hover:text-emerald-100 cursor-pointer"
+                      >
+                        <MessageCircle className="h-4 w-4 text-emerald-300" />
+                        <span>
+                          {!currentUser
+                            ? "Register to Trade"
+                            : subStatus.isActive ||
+                              item.user_id === currentUser.id
+                            ? "WhatsApp Trader Directly"
+                            : `Subscribe ₦${subSettings.monthly_fee_ngn.toLocaleString()} to Trade`}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => pingTraderAndOpenWhatsApp(item, null)}
+                        className="trc-gold-btn inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs cursor-pointer"
+                      >
+                        {!subStatus.isActive && <Lock className="h-3.5 w-3.5" />}
+                        <span>
+                          {item.listing_type === "sell_coins"
+                            ? "Ping Vendor & Buy Coins"
+                            : "Ping Buyer & Sell Coins"}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {isClanAdmin(currentUser?.role) && (
+                  <button
+                    type="button"
+                    onClick={() => toggleVerifyVendor(item)}
+                    className="w-full rounded-xl border border-white/15 bg-white/5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-white/10 cursor-pointer"
+                  >
+                    {item.is_verified_vendor
+                      ? "Remove Verified Vendor Badge (Admin)"
+                      : "✓ Grant TRC Verified Coin Vendor Badge (Admin)"}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* ₦3,000/Month Automatic Coin Trading Pass Status Banner */}
+      <section
+        className={`rounded-3xl border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 ${
+          subStatus.isActive
+            ? subStatus.isExpiringSoon
+              ? "border-amber-400/60 bg-amber-500/15"
+              : "border-emerald-400/45 bg-emerald-500/10"
+            : subStatus.isExpired || myUnlistedCount > 0
+            ? "border-rose-500/50 bg-rose-500/15"
+            : "border-amber-400/40 bg-amber-400/10"
+        }`}
+      >
+        <div className="flex items-start gap-3 max-w-2xl">
+          <div className="rounded-2xl bg-black/50 border border-white/10 p-2.5 text-amber-300 shrink-0">
+            <CalendarClock className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-xs sm:text-sm font-black text-white flex flex-wrap items-center gap-2">
+              <span>
+                ₦{subSettings.monthly_fee_ngn.toLocaleString()} / Month Coin
+                Buyer &amp; Seller Subscription
+              </span>
+              {subStatus.isActive ? (
+                <span className="rounded-full bg-emerald-400 px-2.5 py-0.5 text-[10px] font-black text-black">
+                  ACTIVE ·{" "}
+                  {currentUser?.role === "mumcy_imisi"
+                    ? "FOUNDER PASS"
+                    : `${subStatus.daysLeft} DAYS LEFT`}
+                </span>
+              ) : subStatus.isExpired ? (
+                <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[10px] font-black text-white">
+                  EXPIRED · AUTO-UNLISTED
+                </span>
+              ) : subStatus.isPending ? (
+                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-black">
+                  PENDING VERIFICATION
+                </span>
+              ) : (
+                <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-black">
+                  OPEN TO ALL ROLES
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-zinc-200 leading-relaxed">
+              {subStatus.isActive ? (
+                currentUser?.role === "mumcy_imisi" ? (
+                  "Founder account permanently authorized to buy, sell & audit Coin Trader subscriptions."
+                ) : (
+                  <>
+                    Your monthly Coin Pass is active until{" "}
+                    <strong>
+                      {mySubscription
+                        ? new Date(
+                            mySubscription.expires_at
+                          ).toLocaleDateString()
+                        : ""}
+                    </strong>
+                    . Unrenewed accounts are automatically unlisted when their
+                    30-day pass expires.
+                  </>
+                )
+              ) : subStatus.isExpired || myUnlistedCount > 0 ? (
+                <>
+                  Your 30-day Coin Trading subscription expired and{" "}
+                  <strong>
+                    {myUnlistedCount} listing
+                    {myUnlistedCount === 1 ? " was" : "s were"} automatically
+                    unlisted
+                  </strong>
+                  . Renew for ₦{subSettings.monthly_fee_ngn.toLocaleString()} to
+                  re-list immediately!
+                </>
+              ) : (
+                "Any Member, Moderator, Gifter, Partner, or Affiliate can subscribe for ₦3,000/month to buy and sell TikTok coins on TRC. Subscriptions are tracked automatically — expired accounts are auto-unlisted."
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {currentUser?.role !== "mumcy_imisi" && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!currentUser) {
+                  setRegModalOpen(true);
+                  return;
+                }
+                setSubModalOpen(true);
+              }}
+              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+            >
+              <CreditCard className="h-4 w-4" />
+              <span>
+                {subStatus.isActive
+                  ? `Renew Early (+30 Days · ₦${subSettings.monthly_fee_ngn.toLocaleString()})`
+                  : subStatus.isExpired
+                  ? `Renew ₦${subSettings.monthly_fee_ngn.toLocaleString()} & Re-List`
+                  : `Subscribe ₦${subSettings.monthly_fee_ngn.toLocaleString()} / Month`}
+              </span>
+            </button>
+          )}
+
+          {isClanAdmin(currentUser?.role) && (
+            <button
+              type="button"
+              onClick={() => setShowAdminDesk((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs font-bold text-white hover:border-amber-400/50 cursor-pointer"
+            >
+              <Settings2 className="h-3.5 w-3.5 text-amber-300" />
+              <span>Subscription Audit ({recentPayments.length})</span>
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* Hero & Savings Calculator */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
@@ -957,291 +1255,6 @@ export function CoinMarketplaceClient({
           </button>
         </form>
       )}
-
-      {/* Dual-Sided Marketplace Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-2xl bg-black/60 p-1.5 border border-white/10">
-          <button
-            type="button"
-            onClick={() => setTab("sell_coins")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-              tab === "sell_coins"
-                ? "bg-amber-400 text-black"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Buy Coins Cheaply ({sellOffers.length} Active Sellers)
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("buy_request")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-              tab === "buy_request"
-                ? "bg-amber-400 text-black"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Active Coin Buyers ({buyRequests.length} Ready to Buy)
-          </button>
-        </div>
-
-        {!subStatus.isActive && (
-          <span className="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5" /> ₦
-            {subSettings.monthly_fee_ngn.toLocaleString()}/mo pass unlocks
-            direct buying &amp; selling
-          </span>
-        )}
-      </div>
-
-      {/* Instant Search, Verified Filter & Sort Toolbar */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[210px]">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search trader @username, OPay, GTBank, or bundle..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setVerifiedOnly((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
-            verifiedOnly
-              ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-              : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
-          }`}
-        >
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-          <span>Verified Vendors Only</span>
-        </button>
-
-        <select
-          value={sortBy}
-          onChange={(e) =>
-            setSortBy(e.target.value as "rate" | "stock" | "trades")
-          }
-          className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold text-white"
-        >
-          <option value="rate">Sort: Best Rate / 1,000</option>
-          <option value="stock">Sort: Largest Bundle</option>
-          <option value="trades">Sort: Most Completed Trades</option>
-        </select>
-      </div>
-
-      {/* Listings Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {activeList.map((item) => {
-          const contact = contactsMap[item.id];
-          const isUnlocked =
-            Boolean(currentUser) &&
-            (subStatus.isActive || item.user_id === currentUser?.id) &&
-            unlockedListingId === item.id;
-
-          return (
-            <div
-              key={item.id}
-              className={`rounded-2xl p-5 flex flex-col justify-between ${
-                item.is_verified_vendor
-                  ? "trc-card-glow border-amber-400/50"
-                  : "trc-card"
-              }`}
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  {item.is_verified_vendor ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-300">
-                      <ShieldCheck className="h-3.5 w-3.5" /> TRC VERIFIED{" "}
-                      {item.listing_type === "sell_coins"
-                        ? "COIN VENDOR"
-                        : "VIP BUYER"}
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-zinc-300">
-                      Subscribed Trader{" "}
-                      {item.trader?.role
-                        ? `· ${ROLE_META[item.trader.role].shortBadge}`
-                        : ""}
-                    </span>
-                  )}
-
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
-                    <Zap className="h-3.5 w-3.5" /> {item.delivery_speed}
-                  </span>
-                </div>
-
-                <h3 className="text-base sm:text-lg font-extrabold text-white">
-                  {item.title}
-                </h3>
-
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-black/45 border border-white/10 p-3 text-center">
-                  <div>
-                    <div className="text-[10px] text-zinc-400">Bundle</div>
-                    <div className="text-sm font-black text-amber-300">
-                      {item.coins_amount.toLocaleString()} Coins
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-zinc-400">Bundle Price</div>
-                    <div className="text-sm font-black text-white">
-                      ₦{Number(item.price_amount).toLocaleString()}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-zinc-400">Rate / 1,000</div>
-                    <div className="text-sm font-black text-emerald-300">
-                      ₦{Number(item.rate_per_1000).toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
-                  <span>
-                    Trader:{" "}
-                    <strong className="text-white">
-                      {item.trader?.display_name || "Clan Trader"}
-                    </strong>{" "}
-                    (@{item.trader?.username})
-                  </span>
-                  {item.completed_trades > 0 && (
-                    <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
-                      <CheckCircle2 className="h-3.5 w-3.5" />{" "}
-                      {item.completed_trades} Completed Trades
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-1.5 text-[11px] text-zinc-400">
-                  Limits: {item.min_coins.toLocaleString()} –{" "}
-                  {item.max_coins.toLocaleString()} Coins ·{" "}
-                  <span className="text-zinc-300">{item.payment_methods}</span>
-                </div>
-
-                {item.notes && (
-                  <p className="mt-2.5 text-xs text-zinc-300 leading-relaxed">
-                    {item.notes}
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-4 pt-3.5 border-t border-white/10 space-y-2">
-                {(() => {
-                  const waDigits = normalizeWhatsAppPhone(
-                    contact?.whatsapp_contact
-                  );
-                  const prefilledText =
-                    item.listing_type === "sell_coins"
-                      ? `Hello ${contact?.tiktok_handle || "Trader"}! I found your TRC TikTok Coin listing ("${item.title}" @ ₦${Number(item.rate_per_1000).toLocaleString()}/1k) on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I want to buy coins now!`
-                      : `Hello ${contact?.tiktok_handle || "Buyer"}! I saw your TRC Coin Buy Request ("${item.title}") on The Remnant Clan HQ. My TRC username is @${currentUser?.username || "member"} — I have TikTok coins ready for you!`;
-                  const directWaUrl = waDigits
-                    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
-                        prefilledText
-                      )}`
-                    : null;
-
-                  if (isUnlocked && contact) {
-                    return (
-                      <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/30 p-3.5 space-y-2 text-xs">
-                        <div className="font-extrabold text-emerald-300 flex items-center justify-between gap-1.5">
-                          <span className="inline-flex items-center gap-1.5">
-                            <PhoneCall className="h-3.5 w-3.5" /> Trader Alerted
-                            · Direct Desk Open
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] text-amber-200">
-                            <BellRing className="h-3 w-3" /> Push Ping Sent
-                          </span>
-                        </div>
-
-                        {directWaUrl ? (
-                          <a
-                            href={directWaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-black text-black hover:bg-emerald-400 transition"
-                          >
-                            <MessageCircle className="h-4 w-4" />
-                            <span>
-                              Open Direct WhatsApp Chat (
-                              {contact.whatsapp_contact})
-                            </span>
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        ) : (
-                          contact.whatsapp_contact && (
-                            <div className="text-white font-bold">
-                              Contact: {contact.whatsapp_contact}
-                            </div>
-                          )
-                        )}
-
-                        <div className="text-amber-200">
-                          TikTok: {contact.tiktok_handle}
-                        </div>
-                        {contact.trade_instructions && (
-                          <p className="text-[11px] text-zinc-300">
-                            {contact.trade_instructions}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          pingTraderAndOpenWhatsApp(item, directWaUrl)
-                        }
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 py-2.5 px-3 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer transition"
-                      >
-                        <MessageCircle className="h-4 w-4 text-emerald-300" />
-                        <span>
-                          {!currentUser
-                            ? "Register to Trade"
-                            : subStatus.isActive ||
-                              item.user_id === currentUser.id
-                            ? "WhatsApp Trader Directly"
-                            : `Subscribe ₦${subSettings.monthly_fee_ngn.toLocaleString()} to Trade`}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => pingTraderAndOpenWhatsApp(item, null)}
-                        className="trc-gold-btn inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs cursor-pointer"
-                      >
-                        {!subStatus.isActive && <Lock className="h-3.5 w-3.5" />}
-                        <span>
-                          {item.listing_type === "sell_coins"
-                            ? "Ping Vendor & Buy Coins"
-                            : "Ping Buyer & Sell Coins"}
-                        </span>
-                      </button>
-                    </div>
-                  );
-                })()}
-
-                {isClanAdmin(currentUser?.role) && (
-                  <button
-                    type="button"
-                    onClick={() => toggleVerifyVendor(item)}
-                    className="w-full rounded-xl border border-white/15 bg-white/5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-white/10 cursor-pointer"
-                  >
-                    {item.is_verified_vendor
-                      ? "Remove Verified Vendor Badge (Admin)"
-                      : "✓ Grant TRC Verified Coin Vendor Badge (Admin)"}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </section>
 
       {/* ₦3,000 / Month Subscription & Renewal Modal (Actual File Upload Only) */}
       {subModalOpen && currentUser && (

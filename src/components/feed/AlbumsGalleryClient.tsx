@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Images, Film, X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PostMedia } from "@/types/database";
+import { isFillerMedia } from "@/lib/presentation";
 
 export interface AlbumWithMedia {
   id: string;
@@ -29,6 +30,7 @@ export function AlbumsGalleryClient({
 }) {
   const [activeAlbum, setActiveAlbum] = useState<AlbumWithMedia | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
+  const visibleClips = standaloneClips.filter((item) => !isFillerMedia(item.media_url));
 
   return (
     <div className="space-y-8">
@@ -58,16 +60,35 @@ export function AlbumsGalleryClient({
           <Images className="h-4 w-4 text-amber-300" /> Curated Photo Albums ({albums.length})
         </h2>
 
+        {!albums.some(
+          (album) =>
+            (Boolean(album.cover_url) && !isFillerMedia(album.cover_url)) ||
+            album.media.some((item) => !isFillerMedia(item.media_url))
+        ) ? (
+          <div className="trc-card rounded-2xl p-8 text-center">
+            <p className="text-sm text-zinc-200">
+              Highlights will appear here when the clan posts its own photos.
+            </p>
+          </div>
+        ) : null}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {albums.map((album) => {
+            const realMedia = album.media.filter((item) => !isFillerMedia(item.media_url));
             const previewUrl =
-              album.cover_url || album.media[0]?.media_url || "/brand/trc-hero.jpg";
+              (album.cover_url && !isFillerMedia(album.cover_url) ? album.cover_url : null) ||
+              realMedia[0]?.media_url ||
+              null;
+            if (!previewUrl) return null;
             return (
               <button
                 key={album.id}
                 type="button"
                 onClick={() => {
-                  setActiveAlbum(album);
+                  setActiveAlbum({
+                    ...album,
+                    media: realMedia.length ? realMedia : album.media,
+                  });
                   setSlideIdx(0);
                 }}
                 className="text-left trc-card rounded-2xl overflow-hidden group hover:border-amber-400/50 transition cursor-pointer"
@@ -80,7 +101,7 @@ export function AlbumsGalleryClient({
                     className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                   />
                   <div className="absolute right-3 top-3 rounded-full bg-black/80 border border-amber-400/40 px-2.5 py-1 text-[10px] font-bold text-amber-300">
-                    {album.media.length} Items
+                    {realMedia.length || 1} photos
                   </div>
                 </div>
                 <div className="p-4">
@@ -107,8 +128,13 @@ export function AlbumsGalleryClient({
         <h2 className="text-base font-extrabold text-white flex items-center gap-2">
           <Film className="h-4 w-4 text-rose-400" /> Recent Clan Photos &amp; Short Clips
         </h2>
+        {visibleClips.length === 0 ? (
+          <div className="trc-card rounded-2xl p-8 text-center">
+            <p className="text-sm text-zinc-200">Highlights will appear here.</p>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-          {standaloneClips.map((item) => (
+          {visibleClips.map((item) => (
             <div
               key={item.id}
               className="trc-card rounded-2xl overflow-hidden bg-black aspect-square relative group"
@@ -140,6 +166,7 @@ export function AlbumsGalleryClient({
             </div>
           ))}
         </div>
+        )}
       </section>
 
       {/* Fullscreen Album Lightbox */}

@@ -9,7 +9,7 @@ export default async function AdminCashoutsPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/auth");
+  if (!user) redirect("/auth?next=/admin/cashouts&mode=login");
 
   const { data: me } = await supabase
     .from("profiles")
