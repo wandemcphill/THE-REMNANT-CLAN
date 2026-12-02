@@ -352,7 +352,7 @@ export function CashoutHubClient({
         <div className="lg:col-span-5 space-y-4">
           <div className="trc-card-glow rounded-2xl p-5 space-y-3">
             <div className="text-sm font-extrabold text-white flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" /> Official Receiving Account
+              <ShieldCheck className="h-4 w-4 text-emerald-400" /> TikTok account that receives the coin gift
             </div>
             <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-black/50 px-3.5 py-2.5">
               <code className="text-sm font-black text-amber-300">
@@ -371,7 +371,10 @@ export function CashoutHubClient({
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
-            <p className="text-xs text-zinc-300 leading-relaxed">{settings.transfer_instructions}</p>
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              Gift the coins to this TikTok account. It is not a bank account.
+            </p>
+            <p className="text-sm text-zinc-300 leading-relaxed">{settings.transfer_instructions}</p>
             <div className="rounded-xl border border-rose-400/25 bg-rose-500/5 px-3 py-2 text-[11px] text-zinc-300">
               <strong className="text-rose-300">Safety:</strong> Never share your TikTok password. Only send coins AFTER creating a request so we can match your reference code. TRC staff will never DM you asking for login details.
             </div>
@@ -478,7 +481,9 @@ export function CashoutHubClient({
                 required
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                placeholder="0123456789"
+                placeholder="Type your own number"
+                inputMode="numeric"
+                autoComplete="off"
                 className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
               />
             </div>

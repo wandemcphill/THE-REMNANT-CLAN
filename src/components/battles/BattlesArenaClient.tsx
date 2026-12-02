@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
 import type { BoxApplication, BoxCategory, BoxEvent, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
+import { formatWat, isFillerMedia } from "@/lib/presentation";
 import {
   BattleFlyerModal,
   type BattleFlyerPreset,
@@ -504,7 +505,7 @@ export function BattlesArenaClient({
 
       {/* All Box Categories Filter Pills */}
       <section>
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+        <div className="trc-chip-row">
           <button
             type="button"
             onClick={() => setSelectedCatSlug("all")}
@@ -549,7 +550,7 @@ export function BattlesArenaClient({
               className="trc-card rounded-2xl overflow-hidden flex flex-col justify-between"
             >
               <div>
-                {ev.banner_url && (
+                {ev.banner_url && !isFillerMedia(ev.banner_url) && (
                   <div className="h-40 relative bg-black">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -563,7 +564,7 @@ export function BattlesArenaClient({
                         {ev.category?.name}
                       </span>
                       {ev.sponsor_name && (
-                        <span className="rounded-full bg-amber-400/90 px-2.5 py-1 text-[10px] font-extrabold text-black">
+                        <span className="text-sm font-semibold text-amber-100">
                           Sponsored by {ev.sponsor_name}
                         </span>
                       )}
@@ -598,7 +599,7 @@ export function BattlesArenaClient({
                     )}
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3.5 w-3.5 text-zinc-500" />
-                      {new Date(ev.starts_at).toLocaleString()}
+                      {formatWat(ev.starts_at)}
                     </span>
                     <span>· {apps.length} Applied</span>
                   </div>
@@ -675,7 +676,7 @@ export function BattlesArenaClient({
                                 })
                               }
                               title="Generate 9:16 TikTok Story / WhatsApp Status Flyer"
-                              className="rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-bold text-zinc-200 hover:border-amber-400/50 hover:text-amber-200 cursor-pointer"
+                              className="text-sm font-semibold text-zinc-300 hover:text-amber-200 cursor-pointer"
                             >
                               Flyer
                             </button>

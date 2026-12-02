@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
+import { isDemoAccount } from "@/lib/presentation";
 
 interface ReferralsHubClientProps {
   currentUser: Profile | null;
@@ -107,15 +108,10 @@ export function ReferralsHubClient({
               <span className="trc-gold-text">+50 Points + 1 Raffle Ticket</span>{" "}
               Per Member
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Every person who registers through your personal{" "}
-              <code className="rounded bg-black/50 px-1.5 py-0.5 text-amber-300">
-                ?ref=username
-              </code>{" "}
-              link receives <strong className="text-emerald-300">+25 Welcome Points</strong>{" "}
-              instantly, while you earn <strong className="text-amber-300">+50 Loyalty Points</strong>{" "}
-              and <strong className="text-emerald-300">+1 Giveaway Raffle Ticket</strong>{" "}
-              automatically!
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              {currentUser
+                ? "Send the link below on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a raffle ticket."
+                : "Sign in to get a link you can send on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a raffle ticket."}
             </p>
 
             {currentUser ? (
@@ -265,12 +261,12 @@ export function ReferralsHubClient({
           </div>
 
           <div className="space-y-2.5">
-            {topRecruiters.length === 0 ? (
+            {topRecruiters.filter((r) => !isDemoAccount(r.username)).length === 0 ? (
               <p className="text-xs text-zinc-400">
                 Be the first recruiter on the board — copy your link above!
               </p>
             ) : (
-              topRecruiters.map((r, idx) => {
+              topRecruiters.filter((r) => !isDemoAccount(r.username)).map((r, idx) => {
                 const rank = idx + 1;
                 const count = r.referrals_count ?? 0;
                 return (

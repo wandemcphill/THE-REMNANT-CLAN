@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -36,6 +36,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
 import { formatTikTokCompact } from "@/lib/tiktok-stats";
+import { isFillerMedia } from "@/lib/presentation";
 import {
   DEFAULT_HOST_FORMATS,
   TIKTOK_LIVE_FORMATS,
@@ -167,6 +168,10 @@ export function AffiliateDetailClient({
 
   // Shareable URL copy state
   const [copiedLink, setCopiedLink] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  useEffect(() => {
+    setShareUrl(`${window.location.origin}/affiliates/${affiliate.slug}?join=1`);
+  }, [affiliate.slug]);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -764,18 +769,18 @@ export function AffiliateDetailClient({
   return (
     <div className="space-y-6">
       {/* Hero Banner & Landing Identity */}
-      <section className="trc-card-glow rounded-3xl overflow-hidden">
-        <div className="h-44 sm:h-56 relative bg-gradient-to-r from-indigo-950 via-zinc-900 to-amber-950/70">
-          {affiliate.banner_url && (
+      <section className="trc-card-glow rounded-3xl">
+        <div className="h-44 sm:h-56 relative overflow-hidden rounded-t-3xl bg-gradient-to-r from-[#1a1408] via-[#121018] to-[#1a120c]">
+          {affiliate.banner_url && !isFillerMedia(affiliate.banner_url) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={affiliate.banner_url}
-              alt={affiliate.community_name}
-              className="h-full w-full object-cover opacity-70"
+              alt=""
+              className="h-full w-full object-cover object-top"
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d14] via-transparent to-transparent" />
-          <div className="absolute left-5 top-4 flex flex-wrap items-center gap-2">
+          <div className="absolute left-5 bottom-4 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-indigo-500/25 border border-indigo-400/50 px-3 py-1 text-[10px] font-extrabold text-indigo-100 backdrop-blur-md">
               OFFICIAL TRC AFFILIATE HUB
             </span>
@@ -793,7 +798,7 @@ export function AffiliateDetailClient({
           </div>
         </div>
 
-        <div className="px-5 sm:px-7 pb-6 -mt-12 relative z-10 space-y-4">
+        <div className="px-5 sm:px-7 py-6 relative space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-end gap-4 min-w-0">
               <div className="h-24 w-24 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shrink-0 flex items-center justify-center text-xl font-black text-amber-300">
@@ -809,7 +814,7 @@ export function AffiliateDetailClient({
                 )}
               </div>
               <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-black text-white truncate">
+                <h1 className="text-2xl sm:text-3xl font-black text-white text-balance">
                   {affiliate.community_name}
                 </h1>
                 <div className="text-xs sm:text-sm text-amber-300 font-bold">
@@ -1019,10 +1024,8 @@ export function AffiliateDetailClient({
                 <div className="text-sm font-extrabold text-white">
                   {affiliate.community_name} Updates &amp; Highlights
                 </div>
-                <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                  {isAffiliateStaff
-                    ? "Publish your first announcement, photo album, or ≤2-minute Box highlight clip above!"
-                    : "Official announcements, Box Game highlights, and community clips posted by this Affiliate will appear here."}
+                <p className="text-sm text-zinc-300 max-w-md mx-auto">
+                  Highlights will appear here.
                 </p>
               </div>
             ) : (
@@ -1050,8 +1053,8 @@ export function AffiliateDetailClient({
                 Games and join your community.
               </p>
               <div className="flex items-center gap-2">
-                <code className="flex-1 truncate rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-[11px] text-amber-200">
-                  /affiliates/{affiliate.slug}?join=1
+                <code className="flex-1 break-all rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-sm text-amber-200">
+                  {shareUrl || "Preparing the full link…"}
                 </code>
                 <button
                   type="button"

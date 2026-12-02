@@ -1,4 +1,4 @@
-import { Smartphone, Download, ShieldCheck, CheckCircle2, Share, PlusSquare } from "lucide-react";
+import { Smartphone, Download, CheckCircle2, Share, PlusSquare } from "lucide-react";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 
@@ -15,8 +15,8 @@ export default function DownloadAppPage() {
         <h1 className="mt-1.5 text-2xl sm:text-4xl font-black text-white">
           Download The Remnant Clan (TRC) App
         </h1>
-        <p className="mt-2.5 text-xs sm:text-sm text-zinc-300 max-w-xl mx-auto leading-relaxed">
-          Install TRC directly from your phone&apos;s browser in seconds — especially optimized for Android users — with full standalone app drawer launch, fast media caching, and Google Play / App Store native readiness.
+        <p className="mt-2.5 text-sm text-zinc-300 max-w-xl mx-auto leading-relaxed">
+          Install The Remnant Clan from your phone&apos;s browser. It opens like an app from your home screen.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -70,18 +70,13 @@ export default function DownloadAppPage() {
         </div>
 
         <div className="trc-card rounded-2xl p-5 space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-            GOOGLE PLAY &amp; APP STORE
-          </div>
           <h2 className="text-base font-extrabold text-white">
-            3. Native Store &amp; Direct APK Builds
+            3. App stores
           </h2>
-          <p className="text-xs text-zinc-300 leading-relaxed">
-            Native Android (<code className="font-mono text-amber-200">android/</code>) and iOS (<code className="font-mono text-amber-200">ios/</code>) Capacitor store shells (<code className="font-mono text-amber-200">com.theremnantclan.app</code>) are pre-built for Play Store <code className="font-mono text-amber-200">.aab</code>, direct <code className="font-mono text-amber-200">.apk</code> hosting, and App Store <code className="font-mono text-amber-200">.ipa</code> submission.
+          <p className="text-sm text-zinc-300 leading-relaxed">
+            The Remnant Clan is not listed on Google Play or the App Store yet.
+            Until those listings open, install it from your browser or use the Android file above.
           </p>
-          <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-semibold pt-1">
-            <ShieldCheck className="h-4 w-4" /> Store Bundle Configured
-          </div>
         </div>
       </section>
     </div>

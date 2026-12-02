@@ -120,13 +120,12 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={() => setOpen(!open)}
         title="Switch Platform Theme"
-        className={`inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 transition cursor-pointer ${
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 transition cursor-pointer ${
           compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-1.5 text-xs"
         } font-bold text-amber-200 theme-switcher-pill`}
       >
         <Palette className="h-3.5 w-3.5 text-amber-400" />
-        <span className="hidden sm:inline">{activeMeta.name}</span>
-        <span className="sm:hidden">Theme</span>
+        <span>{activeMeta.name}</span>
       </button>
 
       {open && (

@@ -357,3 +357,51 @@ a:focus-visible {
 .trc-fade-in {
   animation: trc-fade-up 0.22s ease-out both;
 }
+
+/* Card body reads at 14px. Tiny all-caps eyebrows and pills step up to 12px. */
+.trc-card p,
+.trc-card-glow p,
+.trc-card li,
+.trc-card-glow li,
+.trc-card .text-xs,
+.trc-card-glow .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.trc-card [class*="text-[9px]"],
+.trc-card [class*="text-[10px]"],
+.trc-card [class*="text-[11px]"],
+.trc-card-glow [class*="text-[9px]"],
+.trc-card-glow [class*="text-[10px]"],
+.trc-card-glow [class*="text-[11px]"] {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* Chip rows scroll on a phone, and the scrollbar stays visible. */
+.trc-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.45rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(230, 185, 83, 0.72) rgba(255, 255, 255, 0.06);
+}
+
+.trc-chip-row > * {
+  flex: 0 0 auto;
+}
+
+.trc-chip-row::-webkit-scrollbar {
+  height: 6px;
+}
+
+.trc-chip-row::-webkit-scrollbar-thumb {
+  background: rgba(230, 185, 83, 0.72);
+  border-radius: 9999px;
+}

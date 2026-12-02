@@ -13,6 +13,7 @@ import {
 import type { ClanRole, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
+import { isDemoAccount } from "@/lib/presentation";
 
 export type DirectoryProfile = Pick<
   Profile,
@@ -44,21 +45,25 @@ export function CommunityDirectoryClient({
   const [countryFilter, setCountryFilter] = useState<string>("all");
   const [communityFilter, setCommunityFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const publicEntries = useMemo(
+    () => entries.filter((entry) => !isDemoAccount(entry.profile.username)),
+    [entries]
+  );
 
   const countryBreakdown = useMemo(() => {
     const map = new Map<string, number>();
-    for (const e of entries) {
+    for (const e of publicEntries) {
       const c = normalizeCountryLabel(e.profile.country);
       if (c !== "Unspecified") {
         map.set(c, (map.get(c) || 0) + 1);
       }
     }
     return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [entries]);
+  }, [publicEntries]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return entries.filter((item) => {
+    return publicEntries.filter((item) => {
       const p = item.profile;
       if (
         countryFilter !== "all" &&
@@ -90,7 +95,7 @@ export function CommunityDirectoryClient({
         .toLowerCase()
         .includes(q);
     });
-  }, [entries, countryFilter, communityFilter, roleFilter, query]);
+  }, [publicEntries, countryFilter, communityFilter, roleFilter, query]);
 
   return (
     <div className="space-y-6">
@@ -101,7 +106,7 @@ export function CommunityDirectoryClient({
             Community Roll
           </div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
-            Community &amp; Diaspora Member Directory ({entries.length})
+            Community &amp; Diaspora Member Directory ({publicEntries.length})
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
             Browse verified TRC Leaders, Affiliates, and Subscribed Community
@@ -122,7 +127,7 @@ export function CommunityDirectoryClient({
 
       {/* Country / Diaspora Quick Filter Pills */}
       {countryBreakdown.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="trc-chip-row">
           <button
             type="button"
             onClick={() => setCountryFilter("all")}
@@ -196,8 +201,12 @@ export function CommunityDirectoryClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="trc-card rounded-3xl p-10 text-center text-xs text-zinc-400">
-          No community profiles match this filter yet.
+        <div className="trc-card rounded-3xl p-10 text-center">
+          <p className="text-sm text-zinc-200">
+            {publicEntries.length === 0
+              ? "Members appear here when they add a city or country. Sample accounts are not listed."
+              : "No community profiles match this filter yet."}
+          </p>
         </div>
       ) : (
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -282,7 +291,7 @@ export function CommunityDirectoryClient({
               </div>
 
               <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-amber-300 font-bold">
-                <span>View Visible Profile</span>
+                <span>View profile</span>
                 <span>→</span>
               </div>
             </Link>

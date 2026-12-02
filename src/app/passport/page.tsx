@@ -10,7 +10,7 @@ export default async function PassportPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/auth");
+    redirect("/auth?next=/passport&mode=login");
   }
 
   const { data: profile } = await supabase
@@ -20,7 +20,7 @@ export default async function PassportPage() {
     .maybeSingle();
 
   if (!profile) {
-    redirect("/auth");
+    redirect("/auth?next=/passport&mode=login");
   }
 
   return <ClanPassportClient profile={profile as Profile} />;

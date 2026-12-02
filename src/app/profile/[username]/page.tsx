@@ -21,6 +21,7 @@ import {
   ROLE_META,
 } from "@/lib/clan-config";
 import { getCountryFlag } from "@/lib/geography";
+import { isFillerMedia } from "@/lib/presentation";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
@@ -211,12 +212,14 @@ export default async function ProfilePage({
       {/* Cover & Identity Card */}
       <div className="trc-card-glow rounded-3xl overflow-hidden">
         <div className="h-40 sm:h-52 relative bg-gradient-to-r from-[#1a0d12] via-[#13111c] to-[#191308]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={profile.cover_url || "/brand/trc-hero.jpg"}
-            alt=""
-            className="h-full w-full object-cover opacity-55"
-          />
+          {profile.cover_url && !isFillerMedia(profile.cover_url) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={profile.cover_url}
+              alt=""
+              className="h-full w-full object-cover opacity-55"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d14] via-transparent to-transparent" />
         </div>
 
