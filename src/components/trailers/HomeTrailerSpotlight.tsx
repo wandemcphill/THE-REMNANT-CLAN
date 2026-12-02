@@ -1,20 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Clapperboard, ExternalLink, Film, Play, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { MovieTrailer } from "@/types/database";
+import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
+import { isFillerMedia } from "@/lib/presentation";
 
 export function HomeTrailerSpotlight({
   trailers,
   canUpload,
+  isRegistered = false,
 }: {
   trailers: MovieTrailer[];
   canUpload: boolean;
+  isRegistered?: boolean;
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
-  const viewedRef = useRef<Set<string>>(new Set());
 
   if (trailers.length === 0) {
     if (!canUpload) return null;
@@ -47,16 +50,6 @@ export function HomeTrailerSpotlight({
 
   const current = trailers[activeIdx] || trailers[0];
 
-  function trackPlay(id: string) {
-    if (viewedRef.current.has(id)) return;
-    viewedRef.current.add(id);
-    const supabase = createClient();
-    void supabase.rpc("record_trailer_engagement", {
-      p_trailer_id: id,
-      p_event: "view",
-    });
-  }
-
   function trackYoutubeClick(id: string) {
     const supabase = createClient();
     void supabase.rpc("record_trailer_engagement", {
@@ -82,14 +75,15 @@ export function HomeTrailerSpotlight({
 
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 bg-black">
-          <video
+          <GatedVideoPlayer
             key={current.id}
             src={current.video_file_url}
-            poster={current.poster_file_url || undefined}
-            controls
-            playsInline
-            preload="metadata"
-            onPlay={() => trackPlay(current.id)}
+            poster={
+              current.poster_file_url && !isFillerMedia(current.poster_file_url)
+                ? current.poster_file_url
+                : null
+            }
+            isRegistered={isRegistered}
             className="w-full aspect-video max-h-[380px] object-contain bg-black"
           />
         </div>

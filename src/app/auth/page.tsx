@@ -41,8 +41,13 @@ function AuthCard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = safeNextPath(searchParams.get("next"));
+  const requestedMode = searchParams.get("mode");
   const [mode, setMode] = useState<"register" | "login">(
-    searchParams.get("mode") === "login" || nextPath ? "login" : "register"
+    requestedMode === "register"
+      ? "register"
+      : requestedMode === "login" || nextPath
+        ? "login"
+        : "register"
   );
   const [showOptional, setShowOptional] = useState(false);
 
