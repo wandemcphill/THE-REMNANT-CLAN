@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Images, Film, X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PostMedia } from "@/types/database";
 import { isFillerMedia } from "@/lib/presentation";
+import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
 
 export interface AlbumWithMedia {
   id: string;
@@ -24,9 +25,11 @@ export interface AlbumWithMedia {
 export function AlbumsGalleryClient({
   albums,
   standaloneClips,
+  isRegistered = false,
 }: {
   albums: AlbumWithMedia[];
   standaloneClips: (PostMedia & { caption?: string; authorUsername?: string })[];
+  isRegistered?: boolean;
 }) {
   const [activeAlbum, setActiveAlbum] = useState<AlbumWithMedia | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
@@ -140,11 +143,9 @@ export function AlbumsGalleryClient({
               className="trc-card rounded-2xl overflow-hidden bg-black aspect-square relative group"
             >
               {item.media_type === "video" ? (
-                <video
+                <GatedVideoPlayer
                   src={item.media_url}
-                  controls
-                  playsInline
-                  preload="metadata"
+                  isRegistered={isRegistered}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -193,10 +194,9 @@ export function AlbumsGalleryClient({
 
             <div className="relative bg-black flex items-center justify-center min-h-[340px] max-h-[70vh]">
               {activeAlbum.media[slideIdx]?.media_type === "video" ? (
-                <video
+                <GatedVideoPlayer
                   src={activeAlbum.media[slideIdx].media_url}
-                  controls
-                  autoPlay
+                  isRegistered={isRegistered}
                   className="max-h-[68vh] w-full object-contain"
                 />
               ) : (

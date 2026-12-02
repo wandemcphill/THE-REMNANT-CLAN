@@ -8,7 +8,14 @@ import type { PostMedia } from "@/types/database";
 export default async function AlbumsPage() {
   const supabase = await createClient();
 
-  const [{ data: albumsRaw }, { data: recentMedia }] = await Promise.all([
+  const [
+    {
+      data: { user },
+    },
+    { data: albumsRaw },
+    { data: recentMedia },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
     supabase
       .from("albums")
       .select(
@@ -36,6 +43,7 @@ export default async function AlbumsPage() {
     <AlbumsGalleryClient
       albums={(albumsRaw || []) as AlbumWithMedia[]}
       standaloneClips={clips}
+      isRegistered={Boolean(user)}
     />
   );
 }

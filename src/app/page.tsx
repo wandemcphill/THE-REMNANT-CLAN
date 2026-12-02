@@ -1,14 +1,9 @@
 import Link from "next/link";
 import {
   Radio,
-  Swords,
   Gift,
-  Shield,
-  CheckCircle2,
   ExternalLink,
   ArrowRight,
-  Users,
-  Heart,
   Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -23,12 +18,13 @@ import type {
   PostComment,
   Profile,
 } from "@/types/database";
-import { ROLE_META } from "@/lib/clan-config";
 import { MediaComposer } from "@/components/feed/MediaComposer";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
+import { PublicClanPeople } from "@/components/home/PublicClanPeople";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
-import { formatWat } from "@/lib/presentation";
+import { formatWat, isFillerMedia } from "@/lib/presentation";
+import type { PublicHomeProfile } from "@/lib/public-home";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -38,7 +34,7 @@ export default async function HomePage() {
       data: { user },
     },
     { data: settings },
-    { data: leadership },
+    { data: publicProfiles },
     { data: broadcasts },
     { data: upcomingBattles },
     { data: activeGiveaways },
@@ -51,8 +47,10 @@ export default async function HomePage() {
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
     supabase
       .from("profiles")
-      .select("*")
-      .in("role", ["mumcy_imisi", "chief_moderator", "moderator"]),
+      .select(
+        "id, username, display_name, tiktok_handle, role, avatar_url, bio, top_gifter_rank, gifter_coins_manual"
+      )
+      .in("role", ["mumcy_imisi", "chief_moderator", "moderator", "gifter"]),
     supabase
       .from("broadcasts")
       .select("*")
@@ -126,15 +124,6 @@ export default async function HomePage() {
     }
   }
 
-  const roleOrder: Record<string, number> = {
-    mumcy_imisi: 1,
-    chief_moderator: 2,
-    moderator: 3,
-  };
-  const sortedLeadership = ((leadership || []) as Profile[]).sort(
-    (a, b) => (roleOrder[a.role] || 9) - (roleOrder[b.role] || 9)
-  );
-
   const clan = (settings as ClanSettings | null) ?? {
     founder_name: "Mumcy Imisi",
     founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
@@ -190,6 +179,21 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <PublicClanPeople
+        profiles={(publicProfiles || []) as PublicHomeProfile[]}
+        founderName={clan.founder_name}
+        founderHandle={
+          (settings as ClanSettings | null)?.founder_tiktok_handle || "@mumcyimisiioluwa"
+        }
+        founderFollowers={formatTikTokCompact(tiktokStats.followerCount)}
+        founderLikes={formatTikTokCompact(tiktokStats.heartCount)}
+        founderAvatarUrl={
+          tiktokStats.avatarUrl && !isFillerMedia(tiktokStats.avatarUrl)
+            ? tiktokStats.avatarUrl
+            : null
+        }
+      />
+
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -237,69 +241,6 @@ export default async function HomePage() {
           ))}
         </section>
       )}
-
-      <section>
-        <div className="mb-3">
-          <p className="text-sm font-semibold text-amber-200 flex items-center gap-1.5">
-            <Shield className="h-4 w-4" /> Leadership
-          </p>
-          <h2 className="text-xl font-extrabold text-white">
-            {clan.founder_name} and the moderators
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {sortedLeadership.map((leader) => {
-            const isFounder = leader.role === "mumcy_imisi";
-            return (
-              <Link
-                key={leader.id}
-                href={`/profile/${leader.username}`}
-                className={`rounded-2xl p-4 transition hover:-translate-y-0.5 ${
-                  isFounder ? "trc-card-glow border-amber-400/50" : "trc-card"
-                }`}
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="h-14 w-14 shrink-0 rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-900 flex items-center justify-center font-bold text-amber-300">
-                    {leader.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={leader.avatar_url}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      leader.display_name.slice(0, 2)
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-extrabold text-white truncate">
-                        {leader.display_name}
-                      </span>
-                      <CheckCircle2 className="h-4 w-4 text-amber-400 shrink-0" />
-                    </div>
-                    <p className="text-sm text-zinc-300 truncate">
-                      {leader.tiktok_handle || `@${leader.username}`}
-                    </p>
-                    <p className="mt-1 text-sm text-amber-200">
-                      {ROLE_META[leader.role].label}
-                    </p>
-                  </div>
-                </div>
-                {isFounder && (
-                  <p className="mt-3 text-sm text-zinc-300">
-                    <Users className="inline h-3.5 w-3.5 text-amber-300" />{" "}
-                    {formatTikTokCompact(tiktokStats.followerCount)} followers
-                    <span className="mx-2 text-zinc-600">·</span>
-                    <Heart className="inline h-3.5 w-3.5 text-rose-400" />{" "}
-                    {formatTikTokCompact(tiktokStats.heartCount)} likes
-                  </p>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      </section>
 
       <BirthdayCelebrationSection
         currentUser={currentUser}

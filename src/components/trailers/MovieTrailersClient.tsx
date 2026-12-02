@@ -23,6 +23,7 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import type { MovieTrailer, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
 import { isFillerMedia } from "@/lib/presentation";
 
 const GENRES = [
@@ -85,8 +86,7 @@ export function MovieTrailersClient({
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const viewedIdsRef = useRef<Set<string>>(new Set());
-  const stageVideoRef = useRef<HTMLVideoElement | null>(null);
+  const stageVideoRef = useRef<HTMLDivElement | null>(null);
 
   const filteredTrailers = useMemo(
     () =>
@@ -213,21 +213,6 @@ export function MovieTrailersClient({
       setShowStudio(false);
       router.refresh();
     }
-  }
-
-  function recordViewOnce(trailerId: string) {
-    if (viewedIdsRef.current.has(trailerId)) return;
-    viewedIdsRef.current.add(trailerId);
-    const supabase = createClient();
-    void supabase.rpc("record_trailer_engagement", {
-      p_trailer_id: trailerId,
-      p_event: "view",
-    });
-    setTrailers((prev) =>
-      prev.map((t) =>
-        t.id === trailerId ? { ...t, views_count: t.views_count + 1 } : t
-      )
-    );
   }
 
   function handleWatchFullMovieClick(trailer: MovieTrailer) {
@@ -573,21 +558,20 @@ export function MovieTrailersClient({
       {activeTrailer ? (
         <section className="trc-card-glow rounded-3xl overflow-hidden border border-amber-400/40">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-8 bg-black flex items-center justify-center relative">
-              <video
+            <div
+              ref={stageVideoRef}
+              className="lg:col-span-8 bg-black flex items-center justify-center relative"
+            >
+              <GatedVideoPlayer
                 key={activeTrailer.id}
-                ref={stageVideoRef}
                 src={activeTrailer.video_file_url}
                 poster={
                   activeTrailer.poster_file_url &&
                   !isFillerMedia(activeTrailer.poster_file_url)
                     ? activeTrailer.poster_file_url
-                    : undefined
+                    : null
                 }
-                controls
-                playsInline
-                preload="metadata"
-                onPlay={() => recordViewOnce(activeTrailer.id)}
+                isRegistered={Boolean(currentUser)}
                 className="w-full aspect-video max-h-[520px] bg-black object-contain"
               />
             </div>
@@ -786,12 +770,7 @@ export function MovieTrailersClient({
                           className="h-full w-full object-cover opacity-85"
                         />
                       ) : (
-                        <video
-                          src={tr.video_file_url}
-                          muted
-                          preload="metadata"
-                          className="h-full w-full object-cover opacity-85"
-                        />
+                        <div className="h-full w-full bg-[#120e09]" />
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-center justify-center">
                         <span className="h-11 w-11 rounded-full bg-amber-400/95 text-black flex items-center justify-center shadow-lg">
