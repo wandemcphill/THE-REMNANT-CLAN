@@ -1,7 +1,9 @@
-import Link from "next/link";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
+import { LiveShowReminder } from "@/components/live/LiveShowReminder";
+import { ModeratorDesk } from "@/components/live/ModeratorDesk";
+import Link from "next/link";
 import { FollowTrainClient } from "@/components/live/FollowTrainClient";
 import { InteractiveBoxToolsClient } from "@/components/live/InteractiveBoxToolsClient";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
@@ -162,6 +164,17 @@ export default async function LivePage() {
 
   return (
     <div className="space-y-6">
+      <LiveShowReminder />
+      <p className="text-sm">
+        <Link href="/recap" className="font-semibold text-amber-200">
+          Open tonight’s public recap
+        </Link>
+      </p>
+      <ModeratorDesk
+        currentUser={currentUser}
+        messages={(chatRows || []) as { id: string; user_id: string; body: string; is_pinned?: boolean; user?: { username?: string; display_name?: string } }[]}
+        sessions={(interactiveSessions || []) as LiveInteractiveSession[]}
+      />
       <div className="trc-card-glow rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-xs sm:text-sm font-extrabold text-white">
           <Tv className="h-4 w-4 text-amber-300 shrink-0" />

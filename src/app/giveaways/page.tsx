@@ -20,7 +20,7 @@ export default async function GiveawaysPage() {
       .order("ends_at", { ascending: true }),
     supabase
       .from("giveaway_entries")
-      .select("id, giveaway_id, user:profiles(username, display_name)")
+      .select("id, giveaway_id, created_at, user:profiles(username, display_name)")
       .eq("is_winner", true)
       .order("created_at", { ascending: false })
       .limit(9),

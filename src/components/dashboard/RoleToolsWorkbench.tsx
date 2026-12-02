@@ -209,7 +209,7 @@ export function RoleToolsWorkbench({
               <div className="text-sm font-extrabold text-white mt-1">
                 Giveaway &amp; PIN Vault
               </div>
-              <div className="text-[11px] text-zinc-400">Run Fair Draws →</div>
+              <div className="text-[11px] text-zinc-400">See who won →</div>
             </Link>
 
             <Link

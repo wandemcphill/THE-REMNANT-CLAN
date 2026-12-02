@@ -16,6 +16,7 @@ import {
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/cashouts", label: "Cash-Out Desk", icon: Banknote },
+  { href: "/admin/resets", label: "Password Desk", icon: ShieldAlert },
   { href: "/admin/audience", label: "Audience & Diaspora", icon: Users },
   { href: "/trailers", label: "Movie Trailers Studio", icon: Clapperboard },
   { href: "/coins", label: "₦3k Coin Passes", icon: Coins },
