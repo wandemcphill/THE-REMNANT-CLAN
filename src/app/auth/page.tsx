@@ -22,6 +22,7 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
 import { destinationName, safeNextPath } from "@/lib/presentation";
+import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
 
 export default function AuthPage() {
   return (
@@ -214,10 +215,13 @@ function AuthCard() {
               : "Welcome Back to TRC HQ"}
           </h1>
           <p className="mt-1.5 text-sm text-zinc-300 max-w-sm">
+            Password reset uses a staff-approved code. @members.theremnantclan.local cannot receive email.
+          </p>
+          <p className="mt-1.5 text-sm text-zinc-300 max-w-sm">
             {mode === "login" ? (
               <>
                 Sign in to open {destinationName(nextPath) || "your account"}.
-                Password reset is done in person with leadership.
+                Password reset uses a staff-approved code. @members.theremnantclan.local cannot receive email.
               </>
             ) : nextPath ? (
               <>
@@ -529,6 +533,7 @@ function AuthCard() {
           </div>
         )}
       </div>
+      <StaffResetPanel />
     </div>
   );
 }

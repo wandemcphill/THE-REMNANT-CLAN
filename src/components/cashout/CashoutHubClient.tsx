@@ -26,6 +26,7 @@ import type {
   Profile,
 } from "@/types/database";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { memberCashoutLabel } from "@/lib/clan-desk";
 
 type Currency = "NGN" | "USD" | "GBP";
 
@@ -570,6 +571,16 @@ export function CashoutHubClient({
                       </div>
                     </div>
 
+                    <p className="text-sm font-semibold text-white" data-cashout-status={memberCashoutLabel(r.status)}>
+                      {memberCashoutLabel(r.status) === "paid"
+                        ? "Paid"
+                        : memberCashoutLabel(r.status) === "rejected"
+                          ? "Rejected"
+                          : "Pending"}
+                      {" · "}
+                      Server-calculated amount {sym}
+                      {Number(r.net_payout_amount).toLocaleString("en-GB")}
+                    </p>
                     {dead ? (
                       <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/10 px-3 py-1 text-xs font-bold text-rose-300">
                         {r.status === "declined" ? <XCircle className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}

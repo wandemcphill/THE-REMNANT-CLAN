@@ -34,7 +34,6 @@ export default async function CoinMarketplacePage() {
       data: { user },
     },
     { data: subSettingsRow },
-    { data: activeSubsRaw },
     { data: listingsRaw },
   ] = await Promise.all([
     supabase.auth.getUser(),
@@ -43,10 +42,6 @@ export default async function CoinMarketplacePage() {
       .select("*")
       .eq("id", "trc")
       .maybeSingle(),
-    supabase
-      .from("coin_trader_subscriptions")
-      .select("user_id, status, expires_at")
-      .eq("status", "active"),
     supabase
       .from("coin_listings")
       .select(
@@ -57,18 +52,8 @@ export default async function CoinMarketplacePage() {
       .order("rate_per_1000", { ascending: true }),
   ]);
 
-  const nowMs = Date.now();
-  const validSubUserIds = new Set(
-    (activeSubsRaw || [])
-      .filter((s) => new Date(s.expires_at as string).getTime() > nowMs)
-      .map((s) => s.user_id as string)
-  );
-
-  // Double-guard: only display active listings from Founder or non-expired ₦3,000 subscribers
-  const listings = ((listingsRaw || []) as CoinListing[]).filter(
-    (l) =>
-      l.trader?.role === "mumcy_imisi" || validSubUserIds.has(l.user_id)
-  );
+  // Public cards stay visible before the monthly pass. Contact details stay gated in the client.
+  const listings = (listingsRaw || []) as CoinListing[];
 
   let currentUser: Profile | null = null;
   let mySubscription: CoinTraderSubscription | null = null;

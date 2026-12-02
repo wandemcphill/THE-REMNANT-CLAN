@@ -18,10 +18,12 @@ import { createClient } from "@/lib/supabase/client";
 import type { Giveaway, Profile, RechargePin } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { winnerSentence } from "@/lib/clan-desk";
 
 interface WinnerEntry {
   id: string;
   giveaway_id: string;
+  created_at?: string | null;
   user?: { username: string; display_name: string };
 }
 
@@ -96,7 +98,9 @@ export function GiveawaysClient({
       return;
     }
     setSuccessMsg(
-      `Official transparent draw completed! ${data?.winners_selected ?? 0} winner(s) drawn & notified.`
+      `The draw is finished. ${data?.winners_selected ?? 0} ${
+        (data?.winners_selected ?? 0) === 1 ? "person won" : "people won"
+      }.`
     );
     router.refresh();
   }
@@ -164,7 +168,7 @@ export function GiveawaysClient({
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
-            <Gift className="h-3.5 w-3.5" /> Provably Fair Draw Engine
+            <Gift className="h-3.5 w-3.5" /> Giveaways
           </div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
             Giveaways, Raffles &amp; Recharge Card Vault
@@ -469,7 +473,7 @@ export function GiveawaysClient({
                     onClick={() => handleRunOfficialDraw(ga.id)}
                     className="w-full rounded-xl border border-amber-400/40 bg-amber-400/10 py-2 text-[11px] font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
                   >
-                    Run Instant Fair Draw Now (Admin)
+                    Draw winners now
                   </button>
                 )}
               </div>
@@ -479,11 +483,13 @@ export function GiveawaysClient({
       </section>
 
       {/* Recent Winners Hall */}
-      {recentWinners.length > 0 && (
-        <section className="trc-card rounded-2xl p-5">
+      <section className="trc-card rounded-2xl p-5" data-giveaway-winners="plain">
           <div className="flex items-center gap-2 text-sm font-extrabold text-white mb-3">
-            <Trophy className="h-4 w-4 text-amber-300" /> Verified Draw Winners Log
+            <Trophy className="h-4 w-4 text-amber-300" /> Who won
           </div>
+          {recentWinners.length === 0 ? (
+            <p className="text-sm text-zinc-300">No one has won a giveaway yet.</p>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {recentWinners.map((w) => (
               <div
@@ -491,16 +497,16 @@ export function GiveawaysClient({
                 className="rounded-xl bg-black/40 border border-white/5 px-3.5 py-2.5 text-xs flex items-center justify-between"
               >
                 <span className="font-bold text-amber-200">
-                  @{w.user?.username || "winner"}
-                </span>
-                <span className="text-[10px] text-emerald-300 font-bold">
-                  Won Prize ✓
+                  {winnerSentence(
+                    w.user?.display_name || `@${w.user?.username || "a member"}`,
+                    w.created_at
+                  )}
                 </span>
               </div>
             ))}
           </div>
+          )}
         </section>
-      )}
 
       <RegistrationPromptModal
         open={regModalOpen}

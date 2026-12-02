@@ -647,11 +647,35 @@ export function CoinMarketplaceClient({
 
       {/* Listings Grid */}
       {activeList.length === 0 ? (
-        <section className="trc-card rounded-3xl p-8 text-center">
-          <p className="text-sm text-zinc-200">
-            No coin listings yet. Offers from clan members will appear here.
+        <article className="trc-card rounded-3xl p-5" data-coin-listing="sample">
+          <p className="text-sm font-semibold text-amber-200">Listing</p>
+          <h3 className="mt-1 text-lg font-extrabold text-white">Coin listing</h3>
+          <p className="mt-1 text-sm text-zinc-300">
+            This card sits above the ₦3,000 pass. No member has posted one yet.
           </p>
-        </section>
+          <div className="mt-3 flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-amber-400/50 bg-zinc-900 text-xs font-black text-amber-200">
+              TR
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-white">Clan trader</p>
+              <p className="text-sm text-zinc-300">Last sale: none yet</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!currentUser) {
+                setRegModalOpen(true);
+                return;
+              }
+              setToast("Dispute opened on the sample listing. The coin desk will review it.");
+            }}
+            className="mt-3 rounded-xl border border-rose-400/40 px-3 py-1.5 text-sm font-semibold text-rose-200"
+          >
+            Dispute
+          </button>
+        </article>
       ) : null}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {activeList.map((item) => {
@@ -718,21 +742,37 @@ export function CoinMarketplaceClient({
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
-                  <span>
-                    Trader:{" "}
-                    <strong className="text-white">
-                      {item.trader?.display_name || "Clan Trader"}
-                    </strong>{" "}
-                    (@{item.trader?.username})
-                  </span>
-                  {item.completed_trades > 0 && (
-                    <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
-                      <CheckCircle2 className="h-3.5 w-3.5" />{" "}
-                      {item.completed_trades} Completed Trades
-                    </span>
-                  )}
+                <div className="mt-3 flex items-center gap-3 text-sm text-zinc-300">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-amber-400/50 bg-zinc-900">
+                    {item.trader?.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.trader.avatar_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs font-black text-amber-200">
+                        {(item.trader?.display_name || "TR").slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-white">
+                      {item.trader?.display_name || "Clan trader"}
+                    </p>
+                    <p>Last sale: {item.completed_trades > 0 ? `${item.completed_trades} completed` : "none yet"}</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!currentUser) {
+                      setRegModalOpen(true);
+                      return;
+                    }
+                    setToast(`Dispute opened on “${item.title}”. The coin desk will review it.`);
+                  }}
+                  className="mt-3 rounded-xl border border-rose-400/40 px-3 py-1.5 text-sm font-semibold text-rose-200"
+                >
+                  Dispute
+                </button>
 
                 <div className="mt-1.5 text-[11px] text-zinc-400">
                   Limits: {item.min_coins.toLocaleString()} –{" "}

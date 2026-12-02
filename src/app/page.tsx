@@ -22,6 +22,9 @@ import { MediaComposer } from "@/components/feed/MediaComposer";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
 import { PublicClanPeople } from "@/components/home/PublicClanPeople";
+import { MemberNextStep } from "@/components/home/MemberNextStep";
+import { LiveShowReminder } from "@/components/live/LiveShowReminder";
+import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
 import type { PublicHomeProfile } from "@/lib/public-home";
@@ -179,6 +182,8 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <LiveShowReminder />
+
       <PublicClanPeople
         profiles={(publicProfiles || []) as PublicHomeProfile[]}
         founderName={clan.founder_name}
@@ -193,6 +198,25 @@ export default async function HomePage() {
             : null
         }
       />
+
+      {currentUser && (
+        <MemberNextStep
+          points={currentUser.loyalty_points || 0}
+          tickets={currentUser.raffle_tickets || 0}
+          nextLabel={
+            nextClanStep({
+              hasOpenBattle: battles.length > 0,
+              hasGiveaway: ((activeGiveaways || []) as Giveaway[]).length > 0,
+            }).label
+          }
+          nextHref={
+            nextClanStep({
+              hasOpenBattle: battles.length > 0,
+              hasGiveaway: ((activeGiveaways || []) as Giveaway[]).length > 0,
+            }).href
+          }
+        />
+      )}
 
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-3">
@@ -307,6 +331,7 @@ export default async function HomePage() {
         <Link href="/albums" className="hover:text-amber-200">Albums</Link>
         <Link href="/partners" className="hover:text-amber-200">Sponsors</Link>
         <Link href="/trailers" className="hover:text-amber-200">Trailers</Link>
+        <Link href="/recap" className="hover:text-amber-200">Nightly recap</Link>
         <Link href="/download" className="hover:text-amber-200 inline-flex items-center gap-1">
           Download <ArrowRight className="h-3.5 w-3.5" />
         </Link>

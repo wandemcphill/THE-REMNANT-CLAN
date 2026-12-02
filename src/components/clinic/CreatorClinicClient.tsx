@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Stethoscope,
   Radio,
-  Sparkles,
   CheckCircle2,
   ShieldCheck,
   Calendar,
@@ -66,14 +65,6 @@ const SERVICE_TRACKS: {
   },
 ];
 
-const READINESS_QUESTIONS = [
-  "Account owner is 18+ years old with real date of birth set",
-  "Zero active Community Guideline strikes in the last 30 days",
-  "At least 3 original TikTok videos posted in the past 7 days",
-  "Clear front lighting & stable mobile/Wi-Fi data connection",
-  "Ready to participate respectfully in TRC Community Box Games",
-];
-
 const STATUS_BADGE: Record<CoachingBookingStatus, string> = {
   pending: "border-amber-400/40 bg-amber-400/15 text-amber-200",
   reviewing: "border-sky-400/40 bg-sky-500/15 text-sky-200",
@@ -103,12 +94,7 @@ export function CreatorClinicClient({
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [selectedService, setSelectedService] =
     useState<CoachingServiceType>("go_live_unlock");
-  const [checks, setChecks] = useState<boolean[]>(() =>
-    READINESS_QUESTIONS.map(() => false)
-  );
-  const [tiktokHandle, setTiktokHandle] = useState(
-    currentUser?.tiktok_handle || (currentUser ? `@${currentUser.username}` : "")
-  );
+  const [tiktokHandle, setTiktokHandle] = useState("");
   const [followerCount, setFollowerCount] = useState("");
   const [preferredSchedule, setPreferredSchedule] = useState("");
   const [whatsappContact, setWhatsappContact] = useState("");
@@ -130,10 +116,6 @@ export function CreatorClinicClient({
   );
   const [blasting, setBlasting] = useState(false);
   const [blastMsg, setBlastMsg] = useState<string | null>(null);
-
-  const readinessScore = Math.round(
-    (checks.filter(Boolean).length / READINESS_QUESTIONS.length) * 100
-  );
 
   async function submitBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -158,7 +140,7 @@ export function CreatorClinicClient({
         user_id: currentUser.id,
         tiktok_handle: cleanHandle,
         follower_count: Math.max(0, parseInt(followerCount, 10) || 0),
-        readiness_score: readinessScore,
+        readiness_score: 0,
         service_type: selectedService,
         preferred_schedule: preferredSchedule.trim() || null,
         whatsapp_or_contact: whatsappContact.trim(),
@@ -261,28 +243,9 @@ export function CreatorClinicClient({
               Unlock TikTok LIVE, Fix Account Growth &amp;{" "}
               <span className="trc-gold-text">Master Box Battles</span> with Mumcy Imisi
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Directly powered by <strong>@mumcyimisiioluwa</strong> (<em>OMO EMI · TikTok Coach · LIVE Mon–Sun 2PM &amp; 8PM</em>). Run your 30-second LIVE Readiness Check below and book a personalized clinic review or 1-on-1 session.
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              Book a time with the clinic. The form starts empty. A confirmed time and a follow-up note appear after staff reply.
             </p>
-          </div>
-
-          <div
-            className={`rounded-2xl border px-5 py-4 text-center ${
-              readinessScore === 0
-                ? "border-white/15 bg-white/5"
-                : "border-emerald-400/35 bg-emerald-500/10"
-            }`}
-          >
-            <div
-              className={`text-3xl font-black tabular-nums ${
-                readinessScore === 0 ? "text-zinc-300" : "text-emerald-300"
-              }`}
-            >
-              {readinessScore}%
-            </div>
-            <div className="text-[11px] font-bold text-zinc-300">
-              Your LIVE Readiness Score
-            </div>
           </div>
         </div>
       </section>
@@ -393,52 +356,8 @@ export function CreatorClinicClient({
         </div>
       </section>
 
-      {/* Self-Check + Booking Form */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
-              Step 2 · Instant Diagnostic
-            </span>
-            <h2 className="text-lg font-black text-white">
-              TikTok LIVE Readiness Checklist
-            </h2>
-          </div>
-
-          <div className="space-y-2.5">
-            {READINESS_QUESTIONS.map((q, idx) => (
-              <label
-                key={q}
-                className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/40 p-3 text-xs text-zinc-200 cursor-pointer hover:border-amber-400/35"
-              >
-                <input
-                  type="checkbox"
-                  checked={checks[idx]}
-                  onChange={(e) => {
-                    const next = [...checks];
-                    next[idx] = e.target.checked;
-                    setChecks(next);
-                  }}
-                  className="mt-0.5 accent-amber-400"
-                />
-                <span>{q}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-xs text-amber-100">
-            <div className="font-extrabold text-amber-300 flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4" /> Readiness Verdict: {readinessScore}%
-            </div>
-            <p className="mt-1 text-[11px] text-zinc-300">
-              {readinessScore >= 80
-                ? "Strong baseline! You are ready for LIVE Studio & Guest Box onboarding."
-                : "No problem — Mumcy Imisi's clinic will walk you through fixing the unchecked items safely."}
-            </p>
-          </div>
-        </section>
-
-        <section className="lg:col-span-7 trc-card-glow rounded-3xl p-5 sm:p-6">
+      <div className="grid grid-cols-1 gap-6">
+        <section className="trc-card-glow rounded-3xl p-5 sm:p-6" data-clinic-booking="empty">
           <div className="mb-4">
             <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
               Step 3 · Submit Your @Handle
@@ -543,6 +462,18 @@ export function CreatorClinicClient({
               </div>
             )}
           </form>
+          <div className="mt-4 space-y-2" data-clinic-followup="booking">
+            <p className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">
+              Confirmed time:{" "}
+              {myBookings.find((booking) => booking.scheduled_slot)?.scheduled_slot ||
+                "Not confirmed yet"}
+            </p>
+            <p className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+              Follow-up note:{" "}
+              {myBookings.find((booking) => booking.coach_feedback)?.coach_feedback ||
+                "No follow-up note yet"}
+            </p>
+          </div>
         </section>
       </div>
 
@@ -586,17 +517,12 @@ export function CreatorClinicClient({
                     {b.tiktok_handle}
                   </div>
                   <p className="text-zinc-300">{b.current_challenge}</p>
-                  {b.scheduled_slot && (
-                    <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-emerald-200 font-bold">
-                      📅 Session Slot: {b.scheduled_slot}
-                    </div>
-                  )}
-                  {b.coach_feedback && (
-                    <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-amber-100">
-                      <span className="font-bold text-amber-300">Coach Note: </span>
-                      {b.coach_feedback}
-                    </div>
-                  )}
+                  <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">
+                    Confirmed time: {b.scheduled_slot || "Not confirmed yet"}
+                  </div>
+                  <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+                    Follow-up note: {b.coach_feedback || "No follow-up note yet"}
+                  </div>
                 </div>
               ))}
             </div>
@@ -631,8 +557,7 @@ export function CreatorClinicClient({
                     </span>{" "}
                     · <strong className="text-white">{b.tiktok_handle}</strong>{" "}
                     <span className="text-zinc-400">
-                      ({b.follower_count.toLocaleString()} followers · Readiness{" "}
-                      {b.readiness_score}%)
+                      ({b.follower_count.toLocaleString()} followers)
                     </span>
                   </div>
                   <span

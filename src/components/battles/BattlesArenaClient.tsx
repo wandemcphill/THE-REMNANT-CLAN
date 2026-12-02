@@ -24,6 +24,7 @@ import {
   BattleFlyerModal,
   type BattleFlyerPreset,
 } from "@/components/battles/BattleFlyerModal";
+import { BattleNightKit } from "@/components/battles/BattleNightKit";
 
 interface BattlesArenaClientProps {
   currentUser: Profile | null;
@@ -355,6 +356,21 @@ export function BattlesArenaClient({
           </button>
         )}
       </section>
+
+      <BattleNightKit
+        isRegistered={Boolean(currentUser)}
+        title={events[0]?.title || "Tonight’s battle"}
+        whenIso={events[0]?.starts_at || null}
+        flyerUrl={
+          events[0]?.banner_url && !isFillerMedia(events[0].banner_url)
+            ? events[0].banner_url
+            : null
+        }
+        voteTotal={(events[0]?.applications || []).reduce(
+          (sum, application) => sum + (application.votes_count || 0),
+          0
+        )}
+      />
 
       {/* Dynamic Box Battle & Category Builder */}
       {showAdminCreator && canManageArena && (
