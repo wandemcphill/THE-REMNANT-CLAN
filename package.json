@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "cap:sync": "npx cap sync"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "@types/react-dom": "^19.0.0",
     "sharp": "^0.34.0",
     "tailwindcss": "4.3.5",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.4"
   }
 }

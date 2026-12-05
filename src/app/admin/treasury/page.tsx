@@ -1,0 +1,65 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isPlatformOwnerRole, treasuryPermissionActive } from "@/lib/finance/permissions";
+import { TreasuryAdminClient } from "@/components/finance/TreasuryAdminClient";
+import type { Profile } from "@/types/database";
+
+export default async function AdminTreasuryPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/auth?mode=login&next=/admin/treasury");
+
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!me) redirect("/");
+
+  const profile = me as Profile;
+  const isOwner = isPlatformOwnerRole(profile.role);
+  const { data: perm } = await supabase
+    .from("trc_coin_treasury_permissions")
+    .select("*")
+    .eq("grantee_user_id", user.id)
+    .maybeSingle();
+
+  const canView =
+    isOwner ||
+    treasuryPermissionActive({
+      can_transfer: Boolean(perm?.can_transfer),
+      can_view_treasury: Boolean(perm?.can_view_treasury),
+      can_view_history: Boolean(perm?.can_view_history),
+      max_transaction_amount: perm?.max_transaction_amount ?? null,
+      daily_transfer_limit: perm?.daily_transfer_limit ?? null,
+      approval_threshold: perm?.approval_threshold ?? null,
+      expires_at: perm?.expires_at ?? null,
+      active: Boolean(perm?.active),
+    });
+
+  if (!canView) redirect("/");
+
+  const [{ data: reconciliation }, { data: settings }, { data: traders }, { data: opening }] =
+    await Promise.all([
+      supabase.rpc("trc_coin_reconcile_supply"),
+      supabase.from("trc_coin_finance_settings").select("*").eq("id", "trc").maybeSingle(),
+      supabase
+        .from("trc_trader_profiles")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50),
+      supabase.from("trc_coin_opening_inventory").select("*").eq("id", "trc").maybeSingle(),
+    ]);
+
+  return (
+    <TreasuryAdminClient
+      isOwner={isOwner}
+      reconciliation={(reconciliation as Record<string, unknown>) || null}
+      settings={(settings as never) || null}
+      traders={(traders as never[]) || []}
+      opening={(opening as never) || null}
+    />
+  );
+}

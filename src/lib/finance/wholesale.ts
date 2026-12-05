@@ -1,0 +1,143 @@
+import { createServiceRoleClient } from "@/lib/automation-auth";
+import { createClient } from "@/lib/supabase/server";
+import { compareAmount, isKorapayCompatibleQty, multiplyRate } from "@/lib/finance/money";
+import { korapayProvider } from "@/lib/finance/providers/korapay";
+import { paystackProvider } from "@/lib/finance/providers/paystack";
+import type { TrcCoinPurchaseOrder, TrcPaymentProvider } from "@/lib/finance/types";
+import { TrcFinanceError } from "@/lib/finance/ledger";
+import { usernameToInternalAuthEmail } from "@/lib/clan-config";
+
+function requireService() {
+  const client = createServiceRoleClient();
+  if (!client) throw new TrcFinanceError("Service role required for settlement");
+  return client;
+}
+
+export async function initiateWholesaleCheckout(params: {
+  coinQty: string | number;
+  provider: Exclude<TrcPaymentProvider, "manual">;
+  idempotencyKey: string;
+  username: string;
+  displayName: string;
+}) {
+  if (params.provider === "korapay" && !isKorapayCompatibleQty(params.coinQty, "0.80")) {
+    throw new TrcFinanceError(
+      "Korapay quantities must produce a whole NGN amount at ₦0.80 (use multiples of 5)"
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: order, error } = await supabase.rpc(
+    "trc_coin_create_wholesale_purchase_order",
+    {
+      p_coin_qty: params.coinQty,
+      p_provider: params.provider,
+      p_idempotency_key: params.idempotencyKey,
+    }
+  );
+  if (error) throw new TrcFinanceError(error.message);
+
+  const po = order as TrcCoinPurchaseOrder;
+  const email = usernameToInternalAuthEmail(params.username);
+  const adapter = params.provider === "paystack" ? paystackProvider : korapayProvider;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "";
+
+  const session = await adapter.initializeCheckout({
+    email,
+    amountNgn: String(po.fiat_amount),
+    reference: po.internal_reference,
+    customerName: params.displayName,
+    callbackUrl: `${appUrl}/wallet?purchase=${po.internal_reference}`,
+    metadata: {
+      purchase_order_id: po.id,
+      trader_user_id: po.trader_user_id,
+      coin_qty: po.coin_qty,
+    },
+  });
+
+  const service = requireService();
+  await service
+    .from("trc_coin_purchase_orders")
+    .update({
+      provider_reference: session.reference,
+      status: "payment_pending",
+    })
+    .eq("id", po.id);
+
+  return { order: po, checkout: session };
+}
+
+export async function settleVerifiedPurchase(params: {
+  internalReference: string;
+  provider: "paystack" | "korapay";
+  providerReference: string;
+  providerEventId?: string | null;
+  rawPayload: unknown;
+}) {
+  const service = requireService();
+
+  if (params.providerEventId) {
+    const { data: existingEvent } = await service
+      .from("trc_coin_payment_events")
+      .select("id, processing_status")
+      .eq("provider", params.provider)
+      .eq("provider_event_id", params.providerEventId)
+      .maybeSingle();
+    if (existingEvent?.processing_status === "processed") {
+      return { replayed: true };
+    }
+  }
+
+  const { data: order, error: orderErr } = await service
+    .from("trc_coin_purchase_orders")
+    .select("*")
+    .eq("internal_reference", params.internalReference)
+    .maybeSingle();
+  if (orderErr || !order) throw new TrcFinanceError("Purchase order not found");
+
+  const po = order as TrcCoinPurchaseOrder;
+  if (po.status === "settled") {
+    return { replayed: true, order: po };
+  }
+
+  const adapter = params.provider === "paystack" ? paystackProvider : korapayProvider;
+  const verified = await adapter.verifyPayment(params.providerReference);
+  if (verified.status !== "success") {
+    throw new TrcFinanceError(`Payment not successful (${verified.status})`);
+  }
+  if (verified.currency !== "NGN") {
+    throw new TrcFinanceError("Incorrect currency");
+  }
+  if (compareAmount(verified.amount_ngn, po.fiat_amount, 2) !== 0) {
+    throw new TrcFinanceError("Incorrect provider amount");
+  }
+
+  // Recompute expected fiat from snapshot — never trust client qty/price.
+  const expected = multiplyRate(po.coin_qty, po.wholesale_rate_snapshot);
+  if (compareAmount(expected, po.fiat_amount, 2) !== 0) {
+    throw new TrcFinanceError("Order fiat does not match snapshotted rate");
+  }
+
+  const { data: settled, error: settleErr } = await service.rpc(
+    "trc_coin_settle_purchase_order",
+    {
+      p_order_id: po.id,
+      p_provider_reference: params.providerReference,
+    }
+  );
+  if (settleErr) throw new TrcFinanceError(settleErr.message);
+
+  await service.from("trc_coin_payment_events").upsert(
+    {
+      provider: params.provider,
+      provider_event_id: params.providerEventId,
+      provider_reference: params.providerReference,
+      payload: params.rawPayload as Record<string, unknown>,
+      processing_status: "processed",
+      purchase_order_id: po.id,
+    },
+    { onConflict: "provider,provider_event_id" }
+  );
+
+  return { replayed: false, order: settled as TrcCoinPurchaseOrder };
+}

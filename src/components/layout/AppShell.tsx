@@ -48,7 +48,7 @@ export function AppShell({
     { href: "/", label: "Home", icon: Home },
     { href: "/live", label: "Live", icon: Radio },
     { href: "/battles", label: "Battles", icon: Swords },
-    { href: "/coins", label: "Coins", icon: Coins },
+    { href: "/marketplace/buy", label: "Coins", icon: Coins },
     {
       href: currentUser ? "/dashboard" : "/auth?mode=login",
       label: "Account",
