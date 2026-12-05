@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { formatTrcCoin } from "@/lib/finance/money";
 import type { Profile } from "@/types/database";
@@ -15,6 +15,8 @@ type Draw = {
   draw_time_local: string;
   status: string;
   sales_close_at: string | null;
+  draw_at?: string | null;
+  seed_commit?: string | null;
   gross_pool: number | string;
   prize_pool: number | string;
   config_frozen: boolean;
@@ -27,27 +29,134 @@ type Props = {
   myTickets: Array<{ draw_id: string; count: number }>;
 };
 
+function newPurchaseKey(drawId: string, userId: string, qty: number) {
+  const rand =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Math.random().toString(36).slice(2)}${Date.now()}`;
+  return `raffle:${drawId}:${userId}:${qty}:${rand}`;
+}
+
 export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [consent, setConsent] = useState(false);
   const [ageOk, setAgeOk] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [submittingDrawId, setSubmittingDrawId] = useState<string | null>(null);
+  const [ticketCounts, setTicketCounts] = useState(myTickets);
+  const [drawState, setDrawState] = useState(draws);
+  /** Stable key per in-flight / retryable purchase intent (drawId+qty). */
+  const pendingKeys = useRef<Record<string, string>>({});
+
+  const intentKey = useCallback((drawId: string, qty: number) => `${drawId}:${qty}`, []);
+
+  async function refreshAfterPurchase(drawId: string) {
+    const supabase = createClient();
+    const [{ data: drawRow }, { data: tickets }] = await Promise.all([
+      supabase
+        .from("trc_raffle_draws")
+        .select(
+          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen"
+        )
+        .eq("id", drawId)
+        .maybeSingle(),
+      currentUser
+        ? supabase
+            .from("trc_raffle_tickets")
+            .select("draw_id")
+            .eq("draw_id", drawId)
+            .eq("user_id", currentUser.id)
+        : Promise.resolve({ data: [] as Array<{ draw_id: string }> }),
+    ]);
+
+    if (drawRow) {
+      setDrawState((prev) =>
+        prev.map((d) => (d.id === drawId ? ({ ...d, ...drawRow } as Draw) : d))
+      );
+    }
+    if (tickets) {
+      setTicketCounts((prev) => {
+        const others = prev.filter((t) => t.draw_id !== drawId);
+        return [...others, { draw_id: drawId, count: tickets.length }];
+      });
+    }
+  }
 
   async function buy(draw: Draw) {
     if (!currentUser) {
       setMsg("Sign in required.");
       return;
     }
+    if (submittingDrawId) return;
+    if (!consent || !ageOk) {
+      setMsg("Consent and 18+ attestation are required.");
+      return;
+    }
+    if (!draw.seed_commit) {
+      setMsg("This draw is not open for sales yet (seed commitment missing).");
+      return;
+    }
+    if (!draw.sales_close_at || !draw.draw_at) {
+      setMsg("This draw has an incomplete schedule and cannot accept entries.");
+      return;
+    }
+
     const n = counts[draw.id] || 1;
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_raffle_buy_tickets", {
-      p_draw_id: draw.id,
-      p_ticket_count: n,
-      p_consent: consent,
-      p_age_attested_18: ageOk,
-      p_idempotency_key: `raffle:${draw.id}:${currentUser.id}:${n}:${Date.now()}`,
-    });
-    setMsg(error ? error.message : `Purchased ${n} ticket(s) for ${WEEKDAYS[draw.weekday]}.`);
+    const owned = ticketCounts.find((t) => t.draw_id === draw.id)?.count || 0;
+    if (n < 1 || owned + n > 10) {
+      setMsg("Ticket quantity must leave you at or under 10 for this draw.");
+      return;
+    }
+
+    const ik = intentKey(draw.id, n);
+    if (!pendingKeys.current[ik]) {
+      pendingKeys.current[ik] = newPurchaseKey(draw.id, currentUser.id, n);
+    }
+    const idempotencyKey = pendingKeys.current[ik];
+
+    setSubmittingDrawId(draw.id);
+    setMsg("Submitting entry…");
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_raffle_buy_tickets", {
+        p_draw_id: draw.id,
+        p_ticket_count: n,
+        p_consent: consent,
+        p_age_attested_18: ageOk,
+        p_idempotency_key: idempotencyKey,
+      });
+      if (error) {
+        setMsg(error.message);
+        // Keep key for retry on ambiguous/network-style failures
+        return;
+      }
+      const result = data as { replayed?: boolean; tickets?: number } | null;
+      delete pendingKeys.current[ik];
+      await refreshAfterPurchase(draw.id);
+      setMsg(
+        result?.replayed
+          ? `Entry already recorded (${result.tickets ?? n} ticket(s)) for ${WEEKDAYS[draw.weekday]}.`
+          : `Purchased ${n} ticket(s) for ${WEEKDAYS[draw.weekday]}.`
+      );
+    } catch (err) {
+      setMsg(
+        err instanceof Error
+          ? `${err.message} — retry will reuse the same purchase key.`
+          : "Network error — retry will reuse the same purchase key."
+      );
+    } finally {
+      setSubmittingDrawId(null);
+    }
+  }
+
+  function onQtyChange(drawId: string, qty: number) {
+    setCounts((prev) => ({ ...prev, [drawId]: qty }));
+    // Changing quantity is a new intended purchase — drop old pending key for other qtys
+    for (const key of Object.keys(pendingKeys.current)) {
+      if (key.startsWith(`${drawId}:`) && key !== intentKey(drawId, qty)) {
+        delete pendingKeys.current[key];
+      }
+    }
   }
 
   if (loadError) {
@@ -64,7 +173,7 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
       <h1 className="font-serif text-3xl text-zinc-50">Weekly TRC Coin raffle</h1>
       <p className="mt-2 text-sm text-zinc-400">
         Entries debit your TRC Coin wallet. 10% platform fee · 90% prize pool. Africa/Lagos
-        schedule. Max 10 tickets per draw.
+        schedule. Max 10 tickets per draw. Sales close 1 hour before draw time.
       </p>
 
       <div className="mt-6 space-y-3 text-sm text-zinc-300">
@@ -81,8 +190,18 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
       {msg && <p className="mt-4 text-sm text-amber-200">{msg}</p>}
 
       <ul className="mt-8 divide-y divide-zinc-800 border-t border-zinc-800">
-        {draws.map((draw) => {
-          const owned = myTickets.find((t) => t.draw_id === draw.id)?.count || 0;
+        {drawState.map((draw) => {
+          const owned = ticketCounts.find((t) => t.draw_id === draw.id)?.count || 0;
+          const busy = submittingDrawId === draw.id;
+          const salesOpen =
+            draw.status === "scheduled" || draw.status === "open"
+              ? Boolean(
+                  draw.seed_commit &&
+                    draw.sales_close_at &&
+                    draw.draw_at &&
+                    new Date(draw.sales_close_at).getTime() > Date.now()
+                )
+              : false;
           return (
             <li key={draw.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
               <div>
@@ -94,25 +213,26 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
                 <p className="text-xs text-zinc-500">
                   Pool {formatTrcCoin(draw.gross_pool)} · Prize {formatTrcCoin(draw.prize_pool)} · You
                   hold {owned}/10
+                  {draw.seed_commit ? " · commit published" : " · awaiting commit"}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
                   min={1}
-                  max={10 - owned}
-                  className="w-20 border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-100"
+                  max={Math.max(1, 10 - owned)}
+                  disabled={busy || !salesOpen}
+                  className="w-20 border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-100 disabled:opacity-50"
                   value={counts[draw.id] || 1}
-                  onChange={(e) =>
-                    setCounts((prev) => ({ ...prev, [draw.id]: Number(e.target.value) }))
-                  }
+                  onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
                 />
                 <button
                   type="button"
-                  className="bg-amber-500/90 px-3 py-2 text-sm text-zinc-950"
+                  disabled={busy || !salesOpen || !consent || !ageOk}
+                  className="bg-amber-500/90 px-3 py-2 text-sm text-zinc-950 disabled:opacity-50"
                   onClick={() => void buy(draw)}
                 >
-                  Enter
+                  {busy ? "Submitting…" : "Enter"}
                 </button>
               </div>
             </li>

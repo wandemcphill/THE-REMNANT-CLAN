@@ -114,8 +114,18 @@ export async function settleVerifiedPurchase(params: {
     return { replayed: true, order: po };
   }
 
+  if (po.provider !== params.provider) {
+    throw new TrcFinanceError("Provider does not match this purchase order");
+  }
+
   // Provider ref uniqueness: refuse if another order already settled with same ref
   if (params.providerReference) {
+    if (
+      po.provider_reference &&
+      po.provider_reference !== params.providerReference
+    ) {
+      throw new TrcFinanceError("Provider reference does not match this order");
+    }
     const { data: clash } = await service
       .from("trc_coin_purchase_orders")
       .select("id")
