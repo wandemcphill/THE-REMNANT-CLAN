@@ -1,6 +1,7 @@
 # Phase 8 Completion Report — TRC Finance Hardening
 
 **Branch:** `feature/trc-finance-hardening`  
+**Commit:** `2c965faa64c4bf31d0fe955272dbd61be97c4c14`  
 **Base:** `main` @ `03b8f67` (PR #6)  
 **Supabase project:** `jjpuqygbteoqeutgvuab`  
 **Payment mode:** remains `paused` until sandbox secrets verified  
