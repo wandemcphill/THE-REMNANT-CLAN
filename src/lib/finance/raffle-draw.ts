@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { TrcFinanceError } from "@/lib/finance/ledger";
 
+export const RAFFLE_SELECTION_ALGORITHM_VERSION = "rejection_sha256_v2";
+
 function requireService() {
   const client = createServiceRoleClient();
   if (!client) throw new TrcFinanceError("Service role required for raffle draw");
@@ -16,14 +18,34 @@ export function generateDrawSeed(): { seed: string; commit: string } {
 }
 
 /**
- * Rejection-sample an index in [0, n) from sha256(seed:counter+attempt).
- * Matches private.trc_raffle_sample_index in SQL.
+ * Rejection-sample an index in [0, n) using uint64 space [0, 2^64).
+ * Matches private.trc_raffle_sample_index_v2.
+ * Returns null when the sample must be rejected (caller advances counter).
  */
+export function sampleIndexRejectionV2(params: {
+  seed: string;
+  drawId: string;
+  globalCounter: number;
+  n: number;
+}): number | null {
+  const { seed, drawId, globalCounter, n } = params;
+  if (n < 1) throw new Error("pool size must be >= 1");
+  const max = 2n ** 64n;
+  const limit = (max / BigInt(n)) * BigInt(n);
+  const material = `${seed}|draw:${drawId}|ctr:${globalCounter}`;
+  const digest = createHash("sha256").update(material).digest();
+  const val = digest.readBigUInt64BE(0);
+  if (val >= limit) return null;
+  return Number(val % BigInt(n));
+}
+
+/** @deprecated use sampleIndexRejectionV2 — kept for migration comparison tests */
 export function sampleIndexRejection(
   seed: string,
   counter: number,
   n: number
 ): number {
+  // Legacy v1 path used overlapping counters; tests for v2 should use V2.
   if (n < 1) throw new Error("pool size must be >= 1");
   const max = 2n ** 64n;
   const limit = (max / BigInt(n)) * BigInt(n);
@@ -38,19 +60,33 @@ export function sampleIndexRejection(
 }
 
 /**
- * Ticket-weighted selection with rejection sampling (one win per user).
- * Kept for unit tests; production selection runs inside trc_raffle_settle_draw.
+ * Ticket-weighted selection with rejection sampling v2 (one win per user).
+ * Production selection runs inside trc_raffle_settle_draw; this mirrors it for tests.
  */
 export function selectWinnersSecure(params: {
   seed: string;
+  drawId: string;
   winnerCount: number;
   tickets: Array<{ id: string; user_id: string }>;
 }): Array<{ ticket_id: string; user_id: string; rank: number }> {
   const pool = [...params.tickets];
   const winners: Array<{ ticket_id: string; user_id: string; rank: number }> = [];
+  let globalCounter = 0;
 
   while (winners.length < params.winnerCount && pool.length > 0) {
-    const idx = sampleIndexRejection(params.seed, winners.length, pool.length);
+    let idx: number | null = null;
+    let attempts = 0;
+    while (idx == null) {
+      idx = sampleIndexRejectionV2({
+        seed: params.seed,
+        drawId: params.drawId,
+        globalCounter,
+        n: pool.length,
+      });
+      globalCounter += 1;
+      attempts += 1;
+      if (attempts > 128) throw new Error("rejection sampling failed to converge");
+    }
     const pick = pool[idx];
     winners.push({
       ticket_id: pick.id,
@@ -123,6 +159,8 @@ type RpcResult = {
   replayed?: boolean;
   snapshot_hash?: string;
   seed_reveal?: string;
+  seed_commit?: string;
+  algorithm_version?: string;
 };
 
 async function callDrawRpc(fn: string, drawId: string): Promise<RpcResult> {
@@ -133,10 +171,14 @@ async function callDrawRpc(fn: string, drawId: string): Promise<RpcResult> {
 }
 
 /**
- * Freeze → settle (or cancel+refund on shortfall). All money moves happen in DB RPCs.
+ * Freeze → settle (or cancel+refund on shortfall).
+ * Seed must already be committed pre-sale; publish is idempotent if present.
  */
 export async function executeRaffleDraw(drawId: string) {
-  await callDrawRpc("trc_raffle_publish_seed_commit", drawId);
+  // Idempotent: will no-op if commit already published; will refuse if tickets exist without commit
+  await callDrawRpc("trc_raffle_publish_seed_commit", drawId).catch(() => {
+    /* freeze will enforce commitment presence */
+  });
   const freeze = await callDrawRpc("trc_raffle_freeze_draw", drawId);
   if (!freeze.ok && freeze.status !== "closed") {
     throw new TrcFinanceError("Freeze failed");
@@ -147,6 +189,7 @@ export async function executeRaffleDraw(drawId: string) {
     return {
       status: "cancelled_refunded" as const,
       reason: settle.reason || "insufficient_distinct_accounts",
+      seed_reveal: settle.seed_reveal,
     };
   }
   if (settle.status !== "settled") {
@@ -164,5 +207,8 @@ export async function executeRaffleDraw(drawId: string) {
       payout_amount: w.payout_amount,
     })),
     seed_reveal: settle.seed_reveal,
+    seed_commit: settle.seed_commit,
+    snapshot_hash: settle.snapshot_hash,
+    algorithm_version: settle.algorithm_version,
   };
 }

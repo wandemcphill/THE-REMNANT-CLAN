@@ -34,18 +34,6 @@ function stamp(value: string | null | undefined): string {
   return `${value.slice(0, 16).replace("T", " ")} UTC`;
 }
 
-function documentUrl(contact: Record<string, unknown> | null | undefined): string | null {
-  const value = contact?.document_url;
-  if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
 export function TraderReviewClient({
   traders,
   documents,
@@ -59,6 +47,22 @@ export function TraderReviewClient({
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  async function viewDocument(documentId: string) {
+    setMsg(null);
+    const res = await fetch("/api/finance/kyc/document-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documentId }),
+    });
+    const json = (await res.json()) as { url?: string; error?: string; expiresInSeconds?: number };
+    if (!res.ok || !json.url) {
+      setMsg(json.error || "Could not open document");
+      return;
+    }
+    window.open(json.url, "_blank", "noopener,noreferrer");
+    setMsg(`Signed document link opened (expires in ${json.expiresInSeconds ?? 120}s).`);
+  }
 
   const docsByProfile = documents.reduce<Record<string, TraderDocumentRow[]>>((acc, doc) => {
     const list = acc[doc.trader_profile_id] || [];
@@ -112,7 +116,6 @@ export function TraderReviewClient({
       <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
         {traders.map((trader) => {
           const docs = docsByProfile[trader.id] || [];
-          const docUrl = documentUrl(trader.contact_json);
           return (
             <li key={trader.id} className="py-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -131,31 +134,32 @@ export function TraderReviewClient({
               {trader.trading_experience ? (
                 <p className="mt-2 max-w-2xl text-sm text-zinc-300">{trader.trading_experience}</p>
               ) : null}
-              {docUrl ? (
-                <p className="mt-2 break-all text-sm text-zinc-300">
-                  Document{" "}
-                  <a
-                    href={docUrl}
-                    className="text-amber-300 hover:underline"
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    {docUrl}
-                  </a>
-                </p>
-              ) : null}
               {trader.rejection_reason ? (
                 <p className="mt-2 text-sm text-rose-200">Reason: {trader.rejection_reason}</p>
               ) : null}
               <div className="mt-3">
-                <p className="text-[11px] uppercase tracking-wide text-zinc-500">Documents</p>
+                <p className="text-[11px] uppercase tracking-wide text-zinc-500">
+                  Private KYC documents
+                </p>
                 {docs.length === 0 ? (
-                  <p className="mt-1 text-xs text-zinc-500">No private documents attached.</p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    No private documents in trc-trader-kyc. Applicant-supplied external links are
+                    not shown.
+                  </p>
                 ) : (
                   <ul className="mt-1 space-y-1">
                     {docs.map((doc) => (
-                      <li key={doc.id} className="font-mono text-xs text-zinc-300">
-                        {doc.doc_type} · {doc.storage_path}
+                      <li key={doc.id} className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+                        <span className="font-mono">
+                          {doc.doc_type} · {doc.mime_type || "file"}
+                        </span>
+                        <button
+                          type="button"
+                          className="border border-amber-500/40 px-2 py-0.5 text-amber-200"
+                          onClick={() => void viewDocument(doc.id)}
+                        >
+                          View signed (2m)
+                        </button>
                       </li>
                     ))}
                   </ul>

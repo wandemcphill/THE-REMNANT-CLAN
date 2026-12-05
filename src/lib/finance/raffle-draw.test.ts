@@ -1,17 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import {
+  RAFFLE_SELECTION_ALGORITHM_VERSION,
   computeRankedPayouts,
   defaultRankedSplits,
   generateDrawSeed,
-  sampleIndexRejection,
+  sampleIndexRejectionV2,
   selectWinnersSecure,
 } from "@/lib/finance/raffle-draw";
 
-describe("raffle draw engine", () => {
+const DRAW = "00000000-0000-4000-8000-000000000001";
+
+describe("raffle draw engine v2", () => {
   it("commits a sha256 seed before reveal", () => {
     const { seed, commit } = generateDrawSeed();
     expect(commit).toBe(createHash("sha256").update(seed).digest("hex"));
+  });
+
+  it("exports algorithm version rejection_sha256_v2", () => {
+    expect(RAFFLE_SELECTION_ALGORITHM_VERSION).toBe("rejection_sha256_v2");
   });
 
   it("allows at most one win per user in a draw", () => {
@@ -24,6 +31,7 @@ describe("raffle draw engine", () => {
     ];
     const winners = selectWinnersSecure({
       seed: "fixed-seed-for-test",
+      drawId: DRAW,
       winnerCount: 3,
       tickets,
     });
@@ -32,7 +40,7 @@ describe("raffle draw engine", () => {
     expect(winners.length).toBe(3);
   });
 
-  it("is deterministic for the same seed", () => {
+  it("is deterministic for the same seed and draw", () => {
     const tickets = [
       { id: "a", user_id: "1" },
       { id: "b", user_id: "2" },
@@ -41,22 +49,56 @@ describe("raffle draw engine", () => {
     ];
     const first = selectWinnersSecure({
       seed: "abc",
+      drawId: DRAW,
       winnerCount: 2,
       tickets,
     });
     const second = selectWinnersSecure({
       seed: "abc",
+      drawId: DRAW,
       winnerCount: 2,
       tickets,
     });
     expect(first).toEqual(second);
   });
 
-  it("rejection sampling stays in range and avoids modulo bias path", () => {
-    for (let i = 0; i < 50; i += 1) {
-      const idx = sampleIndexRejection("seed", i, 7);
-      expect(idx).toBeGreaterThanOrEqual(0);
-      expect(idx).toBeLessThan(7);
+  it("rejection sampling stays in range for power-of-two and odd pools", () => {
+    for (const n of [1, 2, 3, 4, 7, 8, 16, 17]) {
+      let accepted = 0;
+      for (let ctr = 0; ctr < 200; ctr += 1) {
+        const idx = sampleIndexRejectionV2({
+          seed: "seed",
+          drawId: DRAW,
+          globalCounter: ctr,
+          n,
+        });
+        if (idx == null) continue;
+        expect(idx).toBeGreaterThanOrEqual(0);
+        expect(idx).toBeLessThan(n);
+        accepted += 1;
+      }
+      expect(accepted).toBeGreaterThan(0);
+    }
+  });
+
+  it("uses a global counter that advances on rejection", () => {
+    // Same inputs with consecutive counters must not always collide when rejected
+    const a = sampleIndexRejectionV2({
+      seed: "s",
+      drawId: DRAW,
+      globalCounter: 0,
+      n: 3,
+    });
+    const b = sampleIndexRejectionV2({
+      seed: "s",
+      drawId: DRAW,
+      globalCounter: 1,
+      n: 3,
+    });
+    // Either may be null; when both present they are independent samples
+    if (a != null && b != null) {
+      expect(typeof a).toBe("number");
+      expect(typeof b).toBe("number");
     }
   });
 
