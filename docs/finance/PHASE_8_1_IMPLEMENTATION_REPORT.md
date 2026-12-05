@@ -75,7 +75,7 @@
 | `trc-raffle-process-due` cron | LIVE-APPLIED |
 | `trc-p2p-expire-due` cron | LIVE-APPLIED |
 | Worker auth for postgres/cron | LIVE-APPLIED + LIVE-VERIFIED (generate works) |
-| Observed successful cron tick in `cron.job_run_details` | OUTSTANDING until next schedule fire |
+| Observed successful cron tick in `cron.job_run_details` | LIVE-VERIFIED (`trc-raffle-process-due` + `trc-p2p-expire-due`: 26/26 succeeded each as of 2026-12-05 ~23:30Z; weekly generate awaits 00:15 UTC tick) |
 
 ## Migrations applied to live
 
@@ -93,7 +93,7 @@
 - payment mode remains paused (intentional),
 - no payment sandbox settlement has been executed,
 - concurrent DB integration harness is not yet automated,
-- cron run-history not yet observed across a full cycle.
+- weekly generate cron has not yet been observed at its 00:15 UTC schedule (process/expire crons already succeeding).
 
 ## Non-negotiables preserved
 
