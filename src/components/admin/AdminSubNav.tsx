@@ -15,11 +15,13 @@ import {
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
-  { href: "/admin/cashouts", label: "Cash-Out Desk", icon: Banknote },
+  { href: "/admin/finance", label: "Finance Tower", icon: Banknote },
+  { href: "/admin/treasury", label: "Treasury", icon: Coins },
+  { href: "/admin/cashouts", label: "Legacy Cash-Out", icon: Banknote },
   { href: "/admin/resets", label: "Password Desk", icon: ShieldAlert },
   { href: "/admin/audience", label: "Audience & Diaspora", icon: Users },
   { href: "/trailers", label: "Movie Trailers Studio", icon: Clapperboard },
-  { href: "/coins", label: "₦3k Coin Passes", icon: Coins },
+  { href: "/marketplace/buy", label: "Marketplace", icon: Coins },
   { href: "/clinic", label: "Clinic Queue", icon: Stethoscope },
   { href: "/live/stage", label: "TV Stage", icon: Tv },
   { href: "/dashboard", label: "My Workspace", icon: LayoutDashboard },
