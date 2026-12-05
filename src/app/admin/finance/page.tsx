@@ -70,9 +70,17 @@ export default async function AdminFinancePage() {
             All figures are queried from the live ledger and order tables.
           </p>
         </div>
-        <Link href="/admin/treasury" className="text-sm text-amber-300 hover:underline">
-          Treasury desk
-        </Link>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link href="/admin/treasury" className="text-amber-300 hover:underline">
+            Treasury desk
+          </Link>
+          <Link href="/admin/traders" className="text-amber-300 hover:underline">
+            Trader KYC
+          </Link>
+          <Link href="/admin/disputes" className="text-amber-300 hover:underline">
+            Disputes
+          </Link>
+        </div>
       </div>
       <FinanceControlTowerClient
         reconciliation={(reconciliation as Record<string, unknown>) || null}

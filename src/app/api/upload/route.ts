@@ -12,7 +12,8 @@ export type UploadPurpose =
   | "ad"
   | "tutorial"
   | "trailer"
-  | "receipt";
+  | "receipt"
+  | "trader_kyc";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -111,9 +112,14 @@ export async function POST(request: Request) {
       );
     }
 
-    if (purpose === "receipt" && isVideo) {
+    if ((purpose === "receipt" || purpose === "trader_kyc") && isVideo) {
       return NextResponse.json(
-        { error: "Payment receipts must be image files." },
+        {
+          error:
+            purpose === "trader_kyc"
+              ? "KYC documents must be image files."
+              : "Payment receipts must be image files.",
+        },
         { status: 400 }
       );
     }

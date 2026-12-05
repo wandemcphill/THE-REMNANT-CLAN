@@ -26,3 +26,31 @@ export function treasuryPermissionActive(
   }
   return true;
 }
+
+/** Page access: owner OR active grant with can_view_treasury. */
+export function canViewTreasuryPage(
+  isOwner: boolean,
+  perm: TreasuryPermissionFlags | null | undefined,
+  now = new Date()
+): boolean {
+  if (isOwner) return true;
+  return treasuryPermissionActive(perm, now) && Boolean(perm?.can_view_treasury);
+}
+
+export function canTransferTreasury(
+  isOwner: boolean,
+  perm: TreasuryPermissionFlags | null | undefined,
+  now = new Date()
+): boolean {
+  if (isOwner) return true;
+  return treasuryPermissionActive(perm, now) && Boolean(perm?.can_transfer);
+}
+
+export function canViewTreasuryHistory(
+  isOwner: boolean,
+  perm: TreasuryPermissionFlags | null | undefined,
+  now = new Date()
+): boolean {
+  if (isOwner) return true;
+  return treasuryPermissionActive(perm, now) && Boolean(perm?.can_view_history);
+}
