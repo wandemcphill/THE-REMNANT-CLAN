@@ -2,6 +2,7 @@
 
 **Branch:** `feature/trc-finance-phase8-1-corrective`  
 **Base main:** `29e4ea13f57180a0f913c65652a558f8bb1ed2bf`  
+**Branch HEAD:** `a56e94dfa48d7fdc67db15b023911f26ac169c6c`  
 **Supabase project:** `jjpuqygbteoqeutgvuab`  
 **payment_mode:** `paused` (verified live)
 
