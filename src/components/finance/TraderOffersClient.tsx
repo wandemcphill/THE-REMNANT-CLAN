@@ -1,0 +1,382 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
+
+export type TraderOfferRow = {
+  id: string;
+  side: "sell" | "buy";
+  asset_unit: "trc_coin" | "tiktok_coin";
+  tiktok_inventory_status: string | null;
+  rate_ngn: string | number;
+  available_qty: string | number | null;
+  buy_capacity: string | number | null;
+  min_qty: string | number;
+  max_qty: string | number | null;
+  payment_methods: unknown;
+  payment_window_minutes: number;
+  terms_text: string | null;
+  status: string;
+  last_rate_change_at: string | null;
+};
+
+export type OfferBounds = {
+  min_trader_buy_rate: string | number | null;
+  max_trader_buy_rate: string | number | null;
+  min_trader_sell_rate: string | number | null;
+  max_trader_sell_rate: string | number | null;
+  max_spread: string | number | null;
+  rate_change_cooldown_seconds: number | null;
+};
+
+type Draft = {
+  side: "sell" | "buy";
+  asset_unit: "trc_coin" | "tiktok_coin";
+  tiktok_inventory_status: "trader_reported" | "manually_verified";
+  rate_ngn: string;
+  available_qty: string;
+  buy_capacity: string;
+  min_qty: string;
+  max_qty: string;
+  payment_methods: string;
+  payment_window_minutes: string;
+  terms_text: string;
+  status: "active" | "paused" | "draft" | "closed";
+};
+
+const emptyDraft: Draft = {
+  side: "sell",
+  asset_unit: "trc_coin",
+  tiktok_inventory_status: "trader_reported",
+  rate_ngn: "",
+  available_qty: "",
+  buy_capacity: "",
+  min_qty: "1",
+  max_qty: "",
+  payment_methods: "bank_transfer",
+  payment_window_minutes: "45",
+  terms_text: "",
+  status: "active",
+};
+
+const fieldClass =
+  "mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100";
+
+function methodsToText(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  return value.map((item) => String(item)).join(", ");
+}
+
+function moneyOrDash(value: string | number | null | undefined): string {
+  if (value == null || value === "") return "—";
+  return formatNgn(value);
+}
+
+export function TraderOffersClient({
+  offers,
+  bounds,
+  loadError,
+}: {
+  offers: TraderOfferRow[];
+  bounds: OfferBounds | null;
+  loadError: string | null;
+}) {
+  const router = useRouter();
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function patch<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function loadOffer(offer: TraderOfferRow) {
+    setDraft({
+      side: offer.side,
+      asset_unit: offer.asset_unit,
+      tiktok_inventory_status:
+        offer.tiktok_inventory_status === "manually_verified"
+          ? "manually_verified"
+          : "trader_reported",
+      rate_ngn: String(offer.rate_ngn),
+      available_qty: offer.available_qty == null ? "" : String(offer.available_qty),
+      buy_capacity: offer.buy_capacity == null ? "" : String(offer.buy_capacity),
+      min_qty: String(offer.min_qty),
+      max_qty: offer.max_qty == null ? "" : String(offer.max_qty),
+      payment_methods: methodsToText(offer.payment_methods),
+      payment_window_minutes: String(offer.payment_window_minutes ?? 45),
+      terms_text: offer.terms_text || "",
+      status:
+        offer.status === "paused" || offer.status === "draft" || offer.status === "closed"
+          ? offer.status
+          : "active",
+    });
+    setMsg("Offer loaded into the form. Saving updates this side and asset.");
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const rate = Number(draft.rate_ngn);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      setMsg("Enter a positive NGN rate.");
+      return;
+    }
+    if (
+      draft.side === "sell" &&
+      draft.asset_unit === "trc_coin" &&
+      draft.available_qty.trim() === ""
+    ) {
+      setMsg("Available quantity is required for a TRC Coin sell offer.");
+      return;
+    }
+    if (draft.side === "buy" && draft.buy_capacity.trim() === "") {
+      setMsg("Buy capacity is required.");
+      return;
+    }
+
+    const payload: Record<string, unknown> = {
+      side: draft.side,
+      asset_unit: draft.asset_unit,
+      rate_ngn: rate,
+      min_qty: draft.min_qty.trim() ? Number(draft.min_qty) : 1,
+      payment_methods: draft.payment_methods
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      payment_window_minutes: draft.payment_window_minutes.trim()
+        ? Number(draft.payment_window_minutes)
+        : 45,
+      terms_text: draft.terms_text.trim() || null,
+      status: draft.status,
+      fiat_currency: "NGN",
+    };
+    if (draft.max_qty.trim()) payload.max_qty = Number(draft.max_qty);
+    if (draft.side === "sell") {
+      payload.available_qty = draft.available_qty.trim() ? Number(draft.available_qty) : 0;
+    }
+    if (draft.side === "buy") {
+      payload.buy_capacity = Number(draft.buy_capacity);
+    }
+    if (draft.asset_unit === "tiktok_coin") {
+      payload.tiktok_inventory_status = draft.tiktok_inventory_status;
+    }
+
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_trader_upsert_offer", {
+      p_payload: payload,
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg("Offer saved.");
+    router.refresh();
+  }
+
+  return (
+    <div>
+      {loadError ? (
+        <p className="mb-4 text-sm text-rose-300" role="alert">
+          {loadError}
+        </p>
+      ) : null}
+
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <label className="text-xs text-zinc-400">
+          Side
+          <select
+            className={fieldClass}
+            value={draft.side}
+            onChange={(e) => patch("side", e.target.value as Draft["side"])}
+          >
+            <option value="sell">Sell</option>
+            <option value="buy">Buy</option>
+          </select>
+        </label>
+        <label className="text-xs text-zinc-400">
+          Asset
+          <select
+            className={fieldClass}
+            value={draft.asset_unit}
+            onChange={(e) => patch("asset_unit", e.target.value as Draft["asset_unit"])}
+          >
+            <option value="trc_coin">TRC Coin</option>
+            <option value="tiktok_coin">TikTok Coin (advertised)</option>
+          </select>
+        </label>
+        {draft.asset_unit === "tiktok_coin" ? (
+          <label className="text-xs text-zinc-400 sm:col-span-2">
+            TikTok inventory label
+            <select
+              className={fieldClass}
+              value={draft.tiktok_inventory_status}
+              onChange={(e) =>
+                patch(
+                  "tiktok_inventory_status",
+                  e.target.value as Draft["tiktok_inventory_status"]
+                )
+              }
+            >
+              <option value="trader_reported">Trader reported</option>
+              <option value="manually_verified">Manually verified</option>
+            </select>
+          </label>
+        ) : null}
+        <label className="text-xs text-zinc-400">
+          Rate (NGN per coin)
+          <input
+            required
+            inputMode="decimal"
+            className={fieldClass}
+            value={draft.rate_ngn}
+            onChange={(e) => patch("rate_ngn", e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-zinc-400">
+          Status
+          <select
+            className={fieldClass}
+            value={draft.status}
+            onChange={(e) => patch("status", e.target.value as Draft["status"])}
+          >
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="draft">Draft</option>
+            <option value="closed">Closed</option>
+          </select>
+        </label>
+        {draft.side === "sell" ? (
+          <label className="text-xs text-zinc-400">
+            Available quantity
+            <input
+              inputMode="decimal"
+              className={fieldClass}
+              value={draft.available_qty}
+              onChange={(e) => patch("available_qty", e.target.value)}
+            />
+          </label>
+        ) : (
+          <label className="text-xs text-zinc-400">
+            Buy capacity
+            <input
+              inputMode="decimal"
+              className={fieldClass}
+              value={draft.buy_capacity}
+              onChange={(e) => patch("buy_capacity", e.target.value)}
+            />
+          </label>
+        )}
+        <label className="text-xs text-zinc-400">
+          Payment window (minutes)
+          <input
+            inputMode="numeric"
+            className={fieldClass}
+            value={draft.payment_window_minutes}
+            onChange={(e) => patch("payment_window_minutes", e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-zinc-400">
+          Minimum quantity
+          <input
+            inputMode="decimal"
+            className={fieldClass}
+            value={draft.min_qty}
+            onChange={(e) => patch("min_qty", e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-zinc-400">
+          Maximum quantity
+          <input
+            inputMode="decimal"
+            className={fieldClass}
+            value={draft.max_qty}
+            onChange={(e) => patch("max_qty", e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-zinc-400 sm:col-span-2">
+          Payment methods (comma separated)
+          <input
+            className={fieldClass}
+            value={draft.payment_methods}
+            onChange={(e) => patch("payment_methods", e.target.value)}
+          />
+        </label>
+        <label className="text-xs text-zinc-400 sm:col-span-2">
+          Terms
+          <textarea
+            className={fieldClass}
+            rows={3}
+            value={draft.terms_text}
+            onChange={(e) => patch("terms_text", e.target.value)}
+          />
+        </label>
+        <div className="sm:col-span-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+          >
+            {busy ? "Saving…" : "Save offer"}
+          </button>
+        </div>
+      </form>
+
+      {bounds ? (
+        <p className="mt-3 text-xs text-zinc-500">
+          Buy {moneyOrDash(bounds.min_trader_buy_rate)}–{moneyOrDash(bounds.max_trader_buy_rate)} ·
+          Sell {moneyOrDash(bounds.min_trader_sell_rate)}–{moneyOrDash(bounds.max_trader_sell_rate)} ·
+          Max spread {moneyOrDash(bounds.max_spread)} · Rate cooldown{" "}
+          {bounds.rate_change_cooldown_seconds ?? "—"}s. One offer per side, asset, and NGN.
+        </p>
+      ) : null}
+
+      {msg ? (
+        <p className="mt-4 text-sm text-amber-200" role="status">
+          {msg}
+        </p>
+      ) : null}
+
+      <h2 className="mt-10 text-lg text-zinc-100">Your offers</h2>
+      {offers.length === 0 ? (
+        <p className="mt-3 text-sm text-zinc-500">No offers yet.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
+          {offers.map((offer) => (
+            <li key={offer.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+              <div>
+                <p className="text-zinc-100">
+                  {offer.side} · {offer.asset_unit} ·{" "}
+                  <span className="uppercase tracking-wide text-amber-200">{offer.status}</span>
+                </p>
+                <p className="mt-1 font-mono text-sm text-amber-200">
+                  {formatNgn(offer.rate_ngn)} / coin
+                </p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  {offer.side === "sell"
+                    ? `Available ${formatTrcCoin(offer.available_qty || 0)}`
+                    : `Capacity ${formatTrcCoin(offer.buy_capacity || 0)}`}
+                  {" · "}Min {formatTrcCoin(offer.min_qty)}
+                  {offer.max_qty != null ? ` · Max ${formatTrcCoin(offer.max_qty)}` : ""}
+                  {" · "}
+                  {methodsToText(offer.payment_methods) || "No payment methods"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadOffer(offer)}
+                className="border border-zinc-600 px-3 py-1.5 text-sm text-zinc-200"
+              >
+                Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

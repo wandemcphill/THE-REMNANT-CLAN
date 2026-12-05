@@ -13,8 +13,78 @@ export default function TraderApplyPage() {
     trading_experience: "",
     contact_email: "",
     contact_phone: "",
+    document_url: "",
   });
+  const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  async function uploadKyc(file: File) {
+    setUploading(true);
+    setMsg(null);
+    try {
+      const signRes = await fetch("/api/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type || "image/jpeg",
+          purpose: "trader_kyc",
+          byteSize: file.size,
+        }),
+      });
+      const signed = await signRes.json();
+      if (!signRes.ok) {
+        setMsg(signed.error || "Upload sign failed");
+        return;
+      }
+
+      if (signed.provider === "cloudinary") {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("api_key", signed.apiKey);
+        fd.append("timestamp", String(signed.timestamp));
+        fd.append("signature", signed.signature);
+        fd.append("folder", signed.folder);
+        fd.append("public_id", signed.publicId);
+        const up = await fetch(signed.uploadUrl as string, {
+          method: "POST",
+          body: fd,
+        });
+        const upJson = await up.json();
+        if (!up.ok || !upJson.secure_url) {
+          setMsg(upJson.error?.message || "Document upload failed");
+          return;
+        }
+        setForm((prev) => ({ ...prev, document_url: upJson.secure_url as string }));
+        setMsg("KYC document uploaded.");
+        return;
+      }
+
+      if (signed.provider === "r2" && signed.signedUploadUrl) {
+        const put = await fetch(signed.signedUploadUrl as string, {
+          method: "PUT",
+          headers: { "Content-Type": file.type || "image/jpeg" },
+          body: file,
+        });
+        if (!put.ok) {
+          setMsg("Document upload failed");
+          return;
+        }
+        setForm((prev) => ({
+          ...prev,
+          document_url: (signed.publicUrl as string) || "",
+        }));
+        setMsg("KYC document uploaded.");
+        return;
+      }
+
+      setMsg("Upload provider unavailable — paste a document URL instead.");
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,9 +100,14 @@ export default function TraderApplyPage() {
         contact_json: {
           email: form.contact_email,
           phone: form.contact_phone,
+          document_url: form.document_url.trim() || null,
         },
         payment_methods: ["bank_transfer"],
         settlement_json: {},
+        document_url: form.document_url.trim() || null,
+        kyc_documents: form.document_url.trim()
+          ? [{ url: form.document_url.trim(), purpose: "trader_kyc" }]
+          : [],
       },
     });
     setMsg(error ? error.message : "Application submitted for manual review.");
@@ -68,7 +143,38 @@ export default function TraderApplyPage() {
             />
           </label>
         ))}
-        <button type="submit" className="bg-amber-500 px-4 py-2 text-sm text-zinc-950">
+
+        <label className="block text-xs text-zinc-400">
+          KYC document (image)
+          <input
+            type="file"
+            accept="image/*"
+            className="mt-1 block w-full text-sm text-zinc-300"
+            disabled={uploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void uploadKyc(file);
+            }}
+          />
+        </label>
+        <label className="block text-xs text-zinc-400">
+          Or paste document URL
+          <input
+            type="url"
+            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            placeholder="https://"
+            value={form.document_url}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, document_url: e.target.value }))
+            }
+          />
+        </label>
+
+        <button
+          type="submit"
+          disabled={uploading}
+          className="bg-amber-500 px-4 py-2 text-sm text-zinc-950 disabled:opacity-50"
+        >
           Submit application
         </button>
       </form>

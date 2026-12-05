@@ -1,6 +1,12 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isPlatformOwnerRole, treasuryPermissionActive } from "@/lib/finance/permissions";
+import {
+  canTransferTreasury,
+  canViewTreasuryHistory,
+  canViewTreasuryPage,
+  isPlatformOwnerRole,
+  type TreasuryPermissionFlags,
+} from "@/lib/finance/permissions";
 import { TreasuryAdminClient } from "@/components/finance/TreasuryAdminClient";
 import type { Profile } from "@/types/database";
 
@@ -26,40 +32,54 @@ export default async function AdminTreasuryPage() {
     .eq("grantee_user_id", user.id)
     .maybeSingle();
 
-  const canView =
-    isOwner ||
-    treasuryPermissionActive({
-      can_transfer: Boolean(perm?.can_transfer),
-      can_view_treasury: Boolean(perm?.can_view_treasury),
-      can_view_history: Boolean(perm?.can_view_history),
-      max_transaction_amount: perm?.max_transaction_amount ?? null,
-      daily_transfer_limit: perm?.daily_transfer_limit ?? null,
-      approval_threshold: perm?.approval_threshold ?? null,
-      expires_at: perm?.expires_at ?? null,
-      active: Boolean(perm?.active),
-    });
+  const permission: TreasuryPermissionFlags | null = perm
+    ? {
+        can_transfer: Boolean(perm.can_transfer),
+        can_view_treasury: Boolean(perm.can_view_treasury),
+        can_view_history: Boolean(perm.can_view_history),
+        max_transaction_amount: perm.max_transaction_amount ?? null,
+        daily_transfer_limit: perm.daily_transfer_limit ?? null,
+        approval_threshold: perm.approval_threshold ?? null,
+        expires_at: perm.expires_at ?? null,
+        active: Boolean(perm.active),
+      }
+    : null;
 
-  if (!canView) redirect("/");
+  if (!canViewTreasuryPage(isOwner, permission)) redirect("/");
 
-  const [{ data: reconciliation }, { data: settings }, { data: traders }, { data: opening }] =
-    await Promise.all([
-      supabase.rpc("trc_coin_reconcile_supply"),
-      supabase.from("trc_coin_finance_settings").select("*").eq("id", "trc").maybeSingle(),
-      supabase
-        .from("trc_trader_profiles")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50),
-      supabase.from("trc_coin_opening_inventory").select("*").eq("id", "trc").maybeSingle(),
-    ]);
+  const [
+    { data: reconciliation },
+    { data: settings },
+    { data: traders },
+    { data: opening },
+    { data: pendingApprovals },
+  ] = await Promise.all([
+    supabase.rpc("trc_coin_reconcile_supply"),
+    supabase.from("trc_coin_finance_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase
+      .from("trc_trader_profiles")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase.from("trc_coin_opening_inventory").select("*").eq("id", "trc").maybeSingle(),
+    supabase
+      .from("trc_coin_treasury_pending_approvals")
+      .select("*")
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
   return (
     <TreasuryAdminClient
       isOwner={isOwner}
+      canTransfer={canTransferTreasury(isOwner, permission)}
+      canViewHistory={canViewTreasuryHistory(isOwner, permission)}
       reconciliation={(reconciliation as Record<string, unknown>) || null}
       settings={(settings as never) || null}
       traders={(traders as never[]) || []}
       opening={(opening as never) || null}
+      pendingApprovals={(pendingApprovals as never[]) || []}
     />
   );
 }

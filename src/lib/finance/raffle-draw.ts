@@ -8,7 +8,7 @@ function requireService() {
   return client;
 }
 
-/** Commit-reveal seed: store commit before selection, reveal after. */
+/** Commit-reveal seed helpers (mirrored in DB publish RPC). */
 export function generateDrawSeed(): { seed: string; commit: string } {
   const seed = randomBytes(32).toString("hex");
   const commit = createHash("sha256").update(seed).digest("hex");
@@ -16,8 +16,30 @@ export function generateDrawSeed(): { seed: string; commit: string } {
 }
 
 /**
- * Ticket-weighted selection without Math.random.
- * After a user wins once, their remaining tickets are removed from the pool.
+ * Rejection-sample an index in [0, n) from sha256(seed:counter+attempt).
+ * Matches private.trc_raffle_sample_index in SQL.
+ */
+export function sampleIndexRejection(
+  seed: string,
+  counter: number,
+  n: number
+): number {
+  if (n < 1) throw new Error("pool size must be >= 1");
+  const max = 2n ** 64n;
+  const limit = (max / BigInt(n)) * BigInt(n);
+  for (let attempt = 0; attempt <= 64; attempt += 1) {
+    const digest = createHash("sha256")
+      .update(`${seed}:${counter + attempt}`)
+      .digest();
+    const val = digest.readBigUInt64BE(0);
+    if (val < limit) return Number(val % BigInt(n));
+  }
+  throw new Error("rejection sampling failed to converge");
+}
+
+/**
+ * Ticket-weighted selection with rejection sampling (one win per user).
+ * Kept for unit tests; production selection runs inside trc_raffle_settle_draw.
  */
 export function selectWinnersSecure(params: {
   seed: string;
@@ -26,13 +48,9 @@ export function selectWinnersSecure(params: {
 }): Array<{ ticket_id: string; user_id: string; rank: number }> {
   const pool = [...params.tickets];
   const winners: Array<{ ticket_id: string; user_id: string; rank: number }> = [];
-  let counter = 0;
 
   while (winners.length < params.winnerCount && pool.length > 0) {
-    const digest = createHash("sha256")
-      .update(`${params.seed}:${counter}`)
-      .digest();
-    const idx = Number(digest.readBigUInt64BE(0) % BigInt(pool.length));
+    const idx = sampleIndexRejection(params.seed, winners.length, pool.length);
     const pick = pool[idx];
     winners.push({
       ticket_id: pick.id,
@@ -42,127 +60,109 @@ export function selectWinnersSecure(params: {
     for (let i = pool.length - 1; i >= 0; i -= 1) {
       if (pool[i].user_id === pick.user_id) pool.splice(i, 1);
     }
-    counter += 1;
   }
 
   return winners;
 }
 
-export async function executeRaffleDraw(drawId: string) {
-  const service = requireService();
-  const { data: draw, error } = await service
-    .from("trc_raffle_draws")
-    .select("*")
-    .eq("id", drawId)
-    .maybeSingle();
-  if (error || !draw) throw new TrcFinanceError("Draw not found");
-
-  const { data: tickets, error: tErr } = await service
-    .from("trc_raffle_tickets")
-    .select("id, user_id")
-    .eq("draw_id", drawId)
-    .order("created_at", { ascending: true });
-  if (tErr) throw new TrcFinanceError(tErr.message);
-
-  const list = tickets || [];
-  const distinctUsers = new Set(list.map((t) => t.user_id));
-
-  if (distinctUsers.size < draw.winner_count) {
-    // Published policy: cancel and refund all tickets
-    for (const userId of distinctUsers) {
-      const userTickets = list.filter((t) => t.user_id === userId);
-      const refundQty = userTickets.length * Number(draw.ticket_price);
-      const accounts = await service.rpc("trc_coin_ensure_user_accounts", {
-        p_user_id: userId,
-        p_as_trader: false,
-      });
-      const walletCode = (accounts.data as { wallet_code: string }).wallet_code;
-      // Move prize+fee portions back via raffle_pool path: prize_payable+fee → user
-      const fee = refundQty * 0.1;
-      const prize = refundQty - fee;
-      await service.rpc("trc_coin_post_transaction", {
-        p_payload: {
-          idempotency_key: `raffle-refund:${drawId}:${userId}`,
-          reference: `RAFFLE-REFUND-${drawId.slice(0, 8)}-${userId.slice(0, 8)}`,
-          reason: "raffle_refund",
-          source_tag: "raffle_refund",
-          actor_user_id: userId,
-          postings: [
-            { account_code: "platform:trc_coin:prize_payable", amount: -prize },
-            { account_code: "platform:trc_coin:fee", amount: -fee },
-            { account_code: walletCode, amount: refundQty },
-          ],
-        },
-      });
+/** Split prize_pool by equal or ranked percentages; remainder to last rank. */
+export function computeRankedPayouts(
+  prizePool: number,
+  distribution: "equal" | "ranked",
+  winnerCount: number,
+  rankedSplits?: number[] | null
+): number[] {
+  if (winnerCount < 1) return [];
+  if (distribution === "equal") {
+    const each = Math.round((prizePool / winnerCount) * 10000) / 10000;
+    const amounts = Array.from({ length: winnerCount }, () => each);
+    const paid = each * (winnerCount - 1);
+    amounts[winnerCount - 1] =
+      Math.round((prizePool - paid) * 10000) / 10000;
+    return amounts;
+  }
+  const splits = rankedSplits ?? defaultRankedSplits(winnerCount);
+  if (splits.length !== winnerCount) {
+    throw new Error("ranked_splits length must equal winner_count");
+  }
+  const sum = splits.reduce((a, b) => a + b, 0);
+  if (Math.round(sum * 1e8) / 1e8 !== 100) {
+    throw new Error("ranked_splits must sum to exactly 100");
+  }
+  const amounts: number[] = [];
+  let paid = 0;
+  for (let i = 0; i < winnerCount; i += 1) {
+    if (i === winnerCount - 1) {
+      amounts.push(Math.round((prizePool - paid) * 10000) / 10000);
+    } else {
+      const amt =
+        Math.round(prizePool * (splits[i] / 100) * 10000) / 10000;
+      amounts.push(amt);
+      paid += amt;
     }
+  }
+  return amounts;
+}
 
-    await service
-      .from("trc_raffle_draws")
-      .update({ status: "cancelled_refunded" })
-      .eq("id", drawId);
+export function defaultRankedSplits(winnerCount: number): number[] {
+  if (winnerCount === 5) return [40, 25, 15, 12, 8];
+  const each = Math.round((100 / winnerCount) * 1e8) / 1e8;
+  return Array.from({ length: winnerCount }, () => each);
+}
 
-    return { status: "cancelled_refunded" as const, reason: "insufficient_distinct_accounts" };
+type RpcResult = {
+  ok?: boolean;
+  status?: string;
+  reason?: string;
+  winners?: Array<{
+    rank: number;
+    ticket_id: string;
+    user_id: string;
+    payout_amount?: number;
+  }>;
+  replayed?: boolean;
+  snapshot_hash?: string;
+  seed_reveal?: string;
+};
+
+async function callDrawRpc(fn: string, drawId: string): Promise<RpcResult> {
+  const service = requireService();
+  const { data, error } = await service.rpc(fn, { p_draw_id: drawId });
+  if (error) throw new TrcFinanceError(error.message);
+  return (data || {}) as RpcResult;
+}
+
+/**
+ * Freeze → settle (or cancel+refund on shortfall). All money moves happen in DB RPCs.
+ */
+export async function executeRaffleDraw(drawId: string) {
+  await callDrawRpc("trc_raffle_publish_seed_commit", drawId);
+  const freeze = await callDrawRpc("trc_raffle_freeze_draw", drawId);
+  if (!freeze.ok && freeze.status !== "closed") {
+    throw new TrcFinanceError("Freeze failed");
   }
 
-  const { seed, commit } = generateDrawSeed();
-  await service
-    .from("trc_raffle_draws")
-    .update({ seed_commit: commit, status: "closed" })
-    .eq("id", drawId);
-
-  const winners = selectWinnersSecure({
-    seed,
-    winnerCount: draw.winner_count,
-    tickets: list,
-  });
-
-  const payoutEach =
-    draw.distribution === "equal"
-      ? Number(draw.prize_pool) / winners.length
-      : null;
-
-  for (const winner of winners) {
-    const amount =
-      payoutEach != null
-        ? payoutEach
-        : Number(draw.prize_pool) / winners.length;
-    const accounts = await service.rpc("trc_coin_ensure_user_accounts", {
-      p_user_id: winner.user_id,
-      p_as_trader: false,
-    });
-    const walletCode = (accounts.data as { wallet_code: string }).wallet_code;
-    const settle = await service.rpc("trc_coin_post_transaction", {
-      p_payload: {
-        idempotency_key: `raffle-payout:${drawId}:${winner.rank}`,
-        reference: `RAFFLE-WIN-${drawId.slice(0, 8)}-${winner.rank}`,
-        reason: "raffle_prize",
-        source_tag: "raffle_prize",
-        actor_user_id: winner.user_id,
-        counterparty_user_id: winner.user_id,
-        postings: [
-          { account_code: "platform:trc_coin:prize_payable", amount: -amount },
-          { account_code: walletCode, amount },
-        ],
-      },
-    });
-
-    await service.from("trc_raffle_results").insert({
-      draw_id: drawId,
-      rank: winner.rank,
-      ticket_id: winner.ticket_id,
-      winner_user_id: winner.user_id,
-      payout_amount: amount,
-      payout_txn_id: (settle.data as { transaction_id: string })?.transaction_id,
-    });
+  const settle = await callDrawRpc("trc_raffle_settle_draw", drawId);
+  if (settle.status === "cancelled_refunded") {
+    return {
+      status: "cancelled_refunded" as const,
+      reason: settle.reason || "insufficient_distinct_accounts",
+    };
+  }
+  if (settle.status !== "settled") {
+    throw new TrcFinanceError(
+      `Unexpected settle status: ${settle.status || "unknown"}`
+    );
   }
 
-  await service
-    .from("trc_raffle_draws")
-    .update({
-      seed_reveal: seed,
-      status: "settled",
-    })
-    .eq("id", drawId);
-
-  return { status: "settled" as const, winners };
+  return {
+    status: "settled" as const,
+    winners: (settle.winners || []).map((w) => ({
+      ticket_id: w.ticket_id,
+      user_id: w.user_id,
+      rank: w.rank,
+      payout_amount: w.payout_amount,
+    })),
+    seed_reveal: settle.seed_reveal,
+  };
 }

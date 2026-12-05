@@ -75,26 +75,57 @@ export function WalletClient({
           </p>
         </div>
       ) : (
-        <section className="grid gap-2 sm:grid-cols-2">
-          <Metric label="Available TRC Coins" value={formatTrcCoin(summary.available)} />
-          <Metric
-            label="Locked in escrow"
-            value={formatTrcCoin(summary.escrow_locked)}
-          />
-          <Metric label="Reserved" value={formatTrcCoin(summary.reserved)} />
-          <Metric
-            label="Lifetime purchased"
-            value={formatTrcCoin(summary.lifetime_purchased)}
-          />
-          <Metric
-            label="Lifetime received"
-            value={formatTrcCoin(summary.lifetime_received)}
-          />
-          <Metric
-            label="Lifetime transferred"
-            value={formatTrcCoin(summary.lifetime_transferred)}
-          />
-        </section>
+        <div className="space-y-8">
+          <section>
+            <h2 className="mb-2 text-lg text-zinc-100">Member wallet</h2>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Metric
+                label="Available TRC Coins"
+                value={formatTrcCoin(summary.user?.available ?? summary.available)}
+              />
+              <Metric
+                label="Locked in escrow"
+                value={formatTrcCoin(
+                  summary.user?.escrow_locked ?? summary.escrow_locked
+                )}
+              />
+            </div>
+          </section>
+
+          {summary.trader ? (
+            <section>
+              <h2 className="mb-2 text-lg text-zinc-100">Trader wallet</h2>
+              <p className="mb-2 text-xs text-zinc-500">
+                Separate from member spendable balance. Wholesale credits land here.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Metric
+                  label="Trader available"
+                  value={formatTrcCoin(summary.trader.available)}
+                />
+                <Metric
+                  label="Trader escrow locked"
+                  value={formatTrcCoin(summary.trader.escrow_locked)}
+                />
+              </div>
+            </section>
+          ) : null}
+
+          <section className="grid gap-2 sm:grid-cols-2">
+            <Metric
+              label="Lifetime purchased"
+              value={formatTrcCoin(summary.lifetime_purchased)}
+            />
+            <Metric
+              label="Lifetime received"
+              value={formatTrcCoin(summary.lifetime_received)}
+            />
+            <Metric
+              label="Lifetime transferred"
+              value={formatTrcCoin(summary.lifetime_transferred)}
+            />
+          </section>
+        </div>
       )}
 
       <section className="mt-10">

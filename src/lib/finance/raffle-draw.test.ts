@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { generateDrawSeed, selectWinnersSecure } from "@/lib/finance/raffle-draw";
+import {
+  computeRankedPayouts,
+  defaultRankedSplits,
+  generateDrawSeed,
+  sampleIndexRejection,
+  selectWinnersSecure,
+} from "@/lib/finance/raffle-draw";
 
 describe("raffle draw engine", () => {
   it("commits a sha256 seed before reveal", () => {
@@ -44,5 +50,33 @@ describe("raffle draw engine", () => {
       tickets,
     });
     expect(first).toEqual(second);
+  });
+
+  it("rejection sampling stays in range and avoids modulo bias path", () => {
+    for (let i = 0; i < 50; i += 1) {
+      const idx = sampleIndexRejection("seed", i, 7);
+      expect(idx).toBeGreaterThanOrEqual(0);
+      expect(idx).toBeLessThan(7);
+    }
+  });
+
+  it("equal payouts send remainder to last rank", () => {
+    const amounts = computeRankedPayouts(100, "equal", 3);
+    expect(amounts.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 4);
+    expect(amounts[0]).toBeCloseTo(amounts[1], 4);
+  });
+
+  it("ranked 5-way splits sum to prize pool and use 40/25/15/12/8", () => {
+    expect(defaultRankedSplits(5)).toEqual([40, 25, 15, 12, 8]);
+    const amounts = computeRankedPayouts(1000, "ranked", 5, [40, 25, 15, 12, 8]);
+    expect(amounts.reduce((a, b) => a + b, 0)).toBeCloseTo(1000, 4);
+    expect(amounts[0]).toBeCloseTo(400, 4);
+    expect(amounts[1]).toBeCloseTo(250, 4);
+  });
+
+  it("rejects ranked splits that do not sum to 100", () => {
+    expect(() =>
+      computeRankedPayouts(100, "ranked", 2, [60, 30])
+    ).toThrow(/sum to exactly 100/);
   });
 });

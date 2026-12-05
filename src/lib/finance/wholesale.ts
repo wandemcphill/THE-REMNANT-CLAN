@@ -41,30 +41,43 @@ export async function initiateWholesaleCheckout(params: {
   const email = usernameToInternalAuthEmail(params.username);
   const adapter = params.provider === "paystack" ? paystackProvider : korapayProvider;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "";
-
-  const session = await adapter.initializeCheckout({
-    email,
-    amountNgn: String(po.fiat_amount),
-    reference: po.internal_reference,
-    customerName: params.displayName,
-    callbackUrl: `${appUrl}/wallet?purchase=${po.internal_reference}`,
-    metadata: {
-      purchase_order_id: po.id,
-      trader_user_id: po.trader_user_id,
-      coin_qty: po.coin_qty,
-    },
-  });
-
   const service = requireService();
-  await service
-    .from("trc_coin_purchase_orders")
-    .update({
-      provider_reference: session.reference,
-      status: "payment_pending",
-    })
-    .eq("id", po.id);
 
-  return { order: po, checkout: session };
+  try {
+    const session = await adapter.initializeCheckout({
+      email,
+      amountNgn: String(po.fiat_amount),
+      reference: po.internal_reference,
+      customerName: params.displayName,
+      callbackUrl: `${appUrl}/wallet?purchase=${po.internal_reference}`,
+      metadata: {
+        purchase_order_id: po.id,
+        trader_user_id: po.trader_user_id,
+        coin_qty: po.coin_qty,
+      },
+    });
+
+    await service
+      .from("trc_coin_purchase_orders")
+      .update({
+        provider_reference: session.reference,
+        status: "payment_pending",
+      })
+      .eq("id", po.id);
+
+    return { order: po, checkout: session };
+  } catch (err) {
+    // Checkout init failed after inventory reserve — release reservation
+    await service.rpc("trc_coin_release_purchase_reservation", {
+      p_order_id: po.id,
+      p_terminal_status: "failed",
+    });
+    throw err instanceof TrcFinanceError
+      ? err
+      : new TrcFinanceError(
+          err instanceof Error ? err.message : "Checkout initialization failed"
+        );
+  }
 }
 
 export async function settleVerifiedPurchase(params: {
@@ -88,6 +101,7 @@ export async function settleVerifiedPurchase(params: {
     }
   }
 
+  // Prefer settle RPC which locks the order row; refetch first for validation
   const { data: order, error: orderErr } = await service
     .from("trc_coin_purchase_orders")
     .select("*")
@@ -98,6 +112,21 @@ export async function settleVerifiedPurchase(params: {
   const po = order as TrcCoinPurchaseOrder;
   if (po.status === "settled") {
     return { replayed: true, order: po };
+  }
+
+  // Provider ref uniqueness: refuse if another order already settled with same ref
+  if (params.providerReference) {
+    const { data: clash } = await service
+      .from("trc_coin_purchase_orders")
+      .select("id")
+      .eq("provider", params.provider)
+      .eq("provider_reference", params.providerReference)
+      .eq("status", "settled")
+      .neq("id", po.id)
+      .maybeSingle();
+    if (clash) {
+      throw new TrcFinanceError("Provider reference already settled on another order");
+    }
   }
 
   const adapter = params.provider === "paystack" ? paystackProvider : korapayProvider;
@@ -112,7 +141,6 @@ export async function settleVerifiedPurchase(params: {
     throw new TrcFinanceError("Incorrect provider amount");
   }
 
-  // Recompute expected fiat from snapshot — never trust client qty/price.
   const expected = multiplyRate(po.coin_qty, po.wholesale_rate_snapshot);
   if (compareAmount(expected, po.fiat_amount, 2) !== 0) {
     throw new TrcFinanceError("Order fiat does not match snapshotted rate");
@@ -127,6 +155,7 @@ export async function settleVerifiedPurchase(params: {
   );
   if (settleErr) throw new TrcFinanceError(settleErr.message);
 
+  // Only mark payment event processed AFTER settle succeeds
   await service.from("trc_coin_payment_events").upsert(
     {
       provider: params.provider,
@@ -140,4 +169,27 @@ export async function settleVerifiedPurchase(params: {
   );
 
   return { replayed: false, order: settled as TrcCoinPurchaseOrder };
+}
+
+/** Recover stale payment_pending / inventory_reserved orders older than maxAgeHours. */
+export async function recoverStaleWholesaleOrders(maxAgeHours = 24) {
+  const service = requireService();
+  const cutoff = new Date(Date.now() - maxAgeHours * 3600_000).toISOString();
+  const { data: stale, error } = await service
+    .from("trc_coin_purchase_orders")
+    .select("id, status")
+    .in("status", ["inventory_reserved", "payment_pending", "created"])
+    .lt("created_at", cutoff)
+    .limit(50);
+  if (error) throw new TrcFinanceError(error.message);
+
+  let released = 0;
+  for (const row of stale || []) {
+    const { error: relErr } = await service.rpc("trc_coin_release_purchase_reservation", {
+      p_order_id: row.id,
+      p_terminal_status: "expired",
+    });
+    if (!relErr) released += 1;
+  }
+  return { scanned: stale?.length ?? 0, released };
 }

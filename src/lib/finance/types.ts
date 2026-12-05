@@ -56,15 +56,24 @@ export type TrcTradeDirection = "user_buys" | "user_sells";
 
 export type TrcOfferSide = "sell" | "buy";
 
+export interface TrcCoinWalletBucket {
+  available: string | number;
+  escrow_locked: string | number;
+  reserved: string | number;
+}
+
 export interface TrcCoinWalletSummary {
   user_id: string;
   asset_unit: TrcCoinAssetUnit;
+  /** Member wallet (back-compat top-level). */
   available: string | number;
   escrow_locked: string | number;
   reserved: string | number;
   lifetime_purchased: string | number;
   lifetime_received: string | number;
   lifetime_transferred: string | number;
+  user?: TrcCoinWalletBucket;
+  trader?: TrcCoinWalletBucket | null;
 }
 
 export interface TrcCoinPostingInput {
