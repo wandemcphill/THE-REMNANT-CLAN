@@ -1,7 +1,8 @@
 # Phase 8 Completion Report — TRC Finance Hardening
 
 **Branch:** `feature/trc-finance-hardening`  
-**Commit:** `2c965faa64c4bf31d0fe955272dbd61be97c4c14`  
+**Commit:** `419be50518b695ceea81624c7838e3fc1f2e1a8a`  
+**PR:** https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/7  
 **Base:** `main` @ `03b8f67` (PR #6)  
 **Supabase project:** `jjpuqygbteoqeutgvuab`  
 **Payment mode:** remains `paused` until sandbox secrets verified  
@@ -55,4 +56,4 @@
 
 ## PR
 
-Opened from `feature/trc-finance-hardening` — see GitHub PR link after create.
+https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/7
