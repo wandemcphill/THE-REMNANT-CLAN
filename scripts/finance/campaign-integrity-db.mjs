@@ -489,6 +489,12 @@ try {
          where campaign_id=$1 and user_id=$2`,
         [campId, userId]
       );
+      await c.query(
+        `update public.trc_campaign_submissions
+         set reward_granted = false
+         where campaign_id=$1 and user_id=$2`,
+        [campId, userId]
+      );
       const grant2 = await c.query(
         `select public.trc_campaign_grant_reward($1, $2) as r`,
         [campId, userId]
@@ -502,6 +508,11 @@ try {
          where campaign_id=$1 and user_id=$2`,
         [campId, userId]
       );
+      const repairedSubmission = await c.query(
+        `select reward_granted from public.trc_campaign_submissions
+         where campaign_id=$1 and user_id=$2`,
+        [campId, userId]
+      );
       ok(
         "reward_idempotent_after_expiry",
         grant2.rows[0].r.idempotent === true &&
@@ -510,12 +521,14 @@ try {
           Number(funded2.rows[0].budget_reserved) ===
             Number(funded1.rows[0].budget_reserved) &&
           repairedPointer.rows[0].ledger_transaction_id === canonicalRewardTxn.rows[0]?.id &&
-          grant2.rows[0].r.transaction_id === canonicalRewardTxn.rows[0]?.id,
+          grant2.rows[0].r.transaction_id === canonicalRewardTxn.rows[0]?.id &&
+          repairedSubmission.rows[0].reward_granted === true,
         JSON.stringify({
           grant: grant2.rows[0].r,
           funded: funded2.rows[0],
           canonicalTxn: canonicalRewardTxn.rows[0]?.id,
           repairedPointer: repairedPointer.rows[0]?.ledger_transaction_id,
+          submissionRewarded: repairedSubmission.rows[0]?.reward_granted,
         })
       );
 
