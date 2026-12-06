@@ -31,17 +31,27 @@ declare
   v_index_oid oid;
   v_index_def text;
   v_is_unique boolean;
+  v_is_valid boolean;
+  v_is_ready boolean;
+  v_is_expected_table boolean;
   v_duplicate_groups bigint;
 begin
   v_index_oid := to_regclass('public.box_support_events_external_uidx');
 
   if v_index_oid is not null then
-    select i.indisunique, pg_get_indexdef(i.indexrelid)
-      into v_is_unique, v_index_def
+    select i.indisunique,
+           i.indisvalid,
+           i.indisready,
+           i.indrelid = 'public.box_support_events'::regclass,
+           pg_get_indexdef(i.indexrelid)
+      into v_is_unique, v_is_valid, v_is_ready, v_is_expected_table, v_index_def
     from pg_index i
     where i.indexrelid = v_index_oid;
 
     if coalesce(v_is_unique, false) is not true
+       or coalesce(v_is_valid, false) is not true
+       or coalesce(v_is_ready, false) is not true
+       or coalesce(v_is_expected_table, false) is not true
        or coalesce(v_index_def, '') not ilike '%(source, external_event_id)%'
        or coalesce(v_index_def, '') not ilike '%external_event_id is not null%' then
       raise exception
