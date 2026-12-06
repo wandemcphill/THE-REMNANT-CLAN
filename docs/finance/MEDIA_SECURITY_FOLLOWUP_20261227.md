@@ -8,7 +8,7 @@
 
 1. Full Cloudinary public id `trc/battle/{basename}` reserved on intent via service-role only.
 2. `photo_text` rejects video-like URLs / Cloudinary video delivery paths.
-3. BEFORE UPDATE trigger blocks direct media-column changes unless `trc.trusted_rpc=1`.
+3. The forward media guard protects INSERT and UPDATE. It authorizes protected-column writes only when `current_user` is the dedicated NOLOGIN owner `trc_box_media_writer`; the caller-settable `trc.trusted_rpc` setting is not trusted.
 
 ## Local harness
 
