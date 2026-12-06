@@ -10,6 +10,7 @@
  * - staging: TRC_ALLOW_LIVE_HARNESS=1 + TRC_HARNESS_ENV=staging
  */
 import pg from "pg";
+import { isIP } from "node:net";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -157,6 +158,24 @@ const c = client();
 await c.connect();
 
 try {
+  if (localUrl) {
+    const endpoint = await c.query(`
+      select current_database() as database_name,
+             inet_server_addr()::text as server_address
+    `);
+    const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+    const actualDb = endpoint.rows[0]?.database_name;
+    const loopback =
+      serverAddress === "::1" ||
+      (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
+    if (!loopback || actualDb !== assertLocalDisposable(localUrl)) {
+      throw new Error(
+        `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
+      );
+    }
+    console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
+  }
+
   console.log(
     "Media/TikTok integrity harness —",
     localUrl ? "LOCAL" : "STAGING",
@@ -529,6 +548,46 @@ try {
         photoVideo.rejected && /video URLs cannot be submitted/i.test(photoVideo.message),
         photoVideo.message
       );
+
+      const photoVideoNoExtension = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url:
+              "https://res.cloudinary.com/demo/video/upload/q_auto/v1/trc/battle/extensionless",
+            intro_text: "extensionless video bypass",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_extensionless_video",
+        photoVideoNoExtension.rejected &&
+          /video URLs|HTTPS image URL/i.test(photoVideoNoExtension.message),
+        photoVideoNoExtension.message
+      );
+
+      const photoVideoQuery = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url: "https://cdn.example/image.jpg?format=mp4",
+            intro_text: "video format query bypass",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_video_format_query",
+        photoVideoQuery.rejected &&
+          /video URLs|HTTPS image URL/i.test(photoVideoQuery.message),
+        photoVideoQuery.message
+      );
+
       const photoOk = await c.query(
         `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
         [
@@ -548,9 +607,27 @@ try {
         JSON.stringify(photoOk.rows[0].r)
       );
 
-      // Clear trusted_rpc left by submit security-definer path in this txn
+      // Clear trusted_rpc left by submit security-definer path in this txn.
+      // Test direct insert and update as the authenticated database role.
       await c.query(`select set_config('trc.trusted_rpc', '', true)`);
-      // Media-column guard: direct update fails; status update works
+      await c.query(`grant authenticated to current_user`).catch(() => {});
+      await c.query(`set local role authenticated`);
+
+      const directInsert = await expectReject(c, () =>
+        c.query(
+          `insert into public.box_applications
+             (event_id, user_id, full_name, tiktok_handle, intro_mode, intro_photo_url, media_url)
+           values ($1, $2, 'Direct insert', '@direct', 'photo_text',
+                   'https://cdn.example/photo.jpg', 'https://cdn.example/photo.jpg')`,
+          [eventId2, staffId]
+        )
+      );
+      ok(
+        "media_column_direct_insert_denied",
+        directInsert.rejected && /direct insert of battle media fields/i.test(directInsert.message),
+        directInsert.message
+      );
+
       const mediaUpdate = await expectReject(c, () =>
         c.query(
           `update public.box_applications
@@ -559,6 +636,7 @@ try {
           [photoOk.rows[0].r.application_id]
         )
       );
+      await c.query(`reset role`);
       ok(
         "media_column_direct_update_denied",
         mediaUpdate.rejected && /not permitted/i.test(mediaUpdate.message),
