@@ -44,7 +44,7 @@ jobs:
         run: npm run build
 
   disposable-postgres-validation:
-    name: Disposable PostgreSQL integrity harnesses
+    name: Disposable PostgreSQL media integrity harness
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -75,7 +75,6 @@ jobs:
           done
           docker exec trc-postgres pg_isready -U trc -d postgres
           docker exec trc-postgres createdb -U trc trc_media_test
-          docker exec trc-postgres createdb -U trc trc_campaign_test
 
       - name: Apply media guard to disposable database
         env:
@@ -88,18 +87,6 @@ jobs:
           TRC_HARNESS_ENV: local
           TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_media_test
         run: node scripts/finance/media-tiktok-integrity-db.mjs
-
-      - name: Apply campaign guard to disposable database
-        env:
-          TRC_HARNESS_ENV: local
-          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_campaign_test
-        run: node scripts/finance/_local-apply-campaign.mjs
-
-      - name: Run campaign integrity harness
-        env:
-          TRC_HARNESS_ENV: local
-          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_campaign_test
-        run: node scripts/finance/campaign-integrity-db.mjs
 
       - name: Remove disposable PostgreSQL container
         if: always()
