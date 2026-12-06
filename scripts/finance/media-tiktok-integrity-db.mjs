@@ -129,7 +129,8 @@ try {
   const extIndex = await c.query(`
     select i.indisunique, i.indisvalid, i.indisready,
            i.indrelid = 'public.box_support_events'::regclass as expected_table,
-           pg_get_indexdef(i.indexrelid) as index_def
+           pg_get_indexdef(i.indexrelid) as index_def,
+           pg_get_expr(i.indpred, i.indrelid) as index_predicate
     from pg_index i
     where i.indexrelid = to_regclass('public.box_support_events_external_uidx')
   `);
@@ -137,15 +138,26 @@ try {
     skip("schema_tiktok_external_unique_index", "box_support_events_external_uidx missing");
   } else {
     const def = extIndex.rows[0].index_def || "";
+    const predicate = (extIndex.rows[0].index_predicate || "")
+      .replace(/[()\\s]/g, "")
+      .toLowerCase();
+    const validPredicate = !predicate || [
+      "external_event_idisnotnull",
+      "source='tiktok_external'::text",
+      "source='tiktok_external'::textandexternal_event_idisnotnull",
+      "external_event_idisnotnullandsource='tiktok_external'::text",
+    ].includes(predicate);
     ok(
       "schema_tiktok_external_unique_index",
       extIndex.rows[0].indisunique === true &&
-        /\(source, external_event_id\)/i.test(def) &&
-        /where\s+\(?external_event_id is not null\)?/i.test(def),
-      def
+        extIndex.rows[0].indisvalid === true &&
+        extIndex.rows[0].indisready === true &&
+        extIndex.rows[0].expected_table === true &&
+        /\\(source, external_event_id\\)/i.test(def) &&
+        validPredicate,
+      `${def}; predicate=${extIndex.rows[0].index_predicate || "<unfiltered>"}`
     );
   }
-
   const tablePriv = await c.query(`
     select grantee, privilege_type
     from information_schema.role_table_grants
