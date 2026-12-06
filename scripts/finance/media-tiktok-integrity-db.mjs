@@ -1,13 +1,11 @@
 /**
  * Media verification + TikTok ingest integrity harness (PR #16).
  *
- * Connection (first match wins):
- * - TRC_LOCAL_DATABASE_URL  → disposable local Postgres (preferred)
- * - TRC_STAGING_DATABASE_URL → isolated staging only
+ * Connection:
+ * - TRC_LOCAL_DATABASE_URL → disposable local Postgres only
  *
- * Refuses production project ref. Live mutations require:
- * - local: TRC_HARNESS_ENV=local (implied when using TRC_LOCAL_DATABASE_URL)
- * - staging: TRC_ALLOW_LIVE_HARNESS=1 + TRC_HARNESS_ENV=staging
+ * Remote/staging URLs are not supported. Tests fail closed when the local
+ * database is absent or does not pass the explicit endpoint/database checks.
  */
 import pg from "pg";
 import { isIP } from "node:net";
@@ -24,8 +22,7 @@ const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const ALLOWED_LOCAL_DBS = new Set(["trc_test", "trc_media_test"]);
 
 const localUrl = process.env.TRC_LOCAL_DATABASE_URL?.trim();
-const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
-const dbUrl = localUrl || stagingUrl;
+const dbUrl = localUrl;
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 
 function isLoopbackAddress(address) {
@@ -93,6 +90,10 @@ function assertLocalDisposable(url) {
 }
 
 let allowLive = false;
+if (!localUrl) {
+  console.error("TRC_LOCAL_DATABASE_URL is required; remote/staging databases are not supported");
+  process.exit(1);
+}
 if (localUrl) {
   if (harnessEnv !== "local") {
     console.error("Local live harness requires TRC_HARNESS_ENV=local");
@@ -106,8 +107,6 @@ if (localUrl) {
     console.error(String(e.message || e));
     process.exit(1);
   }
-} else if (process.env.TRC_ALLOW_LIVE_HARNESS === "1" && harnessEnv === "staging") {
-  allowLive = true;
 }
 
 const skipped = [];
@@ -170,7 +169,7 @@ async function applyFile(c, rel) {
 }
 
 if (!dbUrl) {
-  console.log("No TRC_LOCAL_DATABASE_URL or TRC_STAGING_DATABASE_URL — documenting skips.");
+  console.error("TRC_LOCAL_DATABASE_URL is required; refusing to report skipped database tests as success.");
   for (const name of [
     "schema_media_record_service_role_only",
     "schema_tiktok_external_unique_index",
@@ -178,10 +177,10 @@ if (!dbUrl) {
     "tiktok_replay_identity",
     "tiktok_concurrent_duplicate",
   ]) {
-    skip(name, "no database URL");
+    skip(name, "local disposable database URL missing");
   }
   console.log(JSON.stringify({ skipped, results }, null, 2));
-  process.exit(0);
+  process.exit(1);
 }
 
 if (dbUrl.includes(PRODUCTION_REF)) {
@@ -189,10 +188,7 @@ if (dbUrl.includes(PRODUCTION_REF)) {
   process.exit(1);
 }
 
-if (!localUrl && allowLive && harnessEnv !== "staging") {
-  console.error("Staging live harness requires TRC_HARNESS_ENV=staging");
-  process.exit(1);
-}
+
 
 const c = client();
 await c.connect();
@@ -221,7 +217,7 @@ try {
 
   console.log(
     "Media/TikTok integrity harness —",
-    localUrl ? "LOCAL" : "STAGING",
+    "LOCAL",
     allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY"
   );
 
@@ -1371,7 +1367,7 @@ console.log(
   JSON.stringify(
     {
       mode: allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY",
-      env: localUrl ? "local" : "staging",
+      env: "local",
       skipped,
       results,
       failed: results.filter((r) => !r.pass).map((r) => r.name),
