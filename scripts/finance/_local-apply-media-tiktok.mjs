@@ -1,0 +1,121 @@
+/**
+ * Apply bootstrap + PR #16 function bodies to a disposable local Postgres.
+ * Does not touch remote/production databases.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+
+const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "../..");
+const url = process.env.TRC_LOCAL_DATABASE_URL?.trim();
+
+if (!url) {
+  console.error("TRC_LOCAL_DATABASE_URL required");
+  process.exit(1);
+}
+if (url.includes(PRODUCTION_REF)) {
+  console.error("Refusing local apply against production ref");
+  process.exit(1);
+}
+
+function extractFunction(sql, startMarker, endMarker) {
+  const start = sql.indexOf(startMarker);
+  if (start < 0) throw new Error(`missing marker: ${startMarker}`);
+  const end = sql.indexOf(endMarker, start);
+  if (end < 0) throw new Error(`missing end marker: ${endMarker}`);
+  return sql.slice(start, end);
+}
+
+const c = new pg.Client({ connectionString: url });
+await c.connect();
+try {
+  await c.query(
+    fs.readFileSync(
+      path.join(ROOT, "scripts/finance/_local-bootstrap-media-tiktok.sql"),
+      "utf8"
+    )
+  );
+  console.log("bootstrap ok");
+
+  const m21 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261221_trc_media_verification_server_only_tiktok_durable.sql"
+    ),
+    "utf8"
+  );
+  const m23 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261223_trc_tiktok_replay_identity_guard.sql"
+    ),
+    "utf8"
+  );
+  const m25 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261225_trc_tiktok_sender_handle_replay_guard.sql"
+    ),
+    "utf8"
+  );
+
+  // Media record + grants + consume from 20261221 (exclude submit_entry and finance update)
+  const recordBlock = extractFunction(
+    m21,
+    "create or replace function public.trc_media_record_verification",
+    "-- Strict URL match"
+  );
+  const consumeBlock = extractFunction(
+    m21,
+    "create or replace function private.trc_media_consume_verification",
+    "-- Submit: upsert first"
+  );
+  await c.query(recordBlock);
+  console.log("applied trc_media_record_verification");
+
+  // Exact URL helper from 20261223
+  const urlMatch = extractFunction(
+    m23,
+    "create or replace function private.trc_media_urls_match",
+    "-- Fail safely if historical rows"
+  );
+  await c.query(urlMatch);
+  console.log("applied trc_media_urls_match (exact)");
+
+  await c.query(consumeBlock);
+  console.log("applied trc_media_consume_verification");
+
+  // Unique index verification/create from 20261223
+  const indexBlock = extractFunction(
+    m23,
+    "-- Fail safely if historical rows",
+    "-- Strictly bind one canonical gift"
+  );
+  await c.query(indexBlock);
+  console.log("applied unique index guard");
+
+  // Final repaired ingest
+  await c.query(m25);
+  console.log("applied 20261225 ingest repair");
+
+  const probe = await c.query(`
+    select
+      to_regclass('public.box_support_events_external_uidx') is not null as has_index,
+      exists (
+        select 1 from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'trc_box_ingest_tiktok_support'
+      ) as has_ingest,
+      exists (
+        select 1 from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'trc_media_record_verification'
+      ) as has_record
+  `);
+  console.log(JSON.stringify(probe.rows[0]));
+} finally {
+  await c.end();
+}

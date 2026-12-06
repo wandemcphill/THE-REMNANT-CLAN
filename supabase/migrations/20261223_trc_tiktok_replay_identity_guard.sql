@@ -390,7 +390,7 @@ begin
         'verification', 'canonical_gift_event_bound',
         'trusted_ingestion', true,
         'provider_independently_verified', false,
-        'sender_handle', v_gift.sender_handle,
+        'sender_handle', v_gift.sender_tiktok_handle,
         'recipient_handle', v_gift.recipient_handle,
         'gift_name', v_gift.gift_name
       )

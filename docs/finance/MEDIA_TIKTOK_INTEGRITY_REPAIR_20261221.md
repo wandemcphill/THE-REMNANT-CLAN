@@ -5,6 +5,7 @@
 **Migrations:**
 - `20261221_trc_media_verification_server_only_tiktok_durable.sql`
 - `20261223_trc_tiktok_replay_identity_guard.sql`
+- `20261225_trc_tiktok_sender_handle_replay_guard.sql` (forward repair)
 **Date:** 2026-12-06
 
 ## Constraints
@@ -25,28 +26,61 @@
 - The browser cannot supply authoritative metadata or replace the canonical Cloudinary URL.
 - The submit RPC first upserts the pending application, requires a returned application ID, then consumes the verification inside the same database transaction.
 - A failed upsert or consumption failure rolls back the application change and leaves the verification unconsumed.
-- The URL match helper now requires exact equality with the canonical verified secure URL. The submit RPC overwrites any browser-supplied video URL with that stored canonical URL before calling the helper.
+- The URL match helper requires exact equality with the canonical verified secure URL. Client mirror helpers match that contract.
 
 ### TikTok support allocation
 
-- Allocation failures return structured results after persisting durable failed/pending status; they do not raise after an update and roll back that status.
-- Allocation resolves the canonical gift by external event ID first. A supplied gift UUID can only confirm that canonical row; it cannot select another gift.
-- Replay identity requires the same canonical gift, application, Box event and coin amount.
-- Recipient handle must match the contestant's TikTok handle. Where existing support metadata contains a recipient, it must also match the canonical gift.
-- A canonical gift pointer to a different support row, a missing pointed-to row, ambiguous canonical events, or ambiguous support-event records fail safely without another credit.
-- Correct replays return idempotent success and do not increment support a second time.
-- The canonical gift's state/pointer is repaired only after all replay identity checks succeed.
-- New support metadata records canonical gift ID and recipient handle while preserving `trusted_ingestion=true` and `provider_independently_verified=false`.
-- The existing base migration defines `box_support_events_external_uidx` on `(source, external_event_id)` for non-null external IDs. The follow-up migration verifies that definition. It creates a unique TikTok-scoped index only if the named index is absent; historical duplicates cause a fail-closed migration error, never automatic deletion.
+- Allocation failures return structured results after persisting durable failed/pending status.
+- Allocation resolves the canonical gift by external event ID first.
+- Replay identity requires the same canonical gift, application, Box event, coin amount and recipient.
+- Existing support rows are resolved **before** any failed-status write so contradictory retries cannot clobber an allocated gift.
+- Metadata maps `sender_tiktok_handle` (actual column) into JSON key `sender_handle`.
+- Concurrent duplicate deliveries serialize on an advisory lock and the unique external-event index; one credit only.
+- Unique index verification is fail-closed for historical TikTok duplicates; no automatic deletion.
 
-## Tests and verification status
+## Execution evidence (local disposable Postgres)
 
-- Existing unit tests cover the media URL and duration helper logic.
-- The staging harness now includes schema checks for the service-role-only RPC, table write revocations, canonical URL-consume helper, actual unique-index definition, replay identity comparisons and historical duplicate presence.
-- Authenticated direct-RPC permission probe is available only in explicitly enabled isolated staging mode.
-- The harness still marks fixture-dependent duration boundary, failed-upsert rollback, replay mismatch, duplicate/concurrent ingest and retry cases as **SKIPPED** until dedicated seeded staging fixtures are supplied.
-- A green schema probe is not evidence that the end-to-end DB mutation cases passed.
-- No staging database has been accessed or modified in this work session.
+Environment: Docker Postgres 16 on `127.0.0.1:55432` (`trc_test`). Remote Supabase / production not touched.
+
+```
+PASS schema_media_record_service_role_only
+PASS schema_media_canonical_url_exact
+PASS schema_tiktok_sender_column
+PASS schema_tiktok_strict_replay_identity
+PASS schema_tiktok_external_unique_index
+PASS table_writes_revoked_from_clients
+PASS permission_authenticated_cannot_record
+PASS media_duration_bounds
+PASS media_url_exact_match
+PASS media_consume_requires_application
+PASS tiktok_first_ingest
+PASS tiktok_identical_replay
+PASS tiktok_replay_application_mismatch
+PASS tiktok_replay_gift_mismatch
+PASS tiktok_replay_amount_mismatch_no_clobber
+PASS tiktok_replay_recipient_mismatch
+PASS tiktok_unknown_external
+PASS tiktok_support_ambiguous
+PASS tiktok_concurrent_duplicate
+PASS migration_repair_idempotent
+PASS migration_index_existing_idempotent
+failed: []
+```
+
+Also: `vitest` media unit tests PASS (11); `tsc --noEmit` PASS; `next build` PASS.
+
+## Defects repaired in this execution pass
+
+1. Blocking: ingest referenced nonexistent `v_gift.sender_handle` → fixed to `sender_tiktok_handle` (in-place on unmerged 20261221/20261223 + forward 20261225).
+2. Replay amount/scope/recipient mismatches no longer clobber already-allocated gifts.
+3. Harness now executes live DB mutations on disposable local Postgres instead of schema-only greps / SKIPPED fixtures.
+4. Client URL match mirror aligned to exact equality.
+
+## Remaining known gaps (out of immediate blocking path)
+
+- Upload-intent / Cloudinary public_id folder binding hardening.
+- Direct `photo_text` RPC path that can store video-like URLs without verification.
+- Client UPDATE policy on box application media columns.
 
 ## Non-actions
 

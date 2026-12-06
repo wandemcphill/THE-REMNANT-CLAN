@@ -85,7 +85,7 @@ describe("battle video verification rules", () => {
   });
 });
 
-describe("mediaUrlsMatch (canonical / Cloudinary segment)", () => {
+describe("mediaUrlsMatch (exact canonical URL)", () => {
   const publicId = "trc/battle/abc123";
   const canonical =
     "https://res.cloudinary.com/demo/video/upload/v1/trc/battle/abc123.mp4";
@@ -94,10 +94,10 @@ describe("mediaUrlsMatch (canonical / Cloudinary segment)", () => {
     expect(mediaUrlsMatch(canonical, publicId, canonical)).toBe(true);
   });
 
-  it("accepts transform path with same public_id segment", () => {
+  it("rejects transform path even with the same public_id segment", () => {
     const transformed =
       "https://res.cloudinary.com/demo/video/upload/c_fill,w_400/v1/trc/battle/abc123.mp4";
-    expect(mediaUrlsMatch(canonical, publicId, transformed)).toBe(true);
+    expect(mediaUrlsMatch(canonical, publicId, transformed)).toBe(false);
   });
 
   it("rejects free substring without /upload/ path", () => {
