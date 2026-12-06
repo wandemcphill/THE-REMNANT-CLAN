@@ -32,7 +32,7 @@ function assertLocalDisposable(url) {
   } catch {
     throw new Error("TRC_LOCAL_DATABASE_URL is not a valid URL");
   }
-  const parsedHost = parsed.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+  const parsedHost = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
     throw new Error(
       `Refusing non-loopback host for local harness: ${parsed.hostname}`
