@@ -113,7 +113,7 @@ try {
     const def = reopenDef.rows[0].def || "";
     ok(
       "schema_reopen_owner_reason",
-      /private\\.is_platform_owner\\(\\)/i.test(def) &&
+      /private\.is_platform_owner\(\)/i.test(def) &&
         /reopen reason required/i.test(def),
       "platform owner authorization and mandatory reason"
     );
