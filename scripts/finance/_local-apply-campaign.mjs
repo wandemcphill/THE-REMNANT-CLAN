@@ -36,6 +36,10 @@ let requestedDb;
     process.exit(1);
   }
   const parsedHost = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+    console.error("Local apply requires postgres:// or postgresql://");
+    process.exit(1);
+  }
   if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
     console.error("Refusing non-loopback host for local apply:", parsed.hostname);
     process.exit(1);
@@ -69,7 +73,6 @@ try {
   const loopback =
     serverAddress === "::1" ||
     (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
-  const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
   if (!loopback || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
     throw new Error(
       `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
