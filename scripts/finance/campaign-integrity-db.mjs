@@ -2,9 +2,9 @@
  * Campaign lifecycle / reward / conversion integrity harness (PR #17).
  *
  * Connection:
- * - TRC_LOCAL_DATABASE_URL (preferred disposable local)
- * - TRC_STAGING_DATABASE_URL (isolated staging)
- * Refuses production. Local URL enables live mutations automatically.
+ * - TRC_LOCAL_DATABASE_URL (disposable local only)
+ * Remote/staging URLs are not supported. Database tests fail closed when a
+ * disposable local database is absent or does not pass endpoint verification.
  */
 import pg from "pg";
 import { isIP } from "node:net";
@@ -21,8 +21,7 @@ const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const ALLOWED_LOCAL_DBS = new Set(["trc_test", "trc_campaign_test"]);
 
 const localUrl = process.env.TRC_LOCAL_DATABASE_URL?.trim();
-const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
-const dbUrl = localUrl || stagingUrl;
+const dbUrl = localUrl;
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 
 function isLoopbackAddress(address) {
@@ -90,6 +89,10 @@ function assertLocalDisposable(url) {
 }
 
 let allowLive = false;
+if (!localUrl) {
+  console.error("TRC_LOCAL_DATABASE_URL is required; remote/staging databases are not supported");
+  process.exit(1);
+}
 if (localUrl) {
   if (harnessEnv !== "local") {
     console.error("Local live harness requires TRC_HARNESS_ENV=local");
@@ -106,9 +109,7 @@ if (localUrl) {
     console.error(String(e.message || e));
     process.exit(1);
   }
-} else if (process.env.TRC_ALLOW_LIVE_HARNESS === "1" && harnessEnv === "staging") {
-  allowLive = true;
-}
+
 
 const skipped = [];
 const results = [];
@@ -248,7 +249,7 @@ async function raceAtBarrier(tasks) {
 }
 
 if (!dbUrl) {
-  console.log("No database URL — documenting skips.");
+  console.error("TRC_LOCAL_DATABASE_URL is required; refusing to report skipped database tests as success.");
   for (const name of [
     "schema_schedule_order_constraint",
     "schedule_invalid_rejected",
@@ -258,10 +259,10 @@ if (!dbUrl) {
     "terminal_lifecycle",
     "lock_order_concurrency",
   ]) {
-    skip(name, "no database URL");
+    skip(name, "local disposable database URL missing");
   }
   console.log(JSON.stringify({ skipped, results }, null, 2));
-  process.exit(0);
+  process.exit(1);
 }
 
 if (dbUrl.includes(PRODUCTION_REF)) {
@@ -296,7 +297,7 @@ try {
 
   console.log(
     "Campaign integrity harness —",
-    localUrl ? "LOCAL" : "STAGING",
+    "LOCAL",
     allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY"
   );
 
@@ -1724,7 +1725,7 @@ console.log(
   JSON.stringify(
     {
       mode: allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY",
-      env: localUrl ? "local" : "staging",
+      env: "local",
       skipped,
       results,
       failed: results.filter((r) => !r.pass).map((r) => r.name),
