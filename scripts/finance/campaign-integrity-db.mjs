@@ -7,6 +7,7 @@
  * Refuses production. Local URL enables live mutations automatically.
  */
 import pg from "pg";
+import { isIP } from "node:net";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -71,6 +72,7 @@ if (localUrl) {
 
 const skipped = [];
 const results = [];
+const runTag = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
 
 function ok(name, pass, detail = "") {
   results.push({ name, pass, detail: String(detail).slice(0, 500) });
@@ -112,6 +114,24 @@ async function expectReject(c, fn) {
   }
 }
 
+// All operations are released from one JS barrier so they contend on the same
+// initial scheduling boundary rather than being started sequentially.
+async function raceAtBarrier(tasks) {
+  let ready = 0;
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  return Promise.allSettled(
+    tasks.map(async (task) => {
+      ready += 1;
+      if (ready === tasks.length) release();
+      await gate;
+      return task();
+    })
+  );
+}
+
 if (!dbUrl) {
   console.log("No database URL — documenting skips.");
   for (const name of [
@@ -138,6 +158,24 @@ const c = client();
 await c.connect();
 
 try {
+  if (localUrl) {
+    const endpoint = await c.query(`
+      select current_database() as database_name,
+             inet_server_addr()::text as server_address
+    `);
+    const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+    const actualDb = endpoint.rows[0]?.database_name;
+    const loopback =
+      serverAddress === "::1" ||
+      (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
+    if (!loopback || actualDb !== assertLocalDisposable(localUrl)) {
+      throw new Error(
+        `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
+      );
+    }
+    console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
+  }
+
   console.log(
     "Campaign integrity harness —",
     localUrl ? "LOCAL" : "STAGING",
@@ -300,7 +338,7 @@ try {
       const validNulls = await c.query(
         `insert into public.trc_promotional_campaigns
            (code,title,reward_amount,budget_total,max_recipients,status,starts_at,ends_at)
-         values ('sched-nulls','t',10,100,10,'draft',null,null)
+         values ('sched-nulls-${runTag}','t',10,100,10,'draft',null,null)
          returning id`
       );
       ok("schedule_both_null_ok", Boolean(validNulls.rows[0].id));
@@ -309,7 +347,7 @@ try {
         c.query(
           `insert into public.trc_promotional_campaigns
              (code,title,reward_amount,budget_total,max_recipients,status,starts_at,ends_at)
-           values ('sched-equal','t',10,100,10,'draft', now(), now())`
+           values ('sched-equal-${runTag}','t',10,100,10,'draft', now(), now())`
         )
       );
       ok(
@@ -322,7 +360,7 @@ try {
         c.query(
           `insert into public.trc_promotional_campaigns
              (code,title,reward_amount,budget_total,max_recipients,status,starts_at,ends_at)
-           values ('sched-bad','t',10,100,10,'draft', now() + interval '1 day', now())`
+           values ('sched-bad-${runTag}','t',10,100,10,'draft', now() + interval '1 day', now())`
         )
       );
       ok(
@@ -337,7 +375,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            starts_at, ends_at, verification_method, recipients_funded, budget_reserved
          ) values (
-           $1, 'reward-window', 'Reward Window', 25, 1000, 50, 'active',
+           $1, 'reward-window-${runTag}', 'Reward Window', 25, 1000, 50, 'active',
            now() - interval '1 hour', now() + interval '1 day', 'manual_evidence', 0, 0
          )`,
         [campId]
@@ -361,7 +399,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            starts_at, ends_at, verification_method
          ) values (
-           $1, 'not-started', 'NS', 10, 100, 5, 'active',
+           $1, 'not-started-${runTag}', 'NS', 10, 100, 5, 'active',
            now() + interval '1 day', now() + interval '2 day', 'manual_evidence'
          )`,
         [beforeStartCamp]
@@ -425,10 +463,21 @@ try {
         [campId]
       );
 
-      // Expire and retry — must stay idempotent without increasing counters
+      // Expire and retry — clear only the receipt pointer to simulate a
+      // recoverable legacy partial state; stable ledger reference must heal it.
       await c.query(
         `update public.trc_promotional_campaigns set ends_at = now() - interval '1 minute' where id=$1`,
         [campId]
+      );
+      const canonicalRewardTxn = await c.query(
+        `select id from public.trc_coin_transactions where reference=$1`,
+        [`campaign-reward:${campId}:${userId}`]
+      );
+      await c.query(
+        `update public.trc_promotional_campaign_receipts
+         set ledger_transaction_id = null
+         where campaign_id=$1 and user_id=$2`,
+        [campId, userId]
       );
       const grant2 = await c.query(
         `select public.trc_campaign_grant_reward($1, $2) as r`,
@@ -438,14 +487,75 @@ try {
         `select recipients_funded, budget_reserved from public.trc_promotional_campaigns where id=$1`,
         [campId]
       );
+      const repairedPointer = await c.query(
+        `select ledger_transaction_id from public.trc_promotional_campaign_receipts
+         where campaign_id=$1 and user_id=$2`,
+        [campId, userId]
+      );
       ok(
         "reward_idempotent_after_expiry",
         grant2.rows[0].r.idempotent === true &&
           Number(funded2.rows[0].recipients_funded) ===
             Number(funded1.rows[0].recipients_funded) &&
           Number(funded2.rows[0].budget_reserved) ===
-            Number(funded1.rows[0].budget_reserved),
-        JSON.stringify({ grant: grant2.rows[0].r, funded: funded2.rows[0] })
+            Number(funded1.rows[0].budget_reserved) &&
+          repairedPointer.rows[0].ledger_transaction_id === canonicalRewardTxn.rows[0]?.id &&
+          grant2.rows[0].r.transaction_id === canonicalRewardTxn.rows[0]?.id,
+        JSON.stringify({
+          grant: grant2.rows[0].r,
+          funded: funded2.rows[0],
+          canonicalTxn: canonicalRewardTxn.rows[0]?.id,
+          repairedPointer: repairedPointer.rows[0]?.ledger_transaction_id,
+        })
+      );
+
+      // A rewarded flag without a canonical ledger row must not return success.
+      const orphanCamp = crypto.randomUUID();
+      const orphanUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [orphanUser, `orphan-${orphanUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status)
+         values ($1, 'orphan-${runTag}', 'Orphan receipt', 25, 100, 5, 'closed')`,
+        [orphanCamp]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts
+           (campaign_id, user_id, rewarded, reward_amount, ledger_transaction_id)
+         values ($1,$2,true,25,null)`,
+        [orphanCamp, orphanUser]
+      );
+      const orphanAttempt = await expectReject(c, () =>
+        c.query(`select public.trc_campaign_grant_reward($1,$2)`, [orphanCamp, orphanUser])
+      );
+      ok(
+        "rewarded_receipt_missing_ledger_rejected",
+        orphanAttempt.rejected && /canonical ledger transaction is missing/i.test(orphanAttempt.message),
+        orphanAttempt.message
+      );
+
+      const unrelatedTxn = await c.query(
+        `insert into public.trc_coin_transactions (reference, idempotency_key)
+         values ($1,$1) returning id`,
+        [`unrelated-${runTag}`]
+      );
+      await c.query(
+        `update public.trc_promotional_campaign_receipts
+         set ledger_transaction_id=$3
+         where campaign_id=$1 and user_id=$2`,
+        [orphanCamp, orphanUser, unrelatedTxn.rows[0].id]
+      );
+      const wrongPointerAttempt = await expectReject(c, () =>
+        c.query(`select public.trc_campaign_grant_reward($1,$2)`, [orphanCamp, orphanUser])
+      );
+      ok(
+        "rewarded_receipt_wrong_ledger_rejected",
+        wrongPointerAttempt.rejected &&
+          /does not match its canonical campaign reward/i.test(wrongPointerAttempt.message),
+        wrongPointerAttempt.message
       );
 
       // Reject after reward denied
@@ -475,7 +585,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            verification_method, starts_at, ends_at
          ) values (
-           $1, 'click-only', 'Click', 5, 50, 5, 'active',
+           $1, 'click-only-${runTag}', 'Click', 5, 50, 5, 'active',
            'click_receipt_only', now() - interval '1 hour', now() + interval '1 day'
          )`,
         [clickCamp]
@@ -547,7 +657,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            starts_at, ends_at, verification_method
          ) values (
-           $1, 'conc-grant', 'Concurrent', 15, 15, 1, 'active',
+           $1, 'conc-grant-${runTag}', 'Concurrent', 15, 15, 1, 'active',
            now() - interval '1 hour', now() + interval '1 day', 'manual_evidence'
          )`,
         [concCamp]
@@ -628,7 +738,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            starts_at, ends_at, verification_method
          ) values (
-           $1, 'budget-race', 'Budget Race', 10, 10, 5, 'active',
+           $1, 'budget-race-${runTag}', 'Budget Race', 10, 10, 5, 'active',
            now() - interval '1 hour', now() + interval '1 day', 'manual_evidence'
          )`,
         [budgetCamp]
@@ -696,7 +806,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            starts_at, ends_at, verification_method
          ) values (
-           $1, 'close-race', 'Close Race', 8, 80, 5, 'active',
+           $1, 'close-race-${runTag}', 'Close Race', 8, 80, 5, 'active',
            now() - interval '1 hour', now() + interval '1 day', 'manual_evidence'
          )`,
         [closeCamp]
@@ -777,7 +887,7 @@ try {
            id, code, title, reward_amount, budget_total, max_recipients, status,
            starts_at, ends_at, verification_method
          ) values (
-           $1, 'reject-race', 'Reject Race', 7, 70, 5, 'active',
+           $1, 'reject-race-${runTag}', 'Reject Race', 7, 70, 5, 'active',
            now() - interval '1 hour', now() + interval '1 day', 'manual_evidence'
          )`,
         [rrCamp]
@@ -844,6 +954,213 @@ try {
         })
       );
 
+      // Two reviewers approving the same pending submission concurrently.
+      const approvalCamp = crypto.randomUUID();
+      const approvalUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [approvalUser, `approval-${approvalUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            starts_at, ends_at, verification_method)
+         values ($1, 'approval-race-${runTag}', 'Approval race', 9, 90, 5, 'active',
+                 now()-interval '1 hour', now()+interval '1 day', 'manual_evidence')`,
+        [approvalCamp]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts (campaign_id,user_id) values ($1,$2)`,
+        [approvalCamp, approvalUser]
+      );
+      const approvalSub = await c.query(
+        `insert into public.trc_campaign_submissions
+           (campaign_id,user_id,status,evidence_text) values ($1,$2,'pending','proof') returning id`,
+        [approvalCamp, approvalUser]
+      );
+      const ap1 = client();
+      const ap2 = client();
+      await ap1.connect();
+      await ap2.connect();
+      await asRole(ap1, "authenticated", staffId, { session: true });
+      await asRole(ap2, "authenticated", ownerId, { session: true });
+      const approvalRace = await raceAtBarrier([
+        () => ap1.query(
+          `select public.trc_campaign_review_submission($1::jsonb) as r`,
+          [JSON.stringify({ submission_id: approvalSub.rows[0].id, decision: "approve" })]
+        ),
+        () => ap2.query(
+          `select public.trc_campaign_review_submission($1::jsonb) as r`,
+          [JSON.stringify({ submission_id: approvalSub.rows[0].id, decision: "approve" })]
+        ),
+      ]);
+      await ap1.end();
+      await ap2.end();
+      const approvalFinal = await c.query(
+        `select s.status, s.reward_granted, r.rewarded, r.ledger_transaction_id,
+                camp.recipients_funded, camp.budget_reserved
+         from public.trc_campaign_submissions s
+         join public.trc_promotional_campaign_receipts r
+           on r.campaign_id=s.campaign_id and r.user_id=s.user_id
+         join public.trc_promotional_campaigns camp on camp.id=s.campaign_id
+         where s.id=$1`,
+        [approvalSub.rows[0].id]
+      );
+      const approvalLedger = await c.query(
+        `select count(*)::int as c from public.trc_coin_transactions where reference=$1`,
+        [`campaign-reward:${approvalCamp}:${approvalUser}`]
+      );
+      const approvalEvents = await c.query(
+        `select count(*)::int as c from public.trc_campaign_review_events
+         where submission_id=$1 and event_type='approve'`,
+        [approvalSub.rows[0].id]
+      );
+      const af = approvalFinal.rows[0];
+      ok(
+        "concurrent_double_approval",
+        approvalRace.some(x => x.status === "fulfilled") &&
+          af.status === "approved" && af.reward_granted === true &&
+          af.rewarded === true && Boolean(af.ledger_transaction_id) &&
+          Number(af.recipients_funded) === 1 && Number(af.budget_reserved) === 9 &&
+          approvalLedger.rows[0].c === 1 && approvalEvents.rows[0].c === 1,
+        JSON.stringify({ final: af, ledger: approvalLedger.rows[0].c, approvalEvents: approvalEvents.rows[0].c,
+          outcomes: approvalRace.map(x => x.status) })
+      );
+
+      // Evidence resubmission racing with review must end in one coherent
+      // approved/rewarded state or fail closed after review has rewarded it.
+      const evidenceCamp = crypto.randomUUID();
+      const evidenceUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [evidenceUser, `evidence-${evidenceUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            starts_at, ends_at, verification_method)
+         values ($1, 'evidence-race-${runTag}', 'Evidence race', 11, 110, 5, 'active',
+                 now()-interval '1 hour', now()+interval '1 day', 'manual_evidence')`,
+        [evidenceCamp]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts (campaign_id,user_id) values ($1,$2)`,
+        [evidenceCamp, evidenceUser]
+      );
+      const evidenceSub = await c.query(
+        `insert into public.trc_campaign_submissions
+           (campaign_id,user_id,status,evidence_text) values ($1,$2,'pending','old proof') returning id`,
+        [evidenceCamp, evidenceUser]
+      );
+      const ev1 = client();
+      const ev2 = client();
+      await ev1.connect();
+      await ev2.connect();
+      await asRole(ev1, "authenticated", evidenceUser, { session: true });
+      await asRole(ev2, "authenticated", staffId, { session: true });
+      const evidenceRace = await raceAtBarrier([
+        () => ev1.query(
+          `select public.trc_campaign_submit_evidence($1::jsonb) as r`,
+          [JSON.stringify({ campaign_id: evidenceCamp, evidence_text: "updated proof" })]
+        ),
+        () => ev2.query(
+          `select public.trc_campaign_review_submission($1::jsonb) as r`,
+          [JSON.stringify({ submission_id: evidenceSub.rows[0].id, decision: "approve" })]
+        ),
+      ]);
+      await ev1.end();
+      await ev2.end();
+      const evidenceFinal = await c.query(
+        `select s.status, s.reward_granted, r.rewarded, camp.recipients_funded
+         from public.trc_campaign_submissions s
+         join public.trc_promotional_campaign_receipts r
+           on r.campaign_id=s.campaign_id and r.user_id=s.user_id
+         join public.trc_promotional_campaigns camp on camp.id=s.campaign_id
+         where s.id=$1`,
+        [evidenceSub.rows[0].id]
+      );
+      const evidenceLedger = await c.query(
+        `select count(*)::int as c from public.trc_coin_transactions where reference=$1`,
+        [`campaign-reward:${evidenceCamp}:${evidenceUser}`]
+      );
+      const ef = evidenceFinal.rows[0];
+      ok(
+        "concurrent_evidence_review",
+        ef.status === "approved" && ef.reward_granted === true &&
+          ef.rewarded === true && Number(ef.recipients_funded) === 1 &&
+          evidenceLedger.rows[0].c === 1 &&
+          evidenceRace.some(x => x.status === "fulfilled"),
+        JSON.stringify({ final: ef, ledger: evidenceLedger.rows[0].c, outcomes:
+          evidenceRace.map(x => x.status === "fulfilled" ? "ok" : String(x.reason?.message || x.reason).slice(0,100)) })
+      );
+
+      // Schedule end update races with reward. Either expiry wins and no reward
+      // posts, or reward wins while in-window and all ledger/receipt/counters agree.
+      const scheduleRaceCamp = crypto.randomUUID();
+      const scheduleRaceUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [scheduleRaceUser, `schedule-${scheduleRaceUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            starts_at, ends_at, verification_method)
+         values ($1, 'schedule-race-${runTag}', 'Schedule race', 6, 60, 5, 'active',
+                 now()-interval '1 hour', now()+interval '1 day', 'manual_evidence')`,
+        [scheduleRaceCamp]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts (campaign_id,user_id) values ($1,$2)`,
+        [scheduleRaceCamp, scheduleRaceUser]
+      );
+      await c.query(
+        `insert into public.trc_campaign_submissions
+           (campaign_id,user_id,status,evidence_text) values ($1,$2,'approved','proof')`,
+        [scheduleRaceCamp, scheduleRaceUser]
+      );
+      const sc1 = client();
+      const sc2 = client();
+      await sc1.connect();
+      await sc2.connect();
+      await asRole(sc2, "authenticated", ownerId, { session: true });
+      const scheduleRace = await raceAtBarrier([
+        () => sc1.query(
+          `update public.trc_promotional_campaigns
+           set ends_at=now()-interval '1 minute' where id=$1`,
+          [scheduleRaceCamp]
+        ),
+        () => sc2.query(
+          `select public.trc_campaign_grant_reward($1,$2) as r`,
+          [scheduleRaceCamp, scheduleRaceUser]
+        ),
+      ]);
+      await sc1.end();
+      await sc2.end();
+      const scheduleFinal = await c.query(
+        `select camp.ends_at, camp.recipients_funded, r.rewarded, r.ledger_transaction_id
+         from public.trc_promotional_campaigns camp
+         join public.trc_promotional_campaign_receipts r on r.campaign_id=camp.id
+         where camp.id=$1`,
+        [scheduleRaceCamp]
+      );
+      const scheduleLedger = await c.query(
+        `select count(*)::int as c from public.trc_coin_transactions where reference=$1`,
+        [`campaign-reward:${scheduleRaceCamp}:${scheduleRaceUser}`]
+      );
+      const sf = scheduleFinal.rows[0];
+      const scheduleSafe =
+        (scheduleLedger.rows[0].c === 0 && sf.rewarded === false &&
+          Number(sf.recipients_funded) === 0 && sf.ends_at < new Date()) ||
+        (scheduleLedger.rows[0].c === 1 && sf.rewarded === true &&
+          Boolean(sf.ledger_transaction_id) && Number(sf.recipients_funded) === 1);
+      ok(
+        "concurrent_schedule_update_reward",
+        scheduleSafe,
+        JSON.stringify({ final: sf, ledger: scheduleLedger.rows[0].c,
+          outcomes: scheduleRace.map(x => x.status === "fulfilled" ? "ok" : String(x.reason?.message || x.reason).slice(0,100)) })
+      );
+
       // Resume a transaction for savepoint-based probes.
       await c.query("begin");
 
@@ -867,7 +1184,7 @@ try {
         `insert into public.trc_promotional_campaigns (
            id, code, title, reward_amount, budget_total, max_recipients, status,
            verification_method
-         ) values ($1,'closed-term','Closed',5,50,5,'closed','manual_evidence')`,
+         ) values ($1,'closed-term-${runTag}','Closed',5,50,5,'closed','manual_evidence')`,
         [closedCamp]
       );
       await asRole(c, "authenticated", staffId);
@@ -884,6 +1201,7 @@ try {
       );
 
       // Migration idempotency
+
       await c.query(
         fs.readFileSync(
           path.join(
@@ -894,6 +1212,16 @@ try {
         )
       );
       ok("migration_20261226_idempotent", true, "reapplied");
+      await c.query(
+        fs.readFileSync(
+          path.join(
+            ROOT,
+            "supabase/migrations/20261228_trc_campaign_reward_ledger_pointer_guard.sql"
+          ),
+          "utf8"
+        )
+      );
+      ok("migration_20261228_idempotent", true, "reapplied");
     } catch (e) {
       try {
         await c.query("rollback");
