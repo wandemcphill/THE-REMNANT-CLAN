@@ -1139,6 +1139,23 @@ try {
          values ($1,$2,true,9,null,'2026-12-19T23:59:59.000Z')`,
         [histCamp, histUser]
       );
+      const histPreconditions = await c.query(
+        `select t.created_at as transaction_created_at,
+                c.created_at as campaign_created_at,
+                r.created_at as receipt_created_at,
+                t.metadata,
+                (t.metadata ? 'verification_method') as has_verification_method,
+                t.created_at < timestamptz '2026-12-20 00:00:00+00'
+                  and c.created_at < timestamptz '2026-12-20 00:00:00+00'
+                  and r.created_at < timestamptz '2026-12-20 00:00:00+00' as legacy_ok
+         from public.trc_coin_transactions t
+         join public.trc_promotional_campaign_receipts r
+           on r.campaign_id = $1 and r.user_id = $2
+         join public.trc_promotional_campaigns c on c.id = $1
+         where t.id = $3`,
+        [histCamp, histUser, histTxn]
+      );
+      console.log("legacy 20261209 fixture probe", JSON.stringify(histPreconditions.rows[0]));
       const histGrant = await c.query(
         `select public.trc_campaign_grant_reward($1,$2) as r`,
         [histCamp, histUser]
@@ -1194,6 +1211,24 @@ try {
          values ($1,$2,'click',true,9,null,'2026-12-27T00:00:00.000Z')`,
         [midCutoverCamp, midCutoverUser]
       );
+      const midCutoverPreconditions = await c.query(
+        `select t.created_at as transaction_created_at,
+                c.created_at as campaign_created_at,
+                r.created_at as receipt_created_at,
+                t.metadata,
+                (t.metadata ? 'verification_method') as has_verification_method,
+                t.metadata->>'verification_method' as verification_method,
+                t.created_at < timestamptz '2026-12-29 00:00:00+00'
+                  and c.created_at <= t.created_at
+                  and r.created_at <= t.created_at as legacy_ok
+         from public.trc_coin_transactions t
+         join public.trc_promotional_campaign_receipts r
+           on r.campaign_id = $1 and r.user_id = $2
+         join public.trc_promotional_campaigns c on c.id = $1
+         where t.id = $3`,
+        [midCutoverCamp, midCutoverUser, midCutoverTxn]
+      );
+      console.log("legacy 20261220 fixture probe", JSON.stringify(midCutoverPreconditions.rows[0]));
       const midCutoverGrant = await c.query(
         `select public.trc_campaign_grant_reward($1,$2) as r`,
         [midCutoverCamp, midCutoverUser]
