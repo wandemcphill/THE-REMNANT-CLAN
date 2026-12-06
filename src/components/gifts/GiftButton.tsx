@@ -11,7 +11,6 @@ export function GiftButton({
   boxEventId,
   boxApplicationId,
   programmeCode = "standard_member_gift",
-  hostUserId,
 }: {
   beneficiaryProfileId: string;
   signedIn: boolean;
@@ -19,7 +18,6 @@ export function GiftButton({
   boxEventId?: string;
   boxApplicationId?: string;
   programmeCode?: string;
-  hostUserId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("10");
@@ -43,13 +41,11 @@ export function GiftButton({
           amount: Number(amount),
           beneficiaryProfileId,
           idempotencyKey: `gift-${beneficiaryProfileId}-${Date.now()}-${amount}`,
-          programmeCode,
-          hostUserId,
+          // Host/programme attribution is derived server-side from box_application_id.
+          programmeCode: boxApplicationId ? undefined : programmeCode,
           publicAnonymous: anonymous,
           contentType: context?.contentType,
           contentId: context?.contentId,
-          hostPageType: context?.pageType,
-          hostPageId: context?.pageId,
           boxEventId,
           boxApplicationId,
         }),

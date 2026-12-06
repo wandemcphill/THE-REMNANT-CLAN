@@ -67,6 +67,7 @@ export function BattlesArenaClient({
   const [qaAnswers, setQaAnswers] = useState<string[]>(["", "", "", ""]);
   const [pitchNote, setPitchNote] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaDurationSeconds, setMediaDurationSeconds] = useState<number | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [submittingApp, setSubmittingApp] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -138,6 +139,7 @@ export function BattlesArenaClient({
     try {
       const res = await uploadClanMedia(file, "battle");
       setMediaUrl(res.url);
+      setMediaDurationSeconds(res.durationSeconds);
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -178,16 +180,22 @@ export function BattlesArenaClient({
       }))
       .filter((item) => item.answer.length > 0);
 
-    const { error } = await supabase.from("box_applications").insert({
-      event_id: applyingEvent.id,
-      user_id: currentUser.id,
-      full_name: fullName.trim() || currentUser.display_name,
-      tiktok_handle: tiktokHandle.trim() || `@${currentUser.username}`,
-      representing_group: finalGroup || null,
-      qa_responses: qaPayload,
-      pitch_note: pitchNote.trim() || null,
-      media_url: mediaUrl || null,
-      status: "pending",
+    const isVideo = Boolean(mediaUrl && /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl));
+    const { error } = await supabase.rpc("trc_box_submit_entry", {
+      p_event_id: applyingEvent.id,
+      p_payload: {
+        full_name: fullName.trim() || currentUser.display_name,
+        tiktok_handle: tiktokHandle.trim() || `@${currentUser.username}`,
+        representing_group: finalGroup || null,
+        qa_responses: qaPayload,
+        pitch_note: pitchNote.trim() || null,
+        intro_mode: isVideo ? "video" : "photo_text",
+        intro_text: pitchNote.trim() || null,
+        intro_photo_url: isVideo ? null : mediaUrl || null,
+        intro_video_url: isVideo ? mediaUrl : null,
+        intro_video_duration_seconds: isVideo ? mediaDurationSeconds : null,
+        intro_thumbnail_url: null,
+      },
     });
 
     setSubmittingApp(false);
@@ -200,6 +208,7 @@ export function BattlesArenaClient({
     setApplyingEvent(null);
     setPitchNote("");
     setMediaUrl("");
+    setMediaDurationSeconds(null);
     router.refresh();
   }
 
@@ -262,24 +271,41 @@ export function BattlesArenaClient({
       ? new Date(newEvDate).toISOString()
       : new Date(Date.now() + 86400000).toISOString();
 
-    const { error } = await supabase.from("box_events").insert({
-      affiliate_id: affiliateScope?.affiliateId ?? null,
-      category_id: newEvCatId,
-      created_by: currentUser.id,
-      sponsor_name: affiliateScope ? null : newEvSponsor.trim() || null,
-      banner_url: newEvBannerUrl,
-      title: newEvTitle.trim(),
-      description:
-        newEvDesc.trim() ||
-        (affiliateScope
-          ? `Apply now to secure your box slot on ${affiliateScope.communityName}!`
-          : "Apply now to secure your box slot on Mumcy Imisi LIVE!"),
-      prize_pool: newEvPrize.trim() || null,
-      starts_at: startsAt,
-      status: "open",
-    });
+    const hostPageType = affiliateScope ? "affiliate" : "main";
+    const hostPageId = affiliateScope?.affiliateId ?? currentUser.id;
+    const { data: created, error: rpcError } = await supabase.rpc(
+      "trc_box_create_hosted_event",
+      {
+        p_payload: {
+          title: newEvTitle.trim(),
+          category_id: newEvCatId,
+          description:
+            newEvDesc.trim() ||
+            (affiliateScope
+              ? `Apply now to secure your box slot on ${affiliateScope.communityName}!`
+              : "Apply now to secure your box slot on Mumcy Imisi LIVE!"),
+          starts_at: startsAt,
+          status: "open",
+          host_page_type: hostPageType,
+          host_page_id: hostPageId,
+          affiliate_id: affiliateScope?.affiliateId ?? null,
+          winner_rule: "votes",
+        },
+      }
+    );
 
-    if (!error) {
+    // Banner / prize / sponsor_name are non-auth fields — patch after authorised create
+    if (!rpcError && created?.event_id) {
+      if (newEvBannerUrl || newEvPrize.trim() || newEvSponsor.trim()) {
+        await supabase
+          .from("box_events")
+          .update({
+            banner_url: newEvBannerUrl,
+            prize_pool: newEvPrize.trim() || null,
+            sponsor_name: affiliateScope ? null : newEvSponsor.trim() || null,
+          })
+          .eq("id", created.event_id);
+      }
       setNewEvTitle("");
       setNewEvDesc("");
       setNewEvSponsor("");

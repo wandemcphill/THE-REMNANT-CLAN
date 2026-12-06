@@ -364,20 +364,44 @@ export function ContestantSpotlightClient({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-4 flex flex-col items-center">
             <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shadow-2xl flex items-center justify-center text-5xl font-black text-amber-300">
-              {application.media_url || application.applicant?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={
-                    application.media_url ||
-                    application.applicant?.avatar_url ||
-                    ""
-                  }
-                  alt={displayName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                displayName.replace(/^@/, "").slice(0, 2).toUpperCase()
-              )}
+              {(() => {
+                const videoUrl =
+                  (application as { intro_video_url?: string | null }).intro_video_url ||
+                  (application.media_url &&
+                  /\.(mp4|webm|mov)(\?|$)/i.test(application.media_url)
+                    ? application.media_url
+                    : null);
+                const photoUrl =
+                  (application as { intro_photo_url?: string | null }).intro_photo_url ||
+                  (application.media_url && !videoUrl ? application.media_url : null) ||
+                  application.applicant?.avatar_url ||
+                  null;
+                if (videoUrl) {
+                  return (
+                    <video
+                      src={videoUrl}
+                      poster={
+                        (application as { intro_thumbnail_url?: string | null })
+                          .intro_thumbnail_url || photoUrl || undefined
+                      }
+                      controls
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                }
+                if (photoUrl) {
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoUrl}
+                      alt={displayName}
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                }
+                return displayName.replace(/^@/, "").slice(0, 2).toUpperCase();
+              })()}
             </div>
           </div>
 
@@ -493,6 +517,48 @@ export function ContestantSpotlightClient({
                 </div>
               </div>
             </div>
+
+            {(() => {
+              const trc = Number(
+                (application as { support_trc_coins?: number | string }).support_trc_coins || 0
+              );
+              const tiktok = Number(
+                (application as { support_tiktok_coins?: number | string })
+                  .support_tiktok_coins || 0
+              );
+              const target = Number(
+                (application as { support_target_coins?: number | string | null })
+                  .support_target_coins ||
+                  (event as { support_target_coins?: number | string | null })
+                    .support_target_coins ||
+                  0
+              );
+              if (!target && trc <= 0 && tiktok <= 0) return null;
+              const pct =
+                target > 0
+                  ? Math.min(100, ((trc + tiktok) / target) * 100)
+                  : null;
+              return (
+                <div className="pt-3 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
+                    Combined support target
+                  </p>
+                  <p className="text-sm text-zinc-200">
+                    TRC gifts {trc.toLocaleString()} · TikTok coins{" "}
+                    {tiktok.toLocaleString()}
+                    {target > 0 ? ` · target ${target.toLocaleString()}` : ""}
+                  </p>
+                  {pct != null ? (
+                    <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                      <div
+                        className="h-full rounded-full bg-amber-400"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
           </div>
         </div>
       </section>

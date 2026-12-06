@@ -27,6 +27,8 @@ type Props = {
   draws: Draw[];
   loadError: string | null;
   myTickets: Array<{ draw_id: string; count: number }>;
+  ordinaryBalance?: number;
+  promotionalBalance?: number;
 };
 
 function newPurchaseKey(drawId: string, userId: string, qty: number) {
@@ -37,8 +39,16 @@ function newPurchaseKey(drawId: string, userId: string, qty: number) {
   return `raffle:${drawId}:${userId}:${qty}:${rand}`;
 }
 
-export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props) {
+export function RaffleClient({
+  currentUser,
+  draws,
+  loadError,
+  myTickets,
+  ordinaryBalance = 0,
+  promotionalBalance = 0,
+}: Props) {
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [promoSpend, setPromoSpend] = useState<Record<string, number>>({});
   const [consent, setConsent] = useState(false);
   const [ageOk, setAgeOk] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -108,6 +118,20 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
       return;
     }
 
+    const total = n * Number(draw.ticket_price);
+    const promo = Math.min(
+      Math.max(0, Number(promoSpend[draw.id] || 0)),
+      total,
+      promotionalBalance
+    );
+    const ordinary = total - promo;
+    if (ordinary > ordinaryBalance) {
+      setMsg(
+        `Need ${formatTrcCoin(ordinary)} Ordinary TRC (after ${formatTrcCoin(promo)} Promotional).`
+      );
+      return;
+    }
+
     const ik = intentKey(draw.id, n);
     if (!pendingKeys.current[ik]) {
       pendingKeys.current[ik] = newPurchaseKey(draw.id, currentUser.id, n);
@@ -124,6 +148,7 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
         p_consent: consent,
         p_age_attested_18: ageOk,
         p_idempotency_key: idempotencyKey,
+        p_promotional_amount: promo,
       });
       if (error) {
         setMsg(error.message);
@@ -172,8 +197,12 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="font-serif text-3xl text-zinc-50">Weekly TRC Coin raffle</h1>
       <p className="mt-2 text-sm text-zinc-400">
-        Entries debit your TRC Coin wallet. 10% platform fee · 90% prize pool. Africa/Lagos
-        schedule. Max 10 tickets per draw. Sales close 1 hour before draw time.
+        Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw
+        fee setting. Africa/Lagos schedule. Max 10 tickets per draw.
+      </p>
+      <p className="mt-2 text-xs text-zinc-500">
+        Balances — Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional{" "}
+        {formatTrcCoin(promotionalBalance)}
       </p>
 
       <div className="mt-6 space-y-3 text-sm text-zinc-300">
@@ -216,7 +245,7 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
                   {draw.seed_commit ? " · commit published" : " · awaiting commit"}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
                   min={1}
@@ -225,6 +254,23 @@ export function RaffleClient({ currentUser, draws, loadError, myTickets }: Props
                   className="w-20 border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-100 disabled:opacity-50"
                   value={counts[draw.id] || 1}
                   onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
+                  aria-label="Ticket count"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  disabled={busy || !salesOpen}
+                  className="w-28 border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-100 disabled:opacity-50"
+                  value={promoSpend[draw.id] ?? 0}
+                  onChange={(e) =>
+                    setPromoSpend((prev) => ({
+                      ...prev,
+                      [draw.id]: Number(e.target.value),
+                    }))
+                  }
+                  aria-label="Promotional TRC to spend"
+                  title="Promotional TRC to apply"
                 />
                 <button
                   type="button"

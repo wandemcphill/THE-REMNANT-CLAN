@@ -24,7 +24,6 @@ export function InteractionBar({
   onVote,
   hasVoted,
   programmeCode,
-  hostUserId,
   showFollow = true,
   showGift = true,
 }: {
@@ -39,7 +38,6 @@ export function InteractionBar({
   onVote?: () => void;
   hasVoted?: boolean;
   programmeCode?: string;
-  hostUserId?: string;
   showFollow?: boolean;
   showGift?: boolean;
 }) {
@@ -65,7 +63,6 @@ export function InteractionBar({
           boxEventId={boxEventId}
           boxApplicationId={boxApplicationId}
           programmeCode={programmeCode}
-          hostUserId={hostUserId}
         />
       ) : null}
 

@@ -11,12 +11,16 @@ import {
   LayoutDashboard,
   Clapperboard,
   Coins,
+  Building2,
+  Megaphone,
 } from "lucide-react";
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/finance", label: "Finance Tower", icon: Banknote },
   { href: "/admin/treasury", label: "Treasury", icon: Coins },
+  { href: "/admin/sponsors", label: "Sponsors", icon: Building2 },
+  { href: "/admin/campaigns", label: "Promo Campaigns", icon: Megaphone },
   { href: "/admin/cashouts", label: "Legacy Cash-Out", icon: Banknote },
   { href: "/admin/resets", label: "Password Desk", icon: ShieldAlert },
   { href: "/admin/audience", label: "Audience & Diaspora", icon: Users },

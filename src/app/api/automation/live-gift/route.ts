@@ -148,6 +148,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const externalEventId = body.eventId ? String(body.eventId) : null;
     const { data, error } = await db.rpc("record_tiktok_gift_event", {
       p_sender_handle: senderHandleRaw,
       p_sender_display_name:
@@ -166,7 +167,7 @@ export async function POST(req: NextRequest) {
       p_sender_likes: synced?.heartCount ?? Number(body.likes || 0),
       p_sender_avatar_url: body.avatarUrl || synced?.avatarUrl || null,
       p_source: body.source === "moderator_log" ? "moderator_log" : "live_connector",
-      p_external_event_id: body.eventId ? String(body.eventId) : null,
+      p_external_event_id: externalEventId,
       p_webhook_bridge_token: null,
     });
 
@@ -174,14 +175,58 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 403 });
     }
 
+    let boxSupport: unknown = null;
+    const boxApplicationId =
+      typeof body.boxApplicationId === "string" ? body.boxApplicationId : null;
+    if (
+      giftScope === "box_contestant" &&
+      boxApplicationId &&
+      externalEventId &&
+      (service || staff)
+    ) {
+      const { data: supportData, error: supportErr } = await db.rpc(
+        "trc_box_ingest_tiktok_support",
+        {
+          p_payload: {
+            box_application_id: boxApplicationId,
+            tiktok_coins: Math.round(coinsSpent),
+            external_event_id: externalEventId,
+            tiktok_gift_event_id:
+              typeof data === "object" && data && "id" in (data as object)
+                ? (data as { id?: string }).id
+                : null,
+            sender_handle: senderHandleRaw,
+            gift_name: String(body.giftName || "TikTok Gift"),
+          },
+        }
+      );
+      if (supportErr) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: supportErr.message,
+            tiktokGiftRecorded: data,
+          },
+          { status: 403 }
+        );
+      }
+      boxSupport = supportData;
+    }
+
     return NextResponse.json({
       ok: true,
-      classifiedAs: giftScope === "host_stream" ? "official_gifter" : "destiny_helper",
+      classifiedAs:
+        giftScope === "box_contestant"
+          ? "box_contestant"
+          : giftScope === "host_stream"
+            ? "official_gifter"
+            : "destiny_helper",
       giftScope,
       syncedStats: synced
         ? { followers: synced.followerCount, likes: synced.heartCount }
         : null,
       result: data,
+      boxSupport,
     });
   } catch (err) {
     return NextResponse.json(

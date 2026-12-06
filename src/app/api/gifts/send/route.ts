@@ -12,28 +12,39 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const amount = Number(body?.amount);
-  const beneficiaryProfileId = body?.beneficiaryProfileId;
   const idempotencyKey = body?.idempotencyKey;
+  const boxApplicationId =
+    typeof body?.boxApplicationId === "string" ? body.boxApplicationId : null;
+  const beneficiaryProfileId =
+    typeof body?.beneficiaryProfileId === "string"
+      ? body.beneficiaryProfileId
+      : null;
 
-  if (!beneficiaryProfileId || !idempotencyKey || !Number.isFinite(amount) || amount <= 0) {
+  if (
+    !idempotencyKey ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    (!boxApplicationId && !beneficiaryProfileId)
+  ) {
     return NextResponse.json({ error: "Invalid gift payload" }, { status: 400 });
   }
 
   const { data, error } = await supabase.rpc("trc_send_gift", {
     p_payload: {
       amount,
-      beneficiary_profile_id: beneficiaryProfileId,
       idempotency_key: idempotencyKey,
-      programme_code: body?.programmeCode || "standard_member_gift",
-      host_user_id: body?.hostUserId || null,
-      posted_by_user_id: body?.postedByUserId || user.id,
+      // When box_application_id is set, beneficiary/host/programme are derived in SQL.
+      beneficiary_profile_id: boxApplicationId ? null : beneficiaryProfileId,
+      programme_id: body?.programmeId || null,
+      programme_code: boxApplicationId
+        ? null
+        : body?.programmeCode || "standard_member_gift",
+      posted_by_user_id: user.id,
       public_anonymous: Boolean(body?.publicAnonymous),
       content_type: body?.contentType || null,
       content_id: body?.contentId || null,
       box_event_id: body?.boxEventId || null,
-      box_application_id: body?.boxApplicationId || null,
-      host_page_type: body?.hostPageType || null,
-      host_page_id: body?.hostPageId || null,
+      box_application_id: boxApplicationId,
     },
   });
 
