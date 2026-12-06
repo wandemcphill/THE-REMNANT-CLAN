@@ -1232,7 +1232,7 @@ try {
         fs.readFileSync(
           path.join(
             ROOT,
-            "supabase/migrations/20261228_trc_campaign_reward_ledger_pointer_guard.sql"
+            "supabase/migrations/20261229_trc_campaign_reward_ledger_pointer_guard.sql"
           ),
           "utf8"
         )
