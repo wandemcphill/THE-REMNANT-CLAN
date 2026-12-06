@@ -11,6 +11,7 @@ import type {
   ProviderEventType,
   ProviderPaymentStatus,
 } from "@/lib/finance/providers/base";
+import { ProviderInitError } from "@/lib/finance/providers/errors";
 
 const KORAPAY_BASE = "https://api.korapay.com/merchant/api/v1";
 
@@ -100,21 +101,33 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
     if (appUrl) body.notification_url = `${appUrl}/api/webhooks/korapay`;
 
-    const res = await fetch(`${KORAPAY_BASE}/charges/initialize`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secretKey()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${KORAPAY_BASE}/charges/initialize`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      throw new ProviderInitError(
+        err instanceof Error ? err.message : "Korapay initialize network failure",
+        { definitive: false }
+      );
+    }
     const json = (await res.json()) as {
       status?: boolean;
       message?: string;
       data?: { checkout_url?: string; reference?: string };
     };
     if (!res.ok || !json.status || !json.data?.checkout_url) {
-      throw new Error(json.message || "Korapay initialize failed");
+      const definitive = res.status >= 400 && res.status < 500;
+      throw new ProviderInitError(json.message || "Korapay initialize failed", {
+        definitive,
+        statusCode: res.status,
+      });
     }
     return {
       provider: "korapay",

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { compareAmount, isKorapayCompatibleQty, multiplyRate } from "@/lib/finance/money";
 import { korapayProvider } from "@/lib/finance/providers/korapay";
 import { paystackProvider } from "@/lib/finance/providers/paystack";
+import { isDefinitiveProviderFailure } from "@/lib/finance/providers/errors";
 import type { TrcCoinPurchaseOrder, TrcPaymentProvider } from "@/lib/finance/types";
 import { TrcFinanceError } from "@/lib/finance/ledger";
 import { usernameToInternalAuthEmail } from "@/lib/clan-config";
@@ -38,6 +39,26 @@ export async function initiateWholesaleCheckout(params: {
   if (error) throw new TrcFinanceError(error.message);
 
   const po = order as TrcCoinPurchaseOrder;
+
+  // Idempotent replay of an already-stamped pending/settled order: do not re-init provider.
+  if (
+    po.status === "settled" ||
+    (po.status === "payment_pending" && po.provider_reference)
+  ) {
+    return {
+      order: po,
+      checkout: {
+        provider: params.provider,
+        reference: String(po.provider_reference || po.internal_reference),
+        checkout_url: "",
+        access_code: null,
+        raw: { replayed: true },
+      },
+      replayed: true as const,
+      needsReconciliation: po.status === "payment_pending",
+    };
+  }
+
   const email = usernameToInternalAuthEmail(params.username);
   const adapter = params.provider === "paystack" ? paystackProvider : korapayProvider;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "";
@@ -57,21 +78,34 @@ export async function initiateWholesaleCheckout(params: {
       },
     });
 
-    await service
-      .from("trc_coin_purchase_orders")
-      .update({
-        provider_reference: session.reference,
-        status: "payment_pending",
-      })
-      .eq("id", po.id);
+    const { data: stamped, error: stampErr } = await service.rpc(
+      "trc_coin_stamp_wholesale_provider_reference",
+      {
+        p_order_id: po.id,
+        p_provider_reference: session.reference,
+      }
+    );
+    if (stampErr) {
+      // Provider session may exist — do not release reservation; leave for reconcile.
+      throw new TrcFinanceError(
+        `Checkout created but provider reference could not be saved: ${stampErr.message}`
+      );
+    }
 
-    return { order: po, checkout: session };
+    return {
+      order: (stamped as TrcCoinPurchaseOrder) || po,
+      checkout: session,
+      replayed: false as const,
+    };
   } catch (err) {
-    // Checkout init failed after inventory reserve — release reservation
-    await service.rpc("trc_coin_release_purchase_reservation", {
-      p_order_id: po.id,
-      p_terminal_status: "failed",
-    });
+    if (isDefinitiveProviderFailure(err)) {
+      await service.rpc("trc_coin_release_purchase_reservation", {
+        p_order_id: po.id,
+        p_terminal_status: "failed",
+      });
+    }
+    // Ambiguous failures (timeout/network/5xx/stamp failure after provider success):
+    // keep reservation and require reconcile via provider verify.
     throw err instanceof TrcFinanceError
       ? err
       : new TrcFinanceError(

@@ -116,6 +116,31 @@ describe("raffle draw engine v2", () => {
     expect(amounts[1]).toBeCloseTo(250, 4);
   });
 
+  it("default ranked splits sum to exactly 100 for non-5 winner counts", () => {
+    for (const n of [1, 2, 3, 4, 6, 7, 10]) {
+      const splits = defaultRankedSplits(n);
+      expect(splits).toHaveLength(n);
+      const sum = splits.reduce((a, b) => a + b, 0);
+      expect(sum).toBeCloseTo(100, 8);
+    }
+  });
+
+  it("normalizes draw UUID case for sampling material", () => {
+    const upper = sampleIndexRejectionV2({
+      seed: "seed",
+      drawId: DRAW.toUpperCase(),
+      globalCounter: 0,
+      n: 7,
+    });
+    const lower = sampleIndexRejectionV2({
+      seed: "seed",
+      drawId: DRAW.toLowerCase(),
+      globalCounter: 0,
+      n: 7,
+    });
+    expect(upper).toEqual(lower);
+  });
+
   it("rejects ranked splits that do not sum to 100", () => {
     expect(() =>
       computeRankedPayouts(100, "ranked", 2, [60, 30])

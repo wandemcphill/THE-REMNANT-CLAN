@@ -25,3 +25,16 @@ select cron.unschedule('trc-raffle-process-due');
 ```
 
 Jobs are idempotent; safe to re-run generators and expire workers.
+
+## Phase 8.2 observability
+
+Workers also write `public.trc_finance_job_runs` (owner-selectable):
+
+```sql
+select job_name, started_at, finished_at, ok, detail, error_text
+from public.trc_finance_job_runs
+order by started_at desc
+limit 50;
+```
+
+Authorisation uses `private.trc_finance_worker_authorized()` with `session_user` for cron (see `WORKER_AUTHORIZATION_MODEL.md`).

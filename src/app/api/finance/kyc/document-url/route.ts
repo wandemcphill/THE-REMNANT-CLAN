@@ -8,6 +8,8 @@ export const runtime = "nodejs";
 
 const BUCKET = "trc-trader-kyc";
 const TTL_SECONDS = 120;
+const OWNER_PATH =
+  /^trader\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\//i;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -49,9 +51,25 @@ export async function POST(request: Request) {
   if (
     typeof doc.storage_path !== "string" ||
     doc.storage_path.includes("..") ||
-    /^https?:\/\//i.test(doc.storage_path)
+    /^https?:\/\//i.test(doc.storage_path) ||
+    !OWNER_PATH.test(doc.storage_path)
   ) {
     return NextResponse.json({ error: "Invalid document storage path" }, { status: 400 });
+  }
+
+  // Fail closed: never return a signed URL unless the access audit row is recorded.
+  const { error: auditErr } = await service.from("trc_coin_audit_events").insert({
+    event_type: "kyc_document_viewed",
+    actor_user_id: user.id,
+    entity_type: "trc_trader_documents",
+    entity_id: doc.id,
+    detail: { trader_profile_id: doc.trader_profile_id, ttl_seconds: TTL_SECONDS },
+  });
+  if (auditErr) {
+    return NextResponse.json(
+      { error: "Could not record KYC access audit; document view denied" },
+      { status: 500 }
+    );
   }
 
   const { data: signed, error: signErr } = await service.storage
@@ -63,14 +81,6 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-
-  await service.from("trc_coin_audit_events").insert({
-    event_type: "kyc_document_viewed",
-    actor_user_id: user.id,
-    entity_type: "trc_trader_documents",
-    entity_id: doc.id,
-    detail: { trader_profile_id: doc.trader_profile_id, ttl_seconds: TTL_SECONDS },
-  });
 
   return NextResponse.json({
     url: signed.signedUrl,

@@ -79,9 +79,12 @@ export async function POST(request: Request) {
     return NextResponse.json({
       orderId: result.order.id,
       reference: result.order.internal_reference,
-      checkoutUrl: result.checkout.checkout_url,
+      checkoutUrl: result.checkout.checkout_url || null,
       fiatAmount: result.order.fiat_amount,
       rate: result.order.wholesale_rate_snapshot,
+      replayed: "replayed" in result ? result.replayed : false,
+      needsReconciliation:
+        "needsReconciliation" in result ? Boolean(result.needsReconciliation) : false,
     });
   } catch (err) {
     return NextResponse.json(
