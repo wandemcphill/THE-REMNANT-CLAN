@@ -589,6 +589,25 @@ try {
         photoVideoQuery.message
       );
 
+      const unknownPhotoUrl = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url: "https://cdn.example/media/object?token=abc",
+            intro_text: "untyped media URL",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_untyped_media_url",
+        unknownPhotoUrl.rejected &&
+          /HTTPS image URL/i.test(unknownPhotoUrl.message),
+        unknownPhotoUrl.message
+      );
+
       const photoOk = await c.query(
         `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
         [
