@@ -172,6 +172,11 @@ function AuthCard() {
             .from("profiles")
             .update(profilePatch)
             .eq("id", data.user.id);
+
+          // Mandatory free subscription to official MUMCY IMISI (also DB-triggered)
+          await supabase.rpc("trc_ensure_official_platform_follow", {
+            p_user_id: data.user.id,
+          });
         }
 
         const cleanRef = referralCode.trim().replace(/^@/, "");

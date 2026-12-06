@@ -1,6 +1,8 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Profile } from "@/types/database";
 import type {
   TrcCoinLedgerTransaction,
@@ -8,6 +10,7 @@ import type {
   TrcCoinWalletSummary,
 } from "@/lib/finance/types";
 import { formatTrcCoin } from "@/lib/finance/money";
+import { createClient } from "@/lib/supabase/client";
 
 type Props = {
   currentUser: Profile;
@@ -37,6 +40,35 @@ export function WalletClient({
   purchaseOrders,
   purchaseOrdersError,
 }: Props) {
+  const router = useRouter();
+  const [convertAmount, setConvertAmount] = useState("");
+  const [convertError, setConvertError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const classifications = summary?.classifications;
+
+  function convertPrize() {
+    startTransition(async () => {
+      setConvertError(null);
+      const amount = Number(convertAmount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        setConvertError("Enter a positive amount");
+        return;
+      }
+      const supabase = createClient();
+      const key = `ui-${currentUser.id}-${Date.now()}-${amount}`;
+      const { error } = await supabase.rpc("trc_coin_convert_prize_to_ordinary", {
+        p_amount: amount,
+        p_idempotency_key: key,
+      });
+      if (error) {
+        setConvertError(error.message);
+        return;
+      }
+      setConvertAmount("");
+      router.refresh();
+    });
+  }
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-8">
@@ -47,8 +79,9 @@ export function WalletClient({
           {currentUser.display_name}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          Balances are derived from the authoritative double-entry ledger. There
-          are no sample or fallback figures on this screen.
+          Balances are derived from the authoritative double-entry ledger. Ordinary,
+          Promotional and Withdrawable Prize TRC have different rights — they are
+          never treated as interchangeable.
         </p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <Link href="/marketplace/buy" className="text-amber-300 underline-offset-4 hover:underline">
@@ -59,6 +92,9 @@ export function WalletClient({
           </Link>
           <Link href="/raffle" className="text-amber-300 underline-offset-4 hover:underline">
             Weekly raffle
+          </Link>
+          <Link href="/wallet/claim" className="text-amber-300 underline-offset-4 hover:underline">
+            Daily promotional claim
           </Link>
         </div>
       </div>
@@ -77,12 +113,26 @@ export function WalletClient({
       ) : (
         <div className="space-y-8">
           <section>
-            <h2 className="mb-2 text-lg text-zinc-100">Member wallet</h2>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <h2 className="mb-2 text-lg text-zinc-100">Member classifications</h2>
+            <div className="grid gap-2 sm:grid-cols-3">
               <Metric
-                label="Available TRC Coins"
-                value={formatTrcCoin(summary.user?.available ?? summary.available)}
+                label="Ordinary TRC Coin"
+                value={formatTrcCoin(classifications?.ordinary ?? summary.available)}
               />
+              <Metric
+                label="Promotional TRC"
+                value={formatTrcCoin(classifications?.promotional ?? 0)}
+              />
+              <Metric
+                label="Withdrawable Prize TRC"
+                value={formatTrcCoin(classifications?.withdrawable_prize ?? 0)}
+              />
+            </div>
+            <p className="mt-3 text-xs text-zinc-500">
+              Ordinary: gifts & raffles. Promotional: raffles only. Withdrawable Prize:
+              marketplace sale or free 1:1 convert to Ordinary (not giftable directly).
+            </p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <Metric
                 label="Locked in escrow"
                 value={formatTrcCoin(
@@ -90,13 +140,37 @@ export function WalletClient({
                 )}
               />
             </div>
+            <div className="mt-4 flex flex-wrap items-end gap-2">
+              <label className="text-xs text-zinc-400">
+                Convert prize → ordinary (1:1 free)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.0001"
+                  value={convertAmount}
+                  onChange={(e) => setConvertAmount(e.target.value)}
+                  className="mt-1 block w-40 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={convertPrize}
+                className="rounded-md border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-sm font-semibold text-amber-100 disabled:opacity-50"
+              >
+                Convert
+              </button>
+              {convertError ? (
+                <p className="w-full text-xs text-rose-300">{convertError}</p>
+              ) : null}
+            </div>
           </section>
 
           {summary.trader ? (
             <section>
               <h2 className="mb-2 text-lg text-zinc-100">Trader wallet</h2>
               <p className="mb-2 text-xs text-zinc-500">
-                Separate from member spendable balance. Wholesale credits land here.
+                Separate from member spendable balances. Wholesale credits land here.
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Metric

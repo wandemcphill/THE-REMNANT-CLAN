@@ -4,7 +4,7 @@ export const CLAN_CONFIG = {
   name: "The Remnant Clan",
   shortCode: "TRC",
   tagline: "Official Digital Headquarters · Mumcy Imisi Community",
-  founderName: "Mumcy Imisi",
+  founderName: "MUMCY IMISI",
   founderHandle: process.env.NEXT_PUBLIC_CLAN_FOUNDER_HANDLE || "@mumcyimisiioluwa",
   founderTikTokUrl:
     process.env.NEXT_PUBLIC_CLAN_TIKTOK_URL || "https://www.tiktok.com/@mumcyimisiioluwa",
@@ -35,7 +35,7 @@ export const ROLE_META: Record<
   }
 > = {
   mumcy_imisi: {
-    label: "Founder · Mumcy Imisi",
+    label: "Founder · MUMCY IMISI",
     shortBadge: "FOUNDER",
     sealTheme: {
       primary: "#F5C96A",

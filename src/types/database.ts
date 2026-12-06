@@ -674,5 +674,62 @@ export interface MovieTrailer {
   uploader?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role">;
 }
 
+export type TrcPageFollowTargetType =
+  | "platform"
+  | "affiliate"
+  | "gifter"
+  | "sponsor"
+  | "member";
+
+export interface TrcPageFollow {
+  id: string;
+  follower_user_id: string;
+  target_type: TrcPageFollowTargetType;
+  target_id: string;
+  is_mandatory: boolean;
+  created_at: string;
+}
+
+export type BoxHostPageType = "main" | "affiliate" | "gifter" | "sponsor";
+
+export type BoxIntroMode = "video" | "photo_text";
+
+export interface BoxEntryFeature {
+  id: string;
+  event_id: string;
+  application_id: string;
+  host_page_type: BoxHostPageType;
+  host_page_id: string;
+  featured_by_user_id: string;
+  created_at: string;
+}
+
+export interface TrcNotification {
+  id: string;
+  recipient_user_id: string;
+  actor_user_id: string | null;
+  kind: string;
+  title: string;
+  body: string | null;
+  context_type: string | null;
+  context_id: string | null;
+  payload: Record<string, unknown>;
+  idempotency_key: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface TrcSponsor {
+  id: string;
+  company_name: string;
+  slug: string;
+  logo_url: string | null;
+  description: string | null;
+  website: string | null;
+  social_links: SocialLinks;
+  is_active: boolean;
+  created_at: string;
+}
+
 
 

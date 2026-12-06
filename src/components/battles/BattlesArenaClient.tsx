@@ -208,16 +208,16 @@ export function BattlesArenaClient({
       router.push("/auth");
       return;
     }
-    if (votesByEvent[eventId]) return;
+    if (votesByEvent[eventId] && votesByEvent[eventId] !== applicationId) return;
 
     const supabase = createClient();
-    const { error } = await supabase.from("box_votes").insert({
-      event_id: eventId,
-      application_id: applicationId,
-      voter_id: currentUser.id,
+    const { data, error } = await supabase.rpc("trc_box_cast_vote", {
+      p_event_id: eventId,
+      p_application_id: applicationId,
     });
     if (!error) {
       setVotesByEvent((prev) => ({ ...prev, [eventId]: applicationId }));
+      void data;
       router.refresh();
     }
   }

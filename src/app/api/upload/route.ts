@@ -136,17 +136,29 @@ export async function POST(request: Request) {
         );
       }
 
-      const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : 125;
-      if (durationSeconds > cap) {
-        return NextResponse.json(
-          {
-            error:
-              cap === 610
-                ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
-                : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
-          },
-          { status: 400 }
-        );
+      if (purpose === "battle") {
+        if (durationSeconds < 30 || durationSeconds > 60) {
+          return NextResponse.json(
+            {
+              error:
+                "Box Game intro videos must be between 30 and 60 seconds.",
+            },
+            { status: 400 }
+          );
+        }
+      } else {
+        const cap = purpose === "tutorial" || purpose === "trailer" ? 610 : 125;
+        if (durationSeconds > cap) {
+          return NextResponse.json(
+            {
+              error:
+                cap === 610
+                  ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
+                  : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+            },
+            { status: 400 }
+          );
+        }
       }
     }
 
