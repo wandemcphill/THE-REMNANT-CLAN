@@ -139,7 +139,7 @@ try {
   } else {
     const def = extIndex.rows[0].index_def || "";
     const predicate = (extIndex.rows[0].index_predicate || "")
-      .replace(/[()\\s]/g, "")
+      .replace(/[()\s]/g, "")
       .toLowerCase();
     const validPredicate = !predicate || [
       "external_event_idisnotnull",
@@ -153,7 +153,7 @@ try {
         extIndex.rows[0].indisvalid === true &&
         extIndex.rows[0].indisready === true &&
         extIndex.rows[0].expected_table === true &&
-        /\\(source, external_event_id\\)/i.test(def) &&
+        /\(source, external_event_id\)/i.test(def) &&
         validPredicate,
       `${def}; predicate=${extIndex.rows[0].index_predicate || "<unfiltered>"}`
     );
