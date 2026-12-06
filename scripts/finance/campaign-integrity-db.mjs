@@ -944,10 +944,13 @@ try {
       await assertMalformed("ledger_wrong_submission_metadata_rejected", { badSubmission: true });
       await assertMalformed("ledger_recent_manual_reward_missing_submission_rejected", {
         ledger: {
-          metadata: {
-            campaign_id: null,
-            verification_method: "manual_evidence",
-          },
+          metadata: { verification_method: "manual_evidence" },
+        },
+      });
+      await assertMalformed("ledger_pre_cutover_manual_missing_submission_rejected", {
+        ledger: {
+          metadata: { verification_method: "manual_evidence" },
+          createdAt: "2026-12-19T23:59:59.000Z",
         },
       });
       await assertMalformed("ledger_wrong_recipient_account_rejected", {
