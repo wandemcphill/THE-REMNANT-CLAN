@@ -36,6 +36,9 @@ function assertLocalDisposable(url) {
     throw new Error("TRC_LOCAL_DATABASE_URL is not a valid URL");
   }
   const parsedHost = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+    throw new Error("TRC_LOCAL_DATABASE_URL must use postgres:// or postgresql://");
+  }
   if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
     throw new Error(
       `Refusing non-loopback host for local harness: ${parsed.hostname}`
