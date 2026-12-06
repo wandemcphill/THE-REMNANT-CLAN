@@ -41,7 +41,7 @@
 
 ## Execution evidence (local disposable Postgres)
 
-Environment: Docker Postgres 16 on `127.0.0.1:55432` (`trc_campaign_test`). Remote Supabase / production not touched.
+Historical PR #17 execution context: Docker Postgres 16 on `127.0.0.1:55432` (`trc_campaign_test`). Those earlier PR #17 results document the campaign lifecycle/locking repair at that point in time; the current PR #20 validation evidence is recorded under the December 29 forward repair below. Remote Supabase / production was not touched.
 
 Harness safety gates: `TRC_HARNESS_ENV=local`, loopback URL, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected. After connect, the server address must be loopback, or the URL must be user `trc` on port `55432` with both addresses on the Docker bridge `172.17.` (`trc-integrity-pg`). Other private addresses are refused. The local apply helper installs the exact `trc_coin_post_transaction` function body extracted from production migration `20261205_trc_coin_ledger_foundation.sql` into the disposable test schema. Classification and notification helpers remain test-only. A tunnel that presents the remote server as `127.0.0.1` is not distinguishable from host-local Postgres.
 
