@@ -141,7 +141,7 @@ try {
     ok(
       "schema_media_canonical_url_exact",
       /p_verified_url = p_submitted_url/i.test(def) &&
-        !/position\\s*\\(/i.test(def),
+        !/position\s*\(/i.test(def),
       "consume helper requires exact equality with the stored canonical URL"
     );
   }
