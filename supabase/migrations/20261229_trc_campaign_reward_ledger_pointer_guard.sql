@@ -200,13 +200,13 @@ begin
     )
   ));
 
-  select id into v_txn_id
+  select id, status into v_txn_id, v_txn_status
   from public.trc_coin_transactions
   where reference = v_ref
   limit 1;
 
-  if v_txn_id is null then
-    raise exception 'campaign reward ledger transaction was not created';
+  if v_txn_id is null or v_txn_status is distinct from 'committed' then
+    raise exception 'campaign reward ledger transaction was not committed';
   end if;
 
   update public.trc_promotional_campaign_receipts

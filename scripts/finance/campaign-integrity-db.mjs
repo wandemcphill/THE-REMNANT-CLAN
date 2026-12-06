@@ -25,6 +25,14 @@ const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
 const dbUrl = localUrl || stagingUrl;
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 
+function isDisposableServerAddress(address) {
+  if (address === "::1" || (isIP(address) === 4 && address.startsWith("127."))) return true;
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return false;
+  const [a, b] = parts;
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 function assertLocalDisposable(url) {
   let parsed;
   try {
@@ -167,12 +175,9 @@ try {
       select current_database() as database_name,
              inet_server_addr()::text as server_address
     `);
-    const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+    const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "").split("/")[0];
     const actualDb = endpoint.rows[0]?.database_name;
-    const loopback =
-      serverAddress === "::1" ||
-      (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
-    if (!loopback || actualDb !== assertLocalDisposable(localUrl)) {
+    if (!isDisposableServerAddress(serverAddress) || actualDb !== assertLocalDisposable(localUrl)) {
       throw new Error(
         `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
       );
@@ -599,6 +604,132 @@ try {
         "rewarded_receipt_pending_ledger_rejected",
         pendingPointerAttempt.rejected && /does not match a committed canonical campaign reward/i.test(pendingPointerAttempt.message),
         pendingPointerAttempt.message
+      );
+
+      await c.query(
+        `update public.trc_coin_transactions set status = 'failed' where id = $1`,
+        [pendingCanonicalTxn.rows[0].id]
+      );
+      const failedPointerAttempt = await expectReject(c, () =>
+        c.query(`select public.trc_campaign_grant_reward($1,$2)`, [orphanCamp, orphanUser])
+      );
+      ok(
+        "rewarded_receipt_failed_ledger_rejected",
+        failedPointerAttempt.rejected &&
+          /does not match a committed canonical campaign reward/i.test(failedPointerAttempt.message),
+        failedPointerAttempt.message
+      );
+
+      const pendingOnlyCamp = crypto.randomUUID();
+      const pendingOnlyUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [pendingOnlyUser, `pend-${pendingOnlyUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            starts_at, ends_at, verification_method)
+         values ($1,$2,'Pending only',10,100,5,'active',
+                 now() - interval '1 hour', now() + interval '1 day', 'manual_evidence')`,
+        [pendingOnlyCamp, `pend-${runTag}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts (campaign_id, user_id, rewarded)
+         values ($1,$2,false)`,
+        [pendingOnlyCamp, pendingOnlyUser]
+      );
+      await c.query(
+        `insert into public.trc_campaign_submissions
+           (campaign_id, user_id, status, evidence_text)
+         values ($1,$2,'approved','ok')`,
+        [pendingOnlyCamp, pendingOnlyUser]
+      );
+      await c.query(
+        `insert into public.trc_coin_transactions (reference, idempotency_key, status)
+         values ($1,$1,'pending')`,
+        [`campaign-reward:${pendingOnlyCamp}:${pendingOnlyUser}`]
+      );
+      const unrewardedPending = await expectReject(c, () =>
+        c.query(`select public.trc_campaign_grant_reward($1,$2)`, [
+          pendingOnlyCamp,
+          pendingOnlyUser,
+        ])
+      );
+      const pendingTxnCount = await c.query(
+        `select count(*)::int as c from public.trc_coin_transactions where reference = $1`,
+        [`campaign-reward:${pendingOnlyCamp}:${pendingOnlyUser}`]
+      );
+      ok(
+        "unrewarded_receipt_pending_ledger_rejected",
+        unrewardedPending.rejected &&
+          /not committed/i.test(unrewardedPending.message) &&
+          pendingTxnCount.rows[0].c === 1,
+        unrewardedPending.message
+      );
+
+      const healCamp = crypto.randomUUID();
+      const healUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [healUser, `heal-${healUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            recipients_funded, budget_reserved, verification_method)
+         values ($1,$2,'Heal',12,120,5,'active',1,12,'manual_evidence')`,
+        [healCamp, `heal-${runTag}`]
+      );
+      const healTxn = await c.query(
+        `insert into public.trc_coin_transactions (reference, idempotency_key, status)
+         values ($1,$1,'committed') returning id`,
+        [`campaign-reward:${healCamp}:${healUser}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts
+           (campaign_id, user_id, rewarded, reward_amount)
+         values ($1,$2,false,null)`,
+        [healCamp, healUser]
+      );
+      await c.query(
+        `insert into public.trc_campaign_submissions
+           (campaign_id, user_id, status, evidence_text, reward_granted)
+         values ($1,$2,'approved','legacy',false)`,
+        [healCamp, healUser]
+      );
+      const healGrant = await c.query(
+        `select public.trc_campaign_grant_reward($1,$2) as r`,
+        [healCamp, healUser]
+      );
+      const healAgain = await c.query(
+        `select public.trc_campaign_grant_reward($1,$2) as r`,
+        [healCamp, healUser]
+      );
+      const healState = await c.query(
+        `select c.recipients_funded, c.budget_reserved,
+                r.rewarded, r.ledger_transaction_id, s.reward_granted,
+                (select count(*)::int from public.trc_coin_transactions t where t.reference = $3) as txns
+         from public.trc_promotional_campaigns c
+         join public.trc_promotional_campaign_receipts r
+           on r.campaign_id = c.id and r.user_id = $2
+         join public.trc_campaign_submissions s
+           on s.campaign_id = c.id and s.user_id = $2
+         where c.id = $1`,
+        [healCamp, healUser, `campaign-reward:${healCamp}:${healUser}`]
+      );
+      ok(
+        "unrewarded_receipt_committed_ledger_healed",
+        healGrant.rows[0].r.idempotent === true &&
+          healAgain.rows[0].r.idempotent === true &&
+          healGrant.rows[0].r.transaction_id === healTxn.rows[0].id &&
+          healState.rows[0].rewarded === true &&
+          healState.rows[0].reward_granted === true &&
+          healState.rows[0].ledger_transaction_id === healTxn.rows[0].id &&
+          Number(healState.rows[0].recipients_funded) === 1 &&
+          Number(healState.rows[0].budget_reserved) === 12 &&
+          healState.rows[0].txns === 1,
+        JSON.stringify({ first: healGrant.rows[0].r, second: healAgain.rows[0].r, state: healState.rows[0] })
       );
 
       // Reject after reward denied
@@ -1264,7 +1395,7 @@ try {
           "utf8"
         )
       );
-      ok("migration_20261228_idempotent", true, "reapplied");
+      ok("migration_20261229_idempotent", true, "reapplied");
     } catch (e) {
       try {
         await c.query("rollback");
