@@ -15,6 +15,8 @@ type PublicCampaign = {
   target_url?: string | null;
   evidence_requirements?: string | null;
   verification_method?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
 };
 
 type Participation = {
@@ -152,7 +154,18 @@ export function CampaignsMemberClient({
                     <p className="font-semibold text-zinc-100">{c.title}</p>
                     <p className="text-xs text-zinc-500">
                       {c.campaign_type} · up to {c.reward_amount} Promotional TRC
+                      {c.status ? ` · ${c.status}` : ""}
                     </p>
+                    {c.starts_at || c.ends_at ? (
+                      <p className="mt-1 text-xs text-zinc-500">
+                        Schedule:{" "}
+                        {c.starts_at
+                          ? new Date(c.starts_at).toLocaleString()
+                          : "open"}{" "}
+                        →{" "}
+                        {c.ends_at ? new Date(c.ends_at).toLocaleString() : "open"}
+                      </p>
+                    ) : null}
                     {c.description ? (
                       <p className="mt-1 text-sm text-zinc-400">{c.description}</p>
                     ) : null}
@@ -173,7 +186,7 @@ export function CampaignsMemberClient({
                         Status: {status}
                         {part?.rewarded ? " · rewarded" : ""}
                         {status === "rejected" && part?.review_notes
-                          ? ` · ${part.review_notes}`
+                          ? ` · Rejection: ${part.review_notes}`
                           : ""}
                       </p>
                     ) : null}
