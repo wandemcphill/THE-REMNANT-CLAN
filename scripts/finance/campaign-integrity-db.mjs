@@ -215,7 +215,7 @@ try {
   if (!reviewDef.rows.length) {
     skip("schema_review_lock_order", "review_submission missing");
   } else {
-    const def = reviewDef.rows[0].def || "";
+    const def = (reviewDef.rows[0].def || "").replace(/\\s+/g, " ").toLowerCase();
     const campaignLock = def.indexOf(
       "from public.trc_promotional_campaigns where id = v_campaign_id for update"
     );
