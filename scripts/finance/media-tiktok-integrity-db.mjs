@@ -38,6 +38,8 @@ if (!stagingUrl) {
   for (const name of [
     "schema_media_record_service_role_only",
     "schema_consume_requires_application",
+    "schema_tiktok_external_unique_index",
+    "schema_tiktok_strict_replay_identity",
     "permission_authenticated_cannot_record",
     "duration_bounds",
     "consume_after_upsert_rollback",
@@ -124,6 +126,24 @@ try {
     );
   }
 
+  const extIndex = await c.query(`
+    select i.indisunique, pg_get_indexdef(i.indexrelid) as index_def
+    from pg_index i
+    where i.indexrelid = to_regclass('public.box_support_events_external_uidx')
+  `);
+  if (!extIndex.rows.length) {
+    skip("schema_tiktok_external_unique_index", "box_support_events_external_uidx missing");
+  } else {
+    const def = extIndex.rows[0].index_def || "";
+    ok(
+      "schema_tiktok_external_unique_index",
+      extIndex.rows[0].indisunique === true &&
+        /\(source, external_event_id\)/i.test(def) &&
+        /where\s+\(?external_event_id is not null\)?/i.test(def),
+      def
+    );
+  }
+
   const tablePriv = await c.query(`
     select grantee, privilege_type
     from information_schema.role_table_grants
@@ -154,6 +174,16 @@ try {
         /replay_application_mismatch/.test(def) &&
         /jsonb_build_object\(\s*'ok',\s*false/.test(def),
       "structured ok:false + durable status updates"
+    );
+    ok(
+      "schema_tiktok_strict_replay_identity",
+      /pg_advisory_xact_lock/.test(def) &&
+        /v_meta_gift is distinct from v_gift\.id::text/i.test(def) &&
+        /v_support\.application_id is distinct from v_app\.id/i.test(def) &&
+        /v_support\.event_id is distinct from v_event\.id/i.test(def) &&
+        /replay_amount_mismatch/i.test(def) &&
+        /replay_recipient_mismatch/i.test(def),
+      "canonical gift, application, Box event, amount, recipient and lock checks"
     );
   }
 
