@@ -4,17 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-
-export type UploadPurpose =
-  | "feed"
-  | "avatar"
-  | "battle"
-  | "affiliate"
-  | "ad"
-  | "tutorial"
-  | "trailer"
-  | "receipt"
-  | "trader_kyc";
+import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -62,41 +52,44 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const {
-      filename,
-      contentType,
-      purpose = "feed",
-      durationSeconds,
-      byteSize,
-    } = body as {
-      filename: string;
-      contentType: string;
-      purpose?: UploadPurpose;
-      durationSeconds?: number;
-      byteSize?: number;
-    };
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Invalid upload request body." },
+        { status: 400 }
+      );
+    }
 
-    if (!filename || !contentType) {
+    const payload = body as Record<string, unknown>;
+    const filename =
+      typeof payload.filename === "string" ? payload.filename.trim() : "";
+    if (!filename || typeof payload.contentType !== "string") {
       return NextResponse.json(
         { error: "Missing filename or contentType" },
         { status: 400 }
       );
     }
 
-    if (
-      !contentType.startsWith("image/") &&
-      !contentType.startsWith("video/")
-    ) {
-      return NextResponse.json(
-        { error: "Only actual image and video files are supported." },
-        { status: 400 }
-      );
+    const policy = validateUploadPolicy({
+      purpose: payload.purpose,
+      contentType: payload.contentType,
+    });
+    if (!policy.ok) {
+      return NextResponse.json({ error: policy.error }, { status: 400 });
     }
 
-    const isVideo = contentType.startsWith("video/");
+    const purpose: UploadPurpose = policy.purpose;
+    const contentType = policy.contentType;
+    const isVideo = policy.isVideo;
+    const durationSeconds = payload.durationSeconds;
+    const byteSize = payload.byteSize;
+
     const maxBytes = isVideo ? 80 * 1024 * 1024 : 8 * 1024 * 1024;
-    if (!Number.isFinite(byteSize) || !byteSize || byteSize <= 0) {
+    if (
+      typeof byteSize !== "number" ||
+      !Number.isFinite(byteSize) ||
+      byteSize <= 0
+    ) {
       return NextResponse.json(
         { error: "File size is required." },
         { status: 400 }
@@ -108,18 +101,6 @@ export async function POST(request: Request) {
           error: isVideo
             ? "Videos must be 80 MB or smaller."
             : "Images must be 8 MB or smaller.",
-        },
-        { status: 400 }
-      );
-    }
-
-    if ((purpose === "receipt" || purpose === "trader_kyc") && isVideo) {
-      return NextResponse.json(
-        {
-          error:
-            purpose === "trader_kyc"
-              ? "KYC documents must be image files."
-              : "Payment receipts must be image files.",
         },
         { status: 400 }
       );
