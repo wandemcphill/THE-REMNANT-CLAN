@@ -110,3 +110,10 @@ Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migra
 - Concurrent tests release both operations from a shared JS barrier. The harness uses per-run campaign codes and validates the connected local PostgreSQL server address and allowlisted database.
 
 **Execution status:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` were executed against this branch. The bootstrap ledger and notification functions are test-only stubs; they do not constitute production ledger or notification acceptance. `next build` was not treated as passed when `node_modules` is only a junction.
+
+## Local harness safety hardening
+
+- The campaign integrity harness accepts only `TRC_LOCAL_DATABASE_URL` with `TRC_HARNESS_ENV=local`; the optional staging URL path has been removed.
+- Missing local database configuration exits non-zero instead of reporting skipped database checks as a successful run.
+- The apply helper checks URL protocol, loopback host, allowlisted disposable database, and the actual connected PostgreSQL endpoint before applying the test bootstrap and migrations.
+- The disposable poster remains test-only and does not validate the production `trc_coin_post_transaction` implementation.
