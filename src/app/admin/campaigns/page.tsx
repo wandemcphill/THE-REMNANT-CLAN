@@ -23,7 +23,7 @@ export default async function AdminCampaignsPage() {
   const { data: campaigns } = await supabase
     .from("trc_promotional_campaigns")
     .select(
-      "id, code, title, description, campaign_type, reward_amount, budget_total, budget_reserved, max_recipients, recipients_funded, status, instructions, target_url, evidence_requirements, verification_method"
+      "id, code, title, description, campaign_type, reward_amount, budget_total, budget_reserved, max_recipients, recipients_funded, status, instructions, target_url, evidence_requirements, verification_method, starts_at, ends_at"
     )
     .order("created_at", { ascending: false });
 
