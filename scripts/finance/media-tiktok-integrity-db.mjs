@@ -127,7 +127,9 @@ try {
   }
 
   const extIndex = await c.query(`
-    select i.indisunique, pg_get_indexdef(i.indexrelid) as index_def
+    select i.indisunique, i.indisvalid, i.indisready,
+           i.indrelid = 'public.box_support_events'::regclass as expected_table,
+           pg_get_indexdef(i.indexrelid) as index_def
     from pg_index i
     where i.indexrelid = to_regclass('public.box_support_events_external_uidx')
   `);
