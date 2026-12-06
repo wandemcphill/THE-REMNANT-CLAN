@@ -1,10 +1,11 @@
 # Campaign integrity repair — PR #17
 
 **Branch:** `fix/trc-campaign-integrity`  
-**Base:** `main` @ `3d20bb3ce472e5e6a79637eed0ced833eed7b95f`  
+**Base:** `main` @ `1932619` (merged PR #16)  
 **Migrations:**
 - `20261222_trc_campaign_terminal_lifecycle_reward_idempotency.sql`
 - `20261224_trc_campaign_reward_window_owner_conversion.sql`
+- `20261226_trc_campaign_grant_owner_lock_repair.sql` (forward repair)
 **Date:** 2026-12-06
 
 ## Constraints
@@ -21,42 +22,73 @@
 - Standard upsert/status paths block `closed → draft|active`.
 - Append-only campaign status history preserves closure and reopening events.
 - Reopening is a dedicated platform-owner-only RPC requiring a non-empty reason.
-- Direct authenticated/anon table mutation on campaign rows is revoked.
 
 ### Campaign schedule
 
-- Admin create/edit schedule controls validate local date/time inputs and pass ISO timestamps.
-- Explicit null values clear existing schedule values; omitted values preserve existing schedules.
-- A forward-only migration preflights historical invalid ranges and adds a database CHECK constraint requiring `starts_at < ends_at` whenever both are present. If any existing invalid rows exist, migration stops without rewriting them.
-- Member action recording and evidence submission enforce the campaign window.
-- Final reward issuance independently enforces start/end timestamps. An already-rewarded receipt returns its original idempotent result before expiry/status/cap/budget checks; an unrewarded receipt cannot receive a reward before start or at/after end.
+- Database CHECK: `starts_at IS NULL OR ends_at IS NULL OR starts_at < ends_at`.
+- Invalid historical rows cause migration failure; they are never rewritten.
+- Final reward issuance enforces start/end. Already-rewarded receipts remain readable after expiry.
 
-### Reward idempotency and concurrency
+### Reward idempotency, owner grant, lock order
 
-- Reward issuance locks campaign then receipt, returns an already-rewarded receipt before other gates, then checks campaign status/window, evidence method, cap, budget and allocation before posting.
-- The ledger transaction must exist before the receipt/campaign counters/submission are marked rewarded.
-- The reward post, receipt, campaign counters, submission and notification execute in the same transaction.
-- Review now uses the same lock order as the reward RPC: campaign → receipt → submission. It rechecks submission identity after locking and rejects after a reward has been posted.
-- Review events preserve rejection/resubmission/approval history.
+- Grant locks campaign → receipt → submission.
+- Idempotent rewarded short-circuit precedes window/cap/budget gates.
+- Platform owner is authorized to grant (aligned with review authorization).
+- Ledger-present / receipt-not-rewarded heals without consuming another cap slot.
+- Review requires a locked receipt before taking the submission lock (deadlock avoidance with evidence submit).
+- Evidence submit locks campaign `FOR UPDATE` before receipt/submission.
+- Conversion is platform-owner-only with mandatory instructions, evidence requirements and reason.
 
-### Legacy click-only campaigns
+## Execution evidence (local disposable Postgres)
 
-- New campaigns cannot select `click_receipt_only`.
-- Existing legacy click-only campaigns remain visible and are not silently modified.
-- New rewards are blocked for legacy click-only campaigns.
-- Conversion to manual evidence is now platform-owner-only, requires reason + instructions + evidence requirements, and records the conversion actor/reason in status history.
-- The obsolete three-argument conversion RPC is dropped; the admin owner UI calls the new four-argument RPC and hides conversion controls from non-owners.
+Environment: Docker Postgres 16 on `127.0.0.1:55432` (`trc_campaign_test`). Remote Supabase / production not touched.
 
-### Sponsor gift transparency
+Harness safety gates: `TRC_HARNESS_ENV=local`, loopback host only, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected, `LOCAL DISPOSABLE DATABASE` banner. Local ledger helpers are **test stubs only** (not production ledger acceptance).
 
-- Sponsor gift CTAs disclose the actual owner-operator individual beneficiary; existing routing/ledger destinations are unchanged.
+```
+PASS schema_schedule_order_constraint
+PASS schema_grant_rewarded_before_cap
+PASS schema_reward_window_enforced
+PASS schema_grant_allows_owner
+PASS schema_owner_only_legacy_conversion
+PASS schema_review_lock_order
+PASS schema_submit_locks_campaign
+PASS schedule_both_null_ok
+PASS schedule_equal_rejected
+PASS schedule_invalid_rejected
+PASS reward_before_start_denied
+PASS reward_after_end_denied
+PASS reward_legitimate_inside_window
+PASS reward_idempotent_after_expiry
+PASS reject_after_reward_denied
+PASS staff_conversion_denied
+PASS owner_conversion_ok
+PASS terminal_reopen_staff_denied
+PASS terminal_reopen_owner_only
+PASS concurrent_double_grant
+PASS concurrent_budget_race
+PASS concurrent_close_reward
+PASS concurrent_reject_reward
+PASS unauthenticated_conversion_denied
+PASS closed_set_status_reopen_denied
+PASS migration_20261226_idempotent
+failed: []
+```
 
-## Tests and verification status
+## Defects repaired in this execution pass
 
-- The campaign staging harness now checks reward-window enforcement, idempotent short-circuit ordering, click-only blocking, terminal closure through both status RPCs, owner-only reopening/reason, schedule checks on action recording and evidence submission, the schedule CHECK constraint, the four-argument owner-only conversion signature/no old overload, and review lock ordering.
-- Campaign lifecycle, reward issuance, concurrent reward, post-expiry approval, owner/staff conversion and schedule mutation cases remain **SKIPPED** until dedicated staging fixtures are configured.
-- No staging database has been accessed or modified in this work session.
-- Do not interpret skipped fixture tests as passing acceptance tests.
+1. Grant authorization now includes platform owner.
+2. Review no longer treats `reward_granted` alone as payment success when the receipt is unrewarded.
+3. Review raises if receipt is missing before locking the submission.
+4. Evidence submit acquires campaign lock first.
+5. Ledger replay heals receipt without double-counting cap/budget.
+6. Harness executes live mutation cases on disposable local Postgres.
+
+## Remaining known gaps
+
+- Open-ended schedules (null `ends_at`) remain payable indefinitely by design of the CHECK.
+- Legacy `trc_campaign_close(uuid)` still exists from earlier migrations and is not the admin UI path.
+- Closed campaigns can still be economically edited via owner upsert while remaining closed.
 
 ## Non-actions
 
