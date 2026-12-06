@@ -948,6 +948,11 @@ try {
           metadata: { verification_method: "manual_evidence" },
         },
       });
+      await assertMalformed("ledger_recent_click_receipt_missing_submission_rejected", {
+        ledger: {
+          metadata: { verification_method: "click_receipt_only" },
+        },
+      });
       await assertMalformed("ledger_pre_cutover_manual_missing_submission_rejected", {
         ledger: {
           metadata: { verification_method: "manual_evidence" },
@@ -994,21 +999,22 @@ try {
       await c.query(
         `insert into public.trc_promotional_campaigns
            (id, code, title, reward_amount, budget_total, max_recipients, status,
-            recipients_funded, budget_reserved, verification_method)
-         values ($1,$2,'Historical',9,90,4,'closed',1,9,'click_receipt_only')`,
+            recipients_funded, budget_reserved, created_at)
+         values ($1,$2,'Historical',9,90,4,'closed',1,9,'2026-12-19T23:59:59.000Z')`,
         [histCamp, `hist-${histCamp.slice(0, 8)}`]
       );
       const histTxn = await seedCampaignLedger(c, {
         campaignId: histCamp,
         userId: histUser,
         amount: 9,
-        metadata: { campaign_id: histCamp, verification_method: "click_receipt_only" },
+        // Exact legacy metadata written by the original 20261209 grant RPC.
+        metadata: { campaign_id: histCamp },
         createdAt: "2026-12-19T23:59:59.000Z",
       });
       await c.query(
         `insert into public.trc_promotional_campaign_receipts
-           (campaign_id, user_id, rewarded, reward_amount, ledger_transaction_id)
-         values ($1,$2,true,9,null)`,
+           (campaign_id, user_id, rewarded, reward_amount, ledger_transaction_id, created_at)
+         values ($1,$2,true,9,null,'2026-12-19T23:59:59.000Z')`,
         [histCamp, histUser]
       );
       const histGrant = await c.query(
@@ -1023,7 +1029,7 @@ try {
         [histCamp]
       );
       ok(
-        "ledger_null_pointer_historical_valid",
+        "ledger_pre_cutover_original_metadata_without_method_valid",
         histGrant.rows[0].r.idempotent === true &&
           histGrant.rows[0].r.transaction_id === histTxn &&
           histState.rows[0].ledger_transaction_id === histTxn &&
