@@ -636,7 +636,6 @@ try {
           [photoOk.rows[0].r.application_id]
         )
       );
-      await c.query(`reset role`);
       ok(
         "media_column_direct_update_denied",
         mediaUpdate.rejected && /not permitted/i.test(mediaUpdate.message),
@@ -647,6 +646,7 @@ try {
         [photoOk.rows[0].r.application_id]
       );
       ok("legitimate_status_update_allowed", true, "status update without media cols");
+      await c.query(`reset role`);
 
       // ---- TikTok cases ----
       await asRole(c, "service_role", staffId);
