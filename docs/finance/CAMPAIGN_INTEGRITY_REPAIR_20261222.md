@@ -109,7 +109,7 @@ Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migra
 - The campaign harness now tests pointer healing, missing ledger transaction rejection, wrong ledger pointer rejection, malformed canonical transactions, modern and pre-cutover manual rewards missing submission IDs, the exact pre-cutover 20261209 metadata exception, concurrent double approval, evidence submission versus review, and schedule expiry update versus reward issuance.
 - Concurrent tests release both operations from a shared JS barrier. The harness uses per-run campaign codes and validates the connected local PostgreSQL server address and allowlisted database.
 
-**Execution status:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` were executed against this branch. The bootstrap ledger and notification functions are test-only stubs; they do not constitute production ledger or notification acceptance. `next build` was not treated as passed when `node_modules` is only a junction.
+**Last recorded execution:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on a previously tested revision. The current head adds the historical-metadata boundary and local-only harness changes; those final changes have not yet been rerun. The bootstrap ledger and notification functions are test-only stubs; they do not constitute production ledger or notification acceptance. `next build` was not treated as passed when `node_modules` is only a junction.
 
 ## Local harness safety hardening
 
