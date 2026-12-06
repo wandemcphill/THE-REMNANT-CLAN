@@ -11,6 +11,7 @@ import type {
   ProviderEventType,
   ProviderPaymentStatus,
 } from "@/lib/finance/providers/base";
+import { ProviderInitError } from "@/lib/finance/providers/errors";
 
 const PAYSTACK_BASE = "https://api.paystack.co";
 
@@ -68,21 +69,33 @@ export class PaystackProviderAdapter implements PaymentProviderAdapter {
     };
     if (input.callbackUrl) body.callback_url = input.callbackUrl;
 
-    const res = await fetch(`${PAYSTACK_BASE}/transaction/initialize`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secretKey()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${PAYSTACK_BASE}/transaction/initialize`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey()}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      throw new ProviderInitError(
+        err instanceof Error ? err.message : "Paystack initialize network failure",
+        { definitive: false }
+      );
+    }
     const json = (await res.json()) as {
       status?: boolean;
       message?: string;
       data?: { authorization_url?: string; access_code?: string; reference?: string };
     };
     if (!res.ok || !json.status || !json.data?.authorization_url) {
-      throw new Error(json.message || "Paystack initialize failed");
+      const definitive = res.status >= 400 && res.status < 500;
+      throw new ProviderInitError(json.message || "Paystack initialize failed", {
+        definitive,
+        statusCode: res.status,
+      });
     }
     return {
       provider: "paystack",

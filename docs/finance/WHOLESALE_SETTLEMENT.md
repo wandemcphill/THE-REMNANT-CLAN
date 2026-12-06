@@ -10,10 +10,11 @@ Gateways are **approved-trader wholesale only**. `payment_mode` must stay `pause
 4. `trc_coin_settle_purchase_order` locks the order, rejects foreign/mismatched provider refs, credits trader wallet once.
 5. Payment events are marked processed **after** settle succeeds.
 
-## Checkout init failure
+## Checkout init failure (Phase 8.2)
 
-- Confirmed init failure → release reservation (`trc_coin_release_purchase_reservation`).
-- Ambiguous network timeout → do not blindly release; recover/review using stored provider reference.
+- Provider reference is stamped only via `trc_coin_stamp_wholesale_provider_reference` (locked). Checkout is not returned unless the stamp succeeds.
+- **Definitive** provider failure (HTTP 4xx / `status:false`) → release reservation.
+- **Ambiguous** failure (network/timeout/5xx/stamp failure after provider success) → keep reservation; reconcile with provider verify. Do not create a second conflicting checkout for the same pending reservation.
 
 ## Manual path
 

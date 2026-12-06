@@ -19,4 +19,14 @@ Page access requires owner **or** active `can_view_treasury`. Transfer/history a
 3. At/above threshold → inserts `trc_coin_treasury_pending_approvals`.
 4. Idempotency key is bound to requester + amount + recipient + wallet type.
 
-Owner `trc_coin_decide_high_value_transfer` re-checks approved-trader destination and posts only once.
+Owner `trc_coin_decide_high_value_transfer` re-checks:
+
+- pending status
+- active delegation (not revoked/expired)
+- max transaction + daily exposure for the **original requester**
+- trader destination still approved when required
+- sufficient treasury inventory
+
+Approved transfers post with `p_on_behalf_of = requested_by` so the ledger actor remains the delegate. Direct `trc_coin_treasury_transfer` EXECUTE is revoked from `authenticated`; delegates must use the request RPC.
+
+Daily exposure (UTC day) = committed treasury_transfer postings attributed to the requester + pending approvals for that requester (rejected/cancelled excluded).

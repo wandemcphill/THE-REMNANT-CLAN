@@ -48,7 +48,12 @@ export default async function AdminFinancePage() {
       .from("trc_trader_profiles")
       .select("id", { count: "exact", head: true })
       .eq("status", "suspended"),
-    supabase.from("trc_raffle_draws").select("*").order("weekday"),
+    supabase
+      .from("trc_raffle_draws")
+      .select(
+        "id, weekday, label, ticket_price, status, sales_close_at, draw_at, seed_commit, algorithm_version, winner_count"
+      )
+      .order("weekday"),
     supabase
       .from("trc_coin_purchase_orders")
       .select("id", { count: "exact", head: true })

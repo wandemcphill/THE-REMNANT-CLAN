@@ -20,3 +20,12 @@
 - Order creation rejects insufficient `available_qty` / `buy_capacity` under offer lock (no clamp-to-zero).
 - Payment method must appear on the offer’s allowed methods.
 - Traders cannot clear `admin_paused`; owner uses `trc_trader_admin_set_offer_status`.
+- Administrator-closed offers set `admin_closed` and cannot be reopened by traders.
+
+## Phase 8.2 inventory
+
+Spendable sell advertisement across **all fiat currencies**:
+
+`sum(active sell available_qty for trc_coin) <= trader wallet balance`
+
+Open-order escrow is already reflected in reduced `available_qty` (do not subtract twice). Inventory-affecting RPCs take a trader-scoped advisory transaction lock. Capacity restore is exactly once (`capacity_restored` / `private.trc_p2p_restore_capacity_once`), including admin refunds.

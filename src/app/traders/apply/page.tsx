@@ -22,63 +22,24 @@ export default function TraderApplyPage() {
     setUploading(true);
     setMsg(null);
     try {
-      const signRes = await fetch("/api/upload", {
+      // Private bucket only — never Cloudinary/R2 for identity documents.
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("docType", "identity");
+      const up = await fetch("/api/finance/kyc/upload", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          contentType: file.type || "image/jpeg",
-          purpose: "trader_kyc",
-          byteSize: file.size,
-        }),
+        body: fd,
       });
-      const signed = await signRes.json();
-      if (!signRes.ok) {
-        setMsg(signed.error || "Upload sign failed");
+      const upJson = await up.json();
+      if (!up.ok) {
+        setMsg(upJson.error || "KYC upload failed");
         return;
       }
-
-      if (signed.provider === "cloudinary") {
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("api_key", signed.apiKey);
-        fd.append("timestamp", String(signed.timestamp));
-        fd.append("signature", signed.signature);
-        fd.append("folder", signed.folder);
-        fd.append("public_id", signed.publicId);
-        const up = await fetch(signed.uploadUrl as string, {
-          method: "POST",
-          body: fd,
-        });
-        const upJson = await up.json();
-        if (!up.ok || !upJson.secure_url) {
-          setMsg(upJson.error?.message || "Document upload failed");
-          return;
-        }
-        setForm((prev) => ({ ...prev, document_url: upJson.secure_url as string }));
-        setMsg("KYC document uploaded.");
-        return;
-      }
-
-      if (signed.provider === "r2" && signed.signedUploadUrl) {
-        const put = await fetch(signed.signedUploadUrl as string, {
-          method: "PUT",
-          headers: { "Content-Type": file.type || "image/jpeg" },
-          body: file,
-        });
-        if (!put.ok) {
-          setMsg("Document upload failed");
-          return;
-        }
-        setForm((prev) => ({
-          ...prev,
-          document_url: (signed.publicUrl as string) || "",
-        }));
-        setMsg("KYC document uploaded.");
-        return;
-      }
-
-      setMsg("Upload provider unavailable — paste a document URL instead.");
+      setForm((prev) => ({
+        ...prev,
+        document_url: `private:${upJson.documentId as string}`,
+      }));
+      setMsg("KYC document stored in private review vault.");
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -100,14 +61,11 @@ export default function TraderApplyPage() {
         contact_json: {
           email: form.contact_email,
           phone: form.contact_phone,
-          document_url: form.document_url.trim() || null,
+          // Private document ids only — never a public CDN URL.
+          kyc_document_ref: form.document_url.trim() || null,
         },
         payment_methods: ["bank_transfer"],
         settlement_json: {},
-        document_url: form.document_url.trim() || null,
-        kyc_documents: form.document_url.trim()
-          ? [{ url: form.document_url.trim(), purpose: "trader_kyc" }]
-          : [],
       },
     });
     setMsg(error ? error.message : "Application submitted for manual review.");
@@ -145,10 +103,10 @@ export default function TraderApplyPage() {
         ))}
 
         <label className="block text-xs text-zinc-400">
-          KYC document (image)
+          KYC document (jpeg/png/webp/pdf)
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
             className="mt-1 block w-full text-sm text-zinc-300"
             disabled={uploading}
             onChange={(e) => {

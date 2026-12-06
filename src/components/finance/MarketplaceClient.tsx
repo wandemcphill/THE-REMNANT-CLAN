@@ -66,6 +66,11 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       return;
     }
     const amount = qty[offer.id] || String(offer.min_qty);
+    const method = payment || null;
+    if (!method) {
+      setMessage("Select a payment method filter that matches an offer method before ordering.");
+      return;
+    }
     setBusy(offer.id);
     setMessage(null);
     const supabase = createClient();
@@ -73,8 +78,8 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       p_offer_id: offer.id,
       p_coin_qty: amount,
       p_expected_rate: offer.rate_ngn,
-      p_idempotency_key: `p2p:${offer.id}:${currentUserId}:${amount}:${Date.now()}`,
-      p_payment_method: payment || null,
+      p_idempotency_key: `p2p:${offer.id}:${currentUserId}:${amount}:${method}:${offer.rate_ngn}`,
+      p_payment_method: method,
     });
     setBusy(null);
     if (error) {

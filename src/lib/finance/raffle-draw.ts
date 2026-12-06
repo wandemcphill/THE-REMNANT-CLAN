@@ -32,7 +32,7 @@ export function sampleIndexRejectionV2(params: {
   if (n < 1) throw new Error("pool size must be >= 1");
   const max = 2n ** 64n;
   const limit = (max / BigInt(n)) * BigInt(n);
-  const material = `${seed}|draw:${drawId}|ctr:${globalCounter}`;
+  const material = `${seed}|draw:${drawId.toLowerCase()}|ctr:${globalCounter}`;
   const digest = createHash("sha256").update(material).digest();
   const val = digest.readBigUInt64BE(0);
   if (val >= limit) return null;
@@ -141,9 +141,20 @@ export function computeRankedPayouts(
 }
 
 export function defaultRankedSplits(winnerCount: number): number[] {
+  if (winnerCount < 1) throw new Error("winnerCount must be >= 1");
   if (winnerCount === 5) return [40, 25, 15, 12, 8];
-  const each = Math.round((100 / winnerCount) * 1e8) / 1e8;
-  return Array.from({ length: winnerCount }, () => each);
+  const splits: number[] = [];
+  let allocated = 0;
+  for (let i = 0; i < winnerCount; i += 1) {
+    if (i === winnerCount - 1) {
+      splits.push(Math.round((100 - allocated) * 1e8) / 1e8);
+    } else {
+      const each = Math.round((100 / winnerCount) * 1e8) / 1e8;
+      splits.push(each);
+      allocated += each;
+    }
+  }
+  return splits;
 }
 
 type RpcResult = {
@@ -176,9 +187,11 @@ async function callDrawRpc(fn: string, drawId: string): Promise<RpcResult> {
  */
 export async function executeRaffleDraw(drawId: string) {
   // Idempotent: will no-op if commit already published; will refuse if tickets exist without commit
-  await callDrawRpc("trc_raffle_publish_seed_commit", drawId).catch(() => {
-    /* freeze will enforce commitment presence */
-  });
+  try {
+    await callDrawRpc("trc_raffle_publish_seed_commit", drawId);
+  } catch (err) {
+    console.error("raffle publish_seed_commit:", err instanceof Error ? err.message : err);
+  }
   const freeze = await callDrawRpc("trc_raffle_freeze_draw", drawId);
   if (!freeze.ok && freeze.status !== "closed") {
     throw new TrcFinanceError("Freeze failed");

@@ -26,12 +26,15 @@ type RecipientHit = {
 
 type PendingApproval = {
   id: string;
+  requested_by?: string;
   to_user_id: string;
   amount: number | string;
   reason: string;
   as_trader: boolean;
   status: string;
   created_at: string;
+  decided_by?: string | null;
+  decision_note?: string | null;
 };
 
 type Props = {
@@ -64,6 +67,8 @@ export function TreasuryAdminClient({
   const [transferAmt, setTransferAmt] = useState("");
   const [transferReason, setTransferReason] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [transferKey, setTransferKey] = useState<string | null>(null);
   const [sellRate, setSellRate] = useState(String(settings?.wholesale_sell_rate_ngn ?? "0.80"));
   const [buybackRate, setBuybackRate] = useState(
     String(settings?.wholesale_buyback_rate_ngn ?? "")
@@ -103,25 +108,38 @@ export function TreasuryAdminClient({
       setMsg("Recipient is not an approved trader — cannot credit trader wallet.");
       return;
     }
+    if (busy) return;
+    setBusy(true);
     const supabase = createClient();
-    const key = `treasury-xfer:${selected.user_id}:${transferAmt}:${Date.now()}`;
-    const { data, error } = await supabase.rpc("trc_coin_request_high_value_transfer", {
-      p_to_user_id: selected.user_id,
-      p_amount: transferAmt,
-      p_reason: transferReason,
-      p_idempotency_key: key,
-      p_as_trader: destWallet === "trader",
-    });
-    if (error) {
-      setMsg(error.message);
-      return;
+    // Stable key for this intended transfer (retry-safe); regenerate only when inputs change.
+    const key =
+      transferKey ||
+      `treasury-xfer:${selected.user_id}:${transferAmt}:${destWallet}:${transferReason.trim()}`;
+    setTransferKey(key);
+    try {
+      const { data, error } = await supabase.rpc("trc_coin_request_high_value_transfer", {
+        p_to_user_id: selected.user_id,
+        p_amount: transferAmt,
+        p_reason: transferReason,
+        p_idempotency_key: key,
+        p_as_trader: destWallet === "trader",
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      const result = data as { queued?: boolean; status?: string; replayed?: boolean };
+      setTransferKey(null);
+      setMsg(
+        result?.queued
+          ? result?.replayed
+            ? "Existing high-value request returned (idempotent replay)."
+            : "Queued for owner approval (high-value threshold)."
+          : `Transfer posted to ${destWallet} wallet.`
+      );
+    } finally {
+      setBusy(false);
     }
-    const result = data as { queued?: boolean; status?: string };
-    setMsg(
-      result?.queued
-        ? "Queued for owner approval (high-value threshold)."
-        : `Transfer posted to ${destWallet} wallet.`
-    );
   }
 
   async function decidePending(id: string, decision: "approve" | "reject") {
@@ -348,6 +366,7 @@ export function TreasuryAdminClient({
                     {formatTrcCoin(p.amount)} → {p.to_user_id.slice(0, 8)}…
                   </p>
                   <p className="text-xs text-zinc-500">
+                    requester {p.requested_by ? `${p.requested_by.slice(0, 8)}…` : "unknown"} ·{" "}
                     {p.reason} · {p.as_trader ? "trader wallet" : "member wallet"} · {p.status}
                   </p>
                 </div>

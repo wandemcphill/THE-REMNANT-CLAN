@@ -19,6 +19,7 @@ export type TraderOfferRow = {
   payment_window_minutes: number;
   terms_text: string | null;
   status: string;
+  admin_closed?: boolean | null;
   last_rate_change_at: string | null;
 };
 
@@ -93,6 +94,18 @@ export function TraderOffersClient({
   }
 
   function loadOffer(offer: TraderOfferRow) {
+    if (offer.status === "admin_paused") {
+      setMsg(
+        "This offer is administrator-paused. You cannot resume it — contact platform operations."
+      );
+      return;
+    }
+    if (offer.admin_closed || offer.status === "closed") {
+      setMsg(
+        "This offer was closed by an administrator (or is closed). Traders cannot reopen administrator-closed offers."
+      );
+      return;
+    }
     setDraft({
       side: offer.side,
       asset_unit: offer.asset_unit,
@@ -351,7 +364,15 @@ export function TraderOffersClient({
               <div>
                 <p className="text-zinc-100">
                   {offer.side} · {offer.asset_unit} ·{" "}
-                  <span className="uppercase tracking-wide text-amber-200">{offer.status}</span>
+                  <span className="uppercase tracking-wide text-amber-200">
+                    {offer.status === "admin_paused"
+                      ? "admin paused"
+                      : offer.admin_closed || offer.status === "closed"
+                        ? "admin closed"
+                        : offer.status === "paused"
+                          ? "trader paused"
+                          : offer.status}
+                  </span>
                 </p>
                 <p className="mt-1 font-mono text-sm text-amber-200">
                   {formatNgn(offer.rate_ngn)} / coin
