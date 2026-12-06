@@ -25,7 +25,7 @@ Migration: `20261228_trc_media_photo_insert_guard.sql`.
 - The harness now covers extensionless video paths, video format query values, untyped media URLs, direct authenticated INSERT/UPDATE attempts, and ordinary status updates as the authenticated database role.
 - Photo URL validation is URL/path-based, not remote byte-level MIME inspection. It cannot prove the bytes behind an HTTPS URL whose path uses a real image extension or Cloudinary `image/upload`. A video extension embedded before a trailing image extension is rejected. Provider-side content verification would be required for a stronger guarantee.
 
-**Execution status:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` were executed against this branch. `next build` through a `node_modules` junction is not a valid Turbopack build and was not treated as a production build. Photo checks remain path-based, not byte-level content inspection.
+**Last recorded execution:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on the previously tested revision. The current head adds local-only harness enforcement and has not yet been rerun. `next build` through a `node_modules` junction is not a valid Turbopack build and was not treated as a production build. Photo checks remain path-based, not byte-level content inspection.
 
 ## Local harness safety hardening
 
