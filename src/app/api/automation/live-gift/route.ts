@@ -207,15 +207,39 @@ export async function POST(req: NextRequest) {
         }
       );
       if (supportErr) {
-        // Canonical gift remains recorded; allocation is recoverable via retry.
-        // Status columns are updated inside ingest on failure paths; surface pending here.
         return NextResponse.json(
           {
             ok: false,
             error: supportErr.message,
             tiktokGiftRecorded: data,
-            boxAllocationStatus: "pending_or_failed",
+            boxAllocationStatus: "unknown",
             recoverable: true,
+          },
+          { status: 403 }
+        );
+      }
+      // Ingest now returns structured { ok:false, box_allocation_status } without raising,
+      // so failure state is durable on the gift event.
+      if (
+        supportData &&
+        typeof supportData === "object" &&
+        "ok" in (supportData as object) &&
+        (supportData as { ok?: boolean }).ok === false
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              typeof (supportData as { error?: unknown }).error === "string"
+                ? (supportData as { error: string }).error
+                : "TikTok support allocation failed",
+            code: (supportData as { code?: string }).code ?? null,
+            tiktokGiftRecorded: data,
+            boxAllocationStatus:
+              (supportData as { box_allocation_status?: string })
+                .box_allocation_status ?? "failed",
+            recoverable: true,
+            result: supportData,
           },
           { status: 403 }
         );
