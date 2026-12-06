@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 import {
   BOX_INTRO_VIDEO_MAX_SECONDS,
   BOX_INTRO_VIDEO_MIN_SECONDS,
@@ -15,8 +16,8 @@ function getCloudinaryCredentials() {
 
 /**
  * Authoritative battle video verification via Cloudinary Admin API.
- * Client-supplied duration/size are ignored. Ownership is proven via
- * a server-recorded upload intent, not folder prefix membership.
+ * Client-supplied duration/size/URL are ignored as authority.
+ * Verification rows are written only via service_role RPC.
  */
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -30,7 +31,6 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const publicId = typeof body?.publicId === "string" ? body.publicId.trim() : "";
   const intentId = typeof body?.intentId === "string" ? body.intentId.trim() : "";
-  const assetUrl = typeof body?.assetUrl === "string" ? body.assetUrl.trim() : "";
 
   if (!publicId) {
     return NextResponse.json({ error: "publicId required" }, { status: 400 });
@@ -41,7 +41,9 @@ export async function POST(request: Request) {
 
   const { data: intent, error: intentErr } = await supabase
     .from("trc_media_upload_intents")
-    .select("id, uploader_user_id, purpose, expected_resource_type, asset_public_id, expires_at")
+    .select(
+      "id, uploader_user_id, purpose, expected_resource_type, asset_public_id, expires_at"
+    )
     .eq("id", intentId)
     .maybeSingle();
 
@@ -53,7 +55,10 @@ export async function POST(request: Request) {
   }
   if (intent.uploader_user_id !== user.id) {
     return NextResponse.json(
-      { error: "Upload intent belongs to another user.", code: "MEDIA_INTENT_OWNERSHIP" },
+      {
+        error: "Upload intent belongs to another user.",
+        code: "MEDIA_INTENT_OWNERSHIP",
+      },
       { status: 403 }
     );
   }
@@ -63,9 +68,21 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+  if (intent.expected_resource_type !== "video") {
+    return NextResponse.json(
+      {
+        error: "Upload intent expected resource type is not video.",
+        code: "MEDIA_INTENT_RESOURCE",
+      },
+      { status: 400 }
+    );
+  }
   if (intent.asset_public_id !== publicId) {
     return NextResponse.json(
-      { error: "publicId does not match upload intent.", code: "MEDIA_INTENT_ASSET" },
+      {
+        error: "publicId does not match upload intent.",
+        code: "MEDIA_INTENT_ASSET",
+      },
       { status: 400 }
     );
   }
@@ -120,6 +137,16 @@ export async function POST(request: Request) {
     secure_url?: string;
   };
 
+  if (!asset.public_id || asset.public_id !== publicId) {
+    return NextResponse.json(
+      {
+        error: "Cloudinary public_id does not match reserved asset.",
+        code: "MEDIA_PUBLIC_ID_MISMATCH",
+      },
+      { status: 400 }
+    );
+  }
+
   if (asset.resource_type !== "video") {
     return NextResponse.json(
       { error: "Asset is not a video.", code: "MEDIA_TYPE_INVALID" },
@@ -155,20 +182,45 @@ export async function POST(request: Request) {
   const bytes = Number(asset.bytes) || 0;
   if (bytes <= 0 || bytes > 80 * 1024 * 1024) {
     return NextResponse.json(
-      { error: "Video exceeds 80 MB limit or has invalid size.", code: "MEDIA_SIZE_EXCEEDED" },
+      {
+        error: "Video exceeds 80 MB limit or has invalid size.",
+        code: "MEDIA_SIZE_EXCEEDED",
+      },
       { status: 400 }
     );
   }
 
-  // Persist verification via SECURITY DEFINER RPC bound to authenticated uploader
-  const { data: recorded, error: recordErr } = await supabase.rpc(
+  const canonicalUrl =
+    typeof asset.secure_url === "string" ? asset.secure_url.trim() : "";
+  if (!canonicalUrl) {
+    return NextResponse.json(
+      {
+        error: "Canonical Cloudinary secure_url missing.",
+        code: "MEDIA_URL_MISSING",
+      },
+      { status: 400 }
+    );
+  }
+
+  const service = createServiceRoleClient();
+  if (!service) {
+    return NextResponse.json(
+      {
+        error: "Server verification persistence unavailable.",
+        code: "MEDIA_SERVICE_ROLE_MISSING",
+      },
+      { status: 503 }
+    );
+  }
+
+  const { data: recorded, error: recordErr } = await service.rpc(
     "trc_media_record_verification",
     {
       p_payload: {
         intent_id: intentId,
         uploader_user_id: user.id,
-        asset_public_id: asset.public_id || publicId,
-        asset_url: assetUrl || asset.secure_url || null,
+        asset_public_id: asset.public_id,
+        asset_url: canonicalUrl,
         resource_type: "video",
         duration_seconds: duration,
         byte_size: bytes,
@@ -193,7 +245,10 @@ export async function POST(request: Request) {
 
   if (!verificationId) {
     return NextResponse.json(
-      { error: "Verification record missing id", code: "MEDIA_VERIFICATION_RECORD_FAILED" },
+      {
+        error: "Verification record missing id",
+        code: "MEDIA_VERIFICATION_RECORD_FAILED",
+      },
       { status: 500 }
     );
   }
@@ -205,6 +260,7 @@ export async function POST(request: Request) {
     durationSeconds: duration,
     byteSize: bytes,
     format: asset.format ?? null,
+    assetUrl: canonicalUrl,
     source: "cloudinary_admin_api",
   });
 }
