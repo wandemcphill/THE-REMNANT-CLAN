@@ -102,7 +102,8 @@ failed: []
 Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migration version; do not reuse the media branch's `20261228` version).
 
 - A receipt marked rewarded is no longer treated as successful solely because its boolean flag is true.
-- The reward RPC verifies that the receipt has a valid positive reward amount and that its ledger transaction exists under the canonical `campaign-reward:<campaign_id>:<user_id>` reference.
+- The reward RPC verifies that the receipt has a valid positive reward amount and that its ledger transaction exists under the canonical `campaign-reward:<campaign_id>:<user_id>` reference with `status='committed'`.
+- Pointer repair also restores `submission.reward_granted`; missing, failed or pending transactions are rejected for manual reconciliation.
 - If the receipt's ledger pointer is null, it is healed only when that stable reference resolves to a real ledger transaction. A missing transaction or mismatched pointer fails closed for manual reconciliation; no balance is rewritten.
 - The campaign harness now tests pointer healing, missing ledger transaction rejection, wrong ledger pointer rejection, concurrent double approval, evidence submission versus review, and schedule expiry update versus reward issuance.
 - Concurrent tests release both operations from a shared JS barrier. The harness uses per-run campaign codes and validates the connected local PostgreSQL server address and allowlisted database.
