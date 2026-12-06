@@ -111,6 +111,16 @@ Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migra
 
 **Last recorded execution:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on a previously tested revision. The current head adds the historical-metadata boundary and local-only harness changes; those final changes have not yet been rerun. The bootstrap ledger and notification functions are test-only stubs; they do not constitute production ledger or notification acceptance. `next build` was not treated as passed when `node_modules` is only a junction.
 
+## Additional ledger transaction-header invariants
+
+The reward verifier also requires the production campaign-posting header to match its actual contract:
+
+- `counterparty_user_id` is null (the original and current campaign poster do not set a counterparty).
+- `source_tag` and `external_reference` are null (neither is supplied by the campaign reward poster).
+- `committed_at` is present for committed transactions and cannot precede `created_at`.
+
+Regression cases cover a non-null counterparty, missing commit timestamp and a commit timestamp earlier than creation. The disposable bootstrap now includes `source_tag` and `external_reference` so these checks are exercised against the same header shape.
+
 ## Local harness safety hardening
 
 - The campaign integrity harness accepts only `TRC_LOCAL_DATABASE_URL` with `TRC_HARNESS_ENV=local`; the optional staging URL path has been removed.
