@@ -14,7 +14,7 @@
 5. [x] P1 Server-side battle video verify API (Cloudinary Admin)
 6. [ ] Company treasury + sponsor attribution — **follow-on PR**
 7. [ ] Corporate Sponsor UX completion — **follow-on PR**
-8. [x] Athlete vs Affiliate assessment doc
+8. [x] Confirmed: no Athlete category (assessment doc removed; Affiliates remain separate)
 9. [x] Harness: refuse production financial mutation
 10. [x] Open PR(s); do not merge; do not apply to prod
 

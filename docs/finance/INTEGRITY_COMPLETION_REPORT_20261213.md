@@ -14,7 +14,7 @@
 | TikTok P1 | Ingest requires canonical `tiktok_gift_events` row; coin/external id/scope/handle checks; honest `trusted_ingestion` metadata (not provider-verified). |
 | Video P1 | `/api/upload/verify-battle-video` uses Cloudinary Admin API duration (ignores client duration as authority). |
 | Harness | Live mutation requires staging URL + `TRC_HARNESS_ENV=staging` + refuses production ref + requires `trc_finance_test_accounts` markers. |
-| Athlete | Documented as outstanding; not conflated with Affiliate. |
+| Athlete | **Not a product category.** Doc removed; do not plan or implement Athlete features. |
 
 ### Migrations (forward-only, not applied to prod by this task)
 
