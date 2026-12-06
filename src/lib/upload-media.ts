@@ -16,6 +16,9 @@ export interface UploadedMediaResult {
   mediaType: "image" | "video";
   durationSeconds: number | null;
   provider: "cloudinary" | "r2" | "supabase";
+  publicId?: string | null;
+  intentId?: string | null;
+  verificationId?: string | null;
 }
 
 export interface UploadMediaOptions {
@@ -32,6 +35,7 @@ interface CloudinaryPrepPayload {
   signature: string;
   resourceType: "image" | "video";
   uploadUrl: string;
+  intentId?: string | null;
 }
 
 interface CloudinaryUploadResponse {
@@ -236,7 +240,40 @@ async function uploadFileToCloudinary(
     mediaType: isVideo ? "video" : "image",
     durationSeconds: resolvedDuration,
     provider: "cloudinary",
+    publicId: prep.publicId,
+    intentId: prep.intentId ?? null,
+    verificationId: null,
   };
+}
+
+async function verifyBattleVideo(input: {
+  publicId: string;
+  intentId: string;
+  assetUrl: string;
+}): Promise<{ verificationId: string; durationSeconds: number }> {
+  const res = await fetch("/api/upload/verify-battle-video", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      publicId: input.publicId,
+      intentId: input.intentId,
+      assetUrl: input.assetUrl,
+    }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      (body && typeof body.error === "string" && body.error) ||
+        "Battle video failed server verification"
+    );
+  }
+  const verificationId =
+    body && typeof body.verificationId === "string" ? body.verificationId : "";
+  const durationSeconds = Number(body?.durationSeconds);
+  if (!verificationId || !Number.isFinite(durationSeconds)) {
+    throw new Error("Battle video verification response incomplete");
+  }
+  return { verificationId, durationSeconds };
 }
 
 export async function uploadClanMedia(
@@ -295,13 +332,41 @@ export async function uploadClanMedia(
   }
 
   if (prep.provider === "cloudinary") {
-    return uploadFileToCloudinary(
+    const uploaded = await uploadFileToCloudinary(
       file,
       prep as CloudinaryPrepPayload,
       isVideo,
       durationSeconds,
       options?.onProgress
     );
+
+    if (purpose === "battle" && isVideo) {
+      const intentId =
+        (prep as CloudinaryPrepPayload).intentId ||
+        uploaded.intentId ||
+        null;
+      const publicId =
+        (prep as CloudinaryPrepPayload).publicId || uploaded.publicId || null;
+      if (!intentId || !publicId) {
+        throw new Error(
+          "Battle video upload intent missing. Re-upload and try again."
+        );
+      }
+      const verified = await verifyBattleVideo({
+        publicId,
+        intentId,
+        assetUrl: uploaded.url,
+      });
+      return {
+        ...uploaded,
+        intentId,
+        publicId,
+        verificationId: verified.verificationId,
+        durationSeconds: Math.round(verified.durationSeconds),
+      };
+    }
+
+    return uploaded;
   }
 
   if (prep.provider === "r2" && prep.signedUploadUrl) {

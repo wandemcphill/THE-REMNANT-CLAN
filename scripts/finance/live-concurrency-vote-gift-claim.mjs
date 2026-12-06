@@ -1,11 +1,13 @@
 /**
  * Concurrency checks for vote / gift / daily claim.
  *
- * SAFETY:
- * - Refuses production money mutation unless TRC_ALLOW_LIVE_HARNESS=1
- * - Requires explicit isolated profile IDs (never picks earliest real members)
+ * SAFETY (fail-closed):
+ * - Live financial mutation NEVER runs against production project ref
+ * - Live mutation requires TRC_ALLOW_LIVE_HARNESS=1 + TRC_HARNESS_ENV=staging
+ *   + TRC_STAGING_DATABASE_URL that does not contain the production ref
+ * - Schema-only mode also refuses production unless TRC_ALLOW_PROD_SCHEMA_READ=1
+ * - Requires explicit isolated profile IDs in trc_finance_test_accounts
  * - Never deletes claim rows or ledger transactions
- * - Prefer dry-run schema checks when flags are absent
  */
 import pg from "pg";
 import crypto from "node:crypto";
@@ -15,25 +17,38 @@ const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
 const prodUrl = process.env.TRC_DATABASE_URL?.trim();
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 const allowLive = process.env.TRC_ALLOW_LIVE_HARNESS === "1";
+const allowProdSchemaRead = process.env.TRC_ALLOW_PROD_SCHEMA_READ === "1";
 const voterA = process.env.TRC_HARNESS_USER_A?.trim();
 const voterB = process.env.TRC_HARNESS_USER_B?.trim();
 const beneficiary = process.env.TRC_HARNESS_BENEFICIARY?.trim() || voterB;
 
-// Live money mutation is forbidden against production — staging URL required.
-const url = allowLive ? stagingUrl : prodUrl || stagingUrl;
+// Prefer staging for all harness work. Production is fail-closed by default.
+const url = allowLive
+  ? stagingUrl
+  : stagingUrl || (allowProdSchemaRead ? prodUrl : null);
 if (!url) {
   throw new Error(
     allowLive
       ? "Set TRC_STAGING_DATABASE_URL for live harness (production is forbidden)"
-      : "Set TRC_DATABASE_URL or TRC_STAGING_DATABASE_URL"
+      : "Set TRC_STAGING_DATABASE_URL (or TRC_ALLOW_PROD_SCHEMA_READ=1 with TRC_DATABASE_URL for schema-only)"
   );
+}
+if (url.includes(PRODUCTION_REF)) {
+  if (allowLive) {
+    throw new Error("Refusing live financial harness against production project");
+  }
+  if (!allowProdSchemaRead) {
+    throw new Error(
+      "Refusing harness connection to production project without TRC_ALLOW_PROD_SCHEMA_READ=1"
+    );
+  }
 }
 if (allowLive) {
   if (harnessEnv !== "staging") {
     throw new Error("Live harness requires TRC_HARNESS_ENV=staging");
   }
-  if (url.includes(PRODUCTION_REF)) {
-    throw new Error("Refusing live financial harness against production project");
+  if (!stagingUrl) {
+    throw new Error("Live harness requires TRC_STAGING_DATABASE_URL");
   }
 }
 

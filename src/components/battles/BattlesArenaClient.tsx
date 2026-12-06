@@ -76,6 +76,9 @@ export function BattlesArenaClient({
   const [qaAnswers, setQaAnswers] = useState<string[]>(["", "", "", ""]);
   const [pitchNote, setPitchNote] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaVerificationId, setMediaVerificationId] = useState<string | null>(
+    null
+  );
   const [mediaDurationSeconds, setMediaDurationSeconds] = useState<number | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [submittingApp, setSubmittingApp] = useState(false);
@@ -155,6 +158,12 @@ export function BattlesArenaClient({
       const res = await uploadClanMedia(file, "battle");
       setMediaUrl(res.url);
       setMediaDurationSeconds(res.durationSeconds);
+      setMediaVerificationId(res.verificationId ?? null);
+      if (res.mediaType === "video" && !res.verificationId) {
+        throw new Error(
+          "Battle video was uploaded but not verified by the server. Please try again."
+        );
+      }
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -196,6 +205,13 @@ export function BattlesArenaClient({
       .filter((item) => item.answer.length > 0);
 
     const isVideo = Boolean(mediaUrl && /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl));
+    if (isVideo && !mediaVerificationId) {
+      setSubmittingApp(false);
+      setFeedback(
+        "Video introduction must be server-verified before submission. Re-upload your video."
+      );
+      return;
+    }
     const { error } = await supabase.rpc("trc_box_submit_entry", {
       p_event_id: applyingEvent.id,
       p_payload: {
@@ -210,6 +226,7 @@ export function BattlesArenaClient({
         intro_video_url: isVideo ? mediaUrl : null,
         intro_video_duration_seconds: isVideo ? mediaDurationSeconds : null,
         intro_thumbnail_url: null,
+        media_verification_id: isVideo ? mediaVerificationId : null,
       },
     });
 
@@ -224,6 +241,7 @@ export function BattlesArenaClient({
     setPitchNote("");
     setMediaUrl("");
     setMediaDurationSeconds(null);
+    setMediaVerificationId(null);
     router.refresh();
   }
 

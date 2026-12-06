@@ -306,6 +306,43 @@ export async function POST(request: Request) {
       const paramsToSign = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
       const signature = createHash("sha1").update(paramsToSign).digest("hex");
 
+      let intentId: string | null = null;
+      if (purpose === "battle" && resourceType === "video") {
+        const { data: intent, error: intentErr } = await supabase.rpc(
+          "trc_media_create_upload_intent",
+          {
+            p_payload: {
+              purpose: "battle",
+              expected_resource_type: "video",
+              asset_public_id: publicId,
+              provider: "cloudinary",
+              ttl_seconds: 3600,
+            },
+          }
+        );
+        if (intentErr || !intent || typeof intent !== "object") {
+          return NextResponse.json(
+            {
+              error:
+                intentErr?.message ||
+                "Failed to create battle upload intent. Video upload not authorised.",
+              code: "MEDIA_INTENT_CREATE_FAILED",
+            },
+            { status: 500 }
+          );
+        }
+        intentId = String((intent as { intent_id?: string }).intent_id || "");
+        if (!intentId) {
+          return NextResponse.json(
+            {
+              error: "Upload intent missing id",
+              code: "MEDIA_INTENT_CREATE_FAILED",
+            },
+            { status: 500 }
+          );
+        }
+      }
+
       return NextResponse.json({
         provider: "cloudinary",
         cloudName: cloudinary.cloudName,
@@ -315,6 +352,7 @@ export async function POST(request: Request) {
         publicId,
         signature,
         resourceType,
+        intentId,
         uploadUrl: `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/${resourceType}/upload`,
       });
     }

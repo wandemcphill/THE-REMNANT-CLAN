@@ -192,8 +192,14 @@ export async function POST(req: NextRequest) {
             tiktok_coins: Math.round(coinsSpent),
             external_event_id: externalEventId,
             tiktok_gift_event_id:
-              typeof data === "object" && data && "id" in (data as object)
-                ? (data as { id?: string }).id
+              typeof data === "object" && data
+                ? ("event_id" in (data as object) &&
+                  typeof (data as { event_id?: unknown }).event_id === "string"
+                    ? (data as { event_id: string }).event_id
+                    : "id" in (data as object) &&
+                        typeof (data as { id?: unknown }).id === "string"
+                      ? (data as { id: string }).id
+                      : null)
                 : null,
             sender_handle: senderHandleRaw,
             gift_name: String(body.giftName || "TikTok Gift"),
@@ -201,11 +207,15 @@ export async function POST(req: NextRequest) {
         }
       );
       if (supportErr) {
+        // Canonical gift remains recorded; allocation is recoverable via retry.
+        // Status columns are updated inside ingest on failure paths; surface pending here.
         return NextResponse.json(
           {
             ok: false,
             error: supportErr.message,
             tiktokGiftRecorded: data,
+            boxAllocationStatus: "pending_or_failed",
+            recoverable: true,
           },
           { status: 403 }
         );

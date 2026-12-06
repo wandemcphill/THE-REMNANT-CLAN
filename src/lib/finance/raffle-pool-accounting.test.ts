@@ -58,17 +58,70 @@ describe("raffle combined gross fee accounting", () => {
     expect(at5).toBe(2_500);
     const at10 = raffleFeeOnGross(50_000, 1000);
     expect(at10).toBe(5_000);
-    // Freeze allocation posts target fee once on full gross
+    // Provisional display must NOT count as posted
+    const provisionalDisplay = at10;
+    const priorFeePosted = 0;
+    expect(provisionalDisplay).not.toBe(priorFeePosted);
+
+    // Freeze posts target fee on existing gross using priorFeePosted=0
+    const freeze = raffleIncrementalAllocation({
+      priorGross: 0,
+      contribution: 50_000,
+      priorFeePosted: 0,
+      feeBps: 1000,
+    });
+    expect(freeze.targetFee).toBe(5_000);
+    expect(freeze.feeDelta).toBe(5_000);
+
+    // Then ticket 50k uses posted fee as baseline
     const afterTicket = raffleIncrementalAllocation({
       priorGross: 50_000,
       contribution: 50_000,
-      priorFeePosted: at10, // frozen at 10% on prior gross first
+      priorFeePosted: freeze.targetFee,
       feeBps: 1000,
     });
-    // If freeze posted 5k on 50k then ticket 50k:
     expect(afterTicket.targetFee).toBe(10_000);
     expect(afterTicket.feeDelta).toBe(5_000);
     expect(afterTicket.newPrizePool).toBe(90_000);
+  });
+
+  it("does not treat provisional fee_amount as priorFeePosted (under-post regression)", () => {
+    // Defect shape: draft sponsorship wrote fee_amount=5000 with fee_posted=0
+    const provisionalFeeAmount = raffleFeeOnGross(50_000, 1000);
+    expect(provisionalFeeAmount).toBe(5_000);
+
+    // Wrong (old SQL): fee_delta = target - fee_amount => 0
+    const buggyDelta = provisionalFeeAmount - provisionalFeeAmount;
+    expect(buggyDelta).toBe(0);
+
+    // Correct: fee_delta = target - fee_posted_amount
+    const freeze = raffleIncrementalAllocation({
+      priorGross: 0,
+      contribution: 50_000,
+      priorFeePosted: 0,
+      feeBps: 1000,
+    });
+    expect(freeze.feeDelta).toBe(5_000);
+    expect(freeze.feeDelta).not.toBe(buggyDelta);
+  });
+
+  it("sponsorship-before-publish then tickets equals 200k/20k/180k", () => {
+    const freeze = raffleIncrementalAllocation({
+      priorGross: 0,
+      contribution: 100_000,
+      priorFeePosted: 0,
+      feeBps: 1000,
+    });
+    const tickets = raffleIncrementalAllocation({
+      priorGross: freeze.newGross,
+      contribution: 100_000,
+      priorFeePosted: freeze.targetFee,
+      feeBps: 1000,
+    });
+    expect(tickets.newGross).toBe(200_000);
+    expect(tickets.targetFee).toBe(20_000);
+    expect(tickets.newPrizePool).toBe(180_000);
+    expect(freeze.feeDelta + tickets.feeDelta).toBe(20_000);
   });
 
   it("rejects negative contribution", () => {

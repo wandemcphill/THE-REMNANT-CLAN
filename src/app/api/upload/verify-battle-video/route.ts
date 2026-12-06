@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -15,8 +14,9 @@ function getCloudinaryCredentials() {
 }
 
 /**
- * Server-side battle video duration check via Cloudinary Admin API.
- * Client-supplied durationSeconds is ignored as authority.
+ * Authoritative battle video verification via Cloudinary Admin API.
+ * Client-supplied duration/size are ignored. Ownership is proven via
+ * a server-recorded upload intent, not folder prefix membership.
  */
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -29,13 +29,51 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const publicId = typeof body?.publicId === "string" ? body.publicId.trim() : "";
+  const intentId = typeof body?.intentId === "string" ? body.intentId.trim() : "";
+  const assetUrl = typeof body?.assetUrl === "string" ? body.assetUrl.trim() : "";
+
   if (!publicId) {
     return NextResponse.json({ error: "publicId required" }, { status: 400 });
   }
+  if (!intentId) {
+    return NextResponse.json({ error: "intentId required" }, { status: 400 });
+  }
 
-  // Must belong to this uploader's folder namespace used by signed uploads
-  if (!publicId.includes(user.id) && !publicId.startsWith(`trc/`)) {
-    // Soft check — folder convention is trc/...; still verify ownership via Cloudinary context if present
+  const { data: intent, error: intentErr } = await supabase
+    .from("trc_media_upload_intents")
+    .select("id, uploader_user_id, purpose, expected_resource_type, asset_public_id, expires_at")
+    .eq("id", intentId)
+    .maybeSingle();
+
+  if (intentErr || !intent) {
+    return NextResponse.json(
+      { error: "Upload intent not found.", code: "MEDIA_INTENT_MISSING" },
+      { status: 400 }
+    );
+  }
+  if (intent.uploader_user_id !== user.id) {
+    return NextResponse.json(
+      { error: "Upload intent belongs to another user.", code: "MEDIA_INTENT_OWNERSHIP" },
+      { status: 403 }
+    );
+  }
+  if (intent.purpose !== "battle") {
+    return NextResponse.json(
+      { error: "Upload intent purpose mismatch.", code: "MEDIA_INTENT_PURPOSE" },
+      { status: 400 }
+    );
+  }
+  if (intent.asset_public_id !== publicId) {
+    return NextResponse.json(
+      { error: "publicId does not match upload intent.", code: "MEDIA_INTENT_ASSET" },
+      { status: 400 }
+    );
+  }
+  if (new Date(intent.expires_at).getTime() < Date.now()) {
+    return NextResponse.json(
+      { error: "Upload intent expired.", code: "MEDIA_INTENT_EXPIRED" },
+      { status: 400 }
+    );
   }
 
   const cloudinary = getCloudinaryCredentials();
@@ -79,7 +117,7 @@ export async function POST(request: Request) {
     bytes?: number;
     duration?: number;
     format?: string;
-    created_by?: { sec?: { access_key?: string } };
+    secure_url?: string;
   };
 
   if (asset.resource_type !== "video") {
@@ -115,26 +153,58 @@ export async function POST(request: Request) {
   }
 
   const bytes = Number(asset.bytes) || 0;
-  if (bytes > 80 * 1024 * 1024) {
+  if (bytes <= 0 || bytes > 80 * 1024 * 1024) {
     return NextResponse.json(
-      { error: "Video exceeds 80 MB limit.", code: "MEDIA_SIZE_EXCEEDED" },
+      { error: "Video exceeds 80 MB limit or has invalid size.", code: "MEDIA_SIZE_EXCEEDED" },
       { status: 400 }
     );
   }
 
-  const verificationToken = createHash("sha256")
-    .update(
-      `${user.id}:${asset.public_id}:${duration.toFixed(3)}:${cloudinary.apiKey}`
-    )
-    .digest("hex");
+  // Persist verification via SECURITY DEFINER RPC bound to authenticated uploader
+  const { data: recorded, error: recordErr } = await supabase.rpc(
+    "trc_media_record_verification",
+    {
+      p_payload: {
+        intent_id: intentId,
+        uploader_user_id: user.id,
+        asset_public_id: asset.public_id || publicId,
+        asset_url: assetUrl || asset.secure_url || null,
+        resource_type: "video",
+        duration_seconds: duration,
+        byte_size: bytes,
+      },
+    }
+  );
+
+  if (recordErr) {
+    return NextResponse.json(
+      {
+        error: recordErr.message || "Failed to record media verification",
+        code: "MEDIA_VERIFICATION_RECORD_FAILED",
+      },
+      { status: 400 }
+    );
+  }
+
+  const verificationId =
+    recorded && typeof recorded === "object" && "verification_id" in recorded
+      ? String((recorded as { verification_id: string }).verification_id)
+      : null;
+
+  if (!verificationId) {
+    return NextResponse.json(
+      { error: "Verification record missing id", code: "MEDIA_VERIFICATION_RECORD_FAILED" },
+      { status: 500 }
+    );
+  }
 
   return NextResponse.json({
     ok: true,
+    verificationId,
     publicId: asset.public_id,
     durationSeconds: duration,
     byteSize: bytes,
     format: asset.format ?? null,
-    verificationToken,
     source: "cloudinary_admin_api",
   });
 }
