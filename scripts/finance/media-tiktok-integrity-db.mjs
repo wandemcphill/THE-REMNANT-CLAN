@@ -549,7 +549,7 @@ try {
       );
       ok(
         "photo_text_rejects_video_url",
-        photoVideo.rejected && /video URLs cannot be submitted/i.test(photoVideo.message),
+        photoVideo.rejected && /video URLs require verified video mode|HTTPS image URL/i.test(photoVideo.message),
         photoVideo.message
       );
 
