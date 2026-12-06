@@ -94,7 +94,7 @@ export function CampaignsAdminClient({
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [reopenReason, setReopenReason] = useState<Record<string, string>>({});
   const [convertDraft, setConvertDraft] = useState<
-    Record<string, { instructions: string; evidence: string }>
+    Record<string, { instructions: string; evidence: string; reason: string }>
   >({});
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -295,12 +295,21 @@ export function CampaignsAdminClient({
   function convertLegacy(id: string) {
     start(async () => {
       setMsg(null);
-      const draft = convertDraft[id] || { instructions: "", evidence: "" };
+      const draft = convertDraft[id] || { instructions: "", evidence: "", reason: "" };
+      if (!draft.reason.trim()) {
+        setMsg("Conversion reason required");
+        return;
+      }
+      if (!draft.instructions.trim() || !draft.evidence.trim()) {
+        setMsg("Instructions and evidence requirements are required");
+        return;
+      }
       const supabase = createClient();
       const { error } = await supabase.rpc("trc_campaign_convert_to_manual_evidence", {
         p_campaign_id: id,
         p_instructions: draft.instructions.trim(),
         p_evidence_requirements: draft.evidence.trim(),
+        p_reason: draft.reason.trim(),
       });
       if (error) {
         setMsg(error.message);
@@ -700,8 +709,26 @@ export function CampaignsAdminClient({
                   <div className="space-y-2 rounded-md border border-amber-500/20 bg-amber-500/5 p-3">
                     <p className="text-xs text-amber-100/90">
                       Legacy click-only campaigns cannot grant new rewards until
-                      converted to manual evidence.
+                      converted to manual evidence. Conversion requires platform-owner
+                      authority, a reason, instructions and evidence requirements.
                     </p>
+                    {canCloseCampaigns ? (
+                      <>
+                    <input
+                      className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                      placeholder="Owner conversion reason (required)"
+                      value={convertDraft[c.id]?.reason || ""}
+                      onChange={(e) =>
+                        setConvertDraft((prev) => ({
+                          ...prev,
+                          [c.id]: {
+                            instructions: prev[c.id]?.instructions || "",
+                            evidence: prev[c.id]?.evidence || "",
+                            reason: e.target.value,
+                          },
+                        }))
+                      }
+                    />
                     <textarea
                       className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
                       rows={2}
@@ -713,6 +740,7 @@ export function CampaignsAdminClient({
                           [c.id]: {
                             instructions: e.target.value,
                             evidence: prev[c.id]?.evidence || "",
+                            reason: prev[c.id]?.reason || "",
                           },
                         }))
                       }
@@ -728,17 +756,25 @@ export function CampaignsAdminClient({
                           [c.id]: {
                             instructions: prev[c.id]?.instructions || "",
                             evidence: e.target.value,
+                            reason: prev[c.id]?.reason || "",
                           },
                         }))
                       }
                     />
                     <button
                       type="button"
-                      className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200"
+                      disabled={pending}
+                      className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200 disabled:opacity-50"
                       onClick={() => convertLegacy(c.id)}
                     >
                       Convert to manual_evidence
                     </button>
+                      </>
+                    ) : (
+                      <p className="text-xs text-zinc-400">
+                        Only the platform owner can convert this legacy campaign.
+                      </p>
+                    )}
                   </div>
                 ) : null}
               </li>
