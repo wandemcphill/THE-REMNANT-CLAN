@@ -34,12 +34,12 @@ if (url.includes(PRODUCTION_REF)) {
     console.error("TRC_LOCAL_DATABASE_URL is not a valid URL");
     process.exit(1);
   }
-  const parsedHost = parsed.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+  const parsedHost = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
     console.error("Refusing non-loopback host for local apply:", parsed.hostname);
     process.exit(1);
   }
-  const dbName = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+  const dbName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
   if (!ALLOWED_LOCAL_DBS.has(dbName)) {
     console.error("Refusing non-allowlisted local database name:", dbName);
     process.exit(1);
@@ -67,7 +67,7 @@ try {
   const loopback =
     serverAddress === "::1" ||
     (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
-  const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ""));
+  const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
   if (!loopback || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
     throw new Error(
       `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
