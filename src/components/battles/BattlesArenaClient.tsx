@@ -26,12 +26,20 @@ import {
 } from "@/components/battles/BattleFlyerModal";
 import { BattleNightKit } from "@/components/battles/BattleNightKit";
 
+type OperatorSponsor = {
+  id: string;
+  company_name: string;
+  slug: string;
+  role: string;
+};
+
 interface BattlesArenaClientProps {
   currentUser: Profile | null;
   categories: BoxCategory[];
   events: BoxEvent[];
   myAppliedEventIds: string[];
   myVotesByEvent: Record<string, string>;
+  operatorSponsors?: OperatorSponsor[];
   affiliateScope?: {
     affiliateId: string;
     communityName: string;
@@ -45,12 +53,13 @@ export function BattlesArenaClient({
   events,
   myAppliedEventIds: initialApplied,
   myVotesByEvent: initialVotes,
+  operatorSponsors = [],
   affiliateScope,
 }: BattlesArenaClientProps) {
   const router = useRouter();
   const canManageArena = affiliateScope
     ? affiliateScope.canManage
-    : isClanStaff(currentUser?.role);
+    : isClanStaff(currentUser?.role) || operatorSponsors.length > 0;
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
   const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
@@ -88,6 +97,12 @@ export function BattlesArenaClient({
   const [newEvDate, setNewEvDate] = useState("");
   const [newEvBannerUrl, setNewEvBannerUrl] = useState<string | null>(null);
   const [uploadingEvBanner, setUploadingEvBanner] = useState(false);
+  const [hostMode, setHostMode] = useState<"main" | "sponsor">(
+    !isClanStaff(currentUser?.role) && operatorSponsors.length > 0
+      ? "sponsor"
+      : "main"
+  );
+  const [hostSponsorId, setHostSponsorId] = useState(operatorSponsors[0]?.id || "");
 
   async function handleEventBannerUpload(
     e: React.ChangeEvent<HTMLInputElement>
@@ -271,8 +286,20 @@ export function BattlesArenaClient({
       ? new Date(newEvDate).toISOString()
       : new Date(Date.now() + 86400000).toISOString();
 
-    const hostPageType = affiliateScope ? "affiliate" : "main";
-    const hostPageId = affiliateScope?.affiliateId ?? currentUser.id;
+    const hostPageType = affiliateScope
+      ? "affiliate"
+      : hostMode === "sponsor"
+        ? "sponsor"
+        : "main";
+    const hostPageId = affiliateScope
+      ? affiliateScope.affiliateId
+      : hostMode === "sponsor"
+        ? hostSponsorId
+        : currentUser.id;
+    if (hostPageType === "sponsor" && !hostPageId) {
+      setFeedback("Select a company sponsor host before creating the event.");
+      return;
+    }
     const { data: created, error: rpcError } = await supabase.rpc(
       "trc_box_create_hosted_event",
       {
@@ -283,7 +310,9 @@ export function BattlesArenaClient({
             newEvDesc.trim() ||
             (affiliateScope
               ? `Apply now to secure your box slot on ${affiliateScope.communityName}!`
-              : "Apply now to secure your box slot on Mumcy Imisi LIVE!"),
+              : hostPageType === "sponsor"
+                ? "Apply now to secure your box slot on this sponsor-hosted Box Game!"
+                : "Apply now to secure your box slot on Mumcy Imisi LIVE!"),
           starts_at: startsAt,
           status: "open",
           host_page_type: hostPageType,
@@ -293,6 +322,10 @@ export function BattlesArenaClient({
         },
       }
     );
+    if (rpcError) {
+      setFeedback(rpcError.message);
+      return;
+    }
 
     // Banner / prize / sponsor_name are non-auth fields — patch after authorised create
     if (!rpcError && created?.event_id) {
@@ -503,7 +536,37 @@ export function BattlesArenaClient({
                 className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
               />
             </div>
-            {!affiliateScope && (
+            {!affiliateScope && operatorSponsors.length > 0 ? (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <select
+                  value={hostMode}
+                  onChange={(e) =>
+                    setHostMode(e.target.value === "sponsor" ? "sponsor" : "main")
+                  }
+                  className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                  disabled={!isClanStaff(currentUser?.role)}
+                >
+                  {isClanStaff(currentUser?.role) ? (
+                    <option value="main">Host as main platform</option>
+                  ) : null}
+                  <option value="sponsor">Host as company sponsor</option>
+                </select>
+                {hostMode === "sponsor" ? (
+                  <select
+                    value={hostSponsorId}
+                    onChange={(e) => setHostSponsorId(e.target.value)}
+                    className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                  >
+                    {operatorSponsors.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.company_name}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+              </div>
+            ) : null}
+            {!affiliateScope && hostMode !== "sponsor" ? (
               <input
                 type="text"
                 value={newEvSponsor}
@@ -511,7 +574,7 @@ export function BattlesArenaClient({
                 placeholder="Optional Sponsor Name"
                 className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
               />
-            )}
+            ) : null}
             <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/40 bg-black/45 hover:border-amber-400 px-3 py-2 text-xs text-amber-200 cursor-pointer transition">
               <Upload className="h-3.5 w-3.5" />
               <span>

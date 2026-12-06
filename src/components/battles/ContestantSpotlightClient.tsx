@@ -32,6 +32,7 @@ interface ContestantSpotlightClientProps {
   hasVotedInEvent: boolean;
   votedForThisCandidate: boolean;
   syncedTikTok: { followers: number; likes: number } | null;
+  canFeatureOnHost?: boolean;
 }
 
 function wrapText(
@@ -63,6 +64,7 @@ export function ContestantSpotlightClient({
   hasVotedInEvent: initialHasVoted,
   votedForThisCandidate: initialVotedThis,
   syncedTikTok,
+  canFeatureOnHost = false,
 }: ContestantSpotlightClientProps) {
   const router = useRouter();
   const staff = isClanStaff(currentUser?.role);
@@ -75,6 +77,24 @@ export function ContestantSpotlightClient({
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [publishStatus, setPublishStatus] = useState<string | null>(null);
+  const [featureMsg, setFeatureMsg] = useState<string | null>(null);
+
+  async function featureOnHost() {
+    if (!canFeatureOnHost) return;
+    const hostType = event.host_page_type || "main";
+    const hostId = event.host_page_id || event.created_by;
+    if (!hostId) {
+      setFeatureMsg("Host page is not configured on this event.");
+      return;
+    }
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_box_feature_entry", {
+      p_application_id: application.id,
+      p_host_page_type: hostType,
+      p_host_page_id: hostId,
+    });
+    setFeatureMsg(error ? error.message : "Featured on host page.");
+  }
 
   const displayName = (
     application.full_name ||
@@ -468,6 +488,18 @@ export function ContestantSpotlightClient({
                     contentId: application.id,
                   }}
                 />
+              ) : null}
+              {canFeatureOnHost ? (
+                <button
+                  type="button"
+                  onClick={() => void featureOnHost()}
+                  className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-100"
+                >
+                  Feature on host page
+                </button>
+              ) : null}
+              {featureMsg ? (
+                <span className="text-xs text-amber-200">{featureMsg}</span>
               ) : null}
               <ShareButton
                 url={`/battles/contestant/${application.id}`}

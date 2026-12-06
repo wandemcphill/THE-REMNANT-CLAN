@@ -96,6 +96,9 @@ export function WalletClient({
           <Link href="/wallet/claim" className="text-amber-300 underline-offset-4 hover:underline">
             Daily promotional claim
           </Link>
+          <Link href="/wallet/campaigns" className="text-amber-300 underline-offset-4 hover:underline">
+            Promotional campaigns
+          </Link>
         </div>
       </div>
 

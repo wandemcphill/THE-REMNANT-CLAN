@@ -28,20 +28,31 @@ export default async function BattlesPage() {
   let currentUser: Profile | null = null;
   let myAppliedEventIds: string[] = [];
   const myVotesByEvent: Record<string, string> = {};
+  let operatorSponsors: Array<{
+    id: string;
+    company_name: string;
+    slug: string;
+    role: string;
+  }> = [];
 
   if (user) {
-    const [{ data: me }, { data: myApps }, { data: myVotes }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase.from("box_applications").select("event_id").eq("user_id", user.id),
-      supabase
-        .from("box_votes")
-        .select("event_id, application_id")
-        .eq("voter_id", user.id),
-    ]);
+    const [{ data: me }, { data: myApps }, { data: myVotes }, { data: mySponsors }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.from("box_applications").select("event_id").eq("user_id", user.id),
+        supabase
+          .from("box_votes")
+          .select("event_id, application_id")
+          .eq("voter_id", user.id),
+        supabase.rpc("trc_my_sponsor_companies"),
+      ]);
     currentUser = (me as Profile | null) ?? null;
     myAppliedEventIds = (myApps || []).map((a) => a.event_id);
     for (const v of myVotes || []) {
       myVotesByEvent[v.event_id] = v.application_id;
+    }
+    if (Array.isArray(mySponsors)) {
+      operatorSponsors = mySponsors as typeof operatorSponsors;
     }
   }
 
@@ -52,6 +63,7 @@ export default async function BattlesPage() {
       events={(events || []) as BoxEvent[]}
       myAppliedEventIds={myAppliedEventIds}
       myVotesByEvent={myVotesByEvent}
+      operatorSponsors={operatorSponsors}
     />
   );
 }
