@@ -1,0 +1,48 @@
+name: TRC PR Validation
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - fix/trc-media-final-guardrails
+      - fix/trc-campaign-ledger-integrity
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-pr-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-validation:
+    name: Clean install, tests, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+        run: npm run build
