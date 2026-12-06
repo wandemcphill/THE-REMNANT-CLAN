@@ -48,8 +48,12 @@ create table if not exists public.trc_coin_transactions (
   id uuid primary key default gen_random_uuid(),
   reference text unique,
   idempotency_key text,
+  status text not null default 'committed' check (status in ('pending', 'committed', 'failed')),
   created_at timestamptz not null default now()
 );
+
+alter table public.trc_coin_transactions
+  add column if not exists status text not null default 'committed';
 
 create table if not exists public.trc_coin_accounts (
   id uuid primary key default gen_random_uuid(),
