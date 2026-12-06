@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
+import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { SponsorsAdminClient } from "@/components/admin/SponsorsAdminClient";
 import type { Profile } from "@/types/database";
@@ -22,9 +23,13 @@ export default async function AdminSponsorsPage() {
   const [{ data: sponsors }, { data: operators }] = await Promise.all([
     supabase
       .from("trc_sponsors")
-      .select("id, company_name, slug, description, website, logo_url, is_active")
+      .select(
+        "id, company_name, slug, description, website, logo_url, social_links, products, business_details, is_active"
+      )
       .order("created_at", { ascending: false }),
-    supabase.from("trc_sponsor_operators").select("sponsor_id, user_id, role"),
+    supabase
+      .from("trc_sponsor_operators")
+      .select("sponsor_id, user_id, role, can_manage_profile, can_spend_treasury"),
   ]);
 
   return (
@@ -33,12 +38,14 @@ export default async function AdminSponsorsPage() {
       <div className="mt-6 mb-6">
         <h1 className="font-serif text-3xl text-zinc-50">Company sponsors</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Manage company sponsor pages, operators, and Box Game host authorisation.
+          Manage company sponsor pages, operators, catalogue, and company treasury.
+          Company funds never debit an operator&apos;s personal wallet.
         </p>
       </div>
       <SponsorsAdminClient
         initialSponsors={(sponsors as never[]) || []}
         initialOperators={(operators as never[]) || []}
+        isPlatformOwner={isPlatformOwnerRole((me as Profile).role)}
       />
     </div>
   );

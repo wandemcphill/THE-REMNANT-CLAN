@@ -15,7 +15,8 @@ export type TrcCoinAccountKind =
   | "platform_fee"
   | "promotional_allocation"
   | "opening_contra"
-  | "system";
+  | "system"
+  | "company";
 
 /** Member spend classes. Ordinary maps to legacy account_kind `user`. */
 export type TrcMemberCoinClassification =
