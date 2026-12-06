@@ -55,10 +55,17 @@ create table if not exists public.trc_coin_transactions (
   reason text not null default 'unspecified',
   actor_user_id uuid references public.profiles(id) on delete set null,
   counterparty_user_id uuid references public.profiles(id) on delete set null,
+  source_tag text,
+  external_reference text,
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   committed_at timestamptz
 );
+
+alter table public.trc_coin_transactions
+  add column if not exists source_tag text;
+alter table public.trc_coin_transactions
+  add column if not exists external_reference text;
 
 create table if not exists public.trc_coin_accounts (
   id uuid primary key default gen_random_uuid(),
