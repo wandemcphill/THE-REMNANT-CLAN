@@ -4,16 +4,12 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches:
-      - fix/trc-media-final-guardrails
-      - fix/trc-campaign-ledger-integrity
 
 permissions:
   contents: read
 
 concurrency:
-  group: trc-pr-validation-${{ github.ref }}
+  group: trc-pr-validation-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -64,18 +60,22 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Install PostgreSQL 16
+      - name: Start disposable PostgreSQL 16 on runner loopback
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-16 postgresql-client-16
-          sudo service postgresql start
-
-      - name: Create disposable local test databases
-        run: |
-          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE trc WITH LOGIN SUPERUSER PASSWORD 'trc';"
-          sudo -u postgres createdb --owner=trc trc_media_test
-          sudo -u postgres createdb --owner=trc trc_campaign_test
-          pg_isready -h 127.0.0.1 -p 5432 -U trc -d postgres
+          docker run --detach --rm --name trc-postgres --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres pg_isready -U trc -d postgres
+          docker exec trc-postgres createdb -U trc trc_media_test
+          docker exec trc-postgres createdb -U trc trc_campaign_test
 
       - name: Apply media guard to disposable database
         env:
@@ -100,3 +100,7 @@ jobs:
           TRC_HARNESS_ENV: local
           TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_campaign_test
         run: node scripts/finance/campaign-integrity-db.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres || true
