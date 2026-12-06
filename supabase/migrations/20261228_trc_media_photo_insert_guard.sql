@@ -149,15 +149,17 @@ begin
          v_photo !~* '^https://'
          or private.trc_box_photo_url_is_video(v_photo)
          or not private.trc_box_photo_url_is_image(v_photo)
-         or not private.trc_box_photo_url_is_image(v_photo)
        ) then
       raise exception 'photo_text requires an HTTPS image URL; video URLs require verified video mode';
     end if;
     if v_video is not null and private.trc_box_photo_url_is_video(v_video) then
       raise exception 'video URLs cannot be submitted via photo_text; use verified video mode';
     end if;
-    if v_thumb is not null and private.trc_box_photo_url_is_video(v_thumb) then
-      raise exception 'video-derived thumbnails cannot be submitted via photo_text';
+    if v_thumb is not null and (
+         private.trc_box_photo_url_is_video(v_thumb)
+         or not private.trc_box_photo_url_is_image(v_thumb)
+       ) then
+      raise exception 'photo_text thumbnail must be a recognised image URL';
     end if;
     v_video := null;
     v_duration := null;
