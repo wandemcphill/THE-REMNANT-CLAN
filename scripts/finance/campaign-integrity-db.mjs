@@ -900,23 +900,26 @@ try {
          values ($1,$2,'Heal',12,120,5,'active',1,12,'manual_evidence')`,
         [healCamp, `heal-${runTag}`]
       );
+      const healReceipt = await c.query(
+        `insert into public.trc_promotional_campaign_receipts
+           (campaign_id, user_id, rewarded, reward_amount)
+         values ($1,$2,false,null)
+         returning id`,
+        [healCamp, healUser]
+      );
+      const healSubmission = await c.query(
+        `insert into public.trc_campaign_submissions
+           (campaign_id, user_id, receipt_id, status, evidence_text, reward_granted)
+         values ($1,$2,$3,'approved','legacy',false)
+         returning id`,
+        [healCamp, healUser, healReceipt.rows[0].id]
+      );
       const healTxn = { rows: [{ id: await seedCampaignLedger(c, {
         campaignId: healCamp,
         userId: healUser,
         amount: 12,
+        submissionId: healSubmission.rows[0].id,
       }) }] };
-      await c.query(
-        `insert into public.trc_promotional_campaign_receipts
-           (campaign_id, user_id, rewarded, reward_amount)
-         values ($1,$2,false,null)`,
-        [healCamp, healUser]
-      );
-      await c.query(
-        `insert into public.trc_campaign_submissions
-           (campaign_id, user_id, status, evidence_text, reward_granted)
-         values ($1,$2,'approved','legacy',false)`,
-        [healCamp, healUser]
-      );
       const healGrant = await c.query(
         `select public.trc_campaign_grant_reward($1,$2) as r`,
         [healCamp, healUser]
