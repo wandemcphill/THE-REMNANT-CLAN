@@ -68,9 +68,11 @@ begin
   v_meta_submission := nullif(v_txn.metadata->>'submission_id', '');
 
   if v_meta_submission is null then
-    -- The only supported no-submission legacy shape is a click-receipt reward
-    -- committed before the 2026-12-20 evidence-review cutover. A modern manual
-    -- evidence reward must always identify the approved submission.
+    -- The original 20261209 reward RPC wrote only campaign_id to metadata and
+    -- predates the evidence-review submission model. Permit that legacy shape
+    -- only when the transaction, campaign and receipt all predate the cutover.
+    -- If an older transaction does include verification_method, it must be
+    -- click_receipt_only. Modern/manual-evidence rewards require a submission ID.
     if v_txn.created_at >= timestamptz '2026-12-20 00:00:00+00'
        or (
          v_txn.metadata ? 'verification_method'
