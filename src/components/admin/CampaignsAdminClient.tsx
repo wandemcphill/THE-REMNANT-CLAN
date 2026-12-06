@@ -714,61 +714,61 @@ export function CampaignsAdminClient({
                     </p>
                     {canCloseCampaigns ? (
                       <>
-                    <input
-                      className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
-                      placeholder="Owner conversion reason (required)"
-                      value={convertDraft[c.id]?.reason || ""}
-                      onChange={(e) =>
-                        setConvertDraft((prev) => ({
-                          ...prev,
-                          [c.id]: {
-                            instructions: prev[c.id]?.instructions || "",
-                            evidence: prev[c.id]?.evidence || "",
-                            reason: e.target.value,
-                          },
-                        }))
-                      }
-                    />
-                    <textarea
-                      className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
-                      rows={2}
-                      placeholder="Instructions for members"
-                      value={convertDraft[c.id]?.instructions || ""}
-                      onChange={(e) =>
-                        setConvertDraft((prev) => ({
-                          ...prev,
-                          [c.id]: {
-                            instructions: e.target.value,
-                            evidence: prev[c.id]?.evidence || "",
-                            reason: prev[c.id]?.reason || "",
-                          },
-                        }))
-                      }
-                    />
-                    <textarea
-                      className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
-                      rows={2}
-                      placeholder="Evidence requirements"
-                      value={convertDraft[c.id]?.evidence || ""}
-                      onChange={(e) =>
-                        setConvertDraft((prev) => ({
-                          ...prev,
-                          [c.id]: {
-                            instructions: prev[c.id]?.instructions || "",
-                            evidence: e.target.value,
-                            reason: prev[c.id]?.reason || "",
-                          },
-                        }))
-                      }
-                    />
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200 disabled:opacity-50"
-                      onClick={() => convertLegacy(c.id)}
-                    >
-                      Convert to manual_evidence
-                    </button>
+                        <input
+                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          placeholder="Owner conversion reason (required)"
+                          value={convertDraft[c.id]?.reason || ""}
+                          onChange={(e) =>
+                            setConvertDraft((prev) => ({
+                              ...prev,
+                              [c.id]: {
+                                instructions: prev[c.id]?.instructions || "",
+                                evidence: prev[c.id]?.evidence || "",
+                                reason: e.target.value,
+                              },
+                            }))
+                          }
+                        />
+                        <textarea
+                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          rows={2}
+                          placeholder="Instructions for members"
+                          value={convertDraft[c.id]?.instructions || ""}
+                          onChange={(e) =>
+                            setConvertDraft((prev) => ({
+                              ...prev,
+                              [c.id]: {
+                                instructions: e.target.value,
+                                evidence: prev[c.id]?.evidence || "",
+                                reason: prev[c.id]?.reason || "",
+                              },
+                            }))
+                          }
+                        />
+                        <textarea
+                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          rows={2}
+                          placeholder="Evidence requirements"
+                          value={convertDraft[c.id]?.evidence || ""}
+                          onChange={(e) =>
+                            setConvertDraft((prev) => ({
+                              ...prev,
+                              [c.id]: {
+                                instructions: prev[c.id]?.instructions || "",
+                                evidence: e.target.value,
+                                reason: prev[c.id]?.reason || "",
+                              },
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          disabled={pending}
+                          className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200 disabled:opacity-50"
+                          onClick={() => convertLegacy(c.id)}
+                        >
+                          Convert to manual_evidence
+                        </button>
                       </>
                     ) : (
                       <p className="text-xs text-zinc-400">
