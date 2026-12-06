@@ -170,7 +170,7 @@ try {
     skip("schema_schedule_order_constraint", "schedule CHECK constraint missing");
   } else {
     const definition = constraint.rows[0].definition || "";
-    const normalized = definition.replace(/[()\\s]/g, "").toLowerCase();
+    const normalized = definition.replace(/[()\s]/g, "").toLowerCase();
     ok(
       "schema_schedule_order_constraint",
       normalized.includes("starts_atisnull") &&
@@ -215,7 +215,7 @@ try {
   if (!reviewDef.rows.length) {
     skip("schema_review_lock_order", "review_submission missing");
   } else {
-    const def = (reviewDef.rows[0].def || "").replace(/\\s+/g, " ").toLowerCase();
+    const def = (reviewDef.rows[0].def || "").replace(/\s+/g, " ").toLowerCase();
     const campaignLock = def.indexOf(
       "from public.trc_promotional_campaigns where id = v_campaign_id for update"
     );
