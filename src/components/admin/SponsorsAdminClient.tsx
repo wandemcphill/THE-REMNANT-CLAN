@@ -4,6 +4,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+type SponsorProduct = {
+  name: string;
+  description?: string;
+  price?: string;
+  image_url?: string;
+  available?: boolean;
+};
+
 type Sponsor = {
   id: string;
   company_name: string;
@@ -11,6 +19,9 @@ type Sponsor = {
   description: string | null;
   website: string | null;
   logo_url: string | null;
+  social_links: Record<string, string> | null;
+  products: SponsorProduct[] | null;
+  business_details: Record<string, string> | null;
   is_active: boolean;
 };
 
@@ -18,39 +29,140 @@ type Operator = {
   sponsor_id: string;
   user_id: string;
   role: string;
+  can_manage_profile?: boolean;
+  can_spend_treasury?: boolean;
+  username?: string | null;
+  display_name?: string | null;
+};
+
+type MemberHit = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  role: string;
 };
 
 export function SponsorsAdminClient({
   initialSponsors,
   initialOperators,
+  isPlatformOwner = false,
 }: {
   initialSponsors: Sponsor[];
   initialOperators: Operator[];
+  isPlatformOwner?: boolean;
 }) {
   const router = useRouter();
   const [sponsors, setSponsors] = useState(initialSponsors);
   const [operators, setOperators] = useState(initialOperators);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [website, setWebsite] = useState("");
   const [description, setDescription] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [socialJson, setSocialJson] = useState("{}");
+  const [productsJson, setProductsJson] = useState("[]");
+  const [businessJson, setBusinessJson] = useState("{}");
+  const [isActive, setIsActive] = useState(true);
   const [opSponsorId, setOpSponsorId] = useState("");
+  const [opSearch, setOpSearch] = useState("");
+  const [opHits, setOpHits] = useState<MemberHit[]>([]);
   const [opUserId, setOpUserId] = useState("");
   const [opRole, setOpRole] = useState<"owner" | "operator">("operator");
+  const [opCanSpend, setOpCanSpend] = useState(false);
+  const [fundSponsorId, setFundSponsorId] = useState("");
+  const [fundAmount, setFundAmount] = useState("");
+  const [fundNote, setFundNote] = useState("");
+  const [treasuryMsg, setTreasuryMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  async function reload() {
+    const supabase = createClient();
+    const [{ data: rows }, { data: ops }] = await Promise.all([
+      supabase
+        .from("trc_sponsors")
+        .select(
+          "id, company_name, slug, description, website, logo_url, social_links, products, business_details, is_active"
+        )
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("trc_sponsor_operators")
+        .select("sponsor_id, user_id, role, can_manage_profile, can_spend_treasury"),
+    ]);
+    if (rows) setSponsors(rows as Sponsor[]);
+    if (ops) {
+      const ids = Array.from(new Set(ops.map((o) => o.user_id)));
+      const { data: profiles } = ids.length
+        ? await supabase
+            .from("profiles")
+            .select("id, username, display_name")
+            .in("id", ids)
+        : { data: [] as { id: string; username: string; display_name: string | null }[] };
+      const byId = new Map((profiles || []).map((p) => [p.id, p]));
+      setOperators(
+        ops.map((o) => ({
+          ...o,
+          username: byId.get(o.user_id)?.username ?? null,
+          display_name: byId.get(o.user_id)?.display_name ?? null,
+        })) as Operator[]
+      );
+    }
+  }
+
+  function loadSponsor(s: Sponsor) {
+    setEditingId(s.id);
+    setName(s.company_name);
+    setSlug(s.slug);
+    setWebsite(s.website || "");
+    setDescription(s.description || "");
+    setLogoUrl(s.logo_url || "");
+    setSocialJson(JSON.stringify(s.social_links || {}, null, 2));
+    setProductsJson(JSON.stringify(s.products || [], null, 2));
+    setBusinessJson(JSON.stringify(s.business_details || {}, null, 2));
+    setIsActive(s.is_active);
+  }
+
+  function clearForm() {
+    setEditingId(null);
+    setName("");
+    setSlug("");
+    setWebsite("");
+    setDescription("");
+    setLogoUrl("");
+    setSocialJson("{}");
+    setProductsJson("[]");
+    setBusinessJson("{}");
+    setIsActive(true);
+  }
 
   function upsert() {
     start(async () => {
       setMsg(null);
+      let social_links: Record<string, string> = {};
+      let products: SponsorProduct[] = [];
+      let business_details: Record<string, string> = {};
+      try {
+        social_links = JSON.parse(socialJson || "{}");
+        products = JSON.parse(productsJson || "[]");
+        business_details = JSON.parse(businessJson || "{}");
+      } catch {
+        setMsg("Invalid JSON in social links, products, or business details");
+        return;
+      }
       const supabase = createClient();
       const { data, error } = await supabase.rpc("trc_sponsor_upsert", {
         p_payload: {
+          id: editingId,
           company_name: name.trim(),
           slug: slug.trim().toLowerCase(),
           website: website.trim() || null,
           description: description.trim() || null,
-          is_active: true,
+          logo_url: logoUrl.trim() || null,
+          social_links,
+          products,
+          business_details,
+          is_active: isActive,
         },
       });
       if (error) {
@@ -58,16 +170,25 @@ export function SponsorsAdminClient({
         return;
       }
       setMsg(`Saved ${data?.company_name || name}`);
-      setName("");
-      setSlug("");
-      setWebsite("");
-      setDescription("");
+      clearForm();
+      await reload();
       router.refresh();
-      const { data: rows } = await supabase
-        .from("trc_sponsors")
-        .select("id, company_name, slug, description, website, logo_url, is_active")
-        .order("created_at", { ascending: false });
-      if (rows) setSponsors(rows as Sponsor[]);
+    });
+  }
+
+  function searchMembers() {
+    start(async () => {
+      setMsg(null);
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_profile_search_members", {
+        p_query: opSearch.trim(),
+        p_limit: 20,
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setOpHits(Array.isArray(data) ? (data as MemberHit[]) : []);
     });
   }
 
@@ -79,6 +200,8 @@ export function SponsorsAdminClient({
         p_sponsor_id: opSponsorId,
         p_user_id: opUserId.trim(),
         p_role: opRole,
+        p_can_manage_profile: true,
+        p_can_spend_treasury: opRole === "owner" ? true : opCanSpend,
       });
       if (error) {
         setMsg(error.message);
@@ -86,11 +209,10 @@ export function SponsorsAdminClient({
       }
       setMsg("Operator saved");
       setOpUserId("");
+      setOpSearch("");
+      setOpHits([]);
+      await reload();
       router.refresh();
-      const { data: rows } = await supabase
-        .from("trc_sponsor_operators")
-        .select("sponsor_id, user_id, role");
-      if (rows) setOperators(rows as Operator[]);
     });
   }
 
@@ -105,16 +227,55 @@ export function SponsorsAdminClient({
         setMsg(error.message);
         return;
       }
-      setOperators((prev) =>
-        prev.filter((o) => !(o.sponsor_id === sponsorId && o.user_id === userId))
+      await reload();
+    });
+  }
+
+  function viewTreasury(sponsorId: string) {
+    start(async () => {
+      setTreasuryMsg(null);
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_company_treasury_balance", {
+        p_sponsor_id: sponsorId,
+      });
+      if (error) {
+        setTreasuryMsg(error.message);
+        return;
+      }
+      setTreasuryMsg(
+        `${sponsors.find((s) => s.id === sponsorId)?.company_name || sponsorId}: balance ${data?.balance ?? 0} TRC (${data?.treasury_code})`
       );
+    });
+  }
+
+  function fundTreasury() {
+    start(async () => {
+      setTreasuryMsg(null);
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_company_treasury_admin_fund", {
+        p_payload: {
+          sponsor_id: fundSponsorId,
+          amount: Number(fundAmount),
+          note: fundNote.trim() || null,
+          idempotency_key: `admin-fund-${fundSponsorId}-${Date.now()}`,
+        },
+      });
+      if (error) {
+        setTreasuryMsg(error.message);
+        return;
+      }
+      setTreasuryMsg(`Funded ${data?.amount} TRC → ${data?.treasury_code}`);
+      setFundAmount("");
+      setFundNote("");
     });
   }
 
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-        <h2 className="text-lg font-semibold text-zinc-50">Create company sponsor</h2>
+        <h2 className="text-lg font-semibold text-zinc-50">
+          {editingId ? "Edit company sponsor" : "Create company sponsor"}
+        </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <input
             className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
@@ -134,6 +295,12 @@ export function SponsorsAdminClient({
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
           />
+          <input
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            placeholder="Logo URL"
+            value={logoUrl}
+            onChange={(e) => setLogoUrl(e.target.value)}
+          />
           <textarea
             className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
             placeholder="Description"
@@ -141,20 +308,63 @@ export function SponsorsAdminClient({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
+          <textarea
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            placeholder='Social links JSON e.g. {"tiktok":"https://..."}'
+            rows={3}
+            value={socialJson}
+            onChange={(e) => setSocialJson(e.target.value)}
+          />
+          <textarea
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            placeholder='Products JSON array e.g. [{"name":"Kit","price":"50","available":true}]'
+            rows={4}
+            value={productsJson}
+            onChange={(e) => setProductsJson(e.target.value)}
+          />
+          <textarea
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            placeholder='Business details JSON e.g. {"hq":"Lagos"}'
+            rows={3}
+            value={businessJson}
+            onChange={(e) => setBusinessJson(e.target.value)}
+          />
+          <label className="flex items-center gap-2 text-sm text-zinc-300 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+            />
+            Active (public)
+          </label>
         </div>
-        <button
-          type="button"
-          disabled={pending || !name.trim() || !slug.trim()}
-          onClick={upsert}
-          className="mt-4 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50"
-        >
-          Save sponsor
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={pending || !name.trim() || !slug.trim()}
+            onClick={upsert}
+            className="rounded-md bg-amber-500/90 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50"
+          >
+            {editingId ? "Update sponsor" : "Save sponsor"}
+          </button>
+          {editingId ? (
+            <button
+              type="button"
+              onClick={clearForm}
+              className="rounded-md border border-zinc-600 px-4 py-2 text-sm text-zinc-300"
+            >
+              Cancel edit
+            </button>
+          ) : null}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
         <h2 className="text-lg font-semibold text-zinc-50">Operators</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <p className="mt-1 text-xs text-zinc-500">
+          Search members by username — do not rely on raw UUID entry alone.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <select
             className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
             value={opSponsorId}
@@ -167,9 +377,48 @@ export function SponsorsAdminClient({
               </option>
             ))}
           </select>
+          <div className="flex gap-2">
+            <input
+              className="flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              placeholder="Search username"
+              value={opSearch}
+              onChange={(e) => setOpSearch(e.target.value)}
+            />
+            <button
+              type="button"
+              disabled={pending || opSearch.trim().length < 2}
+              onClick={searchMembers}
+              className="rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200 disabled:opacity-50"
+            >
+              Search
+            </button>
+          </div>
+          {opHits.length > 0 ? (
+            <ul className="sm:col-span-2 max-h-40 overflow-auto rounded-md border border-zinc-800 text-sm">
+              {opHits.map((h) => (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-zinc-900"
+                    onClick={() => {
+                      setOpUserId(h.id);
+                      setOpSearch(h.username);
+                      setOpHits([]);
+                    }}
+                  >
+                    <span className="text-zinc-100">
+                      @{h.username}
+                      {h.display_name ? ` · ${h.display_name}` : ""}
+                    </span>
+                    <span className="text-xs text-zinc-500">{h.role}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
-            placeholder="User UUID"
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            placeholder="Selected member id"
             value={opUserId}
             onChange={(e) => setOpUserId(e.target.value)}
           />
@@ -181,6 +430,15 @@ export function SponsorsAdminClient({
             <option value="owner">owner</option>
             <option value="operator">operator</option>
           </select>
+          <label className="flex items-center gap-2 text-sm text-zinc-300">
+            <input
+              type="checkbox"
+              checked={opRole === "owner" || opCanSpend}
+              disabled={opRole === "owner"}
+              onChange={(e) => setOpCanSpend(e.target.checked)}
+            />
+            Can spend company treasury
+          </label>
         </div>
         <button
           type="button"
@@ -199,15 +457,16 @@ export function SponsorsAdminClient({
                 className="flex flex-wrap items-center justify-between gap-2 py-2"
               >
                 <span>
-                  {sponsor?.company_name || o.sponsor_id} · {o.role} ·{" "}
-                  <span className="font-mono text-xs">{o.user_id}</span>
+                  {sponsor?.company_name || o.sponsor_id} ·{" "}
+                  {o.username ? `@${o.username}` : o.user_id} · {o.role}
+                  {o.can_spend_treasury ? " · spend" : ""}
                 </span>
                 <button
                   type="button"
-                  className="text-rose-300 hover:underline"
+                  className="text-xs text-rose-300 hover:underline"
                   onClick={() => removeOperator(o.sponsor_id, o.user_id)}
                 >
-                  Remove
+                  Revoke
                 </button>
               </li>
             );
@@ -215,26 +474,109 @@ export function SponsorsAdminClient({
         </ul>
       </section>
 
-      <section>
-        <h2 className="text-lg font-semibold text-zinc-50">Active companies</h2>
-        <ul className="mt-3 divide-y divide-zinc-800 border-t border-zinc-800">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+        <h2 className="text-lg font-semibold text-zinc-50">Company treasury</h2>
+        <p className="mt-1 text-xs text-zinc-500">
+          Company funds live in <code>company:&#123;id&#125;:trc_coin</code>. Payment
+          providers stay paused — funding is owner-authorised admin transfer from
+          platform treasury only.
+        </p>
+        {treasuryMsg ? (
+          <p className="mt-3 text-sm text-amber-200">{treasuryMsg}</p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
           {sponsors.map((s) => (
-            <li key={s.id} className="py-3 text-sm">
-              <p className="font-semibold text-zinc-100">
-                {s.company_name}{" "}
-                <span className="font-normal text-zinc-500">/{s.slug}</span>
-                {!s.is_active ? (
-                  <span className="ml-2 text-rose-300">inactive</span>
-                ) : null}
-              </p>
-              <p className="text-zinc-500">{s.description || "No description"}</p>
-              <p className="font-mono text-[11px] text-zinc-600">{s.id}</p>
+            <button
+              key={s.id}
+              type="button"
+              disabled={pending}
+              onClick={() => viewTreasury(s.id)}
+              className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200"
+            >
+              Balance: {s.company_name}
+            </button>
+          ))}
+        </div>
+        {isPlatformOwner ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <select
+              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              value={fundSponsorId}
+              onChange={(e) => setFundSponsorId(e.target.value)}
+            >
+              <option value="">Fund sponsor…</option>
+              {sponsors.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.company_name}
+                </option>
+              ))}
+            </select>
+            <input
+              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              placeholder="Amount"
+              value={fundAmount}
+              onChange={(e) => setFundAmount(e.target.value)}
+            />
+            <input
+              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              placeholder="Note"
+              value={fundNote}
+              onChange={(e) => setFundNote(e.target.value)}
+            />
+            <button
+              type="button"
+              disabled={pending || !fundSponsorId || !Number(fundAmount)}
+              onClick={fundTreasury}
+              className="rounded-md bg-emerald-600/90 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-3"
+            >
+              Admin fund from platform treasury
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-zinc-500">
+            Only the platform owner can fund company treasuries.
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+        <h2 className="text-lg font-semibold text-zinc-50">Sponsors</h2>
+        {msg ? <p className="mt-2 text-sm text-amber-200">{msg}</p> : null}
+        <ul className="mt-4 divide-y divide-zinc-800 text-sm">
+          {sponsors.map((s) => (
+            <li
+              key={s.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-3 text-zinc-300"
+            >
+              <div>
+                <p className="font-semibold text-zinc-100">
+                  {s.company_name}{" "}
+                  <span className="text-xs font-normal text-zinc-500">/{s.slug}</span>
+                </p>
+                <p className="text-xs text-zinc-500">
+                  {s.is_active ? "active" : "inactive"}
+                  {Array.isArray(s.products) ? ` · ${s.products.length} products` : ""}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <a
+                  href={`/sponsors/${s.slug}`}
+                  className="text-xs text-amber-300 hover:underline"
+                >
+                  Public page
+                </a>
+                <button
+                  type="button"
+                  className="text-xs text-sky-300 hover:underline"
+                  onClick={() => loadSponsor(s)}
+                >
+                  Edit
+                </button>
+              </div>
             </li>
           ))}
         </ul>
       </section>
-
-      {msg ? <p className="text-sm text-amber-200">{msg}</p> : null}
     </div>
   );
 }
