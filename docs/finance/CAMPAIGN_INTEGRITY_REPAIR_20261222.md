@@ -43,7 +43,7 @@
 
 Environment: Docker Postgres 16 on `127.0.0.1:55432` (`trc_campaign_test`). Remote Supabase / production not touched.
 
-Harness safety gates: `TRC_HARNESS_ENV=local`, loopback URL, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected. After connect, the server address must be loopback, or the URL must be user `trc` on port `55432` with both addresses on the Docker bridge `172.17.` (`trc-integrity-pg`). Other private addresses are refused. Local ledger helpers are **test stubs only** (not production ledger acceptance). The stub now writes pending-then-committed transactions and two ledger entries so posting checks can run. A tunnel that presents the remote server as `127.0.0.1` is not distinguishable from host-local Postgres.
+Harness safety gates: `TRC_HARNESS_ENV=local`, loopback URL, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected. After connect, the server address must be loopback, or the URL must be user `trc` on port `55432` with both addresses on the Docker bridge `172.17.` (`trc-integrity-pg`). Other private addresses are refused. The local apply helper installs the exact `trc_coin_post_transaction` function body extracted from production migration `20261205_trc_coin_ledger_foundation.sql` into the disposable test schema. Classification and notification helpers remain test-only. A tunnel that presents the remote server as `127.0.0.1` is not distinguishable from host-local Postgres.
 
 ```
 PASS schema_schedule_order_constraint
@@ -109,7 +109,7 @@ Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migra
 - The campaign harness now tests pointer healing, missing ledger transaction rejection, wrong ledger pointer rejection, malformed canonical transactions, modern and pre-cutover manual rewards missing submission IDs, the exact pre-cutover 20261209 metadata exception, concurrent double approval, evidence submission versus review, and schedule expiry update versus reward issuance.
 - Concurrent tests release both operations from a shared JS barrier. The harness uses per-run campaign codes and validates the connected local PostgreSQL server address and allowlisted database.
 
-**Last recorded execution:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on a previously tested revision. The current head adds the historical-metadata boundary and local-only harness changes; those final changes have not yet been rerun. The bootstrap ledger and notification functions are test-only stubs; they do not constitute production ledger or notification acceptance. `next build` was not treated as passed when `node_modules` is only a junction.
+**Last recorded execution:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on a previously tested revision. The current head also adds the original legacy metadata boundary, transaction-header invariants and exact production ledger poster body. The latest disposable PostgreSQL run is still pending. The classification and notification helpers remain test-only stubs. `next build` was not treated as passed when `node_modules` is only a junction.
 
 ## Additional ledger transaction-header invariants
 
