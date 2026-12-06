@@ -72,9 +72,21 @@ begin
     -- committed before the 2026-12-20 evidence-review cutover. A modern manual
     -- evidence reward must always identify the approved submission.
     if v_txn.created_at >= timestamptz '2026-12-20 00:00:00+00'
-       or v_txn.metadata->>'verification_method' is distinct from 'click_receipt_only'
+       or (
+         v_txn.metadata ? 'verification_method'
+         and v_txn.metadata->>'verification_method' is distinct from 'click_receipt_only'
+       )
+       or not exists (
+         select 1
+         from public.trc_promotional_campaign_receipts r
+         join public.trc_promotional_campaigns c on c.id = r.campaign_id
+         where r.campaign_id = p_campaign_id
+           and r.user_id = p_user_id
+           and r.created_at < timestamptz '2026-12-20 00:00:00+00'
+           and c.created_at < timestamptz '2026-12-20 00:00:00+00'
+       )
     then
-      raise exception 'canonical campaign ledger transaction is missing required submission metadata; manual reconciliation required';
+      raise exception 'canonical campaign ledger transaction is missing required legacy submission evidence; manual reconciliation required';
     end if;
   else
     select id into v_sub_id
