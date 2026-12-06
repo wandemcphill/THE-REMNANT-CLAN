@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
+import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { CampaignsAdminClient } from "@/components/admin/CampaignsAdminClient";
 import type { Profile } from "@/types/database";
@@ -36,7 +37,10 @@ export default async function AdminCampaignsPage() {
           staff-only.
         </p>
       </div>
-      <CampaignsAdminClient initialCampaigns={(campaigns as never[]) || []} />
+      <CampaignsAdminClient
+        initialCampaigns={(campaigns as never[]) || []}
+        canCloseCampaigns={isPlatformOwnerRole((me as Profile).role)}
+      />
     </div>
   );
 }

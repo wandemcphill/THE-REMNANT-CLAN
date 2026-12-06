@@ -10,14 +10,32 @@
 import pg from "pg";
 import crypto from "node:crypto";
 
-const EXPECTED_REF = "jjpuqygbteoqeutgvuab";
-const url = process.env.TRC_DATABASE_URL?.trim();
-if (!url?.includes(EXPECTED_REF)) throw new Error("Set TRC_DATABASE_URL for jjpuqygbteoqeutgvuab");
-
+const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
+const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
+const prodUrl = process.env.TRC_DATABASE_URL?.trim();
+const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 const allowLive = process.env.TRC_ALLOW_LIVE_HARNESS === "1";
 const voterA = process.env.TRC_HARNESS_USER_A?.trim();
 const voterB = process.env.TRC_HARNESS_USER_B?.trim();
 const beneficiary = process.env.TRC_HARNESS_BENEFICIARY?.trim() || voterB;
+
+// Live money mutation is forbidden against production — staging URL required.
+const url = allowLive ? stagingUrl : prodUrl || stagingUrl;
+if (!url) {
+  throw new Error(
+    allowLive
+      ? "Set TRC_STAGING_DATABASE_URL for live harness (production is forbidden)"
+      : "Set TRC_DATABASE_URL or TRC_STAGING_DATABASE_URL"
+  );
+}
+if (allowLive) {
+  if (harnessEnv !== "staging") {
+    throw new Error("Live harness requires TRC_HARNESS_ENV=staging");
+  }
+  if (url.includes(PRODUCTION_REF)) {
+    throw new Error("Refusing live financial harness against production project");
+  }
+}
 
 const results = [];
 function ok(name, pass, detail = "") {
@@ -66,8 +84,12 @@ async function postAsFinance(c, payload) {
 const c = client();
 await c.connect();
 try {
-  console.log("Concurrency harness —", EXPECTED_REF);
+  console.log("Concurrency harness —", allowLive ? "staging" : "schema-check");
   console.log("mode:", allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY");
+  if (allowLive && url.includes(PRODUCTION_REF)) {
+    ok("production_blocked", false, "staging URL still points at production");
+    process.exit(1);
+  }
 
   const pay = await c.query(
     `select payment_mode, paystack_enabled, korapay_enabled from public.trc_coin_finance_settings limit 1`
@@ -123,6 +145,20 @@ try {
     blocked.length ? `blocked=${blocked.map((b) => b.username).join(",")}` : "ok"
   );
   if (blocked.length) process.exit(1);
+
+  const marked = await c.query(
+    `select user_id from public.trc_finance_test_accounts where user_id = any($1::uuid[])`,
+    [[voterA, voterB, beneficiary]]
+  );
+  ok(
+    "profiles_are_marked_test_accounts",
+    marked.rows.length === 3 ||
+      (marked.rows.length >= 2 &&
+        marked.rows.some((r) => r.user_id === voterA) &&
+        marked.rows.some((r) => r.user_id === voterB)),
+    `marked=${marked.rows.length}`
+  );
+  if (process.exitCode) process.exit(1);
 
   await c.query(`select public.trc_coin_ensure_member_classifications($1)`, [voterA]);
   await c.query(`select public.trc_coin_ensure_member_classifications($1)`, [voterB]);
