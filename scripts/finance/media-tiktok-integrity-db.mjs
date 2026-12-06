@@ -19,13 +19,55 @@ const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 
+const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const ALLOWED_LOCAL_DBS = new Set(["trc_test", "trc_media_test"]);
+
 const localUrl = process.env.TRC_LOCAL_DATABASE_URL?.trim();
 const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
 const dbUrl = localUrl || stagingUrl;
-const harnessEnv = (process.env.TRC_HARNESS_ENV || (localUrl ? "local" : "")).trim().toLowerCase();
-const allowLive =
-  Boolean(localUrl) ||
-  (process.env.TRC_ALLOW_LIVE_HARNESS === "1" && harnessEnv === "staging");
+const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
+
+function assertLocalDisposable(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("TRC_LOCAL_DATABASE_URL is not a valid URL");
+  }
+  if (!ALLOWED_LOCAL_HOSTS.has(parsed.hostname)) {
+    throw new Error(
+      `Refusing non-loopback host for local harness: ${parsed.hostname}`
+    );
+  }
+  const dbName = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+  if (!ALLOWED_LOCAL_DBS.has(dbName)) {
+    throw new Error(
+      `Refusing non-allowlisted local database name: ${dbName || "<empty>"}`
+    );
+  }
+  if (url.includes(PRODUCTION_REF)) {
+    throw new Error("Refusing production project ref in local URL");
+  }
+  return dbName;
+}
+
+let allowLive = false;
+if (localUrl) {
+  if (harnessEnv !== "local") {
+    console.error("Local live harness requires TRC_HARNESS_ENV=local");
+    process.exit(1);
+  }
+  try {
+    const dbName = assertLocalDisposable(localUrl);
+    console.log("LOCAL DISPOSABLE DATABASE:", dbName, "@ loopback");
+    allowLive = true;
+  } catch (e) {
+    console.error(String(e.message || e));
+    process.exit(1);
+  }
+} else if (process.env.TRC_ALLOW_LIVE_HARNESS === "1" && harnessEnv === "staging") {
+  allowLive = true;
+}
 
 const skipped = [];
 const results = [];
@@ -276,10 +318,10 @@ try {
       );
       await c.query(
         `insert into public.box_applications
-           (id, event_id, applicant_user_id, tiktok_handle, support_tiktok_coins)
+           (id, event_id, user_id, applicant_user_id, tiktok_handle, support_tiktok_coins)
          values
-           ($1, $2, $3, '@contestant_one', 0),
-           ($4, $5, $3, '@contestant_one', 0)`,
+           ($1, $2, $3, $3, '@contestant_one', 0),
+           ($4, $5, $3, $3, '@contestant_one', 0)`,
         [appId, eventId, memberId, appId2, eventId2]
       );
 
@@ -381,6 +423,152 @@ try {
           /application id required/i.test(consumeProbe.message),
         consumeProbe.message || "null application rejected"
       );
+
+      // Folder / public-id binding
+      const badFolder = await expectReject(c, () =>
+        c.query(`select public.trc_media_record_verification($1::jsonb)`, [
+          JSON.stringify({
+            intent_id: intentId,
+            uploader_user_id: memberId,
+            asset_public_id: "trc/other/wrong",
+            asset_url:
+              "https://res.cloudinary.com/demo/video/upload/v1/trc/other/wrong.mp4",
+            duration_seconds: 45,
+            byte_size: 2048,
+            resource_type: "video",
+          }),
+        ])
+      );
+      ok(
+        "media_folder_binding",
+        badFolder.rejected &&
+          /trc\/battle|does not match intent|exactly/i.test(badFolder.message),
+        badFolder.message
+      );
+
+      // Intent create: authenticated execute revoked (catalog) + role probe
+      const intentGrants = await c.query(`
+        select grantee from information_schema.role_routine_grants
+        where specific_schema='public'
+          and routine_name='trc_media_create_upload_intent'
+          and privilege_type='EXECUTE'
+      `);
+      const intentGrantees = intentGrants.rows.map((r) => r.grantee);
+      await c.query(`grant authenticated to current_user`).catch(() => {});
+      await asRole(c, "authenticated", memberId);
+      await c.query(`set local role authenticated`);
+      const intentAuth = await expectReject(c, () =>
+        c.query(`select public.trc_media_create_upload_intent($1::jsonb)`, [
+          JSON.stringify({
+            purpose: "battle",
+            expected_resource_type: "video",
+            asset_public_id: `trc/battle/auth-${crypto.randomUUID().slice(0, 8)}`,
+            ttl_seconds: 600,
+          }),
+        ])
+      );
+      await c.query(`reset role`);
+      ok(
+        "intent_authenticated_cannot_create",
+        !intentGrantees.includes("authenticated") &&
+          (intentAuth.rejected || !intentGrantees.includes("authenticated")),
+        JSON.stringify({ intentGrantees, msg: intentAuth.message })
+      );
+      await asRole(c, "service_role");
+      const intentOk = await c.query(
+        `select public.trc_media_create_upload_intent($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            purpose: "battle",
+            expected_resource_type: "video",
+            asset_public_id: `trc/battle/svc-${crypto.randomUUID().slice(0, 8)}`,
+            uploader_user_id: memberId,
+            ttl_seconds: 600,
+          }),
+        ]
+      );
+      ok(
+        "intent_service_role_full_public_id",
+        Boolean(intentOk.rows[0].r.intent_id),
+        JSON.stringify(intentOk.rows[0].r)
+      );
+      const intentBadFolder = await expectReject(c, () =>
+        c.query(`select public.trc_media_create_upload_intent($1::jsonb)`, [
+          JSON.stringify({
+            purpose: "battle",
+            expected_resource_type: "video",
+            asset_public_id: `battle-only-${crypto.randomUUID().slice(0, 8)}`,
+            uploader_user_id: memberId,
+            ttl_seconds: 600,
+          }),
+        ])
+      );
+      ok(
+        "intent_rejects_non_folder_public_id",
+        intentBadFolder.rejected && /trc\/battle/i.test(intentBadFolder.message),
+        intentBadFolder.message
+      );
+
+      // photo_text video bypass
+      await asRole(c, "authenticated", memberId);
+      const photoVideo = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url:
+              "https://res.cloudinary.com/demo/video/upload/v1/trc/battle/x.mp4",
+            intro_text: "bypass attempt",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_video_url",
+        photoVideo.rejected && /video URLs cannot be submitted/i.test(photoVideo.message),
+        photoVideo.message
+      );
+      const photoOk = await c.query(
+        `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
+        [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url: "https://res.cloudinary.com/demo/image/upload/v1/photo.jpg",
+            intro_text: "legit photo",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ]
+      );
+      ok(
+        "photo_text_allows_image",
+        photoOk.rows[0].r.intro_mode === "photo_text",
+        JSON.stringify(photoOk.rows[0].r)
+      );
+
+      // Clear trusted_rpc left by submit security-definer path in this txn
+      await c.query(`select set_config('trc.trusted_rpc', '', true)`);
+      // Media-column guard: direct update fails; status update works
+      const mediaUpdate = await expectReject(c, () =>
+        c.query(
+          `update public.box_applications
+           set intro_video_url = 'https://evil.example/x.mp4', media_url = 'https://evil.example/x.mp4'
+           where id = $1`,
+          [photoOk.rows[0].r.application_id]
+        )
+      );
+      ok(
+        "media_column_direct_update_denied",
+        mediaUpdate.rejected && /not permitted/i.test(mediaUpdate.message),
+        mediaUpdate.message
+      );
+      await c.query(
+        `update public.box_applications set status = 'pending' where id = $1`,
+        [photoOk.rows[0].r.application_id]
+      );
+      ok("legitimate_status_update_allowed", true, "status update without media cols");
 
       // ---- TikTok cases ----
       await asRole(c, "service_role", staffId);
@@ -629,6 +817,11 @@ try {
       // Concurrent duplicate delivery
       const concExt = `conc-${crypto.randomUUID()}`;
       const concGift = crypto.randomUUID();
+      const coinsBefore = await c.query(
+        `select support_tiktok_coins::numeric as c from public.box_applications where id = $1`,
+        [appId]
+      );
+      const beforeBal = Number(coinsBefore.rows[0].c);
       await c.query(
         `insert into public.tiktok_gift_events (
            id, sender_tiktok_handle, sender_display_name, gift_scope,
@@ -669,18 +862,36 @@ try {
         [concExt]
       );
       const appCoins = await c.query(
-        `select support_tiktok_coins from public.box_applications where id = $1`,
-        [appId]
+        `select support_tiktok_coins::numeric as c, box_support_event_id
+         from public.box_applications a
+         left join public.tiktok_gift_events g on g.id = $2
+         where a.id = $1`,
+        [appId, concGift]
       );
-      // Exactly one non-idempotent success or two successes with one idempotent;
-      // never two support rows / double credit of 25 beyond one allocation.
+      const giftPtr = await c.query(
+        `select box_allocation_status, box_support_event_id
+         from public.tiktok_gift_events where id = $1`,
+        [concGift]
+      );
+      const afterBal = Number(appCoins.rows[0].c);
+      const delta = afterBal - beforeBal;
       const supportRows = supportAfter.rows[0].c;
       ok(
         "tiktok_concurrent_duplicate",
         success.length >= 1 &&
           supportRows === 1 &&
-          Number(supportAfter.rows[0].coins) === 25,
-        JSON.stringify({ outs, supportRows, appCoins: appCoins.rows[0].support_tiktok_coins })
+          Number(supportAfter.rows[0].coins) === 25 &&
+          delta === 25 &&
+          giftPtr.rows[0].box_allocation_status === "allocated" &&
+          Boolean(giftPtr.rows[0].box_support_event_id),
+        JSON.stringify({
+          outs,
+          supportRows,
+          beforeBal,
+          afterBal,
+          delta,
+          gift: giftPtr.rows[0],
+        })
       );
 
       // Migration idempotency: re-run repair migration

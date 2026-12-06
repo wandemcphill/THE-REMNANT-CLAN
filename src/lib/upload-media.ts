@@ -36,6 +36,7 @@ interface CloudinaryPrepPayload {
   resourceType: "image" | "video";
   uploadUrl: string;
   intentId?: string | null;
+  overwrite?: boolean;
 }
 
 interface CloudinaryUploadResponse {
@@ -165,8 +166,14 @@ async function uploadFileToCloudinary(
     fd.append("api_key", prep.apiKey);
     fd.append("timestamp", String(prep.timestamp));
     fd.append("signature", prep.signature);
-    fd.append("folder", prep.folder);
+    // Battle videos use a full public_id (trc/battle/...) signed without folder.
+    if (prep.folder) {
+      fd.append("folder", prep.folder);
+    }
     fd.append("public_id", prep.publicId);
+    if (prep.overwrite === false) {
+      fd.append("overwrite", "false");
+    }
     return fd;
   };
 

@@ -73,19 +73,31 @@ create table if not exists public.box_events (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles add column if not exists display_name text;
+
 create table if not exists public.box_applications (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.box_events(id) on delete cascade,
+  user_id uuid references public.profiles(id) on delete set null,
   applicant_user_id uuid references public.profiles(id) on delete set null,
+  full_name text,
   tiktok_handle text,
+  representing_group text,
+  pitch_note text,
   support_tiktok_coins numeric(24,4) not null default 0,
+  support_target_coins numeric(24,4),
   intro_mode text,
+  intro_text text,
   intro_video_url text,
   intro_photo_url text,
+  intro_thumbnail_url text,
   media_url text,
   intro_video_duration_seconds numeric(10,2),
+  qa_responses jsonb not null default '[]'::jsonb,
+  beneficiary_profile_id uuid,
   status text not null default 'pending',
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (event_id, user_id)
 );
 
 create table if not exists public.box_support_events (
