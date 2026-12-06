@@ -78,6 +78,15 @@ begin
       end if;
     end if;
 
+    -- Keep the associated submission state aligned when repairing a legacy
+    -- rewarded receipt's missing ledger pointer.
+    update public.trc_campaign_submissions
+    set reward_granted = true,
+        updated_at = now()
+    where campaign_id = p_campaign_id
+      and user_id = p_user_id
+      and reward_granted is distinct from true;
+
     return jsonb_build_object(
       'idempotent', true,
       'receipt_id', v_receipt.id,
