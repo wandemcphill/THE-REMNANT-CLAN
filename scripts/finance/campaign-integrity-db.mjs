@@ -887,6 +887,9 @@ try {
           [camp, user, spec.rewarded !== false]
         );
         const ledger = { ...(spec.ledger || {}) };
+        if (ledger.counterpartyId === "stranger") {
+          ledger.counterpartyId = stranger;
+        }
         if (spec.badCampaign) {
           ledger.metadata = {
             campaign_id: crypto.randomUUID(),
@@ -953,7 +956,13 @@ try {
 
       await assertMalformed("ledger_wrong_actor_rejected", { actorId: "stranger" });
       await assertMalformed("ledger_wrong_counterparty_rejected", {
-        ledger: { counterpartyId: crypto.randomUUID() },
+        ledger: { counterpartyId: "stranger" },
+      });
+      await assertMalformed("ledger_unexpected_source_tag_rejected", {
+        ledger: { sourceTag: "unrelated_posting_source" },
+      });
+      await assertMalformed("ledger_unexpected_external_reference_rejected", {
+        ledger: { externalReference: "unrelated-external-reference" },
       });
       await assertMalformed("ledger_missing_committed_at_rejected", {
         ledger: { forceMissingCommittedAt: true },
