@@ -7,7 +7,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 
+import { isIP } from "node:net";
+
 const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
+const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const ALLOWED_LOCAL_DBS = new Set(["trc_test", "trc_media_test"]);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 const url = process.env.TRC_LOCAL_DATABASE_URL?.trim();
@@ -16,10 +20,37 @@ if (!url) {
   console.error("TRC_LOCAL_DATABASE_URL required");
   process.exit(1);
 }
+if ((process.env.TRC_HARNESS_ENV || "").trim().toLowerCase() !== "local") {
+  console.error("Local media apply requires TRC_HARNESS_ENV=local");
+  process.exit(1);
+}
 if (url.includes(PRODUCTION_REF)) {
   console.error("Refusing local apply against production ref");
   process.exit(1);
 }
+
+let parsed;
+try {
+  parsed = new URL(url);
+} catch {
+  console.error("TRC_LOCAL_DATABASE_URL is not a valid PostgreSQL URL");
+  process.exit(1);
+}
+const parsedHost = parsed.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+  console.error("TRC_LOCAL_DATABASE_URL must use postgres:// or postgresql://");
+  process.exit(1);
+}
+if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
+  console.error("Refusing non-loopback host for local media apply:", parsed.hostname);
+  process.exit(1);
+}
+const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ""));
+if (!ALLOWED_LOCAL_DBS.has(requestedDb)) {
+  console.error("Refusing non-allowlisted local media database:", requestedDb || "<empty>");
+  process.exit(1);
+}
+console.log("LOCAL DISPOSABLE DATABASE:", requestedDb, "@ loopback");
 
 function extractFunction(sql, startMarker, endMarker) {
   const start = sql.indexOf(startMarker);
@@ -32,6 +63,21 @@ function extractFunction(sql, startMarker, endMarker) {
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 try {
+  const server = await c.query(`
+    select current_database() as database_name,
+           inet_server_addr()::text as server_address
+  `);
+  const serverAddress = (server.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+  const actualDb = server.rows[0]?.database_name;
+  const isLoopbackAddress =
+    serverAddress === "::1" || serverAddress.startsWith("127.") ||
+    (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
+  if (!isLoopbackAddress || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
+    throw new Error(
+      `Refusing DB endpoint after connect (database=${actualDb}, server=${serverAddress || "unknown"})`
+    );
+  }
+  console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
   await c.query(
     fs.readFileSync(
       path.join(ROOT, "scripts/finance/_local-bootstrap-media-tiktok.sql"),
