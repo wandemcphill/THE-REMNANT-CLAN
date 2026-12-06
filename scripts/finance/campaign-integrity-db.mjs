@@ -1151,7 +1151,7 @@ try {
       const sf = scheduleFinal.rows[0];
       const scheduleSafe =
         (scheduleLedger.rows[0].c === 0 && sf.rewarded === false &&
-          Number(sf.recipients_funded) === 0 && sf.ends_at < new Date()) ||
+          Number(sf.recipients_funded) === 0 && new Date(sf.ends_at).getTime() < Date.now()) ||
         (scheduleLedger.rows[0].c === 1 && sf.rewarded === true &&
           Boolean(sf.ledger_transaction_id) && Number(sf.recipients_funded) === 1);
       ok(
