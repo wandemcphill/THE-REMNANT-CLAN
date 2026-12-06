@@ -53,7 +53,7 @@
 
 ## Tests and verification status
 
-- The campaign staging harness now checks reward-window enforcement, idempotent short-circuit ordering, click-only blocking, schedule action checks, the schedule CHECK constraint, owner-only conversion signature and review lock ordering.
+- The campaign staging harness now checks reward-window enforcement, idempotent short-circuit ordering, click-only blocking, terminal closure through both status RPCs, owner-only reopening/reason, schedule checks on action recording and evidence submission, the schedule CHECK constraint, the four-argument owner-only conversion signature/no old overload, and review lock ordering.
 - Campaign lifecycle, reward issuance, concurrent reward, post-expiry approval, owner/staff conversion and schedule mutation cases remain **SKIPPED** until dedicated staging fixtures are configured.
 - No staging database has been accessed or modified in this work session.
 - Do not interpret skipped fixture tests as passing acceptance tests.
