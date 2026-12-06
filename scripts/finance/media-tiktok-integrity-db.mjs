@@ -38,6 +38,7 @@ if (!stagingUrl) {
   for (const name of [
     "schema_media_record_service_role_only",
     "schema_consume_requires_application",
+    "schema_media_canonical_url_exact",
     "schema_tiktok_external_unique_index",
     "schema_tiktok_strict_replay_identity",
     "permission_authenticated_cannot_record",
@@ -123,6 +124,25 @@ try {
       "schema_consume_requires_application",
       /application id required/i.test(def) && /trc_media_urls_match/i.test(def),
       "checks application_id + url match helper"
+    );
+  }
+
+  const urlMatch = await c.query(`
+    select pg_get_functiondef(p.oid) as def
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private'
+      and p.proname = 'trc_media_urls_match'
+  `);
+  if (!urlMatch.rows.length) {
+    skip("schema_media_canonical_url_exact", "canonical URL helper missing");
+  } else {
+    const def = urlMatch.rows[0].def || "";
+    ok(
+      "schema_media_canonical_url_exact",
+      /p_verified_url = p_submitted_url/i.test(def) &&
+        !/position\\s*\\(/i.test(def),
+      "consume helper requires exact equality with the stored canonical URL"
     );
   }
 
