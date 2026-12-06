@@ -375,6 +375,9 @@ try {
       /receipt marked rewarded but canonical ledger transaction is missing/i.test(ledgerDef) &&
         /ledger pointer does not match a committed canonical campaign reward/i.test(ledgerDef) &&
         /does not match the reward posting/i.test(ledgerDef) &&
+        /counterparty_user_id is not null/i.test(ledgerDef) &&
+        /committed_at is null/i.test(ledgerDef) &&
+        /committed_at < v_txn\.created_at/i.test(ledgerDef) &&
         /campaign_promotional_debit/i.test(ledgerDef) &&
         /trc_coin:promotional/i.test(ledgerDef),
       "rewarded receipt validates canonical ledger identity and postings"
