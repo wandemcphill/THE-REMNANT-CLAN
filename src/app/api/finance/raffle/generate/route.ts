@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import type { Profile } from "@/types/database";
 
@@ -21,6 +22,11 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (!me || !isPlatformOwnerRole((me as Profile).role)) {
     return NextResponse.json({ error: "Owner only" }, { status: 403 });
+  }
+
+  const service = createServiceRoleClient();
+  if (!service) {
+    return NextResponse.json({ error: "Service role unavailable" }, { status: 500 });
   }
 
   let fromDate: string | null = null;
@@ -50,7 +56,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data, error } = await supabase.rpc("trc_raffle_generate_weekly_instances", {
+  const { data, error } = await service.rpc("trc_raffle_generate_weekly_instances", {
     p_from_date: fromDate,
     p_days: days,
   });

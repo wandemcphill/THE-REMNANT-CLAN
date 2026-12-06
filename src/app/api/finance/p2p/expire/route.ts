@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import type { Profile } from "@/types/database";
 
@@ -23,6 +24,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Owner only" }, { status: 403 });
   }
 
+  const service = createServiceRoleClient();
+  if (!service) {
+    return NextResponse.json({ error: "Service role unavailable" }, { status: 500 });
+  }
+
   let limit = 50;
   const text = await request.text();
   if (text.trim()) {
@@ -43,7 +49,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data, error } = await supabase.rpc("trc_p2p_expire_due_orders", {
+  const { data, error } = await service.rpc("trc_p2p_expire_due_orders", {
     p_limit: limit,
   });
   if (error) {
