@@ -65,6 +65,18 @@ export default async function CompanySponsorPage({
 
   // Gifts on sponsor pages credit an authorised operator (beneficiary), not the company treasury
   const giftBeneficiary = ownerOp?.user_id || null;
+  let giftBeneficiaryLabel: string | null = null;
+  if (giftBeneficiary) {
+    const { data: ownerProfile } = await supabase
+      .from("profiles")
+      .select("username, display_name")
+      .eq("id", giftBeneficiary)
+      .maybeSingle();
+    const display =
+      (ownerProfile?.display_name || "").trim() ||
+      (ownerProfile?.username ? `@${ownerProfile.username}` : "");
+    giftBeneficiaryLabel = display || "sponsor operator";
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -134,6 +146,13 @@ export default async function CompanySponsorPage({
       ) : null}
 
       <div className="mt-6">
+        {giftBeneficiaryLabel ? (
+          <p className="mb-2 text-xs text-zinc-500">
+            Gifts on this page go to{" "}
+            <span className="text-amber-200">{giftBeneficiaryLabel}</span> (owner
+            operator) — not {sponsor.company_name}&apos;s company treasury.
+          </p>
+        ) : null}
         <InteractionBar
           context={{
             pageType: "sponsor",
@@ -143,6 +162,7 @@ export default async function CompanySponsorPage({
           }}
           signedIn={Boolean(user)}
           beneficiaryProfileId={giftBeneficiary || undefined}
+          beneficiaryLabel={giftBeneficiaryLabel || undefined}
           shareUrl={`/sponsors/${sponsor.slug}`}
           shareTitle={sponsor.company_name}
           showGift={Boolean(giftBeneficiary)}

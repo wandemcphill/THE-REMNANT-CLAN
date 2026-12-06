@@ -1,0 +1,98 @@
+# Campaign integrity repair — PR #17
+
+**Branch:** `fix/trc-campaign-integrity`  
+**Base:** `main` @ `1932619` (merged PR #16)  
+**Migrations:**
+- `20261222_trc_campaign_terminal_lifecycle_reward_idempotency.sql`
+- `20261224_trc_campaign_reward_window_owner_conversion.sql`
+- `20261226_trc_campaign_grant_owner_lock_repair.sql` (forward repair)
+**Date:** 2026-12-06
+
+## Constraints
+
+- No Athlete features; Affiliates remain separate and unchanged
+- No production migration apply / no PR merge by this workstream
+- No payment enablement
+- No historical ledger compensation or campaign schedule rewriting
+
+## Implemented corrections
+
+### Terminal closure and reopening
+
+- Standard upsert/status paths block `closed → draft|active`.
+- Append-only campaign status history preserves closure and reopening events.
+- Reopening is a dedicated platform-owner-only RPC requiring a non-empty reason.
+
+### Campaign schedule
+
+- Database CHECK: `starts_at IS NULL OR ends_at IS NULL OR starts_at < ends_at`.
+- Invalid historical rows cause migration failure; they are never rewritten.
+- Final reward issuance enforces start/end. Already-rewarded receipts remain readable after expiry.
+
+### Reward idempotency, owner grant, lock order
+
+- Grant locks campaign → receipt → submission.
+- Idempotent rewarded short-circuit precedes window/cap/budget gates.
+- Platform owner is authorized to grant (aligned with review authorization).
+- Ledger-present / receipt-not-rewarded heals without consuming another cap slot.
+- Review requires a locked receipt before taking the submission lock (deadlock avoidance with evidence submit).
+- Evidence submit locks campaign `FOR UPDATE` before receipt/submission.
+- Conversion is platform-owner-only with mandatory instructions, evidence requirements and reason.
+
+## Execution evidence (local disposable Postgres)
+
+Environment: Docker Postgres 16 on `127.0.0.1:55432` (`trc_campaign_test`). Remote Supabase / production not touched.
+
+Harness safety gates: `TRC_HARNESS_ENV=local`, loopback host only, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected, `LOCAL DISPOSABLE DATABASE` banner. Local ledger helpers are **test stubs only** (not production ledger acceptance).
+
+```
+PASS schema_schedule_order_constraint
+PASS schema_grant_rewarded_before_cap
+PASS schema_reward_window_enforced
+PASS schema_grant_allows_owner
+PASS schema_owner_only_legacy_conversion
+PASS schema_review_lock_order
+PASS schema_submit_locks_campaign
+PASS schedule_both_null_ok
+PASS schedule_equal_rejected
+PASS schedule_invalid_rejected
+PASS reward_before_start_denied
+PASS reward_after_end_denied
+PASS reward_legitimate_inside_window
+PASS reward_idempotent_after_expiry
+PASS reject_after_reward_denied
+PASS staff_conversion_denied
+PASS owner_conversion_ok
+PASS terminal_reopen_staff_denied
+PASS terminal_reopen_owner_only
+PASS concurrent_double_grant
+PASS concurrent_budget_race
+PASS concurrent_close_reward
+PASS concurrent_reject_reward
+PASS unauthenticated_conversion_denied
+PASS closed_set_status_reopen_denied
+PASS migration_20261226_idempotent
+failed: []
+```
+
+## Defects repaired in this execution pass
+
+1. Grant authorization now includes platform owner.
+2. Review no longer treats `reward_granted` alone as payment success when the receipt is unrewarded.
+3. Review raises if receipt is missing before locking the submission.
+4. Evidence submit acquires campaign lock first.
+5. Ledger replay heals receipt without double-counting cap/budget.
+6. Harness executes live mutation cases on disposable local Postgres.
+
+## Remaining known gaps
+
+- Open-ended schedules (null `ends_at`) remain payable indefinitely by design of the CHECK.
+- Legacy `trc_campaign_close(uuid)` still exists from earlier migrations and is not the admin UI path.
+- Closed campaigns can still be economically edited via owner upsert while remaining closed.
+
+## Non-actions
+
+- No production migration apply
+- No PR merge or deployment
+- No Paystack/Korapay enablement
+- No historical reward, receipt, ledger or schedule rewrite

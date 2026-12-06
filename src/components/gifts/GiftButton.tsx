@@ -11,6 +11,7 @@ export function GiftButton({
   boxEventId,
   boxApplicationId,
   programmeCode = "standard_member_gift",
+  beneficiaryLabel,
 }: {
   beneficiaryProfileId: string;
   signedIn: boolean;
@@ -18,6 +19,8 @@ export function GiftButton({
   boxEventId?: string;
   boxApplicationId?: string;
   programmeCode?: string;
+  /** Display who receives the gift (person, not company treasury). */
+  beneficiaryLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("10");
@@ -70,10 +73,18 @@ export function GiftButton({
         className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-100"
       >
         <Gift className="h-3.5 w-3.5" />
-        Gift TRC
+        {beneficiaryLabel ? `Gift ${beneficiaryLabel}` : "Gift TRC"}
       </button>
       {open ? (
         <div className="rounded-xl border border-zinc-700 bg-zinc-950/90 p-3 text-xs text-zinc-300">
+          {beneficiaryLabel ? (
+            <p className="mb-2 text-zinc-300">
+              Beneficiary: <span className="text-amber-100">{beneficiaryLabel}</span>
+              <span className="block text-zinc-500">
+                Gifts credit this person&apos;s wallet — not the company treasury.
+              </span>
+            </p>
+          ) : null}
           <p className="mb-2 text-zinc-400">
             Debits Ordinary TRC only. Platform commission is always applied.
           </p>

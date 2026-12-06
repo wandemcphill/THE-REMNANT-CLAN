@@ -16,6 +16,7 @@ export function InteractionBar({
   context,
   signedIn,
   beneficiaryProfileId,
+  beneficiaryLabel,
   shareUrl,
   shareTitle,
   boxEventId,
@@ -30,6 +31,7 @@ export function InteractionBar({
   context: TrcPageContext;
   signedIn: boolean;
   beneficiaryProfileId?: string;
+  beneficiaryLabel?: string;
   shareUrl: string;
   shareTitle?: string;
   boxEventId?: string;
@@ -63,6 +65,7 @@ export function InteractionBar({
           boxEventId={boxEventId}
           boxApplicationId={boxApplicationId}
           programmeCode={programmeCode}
+          beneficiaryLabel={beneficiaryLabel}
         />
       ) : null}
 

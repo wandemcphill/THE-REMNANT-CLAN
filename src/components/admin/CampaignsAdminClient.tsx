@@ -20,6 +20,8 @@ type Campaign = {
   target_url?: string | null;
   evidence_requirements?: string | null;
   verification_method?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
 };
 
 type Submission = {
@@ -48,6 +50,22 @@ const TYPES = [
   "other",
 ] as const;
 
+function toLocalInputValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function localInputToIso(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const d = new Date(trimmed);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
 export function CampaignsAdminClient({
   initialCampaigns,
   canCloseCampaigns = false,
@@ -67,14 +85,17 @@ export function CampaignsAdminClient({
   const [instructions, setInstructions] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
   const [evidenceReq, setEvidenceReq] = useState("");
-  const [verifyMethod, setVerifyMethod] = useState<"manual_evidence" | "click_receipt_only">(
-    "manual_evidence"
-  );
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [reviewFilter, setReviewFilter] = useState<"pending" | "approved" | "rejected">(
     "pending"
   );
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [reopenReason, setReopenReason] = useState<Record<string, string>>({});
+  const [convertDraft, setConvertDraft] = useState<
+    Record<string, { instructions: string; evidence: string; reason: string }>
+  >({});
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -83,7 +104,7 @@ export function CampaignsAdminClient({
     const { data } = await supabase
       .from("trc_promotional_campaigns")
       .select(
-        "id, code, title, description, campaign_type, reward_amount, budget_total, budget_reserved, max_recipients, recipients_funded, status, instructions, target_url, evidence_requirements, verification_method"
+        "id, code, title, description, campaign_type, reward_amount, budget_total, budget_reserved, max_recipients, recipients_funded, status, instructions, target_url, evidence_requirements, verification_method, starts_at, ends_at"
       )
       .order("created_at", { ascending: false });
     if (data) setRows(data as Campaign[]);
@@ -110,6 +131,20 @@ export function CampaignsAdminClient({
   function createCampaign() {
     start(async () => {
       setMsg(null);
+      const startIso = localInputToIso(startsAt);
+      const endIso = localInputToIso(endsAt);
+      if (startsAt.trim() && !startIso) {
+        setMsg("Invalid starts_at datetime");
+        return;
+      }
+      if (endsAt.trim() && !endIso) {
+        setMsg("Invalid ends_at datetime");
+        return;
+      }
+      if (startIso && endIso && new Date(startIso) >= new Date(endIso)) {
+        setMsg("Start must be before end");
+        return;
+      }
       const supabase = createClient();
       const { data, error } = await supabase.rpc("trc_campaign_upsert", {
         p_payload: {
@@ -124,7 +159,9 @@ export function CampaignsAdminClient({
           instructions: instructions.trim() || null,
           target_url: targetUrl.trim() || null,
           evidence_requirements: evidenceReq.trim() || null,
-          verification_method: verifyMethod,
+          verification_method: "manual_evidence",
+          starts_at: startIso,
+          ends_at: endIso,
         },
       });
       if (error) {
@@ -138,6 +175,8 @@ export function CampaignsAdminClient({
       setInstructions("");
       setTargetUrl("");
       setEvidenceReq("");
+      setStartsAt("");
+      setEndsAt("");
       await reload();
       router.refresh();
     });
@@ -160,6 +199,128 @@ export function CampaignsAdminClient({
     });
   }
 
+  function reopen(id: string) {
+    start(async () => {
+      setMsg(null);
+      const reason = reopenReason[id]?.trim() || "";
+      if (!reason) {
+        setMsg("Reopen reason required");
+        return;
+      }
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_campaign_reopen", {
+        p_campaign_id: id,
+        p_reason: reason,
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setMsg("Campaign reopened to draft");
+      await reload();
+      router.refresh();
+    });
+  }
+
+  function clearSchedule(id: string) {
+    start(async () => {
+      setMsg(null);
+      const row = rows.find((c) => c.id === id);
+      if (!row) return;
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_campaign_upsert", {
+        p_payload: {
+          id,
+          code: row.code,
+          title: row.title,
+          campaign_type: row.campaign_type,
+          reward_amount: Number(row.reward_amount),
+          status: row.status,
+          starts_at: null,
+          ends_at: null,
+        },
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setMsg("Schedule cleared");
+      await reload();
+      router.refresh();
+    });
+  }
+
+  function saveSchedule(id: string, startLocal: string, endLocal: string) {
+    start(async () => {
+      setMsg(null);
+      const row = rows.find((c) => c.id === id);
+      if (!row) return;
+      const startIso = localInputToIso(startLocal);
+      const endIso = localInputToIso(endLocal);
+      if (startLocal.trim() && !startIso) {
+        setMsg("Invalid starts_at");
+        return;
+      }
+      if (endLocal.trim() && !endIso) {
+        setMsg("Invalid ends_at");
+        return;
+      }
+      if (startIso && endIso && new Date(startIso) >= new Date(endIso)) {
+        setMsg("Start must be before end");
+        return;
+      }
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_campaign_upsert", {
+        p_payload: {
+          id,
+          code: row.code,
+          title: row.title,
+          campaign_type: row.campaign_type,
+          reward_amount: Number(row.reward_amount),
+          status: row.status,
+          starts_at: startIso,
+          ends_at: endIso,
+        },
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setMsg("Schedule updated");
+      await reload();
+      router.refresh();
+    });
+  }
+
+  function convertLegacy(id: string) {
+    start(async () => {
+      setMsg(null);
+      const draft = convertDraft[id] || { instructions: "", evidence: "", reason: "" };
+      if (!draft.reason.trim()) {
+        setMsg("Conversion reason required");
+        return;
+      }
+      if (!draft.instructions.trim() || !draft.evidence.trim()) {
+        setMsg("Instructions and evidence requirements are required");
+        return;
+      }
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_campaign_convert_to_manual_evidence", {
+        p_campaign_id: id,
+        p_instructions: draft.instructions.trim(),
+        p_evidence_requirements: draft.evidence.trim(),
+        p_reason: draft.reason.trim(),
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setMsg("Converted to manual_evidence");
+      await reload();
+      router.refresh();
+    });
+  }
+
   function loadQueue(status: "pending" | "approved" | "rejected") {
     setReviewFilter(status);
     start(async () => {
@@ -170,6 +331,10 @@ export function CampaignsAdminClient({
   function review(submissionId: string, decision: "approve" | "reject") {
     start(async () => {
       setMsg(null);
+      if (decision === "reject" && !reviewNotes[submissionId]?.trim()) {
+        setMsg("Reject reason required");
+        return;
+      }
       const supabase = createClient();
       const { data, error } = await supabase.rpc("trc_campaign_review_submission", {
         p_payload: {
@@ -200,7 +365,7 @@ export function CampaignsAdminClient({
           Create promotional campaign
         </h2>
         <p className="mt-1 text-xs text-zinc-500">
-          Default verification is manual evidence review. A click receipt alone is
+          New campaigns require manual evidence review. Click receipts alone are
           not treated as verified completion.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -227,16 +392,10 @@ export function CampaignsAdminClient({
               </option>
             ))}
           </select>
-          <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
-            value={verifyMethod}
-            onChange={(e) =>
-              setVerifyMethod(e.target.value as "manual_evidence" | "click_receipt_only")
-            }
-          >
-            <option value="manual_evidence">manual_evidence (required)</option>
-            <option value="click_receipt_only">click_receipt_only (legacy)</option>
-          </select>
+          <p className="rounded-md border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-xs text-zinc-400">
+            Verification: <span className="text-amber-200">manual_evidence</span>{" "}
+            (required for new campaigns)
+          </p>
           <input
             className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
             placeholder="Reward amount"
@@ -261,6 +420,24 @@ export function CampaignsAdminClient({
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
           />
+          <label className="text-xs text-zinc-500">
+            Starts at
+            <input
+              type="datetime-local"
+              className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              value={startsAt}
+              onChange={(e) => setStartsAt(e.target.value)}
+            />
+          </label>
+          <label className="text-xs text-zinc-500">
+            Ends at
+            <input
+              type="datetime-local"
+              className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              value={endsAt}
+              onChange={(e) => setEndsAt(e.target.value)}
+            />
+          </label>
           <textarea
             className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
             rows={2}
@@ -315,7 +492,7 @@ export function CampaignsAdminClient({
         </div>
         <p className="mt-1 text-xs text-zinc-500">
           Approve grants the promotional reward once through the ledger. Reject
-          keeps an audit trail.
+          requires a reason and keeps an audit trail.
         </p>
         <ul className="mt-4 divide-y divide-zinc-800">
           {submissions.length === 0 ? (
@@ -352,7 +529,7 @@ export function CampaignsAdminClient({
                     <div className="flex flex-col gap-2 min-w-[220px]">
                       <input
                         className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
-                        placeholder="Review notes"
+                        placeholder="Review notes (required to reject)"
                         value={reviewNotes[s.id] || ""}
                         onChange={(e) =>
                           setReviewNotes((prev) => ({
@@ -391,57 +568,218 @@ export function CampaignsAdminClient({
       <section>
         <h2 className="text-lg font-semibold text-zinc-50">Campaigns</h2>
         <ul className="mt-3 divide-y divide-zinc-800 border-t border-zinc-800">
-          {rows.map((c) => (
-            <li
-              key={c.id}
-              className="flex flex-wrap items-start justify-between gap-3 py-4 text-sm"
-            >
-              <div>
-                <p className="font-semibold text-zinc-100">
-                  {c.title}{" "}
-                  <span className="font-normal text-zinc-500">/{c.code}</span>
-                </p>
-                <p className="text-zinc-500">
-                  {c.campaign_type} · {c.verification_method || "manual_evidence"} ·
-                  reward {c.reward_amount} · budget {c.budget_reserved}/{c.budget_total} ·
-                  recipients {c.recipients_funded}/{c.max_recipients} ·{" "}
-                  <span className="text-amber-200">{c.status}</span>
-                </p>
-                {c.target_url ? (
-                  <p className="text-xs text-zinc-500">Target: {c.target_url}</p>
+          {rows.map((c) => {
+            const legacy = c.verification_method === "click_receipt_only";
+            return (
+              <li
+                key={c.id}
+                className="flex flex-col gap-3 py-4 text-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-zinc-100">
+                      {c.title}{" "}
+                      <span className="font-normal text-zinc-500">/{c.code}</span>
+                      {legacy ? (
+                        <span className="ml-2 rounded border border-amber-500/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-200">
+                          Legacy click-only
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-zinc-500">
+                      {c.campaign_type} · {c.verification_method || "manual_evidence"} ·
+                      reward {c.reward_amount} · budget {c.budget_reserved}/{c.budget_total} ·
+                      recipients {c.recipients_funded}/{c.max_recipients} ·{" "}
+                      <span className="text-amber-200">{c.status}</span>
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Schedule:{" "}
+                      {c.starts_at || c.ends_at
+                        ? `${c.starts_at ? new Date(c.starts_at).toLocaleString() : "—"} → ${
+                            c.ends_at ? new Date(c.ends_at).toLocaleString() : "—"
+                          }`
+                        : "open-ended"}
+                    </p>
+                    {c.target_url ? (
+                      <p className="text-xs text-zinc-500">Target: {c.target_url}</p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {c.status === "draft" ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200"
+                        onClick={() => setStatus(c.id, "active")}
+                      >
+                        Activate
+                      </button>
+                    ) : null}
+                    {c.status === "active" ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-300"
+                        onClick={() => setStatus(c.id, "draft")}
+                      >
+                        Pause to draft
+                      </button>
+                    ) : null}
+                    {c.status !== "closed" && canCloseCampaigns ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-rose-500/40 px-3 py-1.5 text-xs text-rose-200"
+                        onClick={() => setStatus(c.id, "closed")}
+                      >
+                        Close
+                      </button>
+                    ) : null}
+                    {c.status !== "closed" ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-400"
+                        onClick={() => clearSchedule(c.id)}
+                      >
+                        Clear schedule
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {c.status !== "closed" ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="text-xs text-zinc-500">
+                      Starts
+                      <input
+                        type="datetime-local"
+                        className="mt-1 block rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                        defaultValue={toLocalInputValue(c.starts_at)}
+                        id={`start-${c.id}`}
+                      />
+                    </label>
+                    <label className="text-xs text-zinc-500">
+                      Ends
+                      <input
+                        type="datetime-local"
+                        className="mt-1 block rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                        defaultValue={toLocalInputValue(c.ends_at)}
+                        id={`end-${c.id}`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="rounded-md border border-amber-500/40 px-3 py-1.5 text-xs text-amber-100"
+                      onClick={() => {
+                        const startEl = document.getElementById(
+                          `start-${c.id}`
+                        ) as HTMLInputElement | null;
+                        const endEl = document.getElementById(
+                          `end-${c.id}`
+                        ) as HTMLInputElement | null;
+                        saveSchedule(c.id, startEl?.value || "", endEl?.value || "");
+                      }}
+                    >
+                      Save schedule
+                    </button>
+                  </div>
                 ) : null}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {c.status === "draft" ? (
-                  <button
-                    type="button"
-                    className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200"
-                    onClick={() => setStatus(c.id, "active")}
-                  >
-                    Activate
-                  </button>
+
+                {c.status === "closed" && canCloseCampaigns ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      className="min-w-[220px] flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs"
+                      placeholder="Reopen reason (owner only)"
+                      value={reopenReason[c.id] || ""}
+                      onChange={(e) =>
+                        setReopenReason((prev) => ({
+                          ...prev,
+                          [c.id]: e.target.value,
+                        }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="rounded-md border border-amber-500/40 px-3 py-1.5 text-xs text-amber-100"
+                      onClick={() => reopen(c.id)}
+                    >
+                      Reopen to draft
+                    </button>
+                  </div>
                 ) : null}
-                {c.status === "active" ? (
-                  <button
-                    type="button"
-                    className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-300"
-                    onClick={() => setStatus(c.id, "draft")}
-                  >
-                    Pause to draft
-                  </button>
+
+                {legacy && c.status !== "closed" ? (
+                  <div className="space-y-2 rounded-md border border-amber-500/20 bg-amber-500/5 p-3">
+                    <p className="text-xs text-amber-100/90">
+                      Legacy click-only campaigns cannot grant new rewards until
+                      converted to manual evidence. Conversion requires platform-owner
+                      authority, a reason, instructions and evidence requirements.
+                    </p>
+                    {canCloseCampaigns ? (
+                      <>
+                        <input
+                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          placeholder="Owner conversion reason (required)"
+                          value={convertDraft[c.id]?.reason || ""}
+                          onChange={(e) =>
+                            setConvertDraft((prev) => ({
+                              ...prev,
+                              [c.id]: {
+                                instructions: prev[c.id]?.instructions || "",
+                                evidence: prev[c.id]?.evidence || "",
+                                reason: e.target.value,
+                              },
+                            }))
+                          }
+                        />
+                        <textarea
+                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          rows={2}
+                          placeholder="Instructions for members"
+                          value={convertDraft[c.id]?.instructions || ""}
+                          onChange={(e) =>
+                            setConvertDraft((prev) => ({
+                              ...prev,
+                              [c.id]: {
+                                instructions: e.target.value,
+                                evidence: prev[c.id]?.evidence || "",
+                                reason: prev[c.id]?.reason || "",
+                              },
+                            }))
+                          }
+                        />
+                        <textarea
+                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          rows={2}
+                          placeholder="Evidence requirements"
+                          value={convertDraft[c.id]?.evidence || ""}
+                          onChange={(e) =>
+                            setConvertDraft((prev) => ({
+                              ...prev,
+                              [c.id]: {
+                                instructions: prev[c.id]?.instructions || "",
+                                evidence: e.target.value,
+                                reason: prev[c.id]?.reason || "",
+                              },
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          disabled={pending}
+                          className="rounded-md border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-200 disabled:opacity-50"
+                          onClick={() => convertLegacy(c.id)}
+                        >
+                          Convert to manual_evidence
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-xs text-zinc-400">
+                        Only the platform owner can convert this legacy campaign.
+                      </p>
+                    )}
+                  </div>
                 ) : null}
-                {c.status !== "closed" && canCloseCampaigns ? (
-                  <button
-                    type="button"
-                    className="rounded-md border border-rose-500/40 px-3 py-1.5 text-xs text-rose-200"
-                    onClick={() => setStatus(c.id, "closed")}
-                  >
-                    Close
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
