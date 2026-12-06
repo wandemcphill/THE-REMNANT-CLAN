@@ -236,6 +236,12 @@ try {
       /is_platform_owner\(\)/i.test(def),
       "owner authorized for grant"
     );
+    ok(
+      "schema_rewarded_receipt_requires_ledger",
+      /receipt marked rewarded but canonical ledger transaction is missing/i.test(def) &&
+        /ledger pointer does not match its canonical campaign reward/i.test(def),
+      "rewarded receipt validates canonical ledger reference and pointer"
+    );
   }
 
   const conversions = await c.query(`
