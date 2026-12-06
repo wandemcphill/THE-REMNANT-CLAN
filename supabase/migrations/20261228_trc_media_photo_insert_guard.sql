@@ -17,7 +17,9 @@ as $$
   or coalesce(p_url ~* '/(video|raw)/(upload|fetch)/', false)
   or coalesce(p_url ~* '/(videos?|streams?|hls|dash|manifest)(/|[?#]|$)', false)
   or coalesce(p_url ~* '[?&](format|fm|type|resource_type)=(mp4|m4v|mov|qt|mkv|webm|avi|video|hls|dash|mpeg|mpg)([&#]|$)', false)
-  or coalesce(p_url ~* '^data:video/', false);
+  or coalesce(p_url ~* '^data:video/', false)
+  or coalesce(p_url ~* '%2e(mp4|m4v|mov|qt|mkv|webm|avi|wmv|flv|mpeg|mpg|3gp|ts|m3u8|mpd)', false)
+  or coalesce(p_url ~* '%2f(video|raw)%2f(upload|fetch)', false);
 $$;
 
 revoke all on function private.trc_box_photo_url_is_video(text) from public, anon, authenticated;
@@ -76,7 +78,7 @@ begin
       or new.media_url is distinct from old.media_url;
   end if;
 
-  if not v_media_write then
+  if v_media_write is not true then
     return new;
   end if;
 
@@ -266,3 +268,45 @@ $$;
 
 revoke all on function public.trc_box_submit_entry(uuid, jsonb) from public, anon;
 grant execute on function public.trc_box_submit_entry(uuid, jsonb) to authenticated;
+
+-- Isolate media writes from every other SECURITY DEFINER function that shares
+-- the migration role. Only this NOLOGIN role owns trc_box_submit_entry.
+-- Authenticated users are not members of the role and cannot SET ROLE to it.
+do $trc_box_media_writer$
+declare
+  rel record;
+begin
+  if not exists (select 1 from pg_roles where rolname = 'trc_box_media_writer') then
+    create role trc_box_media_writer
+      nologin nosuperuser nobypassrls nocreatedb nocreaterole noinherit;
+  end if;
+
+  revoke trc_box_media_writer from anon, authenticated, service_role;
+  grant usage on schema public, auth, private to trc_box_media_writer;
+  grant select on public.box_events, public.profiles to trc_box_media_writer;
+  grant select, update on public.trc_media_verifications to trc_box_media_writer;
+  grant select, insert, update on public.box_applications to trc_box_media_writer;
+  grant execute on function private.trc_box_photo_url_is_video(text) to trc_box_media_writer;
+  grant execute on function private.trc_box_photo_url_is_image(text) to trc_box_media_writer;
+  grant execute on function private.trc_media_consume_verification(uuid, uuid, text, uuid)
+    to trc_box_media_writer;
+  alter function public.trc_box_submit_entry(uuid, jsonb) owner to trc_box_media_writer;
+
+  -- Policies apply only where RLS is already enabled. This migration does not
+  -- enable RLS on tables that do not already have it.
+  for rel in
+    select c.relname
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname in ('box_applications', 'box_events', 'profiles', 'trc_media_verifications')
+      and c.relrowsecurity
+  loop
+    execute format('drop policy if exists trc_box_media_writer_access on public.%I', rel.relname);
+    execute format(
+      'create policy trc_box_media_writer_access on public.%I for all to trc_box_media_writer using (true) with check (true)',
+      rel.relname
+    );
+  end loop;
+end
+$trc_box_media_writer$;

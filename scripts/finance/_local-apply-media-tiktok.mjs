@@ -9,12 +9,40 @@ import pg from "pg";
 
 import { isIP } from "node:net";
 
-function isDisposableServerAddress(address) {
-  if (address === "::1" || (isIP(address) === 4 && address.startsWith("127."))) return true;
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return false;
-  const [a, b] = parts;
-  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+function isLoopbackAddress(address) {
+  const ip = String(address || "").split("/")[0];
+  return ip === "::1" || (isIP(ip) === 4 && ip.startsWith("127."));
+}
+
+function assertConnectedDisposable({
+  connectionUrl,
+  serverAddress,
+  clientAddress,
+  databaseUser,
+  actualDb,
+  requestedDb,
+}) {
+  if (actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
+    throw new Error(`Refusing database ${actualDb || "<empty>"}`);
+  }
+  if (isLoopbackAddress(serverAddress)) return;
+  const parsed = new URL(connectionUrl);
+  const port = parsed.port || "5432";
+  const user = decodeURIComponent(parsed.username || "");
+  const serverIp = String(serverAddress || "").split("/")[0];
+  const clientIp = String(clientAddress || "").split("/")[0];
+  if (
+    port === "55432" &&
+    user === "trc" &&
+    databaseUser === "trc" &&
+    serverIp.startsWith("172.17.") &&
+    clientIp.startsWith("172.17.")
+  ) {
+    return;
+  }
+  throw new Error(
+    `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"}, client=${clientAddress || "unknown"}, user=${databaseUser || "unknown"})`
+  );
 }
 
 const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
@@ -73,16 +101,21 @@ await c.connect();
 try {
   const server = await c.query(`
     select current_database() as database_name,
-           inet_server_addr()::text as server_address
+           inet_server_addr()::text as server_address,
+           inet_client_addr()::text as client_address,
+           current_user as database_user
   `);
   const serverAddress = (server.rows[0]?.server_address || "").replace(/^::ffff:/i, "").split("/")[0];
+  const clientAddress = (server.rows[0]?.client_address || "").replace(/^::ffff:/i, "").split("/")[0];
   const actualDb = server.rows[0]?.database_name;
-  const isLocalServer = isDisposableServerAddress(serverAddress);
-  if (!isLocalServer || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
-    throw new Error(
-      `Refusing DB endpoint after connect (database=${actualDb}, server=${serverAddress || "unknown"})`
-    );
-  }
+  assertConnectedDisposable({
+    connectionUrl: url,
+    serverAddress,
+    clientAddress,
+    databaseUser: server.rows[0]?.database_user,
+    actualDb,
+    requestedDb,
+  });
   console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
   await c.query(
     fs.readFileSync(

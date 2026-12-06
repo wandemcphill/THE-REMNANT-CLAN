@@ -28,12 +28,40 @@ const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
 const dbUrl = localUrl || stagingUrl;
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 
-function isDisposableServerAddress(address) {
-  if (address === "::1" || (isIP(address) === 4 && address.startsWith("127."))) return true;
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return false;
-  const [a, b] = parts;
-  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+function isLoopbackAddress(address) {
+  const ip = String(address || "").split("/")[0];
+  return ip === "::1" || (isIP(ip) === 4 && ip.startsWith("127."));
+}
+
+function assertConnectedDisposable({
+  connectionUrl,
+  serverAddress,
+  clientAddress,
+  databaseUser,
+  actualDb,
+  requestedDb,
+}) {
+  if (actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
+    throw new Error(`Refusing database ${actualDb || "<empty>"}`);
+  }
+  if (isLoopbackAddress(serverAddress)) return;
+  const parsed = new URL(connectionUrl);
+  const port = parsed.port || "5432";
+  const user = decodeURIComponent(parsed.username || "");
+  const serverIp = String(serverAddress || "").split("/")[0];
+  const clientIp = String(clientAddress || "").split("/")[0];
+  if (
+    port === "55432" &&
+    user === "trc" &&
+    databaseUser === "trc" &&
+    serverIp.startsWith("172.17.") &&
+    clientIp.startsWith("172.17.")
+  ) {
+    return;
+  }
+  throw new Error(
+    `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"}, client=${clientAddress || "unknown"}, user=${databaseUser || "unknown"})`
+  );
 }
 
 function assertLocalDisposable(url) {
@@ -173,15 +201,21 @@ try {
   if (localUrl) {
     const endpoint = await c.query(`
       select current_database() as database_name,
-             inet_server_addr()::text as server_address
+             inet_server_addr()::text as server_address,
+             inet_client_addr()::text as client_address,
+             current_user as database_user
     `);
     const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "").split("/")[0];
+    const clientAddress = (endpoint.rows[0]?.client_address || "").replace(/^::ffff:/i, "").split("/")[0];
     const actualDb = endpoint.rows[0]?.database_name;
-    if (!isDisposableServerAddress(serverAddress) || actualDb !== assertLocalDisposable(localUrl)) {
-      throw new Error(
-        `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
-      );
-    }
+    assertConnectedDisposable({
+      connectionUrl: localUrl,
+      serverAddress,
+      clientAddress,
+      databaseUser: endpoint.rows[0]?.database_user,
+      actualDb,
+      requestedDb: assertLocalDisposable(localUrl),
+    });
     console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
   }
 
@@ -689,6 +723,25 @@ try {
         disguised.message
       );
 
+      const encodedVideo = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url:
+              "https://res.cloudinary.com/demo/image/upload/v1/photo%2emp4",
+            intro_text: "encoded extension",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_encoded_video_extension",
+        encodedVideo.rejected && /video URLs|HTTPS image URL/i.test(encodedVideo.message),
+        encodedVideo.message
+      );
+
       const videoThumb = await expectReject(c, () =>
         c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
           eventId,
@@ -814,6 +867,23 @@ try {
           execute format('grant connect on database %I to trc_app_user', current_database());
         end $$;
       `);
+      await roleAdmin.query(`
+        create or replace function public.trc_test_same_session_media_write(p_id uuid)
+        returns void
+        language plpgsql
+        security definer
+        set search_path = public
+        as $fn$
+        begin
+          update public.box_applications
+          set intro_photo_url = 'https://cdn.example/owner-bypass.jpg'
+          where id = p_id;
+        end
+        $fn$;
+      `);
+      await roleAdmin.query(
+        `grant execute on function public.trc_test_same_session_media_write(uuid) to trc_app_user`
+      );
       await roleAdmin.end();
       const appUrl = new URL(localUrl);
       appUrl.username = "trc_app_user";
@@ -892,8 +962,26 @@ try {
       );
       ok(
         "authenticated_cannot_assume_submit_owner",
-        assumeOwner.rejected,
+        assumeOwner.rejected && submitOwner.rows[0]?.owner === "trc_box_media_writer",
         assumeOwner.message || submitOwner.rows[0]?.owner
+      );
+      const assumeWriter = await expectReject(app, () =>
+        app.query(`select set_config('role', 'trc_box_media_writer', true)`)
+      );
+      ok(
+        "authenticated_cannot_assume_media_writer",
+        assumeWriter.rejected,
+        assumeWriter.message
+      );
+      const ownerBypass = await expectReject(app, () =>
+        app.query(`select public.trc_test_same_session_media_write($1)`, [
+          photoOk.rows[0].r.application_id,
+        ])
+      );
+      ok(
+        "migration_owner_definer_cannot_write_media",
+        ownerBypass.rejected && /not permitted/i.test(ownerBypass.message),
+        ownerBypass.message
       );
 
       const mediaUpdate = await expectReject(app, () =>

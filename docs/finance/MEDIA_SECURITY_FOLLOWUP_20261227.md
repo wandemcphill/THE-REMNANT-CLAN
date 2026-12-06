@@ -12,7 +12,7 @@
 
 ## Local harness
 
-Requires `TRC_HARNESS_ENV=local`, loopback host, allowlisted DB (`trc_test` / `trc_media_test`).
+Requires `TRC_HARNESS_ENV=local`, a loopback URL, and an allowlisted database (`trc_test` / `trc_media_test`). After connect, `inet_server_addr()` must be loopback, or the URL must be user `trc` on port `55432` with both client and server addresses on the Docker bridge `172.17.` (`trc-integrity-pg`). Other private addresses are refused. A tunnel that presents the remote server as `127.0.0.1` is not distinguishable from host-local Postgres.
 
 ## Additional forward repair — December 28, 2026
 
@@ -20,7 +20,7 @@ Migration: `20261228_trc_media_photo_insert_guard.sql`.
 
 - The local migration helper now requires `TRC_HARNESS_ENV=local`, a PostgreSQL URL on a loopback host, an allowlisted disposable database name, and verifies `inet_server_addr()` plus `current_database()` after connecting before it applies any SQL.
 - The local database harness performs the same connected-endpoint verification.
-- The Box media trigger now protects both INSERT and UPDATE. Direct inserts containing battle media fields are refused. The trusted writer is the owner of `SECURITY DEFINER` `trc_box_submit_entry`, observed as `current_user` inside an invoker trigger. A session setting such as `trc.trusted_rpc` is not accepted as authorisation, because any SQL session can set that marker.
+- The Box media trigger protects both INSERT and UPDATE. Direct inserts containing battle media fields are refused. `trc_box_submit_entry` is owned by the NOLOGIN role `trc_box_media_writer`. The invoker trigger allows a media change only when `current_user` is that role. `authenticated` is not a member of the role. A session setting such as `trc.trusted_rpc` is not authorisation. Other SECURITY DEFINER functions that remain owned by the migration role cannot write those columns. A table owner can still disable the trigger.
 - The `photo_text` submission path now rejects common video formats, Cloudinary video/raw delivery paths, stream/manifest paths, video format query values, non-HTTPS URLs, and URLs that do not use an image delivery path or recognised image-file extension. Optional thumbnails must also pass the image URL check.
 - The harness now covers extensionless video paths, video format query values, untyped media URLs, direct authenticated INSERT/UPDATE attempts, and ordinary status updates as the authenticated database role.
 - Photo URL validation is URL/path-based, not remote byte-level MIME inspection. It cannot prove the bytes behind an HTTPS URL whose path uses a real image extension or Cloudinary `image/upload`. A video extension embedded before a trailing image extension is rejected. Provider-side content verification would be required for a stronger guarantee.
