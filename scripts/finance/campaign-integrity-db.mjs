@@ -946,11 +946,13 @@ try {
       await assertMalformed("ledger_recent_manual_reward_missing_submission_rejected", {
         ledger: {
           metadata: { verification_method: "manual_evidence" },
+          createdAt: "2026-12-20T00:00:01.000Z",
         },
       });
       await assertMalformed("ledger_recent_click_receipt_missing_submission_rejected", {
         ledger: {
           metadata: { verification_method: "click_receipt_only" },
+          createdAt: "2026-12-20T00:00:01.000Z",
         },
       });
       await assertMalformed("ledger_pre_cutover_manual_missing_submission_rejected", {
