@@ -32,11 +32,14 @@ function skip(name, reason) {
 
 const SCHEMA_CASES = [
   "schema_reopen_fn",
+  "schema_reopen_owner_reason",
+  "schema_closed_terminal",
   "schema_status_history",
   "schema_grant_rewarded_before_cap",
   "schema_click_only_grant_blocked",
   "schema_reward_window_enforced",
   "schema_schedule_in_record_action",
+  "schema_schedule_in_submit_evidence",
   "schema_schedule_order_constraint",
   "schema_owner_only_legacy_conversion",
   "schema_review_lock_order",
@@ -97,6 +100,41 @@ try {
     ok("schema_reopen_fn", true);
   }
 
+  const reopenDef = await c.query(`
+    select pg_get_functiondef(p.oid) as def
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'trc_campaign_reopen'
+  `);
+  if (!reopenDef.rows.length) {
+    skip("schema_reopen_owner_reason", "reopen RPC missing");
+  } else {
+    const def = reopenDef.rows[0].def || "";
+    ok(
+      "schema_reopen_owner_reason",
+      /private\\.is_platform_owner\\(\\)/i.test(def) &&
+        /reopen reason required/i.test(def),
+      "platform owner authorization and mandatory reason"
+    );
+  }
+
+  const lifecycleDefs = await c.query(`
+    select p.proname, pg_get_functiondef(p.oid) as def
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('trc_campaign_upsert', 'trc_campaign_set_status')
+  `);
+  const upsertDef = lifecycleDefs.rows.find((r) => r.proname === "trc_campaign_upsert")?.def || "";
+  const setStatusDef = lifecycleDefs.rows.find((r) => r.proname === "trc_campaign_set_status")?.def || "";
+  ok(
+    "schema_closed_terminal",
+    /closed campaigns are terminal; use trc_campaign_reopen/i.test(upsertDef) &&
+      /closed campaigns are terminal; use trc_campaign_reopen/i.test(setStatusDef),
+    "both upsert and set_status reject closed-to-open transitions"
+  );
+
   const hist = await c.query(`
     select to_regclass('public.trc_campaign_status_history') as t
   `);
@@ -156,6 +194,23 @@ try {
     ok(
       "schema_schedule_in_record_action",
       /campaign has not started/i.test(def) && /campaign has ended/i.test(def)
+    );
+  }
+
+  const submitDef = await c.query(`
+    select pg_get_functiondef(p.oid) as def
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'trc_campaign_submit_evidence'
+  `);
+  if (!submitDef.rows.length) {
+    skip("schema_schedule_in_submit_evidence", "submit_evidence missing");
+  } else {
+    const def = submitDef.rows[0].def || "";
+    ok(
+      "schema_schedule_in_submit_evidence",
+      /campaign has not started/i.test(def) && /campaign has ended/i.test(def),
+      "evidence submission enforces campaign schedule"
     );
   }
 
