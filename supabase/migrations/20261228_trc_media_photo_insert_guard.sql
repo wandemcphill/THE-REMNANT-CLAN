@@ -31,10 +31,17 @@ language sql
 immutable
 parallel safe
 set search_path = pg_catalog
-as $
+as $$
   select coalesce(
     p_url ~* '^https://res\\.cloudinary\\.com/[^/]+/image/upload/'
-    or p_url ~* '\\.(jpg|jpeg|png|webp|gif|avif|heic|heif|bmp|tif|tiff)([?#].*)?
+    or p_url ~* '\\.(jpg|jpeg|png|webp|gif|avif|heic|heif|bmp|tif|tiff)([?#].*)?$'
+    , false
+  );
+$$;
+
+revoke all on function private.trc_box_photo_url_is_image(text) from public, anon, authenticated;
+grant execute on function private.trc_box_photo_url_is_image(text) to service_role;
+
 create or replace function private.trc_box_applications_guard_media_columns()
 returns trigger
 language plpgsql
