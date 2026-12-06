@@ -11,7 +11,7 @@ parallel safe
 set search_path = pg_catalog
 as $$
   select coalesce(
-    p_url ~* '\\.(mp4|m4v|mov|qt|mkv|webm|avi|wmv|flv|mpeg|mpg|3gp|ts|m3u8|mpd)([?#].*)?$',
+    p_url ~* '\.(mp4|m4v|mov|qt|mkv|webm|avi|wmv|flv|mpeg|mpg|3gp|ts|m3u8|mpd)([?#].*)?$',
     false
   )
   or coalesce(p_url ~* '/(video|raw)/(upload|fetch)/', false)
