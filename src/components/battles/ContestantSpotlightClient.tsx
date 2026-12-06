@@ -22,6 +22,8 @@ import type { BoxApplication, BoxEvent, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
 import { formatTikTokCompact } from "@/lib/tiktok-stats";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { GiftButton } from "@/components/gifts/GiftButton";
+import { ShareButton } from "@/components/interactions/ShareButton";
 
 interface ContestantSpotlightClientProps {
   currentUser: Profile | null;
@@ -262,10 +264,9 @@ export function ContestantSpotlightClient({
     }
     if (hasVoted) return;
     const supabase = createClient();
-    const { error } = await supabase.from("box_votes").insert({
-      event_id: event.id,
-      application_id: application.id,
-      voter_id: currentUser.id,
+    const { error } = await supabase.rpc("trc_box_cast_vote", {
+      p_event_id: event.id,
+      p_application_id: application.id,
     });
     if (!error) {
       setHasVoted(true);
@@ -430,6 +431,31 @@ export function ContestantSpotlightClient({
             )}
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
+              {application.user_id ? (
+                <GiftButton
+                  beneficiaryProfileId={application.user_id}
+                  signedIn={Boolean(currentUser)}
+                  boxEventId={event.id}
+                  boxApplicationId={application.id}
+                  context={{
+                    pageType: "box_entry",
+                    pageId: event.id,
+                    contentType: "box_application",
+                    contentId: application.id,
+                  }}
+                />
+              ) : null}
+              <ShareButton
+                url={`/battles/contestant/${application.id}`}
+                title={`Vote for ${displayName}`}
+                signedIn={Boolean(currentUser)}
+                context={{
+                  pageType: "box_entry",
+                  pageId: event.id,
+                  contentType: "box_application",
+                  contentId: application.id,
+                }}
+              />
               <button
                 type="button"
                 disabled={hasVoted}

@@ -155,10 +155,9 @@ export function LiveDashboardClient({
     if (!featuredBattle || votedAppId) return;
 
     const supabase = createClient();
-    const { error } = await supabase.from("box_votes").insert({
-      event_id: featuredBattle.id,
-      application_id: appId,
-      voter_id: currentUser.id,
+    const { error } = await supabase.rpc("trc_box_cast_vote", {
+      p_event_id: featuredBattle.id,
+      p_application_id: appId,
     });
 
     if (!error) {

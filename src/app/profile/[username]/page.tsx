@@ -23,8 +23,10 @@ import {
 import { getCountryFlag } from "@/lib/geography";
 import { isFillerMedia } from "@/lib/presentation";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
+import { FollowButton } from "@/components/follows/FollowButton";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
+import { followTargetForProfileRole } from "@/lib/follows/rules";
 
 export default async function ProfilePage({
   params,
@@ -277,6 +279,23 @@ export default async function ProfilePage({
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-2.5">
+              {(() => {
+                const followTarget = followTargetForProfileRole(
+                  profile.role,
+                  profile.id
+                );
+                if (!followTarget || currentUser?.id === profile.id) return null;
+                return (
+                  <FollowButton
+                    targetType={followTarget.targetType}
+                    targetId={followTarget.targetId}
+                    signedIn={Boolean(currentUser)}
+                    isMandatory={followTarget.targetType === "platform"}
+                    compact
+                  />
+                );
+              })()}
+
               {tiktokLink && (
                 <a
                   href={tiktokLink}

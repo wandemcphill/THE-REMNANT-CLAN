@@ -5,14 +5,23 @@ export type TrcCoinAccountKind =
   | "treasury_reservation"
   | "user"
   | "user_escrow"
+  | "user_promotional"
+  | "user_withdrawable_prize"
   | "trader"
   | "trader_escrow"
   | "p2p_escrow"
   | "raffle_pool"
   | "prize_payable"
   | "platform_fee"
+  | "promotional_allocation"
   | "opening_contra"
   | "system";
+
+/** Member spend classes. Ordinary maps to legacy account_kind `user`. */
+export type TrcMemberCoinClassification =
+  | "ordinary"
+  | "promotional"
+  | "withdrawable_prize";
 
 export type TrcCoinTxnStatus = "pending" | "committed" | "failed";
 
@@ -62,10 +71,16 @@ export interface TrcCoinWalletBucket {
   reserved: string | number;
 }
 
+export interface TrcCoinWalletClassifications {
+  ordinary: string | number;
+  promotional: string | number;
+  withdrawable_prize: string | number;
+}
+
 export interface TrcCoinWalletSummary {
   user_id: string;
   asset_unit: TrcCoinAssetUnit;
-  /** Member wallet (back-compat top-level). */
+  /** Ordinary TRC (back-compat top-level available). */
   available: string | number;
   escrow_locked: string | number;
   reserved: string | number;
@@ -74,6 +89,7 @@ export interface TrcCoinWalletSummary {
   lifetime_transferred: string | number;
   user?: TrcCoinWalletBucket;
   trader?: TrcCoinWalletBucket | null;
+  classifications?: TrcCoinWalletClassifications;
 }
 
 export interface TrcCoinPostingInput {
