@@ -109,7 +109,7 @@ if (localUrl) {
     console.error(String(e.message || e));
     process.exit(1);
   }
-
+}
 
 const skipped = [];
 const results = [];
