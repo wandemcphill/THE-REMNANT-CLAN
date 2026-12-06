@@ -26,6 +26,7 @@ if (url.includes(PRODUCTION_REF)) {
   console.error("Refusing local apply against production");
   process.exit(1);
 }
+let requestedDb;
 {
   let parsed;
   try {
@@ -44,6 +45,7 @@ if (url.includes(PRODUCTION_REF)) {
     console.error("Refusing non-allowlisted local database name:", dbName);
     process.exit(1);
   }
+  requestedDb = dbName;
   console.log("LOCAL DISPOSABLE DATABASE:", dbName, "@ loopback");
 }
 
