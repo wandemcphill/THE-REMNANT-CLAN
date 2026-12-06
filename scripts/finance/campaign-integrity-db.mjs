@@ -993,7 +993,7 @@ try {
       await c.query(
         `insert into public.trc_promotional_campaigns
            (id, code, title, reward_amount, budget_total, max_recipients, status,
-            recipients_funded, budget_reserved)
+            recipients_funded, budget_reserved, verification_method)
          values ($1,$2,'Historical',9,90,4,'closed',1,9,'click_receipt_only')`,
         [histCamp, `hist-${histCamp.slice(0, 8)}`]
       );
