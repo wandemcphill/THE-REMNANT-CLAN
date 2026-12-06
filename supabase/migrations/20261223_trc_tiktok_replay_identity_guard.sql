@@ -43,10 +43,9 @@ begin
 
     if coalesce(v_is_unique, false) is not true
        or coalesce(v_index_def, '') not ilike '%(source, external_event_id)%'
-       or coalesce(v_index_def, '') not ilike '%tiktok_external%'
        or coalesce(v_index_def, '') not ilike '%external_event_id is not null%' then
       raise exception
-        'box_support_events_external_uidx exists but is not the required unique TikTok external-event index: %',
+        'box_support_events_external_uidx exists but is not a unique (source, external_event_id) index with non-null external IDs: %',
         v_index_def;
     end if;
   else
