@@ -30,6 +30,8 @@ do $$
 declare
   v_index_oid oid;
   v_index_def text;
+  v_index_predicate text;
+  v_index_predicate_compact text;
   v_is_unique boolean;
   v_is_valid boolean;
   v_is_ready boolean;
@@ -43,17 +45,34 @@ begin
            i.indisvalid,
            i.indisready,
            i.indrelid = 'public.box_support_events'::regclass,
-           pg_get_indexdef(i.indexrelid)
-      into v_is_unique, v_is_valid, v_is_ready, v_is_expected_table, v_index_def
+           pg_get_indexdef(i.indexrelid),
+           pg_get_expr(i.indpred, i.indrelid)
+      into v_is_unique, v_is_valid, v_is_ready, v_is_expected_table,
+           v_index_def, v_index_predicate
     from pg_index i
     where i.indexrelid = v_index_oid;
+
+    v_index_predicate_compact := regexp_replace(
+      lower(coalesce(v_index_predicate, '')),
+      '[[:space:]()]',
+      '',
+      'g'
+    );
 
     if coalesce(v_is_unique, false) is not true
        or coalesce(v_is_valid, false) is not true
        or coalesce(v_is_ready, false) is not true
        or coalesce(v_is_expected_table, false) is not true
        or coalesce(v_index_def, '') not ilike '%(source, external_event_id)%'
-       or coalesce(v_index_def, '') not ilike '%external_event_id is not null%' then
+       or (
+         v_index_predicate is not null
+         and v_index_predicate_compact not in (
+           'external_event_idisnotnull',
+           'source=''tiktok_external''::text',
+           'source=''tiktok_external''::textandexternal_event_idisnotnull',
+           'external_event_idisnotnullandsource=''tiktok_external''::text'
+         )
+       ) then
       raise exception
         'box_support_events_external_uidx exists but is not a unique (source, external_event_id) index with non-null external IDs: %',
         v_index_def;
