@@ -68,27 +68,42 @@ begin
   v_meta_submission := nullif(v_txn.metadata->>'submission_id', '');
 
   if v_meta_submission is null then
-    -- The original 20261209 reward RPC wrote only campaign_id to metadata and
-    -- predates the evidence-review submission model. Permit that legacy shape
-    -- only when the transaction, campaign and receipt all predate the cutover.
-    -- If an older transaction does include verification_method, it must be
-    -- click_receipt_only. Modern/manual-evidence rewards require a submission ID.
-    if v_txn.created_at >= timestamptz '2026-12-20 00:00:00+00'
-       or (
-         v_txn.metadata ? 'verification_method'
-         and v_txn.metadata->>'verification_method' is distinct from 'click_receipt_only'
-       )
-       or not exists (
-         select 1
-         from public.trc_promotional_campaign_receipts r
-         join public.trc_promotional_campaigns c on c.id = r.campaign_id
-         where r.campaign_id = p_campaign_id
-           and r.user_id = p_user_id
-           and r.created_at < timestamptz '2026-12-20 00:00:00+00'
-           and c.created_at < timestamptz '2026-12-20 00:00:00+00'
-       )
-    then
-      raise exception 'canonical campaign ledger transaction is missing required legacy submission evidence; manual reconciliation required';
+    if v_txn.metadata ? 'verification_method' then
+      -- 20261220 still permitted click-receipt-only rewards and wrote this
+      -- marker with a null submission_id. Preserve only those committed before
+      -- the 20261229 guard cutover, with the campaign and receipt already in
+      -- existence at the time of posting.
+      if v_txn.metadata->>'verification_method' is distinct from 'click_receipt_only'
+         or v_txn.created_at >= timestamptz '2026-12-29 00:00:00+00'
+         or not exists (
+           select 1
+           from public.trc_promotional_campaign_receipts r
+           join public.trc_promotional_campaigns c on c.id = r.campaign_id
+           where r.campaign_id = p_campaign_id
+             and r.user_id = p_user_id
+             and r.created_at <= v_txn.created_at
+             and c.created_at <= v_txn.created_at
+         )
+      then
+        raise exception 'canonical campaign ledger transaction is missing required legacy submission evidence; manual reconciliation required';
+      end if;
+    else
+      -- The original 20261209 grant RPC wrote only campaign_id. Preserve that
+      -- exact pre-evidence-review format only when the transaction, campaign
+      -- and receipt all predate the 20261220 submission cutover.
+      if v_txn.created_at >= timestamptz '2026-12-20 00:00:00+00'
+         or not exists (
+           select 1
+           from public.trc_promotional_campaign_receipts r
+           join public.trc_promotional_campaigns c on c.id = r.campaign_id
+           where r.campaign_id = p_campaign_id
+             and r.user_id = p_user_id
+             and r.created_at < timestamptz '2026-12-20 00:00:00+00'
+             and c.created_at < timestamptz '2026-12-20 00:00:00+00'
+         )
+      then
+        raise exception 'canonical campaign ledger transaction is missing required legacy submission evidence; manual reconciliation required';
+      end if;
     end if;
   else
     select id into v_sub_id
