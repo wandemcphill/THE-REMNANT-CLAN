@@ -16,6 +16,7 @@ declare
   v_sub public.trc_campaign_submissions%rowtype;
   v_txn jsonb;
   v_txn_id uuid;
+  v_txn_status text;
   v_ref text;
   v_alloc numeric(24,4);
 begin
@@ -52,13 +53,13 @@ begin
     end if;
 
     if v_receipt.ledger_transaction_id is null then
-      select id into v_txn_id
+      select id, status into v_txn_id, v_txn_status
       from public.trc_coin_transactions
       where reference = v_ref
       limit 1;
 
-      if v_txn_id is null then
-        raise exception 'receipt marked rewarded but canonical ledger transaction is missing; manual reconciliation required';
+      if v_txn_id is null or v_txn_status is distinct from 'committed' then
+        raise exception 'receipt marked rewarded but canonical ledger transaction is missing or not committed; manual reconciliation required';
       end if;
 
       update public.trc_promotional_campaign_receipts
@@ -66,14 +67,14 @@ begin
       where id = v_receipt.id
       returning * into v_receipt;
     else
-      select id into v_txn_id
+      select id, status into v_txn_id, v_txn_status
       from public.trc_coin_transactions
       where id = v_receipt.ledger_transaction_id
         and reference = v_ref
       limit 1;
 
-      if v_txn_id is null then
-        raise exception 'rewarded receipt ledger pointer does not match its canonical campaign reward; manual reconciliation required';
+      if v_txn_id is null or v_txn_status is distinct from 'committed' then
+        raise exception 'rewarded receipt ledger pointer does not match a committed canonical campaign reward; manual reconciliation required';
       end if;
     end if;
 
@@ -88,10 +89,14 @@ begin
 
   -- A ledger transaction may exist after a legacy partial repair. Recover its
   -- receipt pointer without spending again or consuming another campaign slot.
-  select id into v_txn_id
+  select id, status into v_txn_id, v_txn_status
   from public.trc_coin_transactions
   where reference = v_ref
   limit 1;
+
+  if v_txn_id is not null and v_txn_status is distinct from 'committed' then
+    raise exception 'canonical campaign ledger transaction is not committed; manual reconciliation required';
+  end if;
 
   if v_txn_id is not null then
     update public.trc_promotional_campaign_receipts
