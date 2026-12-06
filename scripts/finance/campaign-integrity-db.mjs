@@ -154,9 +154,13 @@ async function seedCampaignLedger(c, spec) {
   };
   const txn = await c.query(
     `insert into public.trc_coin_transactions
-       (reference, idempotency_key, status, reason, actor_user_id, metadata, created_at, committed_at)
-     values ($1,$2,$3,$4,$5,$6::jsonb, coalesce($7::timestamptz, now()),
-             case when $3 = 'committed' then coalesce($7::timestamptz, now()) else null end)
+       (reference, idempotency_key, status, reason, actor_user_id, counterparty_user_id,
+        source_tag, external_reference, metadata, created_at, committed_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,
+             coalesce($10::timestamptz, now()),
+             case when $3 = 'committed' and not $11::boolean
+                  then coalesce($12::timestamptz, coalesce($10::timestamptz, now()))
+                  else null end)
      returning id`,
     [
       reference,
@@ -164,8 +168,13 @@ async function seedCampaignLedger(c, spec) {
       spec.status || "committed",
       spec.reason || "campaign_promotional_reward",
       spec.actorId === undefined ? userId : spec.actorId,
+      spec.counterpartyId || null,
+      spec.sourceTag || null,
+      spec.externalReference || null,
       JSON.stringify(metadata),
       spec.createdAt || null,
+      Boolean(spec.forceMissingCommittedAt),
+      spec.committedAt || null,
     ]
   );
   const txnId = txn.rows[0].id;
@@ -940,6 +949,18 @@ try {
       }
 
       await assertMalformed("ledger_wrong_actor_rejected", { actorId: "stranger" });
+      await assertMalformed("ledger_wrong_counterparty_rejected", {
+        ledger: { counterpartyId: crypto.randomUUID() },
+      });
+      await assertMalformed("ledger_missing_committed_at_rejected", {
+        ledger: { forceMissingCommittedAt: true },
+      });
+      await assertMalformed("ledger_commit_before_creation_rejected", {
+        ledger: {
+          createdAt: "2026-12-20T00:00:00.000Z",
+          committedAt: "2026-12-19T23:59:59.000Z",
+        },
+      });
       await assertMalformed("ledger_wrong_reason_rejected", { ledger: { reason: "other_reason" } });
       await assertMalformed("ledger_wrong_campaign_metadata_rejected", { badCampaign: true });
       await assertMalformed("ledger_wrong_submission_metadata_rejected", { badSubmission: true });
