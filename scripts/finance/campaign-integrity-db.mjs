@@ -242,7 +242,7 @@ try {
     ok(
       "schema_rewarded_receipt_requires_ledger",
       /receipt marked rewarded but canonical ledger transaction is missing/i.test(def) &&
-        /ledger pointer does not match its canonical campaign reward/i.test(def),
+        /ledger pointer does not match a committed canonical campaign reward/i.test(def),
       "rewarded receipt validates canonical ledger reference and pointer"
     );
     ok(
@@ -570,8 +570,28 @@ try {
       ok(
         "rewarded_receipt_wrong_ledger_rejected",
         wrongPointerAttempt.rejected &&
-          /does not match its canonical campaign reward/i.test(wrongPointerAttempt.message),
+          /does not match a committed canonical campaign reward/i.test(wrongPointerAttempt.message),
         wrongPointerAttempt.message
+      );
+
+      const pendingCanonicalTxn = await c.query(
+        `insert into public.trc_coin_transactions (reference, idempotency_key, status)
+         values ($1,$1,'pending') returning id`,
+        [`campaign-reward:${orphanCamp}:${orphanUser}`]
+      );
+      await c.query(
+        `update public.trc_promotional_campaign_receipts
+         set ledger_transaction_id=$3
+         where campaign_id=$1 and user_id=$2`,
+        [orphanCamp, orphanUser, pendingCanonicalTxn.rows[0].id]
+      );
+      const pendingPointerAttempt = await expectReject(c, () =>
+        c.query(`select public.trc_campaign_grant_reward($1,$2)`, [orphanCamp, orphanUser])
+      );
+      ok(
+        "rewarded_receipt_pending_ledger_rejected",
+        pendingPointerAttempt.rejected && /does not match a committed canonical campaign reward/i.test(pendingPointerAttempt.message),
+        pendingPointerAttempt.message
       );
 
       // Reject after reward denied
