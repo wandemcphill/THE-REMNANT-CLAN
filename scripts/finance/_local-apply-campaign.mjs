@@ -126,6 +126,22 @@ try {
   );
   console.log("bootstrap ok");
 
+  // Load the exact production ledger posting function body into the disposable
+  // test schema. The table bootstrap supplies only the columns this function
+  // needs; the function source itself is extracted from the canonical migration.
+  const ledgerFoundation = fs.readFileSync(
+    path.join(ROOT, "supabase/migrations/20261205_trc_coin_ledger_foundation.sql"),
+    "utf8"
+  );
+  await c.query(
+    sliceBetween(
+      ledgerFoundation,
+      "create or replace function public.trc_coin_post_transaction",
+      "-- Opening inventory (owner only; single shot)"
+    )
+  );
+  console.log("production 20261205 trc_coin_post_transaction installed");
+
   const m22 = fs.readFileSync(
     path.join(
       ROOT,
