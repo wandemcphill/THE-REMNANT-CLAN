@@ -982,10 +982,10 @@ try {
           createdAt: "2026-12-20T00:00:01.000Z",
         },
       });
-      await assertMalformed("ledger_recent_click_receipt_missing_submission_rejected", {
+      await assertMalformed("ledger_post_cutover_click_receipt_missing_submission_rejected", {
         ledger: {
-          metadata: { verification_method: "click_receipt_only" },
-          createdAt: "2026-12-20T00:00:01.000Z",
+          metadata: { verification_method: "click_receipt_only", submission_id: null },
+          createdAt: "2026-12-29T00:00:01.000Z",
         },
       });
       await assertMalformed("ledger_pre_cutover_manual_missing_submission_rejected", {
@@ -1071,6 +1071,62 @@ try {
           Number(histState.rows[0].recipients_funded) === 1 &&
           Number(histState.rows[0].budget_reserved) === 9,
         JSON.stringify({ grant: histGrant.rows[0].r, state: histState.rows[0] })
+      );
+
+      // Valid click-receipt-only rewards issued by the 20261220 function
+      // before the 20261229 guard cutover carried a null submission_id marker.
+      const midCutoverCamp = crypto.randomUUID();
+      const midCutoverUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [midCutoverUser, `mid-${midCutoverUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            recipients_funded, budget_reserved, verification_method, created_at)
+         values ($1,$2,'Legacy click receipt',9,90,4,'closed',1,9,
+                 'click_receipt_only','2026-12-27T00:00:00.000Z')`,
+        [midCutoverCamp, `mid-${midCutoverCamp.slice(0, 8)}`]
+      );
+      const midCutoverTxn = await seedCampaignLedger(c, {
+        campaignId: midCutoverCamp,
+        userId: midCutoverUser,
+        amount: 9,
+        metadata: {
+          campaign_id: midCutoverCamp,
+          verification_method: "click_receipt_only",
+          submission_id: null,
+        },
+        createdAt: "2026-12-28T00:00:00.000Z",
+      });
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts
+           (campaign_id, user_id, action_kind, rewarded, reward_amount,
+            ledger_transaction_id, created_at)
+         values ($1,$2,'click',true,9,null,'2026-12-27T00:00:00.000Z')`,
+        [midCutoverCamp, midCutoverUser]
+      );
+      const midCutoverGrant = await c.query(
+        `select public.trc_campaign_grant_reward($1,$2) as r`,
+        [midCutoverCamp, midCutoverUser]
+      );
+      const midCutoverState = await c.query(
+        `select c.recipients_funded, c.budget_reserved, r.ledger_transaction_id
+         from public.trc_promotional_campaigns c
+         join public.trc_promotional_campaign_receipts r
+           on r.campaign_id = c.id and r.user_id = $2
+         where c.id = $1`,
+        [midCutoverCamp, midCutoverUser]
+      );
+      ok(
+        "ledger_20261220_click_only_legacy_metadata_valid",
+        midCutoverGrant.rows[0].r.idempotent === true &&
+          midCutoverGrant.rows[0].r.transaction_id === midCutoverTxn &&
+          midCutoverState.rows[0].ledger_transaction_id === midCutoverTxn &&
+          Number(midCutoverState.rows[0].recipients_funded) === 1 &&
+          Number(midCutoverState.rows[0].budget_reserved) === 9,
+        JSON.stringify({ grant: midCutoverGrant.rows[0].r, state: midCutoverState.rows[0] })
       );
 
       // Reject after reward denied
