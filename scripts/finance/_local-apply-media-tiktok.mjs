@@ -9,6 +9,14 @@ import pg from "pg";
 
 import { isIP } from "node:net";
 
+function isDisposableServerAddress(address) {
+  if (address === "::1" || (isIP(address) === 4 && address.startsWith("127."))) return true;
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return false;
+  const [a, b] = parts;
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
 const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const ALLOWED_LOCAL_DBS = new Set(["trc_test", "trc_media_test"]);
@@ -67,12 +75,10 @@ try {
     select current_database() as database_name,
            inet_server_addr()::text as server_address
   `);
-  const serverAddress = (server.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+  const serverAddress = (server.rows[0]?.server_address || "").replace(/^::ffff:/i, "").split("/")[0];
   const actualDb = server.rows[0]?.database_name;
-  const isLoopbackAddress =
-    serverAddress === "::1" || serverAddress.startsWith("127.") ||
-    (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
-  if (!isLoopbackAddress || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
+  const isLocalServer = isDisposableServerAddress(serverAddress);
+  if (!isLocalServer || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
     throw new Error(
       `Refusing DB endpoint after connect (database=${actualDb}, server=${serverAddress || "unknown"})`
     );

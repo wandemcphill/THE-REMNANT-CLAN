@@ -28,6 +28,14 @@ const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
 const dbUrl = localUrl || stagingUrl;
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 
+function isDisposableServerAddress(address) {
+  if (address === "::1" || (isIP(address) === 4 && address.startsWith("127."))) return true;
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return false;
+  const [a, b] = parts;
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 function assertLocalDisposable(url) {
   let parsed;
   try {
@@ -167,12 +175,9 @@ try {
       select current_database() as database_name,
              inet_server_addr()::text as server_address
     `);
-    const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+    const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "").split("/")[0];
     const actualDb = endpoint.rows[0]?.database_name;
-    const loopback =
-      serverAddress === "::1" ||
-      (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
-    if (!loopback || actualDb !== assertLocalDisposable(localUrl)) {
+    if (!isDisposableServerAddress(serverAddress) || actualDb !== assertLocalDisposable(localUrl)) {
       throw new Error(
         `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
       );
@@ -630,6 +635,78 @@ try {
         unknownThumbnail.message
       );
 
+      const dataVideo = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url: "data:video/mp4;base64,AAAA",
+            intro_text: "data video bypass",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_data_video",
+        dataVideo.rejected && /video URLs|HTTPS image URL/i.test(dataVideo.message),
+        dataVideo.message
+      );
+
+      const manifestUrl = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url: "https://cdn.example/hls/playlist.m3u8",
+            intro_text: "manifest bypass",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_stream_manifest",
+        manifestUrl.rejected && /video URLs|HTTPS image URL/i.test(manifestUrl.message),
+        manifestUrl.message
+      );
+
+      const disguised = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url: "https://cdn.example/photo.mp4.jpg",
+            intro_text: "double extension",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_disguised_video_extension",
+        disguised.rejected && /video URLs|HTTPS image URL/i.test(disguised.message),
+        disguised.message
+      );
+
+      const videoThumb = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_text: "thumbnail smuggle",
+            intro_thumbnail_url: "https://cdn.example/thumb.mp4",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_video_thumbnail",
+        videoThumb.rejected && /thumbnail must be a recognised image URL/i.test(videoThumb.message),
+        videoThumb.message
+      );
+
       const photoOk = await c.query(
         `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
         [
@@ -649,14 +726,104 @@ try {
         JSON.stringify(photoOk.rows[0].r)
       );
 
-      // Clear trusted_rpc left by submit security-definer path in this txn.
-      // Test direct insert and update as the authenticated database role.
-      await c.query(`select set_config('trc.trusted_rpc', '', true)`);
-      await c.query(`grant authenticated to current_user`).catch(() => {});
-      await c.query(`set local role authenticated`);
+      const signedImage = await c.query(
+        `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
+        [
+          eventId2,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_photo_url:
+              "https://res.cloudinary.com/demo/image/upload/s--sig--/v1/photo.jpg?_a=token#frag",
+            intro_text: "signed image",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_two",
+          }),
+        ]
+      );
+      ok(
+        "photo_text_allows_signed_cloudinary_image",
+        signedImage.rows[0].r.intro_mode === "photo_text",
+        JSON.stringify(signedImage.rows[0].r)
+      );
 
-      const directInsert = await expectReject(c, () =>
-        c.query(
+      const videoPublicId = `trc/battle/vid-${crypto.randomUUID().slice(0, 8)}`;
+      const videoIntent = await c.query(
+        `insert into public.trc_media_upload_intents
+           (uploader_user_id, purpose, expected_resource_type, asset_public_id, expires_at)
+         values ($1, 'battle', 'video', $2, now() + interval '10 minutes')
+         returning id`,
+        [memberId, videoPublicId]
+      );
+      const videoUrl = `https://res.cloudinary.com/demo/video/upload/v1/${videoPublicId}.mp4`;
+      const videoVerification = await c.query(
+        `insert into public.trc_media_verifications
+           (intent_id, uploader_user_id, purpose, asset_public_id, asset_url,
+            resource_type, duration_seconds, byte_size, expires_at)
+         values ($1,$2,'battle',$3,$4,'video',45,1000, now() + interval '10 minutes')
+         returning id`,
+        [videoIntent.rows[0].id, memberId, videoPublicId, videoUrl]
+      );
+      const videoEvent = crypto.randomUUID();
+      await c.query(
+        `insert into public.box_events (id, title, status) values ($1, 'Video event', 'open')`,
+        [videoEvent]
+      );
+      const videoSubmit = await c.query(
+        `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
+        [
+          videoEvent,
+          JSON.stringify({
+            intro_mode: "video",
+            media_verification_id: videoVerification.rows[0].id,
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ]
+      );
+      const storedVideo = await c.query(
+        `select intro_mode, intro_video_url, intro_photo_url
+         from public.box_applications where id = $1`,
+        [videoSubmit.rows[0].r.application_id]
+      );
+      ok(
+        "verified_video_submit_accepted",
+        videoSubmit.rows[0].r.intro_mode === "video" &&
+          storedVideo.rows[0].intro_video_url === videoUrl &&
+          storedVideo.rows[0].intro_photo_url == null,
+        JSON.stringify({ rpc: videoSubmit.rows[0].r, row: storedVideo.rows[0] })
+      );
+
+      // Direct writes use a non-superuser member of authenticated.
+      // SET ROLE on the superuser session is not a valid boundary test:
+      // a superuser session can switch back to the function owner.
+      await c.query("commit");
+      const roleAdmin = client();
+      await roleAdmin.connect();
+      await roleAdmin.query(`
+        do $$ begin
+          if not exists (select 1 from pg_roles where rolname = 'trc_app_user') then
+            create role trc_app_user login password 'trc_local_test' nosuperuser nocreatedb nocreaterole;
+          end if;
+        end $$;
+      `);
+      await roleAdmin.query(`alter role trc_app_user login password 'trc_local_test' nosuperuser`);
+      await roleAdmin.query(`grant authenticated to trc_app_user`);
+      await roleAdmin.query(`grant usage on schema public to trc_app_user`);
+      await roleAdmin.query(`
+        do $$ begin
+          execute format('grant connect on database %I to trc_app_user', current_database());
+        end $$;
+      `);
+      await roleAdmin.end();
+      const appUrl = new URL(localUrl);
+      appUrl.username = "trc_app_user";
+      appUrl.password = "trc_local_test";
+      const app = client(appUrl.toString());
+      await app.connect();
+      await app.query("begin");
+
+      const directInsert = await expectReject(app, () =>
+        app.query(
           `insert into public.box_applications
              (event_id, user_id, full_name, tiktok_handle, intro_mode, intro_photo_url, media_url)
            values ($1, $2, 'Direct insert', '@direct', 'photo_text',
@@ -670,8 +837,67 @@ try {
         directInsert.message
       );
 
-      const mediaUpdate = await expectReject(c, () =>
-        c.query(
+      await app.query(`select set_config('trc.trusted_rpc', '1', true)`);
+      const spoofedInsert = await expectReject(app, () =>
+        app.query(
+          `insert into public.box_applications
+             (event_id, user_id, full_name, tiktok_handle, intro_mode, intro_photo_url, media_url)
+           values ($1, $2, 'Spoofed insert', '@spoof', 'photo_text',
+                   'https://cdn.example/spoof.jpg', 'https://cdn.example/spoof.jpg')`,
+          [eventId2, memberId]
+        )
+      );
+      ok(
+        "media_column_spoofed_trusted_rpc_denied",
+        spoofedInsert.rejected &&
+          /direct insert of battle media fields/i.test(spoofedInsert.message),
+        spoofedInsert.message
+      );
+      await app.query(`select set_config('trc.trusted_rpc', 'on', true)`);
+      const spoofedUpdate = await expectReject(app, () =>
+        app.query(
+          `update public.box_applications
+           set intro_photo_url = 'https://cdn.example/spoof-update.jpg'
+           where id = $1`,
+          [photoOk.rows[0].r.application_id]
+        )
+      );
+      ok(
+        "media_column_spoofed_marker_update_denied",
+        spoofedUpdate.rejected && /not permitted/i.test(spoofedUpdate.message),
+        spoofedUpdate.message
+      );
+
+      const disableTrigger = await expectReject(app, () =>
+        app.query(
+          `alter table public.box_applications disable trigger trc_box_applications_guard_media_columns`
+        )
+      );
+      ok(
+        "authenticated_cannot_disable_media_trigger",
+        disableTrigger.rejected,
+        disableTrigger.message
+      );
+
+      const submitOwner = await app.query(`
+        select r.rolname as owner
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        join pg_roles r on r.oid = p.proowner
+        where n.nspname = 'public' and p.proname = 'trc_box_submit_entry' and p.pronargs = 2
+        limit 1
+      `);
+      const assumeOwner = await expectReject(app, () =>
+        app.query(`select set_config('role', $1, true)`, [submitOwner.rows[0].owner])
+      );
+      ok(
+        "authenticated_cannot_assume_submit_owner",
+        assumeOwner.rejected,
+        assumeOwner.message || submitOwner.rows[0]?.owner
+      );
+
+      const mediaUpdate = await expectReject(app, () =>
+        app.query(
           `update public.box_applications
            set intro_video_url = 'https://evil.example/x.mp4', media_url = 'https://evil.example/x.mp4'
            where id = $1`,
@@ -683,12 +909,14 @@ try {
         mediaUpdate.rejected && /not permitted/i.test(mediaUpdate.message),
         mediaUpdate.message
       );
-      await c.query(
+      await app.query(
         `update public.box_applications set status = 'pending' where id = $1`,
         [photoOk.rows[0].r.application_id]
       );
       ok("legitimate_status_update_allowed", true, "status update without media cols");
-      await c.query(`reset role`);
+      await app.query("rollback");
+      await app.end();
+      await c.query("begin");
 
       // ---- TikTok cases ----
       await asRole(c, "service_role", staffId);
@@ -1020,6 +1248,11 @@ try {
         "supabase/migrations/20261225_trc_tiktok_sender_handle_replay_guard.sql"
       );
       ok("migration_repair_idempotent", true, "20261225 reapplied");
+      await applyFile(
+        c,
+        "supabase/migrations/20261228_trc_media_photo_insert_guard.sql"
+      );
+      ok("migration_20261228_idempotent", true, "20261228 reapplied");
 
       // Index already-exists path from 20261223 (DO block only — full file
       // would regress sender_handle until 20261225 is reapplied).

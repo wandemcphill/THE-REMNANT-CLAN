@@ -11,7 +11,7 @@ parallel safe
 set search_path = pg_catalog
 as $$
   select coalesce(
-    p_url ~* '\.(mp4|m4v|mov|qt|mkv|webm|avi|wmv|flv|mpeg|mpg|3gp|ts|m3u8|mpd)([?#].*)?$',
+    p_url ~* '\.(mp4|m4v|mov|qt|mkv|webm|avi|wmv|flv|mpeg|mpg|3gp|ts|m3u8|mpd)([./?#]|$)',
     false
   )
   or coalesce(p_url ~* '/(video|raw)/(upload|fetch)/', false)
@@ -42,37 +42,67 @@ $$;
 revoke all on function private.trc_box_photo_url_is_image(text) from public, anon, authenticated;
 grant execute on function private.trc_box_photo_url_is_image(text) to service_role;
 
+-- Authorisation is the owner of trc_box_submit_entry, observed via current_user.
+-- The function is SECURITY DEFINER, so statements inside it run as that owner.
+-- A session GUC such as trc.trusted_rpc is not an authorisation boundary:
+-- any role that can run SQL can set_config() the same marker.
+-- This trigger is SECURITY INVOKER so current_user is the statement user,
+-- not the trigger owner.
 create or replace function private.trc_box_applications_guard_media_columns()
 returns trigger
 language plpgsql
-security definer
-set search_path = public
+security invoker
+set search_path = pg_catalog
 as $$
+declare
+  v_owner name;
+  v_media_write boolean;
 begin
-  if current_setting('trc.trusted_rpc', true) is distinct from '1' then
-    if tg_op = 'INSERT' then
-      if new.intro_mode = 'video'
-         or new.intro_photo_url is not null
-         or new.intro_video_url is not null
-         or new.intro_video_duration_seconds is not null
-         or new.intro_thumbnail_url is not null
-         or new.media_url is not null then
-        raise exception 'direct insert of battle media fields is not permitted; use trc_box_submit_entry';
-      end if;
-    else
-      if new.intro_mode is distinct from old.intro_mode
-         or new.intro_photo_url is distinct from old.intro_photo_url
-         or new.intro_video_url is distinct from old.intro_video_url
-         or new.intro_video_duration_seconds is distinct from old.intro_video_duration_seconds
-         or new.intro_thumbnail_url is distinct from old.intro_thumbnail_url
-         or new.media_url is distinct from old.media_url then
-        raise exception 'direct update of battle media columns is not permitted';
-      end if;
-    end if;
+  if tg_op = 'INSERT' then
+    v_media_write :=
+      new.intro_mode = 'video'
+      or new.intro_photo_url is not null
+      or new.intro_video_url is not null
+      or new.intro_video_duration_seconds is not null
+      or new.intro_thumbnail_url is not null
+      or new.media_url is not null;
+  else
+    v_media_write :=
+      new.intro_mode is distinct from old.intro_mode
+      or new.intro_photo_url is distinct from old.intro_photo_url
+      or new.intro_video_url is distinct from old.intro_video_url
+      or new.intro_video_duration_seconds is distinct from old.intro_video_duration_seconds
+      or new.intro_thumbnail_url is distinct from old.intro_thumbnail_url
+      or new.media_url is distinct from old.media_url;
   end if;
+
+  if not v_media_write then
+    return new;
+  end if;
+
+  select r.rolname into v_owner
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  join pg_catalog.pg_roles r on r.oid = p.proowner
+  where n.nspname = 'public'
+    and p.proname = 'trc_box_submit_entry'
+    and p.pronargs = 2
+    and p.prosecdef
+  order by p.oid
+  limit 1;
+
+  if v_owner is null or current_user is distinct from v_owner then
+    if tg_op = 'INSERT' then
+      raise exception 'direct insert of battle media fields is not permitted; use trc_box_submit_entry';
+    end if;
+    raise exception 'direct update of battle media columns is not permitted';
+  end if;
+
   return new;
 end;
 $$;
+
+revoke all on function private.trc_box_applications_guard_media_columns() from public, anon, authenticated;
 
 drop trigger if exists trc_box_applications_guard_media_columns on public.box_applications;
 create trigger trc_box_applications_guard_media_columns
@@ -103,8 +133,6 @@ declare
   v_authoritative_duration numeric;
   v_ver public.trc_media_verifications%rowtype;
 begin
-  perform set_config('trc.trusted_rpc', '1', true);
-
   if v_uid is null then raise exception 'authentication required'; end if;
   select * into v_event from public.box_events where id = p_event_id;
   if not found then raise exception 'event not found'; end if;
