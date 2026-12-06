@@ -30,8 +30,11 @@ const TYPES = [
 
 export function CampaignsAdminClient({
   initialCampaigns,
+  canCloseCampaigns = false,
 }: {
   initialCampaigns: Campaign[];
+  /** Platform owner only — DB still enforces even if UI is wrong */
+  canCloseCampaigns?: boolean;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(initialCampaigns);
@@ -264,7 +267,7 @@ export function CampaignsAdminClient({
                     Pause to draft
                   </button>
                 ) : null}
-                {c.status !== "closed" ? (
+                {c.status !== "closed" && canCloseCampaigns ? (
                   <button
                     type="button"
                     className="rounded-md border border-rose-500/40 px-3 py-1.5 text-xs text-rose-200"
