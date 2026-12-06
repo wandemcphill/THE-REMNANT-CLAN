@@ -66,12 +66,25 @@ begin
   end if;
 
   v_meta_submission := nullif(v_txn.metadata->>'submission_id', '');
-  if v_meta_submission is not null then
+
+  if v_meta_submission is null then
+    -- The only supported no-submission legacy shape is a click-receipt reward
+    -- committed before the 2026-12-20 evidence-review cutover. A modern manual
+    -- evidence reward must always identify the approved submission.
+    if v_txn.created_at >= timestamptz '2026-12-20 00:00:00+00'
+       or v_txn.metadata->>'verification_method' is distinct from 'click_receipt_only'
+    then
+      raise exception 'canonical campaign ledger transaction is missing required submission metadata; manual reconciliation required';
+    end if;
+  else
     select id into v_sub_id
     from public.trc_campaign_submissions
     where campaign_id = p_campaign_id
       and user_id = p_user_id;
-    if v_sub_id is null or v_meta_submission is distinct from v_sub_id::text then
+    if v_sub_id is null
+       or v_meta_submission is distinct from v_sub_id::text
+       or v_txn.metadata->>'verification_method' is distinct from 'manual_evidence'
+    then
       raise exception 'canonical campaign ledger transaction does not match the reward posting; manual reconciliation required';
     end if;
   end if;
