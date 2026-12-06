@@ -109,7 +109,7 @@ Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migra
 - The campaign harness now tests pointer healing, missing ledger transaction rejection, wrong ledger pointer rejection, malformed canonical transactions, modern and pre-cutover manual rewards missing submission IDs, the exact pre-cutover 20261209 metadata exception, concurrent double approval, evidence submission versus review, and schedule expiry update versus reward issuance.
 - Concurrent tests release both operations from a shared JS barrier. The harness uses per-run campaign codes and validates the connected local PostgreSQL server address and allowlisted database.
 
-**Last recorded execution:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on a previously tested revision. The current head also adds the original legacy metadata boundary, transaction-header invariants and exact production ledger poster body. The latest disposable PostgreSQL run is still pending. The classification and notification helpers remain test-only stubs. `next build` was not treated as passed when `node_modules` is only a junction.
+**Last recorded execution:** The previous disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` passed on an earlier revision using the test poster. The current head now installs the exact production poster function and adds the historical metadata, transaction-header and balance-projection cases. This current head still requires a successful rerun. Classification and notification helpers remain test-only. `next build` was not treated as passed when `node_modules` is only a junction.
 
 ## Additional ledger transaction-header invariants
 
@@ -126,7 +126,7 @@ Regression cases cover a non-null counterparty, missing commit timestamp and a c
 - The campaign integrity harness accepts only `TRC_LOCAL_DATABASE_URL` with `TRC_HARNESS_ENV=local`; the optional staging URL path has been removed.
 - Missing local database configuration exits non-zero instead of reporting skipped database checks as a successful run.
 - The apply helper checks URL protocol, loopback host, allowlisted disposable database, and the actual connected PostgreSQL endpoint before applying the test bootstrap and migrations.
-- The disposable poster remains test-only and does not validate the production `trc_coin_post_transaction` implementation.
+- The local apply helper replaces the bootstrap placeholder with the exact production `trc_coin_post_transaction` function body extracted from `20261205_trc_coin_ledger_foundation.sql`. The campaign success test asserts the persisted committed header, exact two ledger entries, zero-sum postings and actual before/after allocation and recipient balance projections. Only classification and notification helpers remain test-only.
 
 ## Reproducible harness dependency resolution
 
