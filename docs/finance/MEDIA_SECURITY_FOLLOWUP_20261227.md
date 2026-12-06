@@ -34,6 +34,9 @@ Migration: `20261228_trc_media_photo_insert_guard.sql`.
 - The apply helper independently checks the URL protocol, loopback host, allowlisted disposable database, actual connected database, and supported local PostgreSQL endpoint.
 - These checks do not establish byte-level verification of remote media content.
 
-## Reproducible harness dependency blocker
+## Reproducible harness dependency resolution
 
-The media harness and local apply script import the Node `pg` driver, but the repository root `package.json` and `package-lock.json` do not currently declare it. A clean `npm ci` therefore does not guarantee that the harness can resolve `pg`. Before CI can be treated as reproducible, add a pinned test-only dependency and regenerate the lockfile with npm, then rerun the harness from a clean install. The dependency and lockfile were deliberately not hand-edited without a real npm lockfile generation step.
+- Added `pg@8.23.1` as a pinned root development dependency.
+- Added the matching npm lockfile package records, resolved tarball URLs, and integrity hashes for the driver and its dependency closure.
+- Added `.github/workflows/trc-pr-validation.yml` to require clean `npm ci`, unit tests, TypeScript validation and a production build on PR updates.
+- The workflow does not deploy or access Supabase. PostgreSQL integration harnesses remain restricted to explicit disposable local databases.
