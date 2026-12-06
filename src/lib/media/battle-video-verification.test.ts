@@ -1,20 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOX_INTRO_VIDEO_MAX_SECONDS,
-  BOX_INTRO_VIDEO_MIN_SECONDS,
-} from "@/lib/box-games/rules";
-
-function assertBattleDuration(durationSeconds: number): void {
-  if (
-    !Number.isFinite(durationSeconds) ||
-    durationSeconds < BOX_INTRO_VIDEO_MIN_SECONDS ||
-    durationSeconds > BOX_INTRO_VIDEO_MAX_SECONDS
-  ) {
-    throw new Error(
-      `intro video must be between ${BOX_INTRO_VIDEO_MIN_SECONDS} and ${BOX_INTRO_VIDEO_MAX_SECONDS} seconds`
-    );
-  }
-}
+  assertBattleDurationSeconds,
+  mediaUrlsMatch,
+} from "@/lib/media/battle-video-url-match";
 
 function assertOwnership(input: {
   intentUploaderId: string;
@@ -36,13 +24,13 @@ function assertOwnership(input: {
 
 describe("battle video verification rules", () => {
   it("accepts 30s and 60s", () => {
-    expect(() => assertBattleDuration(30)).not.toThrow();
-    expect(() => assertBattleDuration(60)).not.toThrow();
+    expect(() => assertBattleDurationSeconds(30)).not.toThrow();
+    expect(() => assertBattleDurationSeconds(60)).not.toThrow();
   });
 
   it("rejects 29.9 and 60.1", () => {
-    expect(() => assertBattleDuration(29.9)).toThrow(/between/);
-    expect(() => assertBattleDuration(60.1)).toThrow(/between/);
+    expect(() => assertBattleDurationSeconds(29.9)).toThrow(/between/);
+    expect(() => assertBattleDurationSeconds(60.1)).toThrow(/between/);
   });
 
   it("rejects another user's intent", () => {
@@ -84,7 +72,6 @@ describe("battle video verification rules", () => {
   it("does not treat shared trc/ prefix as ownership proof", () => {
     const sharedPrefixOk = "trc/battle/xyz".startsWith("trc/");
     expect(sharedPrefixOk).toBe(true);
-    // Ownership must still fail without matching uploader intent
     expect(() =>
       assertOwnership({
         intentUploaderId: "owner",
@@ -95,5 +82,47 @@ describe("battle video verification rules", () => {
         verificationConsumed: false,
       })
     ).toThrow(/another user/);
+  });
+});
+
+describe("mediaUrlsMatch (exact canonical URL)", () => {
+  const publicId = "trc/battle/abc123";
+  const canonical =
+    "https://res.cloudinary.com/demo/video/upload/v1/trc/battle/abc123.mp4";
+
+  it("accepts exact canonical URL", () => {
+    expect(mediaUrlsMatch(canonical, publicId, canonical)).toBe(true);
+  });
+
+  it("rejects transform path even with the same public_id segment", () => {
+    const transformed =
+      "https://res.cloudinary.com/demo/video/upload/c_fill,w_400/v1/trc/battle/abc123.mp4";
+    expect(mediaUrlsMatch(canonical, publicId, transformed)).toBe(false);
+  });
+
+  it("rejects free substring without /upload/ path", () => {
+    const forged = `https://evil.example/x?q=${encodeURIComponent(publicId)}`;
+    expect(mediaUrlsMatch(canonical, publicId, forged)).toBe(false);
+  });
+
+  it("rejects longer public_id that only shares a prefix", () => {
+    const longer =
+      "https://res.cloudinary.com/demo/video/upload/v1/trc/battle/abc123-extra.mp4";
+    expect(mediaUrlsMatch(canonical, publicId, longer)).toBe(false);
+  });
+
+  it("rejects unrelated URL", () => {
+    expect(
+      mediaUrlsMatch(
+        canonical,
+        publicId,
+        "https://res.cloudinary.com/demo/video/upload/v1/other/id.mp4"
+      )
+    ).toBe(false);
+  });
+
+  it("rejects nulls", () => {
+    expect(mediaUrlsMatch(null, publicId, canonical)).toBe(false);
+    expect(mediaUrlsMatch(canonical, null, canonical)).toBe(false);
   });
 });

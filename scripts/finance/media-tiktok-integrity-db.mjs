@@ -1,0 +1,730 @@
+/**
+ * Media verification + TikTok ingest integrity harness (PR #16).
+ *
+ * Connection (first match wins):
+ * - TRC_LOCAL_DATABASE_URL  → disposable local Postgres (preferred)
+ * - TRC_STAGING_DATABASE_URL → isolated staging only
+ *
+ * Refuses production project ref. Live mutations require:
+ * - local: TRC_HARNESS_ENV=local (implied when using TRC_LOCAL_DATABASE_URL)
+ * - staging: TRC_ALLOW_LIVE_HARNESS=1 + TRC_HARNESS_ENV=staging
+ */
+import pg from "pg";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "../..");
+
+const localUrl = process.env.TRC_LOCAL_DATABASE_URL?.trim();
+const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
+const dbUrl = localUrl || stagingUrl;
+const harnessEnv = (process.env.TRC_HARNESS_ENV || (localUrl ? "local" : "")).trim().toLowerCase();
+const allowLive =
+  Boolean(localUrl) ||
+  (process.env.TRC_ALLOW_LIVE_HARNESS === "1" && harnessEnv === "staging");
+
+const skipped = [];
+const results = [];
+
+function ok(name, pass, detail = "") {
+  results.push({ name, pass, detail: String(detail).slice(0, 500) });
+  console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`);
+  if (!pass) process.exitCode = 1;
+}
+
+function skip(name, reason) {
+  skipped.push({ name, reason });
+  console.log(`SKIP  ${name} — ${reason}`);
+}
+
+function client(url = dbUrl) {
+  return new pg.Client({
+    connectionString: url,
+    ssl: localUrl ? undefined : { rejectUnauthorized: false },
+  });
+}
+
+async function asRole(c, role, userId = null, { session = false } = {}) {
+  // is_local=true is discarded at end of each autocommit statement, so
+  // concurrent/session clients must use session-scoped settings.
+  const local = session ? false : true;
+  await c.query(`select set_config('request.jwt.claim.role', $1, $2)`, [
+    role,
+    local,
+  ]);
+  if (userId) {
+    await c.query(`select set_config('request.jwt.claim.sub', $1, $2)`, [
+      userId,
+      local,
+    ]);
+  } else {
+    await c.query(`select set_config('request.jwt.claim.sub', '', $1)`, [local]);
+  }
+}
+
+async function expectReject(c, fn) {
+  await c.query("savepoint harness_probe");
+  try {
+    await fn();
+    await c.query("release savepoint harness_probe");
+    return { rejected: false, message: "" };
+  } catch (e) {
+    await c.query("rollback to savepoint harness_probe");
+    await c.query("release savepoint harness_probe");
+    return { rejected: true, message: String(e.message || e) };
+  }
+}
+
+async function applyFile(c, rel) {
+  const full = path.join(ROOT, rel);
+  const sql = fs.readFileSync(full, "utf8");
+  await c.query(sql);
+  console.log("applied", rel);
+}
+
+if (!dbUrl) {
+  console.log("No TRC_LOCAL_DATABASE_URL or TRC_STAGING_DATABASE_URL — documenting skips.");
+  for (const name of [
+    "schema_media_record_service_role_only",
+    "schema_tiktok_external_unique_index",
+    "tiktok_first_ingest",
+    "tiktok_replay_identity",
+    "tiktok_concurrent_duplicate",
+  ]) {
+    skip(name, "no database URL");
+  }
+  console.log(JSON.stringify({ skipped, results }, null, 2));
+  process.exit(0);
+}
+
+if (dbUrl.includes(PRODUCTION_REF)) {
+  console.error("Refusing media/TikTok integrity harness against production");
+  process.exit(1);
+}
+
+if (!localUrl && allowLive && harnessEnv !== "staging") {
+  console.error("Staging live harness requires TRC_HARNESS_ENV=staging");
+  process.exit(1);
+}
+
+const c = client();
+await c.connect();
+
+try {
+  console.log(
+    "Media/TikTok integrity harness —",
+    localUrl ? "LOCAL" : "STAGING",
+    allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY"
+  );
+
+  // Local schema is prepared by scripts/finance/_local-apply-media-tiktok.mjs
+
+  // ---- Schema probes ----
+  const grants = await c.query(`
+    select grantee, privilege_type
+    from information_schema.role_routine_grants
+    where specific_schema = 'public'
+      and routine_name = 'trc_media_record_verification'
+      and privilege_type = 'EXECUTE'
+  `);
+  if (!grants.rows.length) {
+    ok("schema_media_record_service_role_only", false, "function missing or ungranted");
+  } else {
+    const names = grants.rows.map((r) => r.grantee);
+    ok(
+      "schema_media_record_service_role_only",
+      names.includes("service_role") &&
+        !names.includes("authenticated") &&
+        !names.includes("anon"),
+      JSON.stringify(names)
+    );
+  }
+
+  const urlMatch = await c.query(`
+    select pg_get_functiondef(p.oid) as def
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private' and p.proname = 'trc_media_urls_match'
+  `);
+  if (!urlMatch.rows.length) {
+    ok("schema_media_canonical_url_exact", false, "helper missing");
+  } else {
+    const def = urlMatch.rows[0].def || "";
+    ok(
+      "schema_media_canonical_url_exact",
+      /p_verified_url = p_submitted_url/i.test(def) && !/position\s*\(/i.test(def),
+      "exact equality helper"
+    );
+  }
+
+  const ingestDefQ = await c.query(`
+    select pg_get_functiondef(p.oid) as def
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'trc_box_ingest_tiktok_support'
+  `);
+  if (!ingestDefQ.rows.length) {
+    ok("schema_tiktok_sender_column", false, "ingest missing");
+  } else {
+    const def = ingestDefQ.rows[0].def || "";
+    ok(
+      "schema_tiktok_sender_column",
+      /v_gift\.sender_tiktok_handle/.test(def) && !/v_gift\.sender_handle/.test(def),
+      "uses sender_tiktok_handle only"
+    );
+    ok(
+      "schema_tiktok_strict_replay_identity",
+      /pg_advisory_xact_lock/.test(def) &&
+        /replay_application_mismatch/.test(def) &&
+        /replay_amount_mismatch/.test(def) &&
+        /replay_recipient_mismatch/.test(def),
+      "advisory lock + replay codes"
+    );
+  }
+
+  const extIndex = await c.query(`
+    select i.indisunique, i.indisvalid, i.indisready,
+           i.indrelid = 'public.box_support_events'::regclass as expected_table,
+           pg_get_indexdef(i.indexrelid) as index_def,
+           pg_get_expr(i.indpred, i.indrelid) as index_predicate
+    from pg_index i
+    where i.indexrelid = to_regclass('public.box_support_events_external_uidx')
+  `);
+  if (!extIndex.rows.length) {
+    ok("schema_tiktok_external_unique_index", false, "index missing");
+  } else {
+    const row = extIndex.rows[0];
+    const predicate = (row.index_predicate || "").replace(/[()\s]/g, "").toLowerCase();
+    const validPredicate =
+      !predicate ||
+      [
+        "external_event_idisnotnull",
+        "source='tiktok_external'::text",
+        "source='tiktok_external'::textandexternal_event_idisnotnull",
+        "external_event_idisnotnullandsource='tiktok_external'::text",
+      ].includes(predicate);
+    ok(
+      "schema_tiktok_external_unique_index",
+      row.indisunique === true &&
+        row.indisvalid === true &&
+        row.indisready === true &&
+        row.expected_table === true &&
+        /\(source, external_event_id\)/i.test(row.index_def || "") &&
+        validPredicate,
+      `${row.index_def}; predicate=${row.index_predicate || "<unfiltered>"}`
+    );
+  }
+
+  const tablePriv = await c.query(`
+    select grantee, privilege_type
+    from information_schema.role_table_grants
+    where table_schema = 'public'
+      and table_name = 'trc_media_verifications'
+      and privilege_type in ('INSERT','UPDATE','DELETE')
+      and grantee in ('authenticated','anon','PUBLIC')
+  `);
+  ok(
+    "table_writes_revoked_from_clients",
+    tablePriv.rows.length === 0,
+    JSON.stringify(tablePriv.rows)
+  );
+
+  if (!allowLive) {
+    for (const name of [
+      "permission_authenticated_cannot_record",
+      "media_duration_bounds",
+      "media_url_exact_match",
+      "tiktok_first_ingest",
+      "tiktok_identical_replay",
+      "tiktok_replay_application_mismatch",
+      "tiktok_replay_gift_mismatch",
+      "tiktok_replay_event_mismatch",
+      "tiktok_replay_amount_mismatch_no_clobber",
+      "tiktok_replay_recipient_mismatch",
+      "tiktok_unknown_external",
+      "tiktok_support_ambiguous",
+      "tiktok_concurrent_duplicate",
+    ]) {
+      skip(name, "live mutations disabled");
+    }
+  } else {
+    const staffId = crypto.randomUUID();
+    const memberId = crypto.randomUUID();
+    const eventId = crypto.randomUUID();
+    const appId = crypto.randomUUID();
+    const appId2 = crypto.randomUUID();
+    const eventId2 = crypto.randomUUID();
+
+    await c.query("begin");
+    try {
+      await c.query(
+        `insert into public.profiles (id, role, handle) values
+           ($1, 'staff', 'staff_harness'),
+           ($2, 'member', 'member_harness')
+         on conflict (id) do nothing`,
+        [staffId, memberId]
+      );
+      await c.query(
+        `insert into public.box_events (id, title, status) values
+           ($1, 'harness-event', 'open'),
+           ($2, 'harness-event-2', 'open')`,
+        [eventId, eventId2]
+      );
+      await c.query(
+        `insert into public.box_applications
+           (id, event_id, applicant_user_id, tiktok_handle, support_tiktok_coins)
+         values
+           ($1, $2, $3, '@contestant_one', 0),
+           ($4, $5, $3, '@contestant_one', 0)`,
+        [appId, eventId, memberId, appId2, eventId2]
+      );
+
+      // Media: authenticated cannot record
+      await asRole(c, "authenticated", memberId);
+      const authProbe = await expectReject(c, () =>
+        c.query(`select public.trc_media_record_verification($1::jsonb)`, [
+          JSON.stringify({
+            intent_id: crypto.randomUUID(),
+            uploader_user_id: memberId,
+            asset_public_id: "trc/battle/harness",
+            asset_url: "https://res.cloudinary.com/demo/video/upload/v1/x.mp4",
+            duration_seconds: 45,
+            byte_size: 1000,
+          }),
+        ])
+      );
+      ok(
+        "permission_authenticated_cannot_record",
+        authProbe.rejected &&
+          /service role|permission denied|not granted/i.test(authProbe.message),
+        authProbe.message || "authenticated forge blocked"
+      );
+
+      // Media duration + URL via service role with real intent
+      await asRole(c, "service_role");
+      const intentId = crypto.randomUUID();
+      const publicId = `trc/battle/harness-${crypto.randomUUID().slice(0, 8)}`;
+      const canonical =
+        "https://res.cloudinary.com/demo/video/upload/v1/" + publicId + ".mp4";
+      await c.query(
+        `insert into public.trc_media_upload_intents
+           (id, uploader_user_id, purpose, expected_resource_type, asset_public_id, expires_at)
+         values ($1, $2, 'battle', 'video', $3, now() + interval '1 hour')`,
+        [intentId, memberId, publicId]
+      );
+
+      const durationProbe = await expectReject(c, () =>
+        c.query(`select public.trc_media_record_verification($1::jsonb)`, [
+          JSON.stringify({
+            intent_id: intentId,
+            uploader_user_id: memberId,
+            asset_public_id: publicId,
+            asset_url: canonical,
+            duration_seconds: 0,
+            byte_size: 1000,
+            resource_type: "video",
+          }),
+        ])
+      );
+      ok(
+        "media_duration_bounds",
+        durationProbe.rejected && /30 and 60/i.test(durationProbe.message),
+        durationProbe.message || "zero duration rejected"
+      );
+
+      const recorded = await c.query(
+        `select public.trc_media_record_verification($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            intent_id: intentId,
+            uploader_user_id: memberId,
+            asset_public_id: publicId,
+            asset_url: canonical,
+            duration_seconds: 45.5,
+            byte_size: 2048,
+            resource_type: "video",
+          }),
+        ]
+      );
+      const verificationId = recorded.rows[0].r.verification_id;
+      const exact = await c.query(
+        `select private.trc_media_urls_match($1, $2, $3) as m`,
+        [canonical, publicId, canonical]
+      );
+      const transform = await c.query(
+        `select private.trc_media_urls_match($1, $2, $3) as m`,
+        [
+          canonical,
+          publicId,
+          canonical.replace("/upload/", "/upload/c_fill,w_100/"),
+        ]
+      );
+      ok(
+        "media_url_exact_match",
+        exact.rows[0].m === true && transform.rows[0].m === false,
+        `exact=${exact.rows[0].m} transform=${transform.rows[0].m}`
+      );
+
+      const consumeProbe = await expectReject(c, () =>
+        c.query(
+          `select private.trc_media_consume_verification($1, $2, $3, null)`,
+          [verificationId, memberId, canonical]
+        )
+      );
+      ok(
+        "media_consume_requires_application",
+        consumeProbe.rejected &&
+          /application id required/i.test(consumeProbe.message),
+        consumeProbe.message || "null application rejected"
+      );
+
+      // ---- TikTok cases ----
+      await asRole(c, "service_role", staffId);
+      const ext = `ext-${crypto.randomUUID()}`;
+      const giftId = crypto.randomUUID();
+      await c.query(
+        `insert into public.tiktok_gift_events (
+           id, sender_tiktok_handle, sender_display_name, gift_scope,
+           recipient_handle, gift_name, coins_spent, external_event_id
+         ) values (
+           $1, '@sender', 'Sender', 'box_contestant',
+           '@contestant_one', 'Rose', 100, $2
+         )`,
+        [giftId, ext]
+      );
+
+      const first = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 100,
+            external_event_id: ext,
+            tiktok_gift_event_id: giftId,
+          }),
+        ]
+      );
+      const firstR = first.rows[0].r;
+      ok(
+        "tiktok_first_ingest",
+        firstR.ok === true &&
+          firstR.idempotent === false &&
+          Boolean(firstR.support_event_id),
+        JSON.stringify(firstR)
+      );
+
+      const coinsAfter = await c.query(
+        `select support_tiktok_coins from public.box_applications where id = $1`,
+        [appId]
+      );
+      const supportCount = await c.query(
+        `select count(*)::int as c from public.box_support_events
+         where source = 'tiktok_external' and external_event_id = $1`,
+        [ext]
+      );
+
+      const replay = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 100,
+            external_event_id: ext,
+            tiktok_gift_event_id: giftId,
+          }),
+        ]
+      );
+      const replayR = replay.rows[0].r;
+      const coinsReplay = await c.query(
+        `select support_tiktok_coins from public.box_applications where id = $1`,
+        [appId]
+      );
+      ok(
+        "tiktok_identical_replay",
+        replayR.ok === true &&
+          replayR.idempotent === true &&
+          Number(coinsReplay.rows[0].support_tiktok_coins) ===
+            Number(coinsAfter.rows[0].support_tiktok_coins) &&
+          supportCount.rows[0].c === 1,
+        JSON.stringify({
+          replayR,
+          coins: coinsReplay.rows[0].support_tiktok_coins,
+          supports: supportCount.rows[0].c,
+        })
+      );
+
+      const badApp = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId2,
+            tiktok_coins: 100,
+            external_event_id: ext,
+            tiktok_gift_event_id: giftId,
+          }),
+        ]
+      );
+      ok(
+        "tiktok_replay_application_mismatch",
+        badApp.rows[0].r.ok === false &&
+          badApp.rows[0].r.code === "replay_application_mismatch",
+        JSON.stringify(badApp.rows[0].r)
+      );
+
+      const otherGift = crypto.randomUUID();
+      const badGift = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 100,
+            external_event_id: ext,
+            tiktok_gift_event_id: otherGift,
+          }),
+        ]
+      );
+      ok(
+        "tiktok_replay_gift_mismatch",
+        badGift.rows[0].r.ok === false &&
+          badGift.rows[0].r.code === "gift_id_mismatch",
+        JSON.stringify(badGift.rows[0].r)
+      );
+
+      const statusBeforeAmount = await c.query(
+        `select box_allocation_status from public.tiktok_gift_events where id = $1`,
+        [giftId]
+      );
+      const badAmount = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 999,
+            external_event_id: ext,
+            tiktok_gift_event_id: giftId,
+          }),
+        ]
+      );
+      const statusAfterAmount = await c.query(
+        `select box_allocation_status, support_tiktok_coins
+         from public.tiktok_gift_events g
+         join public.box_applications a on a.id = $2
+         where g.id = $1`,
+        [giftId, appId]
+      );
+      ok(
+        "tiktok_replay_amount_mismatch_no_clobber",
+        badAmount.rows[0].r.ok === false &&
+          badAmount.rows[0].r.code === "replay_amount_mismatch" &&
+          statusAfterAmount.rows[0].box_allocation_status === "allocated" &&
+          statusBeforeAmount.rows[0].box_allocation_status === "allocated",
+        JSON.stringify({
+          result: badAmount.rows[0].r,
+          status: statusAfterAmount.rows[0].box_allocation_status,
+          coins: statusAfterAmount.rows[0].support_tiktok_coins,
+        })
+      );
+
+      // Patch support metadata recipient then mismatch
+      await c.query(
+        `update public.box_support_events
+         set metadata = metadata || jsonb_build_object('recipient_handle', '@someone_else')
+         where source = 'tiktok_external' and external_event_id = $1`,
+        [ext]
+      );
+      const badRecipient = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 100,
+            external_event_id: ext,
+            tiktok_gift_event_id: giftId,
+          }),
+        ]
+      );
+      ok(
+        "tiktok_replay_recipient_mismatch",
+        badRecipient.rows[0].r.ok === false &&
+          badRecipient.rows[0].r.code === "replay_recipient_mismatch",
+        JSON.stringify(badRecipient.rows[0].r)
+      );
+      // restore metadata for later checks
+      await c.query(
+        `update public.box_support_events
+         set metadata = metadata || jsonb_build_object('recipient_handle', '@contestant_one')
+         where source = 'tiktok_external' and external_event_id = $1`,
+        [ext]
+      );
+
+      const unknown = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 100,
+            external_event_id: `missing-${crypto.randomUUID()}`,
+          }),
+        ]
+      );
+      ok(
+        "tiktok_unknown_external",
+        unknown.rows[0].r.ok === false &&
+          unknown.rows[0].r.code === "canonical_missing",
+        JSON.stringify(unknown.rows[0].r)
+      );
+
+      // Ambiguous support rows: temporarily drop unique index, insert duplicate, test, restore
+      await c.query(`drop index if exists public.box_support_events_external_uidx`);
+      const dupExt = `dup-${crypto.randomUUID()}`;
+      const dupGift = crypto.randomUUID();
+      await c.query(
+        `insert into public.tiktok_gift_events (
+           id, sender_tiktok_handle, sender_display_name, gift_scope,
+           recipient_handle, gift_name, coins_spent, external_event_id
+         ) values (
+           $1, '@sender', 'Sender', 'box_contestant',
+           '@contestant_one', 'Rose', 50, $2
+         )`,
+        [dupGift, dupExt]
+      );
+      await c.query(
+        `insert into public.box_support_events
+           (event_id, application_id, source, coin_units, external_event_id, metadata)
+         values
+           ($1, $2, 'tiktok_external', 50, $3, jsonb_build_object('tiktok_gift_event_id', $4::text)),
+           ($1, $2, 'tiktok_external', 50, $3, jsonb_build_object('tiktok_gift_event_id', $4::text))`,
+        [eventId, appId, dupExt, dupGift]
+      );
+      const ambiguous = await c.query(
+        `select public.trc_box_ingest_tiktok_support($1::jsonb) as r`,
+        [
+          JSON.stringify({
+            box_application_id: appId,
+            tiktok_coins: 50,
+            external_event_id: dupExt,
+            tiktok_gift_event_id: dupGift,
+          }),
+        ]
+      );
+      ok(
+        "tiktok_support_ambiguous",
+        ambiguous.rows[0].r.ok === false &&
+          ambiguous.rows[0].r.code === "support_event_ambiguous",
+        JSON.stringify(ambiguous.rows[0].r)
+      );
+      await c.query(`delete from public.box_support_events where external_event_id = $1`, [
+        dupExt,
+      ]);
+      await c.query(`
+        create unique index box_support_events_external_uidx
+          on public.box_support_events (source, external_event_id)
+          where external_event_id is not null
+      `);
+
+      // Concurrent duplicate delivery
+      const concExt = `conc-${crypto.randomUUID()}`;
+      const concGift = crypto.randomUUID();
+      await c.query(
+        `insert into public.tiktok_gift_events (
+           id, sender_tiktok_handle, sender_display_name, gift_scope,
+           recipient_handle, gift_name, coins_spent, external_event_id
+         ) values (
+           $1, '@sender', 'Sender', 'box_contestant',
+           '@contestant_one', 'Rose', 25, $2
+         )`,
+        [concGift, concExt]
+      );
+      await c.query("commit");
+
+      const payload = JSON.stringify({
+        box_application_id: appId,
+        tiktok_coins: 25,
+        external_event_id: concExt,
+        tiktok_gift_event_id: concGift,
+      });
+      const c1 = client();
+      const c2 = client();
+      await c1.connect();
+      await c2.connect();
+      await asRole(c1, "service_role", staffId, { session: true });
+      await asRole(c2, "service_role", staffId, { session: true });
+      const [r1, r2] = await Promise.all([
+        c1.query(`select public.trc_box_ingest_tiktok_support($1::jsonb) as r`, [payload]),
+        c2.query(`select public.trc_box_ingest_tiktok_support($1::jsonb) as r`, [payload]),
+      ]);
+      await c1.end();
+      await c2.end();
+
+      const outs = [r1.rows[0].r, r2.rows[0].r];
+      const success = outs.filter((o) => o.ok === true);
+      const supportAfter = await c.query(
+        `select count(*)::int as c, coalesce(sum(coin_units),0)::numeric as coins
+         from public.box_support_events
+         where source = 'tiktok_external' and external_event_id = $1`,
+        [concExt]
+      );
+      const appCoins = await c.query(
+        `select support_tiktok_coins from public.box_applications where id = $1`,
+        [appId]
+      );
+      // Exactly one non-idempotent success or two successes with one idempotent;
+      // never two support rows / double credit of 25 beyond one allocation.
+      const supportRows = supportAfter.rows[0].c;
+      ok(
+        "tiktok_concurrent_duplicate",
+        success.length >= 1 &&
+          supportRows === 1 &&
+          Number(supportAfter.rows[0].coins) === 25,
+        JSON.stringify({ outs, supportRows, appCoins: appCoins.rows[0].support_tiktok_coins })
+      );
+
+      // Migration idempotency: re-run repair migration
+      await applyFile(
+        c,
+        "supabase/migrations/20261225_trc_tiktok_sender_handle_replay_guard.sql"
+      );
+      ok("migration_repair_idempotent", true, "20261225 reapplied");
+
+      // Index already-exists path from 20261223 (DO block only — full file
+      // would regress sender_handle until 20261225 is reapplied).
+      const m23 = fs.readFileSync(
+        path.join(ROOT, "supabase/migrations/20261223_trc_tiktok_replay_identity_guard.sql"),
+        "utf8"
+      );
+      const idxStart = m23.indexOf("-- Fail safely if historical rows");
+      const idxEnd = m23.indexOf("-- Strictly bind one canonical gift");
+      await c.query(m23.slice(idxStart, idxEnd));
+      ok(
+        "migration_index_existing_idempotent",
+        true,
+        "20261223 index DO block reapplied with existing index"
+      );
+    } catch (e) {
+      try {
+        await c.query("rollback");
+      } catch {}
+      ok("live_fixture_suite", false, String(e.message || e));
+    }
+  }
+} finally {
+  await c.end();
+}
+
+console.log(
+  JSON.stringify(
+    {
+      mode: allowLive ? "LIVE_MUTATION" : "SCHEMA_ONLY",
+      env: localUrl ? "local" : "staging",
+      skipped,
+      results,
+      failed: results.filter((r) => !r.pass).map((r) => r.name),
+    },
+    null,
+    2
+  )
+);

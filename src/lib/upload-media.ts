@@ -249,15 +249,17 @@ async function uploadFileToCloudinary(
 async function verifyBattleVideo(input: {
   publicId: string;
   intentId: string;
+}): Promise<{
+  verificationId: string;
+  durationSeconds: number;
   assetUrl: string;
-}): Promise<{ verificationId: string; durationSeconds: number }> {
+}> {
   const res = await fetch("/api/upload/verify-battle-video", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       publicId: input.publicId,
       intentId: input.intentId,
-      assetUrl: input.assetUrl,
     }),
   });
   const body = await res.json().catch(() => ({}));
@@ -270,10 +272,12 @@ async function verifyBattleVideo(input: {
   const verificationId =
     body && typeof body.verificationId === "string" ? body.verificationId : "";
   const durationSeconds = Number(body?.durationSeconds);
-  if (!verificationId || !Number.isFinite(durationSeconds)) {
+  const assetUrl =
+    body && typeof body.assetUrl === "string" ? body.assetUrl.trim() : "";
+  if (!verificationId || !Number.isFinite(durationSeconds) || !assetUrl) {
     throw new Error("Battle video verification response incomplete");
   }
-  return { verificationId, durationSeconds };
+  return { verificationId, durationSeconds, assetUrl };
 }
 
 export async function uploadClanMedia(
@@ -355,10 +359,11 @@ export async function uploadClanMedia(
       const verified = await verifyBattleVideo({
         publicId,
         intentId,
-        assetUrl: uploaded.url,
       });
       return {
         ...uploaded,
+        // Prefer Cloudinary Admin canonical URL stored on the verification row
+        url: verified.assetUrl,
         intentId,
         publicId,
         verificationId: verified.verificationId,
