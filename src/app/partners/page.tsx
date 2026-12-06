@@ -5,13 +5,21 @@ import type { Profile } from "@/types/database";
 
 export default async function PartnersPage() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("role", "partner")
-    .order("created_at", { ascending: true });
+  const [{ data }, { data: companies }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("role", "partner")
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("trc_sponsors")
+      .select("id, company_name, slug, description, logo_url, website, is_active")
+      .eq("is_active", true)
+      .order("company_name", { ascending: true }),
+  ]);
 
   const partners = (data || []) as Profile[];
+  const companySponsors = companies || [];
 
   return (
     <div className="space-y-6">
@@ -36,6 +44,44 @@ export default async function PartnersPage() {
           <span>Become a TRC Sponsor</span>
         </Link>
       </section>
+
+      {companySponsors.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-sm font-black uppercase tracking-wider text-amber-300">
+            Company sponsors
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {companySponsors.map((s) => (
+              <Link
+                key={s.id}
+                href={`/sponsors/${s.slug}`}
+                className="trc-card rounded-2xl p-5 hover:border-amber-400/50 transition"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="h-14 w-14 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-zinc-900 shrink-0 flex items-center justify-center text-amber-300 font-black">
+                    {s.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={s.logo_url}
+                        alt={s.company_name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      s.company_name.slice(0, 2).toUpperCase()
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-extrabold text-white">{s.company_name}</p>
+                    <p className="text-xs text-zinc-400 line-clamp-2">
+                      {s.description || "Official company sponsor page"}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {partners.map((p) => (

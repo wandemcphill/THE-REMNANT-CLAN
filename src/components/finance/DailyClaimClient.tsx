@@ -88,9 +88,14 @@ export function DailyClaimClient({
         {error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
       </div>
 
-      <Link href="/wallet" className="mt-6 inline-block text-sm text-amber-300 underline">
-        Back to wallet
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-4 text-sm">
+        <Link href="/wallet/campaigns" className="text-amber-300 underline">
+          Promotional campaigns
+        </Link>
+        <Link href="/wallet" className="text-amber-300 underline">
+          Back to wallet
+        </Link>
+      </div>
     </div>
   );
 }

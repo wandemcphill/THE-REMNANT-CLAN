@@ -159,6 +159,16 @@ export interface BoxApplication {
   representing_group: string | null;
   pitch_note: string | null;
   media_url: string | null;
+  intro_mode?: "video" | "photo_text";
+  intro_text?: string | null;
+  intro_photo_url?: string | null;
+  intro_video_url?: string | null;
+  intro_video_duration_seconds?: number | null;
+  intro_thumbnail_url?: string | null;
+  support_target_coins?: number | string | null;
+  support_trc_coins?: number | string;
+  support_tiktok_coins?: number | string;
+  beneficiary_profile_id?: string | null;
   qa_responses?: BoxQaItem[];
   is_published?: boolean;
   published_at?: string | null;
@@ -187,6 +197,10 @@ export interface BoxEvent {
   tiktok_live_url: string | null;
   winner_name: string | null;
   winner_tiktok: string | null;
+  host_page_type?: "main" | "affiliate" | "gifter" | "sponsor" | null;
+  host_page_id?: string | null;
+  support_target_coins?: number | string | null;
+  winner_rule?: string | null;
   created_at: string;
   category?: BoxCategory;
   applications?: BoxApplication[];
@@ -727,7 +741,34 @@ export interface TrcSponsor {
   description: string | null;
   website: string | null;
   social_links: SocialLinks;
+  products?: unknown;
+  business_details?: unknown;
   is_active: boolean;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface TrcSponsorOperator {
+  id: string;
+  sponsor_id: string;
+  user_id: string;
+  role: "owner" | "operator";
+  created_at: string;
+}
+
+export interface TrcPromotionalCampaign {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  campaign_type: string;
+  reward_amount: number | string;
+  budget_total: number | string;
+  budget_reserved: number | string;
+  max_recipients: number;
+  recipients_funded: number;
+  status: "draft" | "active" | "closed";
+  created_by?: string | null;
   created_at: string;
 }
 

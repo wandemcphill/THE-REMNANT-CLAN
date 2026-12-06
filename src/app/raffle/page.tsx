@@ -9,6 +9,8 @@ export default async function RafflePage() {
   } = await supabase.auth.getUser();
 
   let currentUser: Profile | null = null;
+  let ordinaryBalance = 0;
+  let promotionalBalance = 0;
   if (user) {
     const { data: me } = await supabase
       .from("profiles")
@@ -16,12 +18,23 @@ export default async function RafflePage() {
       .eq("id", user.id)
       .maybeSingle();
     currentUser = (me as Profile | null) ?? null;
+
+    const { data: wallet } = await supabase.rpc("trc_coin_wallet_summary");
+    if (wallet && typeof wallet === "object") {
+      const classifications = (
+        wallet as {
+          classifications?: { ordinary?: number; promotional?: number };
+        }
+      ).classifications;
+      ordinaryBalance = Number(classifications?.ordinary ?? 0);
+      promotionalBalance = Number(classifications?.promotional ?? 0);
+    }
   }
 
   const { data: draws, error } = await supabase
     .from("trc_raffle_draws")
     .select(
-      "id, weekday, label, ticket_price, status, sales_close_at, draw_at, seed_commit, algorithm_version, winner_count, prize_pool, platform_fee_bps, ranked_splits, created_at"
+      "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen"
     )
     .order("weekday", { ascending: true });
 
@@ -44,6 +57,8 @@ export default async function RafflePage() {
       draws={(draws as never[]) || []}
       loadError={error?.message ?? null}
       myTickets={myTickets}
+      ordinaryBalance={ordinaryBalance}
+      promotionalBalance={promotionalBalance}
     />
   );
 }

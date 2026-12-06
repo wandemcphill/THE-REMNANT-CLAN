@@ -32,6 +32,7 @@ interface ContestantSpotlightClientProps {
   hasVotedInEvent: boolean;
   votedForThisCandidate: boolean;
   syncedTikTok: { followers: number; likes: number } | null;
+  canFeatureOnHost?: boolean;
 }
 
 function wrapText(
@@ -63,6 +64,7 @@ export function ContestantSpotlightClient({
   hasVotedInEvent: initialHasVoted,
   votedForThisCandidate: initialVotedThis,
   syncedTikTok,
+  canFeatureOnHost = false,
 }: ContestantSpotlightClientProps) {
   const router = useRouter();
   const staff = isClanStaff(currentUser?.role);
@@ -75,6 +77,24 @@ export function ContestantSpotlightClient({
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [publishStatus, setPublishStatus] = useState<string | null>(null);
+  const [featureMsg, setFeatureMsg] = useState<string | null>(null);
+
+  async function featureOnHost() {
+    if (!canFeatureOnHost) return;
+    const hostType = event.host_page_type || "main";
+    const hostId = event.host_page_id || event.created_by;
+    if (!hostId) {
+      setFeatureMsg("Host page is not configured on this event.");
+      return;
+    }
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_box_feature_entry", {
+      p_application_id: application.id,
+      p_host_page_type: hostType,
+      p_host_page_id: hostId,
+    });
+    setFeatureMsg(error ? error.message : "Featured on host page.");
+  }
 
   const displayName = (
     application.full_name ||
@@ -364,20 +384,44 @@ export function ContestantSpotlightClient({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-4 flex flex-col items-center">
             <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shadow-2xl flex items-center justify-center text-5xl font-black text-amber-300">
-              {application.media_url || application.applicant?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={
-                    application.media_url ||
-                    application.applicant?.avatar_url ||
-                    ""
-                  }
-                  alt={displayName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                displayName.replace(/^@/, "").slice(0, 2).toUpperCase()
-              )}
+              {(() => {
+                const videoUrl =
+                  (application as { intro_video_url?: string | null }).intro_video_url ||
+                  (application.media_url &&
+                  /\.(mp4|webm|mov)(\?|$)/i.test(application.media_url)
+                    ? application.media_url
+                    : null);
+                const photoUrl =
+                  (application as { intro_photo_url?: string | null }).intro_photo_url ||
+                  (application.media_url && !videoUrl ? application.media_url : null) ||
+                  application.applicant?.avatar_url ||
+                  null;
+                if (videoUrl) {
+                  return (
+                    <video
+                      src={videoUrl}
+                      poster={
+                        (application as { intro_thumbnail_url?: string | null })
+                          .intro_thumbnail_url || photoUrl || undefined
+                      }
+                      controls
+                      playsInline
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                }
+                if (photoUrl) {
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoUrl}
+                      alt={displayName}
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                }
+                return displayName.replace(/^@/, "").slice(0, 2).toUpperCase();
+              })()}
             </div>
           </div>
 
@@ -445,6 +489,18 @@ export function ContestantSpotlightClient({
                   }}
                 />
               ) : null}
+              {canFeatureOnHost ? (
+                <button
+                  type="button"
+                  onClick={() => void featureOnHost()}
+                  className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-100"
+                >
+                  Feature on host page
+                </button>
+              ) : null}
+              {featureMsg ? (
+                <span className="text-xs text-amber-200">{featureMsg}</span>
+              ) : null}
               <ShareButton
                 url={`/battles/contestant/${application.id}`}
                 title={`Vote for ${displayName}`}
@@ -493,6 +549,48 @@ export function ContestantSpotlightClient({
                 </div>
               </div>
             </div>
+
+            {(() => {
+              const trc = Number(
+                (application as { support_trc_coins?: number | string }).support_trc_coins || 0
+              );
+              const tiktok = Number(
+                (application as { support_tiktok_coins?: number | string })
+                  .support_tiktok_coins || 0
+              );
+              const target = Number(
+                (application as { support_target_coins?: number | string | null })
+                  .support_target_coins ||
+                  (event as { support_target_coins?: number | string | null })
+                    .support_target_coins ||
+                  0
+              );
+              if (!target && trc <= 0 && tiktok <= 0) return null;
+              const pct =
+                target > 0
+                  ? Math.min(100, ((trc + tiktok) / target) * 100)
+                  : null;
+              return (
+                <div className="pt-3 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
+                    Combined support target
+                  </p>
+                  <p className="text-sm text-zinc-200">
+                    TRC gifts {trc.toLocaleString()} · TikTok coins{" "}
+                    {tiktok.toLocaleString()}
+                    {target > 0 ? ` · target ${target.toLocaleString()}` : ""}
+                  </p>
+                  {pct != null ? (
+                    <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+                      <div
+                        className="h-full rounded-full bg-amber-400"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
           </div>
         </div>
       </section>
