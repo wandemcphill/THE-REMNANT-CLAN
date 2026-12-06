@@ -171,4 +171,6 @@ create table if not exists public.trc_media_verifications (
 
 grant usage on schema public to anon, authenticated, service_role;
 grant select on all tables in schema public to anon, authenticated;
+-- Test-only privilege to exercise the media-column trigger as authenticated.
+grant insert, update on public.box_applications to authenticated;
 grant all on all tables in schema public to service_role;

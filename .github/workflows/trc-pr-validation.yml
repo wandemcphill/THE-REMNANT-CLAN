@@ -1,0 +1,93 @@
+name: TRC PR Validation
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-pr-validation-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  app-validation:
+    name: Clean install, tests, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+        run: npm run build
+
+  disposable-postgres-validation:
+    name: Disposable PostgreSQL media integrity harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start disposable PostgreSQL 16 on runner loopback
+        run: |
+          docker run --detach --rm --name trc-postgres --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres pg_isready -U trc -d postgres
+          docker exec trc-postgres createdb -U trc trc_media_test
+
+      - name: Apply media guard to disposable database
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_media_test
+        run: node scripts/finance/_local-apply-media-tiktok.mjs
+
+      - name: Run media integrity harness
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_media_test
+        run: node scripts/finance/media-tiktok-integrity-db.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres || true
