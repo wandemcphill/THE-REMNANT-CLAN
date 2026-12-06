@@ -33,8 +33,8 @@ parallel safe
 set search_path = pg_catalog
 as $$
   select coalesce(
-    p_url ~* '^https://res\\.cloudinary\\.com/[^/]+/image/upload/'
-    or p_url ~* '\\.(jpg|jpeg|png|webp|gif|avif|heic|heif|bmp|tif|tiff)([?#].*)?$'
+    p_url ~* '^https://res\.cloudinary\.com/[^/]+/image/upload/'
+    or p_url ~* '\.(jpg|jpeg|png|webp|gif|avif|heic|heif|bmp|tif|tiff)([?#].*)?$'
     , false
   );
 $$;
