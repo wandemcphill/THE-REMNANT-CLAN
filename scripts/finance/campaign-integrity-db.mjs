@@ -614,14 +614,83 @@ try {
          where id = $1`,
         [campId]
       );
+      const balancesBeforePost = await c.query(
+        `select
+           coalesce((select p.balance
+                     from public.trc_coin_accounts a
+                     left join public.trc_coin_balance_projections p on p.account_id = a.id
+                     where a.code = 'platform:trc_coin:promotional_allocation'), 0) as allocation,
+           coalesce((select p.balance
+                     from public.trc_coin_accounts a
+                     left join public.trc_coin_balance_projections p on p.account_id = a.id
+                     where a.code = 'user:' || $1::text || ':trc_coin:promotional'), 0) as recipient`,
+        [userId]
+      );
       const grant1 = await c.query(
         `select public.trc_campaign_grant_reward($1, $2) as r`,
         [campId, userId]
       );
+      const postedProof = await c.query(
+        `select t.id, t.status, t.reason, t.actor_user_id, t.counterparty_user_id,
+                t.source_tag, t.external_reference, t.created_at, t.committed_at,
+                t.metadata,
+                count(e.id)::int as entry_count,
+                count(e.id) filter (
+                  where a.code = 'platform:trc_coin:promotional_allocation'
+                    and e.asset_unit = 'trc_coin'
+                    and e.amount = -25
+                    and e.reason = 'campaign_promotional_debit'
+                )::int as debit_count,
+                count(e.id) filter (
+                  where a.code = 'user:' || $2::text || ':trc_coin:promotional'
+                    and e.asset_unit = 'trc_coin'
+                    and e.amount = 25
+                    and e.reason = 'campaign_promotional_reward'
+                )::int as credit_count,
+                coalesce(sum(e.amount), 0)::numeric as entry_sum
+         from public.trc_coin_transactions t
+         left join public.trc_coin_entries e on e.transaction_id = t.id
+         left join public.trc_coin_accounts a on a.id = e.account_id
+         where t.reference = $1
+         group by t.id`,
+        [`campaign-reward:${campId}:${userId}`, userId]
+      );
+      const postedBalancesAfter = await c.query(
+        `select
+           coalesce((select p.balance
+                     from public.trc_coin_accounts a
+                     left join public.trc_coin_balance_projections p on p.account_id = a.id
+                     where a.code = 'platform:trc_coin:promotional_allocation'), 0) as allocation,
+           coalesce((select p.balance
+                     from public.trc_coin_accounts a
+                     left join public.trc_coin_balance_projections p on p.account_id = a.id
+                     where a.code = 'user:' || $1::text || ':trc_coin:promotional'), 0) as recipient`,
+        [userId]
+      );
+      const posted = postedProof.rows[0];
+      const postedBalancesValid =
+        Number(postedBalancesAfter.rows[0].allocation) === Number(balancesBeforePost.rows[0].allocation) - 25 &&
+        Number(postedBalancesAfter.rows[0].recipient) === Number(balancesBeforePost.rows[0].recipient) + 25;
       ok(
         "reward_legitimate_inside_window",
-        grant1.rows[0].r.rewarded === true && !grant1.rows[0].r.idempotent,
-        JSON.stringify(grant1.rows[0].r)
+        grant1.rows[0].r.rewarded === true &&
+          !grant1.rows[0].r.idempotent &&
+          posted?.status === "committed" &&
+          posted?.reason === "campaign_promotional_reward" &&
+          posted?.actor_user_id === userId &&
+          posted?.counterparty_user_id == null &&
+          posted?.source_tag == null &&
+          posted?.external_reference == null &&
+          posted?.committed_at &&
+          new Date(posted.committed_at) >= new Date(posted.created_at) &&
+          posted.metadata?.campaign_id === campId &&
+          posted.metadata?.verification_method === "manual_evidence" &&
+          posted?.entry_count === 2 &&
+          posted?.debit_count === 1 &&
+          posted?.credit_count === 1 &&
+          Number(posted?.entry_sum) === 0 &&
+          postedBalancesValid,
+        JSON.stringify({ grant: grant1.rows[0].r, posted, postedBalances: postedBalancesAfter.rows[0] })
       );
       const funded1 = await c.query(
         `select recipients_funded, budget_reserved from public.trc_promotional_campaigns where id=$1`,
