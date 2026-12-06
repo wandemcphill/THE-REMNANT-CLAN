@@ -611,6 +611,25 @@ try {
         unknownPhotoUrl.message
       );
 
+      const unknownThumbnail = await expectReject(c, () =>
+        c.query(`select public.trc_box_submit_entry($1::uuid, $2::jsonb)`, [
+          eventId,
+          JSON.stringify({
+            intro_mode: "photo_text",
+            intro_text: "thumbnail validation",
+            intro_thumbnail_url: "https://cdn.example/stream/manifest",
+            full_name: "Harness",
+            tiktok_handle: "@contestant_one",
+          }),
+        ])
+      );
+      ok(
+        "photo_text_rejects_untyped_thumbnail",
+        unknownThumbnail.rejected &&
+          /thumbnail must be a recognised image URL/i.test(unknownThumbnail.message),
+        unknownThumbnail.message
+      );
+
       const photoOk = await c.query(
         `select public.trc_box_submit_entry($1::uuid, $2::jsonb) as r`,
         [
