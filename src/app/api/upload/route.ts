@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 
 export type UploadPurpose =
   | "feed"
@@ -299,22 +300,40 @@ export async function POST(request: Request) {
     if (cloudinary) {
       const resourceType = contentType.startsWith("video/") ? "video" : "image";
       const timestamp = Math.floor(Date.now() / 1000);
-      const folder = `trc/${purpose}`;
-      const publicId = `${user.id.slice(0, 8)}-${purpose}-${Date.now()}-${randSuffix}`;
+      const basename = `${user.id.slice(0, 8)}-${purpose}-${Date.now()}-${randSuffix}`;
+      // Battle videos bind the full Cloudinary public id (folder + basename)
+      // so Admin API verification matches the reserved intent exactly.
+      const isBattleVideo = purpose === "battle" && resourceType === "video";
+      const folder = isBattleVideo ? "" : `trc/${purpose}`;
+      const publicId = isBattleVideo ? `trc/battle/${basename}` : basename;
 
       // Official Cloudinary SHA-1 parameter signing (alphabetical keys + api_secret)
-      const paramsToSign = `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
+      const paramsToSign = isBattleVideo
+        ? `overwrite=false&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`
+        : `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
       const signature = createHash("sha1").update(paramsToSign).digest("hex");
 
       let intentId: string | null = null;
-      if (purpose === "battle" && resourceType === "video") {
-        const { data: intent, error: intentErr } = await supabase.rpc(
+      if (isBattleVideo) {
+        const service = createServiceRoleClient();
+        if (!service) {
+          return NextResponse.json(
+            {
+              error:
+                "Server cannot reserve battle upload intent (service role missing).",
+              code: "MEDIA_INTENT_CREATE_FAILED",
+            },
+            { status: 503 }
+          );
+        }
+        const { data: intent, error: intentErr } = await service.rpc(
           "trc_media_create_upload_intent",
           {
             p_payload: {
               purpose: "battle",
               expected_resource_type: "video",
               asset_public_id: publicId,
+              uploader_user_id: user.id,
               provider: "cloudinary",
               ttl_seconds: 3600,
             },
@@ -353,6 +372,7 @@ export async function POST(request: Request) {
         signature,
         resourceType,
         intentId,
+        overwrite: isBattleVideo ? false : undefined,
         uploadUrl: `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/${resourceType}/upload`,
       });
     }

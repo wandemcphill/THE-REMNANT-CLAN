@@ -35,6 +35,15 @@ export async function POST(request: Request) {
   if (!publicId) {
     return NextResponse.json({ error: "publicId required" }, { status: 400 });
   }
+  if (!/^trc\/battle\/[^/]+$/.test(publicId)) {
+    return NextResponse.json(
+      {
+        error: "publicId must be exactly trc/battle/{basename}",
+        code: "MEDIA_PUBLIC_ID_FOLDER",
+      },
+      { status: 400 }
+    );
+  }
   if (!intentId) {
     return NextResponse.json({ error: "intentId required" }, { status: 400 });
   }
@@ -197,6 +206,30 @@ export async function POST(request: Request) {
       {
         error: "Canonical Cloudinary secure_url missing.",
         code: "MEDIA_URL_MISSING",
+      },
+      { status: 400 }
+    );
+  }
+  const expectedHostPrefix = `https://res.cloudinary.com/${cloudinary.cloudName}/video/upload/`;
+  if (!canonicalUrl.startsWith(expectedHostPrefix)) {
+    return NextResponse.json(
+      {
+        error: "Canonical URL must be a Cloudinary video delivery URL for this cloud.",
+        code: "MEDIA_URL_HOST",
+      },
+      { status: 400 }
+    );
+  }
+  const pathHasPublicId =
+    canonicalUrl.includes(`/${publicId}.`) ||
+    canonicalUrl.includes(`/${publicId}/`) ||
+    canonicalUrl.includes(`/${publicId}?`) ||
+    canonicalUrl.endsWith(`/${publicId}`);
+  if (!pathHasPublicId) {
+    return NextResponse.json(
+      {
+        error: "Canonical URL does not contain the reserved public_id path segment.",
+        code: "MEDIA_URL_PUBLIC_ID",
       },
       { status: 400 }
     );

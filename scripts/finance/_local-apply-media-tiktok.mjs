@@ -101,6 +101,16 @@ try {
   await c.query(m25);
   console.log("applied 20261225 ingest repair");
 
+  const m27 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261227_trc_media_intent_photo_text_column_guard.sql"
+    ),
+    "utf8"
+  );
+  await c.query(m27);
+  console.log("applied 20261227 media security follow-up");
+
   const probe = await c.query(`
     select
       to_regclass('public.box_support_events_external_uidx') is not null as has_index,
@@ -113,7 +123,11 @@ try {
         select 1 from pg_proc p
         join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname = 'trc_media_record_verification'
-      ) as has_record
+      ) as has_record,
+      exists (
+        select 1 from pg_trigger
+        where tgname = 'trc_box_applications_guard_media_columns'
+      ) as has_media_guard
   `);
   console.log(JSON.stringify(probe.rows[0]));
 } finally {
