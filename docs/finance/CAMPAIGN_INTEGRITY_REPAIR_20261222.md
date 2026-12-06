@@ -117,3 +117,7 @@ Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migra
 - Missing local database configuration exits non-zero instead of reporting skipped database checks as a successful run.
 - The apply helper checks URL protocol, loopback host, allowlisted disposable database, and the actual connected PostgreSQL endpoint before applying the test bootstrap and migrations.
 - The disposable poster remains test-only and does not validate the production `trc_coin_post_transaction` implementation.
+
+## Reproducible harness dependency blocker
+
+The campaign harness and local apply script import the Node `pg` driver, but the repository root `package.json` and `package-lock.json` do not currently declare it. A clean `npm ci` therefore does not guarantee that the harness can resolve `pg`. Before CI can be treated as reproducible, add a pinned test-only dependency and regenerate the lockfile with npm, then rerun the harness from a clean install. The dependency and lockfile were deliberately not hand-edited without a real npm lockfile generation step.
