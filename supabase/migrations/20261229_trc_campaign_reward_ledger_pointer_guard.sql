@@ -106,6 +106,11 @@ begin
   if v_txn.idempotency_key is distinct from v_ref
      or v_txn.reason is distinct from 'campaign_promotional_reward'
      or v_txn.actor_user_id is distinct from p_user_id
+     or v_txn.counterparty_user_id is not null
+     or v_txn.source_tag is not null
+     or v_txn.external_reference is not null
+     or v_txn.committed_at is null
+     or v_txn.committed_at < v_txn.created_at
      or (v_txn.metadata->>'campaign_id') is distinct from p_campaign_id::text
   then
     raise exception 'canonical campaign ledger transaction does not match the reward posting; manual reconciliation required';
