@@ -44,20 +44,36 @@ returns boolean language sql stable as $$
   );
 $$;
 
+-- Test-only ledger shape. Production also constrains asset_unit to trc_coin.
+-- That check is intentionally omitted here so the reward matcher can reject a
+-- stored non-trc_coin entry. Do not deploy this bootstrap.
 create table if not exists public.trc_coin_transactions (
   id uuid primary key default gen_random_uuid(),
-  reference text unique,
-  idempotency_key text,
-  status text not null default 'committed' check (status in ('pending', 'committed', 'failed')),
-  created_at timestamptz not null default now()
+  reference text not null unique,
+  idempotency_key text not null unique,
+  status text not null default 'pending' check (status in ('pending', 'committed', 'failed')),
+  reason text not null default 'unspecified',
+  actor_user_id uuid references public.profiles(id) on delete set null,
+  counterparty_user_id uuid references public.profiles(id) on delete set null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  committed_at timestamptz
 );
-
-alter table public.trc_coin_transactions
-  add column if not exists status text not null default 'committed';
 
 create table if not exists public.trc_coin_accounts (
   id uuid primary key default gen_random_uuid(),
   code text not null unique
+);
+
+create table if not exists public.trc_coin_entries (
+  id uuid primary key default gen_random_uuid(),
+  transaction_id uuid not null references public.trc_coin_transactions(id) on delete restrict,
+  account_id uuid not null references public.trc_coin_accounts(id) on delete restrict,
+  asset_unit text not null default 'trc_coin',
+  amount numeric(24,4) not null check (amount <> 0),
+  reason text not null,
+  source_tag text,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.trc_coin_balance_projections (
@@ -162,33 +178,83 @@ returns jsonb
 language plpgsql
 as $$
 declare
-  v_ref text := p_payload->>'reference';
+  v_ref text := nullif(p_payload->>'reference', '');
+  v_key text := nullif(p_payload->>'idempotency_key', '');
   v_id uuid;
-  v_debit numeric := -((p_payload->'postings'->0->>'amount')::numeric);
-  v_credit numeric := (p_payload->'postings'->1->>'amount')::numeric;
+  v_existing_status text;
+  v_posting jsonb;
+  v_amount numeric(24,4);
+  v_sum numeric(24,4) := 0;
+  v_account_id uuid;
+  v_count integer := 0;
 begin
-  select id into v_id from public.trc_coin_transactions where reference = v_ref;
-  if v_id is not null then
-    return jsonb_build_object('id', v_id, 'replayed', true);
+  -- TEST-ONLY poster. It is not public.trc_coin_post_transaction from
+  -- 20261205_trc_coin_ledger_foundation.sql and must not be deployed.
+  if v_ref is null or v_key is null then
+    raise exception 'idempotency_key, reference and reason are required';
   end if;
 
-  insert into public.trc_coin_transactions (reference, idempotency_key)
-  values (v_ref, coalesce(p_payload->>'idempotency_key', v_ref))
+  select id, status into v_id, v_existing_status
+  from public.trc_coin_transactions
+  where idempotency_key = v_key;
+
+  if found then
+    if v_existing_status = 'committed' then
+      return jsonb_build_object('id', v_id, 'replayed', true, 'status', 'committed');
+    end if;
+    raise exception 'idempotency key is locked by a non-committed transaction';
+  end if;
+
+  insert into public.trc_coin_transactions (
+    reference, idempotency_key, status, reason, actor_user_id, metadata
+  ) values (
+    v_ref,
+    v_key,
+    'pending',
+    coalesce(nullif(p_payload->>'reason', ''), 'unspecified'),
+    nullif(p_payload->>'actor_user_id', '')::uuid,
+    coalesce(p_payload->'metadata', '{}'::jsonb)
+  )
   returning id into v_id;
 
-  update public.trc_coin_balance_projections p
-  set balance = balance - v_debit
-  from public.trc_coin_accounts a
-  where a.id = p.account_id
-    and a.code = 'platform:trc_coin:promotional_allocation';
+  for v_posting in select value from jsonb_array_elements(coalesce(p_payload->'postings', '[]'::jsonb))
+  loop
+    v_amount := (v_posting->>'amount')::numeric(24,4);
+    if v_amount is null or v_amount = 0 then
+      raise exception 'posting amount must be non-zero';
+    end if;
+    select id into v_account_id
+    from public.trc_coin_accounts
+    where code = v_posting->>'account_code';
+    if v_account_id is null then
+      raise exception 'account not found';
+    end if;
+    insert into public.trc_coin_entries (
+      transaction_id, account_id, asset_unit, amount, reason
+    ) values (
+      v_id,
+      v_account_id,
+      coalesce(nullif(v_posting->>'asset_unit', ''), 'trc_coin'),
+      v_amount,
+      coalesce(nullif(v_posting->>'reason', ''), 'unspecified')
+    );
+    update public.trc_coin_balance_projections
+    set balance = balance + v_amount
+    where account_id = v_account_id;
+    v_sum := v_sum + v_amount;
+    v_count := v_count + 1;
+  end loop;
 
-  update public.trc_coin_balance_projections p
-  set balance = balance + v_credit
-  from public.trc_coin_accounts a
-  where a.id = p.account_id
-    and a.code = (p_payload->'postings'->1->>'account_code');
+  if v_count < 2 or v_sum <> 0 then
+    raise exception 'transaction is unbalanced for trc_coin (sum=%)', v_sum;
+  end if;
 
-  return jsonb_build_object('id', v_id, 'replayed', false);
+  update public.trc_coin_transactions
+  set status = 'committed',
+      committed_at = now()
+  where id = v_id;
+
+  return jsonb_build_object('id', v_id, 'replayed', false, 'status', 'committed');
 end;
 $$;
 

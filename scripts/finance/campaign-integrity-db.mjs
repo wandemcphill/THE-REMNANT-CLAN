@@ -25,12 +25,40 @@ const stagingUrl = process.env.TRC_STAGING_DATABASE_URL?.trim();
 const dbUrl = localUrl || stagingUrl;
 const harnessEnv = (process.env.TRC_HARNESS_ENV || "").trim().toLowerCase();
 
-function isDisposableServerAddress(address) {
-  if (address === "::1" || (isIP(address) === 4 && address.startsWith("127."))) return true;
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part))) return false;
-  const [a, b] = parts;
-  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+function isLoopbackAddress(address) {
+  const ip = String(address || "").split("/")[0];
+  return ip === "::1" || (isIP(ip) === 4 && ip.startsWith("127."));
+}
+
+function assertConnectedDisposable({
+  connectionUrl,
+  serverAddress,
+  clientAddress,
+  databaseUser,
+  actualDb,
+  requestedDb,
+}) {
+  if (actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
+    throw new Error(`Refusing database ${actualDb || "<empty>"}`);
+  }
+  if (isLoopbackAddress(serverAddress)) return;
+  const parsed = new URL(connectionUrl);
+  const port = parsed.port || "5432";
+  const user = decodeURIComponent(parsed.username || "");
+  const serverIp = String(serverAddress || "").split("/")[0];
+  const clientIp = String(clientAddress || "").split("/")[0];
+  if (
+    port === "55432" &&
+    user === "trc" &&
+    databaseUser === "trc" &&
+    serverIp.startsWith("172.17.") &&
+    clientIp.startsWith("172.17.")
+  ) {
+    return;
+  }
+  throw new Error(
+    `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"}, client=${clientAddress || "unknown"}, user=${databaseUser || "unknown"})`
+  );
 }
 
 function assertLocalDisposable(url) {
@@ -113,6 +141,78 @@ async function asRole(c, role, userId = null, { session = false } = {}) {
   ]);
 }
 
+async function seedCampaignLedger(c, spec) {
+  const campaignId = spec.campaignId;
+  const userId = spec.userId;
+  const amount = Number(spec.amount);
+  const reference = spec.reference || `campaign-reward:${campaignId}:${userId}`;
+  const metadata = spec.metadata || {
+    campaign_id: campaignId,
+    ...(spec.submissionId ? { submission_id: spec.submissionId } : {}),
+  };
+  const txn = await c.query(
+    `insert into public.trc_coin_transactions
+       (reference, idempotency_key, status, reason, actor_user_id, metadata, committed_at)
+     values ($1,$2,$3,$4,$5,$6::jsonb, case when $3 = 'committed' then now() else null end)
+     returning id`,
+    [
+      reference,
+      spec.idempotencyKey || reference,
+      spec.status || "committed",
+      spec.reason || "campaign_promotional_reward",
+      spec.actorId === undefined ? userId : spec.actorId,
+      JSON.stringify(metadata),
+    ]
+  );
+  const txnId = txn.rows[0].id;
+  async function accountId(code) {
+    const row = await c.query(
+      `insert into public.trc_coin_accounts (code) values ($1)
+       on conflict (code) do update set code = excluded.code
+       returning id`,
+      [code]
+    );
+    return row.rows[0].id;
+  }
+  if (!spec.omitDebit) {
+    await c.query(
+      `insert into public.trc_coin_entries
+         (transaction_id, account_id, asset_unit, amount, reason)
+       values ($1,$2,$3,$4,$5)`,
+      [
+        txnId,
+        await accountId(spec.debitCode || "platform:trc_coin:promotional_allocation"),
+        spec.assetUnit || "trc_coin",
+        spec.debitAmount ?? -amount,
+        spec.debitReason || "campaign_promotional_debit",
+      ]
+    );
+  }
+  if (!spec.omitCredit) {
+    await c.query(
+      `insert into public.trc_coin_entries
+         (transaction_id, account_id, asset_unit, amount, reason)
+       values ($1,$2,$3,$4,$5)`,
+      [
+        txnId,
+        await accountId(spec.creditCode || `user:${userId}:trc_coin:promotional`),
+        spec.assetUnit || "trc_coin",
+        spec.creditAmount ?? amount,
+        spec.creditReason || "campaign_promotional_reward",
+      ]
+    );
+  }
+  if (spec.extraEntry) {
+    await c.query(
+      `insert into public.trc_coin_entries
+         (transaction_id, account_id, asset_unit, amount, reason)
+       values ($1,$2,'trc_coin',1,'unexpected')`,
+      [txnId, await accountId("platform:trc_coin:promotional_allocation")]
+    );
+  }
+  return txnId;
+}
+
 async function expectReject(c, fn) {
   await c.query("savepoint harness_probe");
   try {
@@ -173,15 +273,21 @@ try {
   if (localUrl) {
     const endpoint = await c.query(`
       select current_database() as database_name,
-             inet_server_addr()::text as server_address
+             inet_server_addr()::text as server_address,
+             inet_client_addr()::text as client_address,
+             current_user as database_user
     `);
     const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "").split("/")[0];
+    const clientAddress = (endpoint.rows[0]?.client_address || "").replace(/^::ffff:/i, "").split("/")[0];
     const actualDb = endpoint.rows[0]?.database_name;
-    if (!isDisposableServerAddress(serverAddress) || actualDb !== assertLocalDisposable(localUrl)) {
-      throw new Error(
-        `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
-      );
-    }
+    assertConnectedDisposable({
+      connectionUrl: localUrl,
+      serverAddress,
+      clientAddress,
+      databaseUser: endpoint.rows[0]?.database_user,
+      actualDb,
+      requestedDb: assertLocalDisposable(localUrl),
+    });
     console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
   }
 
@@ -244,11 +350,21 @@ try {
       /is_platform_owner\(\)/i.test(def),
       "owner authorized for grant"
     );
+    const helperDef = await c.query(`
+      select pg_get_functiondef(p.oid) as def
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'private' and p.proname = 'trc_campaign_reward_ledger_matches'
+    `);
+    const ledgerDef = `${def}\n${helperDef.rows[0]?.def || ""}`;
     ok(
       "schema_rewarded_receipt_requires_ledger",
-      /receipt marked rewarded but canonical ledger transaction is missing/i.test(def) &&
-        /ledger pointer does not match a committed canonical campaign reward/i.test(def),
-      "rewarded receipt validates canonical ledger reference and pointer"
+      /receipt marked rewarded but canonical ledger transaction is missing/i.test(ledgerDef) &&
+        /ledger pointer does not match a committed canonical campaign reward/i.test(ledgerDef) &&
+        /does not match the reward posting/i.test(ledgerDef) &&
+        /campaign_promotional_debit/i.test(ledgerDef) &&
+        /trc_coin:promotional/i.test(ledgerDef),
+      "rewarded receipt validates canonical ledger identity and postings"
     );
   }
 
@@ -681,11 +797,11 @@ try {
          values ($1,$2,'Heal',12,120,5,'active',1,12,'manual_evidence')`,
         [healCamp, `heal-${runTag}`]
       );
-      const healTxn = await c.query(
-        `insert into public.trc_coin_transactions (reference, idempotency_key, status)
-         values ($1,$1,'committed') returning id`,
-        [`campaign-reward:${healCamp}:${healUser}`]
-      );
+      const healTxn = { rows: [{ id: await seedCampaignLedger(c, {
+        campaignId: healCamp,
+        userId: healUser,
+        amount: 12,
+      }) }] };
       await c.query(
         `insert into public.trc_promotional_campaign_receipts
            (campaign_id, user_id, rewarded, reward_amount)
@@ -730,6 +846,167 @@ try {
           Number(healState.rows[0].budget_reserved) === 12 &&
           healState.rows[0].txns === 1,
         JSON.stringify({ first: healGrant.rows[0].r, second: healAgain.rows[0].r, state: healState.rows[0] })
+      );
+
+      async function assertMalformed(name, spec) {
+        const camp = crypto.randomUUID();
+        const user = crypto.randomUUID();
+        const stranger = crypto.randomUUID();
+        await c.query(
+          `insert into public.profiles (id, role, handle) values
+             ($1,'member',$2), ($3,'member',$4)`,
+          [user, `bad-${user.slice(0, 8)}`, stranger, `str-${stranger.slice(0, 8)}`]
+        );
+        await c.query(
+          `insert into public.trc_promotional_campaigns
+             (id, code, title, reward_amount, budget_total, max_recipients, status,
+              recipients_funded, budget_reserved, verification_method)
+           values ($1,$2,'Malformed',20,200,5,'closed',1,20,'manual_evidence')`,
+          [camp, `bad-${camp.slice(0, 8)}`]
+        );
+        const submission = await c.query(
+          `insert into public.trc_campaign_submissions
+             (campaign_id, user_id, status, evidence_text, reward_granted)
+           values ($1,$2,'approved','legacy',$3) returning id`,
+          [camp, user, spec.rewarded !== false]
+        );
+        const ledger = { ...(spec.ledger || {}) };
+        if (spec.badCampaign) {
+          ledger.metadata = {
+            campaign_id: crypto.randomUUID(),
+            submission_id: submission.rows[0].id,
+          };
+        }
+        if (spec.badSubmission) {
+          ledger.metadata = {
+            campaign_id: camp,
+            submission_id: crypto.randomUUID(),
+          };
+        }
+        const txnId = await seedCampaignLedger(c, {
+          campaignId: camp,
+          userId: user,
+          amount: 20,
+          submissionId: submission.rows[0].id,
+          actorId: spec.actorId === "stranger" ? stranger : spec.actorId,
+          ...ledger,
+        });
+        await c.query(
+          `insert into public.trc_promotional_campaign_receipts
+             (campaign_id, user_id, rewarded, reward_amount, ledger_transaction_id)
+           values ($1,$2,$3,20,$4)`,
+          [camp, user, spec.rewarded !== false, spec.nullPointer ? null : (spec.pointer || txnId)]
+        );
+        const before = await c.query(
+          `select recipients_funded, budget_reserved from public.trc_promotional_campaigns where id=$1`,
+          [camp]
+        );
+        const attempt = await expectReject(c, () =>
+          c.query(`select public.trc_campaign_grant_reward($1,$2)`, [camp, user])
+        );
+        const after = await c.query(
+          `select c.recipients_funded, c.budget_reserved, r.rewarded, r.ledger_transaction_id,
+                  (select count(*)::int from public.trc_coin_transactions t
+                    where t.reference = $3) as txns
+           from public.trc_promotional_campaigns c
+           join public.trc_promotional_campaign_receipts r
+             on r.campaign_id = c.id and r.user_id = $2
+           where c.id = $1`,
+          [camp, user, `campaign-reward:${camp}:${user}`]
+        );
+        ok(
+          name,
+          attempt.rejected &&
+            /manual reconciliation required/i.test(attempt.message) &&
+            Number(after.rows[0].recipients_funded) === Number(before.rows[0].recipients_funded) &&
+            Number(after.rows[0].budget_reserved) === Number(before.rows[0].budget_reserved) &&
+            after.rows[0].txns === 1 &&
+            (spec.nullPointer
+              ? after.rows[0].ledger_transaction_id == null
+              : after.rows[0].ledger_transaction_id === (spec.pointer || txnId)),
+          attempt.message
+        );
+      }
+
+      await assertMalformed("ledger_wrong_actor_rejected", { actorId: "stranger" });
+      await assertMalformed("ledger_wrong_reason_rejected", { ledger: { reason: "other_reason" } });
+      await assertMalformed("ledger_wrong_campaign_metadata_rejected", { badCampaign: true });
+      await assertMalformed("ledger_wrong_submission_metadata_rejected", { badSubmission: true });
+      await assertMalformed("ledger_wrong_recipient_account_rejected", {
+        ledger: { creditCode: `user:${crypto.randomUUID()}:trc_coin:promotional` },
+      });
+      await assertMalformed("ledger_wrong_debit_amount_rejected", { ledger: { debitAmount: -5 } });
+      await assertMalformed("ledger_wrong_credit_amount_rejected", { ledger: { creditAmount: 5 } });
+      await assertMalformed("ledger_missing_debit_rejected", { ledger: { omitDebit: true } });
+      await assertMalformed("ledger_missing_credit_rejected", { ledger: { omitCredit: true } });
+      await assertMalformed("ledger_extra_posting_rejected", { ledger: { extraEntry: true } });
+      await assertMalformed("ledger_wrong_asset_unit_rejected", { ledger: { assetUnit: "video_coin" } });
+      await assertMalformed("ledger_unbalanced_rejected", {
+        ledger: { debitAmount: -10, creditAmount: 12 },
+      });
+      const otherCamp = crypto.randomUUID();
+      const otherUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [otherUser, `oth-${otherUser.slice(0, 8)}`]
+      );
+      const foreignTxn = await seedCampaignLedger(c, {
+        campaignId: otherCamp,
+        userId: otherUser,
+        amount: 20,
+        metadata: { campaign_id: otherCamp },
+      });
+      await assertMalformed("ledger_foreign_pointer_rejected", { pointer: foreignTxn });
+      await assertMalformed("ledger_null_pointer_malformed_rejected", {
+        rewarded: false,
+        nullPointer: true,
+        ledger: { omitCredit: true, metadata: { campaign_id: null } },
+      });
+
+      const histCamp = crypto.randomUUID();
+      const histUser = crypto.randomUUID();
+      await c.query(
+        `insert into public.profiles (id, role, handle) values ($1,'member',$2)`,
+        [histUser, `hist-${histUser.slice(0, 8)}`]
+      );
+      await c.query(
+        `insert into public.trc_promotional_campaigns
+           (id, code, title, reward_amount, budget_total, max_recipients, status,
+            recipients_funded, budget_reserved)
+         values ($1,$2,'Historical',9,90,4,'closed',1,9)`,
+        [histCamp, `hist-${histCamp.slice(0, 8)}`]
+      );
+      const histTxn = await seedCampaignLedger(c, {
+        campaignId: histCamp,
+        userId: histUser,
+        amount: 9,
+        metadata: { campaign_id: histCamp },
+      });
+      await c.query(
+        `insert into public.trc_promotional_campaign_receipts
+           (campaign_id, user_id, rewarded, reward_amount, ledger_transaction_id)
+         values ($1,$2,true,9,null)`,
+        [histCamp, histUser]
+      );
+      const histGrant = await c.query(
+        `select public.trc_campaign_grant_reward($1,$2) as r`,
+        [histCamp, histUser]
+      );
+      const histState = await c.query(
+        `select recipients_funded, budget_reserved, ledger_transaction_id
+         from public.trc_promotional_campaigns c
+         join public.trc_promotional_campaign_receipts r on r.campaign_id = c.id
+         where c.id = $1`,
+        [histCamp]
+      );
+      ok(
+        "ledger_null_pointer_historical_valid",
+        histGrant.rows[0].r.idempotent === true &&
+          histGrant.rows[0].r.transaction_id === histTxn &&
+          histState.rows[0].ledger_transaction_id === histTxn &&
+          Number(histState.rows[0].recipients_funded) === 1 &&
+          Number(histState.rows[0].budget_reserved) === 9,
+        JSON.stringify({ grant: histGrant.rows[0].r, state: histState.rows[0] })
       );
 
       // Reject after reward denied
@@ -855,12 +1132,12 @@ try {
       await c2.connect();
       await asRole(c1, "authenticated", ownerId, { session: true });
       await asRole(c2, "authenticated", ownerId, { session: true });
-      const settled = await Promise.allSettled([
-        c1.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
+      const settled = await raceAtBarrier([
+        () => c1.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
           concCamp,
           concUser,
         ]),
-        c2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
+        () => c2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
           concCamp,
           concUser,
         ]),
@@ -876,16 +1153,30 @@ try {
         [concCamp]
       );
       const txnCount = await c.query(
-        `select count(*)::int as c from public.trc_coin_transactions
-         where reference = $1`,
+        `select count(*)::int as c,
+                (select count(*)::int from public.trc_coin_entries e
+                  where e.transaction_id = t.id) as entries
+         from public.trc_coin_transactions t
+         where t.reference = $1
+         group by t.id`,
         [`campaign-reward:${concCamp}:${concUser}`]
+      );
+      const userBal = await c.query(
+        `select coalesce(p.balance, 0) as balance
+         from public.trc_coin_accounts a
+         left join public.trc_coin_balance_projections p on p.account_id = a.id
+         where a.code = $1`,
+        [`user:${concUser}:trc_coin:promotional`]
       );
       ok(
         "concurrent_double_grant",
         successes.length >= 1 &&
           Number(campState.rows[0].recipients_funded) === 1 &&
           Number(campState.rows[0].budget_reserved) === 15 &&
-          txnCount.rows[0].c === 1,
+          txnCount.rows.length === 1 &&
+          txnCount.rows[0].c === 1 &&
+          txnCount.rows[0].entries === 2 &&
+          Number(userBal.rows[0]?.balance) === 15,
         JSON.stringify({
           successes,
           failures: settled
@@ -934,12 +1225,12 @@ try {
       await b2.connect();
       await asRole(b1, "authenticated", ownerId, { session: true });
       await asRole(b2, "authenticated", ownerId, { session: true });
-      const budgetRace = await Promise.allSettled([
-        b1.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
+      const budgetRace = await raceAtBarrier([
+        () => b1.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
           budgetCamp,
           uA,
         ]),
-        b2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
+        () => b2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
           budgetCamp,
           uB,
         ]),
@@ -1000,11 +1291,11 @@ try {
       await cl2.connect();
       await asRole(cl1, "authenticated", ownerId, { session: true });
       await asRole(cl2, "authenticated", ownerId, { session: true });
-      const closeRace = await Promise.allSettled([
-        cl1.query(`select public.trc_campaign_set_status($1,'closed') as r`, [
+      const closeRace = await raceAtBarrier([
+        () => cl1.query(`select public.trc_campaign_set_status($1,'closed') as r`, [
           closeCamp,
         ]),
-        cl2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
+        () => cl2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
           closeCamp,
           closeUser,
         ]),
@@ -1081,8 +1372,8 @@ try {
       await r2.connect();
       await asRole(r1, "authenticated", staffId, { session: true });
       await asRole(r2, "authenticated", ownerId, { session: true });
-      const rejectRace = await Promise.allSettled([
-        r1.query(
+      const rejectRace = await raceAtBarrier([
+        () => r1.query(
           `select public.trc_campaign_review_submission($1::jsonb) as r`,
           [
             JSON.stringify({
@@ -1092,7 +1383,7 @@ try {
             }),
           ]
         ),
-        r2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
+        () => r2.query(`select public.trc_campaign_grant_reward($1,$2) as r`, [
           rrCamp,
           rrUser,
         ]),

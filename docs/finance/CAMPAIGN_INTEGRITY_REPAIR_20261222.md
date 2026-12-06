@@ -43,7 +43,7 @@
 
 Environment: Docker Postgres 16 on `127.0.0.1:55432` (`trc_campaign_test`). Remote Supabase / production not touched.
 
-Harness safety gates: `TRC_HARNESS_ENV=local`, loopback host only, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected, `LOCAL DISPOSABLE DATABASE` banner. Local ledger helpers are **test stubs only** (not production ledger acceptance).
+Harness safety gates: `TRC_HARNESS_ENV=local`, loopback URL, DB name allowlist `{trc_test,trc_campaign_test}`, production ref rejected. After connect, the server address must be loopback, or the URL must be user `trc` on port `55432` with both addresses on the Docker bridge `172.17.` (`trc-integrity-pg`). Other private addresses are refused. Local ledger helpers are **test stubs only** (not production ledger acceptance). The stub now writes pending-then-committed transactions and two ledger entries so posting checks can run. A tunnel that presents the remote server as `127.0.0.1` is not distinguishable from host-local Postgres.
 
 ```
 PASS schema_schedule_order_constraint
@@ -101,7 +101,7 @@ failed: []
 
 Migration: `20261229_trc_campaign_reward_ledger_pointer_guard.sql` (unique migration version; do not reuse the media branch's `20261228` version).
 
-- A newly posted reward is accepted only when the canonical ledger row exists with `status='committed'`. Pending and failed rows fail closed and are not replaced.
+- A newly posted reward is accepted only when the persisted ledger row is `committed` and its two entries are the promotional allocation debit and the recipient promotional credit for the exact reward amount. A matching reference or status alone is not proof of payment. Pending, failed, and financially inconsistent rows fail closed and are not replaced. Pre-20261220 rewards may omit `submission_id`; if that metadata is present it must match the submission.
 - A receipt marked rewarded is no longer treated as successful solely because its boolean flag is true.
 - The reward RPC verifies that the receipt has a valid positive reward amount and that its ledger transaction exists under the canonical `campaign-reward:<campaign_id>:<user_id>` reference with `status='committed'`.
 - Pointer repair also restores `submission.reward_granted`; missing, failed or pending transactions are rejected for manual reconciliation.

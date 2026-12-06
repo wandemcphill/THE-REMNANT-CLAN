@@ -1,8 +1,123 @@
 -- ============================================================================
 -- Forward repair: a rewarded receipt must resolve to its canonical ledger row.
--- Missing pointers are healed only from the stable campaign reward reference.
--- Missing/mismatched transactions fail closed; no balances are edited here.
+-- A committed reference is not proof of payment. The persisted transaction,
+-- its actor, metadata and two ledger entries must match the campaign reward.
+-- Missing or malformed rows fail closed. This function does not edit balances.
 -- ============================================================================
+
+create or replace function private.trc_campaign_reward_ledger_matches(
+  p_transaction_id uuid,
+  p_campaign_id uuid,
+  p_user_id uuid,
+  p_expected_amount numeric,
+  p_context text
+)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_ref text := 'campaign-reward:' || p_campaign_id::text || ':' || p_user_id::text;
+  v_txn public.trc_coin_transactions%rowtype;
+  v_expected numeric(24,4) := p_expected_amount;
+  v_entry_count integer;
+  v_debit_count integer;
+  v_credit_count integer;
+  v_entry_sum numeric(24,4);
+  v_sub_id uuid;
+  v_meta_submission text;
+begin
+  if v_expected is null or v_expected <= 0 then
+    raise exception 'rewarded receipt has no valid reward amount; manual reconciliation required';
+  end if;
+
+  if p_transaction_id is null then
+    select * into v_txn
+    from public.trc_coin_transactions
+    where reference = v_ref;
+  else
+    select * into v_txn
+    from public.trc_coin_transactions
+    where id = p_transaction_id;
+  end if;
+
+  if not found or v_txn.reference is distinct from v_ref then
+    if p_context = 'rewarded_lookup' then
+      raise exception 'receipt marked rewarded but canonical ledger transaction is missing or not committed; manual reconciliation required';
+    elsif p_context = 'posted' then
+      raise exception 'campaign reward ledger transaction was not committed';
+    else
+      raise exception 'rewarded receipt ledger pointer does not match a committed canonical campaign reward; manual reconciliation required';
+    end if;
+  end if;
+
+  if v_txn.status is distinct from 'committed' then
+    if p_context = 'rewarded_lookup' then
+      raise exception 'receipt marked rewarded but canonical ledger transaction is missing or not committed; manual reconciliation required';
+    elsif p_context = 'existing' then
+      raise exception 'canonical campaign ledger transaction is not committed; manual reconciliation required';
+    elsif p_context = 'posted' then
+      raise exception 'campaign reward ledger transaction was not committed';
+    else
+      raise exception 'rewarded receipt ledger pointer does not match a committed canonical campaign reward; manual reconciliation required';
+    end if;
+  end if;
+
+  v_meta_submission := nullif(v_txn.metadata->>'submission_id', '');
+  if v_meta_submission is not null then
+    select id into v_sub_id
+    from public.trc_campaign_submissions
+    where campaign_id = p_campaign_id
+      and user_id = p_user_id;
+    if v_sub_id is null or v_meta_submission is distinct from v_sub_id::text then
+      raise exception 'canonical campaign ledger transaction does not match the reward posting; manual reconciliation required';
+    end if;
+  end if;
+
+  if v_txn.idempotency_key is distinct from v_ref
+     or v_txn.reason is distinct from 'campaign_promotional_reward'
+     or v_txn.actor_user_id is distinct from p_user_id
+     or (v_txn.metadata->>'campaign_id') is distinct from p_campaign_id::text
+  then
+    raise exception 'canonical campaign ledger transaction does not match the reward posting; manual reconciliation required';
+  end if;
+
+  select
+    count(*)::integer,
+    count(*) filter (
+      where a.code = 'platform:trc_coin:promotional_allocation'
+        and e.asset_unit = 'trc_coin'
+        and e.reason = 'campaign_promotional_debit'
+        and e.amount = -v_expected
+    )::integer,
+    count(*) filter (
+      where a.code = ('user:' || p_user_id::text || ':trc_coin:promotional')
+        and e.asset_unit = 'trc_coin'
+        and e.reason = 'campaign_promotional_reward'
+        and e.amount = v_expected
+    )::integer,
+    coalesce(sum(e.amount), 0)::numeric(24,4)
+  into v_entry_count, v_debit_count, v_credit_count, v_entry_sum
+  from public.trc_coin_entries e
+  join public.trc_coin_accounts a on a.id = e.account_id
+  where e.transaction_id = v_txn.id;
+
+  if v_entry_count is distinct from 2
+     or v_debit_count is distinct from 1
+     or v_credit_count is distinct from 1
+     or v_entry_sum is distinct from 0
+  then
+    raise exception 'canonical campaign ledger transaction does not match the reward posting; manual reconciliation required';
+  end if;
+
+  return v_txn.id;
+end;
+$$;
+
+revoke all on function private.trc_campaign_reward_ledger_matches(uuid, uuid, uuid, numeric, text)
+  from public, anon, authenticated;
 
 create or replace function public.trc_campaign_grant_reward(p_campaign_id uuid, p_user_id uuid)
 returns jsonb
@@ -16,9 +131,9 @@ declare
   v_sub public.trc_campaign_submissions%rowtype;
   v_txn jsonb;
   v_txn_id uuid;
-  v_txn_status text;
   v_ref text;
   v_alloc numeric(24,4);
+  v_expected numeric(24,4);
 begin
   if not (
     private.is_staff()
@@ -52,30 +167,22 @@ begin
       raise exception 'rewarded receipt has no valid reward amount; manual reconciliation required';
     end if;
 
-    if v_receipt.ledger_transaction_id is null then
-      select id, status into v_txn_id, v_txn_status
-      from public.trc_coin_transactions
-      where reference = v_ref
-      limit 1;
+    v_txn_id := private.trc_campaign_reward_ledger_matches(
+      v_receipt.ledger_transaction_id,
+      p_campaign_id,
+      p_user_id,
+      v_receipt.reward_amount,
+      case
+        when v_receipt.ledger_transaction_id is null then 'rewarded_lookup'
+        else 'rewarded_pointer'
+      end
+    );
 
-      if v_txn_id is null or v_txn_status is distinct from 'committed' then
-        raise exception 'receipt marked rewarded but canonical ledger transaction is missing or not committed; manual reconciliation required';
-      end if;
-
+    if v_receipt.ledger_transaction_id is distinct from v_txn_id then
       update public.trc_promotional_campaign_receipts
       set ledger_transaction_id = v_txn_id
       where id = v_receipt.id
       returning * into v_receipt;
-    else
-      select id, status into v_txn_id, v_txn_status
-      from public.trc_coin_transactions
-      where id = v_receipt.ledger_transaction_id
-        and reference = v_ref
-      limit 1;
-
-      if v_txn_id is null or v_txn_status is distinct from 'committed' then
-        raise exception 'rewarded receipt ledger pointer does not match a committed canonical campaign reward; manual reconciliation required';
-      end if;
     end if;
 
     -- Keep the associated submission state aligned when repairing a legacy
@@ -98,19 +205,24 @@ begin
 
   -- A ledger transaction may exist after a legacy partial repair. Recover its
   -- receipt pointer without spending again or consuming another campaign slot.
-  select id, status into v_txn_id, v_txn_status
+  select id into v_txn_id
   from public.trc_coin_transactions
   where reference = v_ref
   limit 1;
 
-  if v_txn_id is not null and v_txn_status is distinct from 'committed' then
-    raise exception 'canonical campaign ledger transaction is not committed; manual reconciliation required';
-  end if;
-
   if v_txn_id is not null then
+    v_expected := coalesce(v_receipt.reward_amount, v_camp.reward_amount);
+    v_txn_id := private.trc_campaign_reward_ledger_matches(
+      v_txn_id,
+      p_campaign_id,
+      p_user_id,
+      v_expected,
+      'existing'
+    );
+
     update public.trc_promotional_campaign_receipts
     set rewarded = true,
-        reward_amount = coalesce(reward_amount, v_camp.reward_amount),
+        reward_amount = v_expected,
         ledger_transaction_id = v_txn_id
     where id = v_receipt.id
     returning * into v_receipt;
@@ -200,14 +312,13 @@ begin
     )
   ));
 
-  select id, status into v_txn_id, v_txn_status
-  from public.trc_coin_transactions
-  where reference = v_ref
-  limit 1;
-
-  if v_txn_id is null or v_txn_status is distinct from 'committed' then
-    raise exception 'campaign reward ledger transaction was not committed';
-  end if;
+  v_txn_id := private.trc_campaign_reward_ledger_matches(
+    null,
+    p_campaign_id,
+    p_user_id,
+    v_camp.reward_amount,
+    'posted'
+  );
 
   update public.trc_promotional_campaign_receipts
   set rewarded = true,
