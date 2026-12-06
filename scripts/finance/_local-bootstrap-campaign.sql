@@ -69,8 +69,15 @@ alter table public.trc_coin_transactions
 
 create table if not exists public.trc_coin_accounts (
   id uuid primary key default gen_random_uuid(),
-  code text not null unique
+  code text not null unique,
+  is_active boolean not null default true,
+  allow_negative boolean not null default false
 );
+
+alter table public.trc_coin_accounts
+  add column if not exists is_active boolean not null default true;
+alter table public.trc_coin_accounts
+  add column if not exists allow_negative boolean not null default false;
 
 create table if not exists public.trc_coin_entries (
   id uuid primary key default gen_random_uuid(),
@@ -85,8 +92,12 @@ create table if not exists public.trc_coin_entries (
 
 create table if not exists public.trc_coin_balance_projections (
   account_id uuid primary key references public.trc_coin_accounts(id) on delete cascade,
-  balance numeric(24,4) not null default 0
+  balance numeric(24,4) not null default 0,
+  updated_at timestamptz not null default now()
 );
+
+alter table public.trc_coin_balance_projections
+  add column if not exists updated_at timestamptz not null default now();
 
 create table if not exists public.trc_promotional_campaigns (
   id uuid primary key default gen_random_uuid(),
