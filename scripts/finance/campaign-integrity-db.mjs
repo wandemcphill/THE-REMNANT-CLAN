@@ -382,6 +382,24 @@ try {
         /trc_coin:promotional/i.test(ledgerDef),
       "rewarded receipt validates canonical ledger identity and postings"
     );
+
+    const posterDef = await c.query(`
+      select pg_get_functiondef(p.oid) as def
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public'
+        and p.proname = 'trc_coin_post_transaction'
+        and p.pronargs = 1
+    `);
+    const poster = posterDef.rows[0]?.def || "";
+    ok(
+      "schema_production_coin_poster_loaded",
+      /v_account\.is_active/i.test(poster) &&
+        /v_account\.allow_negative/i.test(poster) &&
+        /stable lock order/i.test(poster) &&
+        /committed_at = now\(\)/i.test(poster),
+      "production 20261205 ledger poster body is installed"
+    );
   }
 
   const conversions = await c.query(`
