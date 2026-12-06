@@ -36,7 +36,7 @@ try {
   console.error("TRC_LOCAL_DATABASE_URL is not a valid PostgreSQL URL");
   process.exit(1);
 }
-const parsedHost = parsed.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+const parsedHost = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
 if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
   console.error("TRC_LOCAL_DATABASE_URL must use postgres:// or postgresql://");
   process.exit(1);
@@ -45,7 +45,7 @@ if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
   console.error("Refusing non-loopback host for local media apply:", parsed.hostname);
   process.exit(1);
 }
-const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ""));
+const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
 if (!ALLOWED_LOCAL_DBS.has(requestedDb)) {
   console.error("Refusing non-allowlisted local media database:", requestedDb || "<empty>");
   process.exit(1);
@@ -156,6 +156,16 @@ try {
   );
   await c.query(m27);
   console.log("applied 20261227 media security follow-up");
+
+  const m28 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261228_trc_media_photo_insert_guard.sql"
+    ),
+    "utf8"
+  );
+  await c.query(m28);
+  console.log("applied 20261228 media photo/insert guard");
 
   const probe = await c.query(`
     select
