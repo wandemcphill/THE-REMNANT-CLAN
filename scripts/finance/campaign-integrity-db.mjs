@@ -146,7 +146,7 @@ try {
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.proname = 'trc_campaign_grant_reward'
-      and pg_get_function_identity_arguments(p.oid) = 'p_campaign_id uuid, p_user_id uuid'
+      and p.pronargs = 2
   `);
   if (!grantDef.rows.length) {
     for (const name of [
