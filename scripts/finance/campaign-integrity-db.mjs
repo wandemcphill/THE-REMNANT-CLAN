@@ -148,12 +148,14 @@ async function seedCampaignLedger(c, spec) {
   const reference = spec.reference || `campaign-reward:${campaignId}:${userId}`;
   const metadata = spec.metadata || {
     campaign_id: campaignId,
+    verification_method: spec.verificationMethod || "manual_evidence",
     ...(spec.submissionId ? { submission_id: spec.submissionId } : {}),
   };
   const txn = await c.query(
     `insert into public.trc_coin_transactions
-       (reference, idempotency_key, status, reason, actor_user_id, metadata, committed_at)
-     values ($1,$2,$3,$4,$5,$6::jsonb, case when $3 = 'committed' then now() else null end)
+       (reference, idempotency_key, status, reason, actor_user_id, metadata, created_at, committed_at)
+     values ($1,$2,$3,$4,$5,$6::jsonb, coalesce($7::timestamptz, now()),
+             case when $3 = 'committed' then coalesce($7::timestamptz, now()) else null end)
      returning id`,
     [
       reference,
@@ -162,6 +164,7 @@ async function seedCampaignLedger(c, spec) {
       spec.reason || "campaign_promotional_reward",
       spec.actorId === undefined ? userId : spec.actorId,
       JSON.stringify(metadata),
+      spec.createdAt || null,
     ]
   );
   const txnId = txn.rows[0].id;
@@ -880,7 +883,14 @@ try {
         if (spec.badSubmission) {
           ledger.metadata = {
             campaign_id: camp,
+            verification_method: "manual_evidence",
             submission_id: crypto.randomUUID(),
+          };
+        }
+        if (spec.ledger?.metadata) {
+          ledger.metadata = {
+            ...spec.ledger.metadata,
+            campaign_id: camp,
           };
         }
         const txnId = await seedCampaignLedger(c, {
@@ -932,6 +942,14 @@ try {
       await assertMalformed("ledger_wrong_reason_rejected", { ledger: { reason: "other_reason" } });
       await assertMalformed("ledger_wrong_campaign_metadata_rejected", { badCampaign: true });
       await assertMalformed("ledger_wrong_submission_metadata_rejected", { badSubmission: true });
+      await assertMalformed("ledger_recent_manual_reward_missing_submission_rejected", {
+        ledger: {
+          metadata: {
+            campaign_id: null,
+            verification_method: "manual_evidence",
+          },
+        },
+      });
       await assertMalformed("ledger_wrong_recipient_account_rejected", {
         ledger: { creditCode: `user:${crypto.randomUUID()}:trc_coin:promotional` },
       });
@@ -973,14 +991,15 @@ try {
         `insert into public.trc_promotional_campaigns
            (id, code, title, reward_amount, budget_total, max_recipients, status,
             recipients_funded, budget_reserved)
-         values ($1,$2,'Historical',9,90,4,'closed',1,9)`,
+         values ($1,$2,'Historical',9,90,4,'closed',1,9,'click_receipt_only')`,
         [histCamp, `hist-${histCamp.slice(0, 8)}`]
       );
       const histTxn = await seedCampaignLedger(c, {
         campaignId: histCamp,
         userId: histUser,
         amount: 9,
-        metadata: { campaign_id: histCamp },
+        metadata: { campaign_id: histCamp, verification_method: "click_receipt_only" },
+        createdAt: "2026-12-19T23:59:59.000Z",
       });
       await c.query(
         `insert into public.trc_promotional_campaign_receipts
