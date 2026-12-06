@@ -26,3 +26,10 @@ Migration: `20261228_trc_media_photo_insert_guard.sql`.
 - Photo URL validation is URL/path-based, not remote byte-level MIME inspection. It cannot prove the bytes behind an HTTPS URL whose path uses a real image extension or Cloudinary `image/upload`. A video extension embedded before a trailing image extension is rejected. Provider-side content verification would be required for a stronger guarantee.
 
 **Execution status:** The disposable local PostgreSQL harness, Vitest, and `tsc --noEmit` were executed against this branch. `next build` through a `node_modules` junction is not a valid Turbopack build and was not treated as a production build. Photo checks remain path-based, not byte-level content inspection.
+
+## Local harness safety hardening
+
+- The media integrity harness accepts only `TRC_LOCAL_DATABASE_URL` with `TRC_HARNESS_ENV=local`; the optional staging URL path has been removed.
+- Missing local database configuration exits non-zero instead of reporting skipped database checks as a successful run.
+- The apply helper independently checks the URL protocol, loopback host, allowlisted disposable database, actual connected database, and supported local PostgreSQL endpoint.
+- These checks do not establish byte-level verification of remote media content.
