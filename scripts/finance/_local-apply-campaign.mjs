@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { isIP } from "node:net";
 
 const PRODUCTION_REF = "jjpuqygbteoqeutgvuab";
 const ALLOWED_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -33,7 +34,8 @@ if (url.includes(PRODUCTION_REF)) {
     console.error("TRC_LOCAL_DATABASE_URL is not a valid URL");
     process.exit(1);
   }
-  if (!ALLOWED_LOCAL_HOSTS.has(parsed.hostname)) {
+  const parsedHost = parsed.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+  if (!ALLOWED_LOCAL_HOSTS.has(parsedHost)) {
     console.error("Refusing non-loopback host for local apply:", parsed.hostname);
     process.exit(1);
   }
@@ -56,6 +58,22 @@ function sliceBetween(sql, startMarker, endMarker) {
 const c = new pg.Client({ connectionString: url });
 await c.connect();
 try {
+  const endpoint = await c.query(`
+    select current_database() as database_name,
+           inet_server_addr()::text as server_address
+  `);
+  const serverAddress = (endpoint.rows[0]?.server_address || "").replace(/^::ffff:/i, "");
+  const actualDb = endpoint.rows[0]?.database_name;
+  const loopback =
+    serverAddress === "::1" ||
+    (isIP(serverAddress) === 4 && serverAddress.startsWith("127."));
+  const requestedDb = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ""));
+  if (!loopback || actualDb !== requestedDb || !ALLOWED_LOCAL_DBS.has(actualDb)) {
+    throw new Error(
+      `Refusing PostgreSQL endpoint (database=${actualDb}, server=${serverAddress || "unknown"})`
+    );
+  }
+  console.log("Verified PostgreSQL server:", serverAddress, "database:", actualDb);
   await c.query(
     fs.readFileSync(
       path.join(ROOT, "scripts/finance/_local-bootstrap-campaign.sql"),
@@ -135,6 +153,16 @@ try {
   // Final repaired grant/review/submit
   await c.query(m26);
   console.log("20261226 grant/owner/lock repair");
+
+  const m28 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261228_trc_campaign_reward_ledger_pointer_guard.sql"
+    ),
+    "utf8"
+  );
+  await c.query(m28);
+  console.log("20261228 reward ledger pointer guard");
 
   const probe = await c.query(`
     select
