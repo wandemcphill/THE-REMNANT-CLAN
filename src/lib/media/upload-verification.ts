@@ -373,9 +373,8 @@ export async function verifyKycPdfDocument(
       };
     }
 
-    const [javascript, javascriptActions, attachments, openAction, fields] =
+    const [javascriptActions, attachments, openAction, fields] =
       await Promise.all([
-        document.getJavaScript(),
         document.getJSActions(),
         document.getAttachments(),
         document.getOpenAction(),
@@ -383,10 +382,9 @@ export async function verifyKycPdfDocument(
       ]);
 
     if (
-      (Array.isArray(javascript) && javascript.length > 0) ||
       hasEntries(javascriptActions) ||
       hasEntries(attachments) ||
-      (openAction !== null && openAction !== undefined && !Array.isArray(openAction)) ||
+      (openAction !== null && openAction !== undefined) ||
       hasEntries(fields)
     ) {
       return {
