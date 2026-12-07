@@ -216,6 +216,16 @@ try {
   await c.query(m30);
   console.log("applied 20261230 KYC server-only storage guard");
 
+  const m31 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261231_trc_trader_kyc_attach_requires_stored_object.sql"
+    ),
+    "utf8"
+  );
+  await c.query(m31);
+  console.log("applied 20261231 KYC attachment object-existence guard");
+
   const probe = await c.query(`
     select
       to_regclass('public.box_support_events_external_uidx') is not null as has_index,
