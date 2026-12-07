@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { TrcNotification } from "@/types/database";
+import { CommunicationPreferences } from "@/components/notifications/CommunicationPreferences";
 
 export function NotificationsClient({
   initialItems,
@@ -55,6 +56,7 @@ export function NotificationsClient({
           ))
         )}
       </ul>
+      <CommunicationPreferences />
     </div>
   );
 }

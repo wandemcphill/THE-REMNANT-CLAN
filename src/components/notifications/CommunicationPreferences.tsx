@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+const CATEGORIES = [
+  {
+    id: "competition_raffle",
+    title: "Competition and raffle updates",
+    detail:
+      "New competitions, voting open and close, round results, raffle open and close, and your own raffle outcome.",
+  },
+  {
+    id: "live_alerts",
+    title: "Followed hosts and affiliate LIVE alerts",
+    detail:
+      "A host or affiliate community you follow goes LIVE, plus upcoming sessions you are eligible for.",
+  },
+  {
+    id: "sponsor_marketing",
+    title: "Sponsor offers and advertisements",
+    detail:
+      "Sponsored competitions, partner offers, and promotional campaigns. This is marketing, separate from the categories above.",
+  },
+] as const;
+
+const CHANNELS = [
+  { id: "in_app", label: "In-app" },
+  { id: "push", label: "Push" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "sms", label: "SMS" },
+  { id: "email", label: "Email" },
+] as const;
+
+type Pref = { category: string; channel: string; opted_in: boolean };
+
+export function CommunicationPreferences() {
+  const [prefs, setPrefs] = useState<Pref[]>([]);
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase
+      .from("trc_comm_preferences")
+      .select("category, channel, opted_in")
+      .then(({ data }) => {
+        if (data) setPrefs(data as Pref[]);
+      });
+  }, []);
+
+  function isOn(category: string, channel: string) {
+    return prefs.some((p) => p.category === category && p.channel === channel && p.opted_in);
+  }
+
+  async function toggle(category: string, channel: string, optedIn: boolean) {
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_comm_set_preference", {
+      p_category: category,
+      p_channel: channel,
+      p_opted_in: optedIn,
+      p_source: "notifications",
+    });
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setPrefs((prev) => {
+      const rest = prev.filter((p) => !(p.category === category && p.channel === channel));
+      return [...rest, { category, channel, opted_in: optedIn }];
+    });
+  }
+
+  async function requestOtp() {
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("trc_comm_request_phone_otp", {
+      p_phone: phone,
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg(
+      data?.delivery === "not_configured"
+        ? "Number saved. SMS delivery is not configured, so this number is not verified yet."
+        : "Verification code requested."
+    );
+  }
+
+  async function confirmOtp() {
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_comm_confirm_phone_otp", {
+      p_phone: phone,
+      p_code: code,
+    });
+    setBusy(false);
+    setMsg(error ? error.message : "Phone verified.");
+  }
+
+  return (
+    <section className="mt-8 rounded-2xl border border-zinc-800 p-4">
+      <h2 className="font-serif text-xl text-zinc-50">Communication preferences</h2>
+      <p className="mt-1 text-xs text-zinc-400">
+        Nothing here is required to use TRC. Each box is one category on one channel.
+        Sponsor marketing does not follow from competition or LIVE consent.
+      </p>
+      <div className="mt-4 space-y-4">
+        {CATEGORIES.map((category) => (
+          <div key={category.id} className="rounded-xl border border-zinc-800 p-3">
+            <p className="text-sm font-semibold text-zinc-100">{category.title}</p>
+            <p className="mt-1 text-xs text-zinc-500">{category.detail}</p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              {CHANNELS.map((channel) => (
+                <label key={channel.id} className="inline-flex items-center gap-2 text-xs text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={isOn(category.id, channel.id)}
+                    onChange={(e) => toggle(category.id, channel.id, e.target.checked)}
+                    className="accent-amber-400"
+                  />
+                  {channel.label}
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+        <input
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="+234..."
+          className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white"
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={requestOtp}
+          className="rounded-xl border border-amber-400/40 px-3 py-2 text-xs text-amber-200"
+        >
+          Request phone code
+        </button>
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="6-digit code"
+          className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white"
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={confirmOtp}
+          className="rounded-xl border border-zinc-600 px-3 py-2 text-xs text-zinc-200"
+        >
+          Confirm code
+        </button>
+      </div>
+      {msg ? <p className="mt-2 text-xs text-zinc-300">{msg}</p> : null}
+    </section>
+  );
+}

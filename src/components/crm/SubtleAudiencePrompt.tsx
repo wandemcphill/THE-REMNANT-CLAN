@@ -30,10 +30,10 @@ export function SubtleAudiencePrompt({
   );
   const [email, setEmail] = useState<string>(existingCrm?.email || "");
   const [optWhatsapp, setOptWhatsapp] = useState<boolean>(
-    existingCrm?.opt_in_whatsapp ?? true
+    existingCrm?.opt_in_whatsapp ?? false
   );
   const [optEmail, setOptEmail] = useState<boolean>(
-    existingCrm?.opt_in_email ?? true
+    existingCrm?.opt_in_email ?? false
   );
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -242,6 +242,11 @@ export function SubtleAudiencePrompt({
               <span>Send LIVE URL via Email</span>
             </label>
           </div>
+          <p className="text-[11px] text-zinc-500">
+            Marketing messages are optional. Leaving both off still saves your profile
+            and can earn the profile reward. WhatsApp and SMS are not sent until the
+            number is verified.
+          </p>
 
           <div className="flex items-center gap-2.5">
             {existingCrm && (

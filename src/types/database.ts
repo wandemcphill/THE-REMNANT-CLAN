@@ -561,6 +561,9 @@ export interface MemberAudienceCrm {
   whatsapp_phone: string | null;
   opt_in_email: boolean;
   opt_in_whatsapp: boolean;
+  phone_e164?: string | null;
+  phone_verified_at?: string | null;
+  email_verified_at?: string | null;
   unsubscribe_token: string;
   reward_claimed: boolean;
   dismissed_prompt: boolean;
