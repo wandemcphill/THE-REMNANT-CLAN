@@ -37,6 +37,7 @@ interface CloudinaryPrepPayload {
   uploadUrl: string;
   intentId?: string | null;
   overwrite?: boolean;
+  verificationToken?: string;
 }
 
 interface CloudinaryUploadResponse {
@@ -227,7 +228,7 @@ async function uploadFileToCloudinary(
     throw new Error("Cloudinary did not return a media URL.");
   }
 
-  onProgress?.(100);
+  onProgress?.(98);
 
   const { deliveryUrl, thumbnailUrl } = normalizeCloudinaryUrls(
     finalResp.secure_url,
@@ -250,6 +251,30 @@ async function uploadFileToCloudinary(
     publicId: prep.publicId,
     intentId: prep.intentId ?? null,
     verificationId: null,
+  };
+}
+
+async function verifyStoredMedia(verificationToken: string | null | undefined) {
+  if (!verificationToken) {
+    throw new Error("Server media verification token missing. Re-upload and try again.");
+  }
+
+  const response = await fetch("/api/upload/verify-content", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ verificationToken }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || body?.ok !== true) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : "The uploaded media failed server-side content verification."
+    );
+  }
+  return {
+    detectedMime: String(body.detectedMime || ""),
+    byteSize: Number(body.byteSize),
   };
 }
 
@@ -351,6 +376,9 @@ export async function uploadClanMedia(
       options?.onProgress
     );
 
+    await verifyStoredMedia((prep as CloudinaryPrepPayload).verificationToken);
+    options?.onProgress?.(100);
+
     if (purpose === "battle" && isVideo) {
       const intentId =
         (prep as CloudinaryPrepPayload).intentId ||
@@ -384,12 +412,22 @@ export async function uploadClanMedia(
   if (prep.provider === "r2" && prep.signedUploadUrl) {
     const putRes = await fetch(prep.signedUploadUrl, {
       method: "PUT",
-      headers: { "Content-Type": file.type },
+      headers: {
+        "Content-Type": file.type,
+        ...(prep.uploadHeaders && typeof prep.uploadHeaders === "object"
+          ? prep.uploadHeaders
+          : {}),
+      },
       body: file,
     });
     if (!putRes.ok) {
-      throw new Error("Cloudflare R2 file upload failed");
+      throw new Error(
+        putRes.status === 412
+          ? "This upload key has already been used. Start a new upload."
+          : "Cloudflare R2 file upload failed"
+      );
     }
+    await verifyStoredMedia(prep.verificationToken);
     options?.onProgress?.(100);
     return {
       url: prep.publicUrl,
@@ -405,7 +443,7 @@ export async function uploadClanMedia(
     .from(prep.bucket || "trc-media")
     .upload(prep.objectKey, file, {
       cacheControl: "3600",
-      upsert: true,
+      upsert: false,
       contentType: file.type,
     });
 
@@ -417,6 +455,12 @@ export async function uploadClanMedia(
     .from(prep.bucket || "trc-media")
     .getPublicUrl(prep.objectKey);
 
+  try {
+    await verifyStoredMedia(prep.verificationToken);
+  } catch (verificationError) {
+    await supabase.storage.from(prep.bucket || "trc-media").remove([prep.objectKey]);
+    throw verificationError;
+  }
   options?.onProgress?.(100);
 
   return {
