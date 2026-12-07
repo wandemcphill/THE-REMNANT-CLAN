@@ -1,6 +1,9 @@
 -- One consent authority. Legacy CRM opt-in flags are profile fields, not consent.
 -- Preference writes go through trc_comm_set_preference so every change is audited.
 
+alter table public.trc_comm_consent_events
+  add column if not exists consent_text text;
+
 revoke insert, update, delete on public.trc_comm_preferences from authenticated, anon, public;
 
 drop policy if exists trc_comm_preferences_own on public.trc_comm_preferences;
@@ -93,6 +96,69 @@ begin
   return jsonb_build_object('saved', true, 'bonus_awarded', v_grant_bonus, 'phone_e164', v_phone);
 end;
 $$;
+
+create or replace function public.trc_comm_set_preference(
+  p_category text,
+  p_channel text,
+  p_opted_in boolean,
+  p_source text default 'in_app'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_version text := 'trc-comm-2026-12-07';
+  v_text text;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_category not in ('competition_raffle', 'live_alerts', 'sponsor_marketing') then
+    raise exception 'invalid category';
+  end if;
+  if p_channel not in ('in_app', 'push', 'whatsapp', 'sms', 'email') then
+    raise exception 'invalid channel';
+  end if;
+
+  v_text := case p_category
+    when 'competition_raffle' then 'Competition and raffle updates'
+    when 'live_alerts' then 'Followed hosts and affiliate LIVE alerts'
+    else 'Sponsor offers and advertisements'
+  end;
+
+  insert into public.trc_comm_preferences (
+    user_id, category, channel, opted_in, consent_version, consent_text, source,
+    opted_in_at, opted_out_at, updated_at
+  ) values (
+    v_uid, p_category, p_channel, p_opted_in, v_version, v_text, coalesce(p_source, 'in_app'),
+    case when p_opted_in then now() else null end,
+    case when p_opted_in then null else now() end,
+    now()
+  )
+  on conflict (user_id, category, channel) do update
+    set opted_in = excluded.opted_in,
+        consent_version = excluded.consent_version,
+        consent_text = excluded.consent_text,
+        source = excluded.source,
+        opted_in_at = case when excluded.opted_in then now() else public.trc_comm_preferences.opted_in_at end,
+        opted_out_at = case when excluded.opted_in then null else now() end,
+        updated_at = now();
+
+  insert into public.trc_comm_consent_events (
+    user_id, category, channel, opted_in, consent_version, consent_text, source
+  ) values (
+    v_uid, p_category, p_channel, p_opted_in, v_version, v_text, coalesce(p_source, 'in_app')
+  );
+
+  return jsonb_build_object('saved', true, 'category', p_category, 'channel', p_channel, 'opted_in', p_opted_in);
+end;
+$$;
+
+revoke all on function public.trc_comm_set_preference(text, text, boolean, text) from public, anon;
+grant execute on function public.trc_comm_set_preference(text, text, boolean, text) to authenticated, service_role;
 
 revoke all on function public.save_audience_preferences(text, text, text, text, boolean, boolean, boolean) from public, anon;
 grant execute on function public.save_audience_preferences(text, text, text, text, boolean, boolean, boolean) to authenticated, service_role;

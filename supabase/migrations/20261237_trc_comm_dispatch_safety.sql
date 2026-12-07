@@ -677,8 +677,11 @@ begin
           source = excluded.source,
           opted_out_at = now(),
           updated_at = now();
-    insert into public.trc_comm_consent_events (user_id, category, channel, opted_in, consent_version, source)
-    values (p_user_id, v_category, p_channel, false, v_version, coalesce(p_source, 'provider_stop'));
+    insert into public.trc_comm_consent_events (
+      user_id, category, channel, opted_in, consent_version, consent_text, source
+    ) values (
+      p_user_id, v_category, p_channel, false, v_version, v_text, coalesce(p_source, 'provider_stop')
+    );
   end loop;
 
   update public.trc_comm_messages
