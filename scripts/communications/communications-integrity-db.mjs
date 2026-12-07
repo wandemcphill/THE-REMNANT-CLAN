@@ -146,13 +146,16 @@ try {
   await reader.query("set local role authenticated");
   await reader.query("select set_config('request.jwt.claim.sub', $1, true)", [member]);
   let denied = false;
+  await reader.query("savepoint member_reads");
   try {
     await reader.query("select code_hash from public.trc_comm_phone_challenges");
   } catch (error) {
     denied = /permission denied/i.test(error.message);
+    await reader.query("rollback to savepoint member_reads");
   }
   let insertDenied = false;
   let insertError = "";
+  await reader.query("savepoint member_writes");
   try {
     await reader.query(
       "insert into public.trc_comm_preferences (user_id, category, channel, opted_in) values ($1, 'live_alerts', 'email', true)",
@@ -161,6 +164,7 @@ try {
   } catch (error) {
     insertError = error.message;
     insertDenied = /permission denied|row-level security/i.test(error.message);
+    await reader.query("rollback to savepoint member_writes");
   }
   await reader.query("rollback");
   check("5 OTP cannot be read by the member", denied);
