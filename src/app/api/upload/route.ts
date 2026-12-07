@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
 import { verifyMediaSignature, sniffMediaMime } from "@/lib/media/upload-verification";
 
