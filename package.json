@@ -25,7 +25,8 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sharp": "^0.34.0"
+    "sharp": "^0.34.0",
+    "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
