@@ -4,6 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
+import { validateMultipartContentLength } from "@/lib/media/request-size";
 import { verifyMediaSignature, sniffMediaMime, normalizeRasterImage, MAX_DECODE_PIXELS } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
@@ -79,6 +80,22 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
+      );
+    }
+
+    const requestSize = validateMultipartContentLength(
+      request.headers.get("content-length"),
+      80 * 1024 * 1024
+    );
+    if (!requestSize.ok) {
+      return NextResponse.json(
+        {
+          error:
+            requestSize.reason === "too_large"
+              ? "The multipart upload request exceeds the 80 MB limit."
+              : "Invalid Content-Length header.",
+        },
+        { status: requestSize.reason === "too_large" ? 413 : 400 }
       );
     }
 
