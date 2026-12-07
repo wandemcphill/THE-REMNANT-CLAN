@@ -46,3 +46,42 @@ describe("server-side media byte-signature verification", () => {
     });
   });
 });
+
+
+describe("private trader KYC file-signature verification", () => {
+  it.each([
+    ["JPEG", [0xff, 0xd8, 0xff], "image/jpeg"],
+    ["PNG", Array.from(pngHeader()), "image/png"],
+    ["WebP", [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50], "image/webp"],
+    ["PDF", Array.from("%PDF-1.7", (x) => x.charCodeAt(0)), "application/pdf"],
+  ])("accepts a valid %s signature matching the declared MIME", (_label, bytes, mime) => {
+    expect(
+      verifyKycDocumentSignature(Uint8Array.from(bytes as number[]), mime as string)
+    ).toEqual({ ok: true, detectedMime: mime });
+  });
+
+  it("rejects a PDF filename or MIME with non-PDF contents", () => {
+    expect(
+      verifyKycDocumentSignature(pngHeader(), "application/pdf")
+    ).toMatchObject({ ok: false });
+  });
+
+  it("rejects a declared image when the bytes are a PDF", () => {
+    expect(
+      verifyKycDocumentSignature(
+        Uint8Array.from(Array.from("%PDF-1.7", (x) => x.charCodeAt(0))),
+        "image/jpeg"
+      )
+    ).toMatchObject({ ok: false });
+  });
+
+  it("rejects empty, HTML and unknown bytes", () => {
+    expect(verifyKycDocumentSignature(new Uint8Array(), "application/pdf")).toMatchObject({ ok: false });
+    expect(
+      verifyKycDocumentSignature(
+        Uint8Array.from(Array.from("<html>", (x) => x.charCodeAt(0))),
+        "image/png"
+      )
+    ).toMatchObject({ ok: false });
+  });
+});
