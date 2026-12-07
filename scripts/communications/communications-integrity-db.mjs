@@ -339,17 +339,17 @@ const realRecipient = await userId();
 const allowUser = await userId();
 await prefer(realRecipient, "live_alerts", "in_app");
 await prefer(allowUser, "live_alerts", "in_app");
-const host = await userId();
+const liveHost = await userId();
 await serviceQuery(
   "insert into public.trc_page_follows (follower_user_id, target_type, target_id) values ($1, 'member', $2), ($3, 'member', $2)",
-  [realRecipient, host, allowUser]
+  [realRecipient, liveHost, allowUser]
 );
 await serviceQuery("update public.trc_comm_settings set test_mode = true, test_allowlist = array[$1]::uuid[] where id = 'trc'", [allowUser]);
 const blocked = await serviceQuery(
   "select public.trc_comm_fanout('host_live', $1, 'Live', '/live') as result",
-  [host]
+  [liveHost]
 );
-const testRows = await serviceQuery("select public.trc_comm_test_deliver('host_live', $1, 'Live', '/live', array['in_app']) as result", [host]);
+const testRows = await serviceQuery("select public.trc_comm_test_deliver('host_live', $1, 'Live', '/live', array['in_app']) as result", [liveHost]);
 const realPending = await serviceQuery(
   "select count(*)::int as total from public.trc_comm_messages where recipient_user_id = $1 and event_type = 'host_live' and status = 'pending' and is_test = false",
   [realRecipient]
@@ -551,7 +551,7 @@ const sponsorPending = await serviceQuery(
 check("27 sponsor marketing requires sponsor-category consent and sponsors cannot broadcast", sponsorBlocked && sponsorPending.rows[0].total === 0);
 
 const overview = await serviceQuery("select public.trc_comm_admin_overview(null, null, null, null, null) as result");
-const dry = await serviceQuery("select public.trc_comm_dry_run('host_live', $1, 'Live', '/live', null) as result", [host]);
+const dry = await serviceQuery("select public.trc_comm_dry_run('host_live', $1, 'Live', '/live', null) as result", [liveHost]);
 const leaked = JSON.stringify(overview.rows[0].result) + JSON.stringify(dry.rows[0].result);
 check(
   "28 admin and dry-run responses do not contain private contacts",
