@@ -76,7 +76,7 @@ export async function parseMultipartFormDataBounded(
         totalBytes += next.value.byteLength;
         if (totalBytes > maximumRequestBytes) {
           tooLarge = true;
-          void reader.cancel("Multipart request exceeded its byte limit");
+          await reader.cancel("Multipart request exceeded its byte limit").catch(() => undefined);
           controller.error(new Error("Multipart request body too large"));
           return;
         }
