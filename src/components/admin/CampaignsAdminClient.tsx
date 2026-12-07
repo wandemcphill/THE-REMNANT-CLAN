@@ -194,6 +194,14 @@ export function CampaignsAdminClient({
         setMsg(error.message);
         return;
       }
+      if (status === "active") {
+        await supabase.rpc("trc_comm_fanout", {
+          p_event_type: "sponsor_campaign_active",
+          p_context_id: id,
+          p_title: "A sponsored campaign is open",
+          p_url: "/campaigns",
+        });
+      }
       await reload();
       router.refresh();
     });
