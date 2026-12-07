@@ -76,6 +76,12 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    if (file.size > 80 * 1024 * 1024) {
+      return NextResponse.json(
+        { error: "Videos must be 80 MB or smaller. Images must be 8 MB or smaller." },
+        { status: 413 }
+      );
+    }
 
     const rawPurpose = formData.get("purpose");
     const rawDuration = formData.get("durationSeconds");
@@ -84,15 +90,10 @@ export async function POST(request: Request) {
         ? Number(rawDuration)
         : undefined;
 
-    const fileBytes = new Uint8Array(await file.arrayBuffer());
-    if (fileBytes.length !== file.size) {
-      return NextResponse.json(
-        { error: "The uploaded byte count does not match the file size." },
-        { status: 400 }
-      );
-    }
-
-    const sniffedMime = sniffMediaMime(fileBytes.subarray(0, 64));
+    const filePrefix = new Uint8Array(
+      await file.slice(0, 64).arrayBuffer()
+    );
+    const sniffedMime = sniffMediaMime(filePrefix);
     if (!sniffedMime) {
       return NextResponse.json(
         {
@@ -113,7 +114,7 @@ export async function POST(request: Request) {
     }
 
     const signatureCheck = verifyMediaSignature(
-      fileBytes.subarray(0, 64),
+      filePrefix,
       policy.contentType
     );
     if (!signatureCheck.ok || signatureCheck.resourceType !== (policy.isVideo ? "video" : "image")) {
@@ -362,7 +363,7 @@ export async function POST(request: Request) {
       }
 
       const cloudForm = new FormData();
-      cloudForm.set("file", new Blob([fileBytes], { type: contentType }), filename);
+      cloudForm.set("file", file, filename);
       cloudForm.set("api_key", cloudinary.apiKey);
       cloudForm.set("timestamp", String(timestamp));
       cloudForm.set("signature", signature);
@@ -501,7 +502,7 @@ export async function POST(request: Request) {
           new PutObjectCommand({
             Bucket: r2Bucket,
             Key: objectKey,
-            Body: fileBytes,
+            Body: file,
             ContentType: contentType,
             IfNoneMatch: "*",
           })
@@ -533,7 +534,7 @@ export async function POST(request: Request) {
     }
     const { error: storageError } = await service.storage
       .from("trc-media")
-      .upload(objectKey, fileBytes, {
+      .upload(objectKey, file, {
         cacheControl: "3600",
         upsert: false,
         contentType,
