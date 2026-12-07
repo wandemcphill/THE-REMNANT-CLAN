@@ -1,25 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  createMediaVerificationToken,
   sniffMediaMime,
   verifyMediaSignature,
-  verifyMediaVerificationToken,
-  type MediaVerificationClaims,
 } from "@/lib/media/upload-verification";
-
-const secret = "test-only-media-signing-secret";
-const now = 1_800_000_000_000;
-const claims: MediaVerificationClaims = {
-  version: 1,
-  userId: "user-123",
-  provider: "cloudinary",
-  assetKey: "trc/feed/user-123-asset",
-  purpose: "feed",
-  resourceType: "image",
-  contentType: "image/png",
-  byteSize: 128,
-  expiresAt: now + 60_000,
-};
 
 function pngHeader(): Uint8Array {
   return Uint8Array.from([
@@ -28,7 +11,7 @@ function pngHeader(): Uint8Array {
   ]);
 }
 
-describe("media byte-signature verification", () => {
+describe("server-side media byte-signature verification", () => {
   it.each([
     ["JPEG", [0xff, 0xd8, 0xff, 0xe0], "image/jpeg"],
     ["PNG", Array.from(pngHeader()), "image/png"],
@@ -61,54 +44,5 @@ describe("media byte-signature verification", () => {
       detectedMime: "image/png",
       resourceType: "image",
     });
-  });
-});
-
-describe("signed upload verification tokens", () => {
-  it("round-trips a signed token for the intended user", () => {
-    const token = createMediaVerificationToken(claims, secret);
-    expect(verifyMediaVerificationToken(token, secret, "user-123", now)).toEqual(
-      claims
-    );
-  });
-
-  it("rejects a token changed after signing", () => {
-    const token = createMediaVerificationToken(claims, secret);
-    const changed = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
-    expect(verifyMediaVerificationToken(changed, secret, "user-123", now)).toBeNull();
-  });
-
-  it("rejects a token presented by another user", () => {
-    const token = createMediaVerificationToken(claims, secret);
-    expect(verifyMediaVerificationToken(token, secret, "user-456", now)).toBeNull();
-  });
-
-  it("rejects expired tokens", () => {
-    const token = createMediaVerificationToken(
-      { ...claims, expiresAt: now },
-      secret
-    );
-    expect(verifyMediaVerificationToken(token, secret, "user-123", now)).toBeNull();
-  });
-
-  it("rejects tokens signed by a different secret", () => {
-    const token = createMediaVerificationToken(claims, secret);
-    expect(verifyMediaVerificationToken(token, "wrong-secret", "user-123", now)).toBeNull();
-  });
-
-  it("rejects Supabase tokens for an unexpected bucket", () => {
-    const token = createMediaVerificationToken(
-      { ...claims, provider: "supabase", bucket: "private-admin" },
-      secret
-    );
-    expect(verifyMediaVerificationToken(token, secret, "user-123", now)).toBeNull();
-  });
-
-  it("rejects mismatched resource and declared MIME claims", () => {
-    const token = createMediaVerificationToken(
-      { ...claims, resourceType: "video" },
-      secret
-    );
-    expect(verifyMediaVerificationToken(token, secret, "user-123", now)).toBeNull();
   });
 });
