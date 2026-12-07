@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { verifyKycDocumentSignature, normalizeRasterImage } from "@/lib/media/upload-verification";
+import { verifyKycDocumentSignature, normalizeRasterImage, verifyKycPdfDocument } from "@/lib/media/upload-verification";
 
 export const runtime = "nodejs";
 
@@ -58,7 +58,18 @@ export async function POST(request: Request) {
   let uploadBytes = bytes;
   let storedMime = file.type;
 
-  if (file.type !== "application/pdf") {
+  if (file.type === "application/pdf") {
+    const pdf = await verifyKycPdfDocument(bytes);
+    if (!pdf.ok) {
+      return NextResponse.json(
+        {
+          error: pdf.error,
+          code: "KYC_PDF_VALIDATION_FAILED",
+        },
+        { status: 415 }
+      );
+    }
+  } else {
     const normalized = await normalizeRasterImage(bytes, file.type);
     if (!normalized.ok) {
       return NextResponse.json(
