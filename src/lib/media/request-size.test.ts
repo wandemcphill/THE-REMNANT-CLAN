@@ -85,7 +85,7 @@ describe("bounded streaming multipart parsing", () => {
       },
       body,
       duplex: "half",
-    });
+    } as RequestInit & { duplex: "half" });
 
     expect(request.headers.get("content-length")).toBeNull();
     await expect(parseMultipartFormDataBounded(request, 8)).resolves.toEqual({
