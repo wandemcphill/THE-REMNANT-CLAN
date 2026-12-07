@@ -32,3 +32,83 @@ export function validateMultipartContentLength(
 
   return { ok: true };
 }
+
+
+export type BoundedMultipartParseResult =
+  | { ok: true; formData: FormData }
+  | { ok: false; reason: "invalid" | "too_large" };
+
+/**
+ * Count streamed request bytes and stop reading once the multipart body exceeds
+ * the maximum file size plus a small allowance for boundaries and form fields.
+ * This also protects requests that omit Content-Length.
+ */
+export async function parseMultipartFormDataBounded(
+  request: Request,
+  maximumFileBytes: number
+): Promise<BoundedMultipartParseResult> {
+  const declaredSize = validateMultipartContentLength(
+    request.headers.get("content-length"),
+    maximumFileBytes
+  );
+  if (!declaredSize.ok) return declaredSize;
+
+  const source = request.body;
+  if (!source) return { ok: false, reason: "invalid" };
+
+  const reader = source.getReader();
+  const maximumRequestBytes =
+    maximumFileBytes + MAX_MULTIPART_OVERHEAD_BYTES;
+  let totalBytes = 0;
+  let tooLarge = false;
+  let streamFinished = false;
+
+  const boundedBody = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const next = await reader.read();
+        if (next.done) {
+          streamFinished = true;
+          controller.close();
+          return;
+        }
+
+        totalBytes += next.value.byteLength;
+        if (totalBytes > maximumRequestBytes) {
+          tooLarge = true;
+          void reader.cancel("Multipart request exceeded its byte limit");
+          controller.error(new Error("Multipart request body too large"));
+          return;
+        }
+
+        controller.enqueue(next.value);
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      await reader.cancel(reason);
+    },
+  });
+
+  try {
+    const boundedRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: boundedBody,
+      duplex: "half",
+    });
+    const formData = await boundedRequest.formData();
+    return { ok: true, formData };
+  } catch {
+    return {
+      ok: false,
+      reason: tooLarge ? "too_large" : "invalid",
+    };
+  } finally {
+    if (!streamFinished && !tooLarge) {
+      await reader.cancel("Multipart parsing finished").catch(() => undefined);
+    }
+    reader.releaseLock();
+  }
+}
