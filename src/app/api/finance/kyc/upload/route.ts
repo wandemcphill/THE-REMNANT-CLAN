@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { verifyKycDocumentSignature, normalizeRasterImage, verifyKycPdfDocument } from "@/lib/media/upload-verification";
-import { validateMultipartContentLength } from "@/lib/media/request-size";
+import { parseMultipartFormDataBounded } from "@/lib/media/request-size";
 
 export const runtime = "nodejs";
 
@@ -25,26 +25,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
-  const requestSize = validateMultipartContentLength(
-    request.headers.get("content-length"),
+  const parsedMultipart = await parseMultipartFormDataBounded(
+    request,
     MAX_BYTES
   );
-  if (!requestSize.ok) {
+  if (!parsedMultipart.ok) {
     return NextResponse.json(
       {
         error:
-          requestSize.reason === "too_large"
+          parsedMultipart.reason === "too_large"
             ? "The KYC multipart request exceeds the 10 MB limit."
-            : "Invalid Content-Length header.",
+            : "A valid multipart KYC document is required.",
       },
-      { status: requestSize.reason === "too_large" ? 413 : 400 }
+      { status: parsedMultipart.reason === "too_large" ? 413 : 400 }
     );
   }
-
-  const form = await request.formData().catch(() => null);
-  if (!form) {
-    return NextResponse.json({ error: "A multipart KYC document is required." }, { status: 400 });
-  }
+  const form = parsedMultipart.formData;
   const file = form.get("file");
   const docType = String(form.get("docType") || "identity").trim();
   if (!(file instanceof File)) {
