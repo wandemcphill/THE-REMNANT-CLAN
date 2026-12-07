@@ -34,6 +34,15 @@ const CHANNELS = [
 
 type Pref = { category: string; channel: string; opted_in: boolean };
 
+function vapidKey(value: string) {
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i);
+  return output;
+}
+
 export function CommunicationPreferences() {
   const [prefs, setPrefs] = useState<Pref[]>([]);
   const [phone, setPhone] = useState("");
@@ -92,6 +101,37 @@ export function CommunicationPreferences() {
     );
   }
 
+  async function enablePush() {
+    setBusy(true);
+    setMsg(null);
+    const key = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY;
+    if (!key || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setBusy(false);
+      setMsg("Push is not configured on this browser.");
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setBusy(false);
+      setMsg("Push permission was not granted.");
+      return;
+    }
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: vapidKey(key),
+    });
+    const json = subscription.toJSON();
+    const response = await fetch("/api/communications/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(json),
+    });
+    const stored = await response.json().catch(() => ({}));
+    setBusy(false);
+    setMsg(stored.stored ? "Push subscription stored." : "Push subscription was not stored.");
+  }
+
   async function confirmOtp() {
     setBusy(true);
     setMsg(null);
@@ -146,6 +186,14 @@ export function CommunicationPreferences() {
           className="rounded-xl border border-amber-400/40 px-3 py-2 text-xs text-amber-200"
         >
           Request phone code
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={enablePush}
+          className="rounded-xl border border-zinc-600 px-3 py-2 text-xs text-zinc-200 sm:col-span-2"
+        >
+          Store this browser for push
         </button>
         <input
           value={code}

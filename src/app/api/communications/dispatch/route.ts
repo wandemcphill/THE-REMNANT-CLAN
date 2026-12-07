@@ -7,6 +7,7 @@ import { sendWhatsAppTemplate } from "@/lib/communications/whatsapp-cloud";
 import { sendSms, smsStopRequested } from "@/lib/communications/sms";
 import { sendEmail } from "@/lib/communications/email";
 import { isQuietHour } from "@/lib/communications/quiet-hours";
+import { sendWebPush } from "@/lib/communications/push";
 
 type MessageRow = {
   id: string;
@@ -114,6 +115,31 @@ export async function POST(req: NextRequest) {
         subject: row.event_type,
         html: `<p>${row.event_type}</p><p><a href="${row.link_url || "/notifications"}">Open</a></p>`,
       });
+    } else if (row.channel === "push") {
+      const { data: sub } = await db
+        .from("trc_push_subscriptions")
+        .select("endpoint, p256dh, auth")
+        .eq("user_id", row.recipient_user_id)
+        .is("disabled_at", null)
+        .limit(1)
+        .maybeSingle();
+      if (!sub) {
+        outcome = { ok: false, status: "failed", error: "no push subscription", permanent: true };
+      } else {
+        const pushed = await sendWebPush({
+          subscription: sub,
+          title: row.event_type,
+          body: row.link_url || row.event_type,
+          url: row.link_url || "/notifications",
+        });
+        outcome = pushed;
+        if (pushed.disableSubscription) {
+          await db
+            .from("trc_push_subscriptions")
+            .update({ disabled_at: new Date().toISOString() })
+            .eq("endpoint", sub.endpoint);
+        }
+      }
     } else if (row.channel === "in_app") {
       outcome = { ok: true, status: "sent" };
     }
