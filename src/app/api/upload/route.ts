@@ -4,7 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
-import { verifyMediaSignature, sniffMediaMime, verifyRasterImage } from "@/lib/media/upload-verification";
+import { verifyMediaSignature, sniffMediaMime, verifyRasterImage, MAX_DECODE_PIXELS } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
   cloudName: string;
