@@ -40,6 +40,11 @@ export function NotificationsClient({
                 <p className="mt-1 text-[10px] uppercase tracking-wide text-zinc-500">
                   {n.kind} · {new Date(n.created_at).toLocaleString()}
                 </p>
+                {typeof n.payload?.url === "string" ? (
+                  <a href={n.payload.url} className="mt-1 inline-block text-xs text-amber-300 underline">
+                    Open
+                  </a>
+                ) : null}
               </div>
               {!n.read_at ? (
                 <button
