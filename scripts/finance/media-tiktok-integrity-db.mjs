@@ -453,8 +453,8 @@ try {
       await asRole(c, "service_role", memberId);
       await c.query("set local role service_role");
       const serviceKycInsert = await c.query(
-        `insert into storage.objects (bucket_id, name)
-         values ('trc-trader-kyc', $1)
+        `insert into storage.objects (bucket_id, name, metadata)
+         values ('trc-trader-kyc', $1, '{"mimetype":"application/pdf"}'::jsonb)
          returning id`,
         [`trader/${memberId}/server-upload.pdf`]
       );
@@ -462,6 +462,57 @@ try {
         "kyc_service_role_upload_still_allowed",
         Boolean(serviceKycInsert.rows[0]?.id),
         "server-side KYC storage remains available"
+      );
+      await c.query("reset role");
+
+      // A path alone must not create a KYC document row. Only a real object
+      // written to the private bucket may be attached through the RPC.
+      await c.query(
+        `insert into public.trc_trader_profiles (user_id, status)
+         values ($1, 'draft')`,
+        [memberId]
+      );
+      await asRole(c, "authenticated", memberId);
+      const missingKycObject = await expectReject(c, () =>
+        c.query(
+          `select public.trc_trader_attach_document(
+             'identity', $1, 'application/pdf'
+           )`,
+          [`trader/${memberId}/does-not-exist.pdf`]
+        )
+      );
+      ok(
+        "kyc_attach_rejects_missing_storage_object",
+        missingKycObject.rejected &&
+          /object does not exist/i.test(missingKycObject.message),
+        missingKycObject.message || "missing KYC object rejected"
+      );
+
+      const attachedKyc = await c.query(
+        `select public.trc_trader_attach_document(
+           'identity', $1, 'application/pdf'
+         ) as document_id`,
+        [`trader/${memberId}/server-upload.pdf`]
+      );
+      ok(
+        "kyc_attach_accepts_existing_private_object",
+        Boolean(attachedKyc.rows[0]?.document_id),
+        "existing private KYC object attached"
+      );
+
+      const mimeMismatch = await expectReject(c, () =>
+        c.query(
+          `select public.trc_trader_attach_document(
+             'identity', $1, 'image/jpeg'
+           )`,
+          [`trader/${memberId}/server-upload.pdf`]
+        )
+      );
+      ok(
+        "kyc_attach_rejects_mime_metadata_mismatch",
+        mimeMismatch.rejected &&
+          /MIME type does not match/i.test(mimeMismatch.message),
+        mimeMismatch.message || "KYC MIME mismatch rejected"
       );
       await c.query("reset role");
 
