@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { verifyKycDocumentSignature, verifyRasterImage } from "@/lib/media/upload-verification";
+import { verifyKycDocumentSignature, normalizeRasterImage } from "@/lib/media/upload-verification";
 
 export const runtime = "nodejs";
 
@@ -55,17 +55,31 @@ export async function POST(request: Request) {
     );
   }
 
+  let uploadBytes = bytes;
+  let storedMime = file.type;
+
   if (file.type !== "application/pdf") {
-    const decoded = await verifyRasterImage(bytes, file.type);
-    if (!decoded.ok) {
+    const normalized = await normalizeRasterImage(bytes, file.type);
+    if (!normalized.ok) {
       return NextResponse.json(
         {
-          error: decoded.error,
-          code: "KYC_IMAGE_DECODE_FAILED",
+          error: normalized.error,
+          code: "KYC_IMAGE_NORMALIZATION_FAILED",
         },
         { status: 415 }
       );
     }
+    if (normalized.bytes.byteLength > MAX_BYTES) {
+      return NextResponse.json(
+        {
+          error: "The normalized KYC image exceeds the 10 MB storage limit.",
+          code: "KYC_NORMALIZED_SIZE_LIMIT",
+        },
+        { status: 413 }
+      );
+    }
+    uploadBytes = normalized.bytes;
+    storedMime = normalized.detectedMime;
   }
 
   const { data: trader } = await supabase
@@ -82,17 +96,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Service role unavailable" }, { status: 500 });
   }
 
-  const ext =
-    file.type === "application/pdf"
-      ? "pdf"
-      : file.type === "image/png"
-        ? "png"
-        : file.type === "image/webp"
-          ? "webp"
-          : "jpg";
+  const ext = storedMime === "application/pdf" ? "pdf" : "webp";
   const objectPath = `trader/${user.id}/${randomUUID()}.${ext}`;
-  const { error: upErr } = await service.storage.from(BUCKET).upload(objectPath, bytes, {
-    contentType: file.type,
+  const { error: upErr } = await service.storage.from(BUCKET).upload(objectPath, uploadBytes, {
+    contentType: storedMime,
     upsert: false,
   });
   if (upErr) {
@@ -103,7 +110,7 @@ export async function POST(request: Request) {
   const { data: docId, error: attachErr } = await supabase.rpc("trc_trader_attach_document", {
     p_doc_type: docType,
     p_storage_path: objectPath,
-    p_mime_type: file.type,
+    p_mime_type: storedMime,
   });
   if (attachErr) {
     await service.storage.from(BUCKET).remove([objectPath]);
@@ -113,6 +120,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     documentId: docId,
     storagePath: objectPath,
-    mimeType: file.type,
+    mimeType: storedMime,
   });
 }
