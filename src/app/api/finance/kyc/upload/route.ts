@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { verifyKycDocumentSignature } from "@/lib/media/upload-verification";
 
 export const runtime = "nodejs";
 
@@ -39,6 +40,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "File must be 10 MB or smaller" }, { status: 400 });
   }
 
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const signature = verifyKycDocumentSignature(
+    bytes.subarray(0, 64),
+    file.type
+  );
+  if (!signature.ok) {
+    return NextResponse.json(
+      {
+        error: signature.error,
+        code: "KYC_CONTENT_SIGNATURE_INVALID",
+      },
+      { status: 415 }
+    );
+  }
+
   const { data: trader } = await supabase
     .from("trc_trader_profiles")
     .select("id, user_id, status")
@@ -62,8 +78,6 @@ export async function POST(request: Request) {
           ? "webp"
           : "jpg";
   const objectPath = `trader/${user.id}/${randomUUID()}.${ext}`;
-  const bytes = Buffer.from(await file.arrayBuffer());
-
   const { error: upErr } = await service.storage.from(BUCKET).upload(objectPath, bytes, {
     contentType: file.type,
     upsert: false,
