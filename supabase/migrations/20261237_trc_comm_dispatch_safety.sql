@@ -138,7 +138,7 @@ declare
   v_url text;
   v_host text;
   v_settings public.trc_comm_settings%rowtype;
-  v_is_test boolean := current_setting('trc.comm_is_test', true) = '1';
+  v_is_test boolean := coalesce(current_setting('trc.comm_is_test', true), '') = '1';
   v_when timestamptz := coalesce(
     p_scheduled_at,
     nullif(current_setting('trc.comm_scheduled_at', true), '')::timestamptz,
