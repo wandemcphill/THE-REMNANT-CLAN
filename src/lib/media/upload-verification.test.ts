@@ -142,4 +142,45 @@ describe("full raster image decoding", () => {
       ok: false,
     });
   });
+
+  it("re-encodes accepted images as WebP and strips source metadata", async () => {
+    const source = await sharp({
+      create: {
+        width: 8,
+        height: 6,
+        channels: 3,
+        background: { r: 24, g: 80, b: 160 },
+      },
+    })
+      .jpeg()
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+
+    expect((await sharp(source).metadata()).orientation).toBe(6);
+
+    const result = await normalizeRasterImage(source, "image/jpeg");
+    expect(result).toMatchObject({
+      ok: true,
+      detectedMime: "image/webp",
+      width: 6,
+      height: 8,
+      pages: 1,
+    });
+    if (!result.ok) throw new Error(result.error);
+
+    const metadata = await sharp(result.bytes).metadata();
+    expect(metadata.format).toBe("webp");
+    expect(metadata.orientation).toBeUndefined();
+    expect(metadata.exif).toBeUndefined();
+    expect(metadata.xmp).toBeUndefined();
+    expect(metadata.iptc).toBeUndefined();
+  });
+
+  it("does not normalize a corrupt or truncated image", async () => {
+    const valid = await makeImage("png");
+    const truncated = valid.subarray(0, 32);
+    expect(await normalizeRasterImage(truncated, "image/png")).toMatchObject({
+      ok: false,
+    });
+  });
 });
