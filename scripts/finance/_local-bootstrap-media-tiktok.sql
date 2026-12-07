@@ -184,7 +184,7 @@ returns text[]
 language sql
 immutable
 as $$
-  select string_to_array(object_name, '/')[1:greatest(array_length(string_to_array(object_name, '/'), 1) - 1, 0)];
+  select (string_to_array(object_name, '/'))[1:greatest(array_length(string_to_array(object_name, '/'), 1) - 1, 0)];
 $$;
 
 create table if not exists storage.objects (
