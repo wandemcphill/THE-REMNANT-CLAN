@@ -1,3 +1,5 @@
+import { orderedTemplateParams } from "@/lib/communications/templates";
+
 export type SendResult = {
   ok: boolean;
   status: "sent" | "failed";
@@ -5,24 +7,35 @@ export type SendResult = {
   error?: string;
   permanent?: boolean;
   costMinor?: number;
+  providerStatus?: "accepted";
 };
 
 type FetchLike = typeof fetch;
+
+const DEFAULT_GRAPH_VERSION = "v25.0";
+
+export function graphApiVersion(configured?: string): string {
+  const version = (configured || process.env.META_GRAPH_API_VERSION || DEFAULT_GRAPH_VERSION).trim();
+  if (!/^v\d+\.\d+$/.test(version)) return DEFAULT_GRAPH_VERSION;
+  return version;
+}
 
 export async function sendWhatsAppTemplate(
   input: {
     to: string;
     templateKey: string;
     language?: string;
-    variables?: string[];
+    variables?: Record<string, string | null | undefined>;
     marketing?: boolean;
   },
   env: {
     token?: string;
     phoneNumberId?: string;
+    graphVersion?: string;
   } = {
     token: process.env.META_WHATSAPP_TOKEN,
     phoneNumberId: process.env.META_WHATSAPP_PHONE_NUMBER_ID,
+    graphVersion: process.env.META_GRAPH_API_VERSION,
   },
   fetchImpl: FetchLike = fetch
 ): Promise<SendResult> {
@@ -37,8 +50,20 @@ export async function sendWhatsAppTemplate(
   if (!/^\+[1-9]\d{7,14}$/.test(input.to)) {
     return { ok: false, status: "failed", permanent: true, error: "invalid phone number" };
   }
+  let parameters: string[];
+  try {
+    parameters = orderedTemplateParams(input.templateKey, input.variables || {});
+  } catch (error) {
+    return {
+      ok: false,
+      status: "failed",
+      permanent: true,
+      error: error instanceof Error ? error.message : "unknown template",
+    };
+  }
+  const version = graphApiVersion(env.graphVersion);
   const response = await fetchImpl(
-    `https://graph.facebook.com/v21.0/${env.phoneNumberId}/messages`,
+    `https://graph.facebook.com/${version}/${env.phoneNumberId}/messages`,
     {
       method: "POST",
       headers: {
@@ -52,14 +77,12 @@ export async function sendWhatsAppTemplate(
         template: {
           name: input.templateKey,
           language: { code: input.language || "en" },
-          components: input.variables?.length
-            ? [
-                {
-                  type: "body",
-                  parameters: input.variables.map((text) => ({ type: "text", text })),
-                },
-              ]
-            : undefined,
+          components: [
+            {
+              type: "body",
+              parameters: parameters.map((text) => ({ type: "text", text })),
+            },
+          ],
         },
       }),
     }
@@ -75,10 +98,19 @@ export async function sendWhatsAppTemplate(
   const body = (await response.json().catch(() => ({}))) as {
     messages?: { id?: string }[];
   };
+  const providerMessageId = body.messages?.[0]?.id;
+  if (!providerMessageId) {
+    return {
+      ok: false,
+      status: "failed",
+      permanent: false,
+      error: "WhatsApp provider did not accept the message",
+    };
+  }
   return {
     ok: true,
     status: "sent",
-    providerMessageId: body.messages?.[0]?.id,
-    costMinor: input.marketing ? undefined : undefined,
+    providerStatus: "accepted",
+    providerMessageId,
   };
 }

@@ -1,0 +1,136 @@
+import { sendEmail, emailHtml } from "@/lib/communications/email";
+import { sendSms } from "@/lib/communications/sms";
+import { renderTemplate } from "@/lib/communications/templates";
+import { sendWebPush, type PushSubscriptionRecord } from "@/lib/communications/push";
+import { sendWhatsAppTemplate, type SendResult } from "@/lib/communications/whatsapp-cloud";
+
+export type Preflight = {
+  ok?: boolean;
+  reason?: string;
+  channel?: string;
+  category?: string;
+  template_key?: string;
+  template_variables?: Record<string, string> | null;
+  destination?: string | null;
+  link_url?: string | null;
+  event_type?: string;
+  recipient_user_id?: string;
+};
+
+function variablesOf(row: Preflight): Record<string, string> {
+  const source = row.template_variables || {};
+  const values: Record<string, string> = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (value != null && value !== "") values[key] = String(value);
+  }
+  if (!values.url && row.link_url) values.url = row.link_url;
+  if (!values.title && row.event_type) values.title = row.event_type;
+  return values;
+}
+
+export async function processClaimedMessages(input: {
+  ids: string[];
+  preflight: (id: string) => Promise<Preflight>;
+  commitInApp: (id: string) => Promise<{ ok?: boolean; reason?: string }>;
+  mark: (args: {
+    id: string;
+    status: string;
+    providerMessageId?: string | null;
+    error?: string | null;
+    permanent?: boolean;
+    costMinor?: number | null;
+  }) => Promise<void>;
+  loadPush: (userId: string) => Promise<PushSubscriptionRecord | null>;
+  disablePush: (endpoint: string) => Promise<void>;
+  sendWhatsApp?: typeof sendWhatsAppTemplate;
+  sendSms?: typeof sendSms;
+  sendEmail?: typeof sendEmail;
+  sendWebPush?: typeof sendWebPush;
+}): Promise<{ id: string; status: string }[]> {
+  const results: { id: string; status: string }[] = [];
+  for (const id of input.ids) {
+    const row = await input.preflight(id);
+    if (!row.ok) {
+      results.push({ id, status: row.reason || "skipped" });
+      continue;
+    }
+    if (row.channel === "in_app") {
+      const committed = await input.commitInApp(id);
+      results.push({ id, status: committed.ok ? "accepted" : committed.reason || "failed" });
+      if (!committed.ok) {
+        await input.mark({
+          id,
+          status: "failed",
+          error: committed.reason || "in-app notification was not stored",
+          permanent: false,
+        });
+      }
+      continue;
+    }
+
+    let outcome: SendResult = {
+      ok: false,
+      status: "failed",
+      permanent: true,
+      error: "unsupported channel",
+    };
+    try {
+      const variables = variablesOf(row);
+      const text = renderTemplate(String(row.template_key), variables);
+      if (row.channel === "whatsapp" && row.destination) {
+        outcome = await (input.sendWhatsApp || sendWhatsAppTemplate)({
+          to: row.destination,
+          templateKey: String(row.template_key),
+          variables,
+          marketing: row.category === "sponsor_marketing",
+        });
+      } else if (row.channel === "sms" && row.destination) {
+        outcome = await (input.sendSms || sendSms)({
+          to: row.destination,
+          body: text,
+          channel: row.category === "sponsor_marketing" ? "generic" : "dnd",
+        });
+      } else if (row.channel === "email" && row.destination) {
+        outcome = await (input.sendEmail || sendEmail)({
+          to: row.destination,
+          subject: variables.title || String(row.event_type),
+          html: emailHtml(text, row.link_url || variables.url || null),
+        });
+      } else if (row.channel === "push" && row.recipient_user_id) {
+        const subscription = await input.loadPush(row.recipient_user_id);
+        if (!subscription) {
+          outcome = { ok: false, status: "failed", permanent: true, error: "no push subscription" };
+        } else {
+          const pushed = await (input.sendWebPush || sendWebPush)({
+            subscription,
+            title: variables.title || String(row.event_type),
+            body: text,
+            url: row.link_url || "/notifications",
+          });
+          outcome = pushed;
+          if (pushed.disableSubscription) {
+            await input.disablePush(subscription.endpoint);
+          }
+        }
+      }
+    } catch (error) {
+      outcome = {
+        ok: false,
+        status: "failed",
+        permanent: true,
+        error: error instanceof Error ? error.message : "template rejected",
+      };
+    }
+
+    await input.mark({
+      id,
+      status: outcome.ok ? "sent" : "failed",
+      providerMessageId: outcome.providerMessageId || null,
+      error: outcome.error || null,
+      permanent: Boolean(outcome.permanent),
+      costMinor: outcome.costMinor ?? null,
+    });
+    results.push({ id, status: outcome.ok ? "accepted" : outcome.status });
+  }
+  return results;
+}

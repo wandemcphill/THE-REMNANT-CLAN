@@ -4,11 +4,11 @@ export type FollowRow = {
   target_id: string;
 };
 
-export function followersOf(follows: FollowRow[], targetId: string): string[] {
+export function followersOf(follows: FollowRow[], targetId: string, targetType?: string): string[] {
   return [
     ...new Set(
       follows
-        .filter((row) => row.target_id === targetId)
+        .filter((row) => row.target_id === targetId && (!targetType || row.target_type === targetType))
         .map((row) => row.follower_user_id)
     ),
   ];

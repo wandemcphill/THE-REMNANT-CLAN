@@ -192,6 +192,8 @@ export interface BoxEvent {
   banner_url: string | null;
   starts_at: string;
   status: "open" | "live" | "voting" | "completed";
+  voting_closes_at?: string | null;
+  previous_event_id?: string | null;
   max_contestants: number;
   prize_pool: string | null;
   tiktok_live_url: string | null;
@@ -283,6 +285,7 @@ export interface AffiliateCommunity {
   is_live_now?: boolean;
   live_title?: string | null;
   live_stream_url?: string | null;
+  next_session_at?: string | null;
   tiktok_followers?: number;
   tiktok_likes?: number;
   tiktok_synced_at?: string | null;

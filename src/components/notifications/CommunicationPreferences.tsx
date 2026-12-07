@@ -47,6 +47,7 @@ export function CommunicationPreferences() {
   const [prefs, setPrefs] = useState<Pref[]>([]);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -57,6 +58,14 @@ export function CommunicationPreferences() {
       .select("category, channel, opted_in")
       .then(({ data }) => {
         if (data) setPrefs(data as Pref[]);
+      });
+    supabase
+      .from("member_audience_crm")
+      .select("phone_e164, phone_verified_at")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.phone_e164) setPhone(String(data.phone_e164));
+        setVerifiedAt(data?.phone_verified_at ? String(data.phone_verified_at) : null);
       });
   }, []);
 
@@ -85,19 +94,18 @@ export function CommunicationPreferences() {
   async function requestOtp() {
     setBusy(true);
     setMsg(null);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("trc_comm_request_phone_otp", {
-      p_phone: phone,
+    const response = await fetch("/api/communications/phone", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "request", phone }),
     });
+    const data = await response.json().catch(() => ({}));
     setBusy(false);
-    if (error) {
-      setMsg(error.message);
-      return;
-    }
+    setVerifiedAt(null);
     setMsg(
-      data?.delivery === "not_configured"
-        ? "Number saved. SMS delivery is not configured, so this number is not verified yet."
-        : "Verification code requested."
+      data.sent
+        ? "Code sent. This number stays unverified until the code is confirmed."
+        : data.error || "The code was not sent."
     );
   }
 
@@ -135,13 +143,19 @@ export function CommunicationPreferences() {
   async function confirmOtp() {
     setBusy(true);
     setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_comm_confirm_phone_otp", {
-      p_phone: phone,
-      p_code: code,
+    const response = await fetch("/api/communications/phone", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "confirm", phone, code }),
     });
+    const data = await response.json().catch(() => ({}));
     setBusy(false);
-    setMsg(error ? error.message : "Phone verified.");
+    if (data.verified) {
+      setVerifiedAt(new Date().toISOString());
+      setMsg("Phone verified.");
+      return;
+    }
+    setMsg(data.reason || data.error || "The code was not accepted.");
   }
 
   return (
@@ -172,7 +186,11 @@ export function CommunicationPreferences() {
           </div>
         ))}
       </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+      <p className="mt-4 text-xs text-zinc-400">
+        Phone status: {verifiedAt ? `verified ${new Date(verifiedAt).toLocaleString()}` : "not verified"}.
+        Saving a number does not mark it verified.
+      </p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
         <input
           value={phone}
           onChange={(e) => setPhone(e.target.value)}

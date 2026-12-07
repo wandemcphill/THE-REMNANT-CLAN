@@ -5,6 +5,17 @@ import { createClient } from "@/lib/supabase/client";
 import type { TrcNotification } from "@/types/database";
 import { CommunicationPreferences } from "@/components/notifications/CommunicationPreferences";
 
+function notificationHref(item: TrcNotification): string | null {
+  const url = item.payload?.url;
+  if (typeof url === "string" && (url.startsWith("/") || url.startsWith("https://"))) return url;
+  if (item.context_type === "raffle_draw") return "/raffle";
+  if (item.context_type === "box_event") return "/battles";
+  if (item.context_type === "campaign") return "/campaigns";
+  if (item.context_type === "affiliate") return "/affiliates";
+  if (item.context_type === "host") return "/live";
+  return null;
+}
+
 export function NotificationsClient({
   initialItems,
 }: {
@@ -40,8 +51,8 @@ export function NotificationsClient({
                 <p className="mt-1 text-[10px] uppercase tracking-wide text-zinc-500">
                   {n.kind} · {new Date(n.created_at).toLocaleString()}
                 </p>
-                {typeof n.payload?.url === "string" ? (
-                  <a href={n.payload.url} className="mt-1 inline-block text-xs text-amber-300 underline">
+                {notificationHref(n) ? (
+                  <a href={notificationHref(n) || "/notifications"} className="mt-1 inline-block text-xs text-amber-300 underline">
                     Open
                   </a>
                 ) : null}

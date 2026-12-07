@@ -5,7 +5,11 @@ import { normalizePhone } from "@/lib/communications/phone";
 import { followersOf, idempotencyKey } from "@/lib/communications/events";
 import { isQuietHour } from "@/lib/communications/quiet-hours";
 import { sendWhatsAppTemplate } from "@/lib/communications/whatsapp-cloud";
-import { sendSms, smsStopRequested } from "@/lib/communications/sms";
+import { sendSms, smsStopRequested, providerCostMinor } from "@/lib/communications/sms";
+import { orderedTemplateParams, escapeHtml } from "@/lib/communications/templates";
+import { requestPhoneVerification } from "@/lib/communications/phone-flow";
+import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
+import { processClaimedMessages } from "@/lib/communications/run-worker";
 import { metaSignatureValid } from "@/lib/communications/meta-signature";
 import { subscriptionIsComplete } from "@/lib/communications/push";
 
@@ -49,7 +53,8 @@ describe("communications phone and audience", () => {
       { follower_user_id: "a", target_type: "member", target_id: "host-1" },
       { follower_user_id: "b", target_type: "member", target_id: "host-2" },
     ];
-    expect(followersOf(follows, "host-1")).toEqual(["a"]);
+    expect(followersOf(follows, "host-1", "member")).toEqual(["a"]);
+    expect(followersOf(follows, "host-1", "affiliate")).toEqual([]);
     expect(idempotencyKey("host_live", "whatsapp", "a", "host-1")).toBe(
       "host_live:host-1:whatsapp:a"
     );
@@ -85,6 +90,64 @@ describe("communications delivery guards", () => {
     const header = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
     expect(metaSignatureValid(body, header, secret)).toBe(true);
     expect(metaSignatureValid(body, header, "other")).toBe(false);
+  });
+
+  it("maps template variables by name and escapes email text", () => {
+    expect(orderedTemplateParams("trc_voting_open", { url: "/battles", title: "Final" })).toEqual([
+      "Final",
+      "/battles",
+    ]);
+    expect(escapeHtml(`<a href="javascript:alert(1)">`)).not.toContain("<a");
+    expect(providerCostMinor("NGN 1.50")).toBe(150);
+    expect(providerCostMinor("free")).toBeUndefined();
+  });
+
+  it("does not store an OTP when the SMS provider rejects it", async () => {
+    let stored = false;
+    const result = await requestPhoneVerification({
+      userId: "user-1",
+      phone: "+2348012345678",
+      pepper: "pepper",
+      reserve: async () => ({ ok: true, phone_e164: "+2348012345678" }),
+      store: async () => {
+        stored = true;
+        return { stored: true };
+      },
+      send: async () => ({ ok: false, status: "failed", permanent: true, error: "rejected" }),
+    });
+    expect(result.ok).toBe(false);
+    expect(stored).toBe(false);
+  });
+
+  it("rejects invalid provider signatures", () => {
+    expect(termiiSignatureValid("{}", "nope", "secret")).toBe(false);
+    expect(sharedSecretValid("guess", "secret")).toBe(false);
+  });
+
+  it("does not mark an in-app message accepted before the inbox commit", async () => {
+    const marks: string[] = [];
+    const results = await processClaimedMessages({
+      ids: ["m1"],
+      preflight: async () => ({ ok: true, channel: "in_app", template_key: "trc_host_live", template_variables: { title: "Live", url: "/live" }, link_url: "/live", event_type: "host_live" }),
+      commitInApp: async () => ({ ok: false, reason: "not stored" }),
+      mark: async (args) => {
+        marks.push(args.status);
+      },
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+    });
+    expect(results[0]?.status).toBe("not stored");
+    expect(marks).toEqual(["failed"]);
+  });
+
+  it("sends Africa's Talking as form data and stays unconfigured without a username", async () => {
+    const result = await sendSms(
+      { to: "+2348012345678", body: "hello" },
+      { provider: "africastalking", apiKey: "key", senderId: "TRC" },
+      fetch
+    );
+    expect(result.ok).toBe(false);
+    expect(result.permanent).toBe(true);
   });
 
   it("does not accept an incomplete push subscription", () => {

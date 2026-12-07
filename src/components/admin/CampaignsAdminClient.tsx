@@ -195,12 +195,13 @@ export function CampaignsAdminClient({
         return;
       }
       if (status === "active") {
-        await supabase.rpc("trc_comm_fanout", {
+        const { error: fanoutError } = await supabase.rpc("trc_comm_fanout", {
           p_event_type: "sponsor_campaign_active",
           p_context_id: id,
           p_title: "A sponsored campaign is open",
           p_url: "/campaigns",
         });
+        if (fanoutError) setMsg(fanoutError.message);
       }
       await reload();
       router.refresh();

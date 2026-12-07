@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     p_event_type: eventType,
     p_context_id: contextId,
     p_title: headline,
-    p_url: liveUrl,
+    p_url: eventType === "affiliate_live" ? "/affiliates" : "/live",
   });
 
   return NextResponse.json({
