@@ -4,7 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
-import { verifyMediaSignature, sniffMediaMime } from "@/lib/media/upload-verification";
+import { verifyMediaSignature, sniffMediaMime, verifyRasterImage } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -345,6 +345,32 @@ export async function POST(request: Request) {
     const randSuffix = Math.random().toString(36).slice(2, 8);
     const cloudinary = getCloudinaryCredentials();
 
+    // Videos require Cloudinary's server-side container parsing and measured
+    // duration. Never fall back to R2/Supabase with client-reported duration.
+    if (isVideo && !cloudinary) {
+      return NextResponse.json(
+        {
+          error: "Server-side video validation is unavailable. Configure Cloudinary before accepting video uploads.",
+          code: "VIDEO_VALIDATION_UNAVAILABLE",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (!isVideo) {
+      const imageBytes = Buffer.from(await file.arrayBuffer());
+      const decoded = await verifyRasterImage(imageBytes, contentType);
+      if (!decoded.ok) {
+        return NextResponse.json(
+          {
+            error: decoded.error,
+            code: "MEDIA_IMAGE_DECODE_FAILED",
+          },
+          { status: 415 }
+        );
+      }
+    }
+
     if (cloudinary) {
       const resourceType = isVideo ? "video" : "image";
       const timestamp = Math.floor(Date.now() / 1000);
@@ -415,6 +441,9 @@ export async function POST(request: Request) {
             resource_type?: string;
             bytes?: number;
             duration?: number;
+            format?: string;
+            width?: number;
+            height?: number;
             secure_url?: string;
             error?: { message?: string };
           }
@@ -442,18 +471,42 @@ export async function POST(request: Request) {
         validSecureUrl = false;
       }
 
+      const expectedVideoFormats: Record<string, string[]> = {
+        "video/mp4": ["mp4"],
+        "video/webm": ["webm"],
+        "video/quicktime": ["mov", "qt"],
+      };
+      const cloudFormat = typeof cloudAsset.format === "string"
+        ? cloudAsset.format.toLowerCase()
+        : "";
+      const videoMetadataValid =
+        !isVideo ||
+        (
+          (expectedVideoFormats[contentType] || []).includes(cloudFormat) &&
+          typeof cloudAsset.width === "number" &&
+          Number.isFinite(cloudAsset.width) &&
+          cloudAsset.width > 0 &&
+          cloudAsset.width <= 8192 &&
+          typeof cloudAsset.height === "number" &&
+          Number.isFinite(cloudAsset.height) &&
+          cloudAsset.height > 0 &&
+          cloudAsset.height <= 8192 &&
+          cloudAsset.width * cloudAsset.height <= MAX_DECODE_PIXELS
+        );
+
       if (
         cloudAsset.public_id !== publicId ||
         cloudAsset.resource_type !== resourceType ||
         cloudAsset.bytes !== byteSize ||
-        !validSecureUrl
+        !validSecureUrl ||
+        !videoMetadataValid
       ) {
         if (cloudAsset.public_id === publicId) {
           await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
         }
         return NextResponse.json(
           {
-            error: "Cloudinary's stored asset does not match the bytes authorised by this upload.",
+            error: "Cloudinary's stored asset format or metadata does not match the authorised upload.",
             code: "MEDIA_PROVIDER_METADATA_MISMATCH",
           },
           { status: 502 }
