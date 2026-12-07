@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { verifyKycDocumentSignature } from "@/lib/media/upload-verification";
+import { verifyKycDocumentSignature, verifyRasterImage } from "@/lib/media/upload-verification";
 
 export const runtime = "nodejs";
 
@@ -53,6 +53,19 @@ export async function POST(request: Request) {
       },
       { status: 415 }
     );
+  }
+
+  if (file.type !== "application/pdf") {
+    const decoded = await verifyRasterImage(bytes, file.type);
+    if (!decoded.ok) {
+      return NextResponse.json(
+        {
+          error: decoded.error,
+          code: "KYC_IMAGE_DECODE_FAILED",
+        },
+        { status: 415 }
+      );
+    }
   }
 
   const { data: trader } = await supabase
