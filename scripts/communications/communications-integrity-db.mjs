@@ -97,11 +97,15 @@ await serviceQuery(
    values ($1, true, true, '+2348011111111', now(), 'legacy@example.com')`,
   [member]
 );
-const legacy = await serviceQuery(
-  `select result->>'status' as status, result->>'last_error' as last_error from (select public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $3, null) as result) queued`,
+await serviceQuery(
+  `select public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $3, null)`,
   [member, `legacy:${member}`, member]
 );
-check("2 legacy CRM opt-in cannot authorise delivery", legacy.rows[0].status === "suppressed" && legacy.rows[0].last_error.includes("consent"));
+const legacy = await serviceQuery(
+  "select status, last_error from public.trc_comm_messages where idempotency_key = $1",
+  [`legacy:${member}`]
+);
+check("2 legacy CRM opt-in cannot authorise delivery", legacy.rows[0].status === "suppressed" && String(legacy.rows[0].last_error || "").includes("consent"));
 
 await prefer(member, "live_alerts", "in_app");
 const audits = await serviceQuery(
