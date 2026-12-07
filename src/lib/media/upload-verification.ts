@@ -302,3 +302,154 @@ export async function normalizeRasterImage(
     };
   }
 }
+
+
+export const MAX_KYC_PDF_PAGES = 20;
+const KYC_PDF_PARSE_TIMEOUT_MS = 10_000;
+
+function hasEntries(value: unknown): boolean {
+  if (value instanceof Map) return value.size > 0;
+  if (value && typeof value === "object") {
+    return Object.keys(value).length > 0;
+  }
+  return false;
+}
+
+export type KycPdfVerificationResult =
+  | { ok: true; pageCount: number }
+  | { ok: false; error: string };
+
+/**
+ * Parse private KYC PDFs with PDF.js without rendering or executing document
+ * scripts. Reject document/page JavaScript, open actions, attachments, form
+ * fields, page-level actions and non-web external link schemes.
+ *
+ * This is active-content screening, not a complete PDF sanitizer or malware
+ * scan. Original PDF bytes are retained after successful parsing.
+ */
+export async function verifyKycPdfDocument(
+  bytes: Uint8Array
+): Promise<KycPdfVerificationResult> {
+  if (bytes.byteLength < 32 || bytes.byteLength > 10 * 1024 * 1024) {
+    return {
+      ok: false,
+      error: "The PDF is empty, incomplete, or exceeds the 10 MB limit.",
+    };
+  }
+
+  let loadingTask:
+    | ReturnType<
+        (typeof import("pdfjs-dist/legacy/build/pdf.mjs"))["getDocument"]
+      >
+    | null = null;
+  let timedOut = false;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
+
+  try {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    loadingTask = pdfjs.getDocument({
+      data: Uint8Array.from(bytes),
+      isEvalSupported: false,
+      enableXfa: false,
+      disableFontFace: true,
+      useSystemFonts: false,
+      verbosity: 0,
+    });
+
+    timeout = setTimeout(() => {
+      timedOut = true;
+      if (loadingTask) void loadingTask.destroy();
+    }, KYC_PDF_PARSE_TIMEOUT_MS);
+
+    const document = await loadingTask.promise;
+    if (
+      !Number.isInteger(document.numPages) ||
+      document.numPages < 1 ||
+      document.numPages > MAX_KYC_PDF_PAGES
+    ) {
+      return {
+        ok: false,
+        error: `KYC PDFs must contain between 1 and ${MAX_KYC_PDF_PAGES} pages.`,
+      };
+    }
+
+    const [javascript, javascriptActions, attachments, openAction, fields] =
+      await Promise.all([
+        document.getJavaScript(),
+        document.getJSActions(),
+        document.getAttachments(),
+        document.getOpenAction(),
+        document.getFieldObjects(),
+      ]);
+
+    if (
+      (Array.isArray(javascript) && javascript.length > 0) ||
+      hasEntries(javascriptActions) ||
+      hasEntries(attachments) ||
+      (openAction !== null && openAction !== undefined && !Array.isArray(openAction)) ||
+      hasEntries(fields)
+    ) {
+      return {
+        ok: false,
+        error: "This KYC PDF contains JavaScript, an automatic action, an attachment, or interactive form fields.",
+      };
+    }
+
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const [pageActions, annotations] = await Promise.all([
+        page.getJSActions(),
+        page.getAnnotations({ intent: "any" }),
+      ]);
+
+      if (hasEntries(pageActions)) {
+        return {
+          ok: false,
+          error: "This KYC PDF contains page-level JavaScript actions.",
+        };
+      }
+
+      for (const annotation of annotations) {
+        const data = annotation as Record<string, unknown>;
+        const link = data.unsafeUrl ?? data.url;
+        const unsafeLink =
+          typeof link === "string" &&
+          !/^https?:\/\//i.test(link);
+
+        if (
+          data.annotationType === 20 ||
+          Boolean(data.action) ||
+          hasEntries(data.actions) ||
+          Boolean(data.fieldType) ||
+          unsafeLink
+        ) {
+          return {
+            ok: false,
+            error: "This KYC PDF contains an interactive or unsafe annotation.",
+          };
+        }
+      }
+    }
+
+    if (timedOut) {
+      return {
+        ok: false,
+        error: "PDF validation exceeded the server processing time limit.",
+      };
+    }
+
+    return { ok: true, pageCount: document.numPages };
+  } catch {
+    return {
+      ok: false,
+      error: timedOut
+        ? "PDF validation exceeded the server processing time limit."
+        : "The KYC PDF could not be parsed safely. Upload a valid, non-encrypted PDF.",
+    };
+  } finally {
+    if (timeout) clearTimeout(timeout);
+    if (loadingTask) {
+      await loadingTask.destroy().catch(() => undefined);
+    }
+  }
+}
