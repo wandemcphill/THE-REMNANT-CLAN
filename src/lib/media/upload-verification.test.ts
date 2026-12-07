@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   sniffMediaMime,
@@ -84,5 +85,60 @@ describe("private trader KYC file-signature verification", () => {
         "image/png"
       )
     ).toMatchObject({ ok: false });
+  });
+});
+
+
+describe("full raster image decoding", () => {
+  async function makeImage(format: "png" | "jpeg" | "webp") {
+    const base = sharp({
+      create: {
+        width: 8,
+        height: 6,
+        channels: 3,
+        background: { r: 24, g: 80, b: 160 },
+      },
+    });
+    if (format === "jpeg") return base.jpeg().toBuffer();
+    if (format === "webp") return base.webp().toBuffer();
+    return base.png().toBuffer();
+  }
+
+  it.each([
+    ["PNG", "png", "image/png"],
+    ["JPEG", "jpeg", "image/jpeg"],
+    ["WebP", "webp", "image/webp"],
+  ] as const)("fully decodes a valid %s image", async (_label, format, mime) => {
+    const bytes = await makeImage(format);
+    const result = await verifyRasterImage(bytes, mime);
+    expect(result).toMatchObject({
+      ok: true,
+      detectedMime: mime,
+      width: 8,
+      height: 6,
+      pages: 1,
+    });
+  });
+
+  it("rejects a file with a valid PNG header but truncated pixel data", async () => {
+    const valid = await makeImage("png");
+    const truncated = valid.subarray(0, 32);
+    expect(sniffMediaMime(truncated)).toBe("image/png");
+    expect(await verifyRasterImage(truncated, "image/png")).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("rejects a mismatched decoded format", async () => {
+    const bytes = await makeImage("png");
+    expect(await verifyRasterImage(bytes, "image/jpeg")).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("rejects a MIME type outside the server decoder allowlist", async () => {
+    expect(await verifyRasterImage(new Uint8Array([1]), "image/svg+xml")).toMatchObject({
+      ok: false,
+    });
   });
 });
