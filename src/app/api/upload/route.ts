@@ -401,6 +401,7 @@ export async function POST(request: Request) {
         Bucket: r2Bucket,
         Key: objectKey,
         ContentType: contentType,
+        IfNoneMatch: "*",
       });
 
       const signedUploadUrl = await getSignedUrl(s3, command, {
@@ -428,6 +429,7 @@ export async function POST(request: Request) {
         objectKey,
         publicUrl,
         verificationToken,
+        uploadHeaders: { "If-None-Match": "*" },
       });
     }
 
