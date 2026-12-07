@@ -18,16 +18,16 @@ Do not apply these migrations to production from this task. Do not commit real s
 
 ## What still needs human setup
 
-These are not operational until the accounts and approvals below exist. The repository does not enable `pg_cron` or `pg_net`, and it does not contain provider credentials.
+Provider accounts are still required before WhatsApp, SMS, email, or push can leave TRC. The migration enables `pg_cron` and `pg_net` when the database allows those extensions, then registers the jobs.
 
 - Meta template approval for every name in the template registry.
 - WhatsApp, Termii or Africa's Talking, Resend, and VAPID credentials.
 - Webhook URLs and signature secrets in each provider dashboard.
-- Supabase `pg_cron` and `pg_net`, `trc_comm_settings.worker_url`, and the vault secret `trc_comm_worker_secret`.
-- An administrator turning `test_mode` off after a dry run, and a rate card plus `daily_budget_minor` before paid channels can leave the queue.
+- The worker URL in Communications Hub safeguards, plus Vault secret `trc_comm_worker_secret`, before the dispatch job can call the app.
+- An administrator turning test mode off, and entering a rate card plus daily budget, before a paid channel is eligible. Those controls are on the Communications Hub safeguards form. Test mode defaults to on.
 - Allowlist user ids for safe test delivery.
 
-Until the scheduler section below has been run on the hosted database, automatic dispatch is not operational. Calling the worker by hand is only a manual check.
+Reminders run from `pg_cron` after the migration enables it. Dispatch runs every minute only after the worker URL and Vault secret are present. Without those two values the dispatch job is registered and makes no provider call.
 
 ## Migrations
 
@@ -44,7 +44,7 @@ Apply, in order, with the normal Supabase migration process after review:
 - `20261238_trc_comm_events_inbox.sql`
 - `20261239_trc_comm_scheduler.sql`
 
-`20261239` does not enable extensions. If `pg_cron` is already installed it registers `trc-comm-dispatch` and `trc-comm-reminders`. The dispatch job calls `trc_comm_dispatch_tick()`, which does nothing until `pg_net`, `worker_url`, and the vault secret are all present.
+`20261239` runs `create extension if not exists` for `pg_cron` and `pg_net`. If the server does not provide an extension, the migration records a notice and continues. When `pg_cron` installs, it registers `trc-comm-reminders` every five minutes and `trc-comm-dispatch` every minute. The dispatch tick calls the app only when `pg_net`, `worker_url`, and Vault secret `trc_comm_worker_secret` are all present.
 
 ## Environment variables
 
@@ -90,14 +90,17 @@ There is no built-in naira price. Paid sends wait for a row in `trc_comm_rate_ca
 
 ## Scheduler
 
-On the Supabase project, after review:
+On the hosted database, after the migration:
 
-1. Enable the `pg_cron` and `pg_net` extensions.
-2. Set `trc_comm_settings.worker_url` to `https://<your-app>/api/communications/worker`.
-3. Store the same value as `TRC_COMM_WORKER_SECRET` in Vault under the name `trc_comm_worker_secret`.
-4. Run `select public.trc_comm_install_scheduler();`
+1. Confirm `pg_cron` and `pg_net` installed. If a notice said an extension was unavailable, enable it in the Supabase extension list and run `select public.trc_comm_install_scheduler();`.
+2. In Communications Hub safeguards, set the worker URL to `https://<your-app>/api/communications/worker` and save. That save also asks the scheduler to register its jobs.
+3. Store the same value as `TRC_COMM_WORKER_SECRET` in Vault:
 
-The dispatch job runs every minute. The reminder job runs every five minutes. Neither job sends a message by itself if the worker URL or secret is missing. Do not describe automatic dispatch as operational until those four steps are done and a worker log shows a claimed row.
+```sql
+select vault.create_secret('<TRC_COMM_WORKER_SECRET>', 'trc_comm_worker_secret');
+```
+
+The reminder job queues voting, raffle, and session reminders without calling a provider. The dispatch job sends only after the URL and Vault secret exist, and only for rows that pass consent, quiet hours, budget, and frequency checks. A provider call still fails closed when that provider's credentials are absent.
 
 ## Approved templates
 

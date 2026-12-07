@@ -1,6 +1,6 @@
--- Schedule the dispatcher and reminder jobs only when Supabase scheduling
--- extensions are already installed. This migration does not enable them and
--- does not send messages by itself.
+-- Enable Supabase scheduling when the server provides the extensions, then
+-- register the reminder and dispatch jobs. Provider delivery still happens in
+-- the application worker, so a missing worker URL or secret does not send.
 
 create or replace function public.trc_comm_dispatch_tick()
 returns void
@@ -52,12 +52,19 @@ declare
   v_cron boolean;
   v_net boolean;
 begin
+  if not private.trc_comm_worker_authorised()
+     and (select auth.role()) is distinct from 'service_role'
+     and not coalesce((select rolsuper from pg_roles where rolname = session_user), false) then
+    raise exception 'not authorised';
+  end if;
   select exists (select 1 from pg_extension where extname = 'pg_cron') into v_cron;
   select exists (select 1 from pg_extension where extname = 'pg_net') into v_net;
   if not v_cron then
     return jsonb_build_object(
       'installed', false,
-      'reason', 'pg_cron is not installed. Enable it in the Supabase dashboard, set trc_comm_settings.worker_url, store vault secret trc_comm_worker_secret, then run public.trc_comm_install_scheduler().'
+      'pg_cron', false,
+      'pg_net', v_net,
+      'reason', 'pg_cron is not available on this database. The migration already attempted to enable it.'
     );
   end if;
   if not exists (select 1 from cron.job where jobname = 'trc-comm-dispatch') then
@@ -83,12 +90,80 @@ begin
 end;
 $$;
 
-revoke all on function public.trc_comm_install_scheduler() from public, anon, authenticated;
-grant execute on function public.trc_comm_install_scheduler() to service_role;
+revoke all on function public.trc_comm_install_scheduler() from public, anon;
+grant execute on function public.trc_comm_install_scheduler() to authenticated, service_role;
+
+create or replace function public.trc_comm_update_settings(p_patch jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_item jsonb;
+begin
+  if not private.trc_comm_authorised() then
+    raise exception 'not authorised';
+  end if;
+  if exists (select 1 from public.profiles where id = (select auth.uid()) and role = 'partner') then
+    raise exception 'sponsors cannot create broadcasts';
+  end if;
+  update public.trc_comm_settings
+  set test_mode = coalesce((p_patch->>'test_mode')::boolean, test_mode),
+      daily_budget_minor = coalesce((p_patch->>'daily_budget_minor')::integer, daily_budget_minor),
+      max_per_user_per_day = coalesce((p_patch->>'max_per_user_per_day')::integer, max_per_user_per_day),
+      quiet_start = coalesce((p_patch->>'quiet_start')::time, quiet_start),
+      quiet_end = coalesce((p_patch->>'quiet_end')::time, quiet_end),
+      quiet_timezone = coalesce(nullif(p_patch->>'quiet_timezone', ''), quiet_timezone),
+      test_allowlist = case
+        when p_patch ? 'test_allowlist' then (
+          select coalesce(array_agg(value::uuid), array[]::uuid[])
+          from jsonb_array_elements_text(p_patch->'test_allowlist')
+        )
+        else test_allowlist
+      end,
+      worker_url = case when p_patch ? 'worker_url' then nullif(p_patch->>'worker_url', '') else worker_url end
+  where id = 'trc';
+
+  if p_patch ? 'rate_card' then
+    for v_item in select value from jsonb_array_elements(p_patch->'rate_card')
+    loop
+      if coalesce(v_item->>'channel', '') not in ('sms', 'whatsapp', 'email') then
+        raise exception 'invalid rate card channel';
+      end if;
+      if coalesce(v_item->>'category', '') not in ('competition_raffle', 'live_alerts', 'sponsor_marketing') then
+        raise exception 'invalid rate card category';
+      end if;
+      if coalesce((v_item->>'cost_minor')::integer, -1) < 0 then
+        raise exception 'invalid rate card cost';
+      end if;
+      insert into public.trc_comm_rate_card (channel, category, cost_minor)
+      values (v_item->>'channel', v_item->>'category', (v_item->>'cost_minor')::integer)
+      on conflict (channel, category) do update set cost_minor = excluded.cost_minor;
+    end loop;
+  end if;
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
 
 do $$
 begin
+  begin
+    create extension if not exists pg_cron;
+  exception when others then
+    raise notice 'pg_cron was not enabled: %', sqlerrm;
+  end;
+  begin
+    create extension if not exists pg_net;
+  exception when others then
+    raise notice 'pg_net was not enabled: %', sqlerrm;
+  end;
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform public.trc_comm_install_scheduler();
+    begin
+      perform public.trc_comm_install_scheduler();
+    exception when others then
+      raise notice 'communications scheduler was not installed: %', sqlerrm;
+    end;
   end if;
 end $$;

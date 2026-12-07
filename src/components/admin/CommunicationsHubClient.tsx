@@ -51,6 +51,14 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
   const [filterTo, setFilterTo] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testMode, setTestMode] = useState(initial.test_mode !== false);
+  const [budget, setBudget] = useState(String(initial.daily_budget_minor ?? 0));
+  const [perUser, setPerUser] = useState(String(initial.max_per_user_per_day ?? 3));
+  const [workerUrl, setWorkerUrl] = useState("");
+  const [allowlist, setAllowlist] = useState("");
+  const [rateChannel, setRateChannel] = useState("sms");
+  const [rateCategory, setRateCategory] = useState("competition_raffle");
+  const [rateCost, setRateCost] = useState("");
 
   const templateKey = templateForEvent(eventType);
   const preview = useMemo(() => {
@@ -177,6 +185,34 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
     await refresh();
   }
 
+  async function saveOperations(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const ids = allowlist
+      .split(/[\s,]+/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const patch: Record<string, unknown> = {
+      test_mode: testMode,
+      daily_budget_minor: Number(budget),
+      max_per_user_per_day: Number(perUser),
+    };
+    if (workerUrl.trim()) patch.worker_url = workerUrl.trim();
+    if (allowlist.trim()) patch.test_allowlist = ids;
+    if (rateCost.trim()) {
+      patch.rate_card = [
+        { channel: rateChannel, category: rateCategory, cost_minor: Number(rateCost) },
+      ];
+    }
+    const { error } = await supabase.rpc("trc_comm_update_settings", { p_patch: patch });
+    if (!error) await supabase.rpc("trc_comm_install_scheduler");
+    setBusy(false);
+    setMsg(error ? error.message : "Safeguards saved. The scheduler was asked to register its jobs.");
+    if (!error) await refresh();
+  }
+
   async function retryTransient() {
     setBusy(true);
     const supabase = createClient();
@@ -222,8 +258,39 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
         Quiet hours {String(overview.quiet_start || "").slice(0, 5)}–{String(overview.quiet_end || "").slice(0, 5)}{" "}
         {overview.quiet_timezone || "Africa/Lagos"}. Allowlist size {overview.allowlist_count ?? 0}. Campaign deliveries{" "}
         {overview.campaign_delivery ?? 0}. Accepted means the provider took the message. Delivered and read come from callbacks.
-        Contact details are not loaded here.
+        Contact details are not loaded here. Test mode stays on until an administrator turns it off here.
+        Paid channels stay queued until this screen has a rate and a daily budget. No price is assumed.
       </p>
+
+      <form className="space-y-3 rounded-2xl border border-zinc-800 p-4" onSubmit={(event) => void saveOperations(event)}>
+        <h2 className="font-serif text-xl text-zinc-50">Safeguards</h2>
+        <label className="flex items-center gap-2 text-xs text-zinc-200">
+          <input type="checkbox" checked={testMode} onChange={(event) => setTestMode(event.target.checked)} />
+          Test mode. Real audience delivery stays blocked while this is on.
+        </label>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={budget} onChange={(event) => setBudget(event.target.value)} inputMode="numeric" placeholder="Daily budget in minor units" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
+          <input value={perUser} onChange={(event) => setPerUser(event.target.value)} inputMode="numeric" placeholder="Max messages per member per day" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
+          <input value={workerUrl} onChange={(event) => setWorkerUrl(event.target.value)} placeholder="https://app.example/api/communications/worker" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white sm:col-span-2" />
+          <input value={allowlist} onChange={(event) => setAllowlist(event.target.value)} placeholder="Allowlist user ids, comma separated" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white sm:col-span-2" />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <select value={rateChannel} onChange={(event) => setRateChannel(event.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white">
+            <option value="sms">sms</option>
+            <option value="whatsapp">whatsapp</option>
+            <option value="email">email</option>
+          </select>
+          <select value={rateCategory} onChange={(event) => setRateCategory(event.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white">
+            <option value="competition_raffle">competition_raffle</option>
+            <option value="live_alerts">live_alerts</option>
+            <option value="sponsor_marketing">sponsor_marketing</option>
+          </select>
+          <input value={rateCost} onChange={(event) => setRateCost(event.target.value)} inputMode="numeric" placeholder="Cost in minor units" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
+        </div>
+        <button type="submit" disabled={busy} className="rounded-xl border border-amber-400/40 px-4 py-2 text-xs text-amber-200">
+          Save safeguards and register scheduler
+        </button>
+      </form>
 
       <form
         className="grid gap-2 rounded-2xl border border-zinc-800 p-4 sm:grid-cols-5"
