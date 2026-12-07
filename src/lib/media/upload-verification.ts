@@ -437,7 +437,13 @@ export async function verifyKycPdfDocument(
     }
 
     return { ok: true, pageCount: document.numPages };
-  } catch {
+  } catch (error) {
+    // Keep the client response generic; the server log gives operators the
+    // parser failure class without exposing document bytes or user content.
+    console.error(
+      "[KYC PDF validation] parser rejected document:",
+      error instanceof Error ? error.message : String(error)
+    );
     return {
       ok: false,
       error: timedOut
