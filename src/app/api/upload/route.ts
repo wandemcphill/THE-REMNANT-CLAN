@@ -1,11 +1,9 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
-import { createMediaVerificationToken } from "@/lib/media/upload-verification";
+import { verifyMediaSignature, sniffMediaMime } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -39,6 +37,8 @@ function getCloudinaryCredentials(): CloudinaryCredentials | null {
   return null;
 }
 
+export const runtime = "nodejs";
+
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
@@ -53,49 +53,86 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
+    const formData = await request.formData().catch(() => null);
+    if (!formData) {
       return NextResponse.json(
-        { error: "Invalid upload request body." },
+        { error: "Multipart upload body is required." },
         { status: 400 }
       );
     }
 
-    const payload = body as Record<string, unknown>;
-    const filename =
-      typeof payload.filename === "string" ? payload.filename.trim() : "";
-    if (!filename || typeof payload.contentType !== "string") {
+    const fileEntry = formData.get("file");
+    if (!fileEntry || typeof fileEntry === "string") {
       return NextResponse.json(
-        { error: "Missing filename or contentType" },
+        { error: "A media file is required." },
+        { status: 400 }
+      );
+    }
+    const file = fileEntry as File;
+    const filename = file.name.trim();
+    if (!filename || file.size <= 0) {
+      return NextResponse.json(
+        { error: "The selected file is empty or has no filename." },
         { status: 400 }
       );
     }
 
+    const rawPurpose = formData.get("purpose");
+    const rawDuration = formData.get("durationSeconds");
+    const durationSeconds =
+      typeof rawDuration === "string" && rawDuration.trim()
+        ? Number(rawDuration)
+        : undefined;
+
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    if (fileBytes.length !== file.size) {
+      return NextResponse.json(
+        { error: "The uploaded byte count does not match the file size." },
+        { status: 400 }
+      );
+    }
+
+    const sniffedMime = sniffMediaMime(fileBytes.subarray(0, 64));
+    if (!sniffedMime) {
+      return NextResponse.json(
+        {
+          error: "The uploaded file does not contain a supported image or video signature.",
+          code: "MEDIA_CONTENT_SIGNATURE_INVALID",
+        },
+        { status: 415 }
+      );
+    }
+
+    const declaredMime = file.type?.trim() || sniffedMime;
     const policy = validateUploadPolicy({
-      purpose: payload.purpose,
-      contentType: payload.contentType,
+      purpose: rawPurpose === null ? undefined : rawPurpose,
+      contentType: declaredMime,
     });
     if (!policy.ok) {
       return NextResponse.json({ error: policy.error }, { status: 400 });
     }
 
-    const purpose: UploadPurpose = policy.purpose;
-    const contentType = policy.contentType;
-    const isVideo = policy.isVideo;
-    const durationSeconds = payload.durationSeconds;
-    const byteSize = payload.byteSize;
-
-    const maxBytes = isVideo ? 80 * 1024 * 1024 : 8 * 1024 * 1024;
-    if (
-      typeof byteSize !== "number" ||
-      !Number.isFinite(byteSize) ||
-      byteSize <= 0
-    ) {
+    const signatureCheck = verifyMediaSignature(
+      fileBytes.subarray(0, 64),
+      policy.contentType
+    );
+    if (!signatureCheck.ok || signatureCheck.resourceType !== (policy.isVideo ? "video" : "image")) {
       return NextResponse.json(
-        { error: "File size is required." },
-        { status: 400 }
+        {
+          error: signatureCheck.ok
+            ? "The file's actual media type does not match its upload purpose."
+            : signatureCheck.error,
+          code: "MEDIA_CONTENT_SIGNATURE_INVALID",
+        },
+        { status: 415 }
       );
     }
+
+    const purpose: UploadPurpose = policy.purpose;
+    const contentType = signatureCheck.detectedMime;
+    const isVideo = signatureCheck.resourceType === "video";
+    const byteSize = file.size;
+    const maxBytes = isVideo ? 80 * 1024 * 1024 : 8 * 1024 * 1024;
     if (byteSize > maxBytes) {
       return NextResponse.json(
         {
@@ -278,58 +315,27 @@ export async function POST(request: Request) {
     const randSuffix = Math.random().toString(36).slice(2, 8);
     const cloudinary = getCloudinaryCredentials();
 
-    // 1. Primary Global Video & Media CDN: Cloudinary Signed Direct/Chunked Upload
     if (cloudinary) {
-      const resourceType = contentType.startsWith("video/") ? "video" : "image";
+      const resourceType = isVideo ? "video" : "image";
       const timestamp = Math.floor(Date.now() / 1000);
       const basename = `${user.id.slice(0, 8)}-${purpose}-${Date.now()}-${randSuffix}`;
-      // Battle videos bind the full Cloudinary public id (folder + basename)
-      // so Admin API verification matches the reserved intent exactly.
-      const isBattleVideo = purpose === "battle" && resourceType === "video";
+      const isBattleVideo = purpose === "battle" && isVideo;
       const folder = isBattleVideo ? "" : `trc/${purpose}`;
       const publicId = isBattleVideo ? `trc/battle/${basename}` : basename;
-
-      // Official Cloudinary SHA-1 parameter signing (alphabetical keys + api_secret)
       const paramsToSign = isBattleVideo
         ? `overwrite=false&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`
         : `folder=${folder}&overwrite=false&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
       const signature = createHash("sha1").update(paramsToSign).digest("hex");
-      const verificationToken = createMediaVerificationToken(
-        {
-          version: 1,
-          userId: user.id,
-          provider: "cloudinary",
-          assetKey: publicId,
-          purpose,
-          resourceType,
-          contentType,
-          byteSize,
-          expiresAt: Date.now() + 15 * 60 * 1000,
-        },
-        cloudinary.apiSecret
-      );
 
       let intentId: string | null = null;
       if (isBattleVideo) {
-        const service = createServiceRoleClient();
-        if (!service) {
-          return NextResponse.json(
-            {
-              error:
-                "Server cannot reserve battle upload intent (service role missing).",
-              code: "MEDIA_INTENT_CREATE_FAILED",
-            },
-            { status: 503 }
-          );
-        }
-        const { data: intent, error: intentErr } = await service.rpc(
+        const { data: intent, error: intentErr } = await supabase.rpc(
           "trc_media_create_upload_intent",
           {
             p_payload: {
               purpose: "battle",
               expected_resource_type: "video",
               asset_public_id: publicId,
-              uploader_user_id: user.id,
               provider: "cloudinary",
               ttl_seconds: 3600,
             },
@@ -349,28 +355,123 @@ export async function POST(request: Request) {
         intentId = String((intent as { intent_id?: string }).intent_id || "");
         if (!intentId) {
           return NextResponse.json(
-            {
-              error: "Upload intent missing id",
-              code: "MEDIA_INTENT_CREATE_FAILED",
-            },
+            { error: "Upload intent missing id", code: "MEDIA_INTENT_CREATE_FAILED" },
             { status: 500 }
+          );
+        }
+      }
+
+      const cloudForm = new FormData();
+      cloudForm.set("file", new Blob([fileBytes], { type: contentType }), filename);
+      cloudForm.set("api_key", cloudinary.apiKey);
+      cloudForm.set("timestamp", String(timestamp));
+      cloudForm.set("signature", signature);
+      cloudForm.set("public_id", publicId);
+      cloudForm.set("overwrite", "false");
+      if (folder) cloudForm.set("folder", folder);
+
+      const cloudResponse = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/${resourceType}/upload`,
+        {
+          method: "POST",
+          body: cloudForm,
+          cache: "no-store",
+          signal: AbortSignal.timeout(120_000),
+        }
+      );
+      const cloudAsset = await cloudResponse.json().catch(() => null) as
+        | {
+            public_id?: string;
+            resource_type?: string;
+            bytes?: number;
+            duration?: number;
+            secure_url?: string;
+            error?: { message?: string };
+          }
+        | null;
+      if (!cloudResponse.ok || !cloudAsset) {
+        return NextResponse.json(
+          {
+            error: cloudAsset?.error?.message || "Cloudinary media upload failed.",
+            code: "MEDIA_PROVIDER_UPLOAD_FAILED",
+          },
+          { status: 502 }
+        );
+      }
+
+      const secureUrl =
+        typeof cloudAsset.secure_url === "string" ? cloudAsset.secure_url : "";
+      let validSecureUrl = false;
+      try {
+        const parsed = new URL(secureUrl);
+        validSecureUrl =
+          parsed.protocol === "https:" &&
+          parsed.hostname === "res.cloudinary.com" &&
+          parsed.pathname.startsWith(`/${cloudinary.cloudName}/${resourceType}/upload/`);
+      } catch {
+        validSecureUrl = false;
+      }
+
+      if (
+        cloudAsset.public_id !== publicId ||
+        cloudAsset.resource_type !== resourceType ||
+        cloudAsset.bytes !== byteSize ||
+        !validSecureUrl
+      ) {
+        return NextResponse.json(
+          {
+            error: "Cloudinary's stored asset does not match the bytes authorised by this upload.",
+            code: "MEDIA_PROVIDER_METADATA_MISMATCH",
+          },
+          { status: 502 }
+        );
+      }
+
+      let authoritativeDuration: number | null = null;
+      if (isVideo) {
+        authoritativeDuration =
+          typeof cloudAsset.duration === "number" ? cloudAsset.duration : null;
+        if (
+          authoritativeDuration === null ||
+          !Number.isFinite(authoritativeDuration) ||
+          authoritativeDuration <= 0
+        ) {
+          return NextResponse.json(
+            { error: "Cloudinary did not return an authoritative video duration." },
+            { status: 502 }
+          );
+        }
+
+        const lowerLimit = isBattleVideo ? 30 : 0;
+        const upperLimit =
+          purpose === "battle"
+            ? 60
+            : purpose === "tutorial" || purpose === "trailer"
+              ? 610
+              : 125;
+        if (authoritativeDuration < lowerLimit || authoritativeDuration > upperLimit) {
+          return NextResponse.json(
+            {
+              error: isBattleVideo
+                ? "Box Game intro videos must be between 30 and 60 seconds."
+                : upperLimit === 610
+                  ? "Movie trailers and tutorial videos must be 10 minutes or shorter."
+                  : "Feed videos on The Remnant Clan must be 2 minutes (120 seconds) or shorter.",
+              code: "MEDIA_DURATION_OUT_OF_RANGE",
+            },
+            { status: 400 }
           );
         }
       }
 
       return NextResponse.json({
         provider: "cloudinary",
-        cloudName: cloudinary.cloudName,
-        apiKey: cloudinary.apiKey,
-        timestamp,
-        folder,
+        url: secureUrl,
+        mediaType: resourceType,
+        durationSeconds: authoritativeDuration,
         publicId,
-        signature,
-        resourceType,
         intentId,
-        overwrite: false,
-        verificationToken,
-        uploadUrl: `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/${resourceType}/upload`,
+        format: null,
       });
     }
 
@@ -380,12 +481,11 @@ export async function POST(request: Request) {
     );
     const objectKey = `${user.id}/${purpose}-${Date.now()}-${randSuffix}.${safeExt}`;
 
-    // 2. Secondary Object Storage: Cloudflare R2 Presigned Upload
-    const r2AccountId = process.env.R2_ACCOUNT_ID;
-    const r2AccessKey = process.env.R2_ACCESS_KEY_ID;
-    const r2SecretKey = process.env.R2_SECRET_ACCESS_KEY;
-    const r2Bucket = process.env.R2_BUCKET_NAME;
-    const r2PublicUrl = process.env.R2_PUBLIC_URL;
+    const r2AccountId = process.env.R2_ACCOUNT_ID?.trim();
+    const r2AccessKey = process.env.R2_ACCESS_KEY_ID?.trim();
+    const r2SecretKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+    const r2Bucket = process.env.R2_BUCKET_NAME?.trim();
+    const r2PublicUrl = process.env.R2_PUBLIC_URL?.trim();
 
     if (r2AccountId && r2AccessKey && r2SecretKey && r2Bucket && r2PublicUrl) {
       const s3 = new S3Client({
@@ -396,76 +496,63 @@ export async function POST(request: Request) {
           secretAccessKey: r2SecretKey,
         },
       });
-
-      const command = new PutObjectCommand({
-        Bucket: r2Bucket,
-        Key: objectKey,
-        ContentType: contentType,
-        IfNoneMatch: "*",
-      });
-
-      const signedUploadUrl = await getSignedUrl(s3, command, {
-        expiresIn: 900,
-      });
-      const publicUrl = `${r2PublicUrl.replace(/\/$/, "")}/${objectKey}`;
-      const verificationToken = createMediaVerificationToken(
-        {
-          version: 1,
-          userId: user.id,
-          provider: "r2",
-          assetKey: objectKey,
-          purpose,
-          resourceType: isVideo ? "video" : "image",
-          contentType,
-          byteSize,
-          expiresAt: Date.now() + 15 * 60 * 1000,
-        },
-        r2SecretKey
-      );
+      try {
+        await s3.send(
+          new PutObjectCommand({
+            Bucket: r2Bucket,
+            Key: objectKey,
+            Body: fileBytes,
+            ContentType: contentType,
+            IfNoneMatch: "*",
+          })
+        );
+      } catch {
+        return NextResponse.json(
+          { error: "Cloudflare R2 media upload failed.", code: "MEDIA_PROVIDER_UPLOAD_FAILED" },
+          { status: 502 }
+        );
+      }
 
       return NextResponse.json({
         provider: "r2",
-        signedUploadUrl,
-        objectKey,
-        publicUrl,
-        verificationToken,
-        uploadHeaders: { "If-None-Match": "*" },
+        url: `${r2PublicUrl.replace(/\/$/, "")}/${objectKey}`,
+        mediaType: isVideo ? "video" : "image",
+        durationSeconds: isVideo ? durationSeconds : null,
       });
     }
 
-    // 3. Fallback Storage: Supabase Storage Bucket. Fail closed if the
-    // server cannot later download and inspect the uploaded object.
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    if (!serviceRoleKey) {
+    const service = createServiceRoleClient();
+    if (!service) {
       return NextResponse.json(
         {
-          error: "Server-side media verification is unavailable.",
-          code: "MEDIA_VERIFY_SECRET_MISSING",
+          error: "Server-side media storage is unavailable.",
+          code: "MEDIA_STORAGE_UNAVAILABLE",
         },
         { status: 503 }
       );
     }
-    const verificationToken = createMediaVerificationToken(
-      {
-        version: 1,
-        userId: user.id,
-        provider: "supabase",
-        assetKey: objectKey,
-        purpose,
-        resourceType: isVideo ? "video" : "image",
+    const { error: storageError } = await service.storage
+      .from("trc-media")
+      .upload(objectKey, fileBytes, {
+        cacheControl: "3600",
+        upsert: false,
         contentType,
-        byteSize,
-        expiresAt: Date.now() + 15 * 60 * 1000,
-        bucket: "trc-media",
-      },
-      serviceRoleKey
-    );
+      });
+    if (storageError) {
+      return NextResponse.json(
+        { error: storageError.message, code: "MEDIA_PROVIDER_UPLOAD_FAILED" },
+        { status: 502 }
+      );
+    }
+    const { data: publicData } = service.storage
+      .from("trc-media")
+      .getPublicUrl(objectKey);
 
     return NextResponse.json({
       provider: "supabase",
-      bucket: "trc-media",
-      objectKey,
-      verificationToken,
+      url: publicData.publicUrl,
+      mediaType: isVideo ? "video" : "image",
+      durationSeconds: isVideo ? durationSeconds : null,
     });
   } catch (err) {
     const message =
