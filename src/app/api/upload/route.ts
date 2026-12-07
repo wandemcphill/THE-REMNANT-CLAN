@@ -4,7 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
-import { verifyMediaSignature, sniffMediaMime, verifyRasterImage, MAX_DECODE_PIXELS } from "@/lib/media/upload-verification";
+import { verifyMediaSignature, sniffMediaMime, normalizeRasterImage, MAX_DECODE_PIXELS } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
     }
 
     const purpose: UploadPurpose = policy.purpose;
-    const contentType = signatureCheck.detectedMime;
+    let contentType = signatureCheck.detectedMime;
     const isVideo = signatureCheck.resourceType === "video";
     const byteSize = file.size;
     const maxBytes = isVideo ? 80 * 1024 * 1024 : 8 * 1024 * 1024;
@@ -357,19 +357,33 @@ export async function POST(request: Request) {
       );
     }
 
+    let normalizedImageBytes: Buffer | null = null;
     if (!isVideo) {
       const imageBytes = Buffer.from(await file.arrayBuffer());
-      const decoded = await verifyRasterImage(imageBytes, contentType);
-      if (!decoded.ok) {
+      const normalized = await normalizeRasterImage(imageBytes, contentType);
+      if (!normalized.ok) {
         return NextResponse.json(
           {
-            error: decoded.error,
-            code: "MEDIA_IMAGE_DECODE_FAILED",
+            error: normalized.error,
+            code: "MEDIA_IMAGE_NORMALIZATION_FAILED",
           },
           { status: 415 }
         );
       }
+      if (normalized.bytes.byteLength > maxBytes) {
+        return NextResponse.json(
+          {
+            error: "The normalized image exceeds the 8 MB storage limit.",
+            code: "MEDIA_NORMALIZED_SIZE_LIMIT",
+          },
+          { status: 413 }
+        );
+      }
+      normalizedImageBytes = normalized.bytes;
+      contentType = normalized.detectedMime;
     }
+
+    const expectedStoredByteSize = normalizedImageBytes?.byteLength ?? byteSize;
 
     if (cloudinary) {
       const resourceType = isVideo ? "video" : "image";
@@ -418,7 +432,7 @@ export async function POST(request: Request) {
       }
 
       const cloudForm = new FormData();
-      cloudForm.set("file", file, filename);
+      const uploadBlob = normalizedImageBytes\n        ? new Blob([new Uint8Array(normalizedImageBytes)], { type: contentType })\n        : file;\n      cloudForm.set(\n        "file",\n        uploadBlob,\n        normalizedImageBytes ? `${basename}.webp` : filename\n      );
       cloudForm.set("api_key", cloudinary.apiKey);
       cloudForm.set("timestamp", String(timestamp));
       cloudForm.set("signature", signature);
@@ -563,7 +577,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const safeExt = (filename.split(".").pop() || "bin").replace(
+    const safeExt = normalizedImageBytes ? "webp" : (filename.split(".").pop() || "bin").replace(
       /[^a-zA-Z0-9]/g,
       ""
     );
@@ -589,7 +603,7 @@ export async function POST(request: Request) {
           new PutObjectCommand({
             Bucket: r2Bucket,
             Key: objectKey,
-            Body: file,
+            Body: normalizedImageBytes ?? file,
             ContentType: contentType,
             IfNoneMatch: "*",
           })
@@ -621,7 +635,7 @@ export async function POST(request: Request) {
     }
     const { error: storageError } = await service.storage
       .from("trc-media")
-      .upload(objectKey, file, {
+      .upload(objectKey, normalizedImageBytes ?? file, {
         cacheControl: "3600",
         upsert: false,
         contentType,
