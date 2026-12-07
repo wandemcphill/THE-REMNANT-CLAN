@@ -27,7 +27,7 @@ const STATUS_FOR_DECISION: Record<Decision, TrcTraderStatus> = {
 };
 
 const fieldClass =
-  "mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100";
+  "mt-1 trc-field px-3 py-2 text-sm text-zinc-100";
 
 function stamp(value: string | null | undefined): string {
   if (!value) return "—";
@@ -192,7 +192,7 @@ export function TraderReviewClient({
                     onClick={() => void review(trader.id, decision)}
                     className={
                       decision === "approve"
-                        ? "bg-amber-500 px-3 py-1.5 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                        ? "trc-gold-btn rounded-xl px-3 text-sm disabled:opacity-50"
                         : "border border-zinc-600 px-3 py-1.5 text-sm text-zinc-200 disabled:opacity-50"
                     }
                   >

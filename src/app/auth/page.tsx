@@ -1,5 +1,7 @@
 "use client";
 
+import { PageFrame } from "@/components/layout/PageChrome";
+
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -210,7 +212,7 @@ function AuthCard() {
   }
 
   return (
-    <div className="mx-auto max-w-lg py-6">
+    <PageFrame width="auth">
       <div className="trc-card-glow rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
           <TrcLogo size="lg" showWordmark={false} />
@@ -539,6 +541,6 @@ function AuthCard() {
         )}
       </div>
       <StaffResetPanel />
-    </div>
+    </PageFrame>
   );
 }

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function VerifySealPage({
   params,
@@ -23,7 +24,7 @@ export default async function VerifySealPage({
   const profile = match as Profile | null;
 
   return (
-    <div className="mx-auto max-w-xl py-8">
+    <PageFrame width="auth">
       <div className="trc-card-glow rounded-3xl p-6 sm:p-8 text-center">
         <div className="flex justify-center mb-4">
           <TrcLogo size="md" showWordmark={false} />
@@ -114,6 +115,6 @@ export default async function VerifySealPage({
           </>
         )}
       </div>
-    </div>
+    </PageFrame>
   );
 }

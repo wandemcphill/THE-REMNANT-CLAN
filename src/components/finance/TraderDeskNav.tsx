@@ -17,7 +17,7 @@ export function TraderDeskNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="mb-8 flex flex-wrap gap-x-1 gap-y-2 border-b border-zinc-800 pb-3 text-sm">
+    <nav className="trc-card mb-8 flex flex-wrap gap-1 rounded-2xl p-1.5 text-sm">
       {LINKS.map(([href, label]) => {
         const active = pathname === href;
         return (
@@ -27,8 +27,8 @@ export function TraderDeskNav() {
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "bg-amber-500/15 px-3 py-1.5 text-amber-200"
-                : "px-3 py-1.5 text-zinc-400 hover:text-amber-200"
+                ? "min-h-11 rounded-xl bg-amber-500/15 px-3 py-2 text-amber-200"
+                : "min-h-11 rounded-xl px-3 py-2 text-zinc-400 hover:text-amber-200"
             }
           >
             {label}

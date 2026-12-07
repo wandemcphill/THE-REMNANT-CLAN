@@ -272,58 +272,58 @@ export function SponsorsAdminClient({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-2xl p-5">
         <h2 className="text-lg font-semibold text-zinc-50">
           {editingId ? "Edit company sponsor" : "Create company sponsor"}
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Company name"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Website"
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Logo URL"
             value={logoUrl}
             onChange={(e) => setLogoUrl(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Description"
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm font-mono sm:col-span-2"
             placeholder='Social links JSON e.g. {"tiktok":"https://..."}'
             rows={3}
             value={socialJson}
             onChange={(e) => setSocialJson(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm font-mono sm:col-span-2"
             placeholder='Products JSON array e.g. [{"name":"Kit","price":"50","available":true}]'
             rows={4}
             value={productsJson}
             onChange={(e) => setProductsJson(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm font-mono sm:col-span-2"
             placeholder='Business details JSON e.g. {"hq":"Lagos"}'
             rows={3}
             value={businessJson}
@@ -359,14 +359,14 @@ export function SponsorsAdminClient({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-2xl p-5">
         <h2 className="text-lg font-semibold text-zinc-50">Operators</h2>
         <p className="mt-1 text-xs text-zinc-500">
           Search members by username — do not rely on raw UUID entry alone.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             value={opSponsorId}
             onChange={(e) => setOpSponsorId(e.target.value)}
           >
@@ -379,7 +379,7 @@ export function SponsorsAdminClient({
           </select>
           <div className="flex gap-2">
             <input
-              className="flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="flex-1 trc-field px-3 py-2 text-sm"
               placeholder="Search username"
               value={opSearch}
               onChange={(e) => setOpSearch(e.target.value)}
@@ -417,13 +417,13 @@ export function SponsorsAdminClient({
             </ul>
           ) : null}
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Selected member id"
             value={opUserId}
             onChange={(e) => setOpUserId(e.target.value)}
           />
           <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             value={opRole}
             onChange={(e) => setOpRole(e.target.value as "owner" | "operator")}
           >
@@ -474,7 +474,7 @@ export function SponsorsAdminClient({
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-2xl p-5">
         <h2 className="text-lg font-semibold text-zinc-50">Company treasury</h2>
         <p className="mt-1 text-xs text-zinc-500">
           Company funds live in <code>company:&#123;id&#125;:trc_coin</code>. Payment
@@ -500,7 +500,7 @@ export function SponsorsAdminClient({
         {isPlatformOwner ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <select
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="trc-field px-3 py-2 text-sm"
               value={fundSponsorId}
               onChange={(e) => setFundSponsorId(e.target.value)}
             >
@@ -512,13 +512,13 @@ export function SponsorsAdminClient({
               ))}
             </select>
             <input
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="trc-field px-3 py-2 text-sm"
               placeholder="Amount"
               value={fundAmount}
               onChange={(e) => setFundAmount(e.target.value)}
             />
             <input
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="trc-field px-3 py-2 text-sm"
               placeholder="Note"
               value={fundNote}
               onChange={(e) => setFundNote(e.target.value)}
@@ -539,7 +539,7 @@ export function SponsorsAdminClient({
         )}
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-2xl p-5">
         <h2 className="text-lg font-semibold text-zinc-50">Sponsors</h2>
         {msg ? <p className="mt-2 text-sm text-amber-200">{msg}</p> : null}
         <ul className="mt-4 divide-y divide-zinc-800 text-sm">

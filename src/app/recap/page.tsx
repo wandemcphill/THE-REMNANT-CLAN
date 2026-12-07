@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { NightlyRecap } from "@/components/recap/NightlyRecap";
@@ -41,6 +42,8 @@ export default async function RecapPage() {
   );
 
   return (
+    
+    <PageFrame>
     <div className="space-y-4">
       <NightlyRecap
         isRegistered={Boolean(user)}
@@ -57,5 +60,6 @@ export default async function RecapPage() {
         Back to the clan home
       </Link>
     </div>
+    </PageFrame>
   );
 }

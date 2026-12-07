@@ -1,3 +1,4 @@
+import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { listWalletTransactions } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -51,12 +52,12 @@ export default async function TraderHistoryPage() {
   const loadError = transactions.error || auditError?.message || closedError?.message || null;
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">History</h1>
-      <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-        Ledger movements, offer rate changes, and closed marketplace orders. Figures come from
-        the live tables.
-      </p>
+      <PageHeader
+        title="History"
+        description="Ledger movements, offer rate changes, and closed marketplace orders. Figures come from the live tables."
+      />
       {loadError ? (
         <p className="mt-4 text-sm text-rose-300" role="alert">
           {loadError}
@@ -66,7 +67,7 @@ export default async function TraderHistoryPage() {
       <section className="mt-8">
         <h2 className="text-lg text-zinc-100">Ledger</h2>
         {transactions.rows.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No ledger transactions yet.</p>
+          <EmptyState title="No ledger transactions yet." />
         ) : (
           <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
             {transactions.rows.map((txn) => (
@@ -88,7 +89,7 @@ export default async function TraderHistoryPage() {
       <section className="mt-10">
         <h2 className="text-lg text-zinc-100">Rate changes</h2>
         {(audits || []).length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No rate changes recorded.</p>
+          <EmptyState title="No rate changes recorded." />
         ) : (
           <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
             {((audits || []) as RateAudit[]).map((row) => (
@@ -108,7 +109,7 @@ export default async function TraderHistoryPage() {
       <section className="mt-10">
         <h2 className="text-lg text-zinc-100">Closed orders</h2>
         {(closed || []).length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No closed marketplace orders.</p>
+          <EmptyState title="No closed marketplace orders." />
         ) : (
           <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
             {((closed || []) as ClosedOrder[]).map((order) => (

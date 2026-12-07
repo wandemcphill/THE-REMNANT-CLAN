@@ -118,7 +118,7 @@ export function FinanceControlTowerClient({
           </label>
           <button
             type="button"
-            className="bg-amber-500 px-3 py-2 text-zinc-950"
+            className="trc-gold-btn rounded-xl px-4 text-sm"
             onClick={() => void saveProviders()}
           >
             Save

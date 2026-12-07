@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DailyClaimClient } from "@/components/finance/DailyClaimClient";
@@ -19,6 +20,8 @@ export default async function DailyClaimPage() {
   const { data: status } = await supabase.rpc("trc_daily_claim_status");
 
   return (
+    
+    <PageFrame>
     <DailyClaimClient
       currentUser={profile as Profile}
       initialStatus={status as {
@@ -29,5 +32,6 @@ export default async function DailyClaimPage() {
         amount: number;
       } | null}
     />
+    </PageFrame>
   );
 }

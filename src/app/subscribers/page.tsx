@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Users, Gift, Sparkles } from "lucide-react";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { Giveaway, Profile } from "@/types/database";
 import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
@@ -41,6 +42,7 @@ export default async function SubscribersPage() {
   const programs = (subGiveaways || []) as Giveaway[];
 
   return (
+    <PageFrame>
     <div className="space-y-6">
       {/* Header */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
@@ -140,5 +142,6 @@ export default async function SubscribersPage() {
         </div>
       </section>
     </div>
+    </PageFrame>
   );
 }

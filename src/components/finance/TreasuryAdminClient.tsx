@@ -175,12 +175,8 @@ export function TreasuryAdminClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="font-serif text-3xl text-zinc-50">Platform treasury</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Ledger-backed inventory only. No sample balances.
-      </p>
-      {msg && <p className="mt-4 text-sm text-amber-200">{msg}</p>}
+    <div>
+      {msg && <p className="mb-4 text-sm text-amber-200">{msg}</p>}
 
       {(isOwner || canViewHistory) && (
         <section className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -224,7 +220,7 @@ export function TreasuryAdminClient({
               />
               <button
                 type="button"
-                className="bg-amber-500 px-4 py-2 text-sm text-zinc-950"
+                className="trc-gold-btn rounded-xl px-4 text-sm"
                 onClick={() => void approveOpening()}
               >
                 Approve opening stock
@@ -257,7 +253,7 @@ export function TreasuryAdminClient({
             </select>
             <button
               type="button"
-              className="bg-amber-500 px-4 py-2 text-sm text-zinc-950"
+              className="trc-gold-btn rounded-xl px-4 text-sm"
               onClick={() => void saveSettings()}
             >
               Save
@@ -344,7 +340,7 @@ export function TreasuryAdminClient({
                 />
                 <button
                   type="button"
-                  className="bg-amber-500 px-4 py-2 text-sm text-zinc-950"
+                  className="trc-gold-btn rounded-xl px-4 text-sm"
                   onClick={() => void transfer()}
                 >
                   Confirm transfer to {destWallet}

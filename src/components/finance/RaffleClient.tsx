@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/layout/PageChrome";
 import { formatTrcCoin } from "@/lib/finance/money";
 import type { Profile } from "@/types/database";
 
@@ -186,20 +187,20 @@ export function RaffleClient({
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10" role="alert">
-        <h1 className="font-serif text-3xl text-zinc-50">Weekly raffle</h1>
-        <p className="mt-4 text-rose-300">Raffle unavailable: {loadError}</p>
+      <div role="alert">
+        <PageHeader eyebrow="Raffle" title="Weekly raffle" />
+        <p className="text-rose-300">Raffle unavailable: {loadError}</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-serif text-3xl text-zinc-50">Weekly TRC Coin raffle</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw
-        fee setting. Africa/Lagos schedule. Max 10 tickets per draw.
-      </p>
+    <div>
+      <PageHeader
+        eyebrow="Raffle"
+        title="Weekly TRC Coin raffle"
+        description="Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw fee setting. Africa/Lagos schedule. Max 10 tickets per draw."
+      />
       <p className="mt-2 text-xs text-zinc-500">
         Balances — Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional{" "}
         {formatTrcCoin(promotionalBalance)}
@@ -275,7 +276,7 @@ export function RaffleClient({
                 <button
                   type="button"
                   disabled={busy || !salesOpen || !consent || !ageOk}
-                  className="bg-amber-500/90 px-3 py-2 text-sm text-zinc-950 disabled:opacity-50"
+                  className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
                   onClick={() => void buy(draw)}
                 >
                   {busy ? "Submitting…" : "Enter"}

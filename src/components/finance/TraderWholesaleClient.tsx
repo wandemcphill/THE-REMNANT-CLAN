@@ -88,7 +88,7 @@ export function TraderWholesaleClient({
       ) : null}
 
       {paymentMode === "manual" ? (
-        <div className="mt-6 max-w-lg border border-zinc-800 px-4 py-4 text-sm text-zinc-300">
+        <div className="trc-card mt-6 max-w-lg rounded-2xl px-4 py-4 text-sm text-zinc-300">
           <p>Automatic checkout is off. Pay the treasury account, then wait for staff confirmation.</p>
           <p className="mt-3 text-zinc-100">
             {manualBankName || "Bank not published"} · {manualAccountName || "Account name not published"}
@@ -109,7 +109,7 @@ export function TraderWholesaleClient({
             <input
               required
               inputMode="decimal"
-              className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
               value={qty}
               onChange={(e) => setQty(e.target.value)}
             />
@@ -117,7 +117,7 @@ export function TraderWholesaleClient({
           <label className="block text-xs text-zinc-400">
             Provider
             <select
-              className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
               value={provider}
               onChange={(e) => setProvider(e.target.value as Provider)}
             >
@@ -136,7 +136,7 @@ export function TraderWholesaleClient({
           <button
             type="submit"
             disabled={busy}
-            className="bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+            className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
           >
             {busy ? "Opening checkout…" : "Continue to checkout"}
           </button>

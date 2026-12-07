@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -79,7 +80,7 @@ export default async function CompanySponsorPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <PageFrame>
       <p className="text-[11px] uppercase tracking-[0.2em] text-amber-300/80">
         Company sponsor
       </p>
@@ -229,6 +230,6 @@ export default async function CompanySponsorPage({
           )}
         </ul>
       </section>
-    </div>
+    </PageFrame>
   );
 }

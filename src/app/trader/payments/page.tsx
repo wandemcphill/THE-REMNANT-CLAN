@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { listPurchaseOrdersForTrader } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -53,17 +54,17 @@ export default async function TraderPaymentsPage() {
   const loadError = profileError?.message || purchaseOrders.error || p2pError?.message || null;
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">Payments</h1>
-      <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-        Methods saved on the trader application, wholesale checkouts, and fiat still in flight
-        on marketplace orders.
-      </p>
-      <p className="mt-3 text-sm">
-        <Link href="/trader/wholesale" className="text-amber-300 hover:underline">
-          Start a wholesale checkout
-        </Link>
-      </p>
+      <PageHeader
+        title="Payments"
+        description="Methods saved on the trader application, wholesale checkouts, and fiat still in flight on marketplace orders."
+        action={
+          <Link href="/trader/wholesale" className="trc-gold-btn rounded-xl px-4 text-xs">
+            Wholesale checkout
+          </Link>
+        }
+      />
 
       {loadError ? (
         <p className="mt-4 text-sm text-rose-300" role="alert">

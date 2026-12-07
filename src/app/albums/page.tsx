@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
   AlbumsGalleryClient,
@@ -40,10 +41,13 @@ export default async function AlbumsPage() {
   });
 
   return (
+    
+    <PageFrame>
     <AlbumsGalleryClient
       albums={(albumsRaw || []) as AlbumWithMedia[]}
       standaloneClips={clips}
       isRegistered={Boolean(user)}
     />
+    </PageFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { Building2, MapPin, CheckCircle2, ArrowRight, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,8 @@ export default async function PartnersPage() {
   const companySponsors = companies || [];
 
   return (
+    
+    <PageFrame>
     <div className="space-y-6">
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
@@ -149,5 +152,6 @@ export default async function PartnersPage() {
         ))}
       </section>
     </div>
+    </PageFrame>
   );
 }

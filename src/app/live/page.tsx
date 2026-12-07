@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
@@ -163,6 +164,8 @@ export default async function LivePage() {
   }
 
   return (
+    
+    <PageFrame>
     <div className="space-y-6">
       <LiveShowReminder />
       <p className="text-sm">
@@ -226,5 +229,6 @@ export default async function LivePage() {
         />
       )}
     </div>
+    </PageFrame>
   );
 }

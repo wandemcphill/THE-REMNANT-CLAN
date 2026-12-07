@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { CheckCircle2, BellOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export default async function AlertsOptInOutPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 py-4">
+    <PageFrame width="read">
       {token && (
         <div className="trc-card-glow rounded-3xl p-6 text-center space-y-2">
           {tokenOptOutDone ? (
@@ -81,6 +82,6 @@ export default async function AlertsOptInOutPage({
           </Link>
         </div>
       )}
-    </div>
+    </PageFrame>
   );
 }

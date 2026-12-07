@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
   CommunityDirectoryClient,
@@ -65,6 +66,8 @@ export default async function CommunityDirectoryPage() {
     }));
 
   return (
+    
+    <PageFrame>
     <CommunityDirectoryClient
       entries={entries}
       affiliates={
@@ -75,5 +78,6 @@ export default async function CommunityDirectoryPage() {
         }[]
       }
     />
+    </PageFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
@@ -28,19 +29,17 @@ export default async function AdminCampaignsPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <PageFrame>
       <AdminSubNav />
-      <div className="mt-6 mb-6">
-        <h1 className="font-serif text-3xl text-zinc-50">Promotional campaigns</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          Configure tasks, review evidence, and approve promotional rewards once.
-          Click receipts are not verified completion. Budget columns stay staff-only.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Admin"
+        title="Promotional campaigns"
+        description="Configure tasks, review evidence, and approve promotional rewards once. Click receipts are not verified completion."
+      />
       <CampaignsAdminClient
         initialCampaigns={(campaigns as never[]) || []}
         canCloseCampaigns={isPlatformOwnerRole((me as Profile).role)}
       />
-    </div>
+    </PageFrame>
   );
 }

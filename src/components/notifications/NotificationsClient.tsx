@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
 import type { TrcNotification } from "@/types/database";
 
 export function NotificationsClient({
@@ -21,17 +22,17 @@ export function NotificationsClient({
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="font-serif text-3xl text-zinc-50">Notifications</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Gifts, votes, follows, features and campaign rewards. Retries never duplicate
-        thanks to idempotency keys.
-      </p>
-      <ul className="mt-6 divide-y divide-zinc-800 border-t border-zinc-800">
-        {items.length === 0 ? (
-          <li className="py-6 text-sm text-zinc-500">No notifications yet.</li>
-        ) : (
-          items.map((n) => (
+    <div>
+      <PageHeader
+        eyebrow="Inbox"
+        title="Notifications"
+        description="Gifts, votes, follows, features and campaign rewards. Retries never duplicate thanks to idempotency keys."
+      />
+      {items.length === 0 ? (
+        <EmptyState title="No notifications yet." detail="Gifts, votes, and campaign rewards will show up here." />
+      ) : (
+      <ul className="trc-card divide-y divide-zinc-800 rounded-2xl px-4">
+          {items.map((n) => (
             <li key={n.id} className="flex items-start justify-between gap-3 py-4">
               <div>
                 <p className="text-sm font-semibold text-zinc-100">{n.title}</p>
@@ -44,7 +45,7 @@ export function NotificationsClient({
                 <button
                   type="button"
                   onClick={() => markRead(n.id)}
-                  className="shrink-0 text-xs text-amber-300 underline"
+                  className="trc-btn-quiet shrink-0 px-3 text-xs"
                 >
                   Mark read
                 </button>
@@ -52,9 +53,9 @@ export function NotificationsClient({
                 <span className="shrink-0 text-[10px] text-zinc-600">Read</span>
               )}
             </li>
-          ))
-        )}
+          ))}
       </ul>
+      )}
     </div>
   );
 }

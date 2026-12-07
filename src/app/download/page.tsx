@@ -1,10 +1,11 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { Smartphone, Download, CheckCircle2, Share, PlusSquare } from "lucide-react";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 
 export default function DownloadAppPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-8 py-4">
+    <PageFrame width="read">
       <section className="trc-card-glow rounded-3xl p-6 sm:p-10 text-center">
         <div className="flex justify-center mb-4">
           <TrcLogo size="lg" showWordmark={false} />
@@ -79,6 +80,6 @@ export default function DownloadAppPage() {
           </p>
         </div>
       </section>
-    </div>
+    </PageFrame>
   );
 }

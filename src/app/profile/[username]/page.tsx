@@ -13,6 +13,7 @@ import {
   Globe2,
   Compass,
 } from "lucide-react";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { Post, PostComment, Profile } from "@/types/database";
 import {
@@ -210,6 +211,7 @@ export default async function ProfilePage({
       : null);
 
   return (
+    <PageFrame>
     <div className="space-y-6">
       {/* Cover & Identity Card */}
       <div className="trc-card-glow rounded-3xl overflow-hidden">
@@ -465,5 +467,6 @@ export default async function ProfilePage({
         )}
       </section>
     </div>
+    </PageFrame>
   );
 }

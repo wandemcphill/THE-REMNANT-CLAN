@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { createClient } from "@/lib/supabase/server";
 import { isClanStaff } from "@/lib/clan-config";
 import {
@@ -43,25 +44,18 @@ export default async function AdminTradersPage() {
     : { data: [], error: null };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-rose-300/80">Finance</p>
-          <h1 className="mt-1 font-serif text-3xl text-zinc-50">Trader KYC desk</h1>
-          <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            Review applications manually. Document paths stay in the private trader bucket.
-            Approval opens the trader wallet.
-          </p>
-        </div>
-        <Link href="/admin/finance" className="text-sm text-amber-300 hover:underline">
-          Control tower
-        </Link>
-      </div>
+    <PageFrame>
+      <AdminSubNav />
+      <PageHeader
+        eyebrow="Admin"
+        title="Trader KYC desk"
+        description="Review applications manually. Document paths stay in the private trader bucket. Approval opens the trader wallet."
+      />
       <TraderReviewClient
         traders={traders}
         documents={(documents || []) as TraderDocumentRow[]}
         loadError={profilesError?.message || docsError?.message || null}
       />
-    </div>
+    </PageFrame>
   );
 }

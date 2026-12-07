@@ -360,7 +360,7 @@ export function CampaignsAdminClient({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-2xl p-5">
         <h2 className="text-lg font-semibold text-zinc-50">
           Create promotional campaign
         </h2>
@@ -370,19 +370,19 @@ export function CampaignsAdminClient({
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
           <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             value={type}
             onChange={(e) => setType(e.target.value as (typeof TYPES)[number])}
           >
@@ -397,25 +397,25 @@ export function CampaignsAdminClient({
             (required for new campaigns)
           </p>
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Reward amount"
             value={reward}
             onChange={(e) => setReward(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Budget total"
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Max recipients"
             value={maxRecipients}
             onChange={(e) => setMaxRecipients(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Target URL"
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
@@ -424,7 +424,7 @@ export function CampaignsAdminClient({
             Starts at
             <input
               type="datetime-local"
-              className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 w-full trc-field px-3 py-2 text-sm text-zinc-100"
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
             />
@@ -433,27 +433,27 @@ export function CampaignsAdminClient({
             Ends at
             <input
               type="datetime-local"
-              className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 w-full trc-field px-3 py-2 text-sm text-zinc-100"
               value={endsAt}
               onChange={(e) => setEndsAt(e.target.value)}
             />
           </label>
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             rows={2}
             placeholder="Description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             rows={2}
             placeholder="Detailed instructions for members"
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             rows={2}
             placeholder="Evidence requirements"
             value={evidenceReq}
@@ -470,7 +470,7 @@ export function CampaignsAdminClient({
         </button>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-zinc-50">Review desk</h2>
           <div className="flex gap-2">
@@ -528,7 +528,7 @@ export function CampaignsAdminClient({
                   {s.status === "pending" ? (
                     <div className="flex flex-col gap-2 min-w-[220px]">
                       <input
-                        className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                        className="trc-field px-3 py-2 text-xs"
                         placeholder="Review notes (required to reject)"
                         value={reviewNotes[s.id] || ""}
                         onChange={(e) =>
@@ -650,7 +650,7 @@ export function CampaignsAdminClient({
                       Starts
                       <input
                         type="datetime-local"
-                        className="mt-1 block rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                        className="mt-1 block trc-field px-2 py-1.5 text-xs"
                         defaultValue={toLocalInputValue(c.starts_at)}
                         id={`start-${c.id}`}
                       />
@@ -659,7 +659,7 @@ export function CampaignsAdminClient({
                       Ends
                       <input
                         type="datetime-local"
-                        className="mt-1 block rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                        className="mt-1 block trc-field px-2 py-1.5 text-xs"
                         defaultValue={toLocalInputValue(c.ends_at)}
                         id={`end-${c.id}`}
                       />
@@ -685,7 +685,7 @@ export function CampaignsAdminClient({
                 {c.status === "closed" && canCloseCampaigns ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <input
-                      className="min-w-[220px] flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs"
+                      className="min-w-[220px] flex-1 trc-field px-3 py-1.5 text-xs"
                       placeholder="Reopen reason (owner only)"
                       value={reopenReason[c.id] || ""}
                       onChange={(e) =>
@@ -715,7 +715,7 @@ export function CampaignsAdminClient({
                     {canCloseCampaigns ? (
                       <>
                         <input
-                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          className="w-full trc-field px-3 py-2 text-xs"
                           placeholder="Owner conversion reason (required)"
                           value={convertDraft[c.id]?.reason || ""}
                           onChange={(e) =>
@@ -730,7 +730,7 @@ export function CampaignsAdminClient({
                           }
                         />
                         <textarea
-                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          className="w-full trc-field px-3 py-2 text-xs"
                           rows={2}
                           placeholder="Instructions for members"
                           value={convertDraft[c.id]?.instructions || ""}
@@ -746,7 +746,7 @@ export function CampaignsAdminClient({
                           }
                         />
                         <textarea
-                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          className="w-full trc-field px-3 py-2 text-xs"
                           rows={2}
                           placeholder="Evidence requirements"
                           value={convertDraft[c.id]?.evidence || ""}

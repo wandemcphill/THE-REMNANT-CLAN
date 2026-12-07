@@ -1,5 +1,7 @@
 "use client";
 
+import { PageFrame } from "@/components/layout/PageChrome";
+
 export default function AppError({
   reset,
 }: {
@@ -7,7 +9,7 @@ export default function AppError({
   reset: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-xl py-14">
+    <PageFrame width="auth">
       <div className="trc-card-glow rounded-3xl p-8 text-center space-y-4">
         <span className="inline-block rounded-full border border-rose-400/35 bg-rose-400/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-rose-200">
           Something went wrong
@@ -24,6 +26,6 @@ export default function AppError({
           Try again
         </button>
       </div>
-    </div>
+    </PageFrame>
   );
 }

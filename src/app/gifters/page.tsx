@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { GiftersDestinyHubClient } from "@/components/gifters/GiftersDestinyHubClient";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function GiftersPage() {
   const supabase = await createClient();
@@ -70,10 +71,13 @@ export default async function GiftersPage() {
   }
 
   return (
+    
+    <PageFrame>
     <GiftersDestinyHubClient
       currentUser={currentUser}
       profiles={profiles}
       initialGiftEvents={(giftEventsData || []) as TikTokGiftEvent[]}
     />
+    </PageFrame>
   );
 }

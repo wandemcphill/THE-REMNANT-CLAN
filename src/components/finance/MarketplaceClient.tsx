@@ -104,7 +104,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Nationality
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={nationality}
             onChange={(e) => setNationality(e.target.value)}
             placeholder="Separate from country of operation"
@@ -113,7 +113,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Country of operation
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
           />
@@ -121,7 +121,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Asset
           <select
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={asset}
             onChange={(e) => setAsset(e.target.value as typeof asset)}
           >
@@ -133,7 +133,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Payment method
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={payment}
             onChange={(e) => setPayment(e.target.value)}
             placeholder="bank / crypto"
@@ -200,7 +200,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                       type="button"
                       disabled={busy === offer.id}
                       onClick={() => void openOrder(offer)}
-                      className="bg-amber-500/90 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                      className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
                     >
                       {busy === offer.id ? "Opening…" : mode === "buy" ? "Buy" : "Sell"}
                     </button>

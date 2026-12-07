@@ -28,7 +28,7 @@ export type DisputeRow = {
 };
 
 const fieldClass =
-  "mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100";
+  "mt-1 trc-field px-3 py-2 text-sm text-zinc-100";
 
 function stamp(value: string | null | undefined): string {
   if (!value) return "—";
@@ -141,7 +141,7 @@ export function DisputeDeskClient({
                   type="button"
                   disabled={busy === orderId}
                   onClick={() => void resolve(orderId, "release")}
-                  className="bg-amber-500 px-3 py-1.5 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                  className="trc-gold-btn rounded-xl px-3 text-sm disabled:opacity-50"
                 >
                   Release to buyer
                 </button>

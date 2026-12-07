@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WalletClient } from "@/components/finance/WalletClient";
@@ -39,6 +40,8 @@ export default async function WalletPage() {
     await listPurchaseOrdersForTrader(user.id);
 
   return (
+    
+    <PageFrame>
     <WalletClient
       currentUser={currentUser}
       summary={summary}
@@ -48,5 +51,6 @@ export default async function WalletPage() {
       purchaseOrders={purchaseOrders}
       purchaseOrdersError={poError}
     />
+    </PageFrame>
   );
 }

@@ -11,6 +11,7 @@ import type {
 } from "@/lib/finance/types";
 import { formatTrcCoin } from "@/lib/finance/money";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/layout/PageChrome";
 
 type Props = {
   currentUser: Profile;
@@ -24,7 +25,7 @@ type Props = {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-b border-zinc-800/80 py-3">
+    <div className="trc-card rounded-2xl px-4 py-3">
       <p className="text-[11px] uppercase tracking-[0.18em] text-zinc-500">{label}</p>
       <p className="mt-1 font-mono text-xl text-amber-200">{value}</p>
     </div>
@@ -70,37 +71,28 @@ export function WalletClient({
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-8">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-rose-300/80">
-          TRC Coin Wallet
-        </p>
-        <h1 className="mt-2 font-serif text-3xl text-zinc-50">
-          {currentUser.display_name}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          Balances are derived from the authoritative double-entry ledger. Ordinary,
-          Promotional and Withdrawable Prize TRC have different rights — they are
-          never treated as interchangeable.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          <Link href="/marketplace/buy" className="text-amber-300 underline-offset-4 hover:underline">
-            Buy from traders
-          </Link>
-          <Link href="/marketplace/sell" className="text-amber-300 underline-offset-4 hover:underline">
-            Sell to traders
-          </Link>
-          <Link href="/raffle" className="text-amber-300 underline-offset-4 hover:underline">
-            Weekly raffle
-          </Link>
-          <Link href="/wallet/claim" className="text-amber-300 underline-offset-4 hover:underline">
-            Daily promotional claim
-          </Link>
-          <Link href="/wallet/campaigns" className="text-amber-300 underline-offset-4 hover:underline">
-            Promotional campaigns
-          </Link>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        eyebrow="TRC Coin Wallet"
+        title={currentUser.display_name}
+        description="Balances are derived from the authoritative double-entry ledger. Ordinary, Promotional and Withdrawable Prize TRC have different rights — they are never treated as interchangeable."
+        action={
+          <>
+            <Link href="/marketplace/buy" className="trc-btn-quiet">
+              Buy
+            </Link>
+            <Link href="/marketplace/sell" className="trc-btn-quiet">
+              Sell
+            </Link>
+            <Link href="/raffle" className="trc-btn-quiet">
+              Raffle
+            </Link>
+            <Link href="/wallet/claim" className="trc-gold-btn rounded-xl px-4 text-xs">
+              Daily claim
+            </Link>
+          </>
+        }
+      />
 
       {summaryError || !summary ? (
         <div
@@ -152,14 +144,14 @@ export function WalletClient({
                   step="0.0001"
                   value={convertAmount}
                   onChange={(e) => setConvertAmount(e.target.value)}
-                  className="mt-1 block w-40 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                  className="trc-field mt-1 block w-40 max-w-full px-3 py-2 font-mono text-sm text-zinc-100"
                 />
               </label>
               <button
                 type="button"
                 disabled={pending}
                 onClick={convertPrize}
-                className="rounded-md border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-sm font-semibold text-amber-100 disabled:opacity-50"
+                className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
               >
                 Convert
               </button>

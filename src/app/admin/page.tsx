@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -77,6 +78,8 @@ export default async function AdminPage() {
   ];
 
   return (
+    
+    <PageFrame>
     <div className="space-y-6">
       <AdminSubNav />
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -154,5 +157,6 @@ export default async function AdminPage() {
       campaigns={(campaigns || []) as AdCampaign[]}
     />
     </div>
+    </PageFrame>
   );
 }

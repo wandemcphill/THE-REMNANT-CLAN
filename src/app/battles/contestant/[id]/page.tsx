@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ContestantSpotlightClient } from "@/components/battles/ContestantSpotlightClient";
@@ -90,6 +91,8 @@ export default async function ContestantSpotlightPage({
   const synced = await fetchPublicTikTokProfile(appRow.tiktok_handle);
 
   return (
+    
+    <PageFrame>
     <ContestantSpotlightClient
       currentUser={currentUser}
       application={appRow as BoxApplication}
@@ -103,5 +106,6 @@ export default async function ContestantSpotlightPage({
           : null
       }
     />
+    </PageFrame>
   );
 }

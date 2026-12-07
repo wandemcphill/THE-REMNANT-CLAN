@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { TraderWholesaleClient } from "@/components/finance/TraderWholesaleClient";
 
@@ -12,12 +13,12 @@ export default async function TraderWholesalePage() {
     .maybeSingle();
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">Wholesale</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-sm text-zinc-400">
-        Approved traders buy inventory from treasury. Coins land in the trader wallet after
-        payment settles.
-      </p>
+      <PageHeader
+        title="Wholesale"
+        description="Approved traders buy inventory from treasury. Coins land in the trader wallet after payment settles."
+      />
       {error ? (
         <p className="text-sm text-rose-300" role="alert">
           {error.message}

@@ -9,6 +9,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { AffiliateCommunity, Profile } from "@/types/database";
 import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
@@ -95,6 +96,7 @@ export default async function AffiliatesPage() {
     : null;
 
   return (
+    <PageFrame>
     <div className="space-y-6">
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
@@ -275,5 +277,6 @@ export default async function AffiliatesPage() {
         })}
       </section>
     </div>
+    </PageFrame>
   );
 }

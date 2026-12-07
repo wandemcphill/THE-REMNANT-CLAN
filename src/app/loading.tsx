@@ -1,6 +1,9 @@
+import { PageFrame } from "@/components/layout/PageChrome";
+
 export default function RootLoading() {
   return (
-    <div className="space-y-6 animate-pulse py-2">
+    <PageFrame>
+    <div className="space-y-6 animate-pulse">
       <div className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
         <div className="h-5 w-44 rounded-full bg-amber-400/15" />
         <div className="h-8 w-3/4 max-w-lg rounded-2xl bg-white/10" />
@@ -31,5 +34,6 @@ export default function RootLoading() {
         ))}
       </div>
     </div>
+    </PageFrame>
   );
 }

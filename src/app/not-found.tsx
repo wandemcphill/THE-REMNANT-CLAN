@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { Home, Compass, Swords } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-xl py-14">
+    <PageFrame width="auth">
       <div className="trc-card-glow rounded-3xl p-8 text-center space-y-4">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-300">
           <Compass className="h-7 w-7" />
@@ -34,6 +35,6 @@ export default function NotFound() {
           </Link>
         </div>
       </div>
-    </div>
+    </PageFrame>
   );
 }

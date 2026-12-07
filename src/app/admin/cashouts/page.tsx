@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CashoutDeskAdminClient } from "@/components/cashout/CashoutDeskAdminClient";
@@ -27,9 +28,12 @@ export default async function AdminCashoutsPage() {
   ]);
 
   return (
+    
+    <PageFrame>
     <CashoutDeskAdminClient
       settings={settings as CashoutSettings}
       requests={(reqs || []) as CoinCashoutRequest[]}
     />
+    </PageFrame>
   );
 }

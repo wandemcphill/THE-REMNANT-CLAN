@@ -1,6 +1,7 @@
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import { FinanceControlTowerClient } from "@/components/finance/FinanceControlTowerClient";
 import type { Profile } from "@/types/database";
@@ -67,26 +68,13 @@ export default async function AdminFinancePage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl text-zinc-50">Finance control tower</h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            All figures are queried from the live ledger and order tables.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link href="/admin/treasury" className="text-amber-300 hover:underline">
-            Treasury desk
-          </Link>
-          <Link href="/admin/traders" className="text-amber-300 hover:underline">
-            Trader KYC
-          </Link>
-          <Link href="/admin/disputes" className="text-amber-300 hover:underline">
-            Disputes
-          </Link>
-        </div>
-      </div>
+    <PageFrame>
+      <AdminSubNav />
+      <PageHeader
+        eyebrow="Admin"
+        title="Finance control tower"
+        description="All figures are queried from the live ledger and order tables."
+      />
       <FinanceControlTowerClient
         reconciliation={(reconciliation as Record<string, unknown>) || null}
         settings={(settings as never) || null}
@@ -100,6 +88,6 @@ export default async function AdminFinancePage() {
         }}
         draws={(draws as never[]) || []}
       />
-    </div>
+    </PageFrame>
   );
 }

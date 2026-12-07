@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import {
   Radio,
@@ -142,9 +143,11 @@ export default async function HomePage() {
   const battles = (upcomingBattles || []) as BoxEvent[];
 
   return (
+    
+    <PageFrame width="wide">
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-amber-400/35 bg-[#09090d]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(230,185,83,0.16),transparent_42%),linear-gradient(160deg,#120c0a_0%,#070709_58%)]" />
+      <section className="trc-card-glow relative overflow-hidden rounded-3xl">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--trc-glow-a),transparent_42%)]" />
         <div className="relative z-10 p-6 sm:p-10 max-w-2xl">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-rose-200">
             <span className="relative h-2 w-2 rounded-full bg-rose-500 live-dot-ring" />
@@ -337,5 +340,6 @@ export default async function HomePage() {
         </Link>
       </nav>
     </div>
+    </PageFrame>
   );
 }

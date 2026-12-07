@@ -20,7 +20,7 @@ export type TraderP2pOrder = {
 };
 
 const fieldClass =
-  "mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100";
+  "mt-1 trc-field px-3 py-2 text-sm text-zinc-100";
 
 const OPEN = new Set(["created", "payment_pending", "proof_submitted", "disputed"]);
 
@@ -162,7 +162,7 @@ export function TraderOrdersClient({
                   type="button"
                   disabled={busy === order.id}
                   onClick={() => void confirmRelease(order.id)}
-                  className="mt-3 bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                  className="trc-gold-btn mt-3 rounded-xl px-4 text-sm disabled:opacity-50"
                 >
                   {busy === order.id ? "Releasing…" : "Confirm release"}
                 </button>
@@ -185,7 +185,7 @@ export function TraderOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void submitProof(order)}
-                    className="mt-2 bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                    className="trc-gold-btn mt-2 rounded-xl px-4 text-sm disabled:opacity-50"
                   >
                     Submit proof
                   </button>

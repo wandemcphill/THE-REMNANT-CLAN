@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { getWalletSummary } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -6,7 +7,7 @@ import type { TrcTraderProfile } from "@/lib/finance/types";
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-b border-zinc-800/80 py-3">
+    <div className="trc-card rounded-2xl px-4 py-3">
       <p className="text-[11px] uppercase tracking-[0.18em] text-zinc-500">{label}</p>
       <p className="mt-1 font-mono text-xl text-amber-200">{value}</p>
     </div>
@@ -65,14 +66,12 @@ export default async function TraderDashboardPage() {
   const buybackRate = settings?.wholesale_buyback_rate_ngn;
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">
-        {trader?.legal_name || "Trader dashboard"}
-      </h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        @{trader?.username || "trader"} · Nationality {trader?.nationality || "—"} · Operates in{" "}
-        {trader?.country_of_operation || "—"}
-      </p>
+      <PageHeader
+        title="Dashboard"
+        description={`@${trader?.username || "trader"} · Nationality ${trader?.nationality || "—"} · Operates in ${trader?.country_of_operation || "—"}`}
+      />
 
       {loadError ? (
         <p className="mt-4 text-sm text-rose-300" role="alert">
@@ -114,14 +113,14 @@ export default async function TraderDashboardPage() {
         </section>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-4 text-sm">
-        <Link href="/trader/offers" className="text-amber-300 hover:underline">
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/trader/offers" className="trc-gold-btn rounded-xl px-4 text-xs">
           Publish an offer
         </Link>
-        <Link href="/trader/wholesale" className="text-amber-300 hover:underline">
+        <Link href="/trader/wholesale" className="trc-btn-quiet">
           Buy wholesale
         </Link>
-        <Link href="/wallet" className="text-amber-300 hover:underline">
+        <Link href="/wallet" className="trc-btn-quiet">
           Member wallet
         </Link>
       </div>
