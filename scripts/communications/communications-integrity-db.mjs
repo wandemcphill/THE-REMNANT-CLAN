@@ -568,7 +568,6 @@ check(
   !leaked.includes("+234") && !leaked.includes("code_hash") && !leaked.includes("@example.com") && dry.rows[0].result.inserted === false
 );
 
-db.release();
 await serviceQuery(`
   update public.trc_comm_settings
   set test_mode = false, quiet_start = '00:00', quiet_end = '00:00', max_per_user_per_day = 100
