@@ -94,14 +94,18 @@ describe("private trader KYC file-signature verification", () => {
 
 
 describe("server-side KYC PDF parsing", () => {
-  function makePdf(openAction = false): Buffer {
-    const catalogAction = openAction
+  function makePdf(options: { openAction?: boolean; annotation?: boolean } = {}): Buffer {
+    const catalogAction = options.openAction
       ? " /OpenAction << /S /JavaScript /JS (app.alert) >>"
       : "";
+    const pageAnnotations = options.annotation ? " /Annots [4 0 R]" : "";
     const objects = [
       `1 0 obj\n<< /Type /Catalog /Pages 2 0 R${catalogAction} >>\nendobj\n`,
       "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-      "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>\nendobj\n",
+      `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >>${pageAnnotations} >>\nendobj\n`,
+      ...(options.annotation
+        ? ["4 0 obj\n<< /Type /Annot /Subtype /FileAttachment /Rect [10 10 20 20] /Contents (KYC attachment) >>\nendobj\n"]
+        : []),
     ];
 
     let pdf = "%PDF-1.4\n";
@@ -127,9 +131,18 @@ describe("server-side KYC PDF parsing", () => {
   });
 
   it("rejects a PDF with a document-open JavaScript action", async () => {
-    await expect(verifyKycPdfDocument(makePdf(true))).resolves.toMatchObject({
+    await expect(verifyKycPdfDocument(makePdf({ openAction: true }))).resolves.toMatchObject({
       ok: false,
       error: expect.stringMatching(/JavaScript|automatic action/i),
+    });
+  });
+
+  it("rejects an annotated PDF, including file-attachment annotations", async () => {
+    await expect(
+      verifyKycPdfDocument(makePdf({ annotation: true }))
+    ).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/annotation/i),
     });
   });
 
