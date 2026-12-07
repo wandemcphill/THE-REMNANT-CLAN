@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { UPLOAD_PURPOSES, type UploadPurpose } from "@/lib/upload-policy";
 
@@ -132,4 +133,109 @@ export function verifyKycDocumentSignature(
     };
   }
   return { ok: true, detectedMime };
+}
+
+
+export type RasterImageVerificationResult =
+  | {
+      ok: true;
+      detectedMime: string;
+      width: number;
+      height: number;
+      pages: number;
+    }
+  | { ok: false; error: string };
+
+const MAX_DECODE_PIXELS = 40_000_000;
+const MAX_ANIMATED_PAGES = 120;
+
+const SHARP_FORMATS_BY_MIME: Record<string, readonly string[]> = {
+  "image/jpeg": ["jpeg"],
+  "image/png": ["png"],
+  "image/webp": ["webp"],
+  "image/gif": ["gif"],
+  "image/avif": ["heif"],
+  "image/heic": ["heif"],
+  "image/heif": ["heif"],
+};
+
+/**
+ * Decode untrusted raster bytes before storage. Metadata is only a cheap
+ * preflight; stats() forces pixel decoding and fails on corrupt/truncated data.
+ */
+export async function verifyRasterImage(
+  bytes: Uint8Array,
+  expectedMime: string
+): Promise<RasterImageVerificationResult> {
+  const allowedFormats = SHARP_FORMATS_BY_MIME[expectedMime];
+  if (!allowedFormats) {
+    return {
+      ok: false,
+      error: "This image format cannot be decoded by the server.",
+    };
+  }
+
+  if (bytes.byteLength === 0) {
+    return { ok: false, error: "The image file is empty." };
+  }
+
+  const input = Buffer.from(bytes);
+  try {
+    const metadata = await sharp(input, {
+      failOn: "warning",
+      limitInputPixels: MAX_DECODE_PIXELS,
+      sequentialRead: true,
+    }).metadata();
+
+    const width = metadata.width ?? 0;
+    const pageHeight = metadata.pageHeight ?? metadata.height ?? 0;
+    const pages = metadata.pages ?? 1;
+    const decodedPixels = width * pageHeight * pages;
+
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(pageHeight) ||
+      width <= 0 ||
+      pageHeight <= 0 ||
+      !Number.isInteger(pages) ||
+      pages < 1 ||
+      pages > MAX_ANIMATED_PAGES ||
+      !Number.isSafeInteger(decodedPixels) ||
+      decodedPixels > MAX_DECODE_PIXELS
+    ) {
+      return {
+        ok: false,
+        error: "The image dimensions or animation frame count exceed the server's safe decoding limits.",
+      };
+    }
+
+    if (!metadata.format || !allowedFormats.includes(metadata.format)) {
+      return {
+        ok: false,
+        error: "The decoded image format does not match its verified file signature.",
+      };
+    }
+
+    // animated:true asks libvips to decode all frames/pages, not just the
+    // first preview frame. failOn:'warning' rejects truncated/corrupt pixels.
+    await sharp(input, {
+      animated: true,
+      failOn: "warning",
+      limitInputPixels: MAX_DECODE_PIXELS,
+      sequentialRead: true,
+    }).stats();
+
+    return {
+      ok: true,
+      detectedMime: expectedMime,
+      width,
+      height: pageHeight,
+      pages,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "The image is corrupt, truncated, unsupported by the server decoder, or exceeds safe decoding limits.",
+    };
+  }
 }
