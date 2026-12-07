@@ -5,6 +5,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
+import { createMediaVerificationToken } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -291,8 +292,22 @@ export async function POST(request: Request) {
       // Official Cloudinary SHA-1 parameter signing (alphabetical keys + api_secret)
       const paramsToSign = isBattleVideo
         ? `overwrite=false&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`
-        : `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
+        : `folder=${folder}&overwrite=false&public_id=${publicId}&timestamp=${timestamp}${cloudinary.apiSecret}`;
       const signature = createHash("sha1").update(paramsToSign).digest("hex");
+      const verificationToken = createMediaVerificationToken(
+        {
+          version: 1,
+          userId: user.id,
+          provider: "cloudinary",
+          assetKey: publicId,
+          purpose,
+          resourceType,
+          contentType,
+          byteSize,
+          expiresAt: Date.now() + 15 * 60 * 1000,
+        },
+        cloudinary.apiSecret
+      );
 
       let intentId: string | null = null;
       if (isBattleVideo) {
@@ -353,7 +368,8 @@ export async function POST(request: Request) {
         signature,
         resourceType,
         intentId,
-        overwrite: isBattleVideo ? false : undefined,
+        overwrite: false,
+        verificationToken,
         uploadUrl: `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/${resourceType}/upload`,
       });
     }
@@ -391,20 +407,63 @@ export async function POST(request: Request) {
         expiresIn: 900,
       });
       const publicUrl = `${r2PublicUrl.replace(/\/$/, "")}/${objectKey}`;
+      const verificationToken = createMediaVerificationToken(
+        {
+          version: 1,
+          userId: user.id,
+          provider: "r2",
+          assetKey: objectKey,
+          purpose,
+          resourceType: isVideo ? "video" : "image",
+          contentType,
+          byteSize,
+          expiresAt: Date.now() + 15 * 60 * 1000,
+        },
+        r2SecretKey
+      );
 
       return NextResponse.json({
         provider: "r2",
         signedUploadUrl,
         objectKey,
         publicUrl,
+        verificationToken,
       });
     }
 
-    // 3. Fallback Storage: Supabase Storage Bucket
+    // 3. Fallback Storage: Supabase Storage Bucket. Fail closed if the
+    // server cannot later download and inspect the uploaded object.
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    if (!serviceRoleKey) {
+      return NextResponse.json(
+        {
+          error: "Server-side media verification is unavailable.",
+          code: "MEDIA_VERIFY_SECRET_MISSING",
+        },
+        { status: 503 }
+      );
+    }
+    const verificationToken = createMediaVerificationToken(
+      {
+        version: 1,
+        userId: user.id,
+        provider: "supabase",
+        assetKey: objectKey,
+        purpose,
+        resourceType: isVideo ? "video" : "image",
+        contentType,
+        byteSize,
+        expiresAt: Date.now() + 15 * 60 * 1000,
+        bucket: "trc-media",
+      },
+      serviceRoleKey
+    );
+
     return NextResponse.json({
       provider: "supabase",
       bucket: "trc-media",
       objectKey,
+      verificationToken,
     });
   } catch (err) {
     const message =
