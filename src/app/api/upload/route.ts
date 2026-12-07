@@ -4,7 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
-import { validateMultipartContentLength } from "@/lib/media/request-size";
+import { parseMultipartFormDataBounded } from "@/lib/media/request-size";
 import { verifyMediaSignature, sniffMediaMime, normalizeRasterImage, MAX_DECODE_PIXELS } from "@/lib/media/upload-verification";
 
 interface CloudinaryCredentials {
@@ -83,29 +83,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const requestSize = validateMultipartContentLength(
-      request.headers.get("content-length"),
+    const parsedMultipart = await parseMultipartFormDataBounded(
+      request,
       80 * 1024 * 1024
     );
-    if (!requestSize.ok) {
+    if (!parsedMultipart.ok) {
       return NextResponse.json(
         {
           error:
-            requestSize.reason === "too_large"
+            parsedMultipart.reason === "too_large"
               ? "The multipart upload request exceeds the 80 MB limit."
-              : "Invalid Content-Length header.",
+              : "A valid multipart upload body is required.",
         },
-        { status: requestSize.reason === "too_large" ? 413 : 400 }
+        { status: parsedMultipart.reason === "too_large" ? 413 : 400 }
       );
     }
-
-    const formData = await request.formData().catch(() => null);
-    if (!formData) {
-      return NextResponse.json(
-        { error: "Multipart upload body is required." },
-        { status: 400 }
-      );
-    }
+    const formData = parsedMultipart.formData;
 
     const fileEntry = formData.get("file");
     if (!fileEntry || typeof fileEntry === "string") {
