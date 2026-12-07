@@ -432,7 +432,9 @@ export async function POST(request: Request) {
       }
 
       const cloudForm = new FormData();
-      const uploadBlob = normalizedImageBytes\n        ? new Blob([new Uint8Array(normalizedImageBytes)], { type: contentType })\n        : file;\n      cloudForm.set(\n        "file",\n        uploadBlob,\n        normalizedImageBytes ? `${basename}.webp` : filename\n      );
+      const uploadBlob = normalizedImageBytes
+        ? new Blob([new Uint8Array(normalizedImageBytes)], { type: contentType })
+        : file;\n      cloudForm.set(\n        "file",\n        uploadBlob,\n        normalizedImageBytes ? `${basename}.webp` : filename\n      );
       cloudForm.set("api_key", cloudinary.apiKey);
       cloudForm.set("timestamp", String(timestamp));
       cloudForm.set("signature", signature);
