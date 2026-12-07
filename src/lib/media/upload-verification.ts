@@ -1,6 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { UPLOAD_PURPOSES, type UploadPurpose } from "@/lib/upload-policy";
 
+export type MediaSignatureResult =
+  | { ok: true; detectedMime: string; resourceType: "image" | "video" }
+  | { ok: false; error: string };
+
 function ascii(bytes: Uint8Array, start: number, end: number): string {
   return String.fromCharCode(...bytes.slice(start, end));
 }
