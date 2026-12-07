@@ -4,7 +4,8 @@
 alter table public.trc_comm_consent_events
   add column if not exists consent_text text;
 
-revoke insert, update, delete on public.trc_comm_preferences from authenticated, anon, public;
+revoke all on table public.trc_comm_preferences from authenticated, anon, public;
+grant select on table public.trc_comm_preferences to authenticated;
 
 drop policy if exists trc_comm_preferences_own on public.trc_comm_preferences;
 drop policy if exists trc_comm_preferences_select_own on public.trc_comm_preferences;

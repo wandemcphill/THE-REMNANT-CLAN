@@ -38,8 +38,8 @@ async function serviceQuery(sql, params = []) {
 }
 
 async function asService() {
-  await pool.query("select set_config('request.jwt.claim.role', 'service_role', false)");
-  await pool.query("select set_config('request.jwt.claim.sub', '', false)");
+  await serviceQuery("select set_config('request.jwt.claim.role', 'service_role', false)");
+  await serviceQuery("select set_config('request.jwt.claim.sub', '', false)");
 }
 
 function hmac(code) {
@@ -152,17 +152,19 @@ try {
     denied = /permission denied/i.test(error.message);
   }
   let insertDenied = false;
+  let insertError = "";
   try {
     await reader.query(
       "insert into public.trc_comm_preferences (user_id, category, channel, opted_in) values ($1, 'live_alerts', 'email', true)",
       [member]
     );
   } catch (error) {
-    insertDenied = /permission denied/i.test(error.message);
+    insertError = error.message;
+    insertDenied = /permission denied|row-level security/i.test(error.message);
   }
   await reader.query("rollback");
   check("5 OTP cannot be read by the member", denied);
-  check("11b members cannot write preferences directly", insertDenied);
+  check("11b members cannot write preferences directly", insertDenied, insertError);
 } finally {
   reader.release();
 }

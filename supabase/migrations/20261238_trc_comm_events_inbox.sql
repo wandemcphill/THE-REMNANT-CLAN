@@ -1,3 +1,6 @@
+revoke all on table public.trc_comm_preferences from authenticated, anon, public;
+grant select on table public.trc_comm_preferences to authenticated;
+
 -- Event coverage, follower-scoped LIVE alerts, personalised raffle results,
 -- in-app inbox commits, and admin operations that do not return contact details.
 
