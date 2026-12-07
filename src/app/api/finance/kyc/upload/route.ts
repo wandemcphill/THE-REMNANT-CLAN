@@ -78,7 +78,7 @@ export async function POST(request: Request) {
         { status: 413 }
       );
     }
-    uploadBytes = normalized.bytes;
+    uploadBytes = Buffer.from(normalized.bytes);
     storedMime = normalized.detectedMime;
   }
 
