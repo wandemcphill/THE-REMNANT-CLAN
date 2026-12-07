@@ -407,25 +407,14 @@ export async function verifyKycPdfDocument(
         };
       }
 
-      for (const annotation of annotations) {
-        const data = annotation as Record<string, unknown>;
-        const link = data.unsafeUrl ?? data.url;
-        const unsafeLink =
-          typeof link === "string" &&
-          !/^https?:\/\//i.test(link);
-
-        if (
-          data.annotationType === 20 ||
-          Boolean(data.action) ||
-          hasEntries(data.actions) ||
-          Boolean(data.fieldType) ||
-          unsafeLink
-        ) {
-          return {
-            ok: false,
-            error: "This KYC PDF contains an interactive or unsafe annotation.",
-          };
-        }
+      // KYC submissions are static identity evidence, not interactive
+      // documents. Reject every annotation, including links, widgets,
+      // file-attachment notes, launch actions, and embedded media annotations.
+      if (annotations.length > 0) {
+        return {
+          ok: false,
+          error: "This KYC PDF contains an interactive or embedded annotation.",
+        };
       }
     }
 
@@ -437,13 +426,7 @@ export async function verifyKycPdfDocument(
     }
 
     return { ok: true, pageCount: document.numPages };
-  } catch (error) {
-    // Keep the client response generic; the server log gives operators the
-    // parser failure class without exposing document bytes or user content.
-    console.error(
-      "[KYC PDF validation] parser rejected document:",
-      error instanceof Error ? error.message : String(error)
-    );
+  } catch {
     return {
       ok: false,
       error: timedOut
