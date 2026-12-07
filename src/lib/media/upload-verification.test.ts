@@ -5,6 +5,7 @@ import {
   verifyMediaSignature,
   verifyKycDocumentSignature,
   verifyRasterImage,
+  normalizeRasterImage,
 } from "@/lib/media/upload-verification";
 
 function pngHeader(): Uint8Array {
