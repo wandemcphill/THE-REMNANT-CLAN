@@ -98,7 +98,7 @@ await serviceQuery(
   [member]
 );
 const legacy = await serviceQuery(
-  `select status, last_error from public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $3, null)`,
+  `select result->>'status' as status, result->>'last_error' as last_error from (select public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $3, null) as result) queued`,
   [member, `legacy:${member}`, member]
 );
 check("2 legacy CRM opt-in cannot authorise delivery", legacy.rows[0].status === "suppressed" && legacy.rows[0].last_error.includes("consent"));
