@@ -6,6 +6,7 @@ import {
   verifyKycDocumentSignature,
   verifyRasterImage,
   normalizeRasterImage,
+  verifyKycPdfDocument,
 } from "@/lib/media/upload-verification";
 
 function pngHeader(): Uint8Array {
@@ -90,6 +91,54 @@ describe("private trader KYC file-signature verification", () => {
   });
 });
 
+
+
+describe("server-side KYC PDF parsing", () => {
+  function makePdf(openAction = false): Buffer {
+    const catalogAction = openAction
+      ? " /OpenAction << /S /JavaScript /JS (app.alert) >>"
+      : "";
+    const objects = [
+      `1 0 obj\n<< /Type /Catalog /Pages 2 0 R${catalogAction} >>\nendobj\n`,
+      "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+      "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>\nendobj\n",
+    ];
+
+    let pdf = "%PDF-1.4\n";
+    const offsets = [0];
+    for (const object of objects) {
+      offsets.push(Buffer.byteLength(pdf, "binary"));
+      pdf += object;
+    }
+    const xrefOffset = Buffer.byteLength(pdf, "binary");
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (const offset of offsets.slice(1)) {
+      pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+    return Buffer.from(pdf, "binary");
+  }
+
+  it("parses a benign one-page PDF", async () => {
+    await expect(verifyKycPdfDocument(makePdf())).resolves.toEqual({
+      ok: true,
+      pageCount: 1,
+    });
+  });
+
+  it("rejects a PDF with a document-open JavaScript action", async () => {
+    await expect(verifyKycPdfDocument(makePdf(true))).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/JavaScript|automatic action/i),
+    });
+  });
+
+  it("rejects an incomplete PDF instead of accepting its header alone", async () => {
+    await expect(
+      verifyKycPdfDocument(Buffer.from("%PDF-1.7\nnot-a-complete-document"))
+    ).resolves.toMatchObject({ ok: false });
+  });
+});
 
 describe("full raster image decoding", () => {
   async function makeImage(format: "png" | "jpeg" | "webp") {
