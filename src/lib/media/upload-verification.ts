@@ -239,3 +239,66 @@ export async function verifyRasterImage(
     };
   }
 }
+
+
+export type RasterImageNormalizationResult =
+  | {
+      ok: true;
+      detectedMime: "image/webp";
+      bytes: Buffer;
+      width: number;
+      height: number;
+      pages: number;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Re-encode verified raster input as metadata-free WebP before it is stored.
+ * Orientation is applied to pixels; EXIF, XMP, IPTC and source container
+ * metadata are intentionally not copied to the output.
+ */
+export async function normalizeRasterImage(
+  bytes: Uint8Array,
+  expectedMime: string
+): Promise<RasterImageNormalizationResult> {
+  const source = await verifyRasterImage(bytes, expectedMime);
+  if (!source.ok) return source;
+
+  try {
+    const normalizedBytes = await sharp(Buffer.from(bytes), {
+      animated: true,
+      failOn: "warning",
+      limitInputPixels: MAX_DECODE_PIXELS,
+      sequentialRead: true,
+    })
+      .rotate()
+      .webp({
+        quality: 88,
+        effort: 4,
+        smartSubsample: true,
+      })
+      .toBuffer();
+
+    const normalized = await verifyRasterImage(normalizedBytes, "image/webp");
+    if (!normalized.ok) {
+      return {
+        ok: false,
+        error: "The normalized image could not be decoded and verified.",
+      };
+    }
+
+    return {
+      ok: true,
+      detectedMime: "image/webp",
+      bytes: normalizedBytes,
+      width: normalized.width,
+      height: normalized.height,
+      pages: normalized.pages,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "The image could not be safely re-encoded for storage.",
+    };
+  }
+}
