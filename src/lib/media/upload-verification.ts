@@ -146,7 +146,7 @@ export type RasterImageVerificationResult =
     }
   | { ok: false; error: string };
 
-const MAX_DECODE_PIXELS = 40_000_000;
+export const MAX_DECODE_PIXELS = 40_000_000;
 const MAX_ANIMATED_PAGES = 120;
 
 const SHARP_FORMATS_BY_MIME: Record<string, readonly string[]> = {
