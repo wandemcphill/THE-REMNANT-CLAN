@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
@@ -212,6 +213,13 @@ async function inspectR2Asset(claims: MediaVerificationClaims) {
     throw new Error("R2 asset key is outside the authenticated user's upload prefix.");
   }
 
+  const head = await client.send(
+    new HeadObjectCommand({ Bucket: bucket, Key: claims.assetKey })
+  );
+  if (head.ContentLength !== claims.byteSize) {
+    await deleteUnverifiedAsset(claims, null);
+    throw new Error("R2 object size does not match the authorised upload.");
+  }
   const result = await client.send(
     new GetObjectCommand({
       Bucket: bucket,
@@ -219,9 +227,8 @@ async function inspectR2Asset(claims: MediaVerificationClaims) {
       Range: "bytes=0-63",
     })
   );
-  if (result.ContentLength !== claims.byteSize || !result.Body) {
-    await deleteUnverifiedAsset(claims, null);
-    throw new Error("R2 object size does not match the authorised upload.");
+  if (!result.Body) {
+    throw new Error("R2 object returned no bytes for inspection.");
   }
   return result.Body.transformToByteArray();
 }
