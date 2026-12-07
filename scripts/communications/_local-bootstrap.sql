@@ -43,6 +43,20 @@ returns boolean language sql stable as $$
   );
 $$;
 
+create or replace function public.trc_official_platform_profile_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select id
+  from public.profiles
+  where role = 'mumcy_imisi'
+  order by created_at asc nulls last, id asc
+  limit 1;
+$$;
+
 create or replace function private.is_admin()
 returns boolean language sql stable as $$
   select exists (

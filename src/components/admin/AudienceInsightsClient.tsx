@@ -6,7 +6,6 @@ import {
   BarChart3,
   Compass,
   Download,
-  ExternalLink,
   Globe2,
   Mail,
   MapPin,
@@ -18,6 +17,7 @@ import {
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type { MemberAudienceCrm, Profile } from "@/types/database";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
+import { beginBlast, describeBlast, type BlastView } from "@/lib/communications/go-live";
 
 interface CrmWithProfile extends MemberAudienceCrm {
   member?: Pick<
@@ -64,13 +64,8 @@ export function AudienceInsightsClient({
     "https://www.tiktok.com/@mumcyimisiioluwa/live"
   );
   const [sending, setSending] = useState(false);
-  const [blastResult, setBlastResult] = useState<{
-    emailEligibleCount: number;
-    emailsDispatched: number;
-    emailMode: string;
-    whatsappEligibleCount: number;
-    whatsappDirectLinks: { phone: string | null; waUrl: string }[];
-  } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [blastView, setBlastView] = useState<BlastView | null>(null);
 
   const stats = useMemo(() => {
     let male = 0;
@@ -223,25 +218,35 @@ export function AudienceInsightsClient({
 
   async function handleAutomatedLiveBlast(e: React.FormEvent) {
     e.preventDefault();
+    if (!beginBlast(sending)) return;
+    if (!confirmed) {
+      setBlastView({
+        tone: "error",
+        title: "LIVE alert was not queued",
+        detail: "Confirm the platform LIVE queue before submitting.",
+      });
+      return;
+    }
     setSending(true);
+    setBlastView(null);
     try {
       const res = await fetch("/api/automation/go-live-blast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ headline, message, liveUrl }),
+        body: JSON.stringify({ scope: "platform", headline, message, liveUrl }),
       });
-      const data = await res.json();
-      if (data.ok) {
-        setBlastResult(data);
-      }
+      const data = await res.json().catch(() => ({}));
+      setBlastView(describeBlast(data));
+    } catch (error) {
+      setBlastView({
+        tone: "error",
+        title: "LIVE alert was not queued",
+        detail: error instanceof Error ? error.message : "The queue request failed.",
+      });
     } finally {
       setSending(false);
     }
   }
-
-  const channelWhatsappUrl = `https://wa.me/?text=${encodeURIComponent(
-    `🔴 *${headline}*\n\n${message}\n\n👉 ${liveUrl}`
-  )}`;
 
   return (
     <div className="space-y-7">
@@ -489,15 +494,6 @@ export function AudienceInsightsClient({
                 Send Automated LIVE Stream URL (WhatsApp + Email + Push)
               </h2>
             </div>
-            <a
-              href={channelWhatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-extrabold text-emerald-200"
-            >
-              <span>Share to WhatsApp Channel</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
           </div>
 
           <form onSubmit={handleAutomatedLiveBlast} className="space-y-3">
@@ -542,47 +538,30 @@ export function AudienceInsightsClient({
               />
             </div>
 
+            <label className="flex items-center gap-2 text-xs text-zinc-200">
+              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              I confirm this queues a platform LIVE alert for official followers. It does not send immediately.
+            </label>
             <button
               type="submit"
-              disabled={sending}
+              disabled={sending || !confirmed}
               className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-black cursor-pointer disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
-              <span>
-                {sending
-                  ? "Dispatching Push, Email & WhatsApp Queue..."
-                  : `Blast LIVE Stream URL to ${stats.optWhatsapp} WhatsApp + ${stats.optEmail} Email Followers`}
-              </span>
+              <span>{sending ? "Queuing platform LIVE alert..." : "Queue platform LIVE alert"}</span>
             </button>
           </form>
 
-          {blastResult && (
-            <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 space-y-2.5 text-xs">
-              <div className="font-extrabold text-emerald-300">
-                ✓ Web Push Blasted Live · {blastResult.emailEligibleCount}{" "}
-                Emails Prepared (
-                {blastResult.emailMode === "live_resend_api"
-                  ? `${blastResult.emailsDispatched} sent via Resend`
-                  : "Queue ready — add RESEND_API_KEY in .env.local for instant inbox delivery"}
-                ) · {blastResult.whatsappEligibleCount} Direct WhatsApp Links
-                Ready:
-              </div>
-              {blastResult.whatsappDirectLinks.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {blastResult.whatsappDirectLinks.map((w, idx) => (
-                    <a
-                      key={idx}
-                      href={w.waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-black/50 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/20"
-                    >
-                      <span>Ping {w.phone} on WhatsApp</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  ))}
-                </div>
-              )}
+          {blastView && (
+            <div
+              className={`rounded-2xl border p-4 text-xs ${
+                blastView.tone === "error"
+                  ? "border-rose-400/40 bg-rose-500/10 text-rose-100"
+                  : "border-emerald-400/40 bg-emerald-500/10 text-emerald-100"
+              }`}
+            >
+              <p className="font-extrabold">{blastView.title}</p>
+              <p className="mt-1">{blastView.detail}</p>
             </div>
           )}
         </section>

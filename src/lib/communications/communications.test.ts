@@ -10,6 +10,9 @@ import { orderedTemplateParams, escapeHtml } from "@/lib/communications/template
 import { requestPhoneVerification } from "@/lib/communications/phone-flow";
 import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
+import { DEFAULT_GRAPH_VERSION, graphApiVersion } from "@/lib/communications/whatsapp-cloud";
+import { beginBlast, describeBlast, resolveLiveRoute } from "@/lib/communications/go-live";
+import { readFileSync } from "node:fs";
 import { metaSignatureValid } from "@/lib/communications/meta-signature";
 import { subscriptionIsComplete } from "@/lib/communications/push";
 
@@ -148,6 +151,38 @@ describe("communications delivery guards", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.permanent).toBe(true);
+  });
+
+  it("uses the verified Graph API version and rejects a malformed override", () => {
+    expect(DEFAULT_GRAPH_VERSION).toBe("v27.0");
+    expect(graphApiVersion(undefined)).toBe("v27.0");
+    expect(graphApiVersion("v25.0")).toBe("v25.0");
+    expect(() => graphApiVersion("latest")).toThrow(/invalid Graph API version/);
+  });
+
+  it("routes platform LIVE to the official profile and describes a queue without calling it sent", () => {
+    const official = "11111111-1111-4111-8111-111111111111";
+    const platform = resolveLiveRoute({ officialPlatformId: official });
+    const ignoredAdmin = resolveLiveRoute({
+      scope: "platform",
+      hostId: "22222222-2222-4222-8222-222222222222",
+      officialPlatformId: official,
+    });
+    expect(platform.ok && platform.contextId).toBe(official);
+    expect(platform.ok && platform.eventType).toBe("platform_live");
+    expect(ignoredAdmin.ok && ignoredAdmin.contextId).toBe(official);
+    expect(resolveLiveRoute({ officialPlatformId: null }).ok).toBe(false);
+    expect(resolveLiveRoute({ scope: "affiliate", affiliateId: "not-a-uuid", officialPlatformId: official }).ok).toBe(false);
+    expect(describeBlast({ ok: true, queued: true, sent: false, fanout: { considered: 4, pending: 2 } }).title).toBe("Queued for dispatch");
+    expect(describeBlast({ ok: true, queued: true, fanout: { considered: 3, pending: 0 } }).title).toBe("Queued with nobody eligible");
+    expect(describeBlast({ ok: false, error: "Forbidden" }).title).toMatch(/not queued/);
+    expect(describeBlast({ ok: true, fanout: { blocked: true } }).detail).toMatch(/Nothing was sent|No provider/);
+    expect(describeBlast({})).not.toHaveProperty("whatsappDirectLinks");
+    expect(beginBlast(true)).toBe(false);
+    expect(beginBlast(false)).toBe(true);
+    const screen = readFileSync("src/components/admin/AudienceInsightsClient.tsx", "utf8");
+    expect(screen).not.toContain("whatsappDirectLinks");
+    expect(screen).toContain('scope: "platform"');
   });
 
   it("does not accept an incomplete push subscription", () => {

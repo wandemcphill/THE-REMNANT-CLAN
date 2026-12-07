@@ -22,6 +22,7 @@ const MIGRATIONS = [
   "20261237_trc_comm_dispatch_safety.sql",
   "20261238_trc_comm_events_inbox.sql",
   "20261239_trc_comm_scheduler.sql",
+  "20261240_trc_comm_live_routing_and_limits.sql",
 ];
 
 function isLoopbackAddress(address) {

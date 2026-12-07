@@ -14,6 +14,10 @@ Do not apply these migrations to production from this task. Do not commit real s
 - In-app dispatch writes `trc_notifications` and does not mark the outbox accepted until that insert commits.
 - Affiliate LIVE transitions, competition status changes, and raffle settlement enqueue the matching template for the eligible audience. Going offline cancels unsent affiliate LIVE alerts. A save while already live does not send another alert.
 - Voting-close and session reminders are created by `trc_comm_enqueue_due_reminders()`.
+- A platform LIVE alert uses event `platform_live` and `public.trc_official_platform_profile_id()`. Recipients are `trc_page_follows` rows with `target_type = 'platform'`. It does not use the admin's profile. Affiliate LIVE stays on `target_type = 'affiliate'`. A member or gifter LIVE stays on those follow types.
+- `/api/automation/go-live-blast` queues the alert. `queued` is not `sent`. The response includes `eventType`, `contextId`, and fanout counts `considered`, `pending`, `suppressed`, and `blocked`. It does not return phone numbers or `wa.me` links.
+- OTP request rows are kept for 24 hours, which covers the 15-minute rate-limit window, and then `trc_comm_purge_otp_requests()` deletes them. Reservation takes a per-user and per-phone lock so concurrent calls cannot exceed three requests.
+- A paid reservation records `reserved_on`. Releasing it after midnight returns the amount to that day, once.
 - Inbound STOP handling is implemented for Meta, Termii, and Africa's Talking. A bad signature or secret is rejected. WhatsApp STOP changes WhatsApp only. SMS STOP changes SMS only.
 
 ## What still needs human setup
@@ -73,7 +77,7 @@ NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-`META_GRAPH_API_VERSION` defaults to `v25.0` when it is unset. `v21.0` is not the default.
+`META_GRAPH_API_VERSION` defaults to `v27.0`, the latest Graph API version on Meta's changelog as of 8 December 2026 (https://developers.facebook.com/docs/graph-api/changelog). A blank value uses that default. A non-empty value must look like `v27.0`; a malformed value fails the send instead of being ignored. `v25.0` remains available until 29 July 2028 and can be set explicitly. WhatsApp template sends use `POST /{version}/{phone-number-id}/messages`. That call has no provider idempotency key. If the provider accepts the message and the HTTP response is lost, a later retry can deliver a second copy. Retries stay bounded, and a message is marked accepted only when the provider returns a message id.
 
 `TRC_SMS_PROVIDER` is `termii` or `africastalking`. Termii sends JSON with `api_key`, `to`, `from`, `sms`, `type`, and `channel`. OTP and non-marketing messages use `dnd`. Sponsor marketing uses `generic`. Africa's Talking is not configured unless both `TRC_SMS_API_KEY` and `TRC_AT_USERNAME` are set. That adapter posts `application/x-www-form-urlencoded` with `username`, `to`, `message`, and `from`, and treats HTTP 201 plus recipient status 100, 101, or 102 as acceptance only.
 

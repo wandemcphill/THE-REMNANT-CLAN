@@ -12,11 +12,15 @@ export type SendResult = {
 
 type FetchLike = typeof fetch;
 
-const DEFAULT_GRAPH_VERSION = "v25.0";
+/** Latest Graph API version on Meta's changelog, verified 8 Dec 2026. */
+export const DEFAULT_GRAPH_VERSION = "v27.0";
 
-export function graphApiVersion(configured?: string): string {
-  const version = (configured || process.env.META_GRAPH_API_VERSION || DEFAULT_GRAPH_VERSION).trim();
-  if (!/^v\d+\.\d+$/.test(version)) return DEFAULT_GRAPH_VERSION;
+export function graphApiVersion(configured?: string | null): string {
+  const raw = configured == null ? "" : configured.trim();
+  const version = raw === "" ? DEFAULT_GRAPH_VERSION : raw;
+  if (!/^v\d+\.\d+$/.test(version)) {
+    throw new Error("invalid Graph API version");
+  }
   return version;
 }
 
@@ -61,7 +65,17 @@ export async function sendWhatsAppTemplate(
       error: error instanceof Error ? error.message : "unknown template",
     };
   }
-  const version = graphApiVersion(env.graphVersion);
+  let version: string;
+  try {
+    version = graphApiVersion(env.graphVersion);
+  } catch (error) {
+    return {
+      ok: false,
+      status: "failed",
+      permanent: true,
+      error: error instanceof Error ? error.message : "invalid Graph API version",
+    };
+  }
   const response = await fetchImpl(
     `https://graph.facebook.com/${version}/${env.phoneNumberId}/messages`,
     {
