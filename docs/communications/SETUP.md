@@ -34,3 +34,5 @@ SUPABASE_SERVICE_ROLE_KEY=
 6. Call `POST /api/communications/dispatch` with an admin session or `x-trc-comm-secret`. A queued row is not a sent message.
 
 Phone OTP requests are stored even when SMS delivery is not configured. They do not mark the number verified.
+
+Database triggers queue competition publication when a Box event is inserted, voting-open and results messages when its status becomes `voting` or `completed`, and raffle open, close, and personal-result messages when a draw status changes. Those triggers never roll back the original write. A voting-closing reminder still needs a scheduler. `pg_cron` was not enabled from this change.
