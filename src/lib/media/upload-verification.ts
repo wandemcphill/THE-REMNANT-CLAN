@@ -102,3 +102,34 @@ export function verifyMediaSignature(
     resourceType: detectedMime.startsWith("video/") ? "video" : "image",
   };
 }
+
+
+/** PDF is intentionally limited to the private trader-KYC upload route. */
+export function sniffPdfMime(bytes: Uint8Array): string | null {
+  if (bytes.length >= 5 && ascii(bytes, 0, 5) === "%PDF-") {
+    return "application/pdf";
+  }
+  return null;
+}
+
+export function verifyKycDocumentSignature(
+  bytes: Uint8Array,
+  declaredMime: string
+): { ok: true; detectedMime: string } | { ok: false; error: string } {
+  const detectedMime =
+    sniffPdfMime(bytes) ?? sniffMediaMime(bytes);
+
+  if (!detectedMime || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(detectedMime)) {
+    return {
+      ok: false,
+      error: "KYC document bytes are not a supported PDF, JPEG, PNG, or WebP file.",
+    };
+  }
+  if (detectedMime !== declaredMime) {
+    return {
+      ok: false,
+      error: `KYC file bytes are ${detectedMime}, not the declared ${declaredMime} format.`,
+    };
+  }
+  return { ok: true, detectedMime };
+}
