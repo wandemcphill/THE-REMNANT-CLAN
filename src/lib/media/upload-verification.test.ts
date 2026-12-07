@@ -4,6 +4,7 @@ import {
   sniffMediaMime,
   verifyMediaSignature,
   verifyKycDocumentSignature,
+  verifyRasterImage,
 } from "@/lib/media/upload-verification";
 
 function pngHeader(): Uint8Array {
