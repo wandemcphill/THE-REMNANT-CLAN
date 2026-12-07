@@ -29,12 +29,6 @@ export function SubtleAudiencePrompt({
     existingCrm?.whatsapp_phone || ""
   );
   const [email, setEmail] = useState<string>(existingCrm?.email || "");
-  const [optWhatsapp, setOptWhatsapp] = useState<boolean>(
-    existingCrm?.opt_in_whatsapp ?? true
-  );
-  const [optEmail, setOptEmail] = useState<boolean>(
-    existingCrm?.opt_in_email ?? true
-  );
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -50,8 +44,8 @@ export function SubtleAudiencePrompt({
       p_age_range: ageRange || null,
       p_email: email.trim() || null,
       p_whatsapp_phone: whatsapp.trim() || null,
-      p_opt_in_email: optEmail,
-      p_opt_in_whatsapp: optWhatsapp,
+      p_opt_in_email: false,
+      p_opt_in_whatsapp: false,
       p_dismissed: false,
     });
     setSaving(false);
@@ -64,7 +58,7 @@ export function SubtleAudiencePrompt({
     setMsg(
       data?.bonus_awarded
         ? "✓ Preferences saved! +50 Loyalty Points & +1 Raffle Ticket credited!"
-        : "✓ Your WhatsApp & Email LIVE alert preferences have been updated."
+        : "✓ Profile details saved. Communication consent is managed on the notifications page."
     );
     if (!alwaysExpanded) {
       setEditing(false);
@@ -80,27 +74,10 @@ export function SubtleAudiencePrompt({
       p_age_range: ageRange || null,
       p_email: email.trim() || null,
       p_whatsapp_phone: whatsapp.trim() || null,
-      p_opt_in_email: optEmail,
-      p_opt_in_whatsapp: optWhatsapp,
-      p_dismissed: true,
-    });
-  }
-
-  async function handleQuickOptOutAll() {
-    setOptEmail(false);
-    setOptWhatsapp(false);
-    const supabase = createClient();
-    await supabase.rpc("save_audience_preferences", {
-      p_gender: gender || null,
-      p_age_range: ageRange || null,
-      p_email: email.trim() || null,
-      p_whatsapp_phone: whatsapp.trim() || null,
       p_opt_in_email: false,
       p_opt_in_whatsapp: false,
-      p_dismissed: false,
+      p_dismissed: true,
     });
-    setMsg("✓ You have opted out of WhatsApp and Email broadcasts. You can re-enable anytime.");
-    router.refresh();
   }
 
   if (!editing && !alwaysExpanded) {
@@ -109,10 +86,7 @@ export function SubtleAudiencePrompt({
         <div className="flex items-center gap-2 text-zinc-200">
           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
           <span>
-            Direct LIVE Link Alerts:{" "}
-            <strong className="text-white">
-              WhatsApp {optWhatsapp ? "On" : "Off"} · Email {optEmail ? "On" : "Off"}
-            </strong>
+            Profile card saved. Consent for WhatsApp, SMS, and email is on the notifications page.
           </span>
         </div>
         <button
@@ -120,7 +94,7 @@ export function SubtleAudiencePrompt({
           onClick={() => setEditing(true)}
           className="text-amber-300 font-bold hover:underline cursor-pointer"
         >
-          Manage / Opt Out →
+          Edit profile →
         </button>
       </div>
     );
@@ -151,11 +125,12 @@ export function SubtleAudiencePrompt({
       </div>
 
       <h3 className="text-base sm:text-lg font-black text-white">
-        Get Mumcy Imisi&apos;s Direct LIVE Stream Link on WhatsApp or Email
+        Complete your profile card
       </h3>
       <p className="mt-0.5 text-xs text-zinc-300 max-w-2xl">
-        Want a 1-tap link sent straight to your WhatsApp or inbox the moment{" "}
-        <strong>@mumcyimisiioluwa</strong> goes LIVE for Box Battles &amp; Giveaways? Complete this quick 15-second card — opt out anytime in 1 click.
+        Age and a contact method can earn the profile reward. Saving this card does not
+        subscribe you to WhatsApp, SMS, or email. Choose each category and channel on the{" "}
+        <a href="/notifications" className="text-amber-300 underline">notifications page</a>.
       </p>
 
       <form onSubmit={handleSave} className="mt-4 space-y-3.5">
@@ -222,49 +197,16 @@ export function SubtleAudiencePrompt({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-200">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={optWhatsapp}
-                onChange={(e) => setOptWhatsapp(e.target.checked)}
-                className="accent-emerald-400"
-              />
-              <span>Send LIVE URL via WhatsApp</span>
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={optEmail}
-                onChange={(e) => setOptEmail(e.target.checked)}
-                className="accent-amber-400"
-              />
-              <span>Send LIVE URL via Email</span>
-            </label>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {existingCrm && (
-              <button
-                type="button"
-                onClick={handleQuickOptOutAll}
-                className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-300 hover:text-rose-300 cursor-pointer"
-              >
-                Opt Out All
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={saving}
-              className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer disabled:opacity-60"
-            >
-              {saving
-                ? "Saving..."
-                : existingCrm?.reward_claimed
-                ? "Save Alert Preferences"
-                : "Activate Alerts (+50 Pts & 1 Ticket)"}
-            </button>
-          </div>
+          <p className="text-[11px] text-zinc-500 max-w-xl">
+            A saved phone number is not verified, and these fields do not opt you into messages.
+          </p>
+          <button
+            type="submit"
+            disabled={saving}
+            className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer disabled:opacity-60"
+          >
+            {saving ? "Saving..." : existingCrm?.reward_claimed ? "Save profile" : "Save profile (+50 Pts & 1 Ticket)"}
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
