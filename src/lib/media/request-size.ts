@@ -97,7 +97,7 @@ export async function parseMultipartFormDataBounded(
       headers: request.headers,
       body: boundedBody,
       duplex: "half",
-    });
+    } as RequestInit & { duplex: "half" });
     const formData = await boundedRequest.formData();
     return { ok: true, formData };
   } catch {
