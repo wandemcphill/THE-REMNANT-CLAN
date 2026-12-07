@@ -38,6 +38,34 @@ function getCloudinaryCredentials(): CloudinaryCredentials | null {
   return null;
 }
 
+async function destroyCloudinaryAsset(
+  cloud: CloudinaryCredentials,
+  publicId: string,
+  resourceType: "image" | "video"
+) {
+  try {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const params = `public_id=${publicId}&timestamp=${timestamp}${cloud.apiSecret}`;
+    const signature = createHash("sha1").update(params).digest("hex");
+    const form = new FormData();
+    form.set("public_id", publicId);
+    form.set("timestamp", String(timestamp));
+    form.set("api_key", cloud.apiKey);
+    form.set("signature", signature);
+    await fetch(
+      `https://api.cloudinary.com/v1_1/${cloud.cloudName}/${resourceType}/destroy`,
+      {
+        method: "POST",
+        body: form,
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      }
+    );
+  } catch {
+    // The upload remains rejected even if provider cleanup needs later reconciliation.
+  }
+}
+
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
@@ -420,6 +448,9 @@ export async function POST(request: Request) {
         cloudAsset.bytes !== byteSize ||
         !validSecureUrl
       ) {
+        if (cloudAsset.public_id === publicId) {
+          await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
+        }
         return NextResponse.json(
           {
             error: "Cloudinary's stored asset does not match the bytes authorised by this upload.",
@@ -438,6 +469,7 @@ export async function POST(request: Request) {
           !Number.isFinite(authoritativeDuration) ||
           authoritativeDuration <= 0
         ) {
+          await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
           return NextResponse.json(
             { error: "Cloudinary did not return an authoritative video duration." },
             { status: 502 }
@@ -452,6 +484,7 @@ export async function POST(request: Request) {
               ? 610
               : 125;
         if (authoritativeDuration < lowerLimit || authoritativeDuration > upperLimit) {
+          await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
           return NextResponse.json(
             {
               error: isBattleVideo
