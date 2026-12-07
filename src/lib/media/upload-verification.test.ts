@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   sniffMediaMime,
   verifyMediaSignature,
+  verifyKycDocumentSignature,
 } from "@/lib/media/upload-verification";
 
 function pngHeader(): Uint8Array {
