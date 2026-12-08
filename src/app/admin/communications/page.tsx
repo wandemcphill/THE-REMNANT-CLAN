@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { CommunicationsHubClient, type CommOverview } from "@/components/admin/CommunicationsHubClient";
 import type { Profile } from "@/types/database";
@@ -24,16 +25,14 @@ export default async function CommunicationsAdminPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <PageFrame>
       <AdminSubNav />
-      <div className="mt-6 mb-6">
-        <h1 className="font-serif text-3xl text-zinc-50">Communications hub</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          Counts cover the whole queue. A queued row is not delivered, and provider acceptance is not a delivery receipt.
-          Sponsors cannot open this builder or read member contact details from it.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Admin"
+        title="Communications hub"
+        description="Counts cover the whole queue. A queued row is not delivered, and provider acceptance is not a delivery receipt. Sponsors cannot open this builder or read member contact details from it."
+      />
       <CommunicationsHubClient initial={(data || {}) as CommOverview} />
-    </div>
+    </PageFrame>
   );
 }
