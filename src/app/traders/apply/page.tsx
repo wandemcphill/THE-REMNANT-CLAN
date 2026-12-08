@@ -1,5 +1,7 @@
 "use client";
 
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
+
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -72,13 +74,13 @@ export default function TraderApplyPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
-      <h1 className="font-serif text-3xl text-zinc-50">Become a TRC Coin trader</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Identity review is manual. Only approved traders can buy wholesale from treasury or
-        publish marketplace offers.
-      </p>
-      <form onSubmit={submit} className="mt-8 space-y-3">
+    <PageFrame width="auth">
+      <PageHeader
+        eyebrow="Trader desk"
+        title="Become a TRC Coin trader"
+        description="Identity review is manual. Only approved traders can buy wholesale from treasury or publish marketplace offers."
+      />
+      <form onSubmit={submit} className="trc-card trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
         {(
           [
             ["legal_name", "Legal name"],
@@ -95,7 +97,7 @@ export default function TraderApplyPage() {
             {label}
             <input
               required={key !== "address_text" && key !== "trading_experience"}
-              className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+              className="trc-field mt-1"
               value={form[key]}
               onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
             />
@@ -107,7 +109,7 @@ export default function TraderApplyPage() {
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
-            className="mt-1 block w-full text-sm text-zinc-300"
+            className="trc-field mt-1"
             disabled={uploading}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -119,7 +121,7 @@ export default function TraderApplyPage() {
           Or paste document URL
           <input
             type="url"
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="trc-field mt-1"
             placeholder="https://"
             value={form.document_url}
             onChange={(e) =>
@@ -131,12 +133,12 @@ export default function TraderApplyPage() {
         <button
           type="submit"
           disabled={uploading}
-          className="bg-amber-500 px-4 py-2 text-sm text-zinc-950 disabled:opacity-50"
+          className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
         >
           Submit application
         </button>
       </form>
-      {msg && <p className="mt-4 text-sm text-amber-200">{msg}</p>}
-    </div>
+      {msg ? <p className="mt-4 text-sm text-amber-200">{msg}</p> : null}
+    </PageFrame>
   );
 }

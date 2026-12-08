@@ -161,108 +161,77 @@ export function RoleToolsWorkbench({
 
       {/* 1. Executive Admin Operations Bar (Founder & Chief Moderators) */}
       {isClanAdmin(profile.role) && openAdminCounts && (
-        <section className="trc-card-glow rounded-2xl p-5 space-y-3 border border-amber-400/45">
-          <div className="flex items-center justify-between">
-            <div className="text-xs font-black uppercase tracking-widest text-amber-300 flex items-center gap-1.5">
-              <ShieldAlert className="h-4 w-4 text-rose-400" /> Executive Operations Workbench
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3 border-amber-400/45">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="trc-eyebrow inline-flex items-center gap-1.5">
+                <ShieldAlert className="h-3.5 w-3.5 text-rose-400" /> Executive ops
+              </p>
+              <h2 className="mt-1 font-display text-base font-bold text-white">
+                Open queues
+              </h2>
             </div>
-            <Link
-              href="/admin"
-              className="text-xs font-bold text-amber-300 hover:underline"
-            >
-              Full Command Center →
+            <Link href="/admin" className="trc-btn-quiet !min-h-0 !px-3 !py-2 text-xs">
+              Command center
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <Link
-              href="/admin/cashouts"
-              className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3.5 hover:bg-emerald-500/20 transition"
-            >
-              <Banknote className="h-4 w-4 text-emerald-300 mb-1" />
-              <div className="text-lg font-black text-white">
-                {openAdminCounts.openCashouts}
-              </div>
-              <div className="text-[11px] font-bold text-emerald-200">
-                Open Coin Cash-Outs →
-              </div>
-            </Link>
-
-            <Link
-              href="/admin"
-              className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 hover:bg-amber-400/20 transition"
-            >
-              <Users className="h-4 w-4 text-amber-300 mb-1" />
-              <div className="text-lg font-black text-white">
-                {openAdminCounts.pendingVerifications}
-              </div>
-              <div className="text-[11px] font-bold text-amber-200">
-                Pending Verifications →
-              </div>
-            </Link>
-
-            <Link
-              href="/giveaways"
-              className="rounded-xl border border-white/10 bg-black/40 p-3.5 hover:border-amber-400/40 transition"
-            >
-              <Gift className="h-4 w-4 text-rose-300 mb-1" />
-              <div className="text-sm font-extrabold text-white mt-1">
-                Giveaway &amp; PIN Vault
-              </div>
-              <div className="text-[11px] text-zinc-400">See who won →</div>
-            </Link>
-
-            <Link
-              href="/battles"
-              className="rounded-xl border border-white/10 bg-black/40 p-3.5 hover:border-amber-400/40 transition"
-            >
-              <Swords className="h-4 w-4 text-sky-300 mb-1" />
-              <div className="text-sm font-extrabold text-white mt-1">
-                Box Battle Brackets
-              </div>
-              <div className="text-[11px] text-zinc-400">
-                {openAdminCounts.pendingHelps} Help Queue Pending →
-              </div>
-            </Link>
-          </div>
+          <Link href="/admin/cashouts" className="trc-row flex items-center justify-between gap-3 transition hover:border-emerald-400/40">
+            <span className="inline-flex items-center gap-2 text-sm text-zinc-200">
+              <Banknote className="h-4 w-4 text-emerald-300" /> Open cash-outs
+            </span>
+            <span className="font-display text-base font-bold tabular-nums text-white">
+              {openAdminCounts.openCashouts}
+            </span>
+          </Link>
+          <Link href="/admin" className="trc-row flex items-center justify-between gap-3 transition hover:border-amber-400/40">
+            <span className="inline-flex items-center gap-2 text-sm text-zinc-200">
+              <Users className="h-4 w-4 text-amber-300" /> Pending verifications
+            </span>
+            <span className="font-display text-base font-bold tabular-nums text-white">
+              {openAdminCounts.pendingVerifications}
+            </span>
+          </Link>
+          <Link href="/help" className="trc-row flex items-center justify-between gap-3 transition hover:border-amber-400/40">
+            <span className="inline-flex items-center gap-2 text-sm text-zinc-200">
+              <Swords className="h-4 w-4 text-sky-300" /> Help queue
+            </span>
+            <span className="font-display text-base font-bold tabular-nums text-white">
+              {openAdminCounts.pendingHelps}
+            </span>
+          </Link>
+          <Link href="/giveaways" className="trc-row flex items-center justify-between gap-3 transition hover:border-amber-400/40">
+            <span className="inline-flex items-center gap-2 text-sm text-zinc-200">
+              <Gift className="h-4 w-4 text-rose-300" /> Giveaway vault
+            </span>
+            <span className="text-xs font-bold text-amber-300">Open →</span>
+          </Link>
 
           {typeof openAdminCounts.totalMembers === "number" && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-white/10 text-xs">
-              <Link
-                href="/admin"
-                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-amber-400/40 transition"
-              >
-                <div className="text-[10px] text-zinc-400">Registered Clan</div>
-                <div className="text-sm font-black text-white tabular-nums">
+            <div className="space-y-2 border-t border-[var(--trc-card-border)] pt-3">
+              <Link href="/admin" className="trc-row flex items-center justify-between gap-3">
+                <span className="text-sm text-zinc-400">Registered clan</span>
+                <span className="font-display text-sm font-bold tabular-nums text-white">
                   {openAdminCounts.totalMembers.toLocaleString()}
-                </div>
+                </span>
               </Link>
-              <Link
-                href="/admin/audience"
-                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-emerald-400/40 transition"
-              >
-                <div className="text-[10px] text-zinc-400">CRM Contacts</div>
-                <div className="text-sm font-black text-emerald-300 tabular-nums">
-                  {(openAdminCounts.optedInContacts ?? 0).toLocaleString()} Opted-In
-                </div>
+              <Link href="/admin/audience" className="trc-row flex items-center justify-between gap-3">
+                <span className="text-sm text-zinc-400">CRM opted-in</span>
+                <span className="font-display text-sm font-bold tabular-nums text-emerald-300">
+                  {(openAdminCounts.optedInContacts ?? 0).toLocaleString()}
+                </span>
               </Link>
-              <Link
-                href="/battles"
-                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-amber-400/40 transition"
-              >
-                <div className="text-[10px] text-zinc-400">Q&amp;A Spotlights</div>
-                <div className="text-sm font-black text-amber-300 tabular-nums">
-                  {(openAdminCounts.publishedSpotlights ?? 0).toLocaleString()} Live
-                </div>
+              <Link href="/battles" className="trc-row flex items-center justify-between gap-3">
+                <span className="text-sm text-zinc-400">Q&amp;A spotlights</span>
+                <span className="font-display text-sm font-bold tabular-nums text-amber-300">
+                  {(openAdminCounts.publishedSpotlights ?? 0).toLocaleString()}
+                </span>
               </Link>
-              <Link
-                href="/clinic"
-                className="rounded-xl bg-black/35 border border-white/10 px-3 py-2 hover:border-sky-400/40 transition"
-              >
-                <div className="text-[10px] text-zinc-400">Coach Clinic</div>
-                <div className="text-sm font-black text-sky-300 tabular-nums">
-                  {(openAdminCounts.openClinicBookings ?? 0).toLocaleString()} Open
-                </div>
+              <Link href="/clinic" className="trc-row flex items-center justify-between gap-3">
+                <span className="text-sm text-zinc-400">Coach clinic open</span>
+                <span className="font-display text-sm font-bold tabular-nums text-sky-300">
+                  {(openAdminCounts.openClinicBookings ?? 0).toLocaleString()}
+                </span>
               </Link>
             </div>
           )}
@@ -288,7 +257,7 @@ export function RoleToolsWorkbench({
             {listings.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
+                className="trc-row flex flex-wrap items-center justify-between gap-3 text-xs"
               >
                 <div>
                   <span className="font-bold text-white">{item.title}</span>
@@ -312,7 +281,7 @@ export function RoleToolsWorkbench({
                   <button
                     type="button"
                     onClick={() => toggleListingStatus(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-zinc-200 hover:bg-white/10 cursor-pointer"
+                    className="trc-btn-quiet cursor-pointer text-[11px]"
                   >
                     {item.status === "active" ? (
                       <>
@@ -359,14 +328,14 @@ export function RoleToolsWorkbench({
                 value={prodName}
                 onChange={(e) => setProdName(e.target.value)}
                 placeholder="Product / Service Name"
-                className="flex-1 min-w-[140px] rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field !w-auto min-w-[140px] flex-1"
               />
               <input
                 type="text"
                 value={prodPrice}
                 onChange={(e) => setProdPrice(e.target.value)}
                 placeholder="Price / Offer (e.g. ₦35,000)"
-                className="w-36 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field !w-36"
               />
               <button
                 type="submit"
@@ -380,7 +349,7 @@ export function RoleToolsWorkbench({
               {products.map((p, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs"
+                  className="trc-row flex items-center justify-between text-xs"
                 >
                   <div>
                     <span className="font-bold text-white">{p.name}</span>
@@ -416,7 +385,7 @@ export function RoleToolsWorkbench({
             </div>
 
             {myCampaigns.length === 0 ? (
-              <p className="text-xs text-zinc-400">
+              <p className="trc-empty text-xs text-zinc-400">
                 No active banner campaigns linked to your account yet. Visit Advertise to launch a spotlight!
               </p>
             ) : (
@@ -429,7 +398,7 @@ export function RoleToolsWorkbench({
                   return (
                     <div
                       key={c.id}
-                      className="rounded-xl border border-white/10 bg-black/40 p-3.5 text-xs"
+                      className="trc-row text-xs"
                     >
                       <div className="font-bold text-white">{c.headline}</div>
                       <div className="mt-2 grid grid-cols-3 gap-2 text-center">
@@ -464,7 +433,7 @@ export function RoleToolsWorkbench({
         <section className="trc-card rounded-2xl p-5 space-y-3 border border-sky-400/30">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+              <div className="trc-eyebrow flex items-center gap-1.5">
                 <Globe2 className="h-4 w-4" /> Autonomous Affiliate Hub ·{" "}
                 {myAffiliate.community_name}
               </div>
@@ -504,7 +473,7 @@ export function RoleToolsWorkbench({
               </Link>
               <Link
                 href="/messages"
-                className="rounded-xl border border-white/15 bg-white/5 hover:border-sky-400/40 px-3.5 py-2 text-xs font-bold text-white"
+                className="trc-btn-quiet hover:border-sky-400/40"
               >
                 Affiliate DMs
               </Link>
@@ -523,12 +492,12 @@ export function RoleToolsWorkbench({
               min="0"
               value={affMemberCount}
               onChange={(e) => setAffMemberCount(e.target.value)}
-              className="w-32 rounded-xl border border-white/15 bg-black/50 px-3 py-1.5 text-xs text-white"
+              className="trc-field !w-32"
               placeholder="Members"
             />
             <button
               type="submit"
-              className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-200 cursor-pointer"
+              className="trc-btn-quiet cursor-pointer"
             >
               <Save className="h-3.5 w-3.5 text-amber-300" /> Save Baseline
             </button>

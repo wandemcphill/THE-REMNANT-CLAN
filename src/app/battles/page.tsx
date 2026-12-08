@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { BattlesArenaClient } from "@/components/battles/BattlesArenaClient";
 import type { BoxCategory, BoxEvent, Profile } from "@/types/database";
@@ -57,6 +58,8 @@ export default async function BattlesPage() {
   }
 
   return (
+    
+    <PageFrame>
     <BattlesArenaClient
       currentUser={currentUser}
       categories={(categories || []) as BoxCategory[]}
@@ -65,5 +68,6 @@ export default async function BattlesPage() {
       myVotesByEvent={myVotesByEvent}
       operatorSponsors={operatorSponsors}
     />
+    </PageFrame>
   );
 }

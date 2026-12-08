@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -213,6 +214,8 @@ export default async function DashboardPage() {
   );
 
   return (
+    
+    <PageFrame>
     <DashboardWorkspaceClient
       profile={profile}
       tiktokStats={tiktokStats}
@@ -257,5 +260,6 @@ export default async function DashboardPage() {
           : undefined
       }
     />
+    </PageFrame>
   );
 }

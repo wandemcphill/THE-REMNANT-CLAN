@@ -228,7 +228,7 @@ export function LiveDashboardClient({
             <span className="relative h-2 w-2 rounded-full bg-rose-500 live-dot-ring" />
             LIVE COMPANION DASHBOARD
           </div>
-          <h1 className="mt-2.5 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-2.5 text-2xl sm:text-3xl font-display font-bold text-white">
             {settings.live_title}
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-zinc-300">
@@ -249,7 +249,7 @@ export function LiveDashboardClient({
           </a>
           <Link
             href="/battles"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-bold text-white hover:border-amber-400/40"
+            className="trc-btn-quiet"
           >
             <Swords className="h-4 w-4 text-amber-300" />
             <span>Register for Box Game</span>
@@ -272,128 +272,12 @@ export function LiveDashboardClient({
         </div>
       )}
 
-      {/* Main 3-Column Command Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Column 1: Live Voting + Quick Giveaways */}
-        <div className="lg:col-span-4 space-y-5">
-          {/* Live Voting */}
-          <div className="trc-card rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Vote className="h-4 w-4 text-amber-300" />
-                <h2 className="text-sm font-extrabold text-white">
-                  Live Arena Voting
-                </h2>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-300">
-                +15 Pts / Vote
-              </span>
-            </div>
-
-            {featuredBattle ? (
-              <>
-                <p className="text-xs font-semibold text-amber-200 mb-3">
-                  {featuredBattle.title}
-                </p>
-                <div className="space-y-3">
-                  {contestants.map((c) => {
-                    const pct = Math.round((c.votes_count / totalVotes) * 100);
-                    const isMyVote = votedAppId === c.id;
-                    return (
-                      <div
-                        key={c.id}
-                        className="rounded-xl border border-white/10 bg-black/40 p-3"
-                      >
-                        <div className="flex items-center justify-between text-xs mb-1.5">
-                          <div>
-                            <span className="font-bold text-white">
-                              {c.representing_group || c.tiktok_handle}
-                            </span>
-                            <span className="text-zinc-400 ml-1.5 text-[11px]">
-                              ({c.tiktok_handle})
-                            </span>
-                          </div>
-                          <span className="font-extrabold text-amber-300">
-                            {pct}% ({c.votes_count})
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-zinc-900 overflow-hidden mb-2">
-                          <div
-                            style={{ width: `${pct}%` }}
-                            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          disabled={Boolean(votedAppId)}
-                          onClick={() => handleVote(c.id)}
-                          className={`w-full rounded-lg py-1.5 text-[11px] font-bold transition cursor-pointer ${
-                            isMyVote
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                              : votedAppId
-                              ? "bg-zinc-900 text-zinc-500"
-                              : "bg-amber-400/15 text-amber-200 border border-amber-400/35 hover:bg-amber-400/25"
-                          }`}
-                        >
-                          {isMyVote
-                            ? "✓ Vote Locked In"
-                            : votedAppId
-                            ? "Vote Recorded"
-                            : `Vote ${c.representing_group || c.tiktok_handle}`}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-zinc-400">
-                Next live voting bracket opens shortly in the Box Arena.
-              </p>
-            )}
-          </div>
-
-          {/* Active Giveaways Quick-Join */}
-          <div className="trc-card rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Gift className="h-4 w-4 text-rose-400" />
-                <h2 className="text-sm font-extrabold text-white">
-                  Active LIVE Giveaways
-                </h2>
-              </div>
-              <Link
-                href="/giveaways"
-                className="text-[11px] font-bold text-amber-300 hover:underline"
-              >
-                Full Vault →
-              </Link>
-            </div>
-            <div className="space-y-2.5">
-              {activeGiveaways.map((g) => (
-                <Link
-                  key={g.id}
-                  href="/giveaways"
-                  className="block rounded-xl border border-white/10 bg-black/40 p-3 hover:border-amber-400/40 transition"
-                >
-                  <div className="text-xs font-bold text-white">{g.title}</div>
-                  <div className="mt-1 flex items-center justify-between text-[11px]">
-                    <span className="text-amber-300 font-semibold">
-                      {g.prize_summary}
-                    </span>
-                    <span className="text-emerald-300 font-bold">Join →</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Column 2: Realtime Moderated LIVE Community Chat */}
-        <div className="lg:col-span-5 trc-card rounded-2xl flex flex-col h-[580px]">
-          <div className="p-4 border-b border-white/10 flex items-center justify-between">
+      {/* Chat is the stage. Voting, giveaways, and the clan rail sit quieter beside it. */}
+      <div className="grid grid-cols-1 items-start gap-6 trc-fade-in lg:grid-cols-12">
+        <div className="trc-card order-1 flex h-[640px] flex-col rounded-3xl lg:order-2 lg:col-span-8 lg:h-[720px]">
+          <div className="flex items-center justify-between border-b border-white/10 p-4">
             <div>
-              <h2 className="text-sm font-extrabold text-white">
+              <h2 className="font-display text-base font-bold text-white">
                 LIVE Community Chat Lounge
               </h2>
               <p className="text-[11px] text-zinc-400">
@@ -403,7 +287,7 @@ export function LiveDashboardClient({
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-2.5 flex flex-col-reverse">
+          <div className="flex flex-1 flex-col-reverse space-y-2.5 overflow-y-auto p-4">
             {chatMessages.map((msg) => {
               const canRemove =
                 currentUser &&
@@ -414,7 +298,7 @@ export function LiveDashboardClient({
                   className={`rounded-xl px-3 py-2 text-xs ${
                     msg.is_pinned
                       ? "border border-amber-400/40 bg-amber-400/10"
-                      : "bg-white/[0.04] border border-white/5"
+                      : "trc-row"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -437,20 +321,19 @@ export function LiveDashboardClient({
                       <button
                         type="button"
                         onClick={() => deleteChatMessage(msg.id)}
-                        className="text-zinc-500 hover:text-rose-400 cursor-pointer"
+                        className="cursor-pointer text-zinc-500 hover:text-rose-400"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
                     )}
                   </div>
-                  <p className="mt-1 text-zinc-200 leading-relaxed">{msg.body}</p>
+                  <p className="mt-1 leading-relaxed text-zinc-200">{msg.body}</p>
                 </div>
               );
             })}
           </div>
 
-          {/* 1-Tap Quick Hype Chips */}
-          <div className="px-3 pt-2 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="trc-chip-row border-t border-white/10 px-3 pt-2">
             {[
               "🔥 Let's Go Mumcy!",
               "👑 TRC To The World!",
@@ -461,17 +344,14 @@ export function LiveDashboardClient({
                 key={chip}
                 type="button"
                 onClick={() => setChatInput(chip)}
-                className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-zinc-300 hover:border-amber-400/45 hover:text-amber-200 transition cursor-pointer"
+                className="trc-btn-quiet !min-h-0 !rounded-full !px-2.5 !py-1 shrink-0 cursor-pointer"
               >
                 {chip}
               </button>
             ))}
           </div>
 
-          <form
-            onSubmit={sendChat}
-            className="p-3 flex items-center gap-2"
-          >
+          <form onSubmit={sendChat} className="flex items-center gap-2 p-3">
             <input
               type="text"
               maxLength={280}
@@ -482,11 +362,11 @@ export function LiveDashboardClient({
                   ? "Cheer your state, church, or favorite contestant..."
                   : "Sign in to chat in the LIVE Lounge..."
               }
-              className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+              className="trc-field flex-1"
             />
             <button
               type="submit"
-              className="trc-gold-btn rounded-xl p-2.5 cursor-pointer"
+              className="trc-gold-btn cursor-pointer rounded-xl p-2.5"
               aria-label="Send chat message"
             >
               <Send className="h-4 w-4" />
@@ -494,61 +374,181 @@ export function LiveDashboardClient({
           </form>
         </div>
 
-        {/* Column 3: Manual Top Gifter Updates + Loyalty Points & Missions */}
-        <div className="lg:col-span-3 space-y-5">
-          {/* Manual Top Gifter Leaderboard */}
-          <div className="trc-card rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-1.5">
-                <Crown className="h-4 w-4 text-amber-300" />
-                <h2 className="text-sm font-extrabold text-white">
-                  Top Gifters Board
+        <div className="order-2 space-y-4 lg:order-1 lg:col-span-4">
+          <div className="trc-card rounded-3xl p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Vote className="h-4 w-4 text-amber-300" />
+                <h2 className="font-display text-sm font-bold text-white">
+                  Live Arena Voting
                 </h2>
               </div>
-              <Link href="/gifters" className="text-[10px] text-amber-300 font-bold">
+              <span className="text-[10px] font-bold text-emerald-300">
+                +15 Pts / Vote
+              </span>
+            </div>
+
+            {featuredBattle && contestants.length > 0 ? (
+              <>
+                <p className="mb-3 text-xs font-semibold text-amber-200">
+                  {featuredBattle.title}
+                </p>
+                <div>
+                  {contestants.map((c) => {
+                    const pct = Math.round((c.votes_count / totalVotes) * 100);
+                    const isMyVote = votedAppId === c.id;
+                    return (
+                      <div key={c.id} className="trc-row">
+                        <div className="mb-1.5 flex items-center justify-between text-xs">
+                          <div>
+                            <span className="font-bold text-white">
+                              {c.representing_group || c.tiktok_handle}
+                            </span>
+                            <span className="ml-1.5 text-[11px] text-zinc-400">
+                              ({c.tiktok_handle})
+                            </span>
+                          </div>
+                          <span className="font-bold text-amber-300">
+                            {pct}% ({c.votes_count})
+                          </span>
+                        </div>
+                        <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                          <div
+                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={Boolean(votedAppId)}
+                          onClick={() => handleVote(c.id)}
+                          className={`w-full cursor-pointer rounded-lg py-1.5 text-[11px] font-bold transition ${
+                            isMyVote
+                              ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                              : votedAppId
+                              ? "bg-zinc-900 text-zinc-500"
+                              : "border border-amber-400/35 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                          }`}
+                        >
+                          {isMyVote
+                            ? "✓ Vote Locked In"
+                            : votedAppId
+                            ? "Vote Recorded"
+                            : `Vote ${c.representing_group || c.tiktok_handle}`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="trc-empty">
+                <p className="text-sm text-zinc-300">
+                  Next live voting bracket opens shortly in the Box Arena.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="trc-card rounded-3xl p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Gift className="h-4 w-4 text-rose-400" />
+                <h2 className="font-display text-sm font-bold text-white">
+                  Active LIVE Giveaways
+                </h2>
+              </div>
+              <Link
+                href="/giveaways"
+                className="text-[11px] font-bold text-amber-300 hover:underline"
+              >
+                Full Vault →
+              </Link>
+            </div>
+            {activeGiveaways.length === 0 ? (
+              <div className="trc-empty">
+                <p className="text-sm text-zinc-300">
+                  No live giveaways are open right now.
+                </p>
+              </div>
+            ) : (
+              <div>
+                {activeGiveaways.map((g) => (
+                  <Link
+                    key={g.id}
+                    href="/giveaways"
+                    className="trc-row block transition hover:border-amber-400/40"
+                  >
+                    <div className="text-xs font-bold text-white">{g.title}</div>
+                    <div className="mt-1 flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-amber-300">
+                        {g.prize_summary}
+                      </span>
+                      <span className="font-bold text-emerald-300">Join →</span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="trc-card rounded-3xl p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-white">
+                <Crown className="h-4 w-4 text-amber-300" />
+                Gifters and missions
+              </h2>
+              <Link href="/gifters" className="text-[10px] font-bold text-amber-300">
                 Hall →
               </Link>
             </div>
 
-            <div className="space-y-2.5">
-              {gifters.map((g, i) => (
-                <Link
-                  key={g.id}
-                  href={`/profile/${g.username}`}
-                  className="flex items-center justify-between rounded-xl bg-black/40 border border-white/5 px-3 py-2 hover:border-amber-400/35"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-xs font-black text-amber-300 w-4">
-                      #{i + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">
-                        {g.display_name}
-                      </div>
-                      <div className="text-[10px] text-zinc-400 truncate">
-                        @{g.username}
+            <p className="trc-eyebrow mb-2">Top gifters</p>
+            {gifters.length === 0 ? (
+              <div className="trc-empty">
+                <p className="text-sm text-zinc-300">No gifters on the board yet.</p>
+              </div>
+            ) : (
+              <div>
+                {gifters.map((g, i) => (
+                  <Link
+                    key={g.id}
+                    href={`/profile/${g.username}`}
+                    className="trc-row flex items-center justify-between hover:border-amber-400/35"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="w-4 text-xs font-bold text-amber-300">
+                        #{i + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-bold text-white">
+                          {g.display_name}
+                        </div>
+                        <div className="truncate text-[10px] text-zinc-400">
+                          @{g.username}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span className="text-[11px] font-extrabold text-amber-300 tabular-nums">
-                    {Number(g.gifter_coins_manual || 0).toLocaleString()}
-                  </span>
-                </Link>
-              ))}
-            </div>
+                    <span className="text-[11px] font-bold tabular-nums text-amber-300">
+                      {Number(g.gifter_coins_manual || 0).toLocaleString()}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
 
             {isClanAdmin(currentUser?.role) && gifters.length > 0 && (
               <form
                 onSubmit={handleManualGifterBoost}
-                className="mt-3 pt-3 border-t border-white/10 space-y-2"
+                className="mt-3 space-y-2 border-t border-white/10 pt-3"
               >
-                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1">
+                <div className="trc-eyebrow flex items-center gap-1">
                   <PlusCircle className="h-3 w-3" /> Manual Top Gifter Update
                 </div>
                 <select
                   value={selectedGifterId}
                   onChange={(e) => setSelectedGifterId(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                  className="trc-field"
                 >
                   {gifters.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -561,69 +561,74 @@ export function LiveDashboardClient({
                     type="number"
                     value={manualCoinsDelta}
                     onChange={(e) => setManualCoinsDelta(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                    className="trc-field"
                     placeholder="+ Coins"
                   />
                   <button
                     type="submit"
                     disabled={updatingGifter}
-                    className="trc-gold-btn rounded-lg px-3 py-1.5 text-[11px] shrink-0 cursor-pointer"
+                    className="trc-gold-btn shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-[11px]"
                   >
                     Add
                   </button>
                 </div>
               </form>
             )}
-          </div>
 
-          {/* Loyalty Points & Mission Tracking */}
-          <div className="trc-card rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
-                <Flame className="h-4 w-4 text-orange-400" /> Loyalty &amp; Streaks
-              </span>
-              {currentUser && (
-                <span className="text-xs font-black text-amber-300">
-                  {currentUser.loyalty_points.toLocaleString()} pts
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 font-display text-sm font-bold text-white">
+                  <Flame className="h-4 w-4 text-orange-400" /> Loyalty and streaks
                 </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDailyCheckin}
-              className="w-full trc-gold-btn rounded-xl py-2 text-xs cursor-pointer"
-            >
-              Claim Daily Check-In (+20 Pts)
-            </button>
-            {checkinMsg && (
-              <p className="mt-2 text-[11px] text-emerald-300 font-medium">
-                {checkinMsg}
-              </p>
-            )}
-
-            <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-bold text-zinc-300">
-                <span className="flex items-center gap-1">
-                  <Target className="h-3.5 w-3.5 text-amber-300" /> Active Missions
-                </span>
-                <Link href="/missions" className="text-amber-300 hover:underline">
-                  All →
-                </Link>
+                {currentUser && (
+                  <span className="text-xs font-bold text-amber-300">
+                    {currentUser.loyalty_points.toLocaleString()} pts
+                  </span>
+                )}
               </div>
-              {missions.slice(0, 3).map((m) => (
-                <Link
-                  key={m.id}
-                  href="/missions"
-                  className="block rounded-lg bg-black/40 border border-white/5 px-2.5 py-2 text-[11px] hover:border-amber-400/30"
-                >
-                  <div className="font-semibold text-zinc-200">{m.title}</div>
-                  <div className="text-amber-300 font-bold text-[10px]">
-                    +{m.points_reward} pts{" "}
-                    {m.raffle_reward > 0 && `· +${m.raffle_reward} Ticket`}
+
+              <button
+                type="button"
+                onClick={handleDailyCheckin}
+                className="trc-gold-btn w-full cursor-pointer rounded-xl py-2 text-xs"
+              >
+                Claim Daily Check-In (+20 Pts)
+              </button>
+              {checkinMsg && (
+                <p className="mt-2 text-[11px] font-medium text-emerald-300">
+                  {checkinMsg}
+                </p>
+              )}
+
+              <div className="mt-4 border-t border-white/10 pt-3">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-zinc-300">
+                  <span className="flex items-center gap-1">
+                    <Target className="h-3.5 w-3.5 text-amber-300" /> Active Missions
+                  </span>
+                  <Link href="/missions" className="text-amber-300 hover:underline">
+                    All →
+                  </Link>
+                </div>
+                {missions.length === 0 ? (
+                  <div className="trc-empty">
+                    <p className="text-sm text-zinc-300">No active missions right now.</p>
                   </div>
-                </Link>
-              ))}
+                ) : (
+                  missions.slice(0, 3).map((m) => (
+                    <Link
+                      key={m.id}
+                      href="/missions"
+                      className="trc-row block text-xs hover:border-amber-400/30"
+                    >
+                      <div className="font-semibold text-zinc-200">{m.title}</div>
+                      <div className="text-[10px] font-bold text-amber-300">
+                        +{m.points_reward} pts{" "}
+                        {m.raffle_reward > 0 && `· +${m.raffle_reward} Ticket`}
+                      </div>
+                    </Link>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         </div>

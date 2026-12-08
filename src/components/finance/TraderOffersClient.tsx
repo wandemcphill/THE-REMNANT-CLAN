@@ -62,8 +62,7 @@ const emptyDraft: Draft = {
   status: "active",
 };
 
-const fieldClass =
-  "mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100";
+const fieldClass = "mt-1 trc-field";
 
 function methodsToText(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -199,7 +198,12 @@ export function TraderOffersClient({
         </p>
       ) : null}
 
-      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+      <section className="trc-card-glow trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
+      <div>
+        <p className="trc-eyebrow">Offer desk</p>
+        <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Publish or edit</h2>
+      </div>
+      <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <label className="text-xs text-zinc-400">
           Side
           <select
@@ -332,7 +336,7 @@ export function TraderOffersClient({
           <button
             type="submit"
             disabled={busy}
-            className="bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+            className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
           >
             {busy ? "Saving…" : "Save offer"}
           </button>
@@ -340,7 +344,7 @@ export function TraderOffersClient({
       </form>
 
       {bounds ? (
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="text-xs text-zinc-500">
           Buy {moneyOrDash(bounds.min_trader_buy_rate)}–{moneyOrDash(bounds.max_trader_buy_rate)} ·
           Sell {moneyOrDash(bounds.min_trader_sell_rate)}–{moneyOrDash(bounds.max_trader_sell_rate)} ·
           Max spread {moneyOrDash(bounds.max_spread)} · Rate cooldown{" "}
@@ -349,22 +353,30 @@ export function TraderOffersClient({
       ) : null}
 
       {msg ? (
-        <p className="mt-4 text-sm text-amber-200" role="status">
+        <p className="text-amber-200" role="status">
           {msg}
         </p>
       ) : null}
+      </section>
 
-      <h2 className="mt-10 text-lg text-zinc-100">Your offers</h2>
-      {offers.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-500">No offers yet.</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-          {offers.map((offer) => (
-            <li key={offer.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
-              <div>
-                <p className="text-zinc-100">
-                  {offer.side} · {offer.asset_unit} ·{" "}
-                  <span className="uppercase tracking-wide text-amber-200">
+      <section className="trc-card mt-6 space-y-4 rounded-3xl p-5 sm:p-6">
+        <div>
+          <p className="trc-eyebrow">Book</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Your offers</h2>
+        </div>
+        {offers.length === 0 ? (
+          <div className="trc-empty">
+            <p className="font-semibold text-zinc-100">No offers yet.</p>
+          </div>
+        ) : (
+          <ul>
+            {offers.map((offer) => (
+              <li key={offer.id} className="trc-row flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-zinc-100">
+                    {offer.side} · {offer.asset_unit}
+                  </p>
+                  <div className="trc-eyebrow mt-1">
                     {offer.status === "admin_paused"
                       ? "admin paused"
                       : offer.admin_closed || offer.status === "closed"
@@ -372,32 +384,28 @@ export function TraderOffersClient({
                         : offer.status === "paused"
                           ? "trader paused"
                           : offer.status}
-                  </span>
-                </p>
-                <p className="mt-1 font-mono text-sm text-amber-200">
-                  {formatNgn(offer.rate_ngn)} / coin
-                </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {offer.side === "sell"
-                    ? `Available ${formatTrcCoin(offer.available_qty || 0)}`
-                    : `Capacity ${formatTrcCoin(offer.buy_capacity || 0)}`}
-                  {" · "}Min {formatTrcCoin(offer.min_qty)}
-                  {offer.max_qty != null ? ` · Max ${formatTrcCoin(offer.max_qty)}` : ""}
-                  {" · "}
-                  {methodsToText(offer.payment_methods) || "No payment methods"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => loadOffer(offer)}
-                className="border border-zinc-600 px-3 py-1.5 text-sm text-zinc-200"
-              >
-                Edit
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                  </div>
+                  <p className="mt-1 font-mono text-amber-200">
+                    {formatNgn(offer.rate_ngn)} / coin
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {offer.side === "sell"
+                      ? `Available ${formatTrcCoin(offer.available_qty || 0)}`
+                      : `Capacity ${formatTrcCoin(offer.buy_capacity || 0)}`}
+                    {" · "}Min {formatTrcCoin(offer.min_qty)}
+                    {offer.max_qty != null ? ` · Max ${formatTrcCoin(offer.max_qty)}` : ""}
+                    {" · "}
+                    {methodsToText(offer.payment_methods) || "No payment methods"}
+                  </p>
+                </div>
+                <button type="button" onClick={() => loadOffer(offer)} className="trc-btn-quiet">
+                  Edit
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
   TraderOrdersClient,
@@ -21,12 +22,12 @@ export default async function TraderOrdersPage() {
     .limit(50);
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">Orders</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-sm text-zinc-400">
-        Confirm release only after you have received fiat on a customer buy. Open a dispute
-        while the payment window is still live. Expired orders are restored by the desk worker.
-      </p>
+      <PageHeader
+        title="Orders"
+        description="Confirm release only after you have received fiat on a customer buy. Open a dispute while the payment window is still live. Expired orders are restored by the desk worker."
+      />
       <TraderOrdersClient
         orders={(data || []) as TraderP2pOrder[]}
         loadError={error?.message ?? null}

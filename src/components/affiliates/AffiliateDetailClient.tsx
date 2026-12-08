@@ -773,7 +773,7 @@ export function AffiliateDetailClient({
   return (
     <div className="space-y-6">
       {/* Hero Banner & Landing Identity */}
-      <section className="trc-card-glow rounded-3xl">
+      <section className="trc-card-glow trc-fade-in rounded-3xl">
         <div className="h-44 sm:h-56 relative overflow-hidden rounded-t-3xl bg-gradient-to-r from-[#1a1408] via-[#121018] to-[#1a120c]">
           {affiliate.banner_url && !isFillerMedia(affiliate.banner_url) && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -805,7 +805,7 @@ export function AffiliateDetailClient({
         <div className="px-5 sm:px-7 py-6 relative space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-end gap-4 min-w-0">
-              <div className="h-24 w-24 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shrink-0 flex items-center justify-center text-xl font-black text-amber-300">
+              <div className="h-24 w-24 rounded-3xl overflow-hidden border-4 border-amber-400 bg-amber-400/10 shrink-0 flex items-center justify-center text-xl font-black text-amber-300">
                 {affiliate.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -818,7 +818,7 @@ export function AffiliateDetailClient({
                 )}
               </div>
               <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-black text-white text-balance">
+                <h1 className="font-display text-2xl font-bold text-white sm:text-3xl text-balance">
                   {affiliate.community_name}
                 </h1>
                 <div className="text-xs sm:text-sm text-amber-300 font-bold">
@@ -923,7 +923,7 @@ export function AffiliateDetailClient({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={handleTikTokJump}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-bold text-white hover:border-amber-400/45 transition"
+                className="trc-btn-quiet"
               >
                 <span>TikTok</span>
                 <ExternalLink className="h-3.5 w-3.5 text-amber-300" />
@@ -937,7 +937,7 @@ export function AffiliateDetailClient({
 
           {/* Subscribed Formats Badges */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 mr-1">
+            <span className="trc-eyebrow mr-1">
               Subscribed Formats:
             </span>
             {subscribedFormats.map((fid) => {
@@ -947,7 +947,7 @@ export function AffiliateDetailClient({
                   key={fid}
                   className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
                     spec?.accentClass ||
-                    "border-white/15 bg-white/5 text-zinc-200"
+                    "border-amber-400/25 text-zinc-200"
                   }`}
                 >
                   {spec?.shortLabel || fid}
@@ -985,7 +985,7 @@ export function AffiliateDetailClient({
       )}
 
       {/* Hub Navigation Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/10 bg-black/50 p-1.5">
+      <div className="trc-chip-row">
         {navTabs
           .filter((t) => t.show)
           .map((item) => {
@@ -1023,9 +1023,9 @@ export function AffiliateDetailClient({
             />
 
             {posts.length === 0 ? (
-              <div className="trc-card rounded-2xl p-8 text-center space-y-2">
+              <div className="trc-empty text-center space-y-2">
                 <Sparkles className="h-6 w-6 text-amber-300 mx-auto" />
-                <div className="text-sm font-extrabold text-white">
+                <div className="font-display text-sm font-bold text-white">
                   {affiliate.community_name} Updates &amp; Highlights
                 </div>
                 <p className="text-sm text-zinc-300 max-w-md mx-auto">
@@ -1047,8 +1047,8 @@ export function AffiliateDetailClient({
 
           <div className="lg:col-span-5 space-y-4">
             {/* Shareable Direct Landing Link Card */}
-            <section className="trc-card rounded-2xl p-5 space-y-2.5 border border-amber-400/30">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/30">
+              <div className="trc-eyebrow flex items-center gap-1.5">
                 <Copy className="h-3.5 w-3.5" /> Direct Landing Page URL
               </div>
               <p className="text-xs text-zinc-300">
@@ -1057,7 +1057,7 @@ export function AffiliateDetailClient({
                 Games and join your community.
               </p>
               <div className="flex items-center gap-2">
-                <code className="flex-1 break-all rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-sm text-amber-200">
+                <code className="trc-row flex-1 break-all text-sm text-amber-200">
                   {shareUrl || "Preparing the full link…"}
                 </code>
                 <button
@@ -1071,8 +1071,8 @@ export function AffiliateDetailClient({
             </section>
 
             {/* Weekly Schedule */}
-            <section className="trc-card rounded-2xl p-5 space-y-3">
-              <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <h2 className="font-display text-sm font-bold text-white flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-amber-300" /> Official Weekly
                 Schedule
               </h2>
@@ -1085,7 +1085,7 @@ export function AffiliateDetailClient({
                   (affiliate.weekly_schedule || []).map((slot, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between rounded-xl bg-black/40 border border-white/5 px-3.5 py-2.5 text-xs"
+                      className="trc-row flex items-center justify-between text-xs"
                     >
                       <span className="font-bold text-white">{slot.show}</span>
                       <span className="text-amber-300 font-semibold">
@@ -1098,9 +1098,9 @@ export function AffiliateDetailClient({
             </section>
 
             {/* Quick Box Games Preview */}
-            <section className="trc-card rounded-2xl p-5 space-y-3">
+            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-white flex items-center gap-2">
                   <Swords className="h-4 w-4 text-rose-400" /> Internal Box Games
                 </h2>
                 <button
@@ -1117,7 +1117,7 @@ export function AffiliateDetailClient({
                     key={ev.id}
                     type="button"
                     onClick={() => setTab("battles")}
-                    className="w-full text-left flex items-center justify-between rounded-xl bg-black/40 border border-white/5 hover:border-amber-400/40 px-3.5 py-2.5 text-xs transition cursor-pointer"
+                    className="trc-row w-full cursor-pointer flex items-center justify-between text-xs transition hover:border-amber-400"
                   >
                     <div>
                       <div className="font-bold text-white">{ev.title}</div>
@@ -1134,7 +1134,7 @@ export function AffiliateDetailClient({
                 {(affiliate.upcoming_games || []).map((g, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl bg-black/40 border border-white/5 px-3.5 py-2.5 text-xs"
+                    className="trc-row flex items-center justify-between text-xs"
                   >
                     <div>
                       <div className="font-bold text-white">{g.title}</div>
@@ -1143,7 +1143,7 @@ export function AffiliateDetailClient({
                     <button
                       type="button"
                       onClick={() => setTab("battles")}
-                      className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-[10px] font-bold text-zinc-200 cursor-pointer"
+                      className="trc-btn-quiet text-[10px] cursor-pointer"
                     >
                       Details
                     </button>
@@ -1201,7 +1201,7 @@ export function AffiliateDetailClient({
 
           {subscribedFormats.includes("quiz_trivia") && (
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-300">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <BookOpen className="h-4 w-4" /> {affiliate.community_name} Live
                 Quiz &amp; Trivia Arena
               </div>
@@ -1228,15 +1228,15 @@ export function AffiliateDetailClient({
           <section className="lg:col-span-7 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <div className="trc-eyebrow inline-flex items-center gap-1.5">
                   <Crown className="h-3.5 w-3.5" /> Hub Supporters Leaderboard
                 </div>
-                <h2 className="text-lg font-black text-white">
+                <h2 className="font-display text-lg font-bold text-white">
                   {affiliate.community_name} — Top Gifters
                 </h2>
               </div>
 
-              <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/50 p-1">
+              <div className="flex items-center gap-1 trc-card rounded-3xl p-1">
                 {(
                   [
                     { id: "weekly", label: "Weekly" },
@@ -1263,9 +1263,9 @@ export function AffiliateDetailClient({
             {isAffiliateStaff && (
               <form
                 onSubmit={handleLogAffiliateGift}
-                className="rounded-2xl border border-amber-400/30 bg-black/45 p-3.5 space-y-2.5"
+                className="trc-row space-y-2.5"
               >
-                <div className="text-[11px] font-extrabold uppercase text-amber-300">
+                <div className="trc-eyebrow">
                   Log Stream Gift to Leaderboard
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1275,14 +1275,14 @@ export function AffiliateDetailClient({
                     value={giftSenderHandle}
                     onChange={(e) => setGiftSenderHandle(e.target.value)}
                     placeholder="@gifter_handle *"
-                    className="rounded-xl border border-white/15 bg-black/60 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <input
                     type="text"
                     value={giftSenderName}
                     onChange={(e) => setGiftSenderName(e.target.value)}
                     placeholder="Display Name"
-                    className="rounded-xl border border-white/15 bg-black/60 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <input
                     type="number"
@@ -1291,14 +1291,14 @@ export function AffiliateDetailClient({
                     value={giftCoins}
                     onChange={(e) => setGiftCoins(e.target.value)}
                     placeholder="Coins"
-                    className="rounded-xl border border-white/15 bg-black/60 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <input
                     type="text"
                     value={giftName}
                     onChange={(e) => setGiftName(e.target.value)}
                     placeholder="Gift (e.g. Lion)"
-                    className="rounded-xl border border-white/15 bg-black/60 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                 </div>
                 <button
@@ -1312,7 +1312,7 @@ export function AffiliateDetailClient({
             )}
 
             {rankedGifters.length === 0 ? (
-              <div className="rounded-2xl border border-white/5 bg-black/30 p-6 text-center text-xs text-zinc-400">
+              <div className="trc-empty text-center text-sm text-zinc-300">
                 No stream gifts recorded in this window yet.
               </div>
             ) : (
@@ -1320,7 +1320,7 @@ export function AffiliateDetailClient({
                 {rankedGifters.map((g, idx) => (
                   <div
                     key={g.handle}
-                    className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-xs"
+                    className="trc-row flex items-center justify-between text-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
@@ -1363,10 +1363,10 @@ export function AffiliateDetailClient({
           {/* Affiliate Community Moderators */}
           <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <Shield className="h-3.5 w-3.5" /> Community Moderation Desk
               </div>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="font-display text-lg font-bold text-white">
                 {affiliate.community_name} Moderators
               </h2>
               <p className="text-xs text-zinc-400 mt-0.5">
@@ -1377,7 +1377,7 @@ export function AffiliateDetailClient({
 
             <div className="space-y-2.5">
               {moderators.length === 0 ? (
-                <div className="rounded-2xl border border-white/5 bg-black/30 p-5 text-center text-xs text-zinc-400">
+                <div className="trc-empty text-center text-sm text-zinc-300">
                   No additional moderators appointed yet — the Community Head
                   manages this hub directly.
                 </div>
@@ -1394,7 +1394,7 @@ export function AffiliateDetailClient({
                   return (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/40 p-3.5 text-xs"
+                      className="trc-row flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
                         <Link
@@ -1444,10 +1444,10 @@ export function AffiliateDetailClient({
           <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                <div className="trc-eyebrow inline-flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" /> Verified Community Profiles
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-white">
+                <h2 className="font-display text-lg font-bold text-white sm:text-xl">
                   {affiliate.community_name} — Subscribed Members ({members.length})
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
@@ -1470,14 +1470,14 @@ export function AffiliateDetailClient({
 
             {/* Nationality / Where Based Pills */}
             {diasporaSummary.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <div className="trc-chip-row">
                 <button
                   type="button"
                   onClick={() => setCountryFilter("all")}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer ${
+                  className={`shrink-0 cursor-pointer text-[11px] font-bold ${
                     countryFilter === "all"
-                      ? "bg-amber-400 text-black border-amber-400"
-                      : "border-white/15 bg-white/5 text-zinc-300"
+                      ? "rounded-xl bg-amber-400 px-3 py-1 text-black"
+                      : "trc-btn-quiet"
                   }`}
                 >
                   All Locations ({members.length})
@@ -1487,10 +1487,10 @@ export function AffiliateDetailClient({
                     key={country}
                     type="button"
                     onClick={() => setCountryFilter(country)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold border cursor-pointer ${
+                    className={`shrink-0 cursor-pointer text-[11px] font-bold ${
                       countryFilter === country
-                        ? "bg-amber-400 text-black border-amber-400"
-                        : "border-white/15 bg-white/5 text-zinc-300"
+                        ? "rounded-xl bg-amber-400 px-3 py-1 text-black"
+                        : "trc-btn-quiet"
                     }`}
                   >
                     {getCountryFlag(country)} {country} ({count})
@@ -1506,16 +1506,16 @@ export function AffiliateDetailClient({
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Search by name, @handle, Lagos, UK, Canada, State of Origin..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 pl-9 pr-3.5 py-2 text-xs text-white"
+                className="trc-field w-full pl-9 pr-3.5"
               />
             </div>
 
             {filteredMembers.length === 0 ? (
-              <div className="rounded-2xl border border-white/5 bg-black/30 p-8 text-center text-xs text-zinc-400">
+              <div className="trc-empty text-center text-sm text-zinc-300">
                 No matching community profiles found.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div>
                 {filteredMembers.map((row) => {
                   const p = row.member;
                   if (!p) return null;
@@ -1528,13 +1528,13 @@ export function AffiliateDetailClient({
                   return (
                     <div
                       key={row.id}
-                      className="rounded-2xl border border-white/10 bg-black/45 p-4 flex flex-col justify-between gap-3 hover:border-amber-400/35 transition"
+                      className="trc-row flex flex-col justify-between gap-3 transition hover:border-amber-400"
                     >
                       <div>
                         <div className="flex items-center gap-3">
                           <Link
                             href={`/profile/${p.username}`}
-                            className="h-11 w-11 shrink-0 rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-900 flex items-center justify-center text-xs font-black text-amber-300"
+                            className="h-11 w-11 shrink-0 rounded-2xl overflow-hidden border border-amber-400/40 bg-amber-400/10 flex items-center justify-center text-xs font-black text-amber-300"
                           >
                             {p.avatar_url ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -1587,10 +1587,10 @@ export function AffiliateDetailClient({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 pt-2 border-t border-white/5">
+                      <div className="flex items-center gap-2 pt-2">
                         <Link
                           href={`/profile/${p.username}`}
-                          className="flex-1 text-center rounded-xl border border-white/10 bg-white/5 hover:border-amber-400/40 py-1.5 text-[11px] font-bold text-zinc-200"
+                          className="trc-btn-quiet flex-1"
                         >
                           View Profile
                         </Link>
@@ -1643,7 +1643,7 @@ export function AffiliateDetailClient({
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-black text-white">
+                <h2 className="font-display text-base font-bold text-white">
                   1. Subscribed TikTok LIVE Formats &amp; Hub Settings
                 </h2>
                 <p className="text-xs text-zinc-400">
@@ -1671,7 +1671,7 @@ export function AffiliateDetailClient({
               />
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <div>
               {TIKTOK_LIVE_FORMATS.map((fmt) => {
                 const activeFmt = studioFormats.includes(fmt.id);
                 return (
@@ -1679,10 +1679,8 @@ export function AffiliateDetailClient({
                     key={fmt.id}
                     type="button"
                     onClick={() => toggleStudioFormat(fmt.id)}
-                    className={`text-left rounded-2xl border p-3 transition cursor-pointer ${
-                      activeFmt
-                        ? "border-amber-400 bg-amber-400/15"
-                        : "border-white/10 bg-black/40 hover:border-white/25"
+                    className={`trc-row cursor-pointer text-left transition ${
+                      activeFmt ? "border-amber-400" : "hover:border-amber-400"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -1707,8 +1705,8 @@ export function AffiliateDetailClient({
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10">
-              <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-amber-400/40 bg-black/50 hover:border-amber-400 p-3 text-xs text-amber-200 cursor-pointer transition">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+              <label className="trc-empty flex items-center justify-center gap-2 text-xs cursor-pointer transition hover:border-amber-400">
                 <Upload className="h-4 w-4" />
                 <span>
                   {uploadingHubMedia
@@ -1725,7 +1723,7 @@ export function AffiliateDetailClient({
                 />
               </label>
 
-              <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-black/50 hover:border-amber-400/50 p-3 text-xs text-zinc-200 cursor-pointer transition">
+              <label className="trc-empty flex items-center justify-center gap-2 text-xs cursor-pointer transition hover:border-amber-400">
                 <Upload className="h-4 w-4" />
                 <span>
                   {uploadingHubMedia
@@ -1743,7 +1741,7 @@ export function AffiliateDetailClient({
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
               <div>
                 <label className="block text-[11px] text-zinc-400 mb-1">
                   LIVE Headline Title
@@ -1752,7 +1750,7 @@ export function AffiliateDetailClient({
                   type="text"
                   value={liveTitle}
                   onChange={(e) => setLiveTitle(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
               <div>
@@ -1763,7 +1761,7 @@ export function AffiliateDetailClient({
                   type="url"
                   value={liveUrl}
                   onChange={(e) => setLiveUrl(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
               <div>
@@ -1775,7 +1773,7 @@ export function AffiliateDetailClient({
                   min="0"
                   value={memberReach}
                   onChange={(e) => setMemberReach(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
             </div>
@@ -1789,7 +1787,7 @@ export function AffiliateDetailClient({
                   rows={2}
                   value={bioText}
                   onChange={(e) => setBioText(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
               <div>
@@ -1800,25 +1798,25 @@ export function AffiliateDetailClient({
                   rows={2}
                   value={whatTheyDo}
                   onChange={(e) => setWhatTheyDo(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <input
                 type="text"
                 value={newGameTitle}
                 onChange={(e) => setNewGameTitle(e.target.value)}
                 placeholder="Optional: Add Quick Upcoming Box Game Notice"
-                className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+                className="trc-field"
               />
               <input
                 type="text"
                 value={newGameDate}
                 onChange={(e) => setNewGameDate(e.target.value)}
                 placeholder="Date & Time (e.g. Saturday · 9:00 PM WAT)"
-                className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
 
@@ -1828,21 +1826,21 @@ export function AffiliateDetailClient({
                 value={newSlotDay}
                 onChange={(e) => setNewSlotDay(e.target.value)}
                 placeholder="Day (e.g. Friday)"
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
               <input
                 type="text"
                 value={newSlotTime}
                 onChange={(e) => setNewSlotTime(e.target.value)}
                 placeholder="Time (e.g. 9:00 PM WAT)"
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
               <input
                 type="text"
                 value={newSlotShow}
                 onChange={(e) => setNewSlotShow(e.target.value)}
                 placeholder="Optional: Add Weekly Show Slot"
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
 
@@ -1860,9 +1858,9 @@ export function AffiliateDetailClient({
             {isOwner && (
               <form
                 onSubmit={handleAddModerator}
-                className="trc-card rounded-3xl p-5 space-y-3"
+                className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
               >
-                <div className="text-sm font-black text-white flex items-center gap-2">
+                <div className="font-display text-sm font-bold text-white flex items-center gap-2">
                   <Shield className="h-4 w-4 text-emerald-400" /> Appoint
                   Community Moderators (Unlimited)
                 </div>
@@ -1878,14 +1876,14 @@ export function AffiliateDetailClient({
                     value={modUsername}
                     onChange={(e) => setModUsername(e.target.value)}
                     placeholder="Registered TRC @username *"
-                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <input
                     type="text"
                     value={modTitle}
                     onChange={(e) => setModTitle(e.target.value)}
                     placeholder="Title (e.g. Box Moderator)"
-                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                 </div>
                 <button
@@ -1900,9 +1898,9 @@ export function AffiliateDetailClient({
 
             <form
               onSubmit={handleInviteMemberByUsername}
-              className="trc-card rounded-3xl p-5 space-y-3"
+              className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
             >
-              <div className="text-sm font-black text-white flex items-center gap-2">
+              <div className="font-display text-sm font-bold text-white flex items-center gap-2">
                 <UserPlus className="h-4 w-4 text-amber-300" /> Add Registered
                 Member to Your Community
               </div>
@@ -1918,7 +1916,7 @@ export function AffiliateDetailClient({
                   value={inviteUsername}
                   onChange={(e) => setInviteUsername(e.target.value)}
                   placeholder="Enter TRC @username..."
-                  className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+                  className="trc-field flex-1"
                 />
                 <button
                   type="submit"
@@ -1948,7 +1946,7 @@ export function AffiliateDetailClient({
               <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
                 COMMUNITY MEMBER PROFILE REQUIRED
               </span>
-              <h3 className="mt-1.5 text-lg font-black text-white">
+              <h3 className="mt-1.5 font-display text-lg font-bold text-white">
                 Complete Your Visible Profile to Join {affiliate.community_name}
               </h3>
               <p className="mt-1 text-xs text-zinc-300 leading-relaxed">
@@ -1970,7 +1968,7 @@ export function AffiliateDetailClient({
                     required
                     value={profDisplayName}
                     onChange={(e) => setProfDisplayName(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                    className="trc-field w-full"
                   />
                 </div>
                 <div>
@@ -1982,7 +1980,7 @@ export function AffiliateDetailClient({
                     value={profHandle}
                     onChange={(e) => setProfHandle(e.target.value)}
                     placeholder="@yourhandle"
-                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                    className="trc-field w-full"
                   />
                 </div>
               </div>
@@ -1998,7 +1996,7 @@ export function AffiliateDetailClient({
                       setProfCountry(e.target.value);
                       setProfCity("");
                     }}
-                    className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                    className="trc-field w-full"
                   >
                     {COUNTRIES_AND_DIASPORA.map((c) => (
                       <option key={c.code} value={c.name}>
@@ -2015,7 +2013,7 @@ export function AffiliateDetailClient({
                   <select
                     value={profOrigin}
                     onChange={(e) => setProfOrigin(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                    className="trc-field w-full"
                   >
                     {NIGERIAN_STATES_OF_ORIGIN.map((st) => (
                       <option key={st} value={st}>
@@ -2036,7 +2034,7 @@ export function AffiliateDetailClient({
                   value={profCity}
                   onChange={(e) => setProfCity(e.target.value)}
                   placeholder="Enter your city or state..."
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                  className="trc-field w-full"
                 />
                 {selectedCountryOption.popularCities.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
@@ -2047,7 +2045,7 @@ export function AffiliateDetailClient({
                           key={city}
                           type="button"
                           onClick={() => setProfCity(city)}
-                          className="rounded-lg border border-white/10 bg-white/5 hover:border-amber-400/40 px-2 py-0.5 text-[10px] text-zinc-300 cursor-pointer"
+                          className="trc-btn-quiet text-[10px] cursor-pointer"
                         >
                           {city}
                         </button>
@@ -2065,7 +2063,7 @@ export function AffiliateDetailClient({
                   value={profBio}
                   onChange={(e) => setProfBio(e.target.value)}
                   placeholder="Say hello to the community..."
-                  className="w-full rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
 

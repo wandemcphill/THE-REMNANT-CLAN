@@ -79,12 +79,12 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#15121d] via-[#0d0d14] to-[#09090e] p-5 sm:p-7 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+      className="trc-card-glow rounded-3xl p-5 sm:p-7"
     >
       {/* Bold Header & Filter Tabs */}
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-2">
             <Crown className="h-3.5 w-3.5" /> Hall of Honour · Auto-Swiping Showcase
           </div>
           <h2 className="mt-2 text-xl sm:text-3xl font-black tracking-tight text-white">
@@ -97,7 +97,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-black/60 p-1 border border-white/10">
+          <div className="trc-row inline-flex !w-auto !p-1">
             {[
               { id: "all", label: "All Pillars" },
               { id: "gifter", label: "Gifters" },
@@ -123,7 +123,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
               type="button"
               onClick={prevPage}
               aria-label="Previous page"
-              className="rounded-xl border border-white/15 bg-white/5 p-2 text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 cursor-pointer"
+              className="trc-btn-quiet cursor-pointer hover:text-amber-300"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -131,7 +131,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
               type="button"
               onClick={nextPage}
               aria-label="Next page"
-              className="rounded-xl border border-white/15 bg-white/5 p-2 text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 cursor-pointer"
+              className="trc-btn-quiet cursor-pointer hover:text-amber-300"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -168,7 +168,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                   <Link
                     key={item.id}
                     href={`/profile/${item.username}`}
-                    className="group relative overflow-hidden rounded-2xl border-2 border-amber-400/35 bg-gradient-to-br from-[#1b1625] via-[#11111a] to-[#0a0a10] p-5 sm:p-6 hover:border-amber-400 transition flex flex-col justify-between min-h-[250px]"
+                    className="trc-card group relative overflow-hidden rounded-2xl p-5 sm:p-6 hover:border-amber-400 transition flex flex-col justify-between min-h-[250px]"
                   >
                     {/* Subtle Decorative Corner Glow */}
                     <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/10 blur-2xl group-hover:bg-amber-400/20 transition" />

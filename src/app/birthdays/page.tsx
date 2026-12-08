@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import type { BirthdayWish, Profile } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function BirthdaysPage() {
   const supabase = await createClient();
@@ -43,6 +44,8 @@ export default async function BirthdaysPage() {
   );
 
   return (
+    
+    <PageFrame>
     <div className="space-y-6">
       <BirthdayCelebrationSection
         currentUser={currentUser}
@@ -52,5 +55,6 @@ export default async function BirthdaysPage() {
         compact={false}
       />
     </div>
+    </PageFrame>
   );
 }

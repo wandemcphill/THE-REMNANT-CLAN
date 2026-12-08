@@ -37,12 +37,12 @@ export function AlbumsGalleryClient({
 
   return (
     <div className="space-y-8">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Images className="h-3.5 w-3.5" /> Official Clan Vault
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Photo Albums &amp; 2-Minute Video Highlights
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -59,7 +59,7 @@ export function AlbumsGalleryClient({
 
       {/* Photo Albums Grid */}
       <section className="space-y-3">
-        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
           <Images className="h-4 w-4 text-amber-300" /> Curated Photo Albums ({albums.length})
         </h2>
 
@@ -68,7 +68,7 @@ export function AlbumsGalleryClient({
             (Boolean(album.cover_url) && !isFillerMedia(album.cover_url)) ||
             album.media.some((item) => !isFillerMedia(item.media_url))
         ) ? (
-          <div className="trc-card rounded-2xl p-8 text-center">
+          <div className="trc-empty text-center">
             <p className="text-sm text-zinc-200">
               Highlights will appear here when the clan posts its own photos.
             </p>
@@ -94,7 +94,7 @@ export function AlbumsGalleryClient({
                   });
                   setSlideIdx(0);
                 }}
-                className="text-left trc-card rounded-2xl overflow-hidden group hover:border-amber-400/50 transition cursor-pointer"
+                className="trc-card group cursor-pointer overflow-hidden rounded-3xl text-left transition hover:border-amber-400/50"
               >
                 <div className="h-48 relative bg-black overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -108,7 +108,7 @@ export function AlbumsGalleryClient({
                   </div>
                 </div>
                 <div className="p-4">
-                  <h3 className="text-sm font-extrabold text-white group-hover:text-amber-300">
+                  <h3 className="font-display text-sm font-bold text-white group-hover:text-amber-300">
                     {album.title}
                   </h3>
                   {album.description && (
@@ -128,11 +128,11 @@ export function AlbumsGalleryClient({
 
       {/* Media & Short Clips Vault */}
       <section className="space-y-3">
-        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
           <Film className="h-4 w-4 text-rose-400" /> Recent Clan Photos &amp; Short Clips
         </h2>
         {visibleClips.length === 0 ? (
-          <div className="trc-card rounded-2xl p-8 text-center">
+          <div className="trc-empty text-center">
             <p className="text-sm text-zinc-200">Highlights will appear here.</p>
           </div>
         ) : (
@@ -140,7 +140,7 @@ export function AlbumsGalleryClient({
           {visibleClips.map((item) => (
             <div
               key={item.id}
-              className="trc-card rounded-2xl overflow-hidden bg-black aspect-square relative group"
+              className="trc-card group relative aspect-square overflow-hidden rounded-3xl"
             >
               {item.media_type === "video" ? (
                 <GatedVideoPlayer
@@ -176,7 +176,7 @@ export function AlbumsGalleryClient({
           <div className="relative w-full max-w-3xl trc-card-glow rounded-3xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
               <div>
-                <h3 className="text-sm font-extrabold text-white">
+                <h3 className="font-display text-sm font-bold text-white">
                   {activeAlbum.title}
                 </h3>
                 <p className="text-[11px] text-zinc-400">

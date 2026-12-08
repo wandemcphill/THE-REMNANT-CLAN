@@ -99,10 +99,10 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
       {/* Header + 3D Interactive Clan Passport */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-6 space-y-3">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <IdCard className="h-3.5 w-3.5" /> Official Digital Identity
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
+          <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
             The Remnant Clan Passport
           </h1>
           <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
@@ -155,7 +155,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-lg font-black text-white truncate">
+                    <div className="truncate font-display text-lg font-bold text-white">
                       {profile.display_name}
                     </div>
                     <div className="text-xs text-zinc-400 truncate">
@@ -188,7 +188,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
               {/* Back Face */}
               <div className="absolute inset-0 backface-hidden rotate-y-180 trc-card-glow rounded-3xl p-6 flex flex-col items-center justify-center text-center border-2 border-emerald-400/50">
                 <ShieldCheck className="h-12 w-12 text-emerald-400 mb-2" />
-                <div className="text-xs font-extrabold uppercase tracking-widest text-amber-300">
+                <div className="trc-eyebrow">
                   Authenticated Remnant Clan Seal
                 </div>
                 <div className="mt-1 text-lg font-mono font-black text-white">
@@ -213,7 +213,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
                 setCopiedVerify(true);
                 setTimeout(() => setCopiedVerify(false), 2200);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+              className="trc-gold-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs"
             >
               {copiedVerify ? (
                 <>
@@ -229,7 +229,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
             </button>
             <Link
               href={`/verify/${profile.seal_serial_code}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold text-zinc-200 hover:border-emerald-400/40"
+              className="trc-btn-quiet gap-1.5 text-xs"
             >
               <span>Public Verify Page</span>
               <ExternalLink className="h-3 w-3 text-emerald-300" />
@@ -244,15 +244,15 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
       {/* Edit Optional Profile & Business Details */}
       <form
         onSubmit={handleSaveProfile}
-        className="trc-card rounded-2xl p-5 sm:p-6 space-y-4"
+        className="trc-card space-y-4 rounded-3xl p-5 sm:p-6"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
             <Sparkles className="h-4 w-4 text-amber-300" /> Edit Profile &amp; Optional Business Info
           </h2>
           <Link
             href={`/profile/${profile.username}`}
-            className="text-xs font-bold text-amber-300 hover:underline"
+            className="trc-btn-quiet text-xs"
           >
             View Public Page →
           </Link>
@@ -265,7 +265,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
         )}
 
         <div className="flex items-center gap-4">
-          <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer">
+          <label className="trc-btn-quiet cursor-pointer text-xs">
             <Upload className="h-3.5 w-3.5 text-amber-300" />
             <span>Upload Profile Photo</span>
             <input
@@ -289,7 +289,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
           <div>
@@ -300,7 +300,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
               type="text"
               value={tiktokHandle}
               onChange={(e) => setTiktokHandle(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
         </div>
@@ -309,7 +309,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
           <select
             value={birthDay}
             onChange={(e) => setBirthDay(e.target.value)}
-            className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+            className="trc-field"
           >
             <option value="">Birth Day</option>
             {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
@@ -322,7 +322,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
           <select
             value={birthMonth}
             onChange={(e) => setBirthMonth(e.target.value)}
-            className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+            className="trc-field"
           >
             <option value="">Birth Month</option>
             {MONTH_NAMES.map((m, idx) => (
@@ -337,7 +337,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="City / State"
-            className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+            className="trc-field"
           />
 
           <input
@@ -345,7 +345,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
             value={country}
             onChange={(e) => setCountry(e.target.value)}
             placeholder="Country"
-            className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+            className="trc-field"
           />
         </div>
 
@@ -354,7 +354,7 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
           value={bio}
           onChange={(e) => setBio(e.target.value)}
           placeholder="Your Clan bio..."
-          className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+          className="trc-field"
         />
 
         {(profile.role === "gifter" ||
@@ -366,21 +366,21 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               placeholder="Business / Brand Name"
-              className="rounded-xl border border-amber-400/25 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={businessDesc}
               onChange={(e) => setBusinessDesc(e.target.value)}
               placeholder="Products / Services Offered"
-              className="rounded-xl border border-amber-400/25 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="url"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
               placeholder="Business Website or WhatsApp Link"
-              className="rounded-xl border border-amber-400/25 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
         )}

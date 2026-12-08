@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function VerifySealPage({
   params,
@@ -23,7 +24,7 @@ export default async function VerifySealPage({
   const profile = match as Profile | null;
 
   return (
-    <div className="mx-auto max-w-xl py-8">
+    <PageFrame width="auth">
       <div className="trc-card-glow rounded-3xl p-6 sm:p-8 text-center">
         <div className="flex justify-center mb-4">
           <TrcLogo size="md" showWordmark={false} />
@@ -34,14 +35,14 @@ export default async function VerifySealPage({
             <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-4 py-1 text-xs font-extrabold text-emerald-300">
               <ShieldCheck className="h-4 w-4" /> AUTHENTIC TRC BRAND SEAL
             </div>
-            <h1 className="text-2xl font-black text-white">
+            <h1 className="font-display text-2xl font-bold text-white">
               Verified Member of The Remnant Clan
             </h1>
             <p className="mt-1 text-xs text-zinc-400">
               Serial Code <code className="text-amber-300">{profile.seal_serial_code}</code> belongs exclusively to the account below. Any other TikTok handle using this serial number is an impersonator.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-amber-400/35 bg-black/50 p-5 text-left flex items-center gap-4">
+            <div className="trc-row mt-6 flex items-center gap-4 p-5 text-left">
               <div className="h-16 w-16 rounded-2xl overflow-hidden border-2 border-amber-400 bg-zinc-900 shrink-0 flex items-center justify-center font-black text-amber-300">
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -99,7 +100,7 @@ export default async function VerifySealPage({
             <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/15 px-4 py-1 text-xs font-extrabold text-rose-300">
               <ShieldAlert className="h-4 w-4" /> UNRECOGNIZED / COUNTERFEIT CODE
             </div>
-            <h1 className="text-2xl font-black text-white">
+            <h1 className="font-display text-2xl font-bold text-white">
               Serial {cleanSerial} Not Found
             </h1>
             <p className="mt-2 text-xs text-zinc-400">
@@ -114,6 +115,6 @@ export default async function VerifySealPage({
           </>
         )}
       </div>
-    </div>
+    </PageFrame>
   );
 }

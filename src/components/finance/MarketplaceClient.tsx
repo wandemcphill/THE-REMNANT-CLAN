@@ -99,12 +99,14 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
   }
 
   return (
-    <div>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-6">
+      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
+        <p className="trc-eyebrow">Find an offer</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-zinc-400">
           Nationality
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={nationality}
             onChange={(e) => setNationality(e.target.value)}
             placeholder="Separate from country of operation"
@@ -113,7 +115,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Country of operation
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
           />
@@ -121,7 +123,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Asset
           <select
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={asset}
             onChange={(e) => setAsset(e.target.value as typeof asset)}
           >
@@ -133,13 +135,14 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Payment method
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={payment}
             onChange={(e) => setPayment(e.target.value)}
             placeholder="bank / crypto"
           />
         </label>
       </div>
+      </section>
 
       {message && (
         <p className="mb-4 text-sm text-amber-200" role="status">
@@ -148,11 +151,13 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       )}
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-zinc-500">No live offers match these filters.</p>
+        <div className="trc-empty">
+          <p className="text-sm text-zinc-400">No live offers match these filters.</p>
+        </div>
       ) : (
-        <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+        <ul className="trc-card rounded-3xl p-5 sm:p-6">
           {filtered.map((offer) => (
-            <li key={offer.id} className="grid gap-3 py-5 md:grid-cols-[1fr_auto]">
+            <li key={offer.id} className="trc-row grid gap-3 md:grid-cols-[1fr_auto]">
               <div>
                 <p className="text-zinc-100">
                   {offer.trader?.display_name || offer.profile?.username || "Trader"}
@@ -189,7 +194,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                 {offer.asset_unit === "trc_coin" ? (
                   <>
                     <input
-                      className="border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                      className="trc-field font-mono"
                       placeholder="Qty"
                       value={qty[offer.id] || ""}
                       onChange={(e) =>
@@ -200,7 +205,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                       type="button"
                       disabled={busy === offer.id}
                       onClick={() => void openOrder(offer)}
-                      className="bg-amber-500/90 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                      className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
                     >
                       {busy === offer.id ? "Opening…" : mode === "buy" ? "Buy" : "Sell"}
                     </button>

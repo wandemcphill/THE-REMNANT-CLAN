@@ -304,12 +304,12 @@ export function MovieTrailersClient({
   return (
     <div className="space-y-7">
       {/* Cinema Premiere Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Clapperboard className="h-3.5 w-3.5" /> TRC Cinema &amp; Premieres
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Official Movie Trailers &amp; Full-Movie Premieres
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
@@ -335,7 +335,7 @@ export function MovieTrailersClient({
       {showStudio && canUpload && (
         <form
           onSubmit={handlePublishTrailer}
-          className="trc-card rounded-3xl p-5 sm:p-7 space-y-4 border border-amber-400/45 relative"
+          className="trc-card rounded-3xl p-5 sm:p-6 sm:p-7 space-y-4 border border-amber-400/45 relative"
         >
           <button
             type="button"
@@ -346,7 +346,7 @@ export function MovieTrailersClient({
           </button>
 
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5" /> Movie Trailer Upload Studio · Cloudinary Adaptive Video CDN
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
@@ -368,7 +368,7 @@ export function MovieTrailersClient({
               <label className="block text-[11px] font-bold text-zinc-300 mb-1.5">
                 1. Trailer Video File (MP4, WebM or MOV · Plays Natively) *
               </label>
-              <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400/45 bg-black/50 hover:border-amber-400 p-5 text-center cursor-pointer transition min-h-[150px]">
+              <label className="trc-empty flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition hover:border-amber-400 min-h-[150px]">
                 {uploadingVideo ? (
                   <div className="w-full max-w-xs space-y-2">
                     <span className="inline-flex items-center justify-center gap-2 text-xs font-bold text-amber-300">
@@ -420,7 +420,7 @@ export function MovieTrailersClient({
               <label className="block text-[11px] font-bold text-zinc-300 mb-1.5">
                 2. Movie Poster / Cover Image File (Optional · Auto-Frames Video)
               </label>
-              <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/20 bg-black/50 hover:border-amber-400/50 p-5 text-center cursor-pointer transition min-h-[150px]">
+              <label className="trc-empty flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition hover:border-amber-400 min-h-[150px]">
                 {uploadingPoster ? (
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -468,12 +468,12 @@ export function MovieTrailersClient({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Movie Title *"
-              className="rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <select
               value={genre}
               onChange={(e) => setGenre(e.target.value)}
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+              className="trc-field"
             >
               {GENRES.map((g) => (
                 <option key={g} value={g}>
@@ -484,7 +484,7 @@ export function MovieTrailersClient({
             <select
               value={releaseBadge}
               onChange={(e) => setReleaseBadge(e.target.value)}
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+              className="trc-field"
             >
               {RELEASE_BADGES.map((b) => (
                 <option key={b} value={b}>
@@ -500,7 +500,7 @@ export function MovieTrailersClient({
               value={starring}
               onChange={(e) => setStarring(e.target.value)}
               placeholder="Starring / Producer / Director"
-              className="rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="url"
@@ -508,14 +508,14 @@ export function MovieTrailersClient({
               value={fullMovieUrl}
               onChange={(e) => setFullMovieUrl(e.target.value)}
               placeholder="Full Movie Destination Link (e.g. https://youtube.com/watch?v=...) *"
-              className="rounded-xl border border-amber-400/35 bg-black/60 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={ctaLabel}
               onChange={(e) => setCtaLabel(e.target.value)}
               placeholder="Button Label (Watch Full Movie on YouTube)"
-              className="rounded-xl border border-white/15 bg-black/60 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
@@ -525,7 +525,7 @@ export function MovieTrailersClient({
             value={synopsis}
             onChange={(e) => setSynopsis(e.target.value)}
             placeholder="Movie storyline / synopsis..."
-            className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-xs text-white"
+            className="trc-field w-full"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -587,7 +587,7 @@ export function MovieTrailersClient({
                   </span>
                 </div>
 
-                <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
+                <h2 className="font-display text-xl font-bold leading-tight text-white sm:text-2xl">
                   {activeTrailer.title}
                 </h2>
 
@@ -626,7 +626,7 @@ export function MovieTrailersClient({
                 </div>
               </div>
 
-              <div className="space-y-2.5 pt-3 border-t border-white/10">
+              <div className="space-y-2.5 pt-3">
                 <a
                   href={activeTrailer.full_movie_url}
                   target="_blank"
@@ -643,10 +643,10 @@ export function MovieTrailersClient({
                   <button
                     type="button"
                     onClick={() => void toggleLikeTrailer(activeTrailer)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-extrabold transition cursor-pointer ${
+                    className={`flex-1 cursor-pointer text-xs font-bold ${
                       likedIds.has(activeTrailer.id)
-                        ? "border-rose-400 bg-rose-500/20 text-rose-200"
-                        : "border-white/15 bg-white/5 text-zinc-200 hover:border-rose-400/50"
+                        ? "inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-400 bg-rose-500/20 py-2.5 text-rose-200"
+                        : "trc-btn-quiet"
                     }`}
                   >
                     <Heart
@@ -668,10 +668,10 @@ export function MovieTrailersClient({
                       type="button"
                       onClick={() => void toggleFeatured(activeTrailer)}
                       title="Toggle Homepage Spotlight"
-                      className={`rounded-xl border px-3 py-2.5 text-xs font-bold cursor-pointer ${
+                      className={`cursor-pointer text-xs font-bold ${
                         activeTrailer.is_featured
-                          ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                          : "border-white/15 bg-white/5 text-zinc-400"
+                          ? "rounded-xl border border-amber-400 bg-amber-400/20 px-3 py-2.5 text-amber-200"
+                          : "trc-btn-quiet"
                       }`}
                     >
                       <Star className="h-4 w-4" />
@@ -694,9 +694,9 @@ export function MovieTrailersClient({
           </div>
         </section>
       ) : (
-        <section className="trc-card rounded-3xl p-10 text-center space-y-3">
+        <section className="trc-empty text-center space-y-3">
           <Film className="h-10 w-10 text-amber-300 mx-auto" />
-          <h2 className="text-lg font-black text-white">
+          <h2 className="font-display text-lg font-bold text-white">
             Cinema Screening Room Ready
           </h2>
           <p className="text-xs text-zinc-400 max-w-md mx-auto">
@@ -710,14 +710,14 @@ export function MovieTrailersClient({
       {/* Genre Filters & More Trailers */}
       {trailers.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="trc-chip-row">
             <button
               type="button"
               onClick={() => setGenreFilter("all")}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer ${
+              className={`shrink-0 cursor-pointer text-xs font-bold ${
                 genreFilter === "all"
-                  ? "bg-amber-400 text-black border-amber-400"
-                  : "border-white/15 bg-white/5 text-zinc-300"
+                  ? "rounded-xl bg-amber-400 px-3.5 py-2 text-black"
+                  : "trc-btn-quiet"
               }`}
             >
               All Trailers ({trailers.length})
@@ -727,10 +727,10 @@ export function MovieTrailersClient({
                 key={g}
                 type="button"
                 onClick={() => setGenreFilter(g)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer ${
+                className={`shrink-0 cursor-pointer text-xs font-bold ${
                   genreFilter === g
-                    ? "bg-amber-400 text-black border-amber-400"
-                    : "border-white/15 bg-white/5 text-zinc-300"
+                    ? "rounded-xl bg-amber-400 px-3.5 py-2 text-black"
+                    : "trc-btn-quiet"
                 }`}
               >
                 {g}
@@ -738,16 +738,16 @@ export function MovieTrailersClient({
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="trc-card rounded-3xl p-5 sm:p-6">
             {filteredTrailers.map((tr) => {
               const isSelected = activeTrailer?.id === tr.id;
               return (
                 <div
                   key={tr.id}
-                  className={`trc-card rounded-2xl overflow-hidden flex flex-col justify-between border transition ${
+                  className={`trc-row overflow-hidden flex flex-col justify-between transition ${
                     isSelected
                       ? "border-amber-400"
-                      : "border-white/10 hover:border-amber-400/45"
+                      : "hover:border-amber-400/45"
                   }`}
                 >
                   <div>
@@ -777,13 +777,13 @@ export function MovieTrailersClient({
                           <Play className="h-5 w-5 fill-current ml-0.5" />
                         </span>
                       </div>
-                      <span className="absolute left-3 top-2.5 rounded-full bg-black/80 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+                      <span className="absolute left-3 top-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
                         {tr.genre}
                       </span>
                     </button>
 
                     <div className="p-4 space-y-1.5">
-                      <h3 className="text-sm font-extrabold text-white line-clamp-1">
+                      <h3 className="font-display text-sm font-bold text-white line-clamp-1">
                         {tr.title}
                       </h3>
                       <p className="text-xs text-zinc-400 line-clamp-2">
@@ -801,7 +801,7 @@ export function MovieTrailersClient({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => handleWatchFullMovieClick(tr)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 hover:bg-amber-400/25"
+                      className="trc-btn-quiet !min-h-0 !px-3 !py-1.5 text-[11px]"
                     >
                       <span>Watch Full Movie</span>
                       <ExternalLink className="h-3 w-3" />

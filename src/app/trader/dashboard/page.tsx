@@ -1,17 +1,9 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { getWalletSummary } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import type { TrcTraderProfile } from "@/lib/finance/types";
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-b border-zinc-800/80 py-3">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-zinc-500">{label}</p>
-      <p className="mt-1 font-mono text-xl text-amber-200">{value}</p>
-    </div>
-  );
-}
 
 export default async function TraderDashboardPage() {
   const supabase = await createClient();
@@ -65,14 +57,13 @@ export default async function TraderDashboardPage() {
   const buybackRate = settings?.wholesale_buyback_rate_ngn;
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">
-        {trader?.legal_name || "Trader dashboard"}
-      </h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        @{trader?.username || "trader"} · Nationality {trader?.nationality || "—"} · Operates in{" "}
-        {trader?.country_of_operation || "—"}
-      </p>
+      <PageHeader
+        eyebrow="Trader desk"
+        title="Dashboard"
+        description={`@${trader?.username || "trader"} · Nationality ${trader?.nationality || "—"} · Operates in ${trader?.country_of_operation || "—"}`}
+      />
 
       {loadError ? (
         <p className="mt-4 text-sm text-rose-300" role="alert">
@@ -83,45 +74,65 @@ export default async function TraderDashboardPage() {
       {wallet.error || !wallet.summary ? (
         <div
           role="alert"
-          className="mt-6 border border-rose-500/40 bg-rose-950/30 px-4 py-5 text-rose-100"
+          className="trc-card mt-6 space-y-1 rounded-3xl border border-rose-500/40 p-5 text-rose-100 sm:p-6"
         >
-          <p className="font-medium">Wallet unavailable</p>
-          <p className="mt-1 text-sm text-rose-200/80">
+          <p className="font-display font-bold">Wallet unavailable</p>
+          <p className="text-rose-200/80">
             {wallet.error || "No trader balance is shown."}
           </p>
         </div>
       ) : (
-        <section className="mt-8 grid gap-2 sm:grid-cols-2">
-          <Metric
-            label="Trader available"
-            value={formatTrcCoin(wallet.summary.trader?.available ?? 0)}
-          />
-          <Metric
-            label="Trader escrow locked"
-            value={formatTrcCoin(wallet.summary.trader?.escrow_locked ?? 0)}
-          />
-          <Metric label="Active offers" value={String(activeOffers ?? 0)} />
-          <Metric label="Open P2P orders" value={String(openOrders ?? 0)} />
-          <Metric label="Open buybacks" value={String(openBuybacks ?? 0)} />
-          <Metric
-            label="Wholesale sell rate"
-            value={sellRate == null ? "Not set" : formatNgn(sellRate)}
-          />
-          <Metric
-            label="Treasury buyback rate"
-            value={buybackRate == null ? "Not set" : formatNgn(buybackRate)}
-          />
+        <section className="trc-card-glow trc-fade-in mt-6 rounded-3xl p-6 sm:p-8">
+          <p className="trc-eyebrow">Trader available</p>
+          <p className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-200 sm:text-5xl">
+            {formatTrcCoin(wallet.summary.trader?.available ?? 0)}
+          </p>
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            <div className="trc-row">
+              <p className="trc-eyebrow">Trader escrow locked</p>
+              <p className="mt-1 font-mono text-sm text-zinc-200">
+                {formatTrcCoin(wallet.summary.trader?.escrow_locked ?? 0)}
+              </p>
+            </div>
+            <div className="trc-row">
+              <p className="trc-eyebrow">Active offers</p>
+              <p className="mt-1 font-mono text-sm text-zinc-200">{String(activeOffers ?? 0)}</p>
+            </div>
+            <div className="trc-row">
+              <p className="trc-eyebrow">Open P2P orders</p>
+              <p className="mt-1 font-mono text-sm text-zinc-200">{String(openOrders ?? 0)}</p>
+            </div>
+            <div className="trc-row">
+              <p className="trc-eyebrow">Open buybacks</p>
+              <p className="mt-1 font-mono text-sm text-zinc-200">{String(openBuybacks ?? 0)}</p>
+            </div>
+            <div className="trc-row">
+              <p className="trc-eyebrow">Wholesale sell rate</p>
+              <p className="mt-1 font-mono text-sm text-zinc-200">
+                {sellRate == null ? "Not set" : formatNgn(sellRate)}
+              </p>
+            </div>
+            <div className="trc-row">
+              <p className="trc-eyebrow">Treasury buyback rate</p>
+              <p className="mt-1 font-mono text-sm text-zinc-200">
+                {buybackRate == null ? "Not set" : formatNgn(buybackRate)}
+              </p>
+            </div>
+          </div>
         </section>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-4 text-sm">
-        <Link href="/trader/offers" className="text-amber-300 hover:underline">
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          href="/trader/offers"
+          className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-xs"
+        >
           Publish an offer
         </Link>
-        <Link href="/trader/wholesale" className="text-amber-300 hover:underline">
+        <Link href="/trader/wholesale" className="trc-btn-quiet">
           Buy wholesale
         </Link>
-        <Link href="/wallet" className="text-amber-300 hover:underline">
+        <Link href="/wallet" className="trc-btn-quiet">
           Member wallet
         </Link>
       </div>

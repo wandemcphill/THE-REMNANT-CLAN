@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { TraderDeskNav } from "@/components/finance/TraderDeskNav";
 import type { TrcTraderProfile } from "@/lib/finance/types";
 
@@ -27,17 +28,14 @@ export default async function TraderLayout({
   const trader = profile as TrcTraderProfile;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-rose-300/80">
-        Trader desk
-      </p>
-      <p className="mt-1 text-sm text-zinc-400">
-        {trader.legal_name} · {trader.country_of_operation}
-      </p>
-      <div className="mt-4">
-        <TraderDeskNav />
-      </div>
+    <PageFrame>
+      <PageHeader
+        eyebrow="Trader desk"
+        title={trader.legal_name}
+        description={trader.country_of_operation}
+      />
+      <TraderDeskNav />
       {children}
-    </div>
+    </PageFrame>
   );
 }

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { NotificationsClient } from "@/components/notifications/NotificationsClient";
 import type { TrcNotification } from "@/types/database";
 
@@ -17,5 +18,9 @@ export default async function NotificationsPage() {
     .order("created_at", { ascending: false })
     .limit(100);
 
-  return <NotificationsClient initialItems={(data || []) as TrcNotification[]} />;
+  return (
+    <PageFrame width="read">
+      <NotificationsClient initialItems={(data || []) as TrcNotification[]} />
+    </PageFrame>
+  );
 }

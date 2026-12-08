@@ -194,10 +194,10 @@ export function BirthdayCelebrationSection({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/45 bg-rose-500/20 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-rose-200">
-            <Cake className="h-3.5 w-3.5 text-amber-300" /> Clan Birthday Celebrations &amp; Wishes
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
+            <Cake className="h-3.5 w-3.5" /> Clan Birthday Celebrations &amp; Wishes
           </div>
-          <h2 className="mt-2 text-xl sm:text-2xl font-black text-white">
+          <h2 className="mt-2 font-display text-xl font-bold text-white sm:text-2xl">
             {todaysCelebrants.length > 0
               ? `🎂 Celebrating ${todaysCelebrants.length} Clan Birthday${
                   todaysCelebrants.length > 1 ? "s" : ""
@@ -212,7 +212,7 @@ export function BirthdayCelebrationSection({
         {compact && (
           <Link
             href="/birthdays"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-400 hover:text-black transition"
+            className="trc-btn-quiet gap-1.5 text-xs"
           >
             <span>Open Full Birthday Hub</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -230,7 +230,7 @@ export function BirthdayCelebrationSection({
       {!compact && currentUser && (!currentUser.birth_day || !currentUser.birth_month) && (
         <form
           onSubmit={handleSaveMyBirthday}
-          className="mb-6 rounded-2xl border border-amber-400/35 bg-black/45 p-4 flex flex-wrap items-center justify-between gap-3"
+          className="trc-row mb-6 flex flex-wrap items-center justify-between gap-3 p-4"
         >
           <div className="text-xs text-zinc-200">
             <strong className="text-amber-300">Add Your Birthday (Day &amp; Month):</strong>{" "}
@@ -241,7 +241,7 @@ export function BirthdayCelebrationSection({
               required
               value={myDay}
               onChange={(e) => setMyDay(e.target.value)}
-              className="rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+              className="trc-field"
             >
               <option value="">Day</option>
               {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
@@ -254,7 +254,7 @@ export function BirthdayCelebrationSection({
               required
               value={myMonth}
               onChange={(e) => setMyMonth(e.target.value)}
-              className="rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+              className="trc-field"
             >
               <option value="">Month</option>
               {MONTH_NAMES.map((m, idx) => (
@@ -279,7 +279,7 @@ export function BirthdayCelebrationSection({
         <div className="lg:col-span-5 space-y-4">
           {todaysCelebrants.length > 0 && (
             <div className="space-y-2.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5" /> Today&apos;s Celebrants
               </div>
               {todaysCelebrants.map((person) => {
@@ -292,10 +292,10 @@ export function BirthdayCelebrationSection({
                 return (
                   <div
                     key={person.id}
-                    className={`rounded-2xl border-2 p-4 flex items-center justify-between gap-3 transition ${
+                    className={`trc-row flex items-center justify-between gap-3 transition ${
                       selectedCelebrantId === person.id
                         ? "border-amber-400 bg-amber-400/10"
-                        : "border-white/10 bg-black/45"
+                        : ""
                     }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
@@ -347,7 +347,7 @@ export function BirthdayCelebrationSection({
                     <button
                       type="button"
                       onClick={() => setSelectedCelebrantId(person.id)}
-                      className="shrink-0 rounded-xl bg-amber-400 px-3 py-2 text-[11px] font-black text-black hover:bg-amber-300 cursor-pointer"
+                      className="trc-gold-btn shrink-0 cursor-pointer rounded-xl px-3 py-2 text-[11px]"
                     >
                       Wish 🎂
                     </button>
@@ -371,7 +371,7 @@ export function BirthdayCelebrationSection({
                   return (
                     <div
                       key={u.id}
-                      className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs"
+                      className="trc-row flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="h-8 w-8 rounded-full overflow-hidden border border-amber-400/40 bg-zinc-900 shrink-0">
@@ -399,7 +399,7 @@ export function BirthdayCelebrationSection({
         </div>
 
         {/* Right: Send Birthday Wish Form + Live Wishes Wall */}
-        <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-black/45 p-4 sm:p-5 space-y-4">
+        <div className="trc-card space-y-4 rounded-3xl p-5 sm:p-6 lg:col-span-7">
           <form onSubmit={submitWish} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-extrabold text-white flex items-center gap-1.5">
@@ -410,7 +410,7 @@ export function BirthdayCelebrationSection({
               <select
                 value={selectedCelebrantId}
                 onChange={(e) => setSelectedCelebrantId(e.target.value)}
-                className="rounded-xl border border-amber-400/35 bg-zinc-950 px-3 py-1.5 text-xs font-bold text-amber-200"
+                className="trc-field font-bold text-amber-200"
               >
                 {[...todaysCelebrants, ...upcomingCelebrants].map((c) => (
                   <option key={c.id} value={c.id}>
@@ -431,7 +431,7 @@ export function BirthdayCelebrationSection({
                   key={idx}
                   type="button"
                   onClick={() => setWishText(preset)}
-                  className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-zinc-300 hover:border-amber-400/40 hover:text-amber-200 transition cursor-pointer truncate max-w-full"
+                  className="trc-btn-quiet max-w-full cursor-pointer truncate rounded-full px-2.5 text-[10px] text-zinc-300"
                 >
                   {preset.slice(0, 44)}...
                 </button>
@@ -449,7 +449,7 @@ export function BirthdayCelebrationSection({
                     ? "Write your heartfelt birthday blessing & prayer..."
                     : "Sign in with username to send a birthday wish..."
                 }
-                className="flex-1 rounded-xl border border-white/15 bg-black/65 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+                className="trc-field flex-1"
               />
               <button
                 type="submit"
@@ -464,6 +464,14 @@ export function BirthdayCelebrationSection({
 
           {/* Live Birthday Wishes Feed */}
           <div className="pt-3 border-t border-white/10 space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            {wishes.length === 0 ? (
+              <div className="trc-empty">
+                <p className="text-sm font-semibold text-zinc-100">No wishes yet</p>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Be the first to send a birthday wish to a clan celebrant.
+                </p>
+              </div>
+            ) : null}
             {wishes.slice(0, compact ? 5 : 25).map((w) => {
               const canRemove =
                 currentUser &&
@@ -474,7 +482,7 @@ export function BirthdayCelebrationSection({
               return (
                 <div
                   key={w.id}
-                  className="rounded-xl border border-white/5 bg-white/[0.03] px-3.5 py-2.5 text-xs"
+                  className="trc-row text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">

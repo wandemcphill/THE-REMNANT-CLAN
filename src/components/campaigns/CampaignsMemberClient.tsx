@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
 
 type PublicCampaign = {
   id: string;
@@ -127,28 +128,24 @@ export function CampaignsMemberClient({
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-amber-300/80">
-        Promotional TRC
-      </p>
-      <h1 className="mt-2 font-serif text-3xl text-zinc-50">Campaigns</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Follow the instructions and submit evidence. A website click is only a
-        participation receipt — not verified completion. Rewards are Promotional
-        TRC granted once after staff approval.
-      </p>
+    <div>
+      <PageHeader
+        eyebrow="Promotional TRC"
+        title="Campaigns"
+        description="Follow the instructions and submit evidence. A website click is only a participation receipt — not verified completion. Rewards are Promotional TRC granted once after staff approval."
+      />
 
       {msg ? <p className="mt-4 text-sm text-amber-200">{msg}</p> : null}
 
-      <ul className="mt-8 divide-y divide-zinc-800 border-t border-zinc-800">
-        {campaigns.length === 0 ? (
-          <li className="py-6 text-sm text-zinc-500">No active campaigns right now.</li>
-        ) : (
-          campaigns.map((c) => {
+      {campaigns.length === 0 ? (
+        <EmptyState title="No active campaigns right now." detail="New promotional tasks appear here when staff publish them." />
+      ) : (
+      <ul className="trc-card trc-fade-in mt-6 rounded-3xl p-5 sm:p-6 space-y-3">
+          {campaigns.map((c) => {
             const part = participation[c.id];
             const status = part?.submission_status;
             return (
-              <li key={c.id} className="space-y-3 py-5">
+              <li key={c.id} className="trc-row space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-zinc-100">{c.title}</p>
@@ -195,7 +192,7 @@ export function CampaignsMemberClient({
                     type="button"
                     disabled={pending || !signedIn}
                     onClick={() => openTarget(c)}
-                    className="rounded-md border border-amber-400/40 px-3 py-2 text-sm text-amber-100 disabled:opacity-50"
+                    className="trc-btn-quiet shrink-0 disabled:opacity-50"
                   >
                     {pendingId === c.id
                       ? "Working…"
@@ -208,7 +205,7 @@ export function CampaignsMemberClient({
                 {status !== "approved" ? (
                   <div className="grid gap-2">
                     <textarea
-                      className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+                      className="trc-field px-3 py-2 text-sm"
                       rows={2}
                       placeholder="Evidence notes / handle / confirmation text"
                       value={evidenceById[c.id] || ""}
@@ -220,7 +217,7 @@ export function CampaignsMemberClient({
                       }
                     />
                     <input
-                      className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+                      className="trc-field px-3 py-2 text-sm"
                       placeholder="Evidence URL (screenshot/link) optional"
                       value={urlById[c.id] || ""}
                       onChange={(e) =>
@@ -236,7 +233,7 @@ export function CampaignsMemberClient({
                           !(urlById[c.id] || "").trim())
                       }
                       onClick={() => submitEvidence(c.id)}
-                      className="justify-self-start rounded-md bg-amber-500/90 px-3 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50"
+                      className="trc-gold-btn justify-self-start rounded-xl px-4 text-sm disabled:opacity-50"
                     >
                       {status === "pending"
                         ? "Update evidence submission"
@@ -250,9 +247,9 @@ export function CampaignsMemberClient({
                 )}
               </li>
             );
-          })
-        )}
+          })}
       </ul>
+      )}
     </div>
   );
 }

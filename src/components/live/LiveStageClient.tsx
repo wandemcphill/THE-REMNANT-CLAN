@@ -461,14 +461,14 @@ export function LiveStageClient({
   return (
     <div
       ref={stageRef}
-      className="trc-card-glow rounded-3xl p-4 sm:p-7 bg-[#06060a] text-white space-y-6 relative overflow-hidden"
+      className="trc-card-glow rounded-3xl p-6 sm:p-8 text-white space-y-6 relative overflow-hidden"
     >
       {/* Top Broadcast Control Ribbon */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/live"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-amber-400/45"
+            className="trc-btn-quiet"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> LIVE Hub
           </Link>
@@ -487,7 +487,7 @@ export function LiveStageClient({
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:border-amber-400/45 cursor-pointer"
+            className="trc-btn-quiet cursor-pointer"
           >
             {soundEnabled ? (
               <Volume2 className="h-4 w-4 text-emerald-400" />
@@ -512,7 +512,7 @@ export function LiveStageClient({
       </div>
 
       {/* Mode Tabs */}
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="trc-chip-row">
         {(
           [
             { id: "wheel", label: "Spin-the-Wheel Draw", icon: Gift },
@@ -529,7 +529,7 @@ export function LiveStageClient({
               className={`flex items-center justify-center gap-2 rounded-2xl border py-3 px-3 text-xs sm:text-sm font-black transition cursor-pointer ${
                 tab === m.id
                   ? "border-amber-400 bg-amber-400/20 text-amber-200 shadow-lg"
-                  : "border-white/10 bg-black/45 text-zinc-400 hover:text-white"
+                  : "trc-btn-quiet"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -541,7 +541,7 @@ export function LiveStageClient({
 
       {/* TAB 1: ANIMATED GOLD CLAN SPIN-THE-WHEEL */}
       {tab === "wheel" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="trc-fade-in grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 flex flex-col items-center">
             <div className="relative w-full max-w-[420px] aspect-square flex items-center justify-center">
               <canvas
@@ -567,7 +567,7 @@ export function LiveStageClient({
                     setWinnerSlot(null);
                     setAwardingStatus(null);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/5 px-4 py-4 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+                  className="trc-btn-quiet cursor-pointer"
                 >
                   <RotateCcw className="h-4 w-4" /> Clear
                 </button>
@@ -609,8 +609,8 @@ export function LiveStageClient({
                   )}
               </div>
             ) : (
-              <div className="rounded-2xl border border-white/10 bg-black/45 p-5 space-y-3">
-                <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
+              <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+                <h3 className="trc-eyebrow">
                   1. Choose Entrant Pool ({activeSlices.length} on Wheel)
                 </h3>
                 <select
@@ -619,7 +619,7 @@ export function LiveStageClient({
                     setWheelSource(e.target.value);
                     setWinnerSlot(null);
                   }}
-                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs font-bold text-white"
+                  className="trc-field font-bold"
                 >
                   {giveaways.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -644,7 +644,7 @@ export function LiveStageClient({
                       value={newHandleInput}
                       onChange={(e) => setNewHandleInput(e.target.value)}
                       placeholder="@viewer_handle"
-                      className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                      className="trc-field flex-1"
                     />
                     <button
                       type="submit"
@@ -660,7 +660,7 @@ export function LiveStageClient({
                     {customEntries.map((c, idx) => (
                       <span
                         key={`${c.handle}-${idx}`}
-                        className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-zinc-200"
+                        className="rounded-full border border-amber-400/25 px-2.5 py-0.5 text-xs text-zinc-200"
                       >
                         {c.handle}
                       </span>
@@ -682,13 +682,13 @@ export function LiveStageClient({
 
       {/* TAB 2: LIVE BOX BATTLE TV SCOREBOARD */}
       {tab === "scoreboard" && (
-        <div className="space-y-5">
+        <div className="trc-fade-in space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex-1 min-w-[240px]">
               <select
                 value={selectedBattleId}
                 onChange={(e) => setSelectedBattleId(e.target.value)}
-                className="w-full rounded-xl border border-amber-400/35 bg-zinc-950 px-4 py-2.5 text-sm font-extrabold text-white"
+                className="trc-field font-bold"
               >
                 {battles.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -716,13 +716,13 @@ export function LiveStageClient({
           </div>
 
           {activeBattle && (
-            <div className="rounded-3xl border border-amber-400/35 bg-black/55 p-5 sm:p-7 space-y-4">
+            <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-xs font-black uppercase tracking-widest text-amber-300">
+                  <span className="trc-eyebrow">
                     {activeBattle.category?.name}
                   </span>
-                  <h2 className="text-xl sm:text-3xl font-black text-white">
+                  <h2 className="text-xl sm:text-3xl font-display font-bold text-white">
                     {activeBattle.title}
                   </h2>
                 </div>
@@ -735,7 +735,7 @@ export function LiveStageClient({
 
               {spotlightLeader && sortedContestants[0] && (
                 <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500/25 via-amber-400/10 to-rose-500/20 p-5 text-center">
-                  <div className="text-xs font-black uppercase tracking-widest text-amber-300">
+                  <div className="trc-eyebrow">
                     👑 CURRENT ARENA LEADER
                   </div>
                   <div className="mt-1 text-3xl sm:text-4xl font-black text-white">
@@ -750,13 +750,13 @@ export function LiveStageClient({
               )}
 
               {sortedContestants.length === 0 ? (
-                <p className="text-sm text-zinc-400 py-6 text-center">
+                <div className="trc-empty text-center text-sm text-zinc-400">
                   No approved finalists in this battle yet — approve applicants in{" "}
                   <Link href="/battles" className="text-amber-300 underline">
                     /battles
                   </Link>{" "}
                   to display live vote bars.
-                </p>
+                </div>
               ) : (
                 <div className="space-y-3.5 pt-2">
                   {sortedContestants.map((c, idx) => {
@@ -768,11 +768,11 @@ export function LiveStageClient({
                     return (
                       <div
                         key={c.id}
-                        className={`rounded-2xl border p-4 ${
+                        className={
                           isFirst
-                            ? "border-amber-400/60 bg-amber-400/10"
-                            : "border-white/10 bg-black/50"
-                        }`}
+                            ? "rounded-2xl border border-amber-400/60 bg-amber-400/10 p-4"
+                            : "trc-row"
+                        }
                       >
                         <div className="flex items-center justify-between gap-3 mb-2">
                           <div className="flex items-center gap-3">
@@ -825,9 +825,9 @@ export function LiveStageClient({
 
       {/* TAB 3: STUDIO SOUNDBOARD & LOWER-THIRD TICKER */}
       {tab === "soundboard" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-white/10 bg-black/45 p-5 space-y-3">
-            <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
+        <div className="trc-fade-in grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h3 className="trc-eyebrow">
               Instant Live Show Sound Effects
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -851,15 +851,15 @@ export function LiveStageClient({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-black/45 p-5 space-y-3">
-            <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
+          <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h3 className="trc-eyebrow">
               On-Screen Broadcast Lower-Third Banner
             </h3>
             <textarea
               rows={3}
               value={tickerText}
               onChange={(e) => setTickerText(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-xs text-white"
+              className="trc-field"
             />
             <div className="flex flex-wrap gap-2">
               {[
@@ -871,7 +871,7 @@ export function LiveStageClient({
                   key={preset}
                   type="button"
                   onClick={() => setTickerText(preset)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-zinc-300 hover:border-amber-400/40 cursor-pointer"
+                  className="trc-btn-quiet !min-h-0 !rounded-lg !px-2.5 !py-1 cursor-pointer"
                 >
                   {preset}
                 </button>

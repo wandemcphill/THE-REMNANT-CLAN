@@ -23,6 +23,17 @@ type Props = {
 
 const WEEKDAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+function figureLabel(key: string) {
+  return key.replaceAll("_", " ");
+}
+
+function supplyHeadline(record: Record<string, unknown> | null) {
+  if (!record) return null;
+  if ("circulating_plus_treasury" in record) return "circulating_plus_treasury";
+  if ("treasury" in record) return "treasury";
+  return null;
+}
+
 export function FinanceControlTowerClient({
   reconciliation,
   settings,
@@ -58,41 +69,89 @@ export function FinanceControlTowerClient({
     setMsg(error ? error.message : "Winner count updated.");
   }
 
+  const headlineKey = supplyHeadline(reconciliation);
+  const supplyRows = reconciliation
+    ? Object.entries(reconciliation).filter(([key]) => key !== headlineKey)
+    : [];
+  const deskRows = Object.entries(metrics).filter(([key]) => key !== "open_p2p");
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      <header className="trc-fade-in flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="trc-eyebrow">Finance</p>
+          <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
+            Finance desk
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+            All figures come from the live ledger. Save applies gateway settings.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="trc-gold-btn rounded-xl px-5 text-sm"
+          onClick={() => void saveProviders()}
+        >
+          Save
+        </button>
+      </header>
+
       {msg && <p className="text-sm text-amber-200">{msg}</p>}
 
-      {!reconciliation ? (
-        <p className="text-rose-300" role="alert">
-          Ledger reconciliation unavailable — no figures shown.
-        </p>
-      ) : (
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Object.entries(reconciliation).map(([k, v]) => (
-            <div key={k} className="border-b border-zinc-800 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">{k}</p>
-              <p className="font-mono text-zinc-100">
-                {typeof v === "boolean" ? String(v) : formatTrcCoin(String(v))}
-              </p>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+          {headlineKey && reconciliation ? (
+            <div>
+              <p className="trc-eyebrow">{figureLabel(headlineKey)}</p>
+              <div className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-200 sm:text-5xl">
+                {typeof reconciliation[headlineKey] === "boolean"
+                  ? String(reconciliation[headlineKey])
+                  : formatTrcCoin(String(reconciliation[headlineKey]))}
+              </div>
             </div>
-          ))}
-        </section>
-      )}
-
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Object.entries(metrics).map(([k, v]) => (
-          <div key={k} className="border-b border-zinc-800 py-2">
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500">{k}</p>
-            <p className="font-mono text-xl text-amber-200">{v}</p>
+          ) : null}
+          <div>
+            <p className="trc-eyebrow">{figureLabel("open_p2p")}</p>
+            <div className="mt-1 font-display text-4xl font-bold tracking-tight text-zinc-50 sm:text-5xl">
+              {metrics.open_p2p ?? 0}
+            </div>
           </div>
-        ))}
+        </div>
+
+        {!reconciliation ? (
+          <p className="trc-empty text-sm text-rose-300" role="alert">
+            Ledger reconciliation unavailable — no supply figures shown.
+          </p>
+        ) : null}
+
+        {supplyRows.length > 0 || deskRows.length > 0 ? (
+          <ul>
+            {supplyRows.map(([k, v]) => (
+              <li key={`supply-${k}`} className="trc-row flex items-baseline justify-between gap-3">
+                <p className="trc-eyebrow">{figureLabel(k)}</p>
+                <p className="font-mono text-sm text-zinc-100">
+                  {typeof v === "boolean" ? String(v) : formatTrcCoin(String(v))}
+                </p>
+              </li>
+            ))}
+            {deskRows.map(([k, v]) => (
+              <li key={`desk-${k}`} className="trc-row flex items-baseline justify-between gap-3">
+                <p className="trc-eyebrow">{figureLabel(k)}</p>
+                <p className="font-mono text-sm text-zinc-100">{v}</p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
-      <section>
-        <h2 className="text-lg text-zinc-100">Payment controls</h2>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Gateways</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Payment controls</h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
           <select
-            className="border border-zinc-700 bg-zinc-950 px-3 py-2"
+            className="trc-field max-w-xs"
             value={mode}
             onChange={(e) => setMode(e.target.value as typeof mode)}
           >
@@ -116,51 +175,51 @@ export function FinanceControlTowerClient({
             />
             Korapay
           </label>
-          <button
-            type="button"
-            className="bg-amber-500 px-3 py-2 text-zinc-950"
-            onClick={() => void saveProviders()}
-          >
-            Save
-          </button>
         </div>
       </section>
 
-      <section>
-        <h2 className="text-lg text-zinc-100">Raffle winner counts</h2>
-        <ul className="mt-3 divide-y divide-zinc-800 border-t border-zinc-800">
-          {draws.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <p className="text-sm text-zinc-300">
-                {WEEKDAYS[d.weekday]} · ticket {formatTrcCoin(d.ticket_price)} · {d.status}
-                {d.config_frozen ? " · frozen" : ""}
-              </p>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  className="w-20 border border-zinc-700 bg-zinc-950 px-2 py-1"
-                  value={winnerCounts[d.id]}
-                  disabled={d.config_frozen}
-                  onChange={(e) =>
-                    setWinnerCounts((prev) => ({
-                      ...prev,
-                      [d.id]: Number(e.target.value),
-                    }))
-                  }
-                />
-                <button
-                  type="button"
-                  disabled={d.config_frozen}
-                  className="border border-zinc-600 px-3 py-1 text-xs disabled:opacity-40"
-                  onClick={() => void saveWinnerCount(d.id)}
-                >
-                  Set
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Raffle</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Raffle winner counts</h2>
+        </div>
+        {draws.length === 0 ? (
+          <p className="trc-empty text-sm text-zinc-400">No raffle draws on the ledger.</p>
+        ) : (
+          <ul className="space-y-2">
+            {draws.map((d) => (
+              <li key={d.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-zinc-300">
+                  {WEEKDAYS[d.weekday]} · ticket {formatTrcCoin(d.ticket_price)} · {d.status}
+                  {d.config_frozen ? " · frozen" : ""}
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    className="trc-field max-w-24"
+                    value={winnerCounts[d.id]}
+                    disabled={d.config_frozen}
+                    onChange={(e) =>
+                      setWinnerCounts((prev) => ({
+                        ...prev,
+                        [d.id]: Number(e.target.value),
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    disabled={d.config_frozen}
+                    className="trc-btn-quiet disabled:opacity-40"
+                    onClick={() => void saveWinnerCount(d.id)}
+                  >
+                    Set
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

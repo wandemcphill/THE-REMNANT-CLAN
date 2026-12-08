@@ -76,7 +76,7 @@ export function GiftButton({
         {beneficiaryLabel ? `Gift ${beneficiaryLabel}` : "Gift TRC"}
       </button>
       {open ? (
-        <div className="rounded-xl border border-zinc-700 bg-zinc-950/90 p-3 text-xs text-zinc-300">
+        <div className="trc-card rounded-xl p-3 text-xs">
           {beneficiaryLabel ? (
             <p className="mb-2 text-zinc-300">
               Beneficiary: <span className="text-amber-100">{beneficiaryLabel}</span>
@@ -94,7 +94,7 @@ export function GiftButton({
             step="1"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="mb-2 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono"
+            className="mb-2 w-full trc-field px-2 py-1.5 font-mono"
           />
           <label className="mb-2 flex items-center gap-2">
             <input

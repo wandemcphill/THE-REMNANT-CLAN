@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { HelpSegmentClient } from "@/components/help/HelpSegmentClient";
 import type { HelpRequest, Profile } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function HelpPage() {
   const supabase = await createClient();
@@ -30,9 +31,12 @@ export default async function HelpPage() {
   }
 
   return (
+    
+    <PageFrame width="read">
     <HelpSegmentClient
       currentUser={currentUser}
       requests={(requests || []) as HelpRequest[]}
     />
+    </PageFrame>
   );
 }

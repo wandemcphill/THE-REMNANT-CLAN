@@ -101,7 +101,7 @@ export function SubtleAudiencePrompt({
   }
 
   return (
-    <section className="trc-card-glow rounded-3xl p-5 sm:p-6 relative">
+    <section className="trc-card rounded-3xl p-5 sm:p-6 relative">
       {!alwaysExpanded && (
         <button
           type="button"
@@ -114,7 +114,7 @@ export function SubtleAudiencePrompt({
       )}
 
       <div className="flex flex-wrap items-center gap-2 mb-1">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200">
+        <span className="trc-eyebrow inline-flex items-center gap-1.5">
           <BellRing className="h-3 w-3" /> VIP Direct LIVE Link &amp; Bonus Perks
         </span>
         {!existingCrm?.reward_claimed && (
@@ -142,7 +142,7 @@ export function SubtleAudiencePrompt({
             <select
               value={gender}
               onChange={(e) => setGender(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="trc-field"
             >
               <option value="">Select...</option>
               <option value="female">Female</option>
@@ -158,7 +158,7 @@ export function SubtleAudiencePrompt({
             <select
               value={ageRange}
               onChange={(e) => setAgeRange(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="trc-field"
             >
               <option value="">Select range...</option>
               <option value="18-24">18 – 24</option>
@@ -178,7 +178,7 @@ export function SubtleAudiencePrompt({
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="+234 80..."
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
@@ -191,7 +191,7 @@ export function SubtleAudiencePrompt({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
         </div>
@@ -207,6 +207,7 @@ export function SubtleAudiencePrompt({
           >
             {saving ? "Saving..." : existingCrm?.reward_claimed ? "Save profile" : "Save profile (+50 Pts & 1 Ticket)"}
           </button>
+
         </div>
 
         <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
