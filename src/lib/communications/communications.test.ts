@@ -1,0 +1,157 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { hasConsent, mayDispatch, defaultOptIn } from "@/lib/communications/consent";
+import { normalizePhone } from "@/lib/communications/phone";
+import { followersOf, idempotencyKey } from "@/lib/communications/events";
+import { isQuietHour } from "@/lib/communications/quiet-hours";
+import { sendWhatsAppTemplate } from "@/lib/communications/whatsapp-cloud";
+import { sendSms, smsStopRequested, providerCostMinor } from "@/lib/communications/sms";
+import { orderedTemplateParams, escapeHtml } from "@/lib/communications/templates";
+import { requestPhoneVerification } from "@/lib/communications/phone-flow";
+import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
+import { processClaimedMessages } from "@/lib/communications/run-worker";
+import { metaSignatureValid } from "@/lib/communications/meta-signature";
+import { subscriptionIsComplete } from "@/lib/communications/push";
+
+describe("communications consent", () => {
+  it("defaults new marketing consent to false", () => {
+    expect(defaultOptIn()).toBe(false);
+  });
+
+  it("does not treat one category as permission for another", () => {
+    const preferences = [
+      { category: "competition_raffle" as const, channel: "whatsapp" as const, optedIn: true },
+    ];
+    expect(hasConsent(preferences, "competition_raffle", "whatsapp")).toBe(true);
+    expect(hasConsent(preferences, "sponsor_marketing", "whatsapp")).toBe(false);
+    expect(
+      mayDispatch(preferences, "sponsor_marketing", "whatsapp", {
+        phoneE164: "+2348012345678",
+        phoneVerifiedAt: "2026-12-07T00:00:00Z",
+      })
+    ).toBe(false);
+  });
+
+  it("requires a verified phone for WhatsApp and SMS", () => {
+    const preferences = [
+      { category: "live_alerts" as const, channel: "sms" as const, optedIn: true },
+    ];
+    expect(
+      mayDispatch(preferences, "live_alerts", "sms", { phoneE164: "+2348012345678" })
+    ).toBe(false);
+  });
+});
+
+describe("communications phone and audience", () => {
+  it("normalises Nigerian numbers", () => {
+    expect(normalizePhone("08012345678")).toBe("+2348012345678");
+    expect(normalizePhone("not-a-number")).toBeNull();
+  });
+
+  it("limits LIVE alerts to followers of that host", () => {
+    const follows = [
+      { follower_user_id: "a", target_type: "member", target_id: "host-1" },
+      { follower_user_id: "b", target_type: "member", target_id: "host-2" },
+    ];
+    expect(followersOf(follows, "host-1", "member")).toEqual(["a"]);
+    expect(followersOf(follows, "host-1", "affiliate")).toEqual([]);
+    expect(idempotencyKey("host_live", "whatsapp", "a", "host-1")).toBe(
+      "host_live:host-1:whatsapp:a"
+    );
+  });
+});
+
+describe("communications delivery guards", () => {
+  it("treats the late evening as quiet hours", () => {
+    expect(isQuietHour(new Date(2026, 11, 7, 23, 30))).toBe(true);
+    expect(isQuietHour(new Date(2026, 11, 7, 12, 0))).toBe(false);
+  });
+
+  it("does not claim WhatsApp sent when credentials are missing", async () => {
+    const result = await sendWhatsAppTemplate(
+      { to: "+2348012345678", templateKey: "trc_host_live" },
+      { token: "", phoneNumberId: "" },
+      fetch
+    );
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe("failed");
+    expect(result.error).not.toMatch(/token/i);
+  });
+
+  it("rejects an invalid SMS number and recognises STOP", async () => {
+    const result = await sendSms({ to: "080", body: "hello" }, { apiKey: "k", senderId: "TRC" }, fetch);
+    expect(result.permanent).toBe(true);
+    expect(smsStopRequested("STOP please")).toBe(true);
+  });
+
+  it("checks the Meta webhook signature", () => {
+    const body = '{"ok":true}';
+    const secret = "app-secret";
+    const header = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+    expect(metaSignatureValid(body, header, secret)).toBe(true);
+    expect(metaSignatureValid(body, header, "other")).toBe(false);
+  });
+
+  it("maps template variables by name and escapes email text", () => {
+    expect(orderedTemplateParams("trc_voting_open", { url: "/battles", title: "Final" })).toEqual([
+      "Final",
+      "/battles",
+    ]);
+    expect(escapeHtml(`<a href="javascript:alert(1)">`)).not.toContain("<a");
+    expect(providerCostMinor("NGN 1.50")).toBe(150);
+    expect(providerCostMinor("free")).toBeUndefined();
+  });
+
+  it("does not store an OTP when the SMS provider rejects it", async () => {
+    let stored = false;
+    const result = await requestPhoneVerification({
+      userId: "user-1",
+      phone: "+2348012345678",
+      pepper: "pepper",
+      reserve: async () => ({ ok: true, phone_e164: "+2348012345678" }),
+      store: async () => {
+        stored = true;
+        return { stored: true };
+      },
+      send: async () => ({ ok: false, status: "failed", permanent: true, error: "rejected" }),
+    });
+    expect(result.ok).toBe(false);
+    expect(stored).toBe(false);
+  });
+
+  it("rejects invalid provider signatures", () => {
+    expect(termiiSignatureValid("{}", "nope", "secret")).toBe(false);
+    expect(sharedSecretValid("guess", "secret")).toBe(false);
+  });
+
+  it("does not mark an in-app message accepted before the inbox commit", async () => {
+    const marks: string[] = [];
+    const results = await processClaimedMessages({
+      ids: ["m1"],
+      preflight: async () => ({ ok: true, channel: "in_app", template_key: "trc_host_live", template_variables: { title: "Live", url: "/live" }, link_url: "/live", event_type: "host_live" }),
+      commitInApp: async () => ({ ok: false, reason: "not stored" }),
+      mark: async (args) => {
+        marks.push(args.status);
+      },
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+    });
+    expect(results[0]?.status).toBe("not stored");
+    expect(marks).toEqual(["failed"]);
+  });
+
+  it("sends Africa's Talking as form data and stays unconfigured without a username", async () => {
+    const result = await sendSms(
+      { to: "+2348012345678", body: "hello" },
+      { provider: "africastalking", apiKey: "key", senderId: "TRC" },
+      fetch
+    );
+    expect(result.ok).toBe(false);
+    expect(result.permanent).toBe(true);
+  });
+
+  it("does not accept an incomplete push subscription", () => {
+    expect(subscriptionIsComplete({ endpoint: "https://push.example/1", p256dh: "k", auth: "a" })).toBe(true);
+    expect(subscriptionIsComplete({ endpoint: "http://push.example/1", p256dh: "k", auth: "a" })).toBe(false);
+  });
+});

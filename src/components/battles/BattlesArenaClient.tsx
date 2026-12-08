@@ -98,6 +98,8 @@ export function BattlesArenaClient({
   const [newEvPrize, setNewEvPrize] = useState("₦100,000 Cash Prize");
   const [newEvSponsor, setNewEvSponsor] = useState("");
   const [newEvDate, setNewEvDate] = useState("");
+  const [previousEventId, setPreviousEventId] = useState("");
+  const [votingClose, setVotingClose] = useState("");
   const [newEvBannerUrl, setNewEvBannerUrl] = useState<string | null>(null);
   const [uploadingEvBanner, setUploadingEvBanner] = useState(false);
   const [hostMode, setHostMode] = useState<"main" | "sponsor">(
@@ -138,6 +140,15 @@ export function BattlesArenaClient({
     ) ||
     filteredEvents[0] ||
     null;
+
+  async function openEventVoting(eventId: string) {
+    const supabase = createClient();
+    const patch: { status: "voting"; voting_closes_at?: string | null } = { status: "voting" };
+    if (votingClose) patch.voting_closes_at = new Date(votingClose).toISOString();
+    const { error } = await supabase.from("box_events").update(patch).eq("id", eventId);
+    setFeedback(error ? error.message : "Voting is open.");
+    if (!error) router.refresh();
+  }
 
   async function crownEventChampion(ev: BoxEvent, app: BoxApplication) {
     const supabase = createClient();
@@ -344,6 +355,7 @@ export function BattlesArenaClient({
           host_page_id: hostPageId,
           affiliate_id: affiliateScope?.affiliateId ?? null,
           winner_rule: "votes",
+          previous_event_id: previousEventId || null,
         },
       }
     );
@@ -368,6 +380,7 @@ export function BattlesArenaClient({
       setNewEvDesc("");
       setNewEvSponsor("");
       setNewEvBannerUrl(null);
+      setPreviousEventId("");
       setShowAdminCreator(false);
       router.refresh();
     }
@@ -566,6 +579,18 @@ export function BattlesArenaClient({
                 className="trc-field"
               />
             </div>
+            <select
+              value={previousEventId}
+              onChange={(e) => setPreviousEventId(e.target.value)}
+              className="trc-field"
+            >
+              <option value="">Not a follow-on round</option>
+              {completedChampions.map((event) => (
+                <option key={event.id} value={event.id}>
+                  Next round after {event.title}
+                </option>
+              ))}
+            </select>
             {!affiliateScope && operatorSponsors.length > 0 ? (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <select
@@ -752,6 +777,23 @@ export function BattlesArenaClient({
                       {formatWat(ev.starts_at)}
                     </span>
                     <span>· {apps.length} Applied</span>
+                    {canManageArena && ev.status !== "voting" && ev.status !== "completed" ? (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <input
+                          type="datetime-local"
+                          value={votingClose}
+                          onChange={(e) => setVotingClose(e.target.value)}
+                          className="trc-field !min-h-0 rounded-lg px-2 py-1 text-[10px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void openEventVoting(ev.id)}
+                          className="rounded-lg border border-amber-400/40 px-2 py-1 text-[10px] font-bold text-amber-200 cursor-pointer"
+                        >
+                          Open voting
+                        </button>
+                      </span>
+                    ) : null}
                   </div>
 
                   {/* Contestant Voting & Staff Approval List */}

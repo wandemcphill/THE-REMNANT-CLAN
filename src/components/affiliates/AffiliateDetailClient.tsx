@@ -209,6 +209,9 @@ export function AffiliateDetailClient({
   const [liveUrl, setLiveUrl] = useState(
     affiliate.live_stream_url || `${affiliate.tiktok_url}/live`
   );
+  const [nextSessionAt, setNextSessionAt] = useState(
+    affiliate.next_session_at ? affiliate.next_session_at.slice(0, 16) : ""
+  );
   const [memberReach, setMemberReach] = useState(
     String(affiliate.community_member_count)
   );
@@ -574,6 +577,7 @@ export function AffiliateDetailClient({
         is_live_now: isLiveNow,
         live_title: liveTitle.trim(),
         live_stream_url: liveUrl.trim(),
+        next_session_at: nextSessionAt ? new Date(nextSessionAt).toISOString() : null,
         avatar_url: hubAvatarUrl,
         banner_url: hubBannerUrl,
         community_member_count: Math.max(0, parseInt(memberReach, 10) || 0),
@@ -1657,6 +1661,15 @@ export function AffiliateDetailClient({
                 <span>Show “LIVE NOW” Badge</span>
               </label>
             </div>
+            <label className="block text-xs text-zinc-300">
+              Next session
+              <input
+                type="datetime-local"
+                value={nextSessionAt}
+                onChange={(e) => setNextSessionAt(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white"
+              />
+            </label>
 
             <div>
               {TIKTOK_LIVE_FORMATS.map((fmt) => {
