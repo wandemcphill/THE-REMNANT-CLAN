@@ -56,7 +56,7 @@ export function DailyClaimClient({
       />
       <p className="mt-4 text-xs text-zinc-500">Signed in as {currentUser.display_name}</p>
 
-      <div className="trc-card mt-8 rounded-2xl p-5">
+      <div className="trc-card trc-fade-in mt-6 rounded-3xl p-5 sm:p-6 space-y-4">
         {status ? (
           <>
             <p className="text-sm text-zinc-300">
@@ -84,11 +84,11 @@ export function DailyClaimClient({
         {error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-4 text-sm">
-        <Link href="/wallet/campaigns" className="text-amber-300 underline">
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/wallet/campaigns" className="trc-btn-quiet">
           Promotional campaigns
         </Link>
-        <Link href="/wallet" className="text-amber-300 underline">
+        <Link href="/wallet" className="trc-btn-quiet">
           Back to wallet
         </Link>
       </div>

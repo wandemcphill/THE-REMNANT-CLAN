@@ -223,12 +223,12 @@ export function FollowTrainClient({
 
   return (
     <section className="space-y-4">
-      <div className="trc-card-glow rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="trc-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <UserPlus className="h-3.5 w-3.5" /> Mutual Growth Engine
           </div>
-          <h3 className="mt-0.5 text-lg sm:text-xl font-black text-white">
+          <h3 className="mt-0.5 text-lg sm:text-xl font-display font-bold text-white">
             {affiliateScope
               ? `${affiliateScope.communityName} — Follow-for-Follow (F4F) Train`
               : "TRC Official Follow-for-Follow (F4F) & Road-to-1K Train"}
@@ -273,7 +273,7 @@ export function FollowTrainClient({
           onSubmit={handleJoinTrain}
           className="trc-card rounded-2xl p-5 space-y-3 border border-emerald-400/35"
         >
-          <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+          <div className="trc-eyebrow flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Add / Update Your Follow-for-Follow Card
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -287,7 +287,7 @@ export function FollowTrainClient({
                 value={handle}
                 onChange={(e) => setHandle(e.target.value)}
                 placeholder="@yourhandle"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -299,7 +299,7 @@ export function FollowTrainClient({
                 min="0"
                 value={followers}
                 onChange={(e) => setFollowers(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -309,7 +309,7 @@ export function FollowTrainClient({
               <select
                 value={goalLabel}
                 onChange={(e) => setGoalLabel(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                className="trc-field"
               >
                 {GOAL_OPTIONS.map((g) => (
                   <option key={g} value={g}>
@@ -325,7 +325,7 @@ export function FollowTrainClient({
               <select
                 value={nicheTag}
                 onChange={(e) => setNicheTag(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                className="trc-field"
               >
                 {NICHE_OPTIONS.map((n) => (
                   <option key={n} value={n}>
@@ -339,7 +339,7 @@ export function FollowTrainClient({
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-xl border border-white/15 px-3.5 py-2 text-xs text-zinc-300 cursor-pointer"
+              className="trc-btn-quiet cursor-pointer"
             >
               Cancel
             </button>
@@ -356,14 +356,14 @@ export function FollowTrainClient({
       )}
 
       {/* Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="trc-chip-row">
         <button
           type="button"
           onClick={() => setGoalFilter("all")}
           className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer ${
             goalFilter === "all"
               ? "bg-emerald-400 text-black border-emerald-400"
-              : "border-white/15 bg-white/5 text-zinc-300"
+              : "trc-btn-quiet text-zinc-300"
           }`}
         >
           All Creators ({entries.length})
@@ -374,7 +374,7 @@ export function FollowTrainClient({
           className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer ${
             goalFilter === "under_1k"
               ? "bg-emerald-400 text-black border-emerald-400"
-              : "border-white/15 bg-white/5 text-zinc-300"
+              : "trc-btn-quiet text-zinc-300"
           }`}
         >
           🚀 Road to 1K LIVE Access
@@ -387,7 +387,7 @@ export function FollowTrainClient({
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer ${
               goalFilter === g
                 ? "bg-emerald-400 text-black border-emerald-400"
-                : "border-white/15 bg-white/5 text-zinc-300"
+                : "trc-btn-quiet text-zinc-300"
             }`}
           >
             {g}
@@ -396,9 +396,11 @@ export function FollowTrainClient({
       </div>
 
       {filteredEntries.length === 0 ? (
-        <div className="trc-card rounded-2xl p-8 text-center text-xs text-zinc-400">
-          No creators in this Follow-for-Follow filter yet — be the first to drop
-          your @handle!
+        <div className="trc-empty text-center">
+          <p className="text-sm text-zinc-300">
+            No creators in this Follow-for-Follow filter yet — be the first to drop
+            your @handle!
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">

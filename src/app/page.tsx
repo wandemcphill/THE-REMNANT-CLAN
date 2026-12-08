@@ -141,21 +141,25 @@ export default async function HomePage() {
   );
 
   const battles = (upcomingBattles || []) as BoxEvent[];
+  const homeBroadcasts = (broadcasts || []) as Broadcast[];
+  const homeGiveaways = (activeGiveaways || []) as Giveaway[];
+  const featuredBattle = battles[0];
+  const otherBattles = battles.slice(1);
 
   return (
     
     <PageFrame width="wide">
     <div className="space-y-8">
-      <section className="trc-card-glow relative overflow-hidden rounded-3xl">
+      <section className="trc-card-glow trc-fade-in relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--trc-glow-a),transparent_42%)]" />
-        <div className="relative z-10 p-6 sm:p-10 max-w-2xl">
+        <div className="relative z-10 max-w-2xl">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-rose-200">
             <span className="relative h-2 w-2 rounded-full bg-rose-500 live-dot-ring" />
             {clan.is_live_now
               ? `${clan.founder_name} is live on TikTok`
               : `${clan.founder_name} hosts tonight on TikTok`}
           </p>
-          <h1 className="mt-3 text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+          <h1 className="mt-3 text-3xl sm:text-5xl font-display font-bold tracking-tight text-white leading-tight">
             Tonight at <span className="trc-gold-text">2:00 PM</span> and{" "}
             <span className="trc-gold-text">8:00 PM WAT</span>
           </h1>
@@ -177,7 +181,7 @@ export default async function HomePage() {
             </a>
             <Link
               href="/live"
-              className="text-sm font-semibold text-amber-200 hover:text-amber-100"
+              className="trc-btn-quiet"
             >
               Open the live dashboard
             </Link>
@@ -209,13 +213,13 @@ export default async function HomePage() {
           nextLabel={
             nextClanStep({
               hasOpenBattle: battles.length > 0,
-              hasGiveaway: ((activeGiveaways || []) as Giveaway[]).length > 0,
+              hasGiveaway: homeGiveaways.length > 0,
             }).label
           }
           nextHref={
             nextClanStep({
               hasOpenBattle: battles.length > 0,
-              hasGiveaway: ((activeGiveaways || []) as Giveaway[]).length > 0,
+              hasGiveaway: homeGiveaways.length > 0,
             }).href
           }
         />
@@ -224,48 +228,97 @@ export default async function HomePage() {
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-amber-200">On the arena</p>
-            <h2 className="text-xl font-extrabold text-white">What is happening</h2>
+            <p className="trc-eyebrow">On the arena</p>
+            <h2 className="text-xl font-display font-bold text-white">What is happening</h2>
           </div>
           <Link href="/battles" className="text-sm font-semibold text-amber-200">
             All battles
           </Link>
         </div>
 
-        {battles.length === 0 ? (
-          <div className="trc-card rounded-2xl p-6">
+        {battles.length === 0 || !featuredBattle ? (
+          <div className="trc-empty">
             <p className="text-sm text-zinc-200">
               No battle is posted yet. The live still opens at 2:00 PM and 8:00 PM WAT.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {battles.map((ev) => (
-              <Link
-                key={ev.id}
-                href="/battles"
-                className="trc-card rounded-2xl p-5 hover:border-amber-400/40 transition"
-              >
-                <p className="text-sm text-amber-200">{ev.category?.name || "Box battle"}</p>
-                <h3 className="mt-1 text-lg font-extrabold text-white">{ev.title}</h3>
-                <p className="mt-2 text-sm text-zinc-300">
-                  {formatWat(ev.starts_at) || "Time to be announced"}
-                </p>
-              </Link>
-            ))}
+          <div className="space-y-3">
+            <Link
+              href="/battles"
+              className="trc-card block rounded-3xl p-6 transition hover:border-amber-400/50 sm:p-8"
+            >
+              <p className="trc-eyebrow">{featuredBattle.category?.name || "Box battle"}</p>
+              <h3 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
+                {featuredBattle.title}
+              </h3>
+              <p className="mt-2 text-sm text-zinc-300">
+                {formatWat(featuredBattle.starts_at) || "Time to be announced"}
+              </p>
+            </Link>
+            {otherBattles.length > 0 && (
+              <div className="trc-card rounded-3xl p-4 sm:p-5">
+                {otherBattles.map((ev) => (
+                  <Link
+                    key={ev.id}
+                    href="/battles"
+                    className="trc-row flex items-center justify-between gap-3 transition hover:border-amber-400/40"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">{ev.title}</p>
+                      <p className="text-xs text-zinc-400">
+                        {ev.category?.name || "Box battle"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs text-zinc-300">
+                      {formatWat(ev.starts_at) || "Time to be announced"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </section>
 
-      {broadcasts && broadcasts.length > 0 && (
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {((broadcasts || []) as Broadcast[]).map((b) => (
-            <div key={b.id} className="trc-card rounded-2xl p-4 border-l-4 border-l-amber-400">
-              <p className="text-sm font-semibold text-amber-200">{b.category}</p>
-              <h3 className="mt-1 text-base font-bold text-white">{b.title}</h3>
-              <p className="mt-1 text-sm text-zinc-300">{b.body}</p>
+      {(homeBroadcasts.length > 0 || homeGiveaways.length > 0) && (
+        <section className="space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="trc-eyebrow">Around the live</p>
+              <h2 className="font-display text-xl font-bold text-white">
+                Broadcasts and giveaways
+              </h2>
             </div>
-          ))}
+            {homeGiveaways.length > 0 && (
+              <Link href="/giveaways" className="text-sm font-semibold text-amber-200">
+                Enter
+              </Link>
+            )}
+          </div>
+          <div className="trc-card rounded-3xl p-4 sm:p-5">
+            {homeBroadcasts.map((b) => (
+              <div key={b.id} className="trc-row">
+                <p className="trc-eyebrow">{b.category}</p>
+                <h3 className="mt-1 font-display text-sm font-bold text-white">{b.title}</h3>
+                <p className="mt-1 text-sm text-zinc-300">{b.body}</p>
+              </div>
+            ))}
+            {homeGiveaways.map((ga) => (
+              <Link
+                key={ga.id}
+                href="/giveaways"
+                className="trc-row flex items-center justify-between gap-3 transition hover:border-amber-400/40"
+              >
+                <div className="min-w-0">
+                  <p className="trc-eyebrow">Giveaway</p>
+                  <h3 className="mt-0.5 font-display font-bold text-white">{ga.title}</h3>
+                  <p className="text-sm text-amber-200">{ga.prize_summary}</p>
+                </div>
+                <Gift className="h-4 w-4 shrink-0 text-rose-300" />
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 
@@ -277,38 +330,17 @@ export default async function HomePage() {
         compact
       />
 
-      {((activeGiveaways || []) as Giveaway[]).length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
-              <Gift className="h-4 w-4 text-rose-300" /> Giveaways
-            </h2>
-            <Link href="/giveaways" className="text-sm font-semibold text-amber-200">
-              Enter
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {((activeGiveaways || []) as Giveaway[]).map((ga) => (
-              <Link key={ga.id} href="/giveaways" className="trc-card rounded-2xl p-4">
-                <h3 className="font-extrabold text-white">{ga.title}</h3>
-                <p className="mt-1 text-sm text-amber-200">{ga.prize_summary}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section>
         <div className="mb-3">
-          <p className="text-sm font-semibold text-amber-200 flex items-center gap-1.5">
+          <p className="trc-eyebrow flex items-center gap-1.5">
             <Sparkles className="h-4 w-4" /> From the clan
           </p>
-          <h2 className="text-xl font-extrabold text-white">Updates</h2>
+          <h2 className="text-xl font-display font-bold text-white">Updates</h2>
         </div>
         <MediaComposer currentUser={currentUser} />
         <div className="space-y-5">
           {posts.length === 0 ? (
-            <div className="trc-card rounded-2xl p-8 text-center">
+            <div className="trc-empty text-center">
               <p className="text-sm text-zinc-200">
                 Highlights will appear here when the clan posts them.
               </p>

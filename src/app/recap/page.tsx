@@ -56,7 +56,7 @@ export default async function RecapPage() {
         }
         clipUrl={(playable?.media_url as string | undefined) || null}
       />
-      <Link href="/" className="inline-block text-sm font-semibold text-amber-200">
+      <Link href="/" className="trc-btn-quiet">
         Back to the clan home
       </Link>
     </div>

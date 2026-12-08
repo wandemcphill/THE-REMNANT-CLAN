@@ -76,7 +76,7 @@ export function GiftButton({
         {beneficiaryLabel ? `Gift ${beneficiaryLabel}` : "Gift TRC"}
       </button>
       {open ? (
-        <div className="rounded-xl border border-zinc-700 bg-zinc-950/90 p-3 text-xs text-zinc-300">
+        <div className="trc-card rounded-xl p-3 text-xs">
           {beneficiaryLabel ? (
             <p className="mb-2 text-zinc-300">
               Beneficiary: <span className="text-amber-100">{beneficiaryLabel}</span>

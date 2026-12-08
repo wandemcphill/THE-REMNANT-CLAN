@@ -60,19 +60,19 @@ export function LiveShowReminder() {
 
   return (
     <section className="trc-card rounded-3xl p-5 sm:p-6" data-live-reminder="shows">
-      <p className="text-sm font-semibold text-amber-200">Live reminder</p>
-      <h2 className="mt-1 text-xl font-extrabold text-white">
+      <p className="trc-eyebrow">Live reminder</p>
+      <h2 className="mt-1 font-display text-xl font-bold text-white">
         2:00 PM and 8:00 PM WAT
       </h2>
       <p className="mt-2 text-sm text-zinc-300">
         Mumcy Imisi goes live at those two hours, West Africa Time. Opt in if you want a nudge.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="trc-chip-row mt-4" role="group" aria-label="Reminder channel">
         <button
           type="button"
           onClick={() => setChannel("push")}
           className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
-            channel === "push" ? "bg-amber-400 text-black" : "border border-white/15 text-zinc-200"
+            channel === "push" ? "bg-amber-400 text-black" : "trc-btn-quiet"
           }`}
         >
           <Bell className="h-4 w-4" /> Push
@@ -81,7 +81,7 @@ export function LiveShowReminder() {
           type="button"
           onClick={() => setChannel("whatsapp")}
           className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
-            channel === "whatsapp" ? "bg-amber-400 text-black" : "border border-white/15 text-zinc-200"
+            channel === "whatsapp" ? "bg-amber-400 text-black" : "trc-btn-quiet"
           }`}
         >
           <MessageCircle className="h-4 w-4" /> WhatsApp
@@ -93,7 +93,7 @@ export function LiveShowReminder() {
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
           placeholder="WhatsApp number"
-          className="mt-3 w-full max-w-xs rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+          className="trc-field mt-3 max-w-xs"
         />
       )}
       <button

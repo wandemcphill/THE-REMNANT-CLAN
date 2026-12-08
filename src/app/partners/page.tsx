@@ -26,12 +26,12 @@ export default async function PartnersPage() {
     
     <PageFrame>
     <div className="space-y-6">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Building2 className="h-3.5 w-3.5" /> Verified Brand Alliance
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Official Sponsors &amp; Business Partners
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -49,19 +49,19 @@ export default async function PartnersPage() {
       </section>
 
       {companySponsors.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="text-sm font-black uppercase tracking-wider text-amber-300">
+        <section className="trc-card rounded-3xl p-5 sm:p-6">
+          <h2 className="mb-3 font-display text-lg font-bold text-white">
             Company sponsors
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
             {companySponsors.map((s) => (
               <Link
                 key={s.id}
                 href={`/sponsors/${s.slug}`}
-                className="trc-card rounded-2xl p-5 hover:border-amber-400/50 transition"
+                className="trc-row block transition hover:border-amber-400/50"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="h-14 w-14 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-zinc-900 shrink-0 flex items-center justify-center text-amber-300 font-black">
+                  <div className="h-14 w-14 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-amber-400/10 shrink-0 flex items-center justify-center text-amber-300 font-black">
                     {s.logo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -74,7 +74,7 @@ export default async function PartnersPage() {
                     )}
                   </div>
                   <div>
-                    <p className="font-extrabold text-white">{s.company_name}</p>
+                    <p className="font-display font-bold text-white">{s.company_name}</p>
                     <p className="text-xs text-zinc-400 line-clamp-2">
                       {s.description || "Official company sponsor page"}
                     </p>
@@ -86,16 +86,22 @@ export default async function PartnersPage() {
         </section>
       ) : null}
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section className="trc-card rounded-3xl p-5 sm:p-6">
+        <h2 className="mb-3 font-display text-lg font-bold text-white">Partner profiles</h2>
+        {partners.length === 0 ? (
+          <div className="trc-empty">
+            <p className="text-sm font-semibold text-zinc-100">No partner profiles are listed yet.</p>
+          </div>
+        ) : null}
         {partners.map((p) => (
           <Link
             key={p.id}
             href={`/profile/${p.username}`}
-            className="trc-card rounded-2xl p-5 hover:border-amber-400/50 transition flex flex-col justify-between"
+            className="trc-row flex flex-col justify-between transition hover:border-amber-400/50"
           >
             <div>
               <div className="flex items-center gap-3.5">
-                <div className="h-16 w-16 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-zinc-900 shrink-0">
+                <div className="h-16 w-16 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-amber-400/10 shrink-0">
                   {p.avatar_url && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -107,7 +113,7 @@ export default async function PartnersPage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h2 className="text-base font-extrabold text-white">
+                    <h2 className="font-display text-base font-bold text-white">
                       {p.business_name || p.display_name}
                     </h2>
                     <CheckCircle2 className="h-4 w-4 text-amber-400" />
@@ -133,7 +139,7 @@ export default async function PartnersPage() {
                   {p.business_products.map((prod, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg bg-black/45 border border-white/10 px-2.5 py-1 text-[11px] text-zinc-200"
+                      className="rounded-full px-2.5 py-1 text-[11px] text-zinc-200"
                     >
                       {prod.name} {prod.price ? `· ${prod.price}` : ""}
                     </span>
@@ -142,7 +148,7 @@ export default async function PartnersPage() {
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+            <div className="mt-4 flex items-center justify-between text-xs">
               <span className="text-zinc-400">Verified TRC Advertiser</span>
               <span className="inline-flex items-center gap-1 font-bold text-amber-300">
                 Open Brand Page <ArrowRight className="h-3.5 w-3.5" />

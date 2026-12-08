@@ -444,7 +444,7 @@ export function DashboardWorkspaceClient({
   return (
     <div className="space-y-6">
       {/* 1. Executive Identity, Streak & Invite Header */}
-      <section className="trc-card-glow rounded-3xl p-5 sm:p-7 space-y-5">
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <label
@@ -473,10 +473,10 @@ export function DashboardWorkspaceClient({
             </label>
 
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-amber-300">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <LayoutDashboard className="h-3.5 w-3.5" /> Personal Command Workspace
               </div>
-              <h1 className="text-xl sm:text-3xl font-black text-white leading-tight">
+              <h1 className="text-xl sm:text-3xl font-display font-bold text-white leading-tight">
                 {profile.display_name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -517,14 +517,6 @@ export function DashboardWorkspaceClient({
                 {checkedIn ? "Checked In Today ✓" : "Daily Check-In (+20 Pts)"}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setTab("settings")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-bold text-zinc-200 hover:border-amber-400/45 cursor-pointer"
-            >
-              <UserCog className="h-4 w-4 text-amber-300" />
-              <span>Edit Profile</span>
-            </button>
           </div>
         </div>
 
@@ -532,84 +524,78 @@ export function DashboardWorkspaceClient({
           <p className="text-xs font-bold text-emerald-300">{checkinToast}</p>
         )}
 
-        {/* Clan Prestige Tier & XP Progress Bar */}
-        <div className="rounded-2xl border border-white/10 bg-black/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs">
-            <Crown className={`h-4 w-4 ${tierInfo.accent}`} />
-            <span className="font-extrabold text-white">
-              Clan Prestige: <span className={tierInfo.accent}>{tierInfo.name}</span>
-            </span>
-            <span className="text-zinc-400 hidden sm:inline">
-              · {tierInfo.nextLabel}
-            </span>
-          </div>
-          <div className="w-full sm:w-52">
-            <div className="h-2 rounded-full bg-black/60 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400 transition-all duration-500"
-                style={{ width: `${Math.max(6, tierInfo.pct)}%` }}
-              />
-            </div>
-          </div>
+        <p className="text-sm text-zinc-300">
+          <Crown className={`mr-1.5 inline h-4 w-4 align-text-bottom ${tierInfo.accent}`} />
+          Clan Prestige:{" "}
+          <span className={`font-extrabold ${tierInfo.accent}`}>{tierInfo.name}</span>
+          <span className="text-zinc-400"> · {tierInfo.nextLabel}</span>
+        </p>
+      </section>
+
+      <div className="space-y-3">
+        <div className="trc-chip-row">
+          {(
+            [
+              { id: "overview", label: "Overview", badge: 0, icon: LayoutDashboard },
+              {
+                id: "wallet",
+                label: "Wallet & Coins",
+                badge: walletCount,
+                icon: Wallet,
+              },
+              {
+                id: "activity",
+                label: "My Activity",
+                badge: activityCount,
+                icon: Activity,
+              },
+              {
+                id: "settings",
+                label: "Profile & Preferences",
+                badge: 0,
+                icon: UserCog,
+              },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+                  active
+                    ? "bg-amber-400 text-black shadow"
+                    : "trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+                {item.badge > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
+                      active
+                        ? "bg-black/20 text-black"
+                        : "bg-amber-400/20 text-amber-300"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
-
-        {/* Compact Invite Link Bar + Workspace Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
-          <div className="inline-flex flex-wrap rounded-2xl border border-white/10 bg-black/45 p-1 gap-1">
-            {(
-              [
-                { id: "overview", label: "Overview", badge: 0, icon: LayoutDashboard },
-                {
-                  id: "wallet",
-                  label: "Wallet & Coins",
-                  badge: walletCount,
-                  icon: Wallet,
-                },
-                {
-                  id: "activity",
-                  label: "My Activity",
-                  badge: activityCount,
-                  icon: Activity,
-                },
-                {
-                  id: "settings",
-                  label: "Profile & Preferences",
-                  badge: 0,
-                  icon: UserCog,
-                },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
-                    active
-                      ? "bg-amber-400 text-black shadow"
-                      : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{item.label}</span>
-                  {item.badge > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
-                        active
-                          ? "bg-black/20 text-black"
-                          : "bg-amber-400/20 text-amber-300"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab("settings")}
+            className="trc-btn-quiet cursor-pointer"
+          >
+            <UserCog className="h-4 w-4 text-amber-300" />
+            <span>Edit Profile</span>
+          </button>
           <button
             type="button"
             onClick={async () => {
@@ -617,7 +603,7 @@ export function DashboardWorkspaceClient({
               setCopiedInvite(true);
               setTimeout(() => setCopiedInvite(false), 2200);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-[11px] font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+            className="trc-btn-quiet cursor-pointer"
           >
             {copiedInvite ? (
               <>
@@ -632,27 +618,26 @@ export function DashboardWorkspaceClient({
             )}
           </button>
         </div>
-      </section>
+      </div>
 
       {/* TAB 1: OVERVIEW */}
       {tab === "overview" && (
         <div className="space-y-6 trc-fade-in">
-          {/* 6 Interactive KPI Tiles */}
-          <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {kpiTiles.map((t) => {
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {kpiTiles.slice(0, 3).map((t) => {
               const Icon = t.icon;
               const inner = (
-                <div className="trc-card rounded-2xl p-4 h-full hover:border-amber-400/45 transition text-left">
-                  <Icon className={`h-4 w-4 ${t.tone}`} />
-                  <div className="mt-2 text-xl font-black text-white tabular-nums">
+                <div className="trc-card rounded-3xl p-5 sm:p-6 h-full text-left">
+                  <Icon className={`h-5 w-5 ${t.tone}`} />
+                  <div className="mt-3 text-3xl font-black text-white tabular-nums">
                     {t.value}
                   </div>
-                  <div className="text-[11px] text-zinc-400">{t.label}</div>
+                  <div className="text-sm text-zinc-300">{t.label}</div>
                 </div>
               );
               if (t.href) {
                 return (
-                  <Link key={t.label} href={t.href}>
+                  <Link key={t.label} href={t.href} className="block h-full">
                     {inner}
                   </Link>
                 );
@@ -662,9 +647,47 @@ export function DashboardWorkspaceClient({
                   key={t.label}
                   type="button"
                   onClick={t.onClick}
-                  className="cursor-pointer text-left"
+                  className="h-full w-full cursor-pointer text-left"
                 >
                   {inner}
+                </button>
+              );
+            })}
+          </section>
+
+          <section className="trc-card rounded-3xl p-4 sm:p-5">
+            {kpiTiles.slice(3).map((t) => {
+              const Icon = t.icon;
+              const row = (
+                <>
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                    <Icon className={`h-4 w-4 ${t.tone}`} />
+                    {t.label}
+                  </span>
+                  <span className="text-sm font-black tabular-nums text-amber-200">
+                    {t.value}
+                  </span>
+                </>
+              );
+              if (t.href) {
+                return (
+                  <Link
+                    key={t.label}
+                    href={t.href}
+                    className="trc-row flex items-center justify-between gap-3"
+                  >
+                    {row}
+                  </Link>
+                );
+              }
+              return (
+                <button
+                  key={t.label}
+                  type="button"
+                  onClick={t.onClick}
+                  className="trc-row flex w-full cursor-pointer items-center justify-between gap-3 text-left"
+                >
+                  {row}
                 </button>
               );
             })}
@@ -674,7 +697,7 @@ export function DashboardWorkspaceClient({
 
           {/* Affiliate Host Studio & Multi-Community Subscriptions */}
           {(myAffiliate || mySubscribedCommunities.length > 0) && (
-            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3 border border-indigo-400/30">
+            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-indigo-400/30">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm font-black text-white flex items-center gap-2">
                   <Crown className="h-4 w-4 text-amber-300" />
@@ -695,7 +718,7 @@ export function DashboardWorkspaceClient({
                   )}
                   <Link
                     href="/affiliates"
-                    className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-zinc-200 hover:border-amber-400/40"
+                    className="trc-btn-quiet"
                   >
                     Explore All Hubs
                   </Link>
@@ -722,7 +745,7 @@ export function DashboardWorkspaceClient({
             <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-display font-bold text-white flex items-center gap-2">
                     <Target className="h-4 w-4 text-sky-400" /> Today&apos;s Quick Missions ({doneMissionIds.length}/{activeMissions.length} Claimed)
                   </h2>
                   <p className="text-xs text-zinc-400">
@@ -753,10 +776,10 @@ export function DashboardWorkspaceClient({
                   return (
                     <div
                       key={m.id}
-                      className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 text-xs ${
+                      className={`flex items-center justify-between gap-3 text-xs ${
                         done
-                          ? "border-emerald-400/40 bg-emerald-500/10"
-                          : "border-white/10 bg-black/40"
+                          ? "rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-3.5"
+                          : "trc-row"
                       }`}
                     >
                       <div className="min-w-0">
@@ -799,39 +822,35 @@ export function DashboardWorkspaceClient({
             openAdminCounts={openAdminCounts}
           />
 
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-extrabold text-white">
+          <section className="trc-card rounded-3xl p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-sm font-display font-bold text-white">
                 All Platform Tools
               </h2>
               <span className="text-[11px] text-zinc-400">
                 Press <kbd className="font-mono text-amber-300">Ctrl+K</kbd> anytime to search
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {quickTools.map((t) => {
-                const Icon = t.icon;
-                return (
-                  <Link
-                    key={t.href + t.label}
-                    href={t.href}
-                    className="trc-card rounded-2xl p-3.5 flex items-start gap-3 hover:border-amber-400/50 hover:-translate-y-0.5 transition"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 border border-amber-400/25 text-amber-300">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-white truncate">
-                        {t.label}
-                      </div>
-                      <div className="text-[11px] text-zinc-400 truncate">
-                        {t.sub}
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+            {quickTools.map((t) => {
+              const Icon = t.icon;
+              return (
+                <Link
+                  key={t.href + t.label}
+                  href={t.href}
+                  className="trc-row flex items-center gap-3 transition hover:border-amber-400/50"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-amber-300" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-extrabold text-white">
+                      {t.label}
+                    </span>
+                    <span className="block truncate text-xs text-zinc-400">
+                      {t.sub}
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
           </section>
 
           <MumcyTikTokStatsBanner stats={tiktokStats} />
@@ -846,7 +865,7 @@ export function DashboardWorkspaceClient({
             <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                     <Banknote className="h-4 w-4 text-emerald-400" /> Coin-to-Cash Withdrawals
                   </h2>
                   {lifetimePaidNgn > 0 && (
@@ -864,7 +883,7 @@ export function DashboardWorkspaceClient({
               </div>
 
               {myCashouts.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-black/40 p-5 text-center space-y-2">
+                <div className="trc-empty text-center">
                   <p className="text-xs text-zinc-400">
                     No coin withdrawal requests yet. Convert your TikTok coins to NGN, USD, or GBP in minutes.
                   </p>
@@ -876,7 +895,7 @@ export function DashboardWorkspaceClient({
                     return (
                       <div
                         key={c.id}
-                        className="rounded-2xl border border-white/10 bg-black/40 p-4 space-y-2.5 text-xs"
+                        className="trc-row space-y-2.5 text-xs"
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-mono font-bold text-amber-300">
@@ -918,9 +937,9 @@ export function DashboardWorkspaceClient({
 
             {/* Won Recharge Card PIN Vault & Coin Marketplace Offers */}
             <div className="space-y-6">
-              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                     <Gift className="h-4 w-4 text-amber-300" /> Won Recharge Card PINs ({myWonPins.length})
                   </h2>
                   <Link
@@ -932,13 +951,15 @@ export function DashboardWorkspaceClient({
                 </div>
 
                 {myWonPins.length === 0 ? (
-                  <p className="text-xs text-zinc-400">
-                    Enter active Recharge Card drops on{" "}
-                    <Link href="/giveaways" className="text-amber-300 underline">
-                      /giveaways
-                    </Link>{" "}
-                    — winning PINs unlock privately right here!
-                  </p>
+                  <div className="trc-empty text-center">
+                    <p className="text-xs text-zinc-400">
+                      Enter active Recharge Card drops on{" "}
+                      <Link href="/giveaways" className="text-amber-300 underline">
+                        /giveaways
+                      </Link>{" "}
+                      — winning PINs unlock privately right here!
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-2.5">
                     {myWonPins.map((pin) => (
@@ -973,9 +994,9 @@ export function DashboardWorkspaceClient({
                 )}
               </section>
 
-              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3 border border-amber-400/35">
+              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/35">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                     <CalendarClock className="h-4 w-4 text-amber-300" /> ₦3,000
                     / Month Coin Trading Pass
                   </h2>
@@ -1033,9 +1054,9 @@ export function DashboardWorkspaceClient({
                 )}
               </section>
 
-              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                     <Coins className="h-4 w-4 text-amber-300" /> My Coin Marketplace Offers ({myListings.length})
                   </h2>
                   <Link
@@ -1046,14 +1067,16 @@ export function DashboardWorkspaceClient({
                   </Link>
                 </div>
                 {myListings.length === 0 ? (
-                  <p className="text-xs text-zinc-400">
-                    No active coin buy/sell listings yet.
-                  </p>
+                  <div className="trc-empty text-center">
+                    <p className="text-xs text-zinc-400">
+                      No active coin buy/sell listings yet.
+                    </p>
+                  </div>
                 ) : (
                   myListings.map((l) => (
                     <div
                       key={l.id}
-                      className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
+                      className="trc-row flex items-center justify-between text-xs"
                     >
                       <div className="min-w-0 pr-2">
                         <div className="font-bold text-white truncate">
@@ -1079,9 +1102,9 @@ export function DashboardWorkspaceClient({
       {/* TAB 3: MY ACTIVITY (BATTLES, CLINIC, HELP & WISHES) */}
       {tab === "activity" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 trc-fade-in">
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-black text-white flex items-center gap-2">
+              <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                 <Swords className="h-4 w-4 text-amber-300" /> My Box Battle Entries ({myBattleApps.length})
               </h2>
               <Link
@@ -1092,18 +1115,20 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myBattleApps.length === 0 ? (
-              <p className="text-xs text-zinc-400">
-                You haven&apos;t applied for a Box Battle yet. Apply on{" "}
-                <Link href="/battles" className="text-amber-300 underline">
-                  /battles
-                </Link>{" "}
-                to publish your Q&amp;A Spotlight Profile!
-              </p>
+              <div className="trc-empty text-center">
+                <p className="text-xs text-zinc-400">
+                  You haven&apos;t applied for a Box Battle yet. Apply on{" "}
+                  <Link href="/battles" className="text-amber-300 underline">
+                    /battles
+                  </Link>{" "}
+                  to publish your Q&amp;A Spotlight Profile!
+                </p>
+              </div>
             ) : (
               myBattleApps.map((app) => (
                 <div
                   key={app.id}
-                  className="rounded-2xl border border-white/10 bg-black/40 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div>
                     <div className="font-extrabold text-white">
@@ -1128,9 +1153,9 @@ export function DashboardWorkspaceClient({
             )}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-black text-white flex items-center gap-2">
+              <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                 <Stethoscope className="h-4 w-4 text-emerald-300" /> My TikTok Coach Clinic ({myClinicBookings.length})
               </h2>
               <Link
@@ -1141,18 +1166,20 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myClinicBookings.length === 0 ? (
-              <p className="text-xs text-zinc-400">
-                Need help unlocking TikTok LIVE or growing your views? Book a session in{" "}
-                <Link href="/clinic" className="text-amber-300 underline">
-                  /clinic
-                </Link>
-                .
-              </p>
+              <div className="trc-empty text-center">
+                <p className="text-xs text-zinc-400">
+                  Need help unlocking TikTok LIVE or growing your views? Book a session in{" "}
+                  <Link href="/clinic" className="text-amber-300 underline">
+                    /clinic
+                  </Link>
+                  .
+                </p>
+              </div>
             ) : (
               myClinicBookings.map((b) => (
                 <div
                   key={b.id}
-                  className="rounded-2xl border border-white/10 bg-black/40 p-3.5 space-y-1.5 text-xs"
+                  className="trc-row space-y-1.5 text-xs"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-amber-300">
@@ -1175,9 +1202,9 @@ export function DashboardWorkspaceClient({
             )}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-black text-white flex items-center gap-2">
+              <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                 <HeartHandshake className="h-4 w-4 text-rose-400" /> My Help Requests ({myHelps.length})
               </h2>
               <Link
@@ -1188,12 +1215,14 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myHelps.length === 0 ? (
-              <p className="text-xs text-zinc-400">No help requests submitted.</p>
+              <div className="trc-empty text-center">
+                <p className="text-xs text-zinc-400">No help requests submitted.</p>
+              </div>
             ) : (
               myHelps.map((h) => (
                 <div
                   key={h.id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
+                  className="trc-row flex items-center justify-between text-xs"
                 >
                   <span className="font-bold text-white truncate pr-2">
                     {h.title}
@@ -1206,21 +1235,23 @@ export function DashboardWorkspaceClient({
             )}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <h2 className="text-base font-black text-white flex items-center gap-2">
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
               <Cake className="h-4 w-4 text-rose-300" /> Birthday Wishes &amp; Posts ({postsCount} Posts)
             </h2>
             {myWishes.length === 0 ? (
-              <p className="text-xs text-zinc-400">
-                {profile.birth_day
-                  ? "No birthday wishes received yet this year."
-                  : "Add your birthday day & month in Profile Settings so the Clan can celebrate you!"}
-              </p>
+              <div className="trc-empty text-center">
+                <p className="text-xs text-zinc-400">
+                  {profile.birth_day
+                    ? "No birthday wishes received yet this year."
+                    : "Add your birthday day & month in Profile Settings so the Clan can celebrate you!"}
+                </p>
+              </div>
             ) : (
               myWishes.map((w) => (
                 <div
                   key={w.id}
-                  className="rounded-xl border border-white/10 bg-black/40 px-3.5 py-2 text-xs text-zinc-200"
+                  className="trc-row text-xs text-zinc-200"
                 >
                   &ldquo;{w.wish_message}&rdquo;{" "}
                   {w.sender?.username && (
@@ -1240,11 +1271,11 @@ export function DashboardWorkspaceClient({
         <div className="space-y-6 trc-fade-in">
           <form
             onSubmit={handleSaveProfile}
-            className="trc-card-glow rounded-3xl p-6 sm:p-7 space-y-4"
+            className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-white">
+                <h2 className="text-lg font-display font-bold text-white">
                   Edit My TRC Profile &amp; Business Showcase
                 </h2>
                 <p className="text-xs text-zinc-400">
@@ -1267,7 +1298,7 @@ export function DashboardWorkspaceClient({
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <div>
@@ -1278,7 +1309,7 @@ export function DashboardWorkspaceClient({
                   type="text"
                   value={tiktokHandle}
                   onChange={(e) => setTiktokHandle(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <div>
@@ -1288,7 +1319,7 @@ export function DashboardWorkspaceClient({
                 <select
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                  className="trc-field"
                 >
                   {COUNTRIES_AND_DIASPORA.map((c) => (
                     <option key={c.code} value={c.name}>
@@ -1306,7 +1337,7 @@ export function DashboardWorkspaceClient({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Lagos, London, Toronto"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <div>
@@ -1316,7 +1347,7 @@ export function DashboardWorkspaceClient({
                 <select
                   value={stateOfOrigin}
                   onChange={(e) => setStateOfOrigin(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                  className="trc-field"
                 >
                   <option value="">Select origin...</option>
                   {NIGERIAN_STATES_OF_ORIGIN.map((st) => (
@@ -1336,7 +1367,7 @@ export function DashboardWorkspaceClient({
                 <select
                   value={birthDay}
                   onChange={(e) => setBirthDay(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                  className="trc-field"
                 >
                   <option value="">Day</option>
                   {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
@@ -1353,7 +1384,7 @@ export function DashboardWorkspaceClient({
                 <select
                   value={birthMonth}
                   onChange={(e) => setBirthMonth(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                  className="trc-field"
                 >
                   <option value="">Month</option>
                   {MONTH_NAMES.map((m, i) => (
@@ -1372,7 +1403,7 @@ export function DashboardWorkspaceClient({
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
             </div>
@@ -1385,7 +1416,7 @@ export function DashboardWorkspaceClient({
                 rows={2}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                className="trc-field"
               />
             </div>
 
@@ -1399,7 +1430,7 @@ export function DashboardWorkspaceClient({
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   placeholder="Shown on Gifter / Partner pages"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <div>
@@ -1411,7 +1442,7 @@ export function DashboardWorkspaceClient({
                   value={businessDesc}
                   onChange={(e) => setBusinessDesc(e.target.value)}
                   placeholder="What products or services do you offer?"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
             </div>

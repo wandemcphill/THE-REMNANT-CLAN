@@ -43,7 +43,7 @@ export default async function AlertsOptInOutPage({
           {tokenOptOutDone ? (
             <>
               <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-              <h1 className="text-xl font-black text-white">
+              <h1 className="font-display text-xl font-bold text-white">
                 You Have Been Unsubscribed
               </h1>
               <p className="text-xs text-zinc-300">
@@ -53,7 +53,7 @@ export default async function AlertsOptInOutPage({
           ) : (
             <>
               <BellOff className="h-8 w-8 text-amber-300 mx-auto" />
-              <h1 className="text-xl font-black text-white">
+              <h1 className="font-display text-xl font-bold text-white">
                 Manage Your TRC Show Alerts
               </h1>
               <p className="text-xs text-zinc-300">
@@ -68,7 +68,7 @@ export default async function AlertsOptInOutPage({
         <SubtleAudiencePrompt existingCrm={existingCrm} alwaysExpanded />
       ) : (
         <div className="trc-card rounded-3xl p-6 text-center space-y-3">
-          <h2 className="text-lg font-black text-white">
+          <h2 className="font-display text-lg font-bold text-white">
             Want Direct WhatsApp &amp; Email Links When Mumcy Imisi Goes LIVE?
           </h2>
           <p className="text-xs text-zinc-300">

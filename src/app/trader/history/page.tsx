@@ -64,68 +64,80 @@ export default async function TraderHistoryPage() {
         </p>
       ) : null}
 
-      <section className="mt-8">
-        <h2 className="text-lg text-zinc-100">Ledger</h2>
-        {transactions.rows.length === 0 ? (
-          <EmptyState title="No ledger transactions yet." />
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-            {transactions.rows.map((txn) => (
-              <li key={txn.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
-                <div>
-                  <p className="font-mono text-sm text-zinc-200">{txn.reference}</p>
-                  <p className="text-xs text-zinc-500">
-                    {txn.reason}
-                    {txn.source_tag ? ` · ${txn.source_tag}` : ""} · {stamp(txn.created_at)}
+      <div className="trc-card trc-fade-in space-y-6 rounded-3xl p-5 sm:p-6">
+        <section className="space-y-4">
+          <div>
+            <p className="trc-eyebrow">Wallet</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Ledger</h2>
+          </div>
+          {transactions.rows.length === 0 ? (
+            <EmptyState title="No ledger transactions yet." />
+          ) : (
+            <ul>
+              {transactions.rows.map((txn) => (
+                <li key={txn.id} className="trc-row flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-zinc-200">{txn.reference}</p>
+                    <p className="text-xs text-zinc-500">
+                      {txn.reason}
+                      {txn.source_tag ? ` · ${txn.source_tag}` : ""} · {stamp(txn.created_at)}
+                    </p>
+                  </div>
+                  <div className="trc-eyebrow">{txn.status}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="space-y-4">
+          <div>
+            <p className="trc-eyebrow">Offers</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Rate changes</h2>
+          </div>
+          {(audits || []).length === 0 ? (
+            <EmptyState title="No rate changes recorded." />
+          ) : (
+            <ul>
+              {((audits || []) as RateAudit[]).map((row) => (
+                <li key={row.id} className="trc-row text-zinc-300">
+                  <span className="font-mono text-amber-200">
+                    {row.old_rate == null ? "new" : formatNgn(row.old_rate)} → {formatNgn(row.new_rate)}
+                  </span>
+                  <span className="mt-1 block text-xs text-zinc-500">
+                    {row.offer_id} · {stamp(row.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="space-y-4">
+          <div>
+            <p className="trc-eyebrow">Marketplace</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Closed orders</h2>
+          </div>
+          {(closed || []).length === 0 ? (
+            <EmptyState title="No closed marketplace orders." />
+          ) : (
+            <ul>
+              {((closed || []) as ClosedOrder[]).map((order) => (
+                <li key={order.id} className="trc-row">
+                  <p className="text-zinc-200">
+                    {order.direction === "user_buys" ? "Customer buy" : "Customer sell"} ·{" "}
+                    {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_total)}
                   </p>
-                </div>
-                <p className="text-xs uppercase tracking-wide text-zinc-400">{txn.status}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-lg text-zinc-100">Rate changes</h2>
-        {(audits || []).length === 0 ? (
-          <EmptyState title="No rate changes recorded." />
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-            {((audits || []) as RateAudit[]).map((row) => (
-              <li key={row.id} className="py-3 text-sm text-zinc-300">
-                <span className="font-mono text-amber-200">
-                  {row.old_rate == null ? "new" : formatNgn(row.old_rate)} → {formatNgn(row.new_rate)}
-                </span>
-                <span className="mt-1 block text-xs text-zinc-500">
-                  {row.offer_id} · {stamp(row.created_at)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-lg text-zinc-100">Closed orders</h2>
-        {(closed || []).length === 0 ? (
-          <EmptyState title="No closed marketplace orders." />
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-            {((closed || []) as ClosedOrder[]).map((order) => (
-              <li key={order.id} className="py-3">
-                <p className="text-sm text-zinc-200">
-                  {order.direction === "user_buys" ? "Customer buy" : "Customer sell"} ·{" "}
-                  {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_total)}
-                </p>
-                <p className="mt-1 text-xs uppercase tracking-wide text-zinc-500">
-                  {order.status} · {stamp(order.updated_at)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    <span className="trc-eyebrow">{order.status}</span>
+                    <span className="text-zinc-500"> · {stamp(order.updated_at)}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

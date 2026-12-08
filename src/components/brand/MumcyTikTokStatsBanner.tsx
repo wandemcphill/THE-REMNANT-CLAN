@@ -67,13 +67,13 @@ export function MumcyTikTokStatsBanner({
   }
 
   return (
-    <section className="trc-card-glow rounded-3xl p-5 sm:p-6">
+    <section className="trc-card rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Official TikTok Creator Audience
           </div>
-          <h2 className="mt-0.5 text-base sm:text-lg font-black text-white flex flex-wrap items-center gap-2">
+          <h2 className="mt-0.5 flex flex-wrap items-center gap-2 font-display text-base font-bold text-white sm:text-lg">
             <span>Mumcy Imisi ({stats.handle})</span>
             {stats.isLiveSynced && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">

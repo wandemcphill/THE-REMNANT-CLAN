@@ -6,14 +6,14 @@ import { TrcLogo } from "@/components/brand/TrcLogo";
 export default function DownloadAppPage() {
   return (
     <PageFrame width="read">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-10 text-center">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-10 text-center">
         <div className="flex justify-center mb-4">
           <TrcLogo size="lg" showWordmark={false} />
         </div>
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+        <div className="trc-eyebrow inline-flex items-center gap-1.5">
           <Smartphone className="h-3.5 w-3.5" /> Multi-Platform Clan App
         </div>
-        <h1 className="mt-1.5 text-2xl sm:text-4xl font-black text-white">
+        <h1 className="mt-1.5 font-display text-2xl font-bold text-white sm:text-4xl">
           Download The Remnant Clan (TRC) App
         </h1>
         <p className="mt-2.5 text-sm text-zinc-300 max-w-xl mx-auto leading-relaxed">
@@ -26,7 +26,7 @@ export default function DownloadAppPage() {
             href="https://github.com/wandemcphill/THE-REMNANT-CLAN/releases/latest/download/The-Remnant-Clan-Android.apk"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/45 bg-amber-400/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-amber-200 hover:bg-amber-400/20 transition"
+            className="trc-btn-quiet"
           >
             <Download className="h-4 w-4" />
             <span>Direct Download Android .APK</span>
@@ -34,45 +34,42 @@ export default function DownloadAppPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/30">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-            RECOMMENDED FOR ANDROID
-          </div>
-          <h2 className="text-base font-extrabold text-white">
-            1. Direct Browser Download (Android)
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="trc-row space-y-2">
+          <p className="trc-eyebrow">Android</p>
+          <h2 className="font-display text-base font-bold text-white">
+            Direct browser download
           </h2>
-          <p className="text-xs text-zinc-300 leading-relaxed">
-            Tap <strong>Download Android App</strong> above in Chrome, Samsung Internet, or Edge. Or open the browser <strong>⋮ Menu → Install App</strong> to place TRC directly into your Android app drawer — no waiting required!
+          <p className="text-sm text-zinc-300 leading-relaxed">
+            Tap <strong>Download Android App</strong> above in Chrome, Samsung Internet, or Edge. Or open the browser <strong>⋮ Menu → Install App</strong> to place TRC directly into your Android app drawer.
           </p>
-          <ul className="space-y-1.5 text-xs text-zinc-400">
+          <ul className="space-y-1.5 text-sm text-zinc-300">
             <li className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Instant homescreen &amp; app drawer icon
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Homescreen and app drawer icon
             </li>
             <li className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Full-screen native experience
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Full-screen experience
             </li>
           </ul>
         </div>
 
-        <div className="trc-card rounded-2xl p-5 space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 px-2.5 py-0.5 text-[10px] font-bold text-sky-300">
-            IPHONE &amp; IPAD
-          </div>
-          <h2 className="text-base font-extrabold text-white">
-            2. iOS Browser Install (Safari)
+        <div className="trc-row space-y-2">
+          <p className="trc-eyebrow">iPhone and iPad</p>
+          <h2 className="font-display text-base font-bold text-white">
+            Safari install
           </h2>
-          <p className="text-xs text-zinc-300 leading-relaxed">
+          <p className="text-sm text-zinc-300 leading-relaxed">
             Open TRC in <strong>Safari</strong>, tap the{" "}
             <Share className="inline h-3.5 w-3.5 text-sky-400" /> <strong>Share</strong> button, and choose{" "}
             <PlusSquare className="inline h-3.5 w-3.5 text-amber-300" />{" "}
-            <strong>Add to Home Screen</strong> to launch TRC as a standalone iOS app.
+            <strong>Add to Home Screen</strong>.
           </p>
         </div>
 
-        <div className="trc-card rounded-2xl p-5 space-y-3">
-          <h2 className="text-base font-extrabold text-white">
-            3. App stores
+        <div className="trc-row space-y-2">
+          <p className="trc-eyebrow">Stores</p>
+          <h2 className="font-display text-base font-bold text-white">
+            App stores
           </h2>
           <p className="text-sm text-zinc-300 leading-relaxed">
             The Remnant Clan is not listed on Google Play or the App Store yet.

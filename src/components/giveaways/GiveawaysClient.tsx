@@ -165,12 +165,12 @@ export function GiveawaysClient({
   return (
     <div className="space-y-7">
       {/* Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Gift className="h-3.5 w-3.5" /> Giveaways
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Giveaways, Raffles &amp; Recharge Card Vault
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -181,7 +181,7 @@ export function GiveawaysClient({
 
         <div className="flex items-center gap-3">
           {currentUser && (
-            <div className="rounded-2xl border border-amber-400/35 bg-black/50 px-4 py-2.5 text-center">
+            <div className="trc-row px-4 py-2.5 text-center">
               <div className="text-sm font-black text-amber-300 flex items-center justify-center gap-1">
                 <Ticket className="h-4 w-4" /> {currentUser.raffle_tickets}
               </div>
@@ -215,7 +215,7 @@ export function GiveawaysClient({
 
       {/* Winner Private Recharge PIN Vault (Visible ONLY to Drawn Winners or Admin) */}
       {myWonPins.length > 0 && (
-        <section className="rounded-2xl border-2 border-emerald-400/50 bg-emerald-950/20 p-5 space-y-3">
+        <section className="trc-card space-y-4 rounded-3xl border-2 border-emerald-400/50 p-5 sm:p-6">
           <div className="flex items-center gap-2 text-emerald-300 font-extrabold text-sm">
             <Sparkles className="h-4 w-4" /> Your Private Unlocked Recharge Card Vault
           </div>
@@ -223,7 +223,7 @@ export function GiveawaysClient({
             {myWonPins.map((pin) => (
               <div
                 key={pin.id}
-                className="rounded-xl border border-emerald-400/30 bg-black/60 p-4 flex items-center justify-between gap-3"
+                className="trc-row flex items-center justify-between gap-3 p-4"
               >
                 <div>
                   <div className="text-xs font-bold text-amber-300">
@@ -265,9 +265,9 @@ export function GiveawaysClient({
       {showCreate && isClanAdmin(currentUser?.role) && (
         <form
           onSubmit={handleCreateGiveaway}
-          className="trc-card rounded-2xl p-5 sm:p-6 space-y-4 border border-amber-400/40"
+          className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6 space-y-4"
         >
-          <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+          <div className="trc-eyebrow">
             Create Official Giveaway or Subscriber-Only Program
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -277,7 +277,7 @@ export function GiveawaysClient({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Giveaway Title (e.g. Evening Recharge Card Drop)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
@@ -285,7 +285,7 @@ export function GiveawaysClient({
               value={prizeSummary}
               onChange={(e) => setPrizeSummary(e.target.value)}
               placeholder="Prize Summary (e.g. 5x ₦2,000 MTN/Airtel PINs)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
@@ -297,7 +297,7 @@ export function GiveawaysClient({
                   e.target.value as "lucky_draw" | "recharge_card" | "raffle" | "cash"
                 )
               }
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="trc-field"
             >
               <option value="recharge_card">Recharge Card PINs</option>
               <option value="cash">Cash / Bank Grant</option>
@@ -310,7 +310,7 @@ export function GiveawaysClient({
               onChange={(e) =>
                 setAudienceScope(e.target.value as "all" | "subscribers_only")
               }
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="trc-field"
             >
               <option value="all">All Registered Users</option>
               <option value="subscribers_only">Mumcy Imisi Subscribers Only</option>
@@ -322,7 +322,7 @@ export function GiveawaysClient({
               value={winnerCount}
               onChange={(e) => setWinnerCount(e.target.value)}
               placeholder="Winner Count"
-              className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
 
             <input
@@ -331,12 +331,12 @@ export function GiveawaysClient({
               value={ticketCost}
               onChange={(e) => setTicketCost(e.target.value)}
               placeholder="Raffle Ticket Cost (0 = Free)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
           {giveawayType === "recharge_card" && (
-            <div className="rounded-xl border border-amber-400/25 bg-black/40 p-4 space-y-3">
+            <div className="trc-row space-y-3 p-4">
               <div className="text-xs font-bold text-amber-200 flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5" /> Encrypted Recharge PIN Upload (Hidden Until Drawn)
               </div>
@@ -348,7 +348,7 @@ export function GiveawaysClient({
                       e.target.value as "MTN" | "Airtel" | "Glo" | "9mobile"
                     )
                   }
-                  className="rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                 >
                   <option value="MTN">MTN</option>
                   <option value="Airtel">Airtel</option>
@@ -360,7 +360,7 @@ export function GiveawaysClient({
                   value={pinDenom}
                   onChange={(e) => setPinDenom(e.target.value)}
                   placeholder="Denomination (e.g. ₦5,000)"
-                  className="rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <textarea
@@ -368,7 +368,7 @@ export function GiveawaysClient({
                 value={pinsMultiline}
                 onChange={(e) => setPinsMultiline(e.target.value)}
                 placeholder="Paste one recharge PIN per line (stays 100% hidden until winner is drawn)..."
-                className="w-full rounded-lg border border-white/15 bg-black/50 p-3 text-xs font-mono text-white"
+                className="trc-field font-mono"
               />
             </div>
           )}
@@ -378,7 +378,7 @@ export function GiveawaysClient({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Instructions or notes..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+            className="trc-field"
           />
 
           <button
@@ -390,8 +390,13 @@ export function GiveawaysClient({
         </form>
       )}
 
-      {/* Active & Past Giveaways Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <section className="trc-card trc-fade-in space-y-3 rounded-3xl p-5 sm:p-6">
+        <h2 className="font-display text-lg font-bold text-white">Open giveaways</h2>
+        {giveaways.length === 0 ? (
+          <div className="trc-empty">
+            <p className="text-sm font-semibold text-zinc-100">No giveaways are open.</p>
+          </div>
+        ) : null}
         {giveaways.map((ga) => {
           const isEntered = enteredIds.includes(ga.id);
           const isSubsOnly = ga.audience_scope === "subscribers_only";
@@ -403,7 +408,7 @@ export function GiveawaysClient({
           return (
             <div
               key={ga.id}
-              className="trc-card rounded-2xl p-5 flex flex-col justify-between"
+              className="trc-row flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
@@ -421,7 +426,7 @@ export function GiveawaysClient({
                   </span>
                 </div>
 
-                <h3 className="text-base font-extrabold text-white">{ga.title}</h3>
+                <h3 className="font-display text-base font-bold text-white">{ga.title}</h3>
                 <div className="mt-1.5 text-sm font-black trc-gold-text">
                   {ga.prize_summary}
                 </div>
@@ -430,7 +435,7 @@ export function GiveawaysClient({
                 </p>
 
                 {ga.giveaway_type === "recharge_card" && (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl bg-black/45 border border-white/10 px-3 py-2 text-[11px] text-zinc-300">
+                  <div className="trc-row mt-3 flex items-center gap-2 text-[11px] text-zinc-300">
                     <Smartphone className="h-4 w-4 text-amber-300 shrink-0" />
                     <span>Secret PINs encrypted · Auto-reveals privately to winners</span>
                   </div>
@@ -444,7 +449,7 @@ export function GiveawaysClient({
 
               <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
                 {ga.status === "completed" ? (
-                  <div className="w-full rounded-xl bg-zinc-900 py-2.5 text-center text-xs font-bold text-zinc-400">
+                  <div className="trc-row w-full text-center text-xs font-bold text-zinc-400">
                     Draw Completed
                   </div>
                 ) : isEntered ? (
@@ -471,7 +476,7 @@ export function GiveawaysClient({
                   <button
                     type="button"
                     onClick={() => handleRunOfficialDraw(ga.id)}
-                    className="w-full rounded-xl border border-amber-400/40 bg-amber-400/10 py-2 text-[11px] font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+                    className="trc-btn-quiet w-full cursor-pointer text-[11px]"
                   >
                     Draw winners now
                   </button>
@@ -483,18 +488,20 @@ export function GiveawaysClient({
       </section>
 
       {/* Recent Winners Hall */}
-      <section className="trc-card rounded-2xl p-5" data-giveaway-winners="plain">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-white mb-3">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4" data-giveaway-winners="plain">
+          <div className="flex items-center gap-2 font-display text-sm font-bold text-white">
             <Trophy className="h-4 w-4 text-amber-300" /> Who won
           </div>
           {recentWinners.length === 0 ? (
-            <p className="text-sm text-zinc-300">No one has won a giveaway yet.</p>
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-300">No one has won a giveaway yet.</p>
+            </div>
           ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
             {recentWinners.map((w) => (
               <div
                 key={w.id}
-                className="rounded-xl bg-black/40 border border-white/5 px-3.5 py-2.5 text-xs flex items-center justify-between"
+                className="trc-row flex items-center justify-between text-xs"
               >
                 <span className="font-bold text-amber-200">
                   {winnerSentence(

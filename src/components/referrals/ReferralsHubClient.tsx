@@ -97,13 +97,13 @@ export function ReferralsHubClient({
   return (
     <div className="space-y-7">
       {/* Hero & Personal Invite Link Card */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-amber-200">
+            <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <UserPlus className="h-3.5 w-3.5" /> Viral Clan Growth Engine
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+            <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
               Invite Friends to TRC &amp; Earn{" "}
               <span className="trc-gold-text">+50 Points + 1 Raffle Ticket</span>{" "}
               Per Member
@@ -117,7 +117,7 @@ export function ReferralsHubClient({
             {currentUser ? (
               <div className="pt-2 space-y-3">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                  <div className="flex-1 rounded-xl border border-amber-400/35 bg-black/60 px-4 py-3 font-mono text-xs text-amber-200 truncate select-all">
+                  <div className="trc-row flex-1 truncate px-4 py-3 font-mono text-xs text-amber-200 select-all">
                     {inviteUrl}
                   </div>
                   <button
@@ -152,7 +152,7 @@ export function ReferralsHubClient({
                   <button
                     type="button"
                     onClick={handleNativeShare}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-zinc-200 hover:border-amber-400/40 cursor-pointer"
+                    className="trc-btn-quiet cursor-pointer text-xs"
                   >
                     <Share2 className="h-3.5 w-3.5 text-amber-300" />
                     <span>Share Anywhere</span>
@@ -174,7 +174,7 @@ export function ReferralsHubClient({
 
           {/* Personal Recruiter Stats Card */}
           <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-amber-400/35 bg-black/50 p-4">
+            <div className="trc-row p-4">
               <Users className="h-5 w-5 text-amber-300" />
               <div className="mt-2 text-3xl font-black text-white tabular-nums">
                 {myCount}
@@ -183,7 +183,7 @@ export function ReferralsHubClient({
                 Members You Recruited
               </div>
             </div>
-            <div className="rounded-2xl border border-emerald-400/35 bg-black/50 p-4">
+            <div className="trc-row p-4">
               <Ticket className="h-5 w-5 text-emerald-300" />
               <div className="mt-2 text-3xl font-black text-emerald-300 tabular-nums">
                 +{myCount}
@@ -192,7 +192,7 @@ export function ReferralsHubClient({
                 Bonus Raffle Tickets Earned
               </div>
             </div>
-            <div className="col-span-2 rounded-2xl border border-white/10 bg-black/45 p-4 flex items-center justify-between">
+            <div className="trc-row col-span-2 flex items-center justify-between p-4">
               <div>
                 <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-amber-300" /> Referral Points Earned
@@ -210,17 +210,16 @@ export function ReferralsHubClient({
       </section>
 
       {/* Milestone Progress */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
+        <p className="trc-eyebrow mb-3">Milestones</p>
         {milestones.map((m) => {
           const achieved = myCount >= m.target;
           const pct = Math.min(100, Math.round((myCount / m.target) * 100));
           return (
             <div
               key={m.title}
-              className={`rounded-2xl p-4 border ${
-                achieved
-                  ? "border-emerald-400/50 bg-emerald-500/10"
-                  : "trc-card"
+              className={`trc-row space-y-3 ${
+                achieved ? "border-emerald-400/50" : ""
               }`}
             >
               <div className="flex items-center justify-between">
@@ -248,10 +247,10 @@ export function ReferralsHubClient({
         <section className="lg:col-span-7 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-[11px] font-black uppercase tracking-[0.2em] text-amber-300 flex items-center gap-1.5">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <Trophy className="h-3.5 w-3.5" /> Live Clan Leaderboard
               </div>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="font-display text-lg font-bold text-white">
                 Top Clan Recruiters
               </h2>
             </div>
@@ -262,9 +261,11 @@ export function ReferralsHubClient({
 
           <div className="space-y-2.5">
             {topRecruiters.filter((r) => !isDemoAccount(r.username)).length === 0 ? (
-              <p className="text-xs text-zinc-400">
-                Be the first recruiter on the board — copy your link above!
-              </p>
+              <div className="trc-empty">
+                <p className="text-sm text-zinc-400">
+                  Be the first recruiter on the board — copy your link above!
+                </p>
+              </div>
             ) : (
               topRecruiters.filter((r) => !isDemoAccount(r.username)).map((r, idx) => {
                 const rank = idx + 1;
@@ -272,10 +273,8 @@ export function ReferralsHubClient({
                 return (
                   <div
                     key={r.id}
-                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 ${
-                      rank === 1
-                        ? "border-amber-400/50 bg-amber-400/10"
-                        : "border-white/10 bg-black/40"
+                    className={`trc-row flex items-center justify-between ${
+                      rank === 1 ? "border-amber-400/50 bg-amber-400/10" : ""
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -341,20 +340,22 @@ export function ReferralsHubClient({
         {/* My Direct Recruits */}
         <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div>
-            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-300">
+            <div className="trc-eyebrow">
               Your Invite Network
             </div>
-            <h2 className="text-lg font-black text-white">
+            <h2 className="font-display text-lg font-bold text-white">
               Members Joined Via Your Link
             </h2>
           </div>
 
           {!currentUser ? (
-            <p className="text-xs text-zinc-400">
-              Sign in to view everyone who registered using your personal referral link.
-            </p>
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-400">
+                Sign in to view everyone who registered using your personal referral link.
+              </p>
+            </div>
           ) : myInvites.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-black/40 p-4 text-xs text-zinc-400 space-y-2">
+            <div className="trc-empty space-y-2 text-sm text-zinc-400">
               <p>No direct sign-ups recorded yet.</p>
               <p className="text-amber-200 font-semibold">
                 Tip: Drop your link in your TikTok bio or WhatsApp status before Mumcy Imisi&apos;s 2PM &amp; 8PM LIVE shows!
@@ -365,7 +366,7 @@ export function ReferralsHubClient({
               {myInvites.map((inv) => (
                 <div
                   key={inv.id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
+                  className="trc-row flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="h-8 w-8 rounded-full overflow-hidden border border-emerald-400/40 bg-zinc-900 flex items-center justify-center text-[11px] font-bold text-emerald-300 shrink-0">

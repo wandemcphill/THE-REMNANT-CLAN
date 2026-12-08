@@ -70,83 +70,93 @@ export function TraderWholesaleClient({
   }
 
   return (
-    <div>
-      <p className="font-mono text-amber-200">
-        {sellRate == null ? "Wholesale rate is not set" : `${formatNgn(sellRate)} / coin`}
-      </p>
-      <p className="mt-2 text-xs text-zinc-500">
-        Payment mode {paymentMode || "unknown"}
-        {minQty != null ? ` · Min ${minQty}` : ""}
-        {maxQty != null ? ` · Max ${maxQty}` : ""}. The server snapshots the rate. The browser
-        does not set the price.
-      </p>
-
-      {paymentMode === "paused" ? (
-        <p className="mt-6 text-sm text-amber-200" role="status">
-          Wholesale purchases are paused.
+    <div className="space-y-6">
+      <section className="trc-card-glow trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
+        <div>
+          <div className="trc-eyebrow">Wholesale rate</div>
+          <div className="mt-2 font-display text-2xl font-bold text-amber-200">
+            {sellRate == null ? "Not set" : `${formatNgn(sellRate)} / coin`}
+          </div>
+        </div>
+        <p className="text-xs text-zinc-500">
+          Payment mode {paymentMode || "unknown"}
+          {minQty != null ? ` · Min ${minQty}` : ""}
+          {maxQty != null ? ` · Max ${maxQty}` : ""}. The server snapshots the rate. The browser
+          does not set the price.
         </p>
-      ) : null}
+
+        {paymentMode === "paused" ? (
+          <p className="text-amber-200" role="status">
+            Wholesale purchases are paused.
+          </p>
+        ) : null}
+
+        {paymentMode === "automatic" && providers.length === 0 ? (
+          <div className="trc-empty">
+            <p className="font-semibold text-zinc-100">No automatic provider is enabled.</p>
+          </div>
+        ) : null}
+
+        {providers.length > 0 ? (
+          <form onSubmit={checkout} className="max-w-md space-y-4">
+            <label className="block text-xs text-zinc-400">
+              TRC Coin quantity
+              <input
+                required
+                inputMode="decimal"
+                className="mt-1 trc-field"
+                value={qty}
+                onChange={(e) => setQty(e.target.value)}
+              />
+            </label>
+            <label className="block text-xs text-zinc-400">
+              Provider
+              <select
+                className="mt-1 trc-field"
+                value={provider}
+                onChange={(e) => setProvider(e.target.value as Provider)}
+              >
+                {providers.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {provider === "korapay" ? (
+              <p className="text-xs text-zinc-500">
+                Korapay needs a quantity that produces a whole naira amount.
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={busy}
+              className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+            >
+              {busy ? "Opening checkout…" : "Continue to checkout"}
+            </button>
+          </form>
+        ) : null}
+
+        {msg ? (
+          <p className="text-amber-200" role="status">
+            {msg}
+          </p>
+        ) : null}
+      </section>
 
       {paymentMode === "manual" ? (
-        <div className="trc-card mt-6 max-w-lg rounded-2xl px-4 py-4 text-sm text-zinc-300">
+        <section className="trc-card max-w-lg space-y-4 rounded-3xl p-5 text-zinc-300 sm:p-6">
+          <div className="trc-eyebrow">Manual settlement</div>
           <p>Automatic checkout is off. Pay the treasury account, then wait for staff confirmation.</p>
-          <p className="mt-3 text-zinc-100">
-            {manualBankName || "Bank not published"} · {manualAccountName || "Account name not published"}
-          </p>
-          <p className="mt-1 font-mono text-amber-200">{manualAccountNumber || "—"}</p>
-          {manualInstructions ? <p className="mt-3 text-zinc-400">{manualInstructions}</p> : null}
-        </div>
-      ) : null}
-
-      {paymentMode === "automatic" && providers.length === 0 ? (
-        <p className="mt-6 text-sm text-zinc-500">No automatic provider is enabled.</p>
-      ) : null}
-
-      {providers.length > 0 ? (
-        <form onSubmit={checkout} className="mt-6 max-w-md space-y-3">
-          <label className="block text-xs text-zinc-400">
-            TRC Coin quantity
-            <input
-              required
-              inputMode="decimal"
-              className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-            />
-          </label>
-          <label className="block text-xs text-zinc-400">
-            Provider
-            <select
-              className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
-              value={provider}
-              onChange={(e) => setProvider(e.target.value as Provider)}
-            >
-              {providers.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {provider === "korapay" ? (
-            <p className="text-xs text-zinc-500">
-              Korapay needs a quantity that produces a whole naira amount.
+          <div className="trc-row">
+            <p className="text-zinc-100">
+              {manualBankName || "Bank not published"} · {manualAccountName || "Account name not published"}
             </p>
-          ) : null}
-          <button
-            type="submit"
-            disabled={busy}
-            className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
-          >
-            {busy ? "Opening checkout…" : "Continue to checkout"}
-          </button>
-        </form>
-      ) : null}
-
-      {msg ? (
-        <p className="mt-4 text-sm text-amber-200" role="status">
-          {msg}
-        </p>
+            <p className="mt-1 font-mono text-amber-200">{manualAccountNumber || "—"}</p>
+          </div>
+          {manualInstructions ? <p className="text-zinc-400">{manualInstructions}</p> : null}
+        </section>
       ) : null}
     </div>
   );

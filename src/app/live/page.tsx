@@ -167,38 +167,6 @@ export default async function LivePage() {
     
     <PageFrame>
     <div className="space-y-6">
-      <LiveShowReminder />
-      <p className="text-sm">
-        <Link href="/recap" className="font-semibold text-amber-200">
-          Open tonight’s public recap
-        </Link>
-      </p>
-      <ModeratorDesk
-        currentUser={currentUser}
-        messages={(chatRows || []) as { id: string; user_id: string; body: string; is_pinned?: boolean; user?: { username?: string; display_name?: string } }[]}
-        sessions={(interactiveSessions || []) as LiveInteractiveSession[]}
-      />
-      <div className="trc-card-glow rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs sm:text-sm font-extrabold text-white">
-          <Tv className="h-4 w-4 text-amber-300 shrink-0" />
-          <span>
-            Hosting on TikTok LIVE? Launch the Full-Screen{" "}
-            <span className="text-amber-300">
-              TV Spin-the-Wheel &amp; Battle Scoreboard Stage
-            </span>
-          </span>
-        </div>
-        <Link
-          href="/live/stage"
-          className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
-        >
-          <span>Open TV Stage Mode</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
-
-      <MumcyTikTokStatsBanner stats={tiktokStats} />
-
       <LiveDashboardClient
         currentUser={currentUser}
         settings={resolvedSettings}
@@ -210,6 +178,38 @@ export default async function LivePage() {
         liveBroadcasts={(broadcasts || []) as Broadcast[]}
         missions={(missions || []) as Mission[]}
         initialChat={chatRows || []}
+      />
+
+      <div className="trc-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="trc-eyebrow inline-flex items-center gap-1.5">
+            <Tv className="h-3.5 w-3.5" /> Host tools
+          </p>
+          <p className="mt-1 font-display text-sm font-bold text-white">
+            Full-screen TV spin wheel and battle scoreboard
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/recap" className="trc-btn-quiet">
+            Public recap
+          </Link>
+          <Link
+            href="/live/stage"
+            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
+          >
+            <span>Open TV Stage</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      <MumcyTikTokStatsBanner stats={tiktokStats} />
+      <LiveShowReminder />
+
+      <ModeratorDesk
+        currentUser={currentUser}
+        messages={(chatRows || []) as { id: string; user_id: string; body: string; is_pinned?: boolean; user?: { username?: string; display_name?: string } }[]}
+        sessions={(interactiveSessions || []) as LiveInteractiveSession[]}
       />
 
       <InteractiveBoxToolsClient

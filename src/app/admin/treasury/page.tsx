@@ -1,4 +1,4 @@
-import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -76,11 +76,6 @@ export default async function AdminTreasuryPage() {
     
     <PageFrame>
     <AdminSubNav />
-    <PageHeader
-      eyebrow="Admin"
-      title="Platform treasury"
-      description="Ledger-backed inventory only. No sample balances."
-    />
     <TreasuryAdminClient
       isOwner={isOwner}
       canTransfer={canTransferTreasury(isOwner, permission)}

@@ -80,7 +80,7 @@ export default function TraderApplyPage() {
         title="Become a TRC Coin trader"
         description="Identity review is manual. Only approved traders can buy wholesale from treasury or publish marketplace offers."
       />
-      <form onSubmit={submit} className="mt-8 space-y-3">
+      <form onSubmit={submit} className="trc-card trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
         {(
           [
             ["legal_name", "Legal name"],
@@ -109,7 +109,7 @@ export default function TraderApplyPage() {
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
-            className="mt-1 block w-full text-sm text-zinc-300"
+            className="trc-field mt-1"
             disabled={uploading}
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -133,12 +133,12 @@ export default function TraderApplyPage() {
         <button
           type="submit"
           disabled={uploading}
-          className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
+          className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
         >
           Submit application
         </button>
       </form>
-      {msg && <p className="mt-4 text-sm text-amber-200">{msg}</p>}
+      {msg ? <p className="mt-4 text-sm text-amber-200">{msg}</p> : null}
     </PageFrame>
   );
 }

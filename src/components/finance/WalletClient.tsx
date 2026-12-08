@@ -11,7 +11,6 @@ import type {
 } from "@/lib/finance/types";
 import { formatTrcCoin } from "@/lib/finance/money";
 import { createClient } from "@/lib/supabase/client";
-import { PageHeader } from "@/components/layout/PageChrome";
 
 type Props = {
   currentUser: Profile;
@@ -25,9 +24,9 @@ type Props = {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="trc-card rounded-2xl px-4 py-3">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-zinc-500">{label}</p>
-      <p className="mt-1 font-mono text-xl text-amber-200">{value}</p>
+    <div className="trc-row">
+      <p className="trc-eyebrow">{label}</p>
+      <p className="mt-1 font-mono text-sm text-zinc-200">{value}</p>
     </div>
   );
 }
@@ -71,45 +70,44 @@ export function WalletClient({
   }
 
   return (
-    <div>
-      <PageHeader
-        eyebrow="TRC Coin Wallet"
-        title={currentUser.display_name}
-        description="Balances are derived from the authoritative double-entry ledger. Ordinary, Promotional and Withdrawable Prize TRC have different rights — they are never treated as interchangeable."
-        action={
-          <>
-            <Link href="/marketplace/buy" className="trc-btn-quiet">
-              Buy
-            </Link>
-            <Link href="/marketplace/sell" className="trc-btn-quiet">
-              Sell
-            </Link>
-            <Link href="/raffle" className="trc-btn-quiet">
-              Raffle
-            </Link>
-            <Link href="/wallet/claim" className="trc-gold-btn rounded-xl px-4 text-xs">
-              Daily claim
-            </Link>
-          </>
-        }
-      />
-
-      {summaryError || !summary ? (
-        <div
-          role="alert"
-          className="rounded-md border border-rose-500/40 bg-rose-950/40 px-4 py-5 text-rose-100"
-        >
-          <p className="font-medium">Wallet unavailable</p>
-          <p className="mt-1 text-sm text-rose-200/80">
-            {summaryError ||
-              "Financial tables could not be loaded. No balance is shown."}
-          </p>
+    <div className="space-y-6">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <p className="trc-eyebrow">TRC Coin Wallet</p>
+            <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
+              {currentUser.display_name}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              Ordinary, promotional, and prize balances stay separate on the ledger.
+            </p>
+          </div>
+          <Link
+            href="/wallet/claim"
+            className="trc-gold-btn inline-flex items-center rounded-xl px-5 text-sm"
+          >
+            Daily claim
+          </Link>
         </div>
-      ) : (
-        <div className="space-y-8">
-          <section>
-            <h2 className="mb-2 text-lg text-zinc-100">Member classifications</h2>
-            <div className="grid gap-2 sm:grid-cols-3">
+
+        {summaryError || !summary ? (
+          <div
+            role="alert"
+            className="mt-6 rounded-md border border-rose-500/40 bg-rose-950/40 px-4 py-5 text-rose-100"
+          >
+            <p className="font-medium">Wallet unavailable</p>
+            <p className="mt-1 text-sm text-rose-200/80">
+              {summaryError ||
+                "Financial tables could not be loaded. No balance is shown."}
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8">
+            <p className="trc-eyebrow">Available balance</p>
+            <div className="mt-1 font-display text-5xl font-bold tracking-tight text-amber-200 sm:text-6xl">
+              {formatTrcCoin(summary.available)}
+            </div>
+            <div className="mt-6 grid gap-2 sm:grid-cols-3">
               <Metric
                 label="Ordinary TRC Coin"
                 value={formatTrcCoin(classifications?.ordinary ?? summary.available)}
@@ -123,20 +121,37 @@ export function WalletClient({
                 value={formatTrcCoin(classifications?.withdrawable_prize ?? 0)}
               />
             </div>
-            <p className="mt-3 text-xs text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               Ordinary: gifts & raffles. Promotional: raffles only. Withdrawable Prize:
               marketplace sale or free 1:1 convert to Ordinary (not giftable directly).
             </p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <Metric
-                label="Locked in escrow"
-                value={formatTrcCoin(
-                  summary.user?.escrow_locked ?? summary.escrow_locked
-                )}
-              />
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/marketplace/buy" className="trc-btn-quiet">
+            Buy
+          </Link>
+          <Link href="/marketplace/sell" className="trc-btn-quiet">
+            Sell
+          </Link>
+          <Link href="/raffle" className="trc-btn-quiet">
+            Raffle
+          </Link>
+        </div>
+      </section>
+
+      {summary && !summaryError ? (
+        <>
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div>
+              <p className="trc-eyebrow">Prize</p>
+              <h2 className="mt-1 font-display text-lg font-bold text-zinc-100">
+                Convert prize to ordinary
+              </h2>
             </div>
-            <div className="mt-4 flex flex-wrap items-end gap-2">
-              <label className="text-xs text-zinc-400">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-sm text-zinc-400">
                 Convert prize → ordinary (1:1 free)
                 <input
                   type="number"
@@ -151,23 +166,44 @@ export function WalletClient({
                 type="button"
                 disabled={pending}
                 onClick={convertPrize}
-                className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
+                className="trc-btn-quiet disabled:opacity-50"
               >
                 Convert
               </button>
               {convertError ? (
-                <p className="w-full text-xs text-rose-300">{convertError}</p>
+                <p className="w-full text-sm text-rose-300">{convertError}</p>
               ) : null}
             </div>
           </section>
 
-          {summary.trader ? (
-            <section>
-              <h2 className="mb-2 text-lg text-zinc-100">Trader wallet</h2>
-              <p className="mb-2 text-xs text-zinc-500">
-                Separate from member spendable balances. Wholesale credits land here.
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h2 className="font-display text-lg font-bold text-zinc-100">Ledger totals</h2>
+            <div>
+              <Metric
+                label="Locked in escrow"
+                value={formatTrcCoin(
+                  summary.user?.escrow_locked ?? summary.escrow_locked
+                )}
+              />
+              <Metric
+                label="Lifetime purchased"
+                value={formatTrcCoin(summary.lifetime_purchased)}
+              />
+              <Metric
+                label="Lifetime received"
+                value={formatTrcCoin(summary.lifetime_received)}
+              />
+              <Metric
+                label="Lifetime transferred"
+                value={formatTrcCoin(summary.lifetime_transferred)}
+              />
+            </div>
+            {summary.trader ? (
+              <div>
+                <p className="trc-eyebrow">Trader wallet</p>
+                <p className="mb-2 mt-1 text-sm text-zinc-400">
+                  Separate from member spendable balances. Wholesale credits land here.
+                </p>
                 <Metric
                   label="Trader available"
                   value={formatTrcCoin(summary.trader.available)}
@@ -177,38 +213,25 @@ export function WalletClient({
                   value={formatTrcCoin(summary.trader.escrow_locked)}
                 />
               </div>
-            </section>
-          ) : null}
-
-          <section className="grid gap-2 sm:grid-cols-2">
-            <Metric
-              label="Lifetime purchased"
-              value={formatTrcCoin(summary.lifetime_purchased)}
-            />
-            <Metric
-              label="Lifetime received"
-              value={formatTrcCoin(summary.lifetime_received)}
-            />
-            <Metric
-              label="Lifetime transferred"
-              value={formatTrcCoin(summary.lifetime_transferred)}
-            />
+            ) : null}
           </section>
-        </div>
-      )}
+        </>
+      ) : null}
 
-      <section className="mt-10">
-        <h2 className="text-lg text-zinc-100">Transaction history</h2>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <h2 className="font-display text-lg font-bold text-zinc-100">Transaction history</h2>
         {transactionsError ? (
-          <p className="mt-3 text-sm text-rose-300" role="alert">
+          <p className="text-sm text-rose-300" role="alert">
             {transactionsError}
           </p>
         ) : transactions.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No ledger transactions yet.</p>
+          <div className="trc-empty">
+            <p className="text-sm text-zinc-400">No ledger transactions yet.</p>
+          </div>
         ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
+          <ul>
             {transactions.map((txn) => (
-              <li key={txn.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+              <li key={txn.id} className="trc-row flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <p className="font-mono text-sm text-zinc-200">{txn.reference}</p>
                   <p className="text-xs text-zinc-500">
@@ -225,10 +248,10 @@ export function WalletClient({
         )}
       </section>
 
-      <section className="mt-10">
-        <h2 className="text-lg text-zinc-100">Purchase orders</h2>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <h2 className="font-display text-lg font-bold text-zinc-100">Purchase orders</h2>
         {purchaseOrdersError ? (
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500">
             Purchase orders will appear here for approved traders once wholesale
             tables are live.
             {purchaseOrdersError.includes("does not exist")
@@ -236,13 +259,13 @@ export function WalletClient({
               : ` (${purchaseOrdersError})`}
           </p>
         ) : purchaseOrders.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">
-            No wholesale purchase orders.
-          </p>
+          <div className="trc-empty">
+            <p className="text-sm text-zinc-400">No wholesale purchase orders.</p>
+          </div>
         ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
+          <ul>
             {purchaseOrders.map((order) => (
-              <li key={order.id} className="py-3">
+              <li key={order.id} className="trc-row">
                 <p className="font-mono text-sm text-zinc-200">
                   {order.internal_reference}
                 </p>

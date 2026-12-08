@@ -6,8 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import type { TrcCoinBuybackOrder } from "@/lib/finance/types";
 
-const fieldClass =
-  "mt-1 trc-field px-3 py-2 text-sm text-zinc-100";
+const fieldClass = "mt-1 trc-field";
 
 function stamp(value: string | null | undefined): string {
   if (!value) return "—";
@@ -61,69 +60,76 @@ export function TraderBuybackClient({
   }
 
   return (
-    <div>
+    <div className="space-y-6">
       {loadError ? (
-        <p className="mb-4 text-sm text-rose-300" role="alert">
+        <p className="text-sm text-rose-300" role="alert">
           {loadError}
         </p>
       ) : null}
 
-      <p className="font-mono text-amber-200">
-        {rate == null ? "Buyback rate is not configured" : `${formatNgn(rate)} / coin`}
-      </p>
-      <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-        Creating an order locks coins from the trader wallet into escrow. Treasury confirms
-        the bank payment separately. This desk does not mark the payout as paid.
-      </p>
-
-      <form onSubmit={createOrder} className="mt-6 max-w-md space-y-3">
-        <label className="block text-xs text-zinc-400">
-          TRC Coin quantity
-          <input
-            required
-            inputMode="decimal"
-            disabled={rate == null}
-            className={fieldClass}
-            value={qty}
-            onChange={(e) => setQty(e.target.value)}
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={busy || rate == null}
-          className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
-        >
-          {busy ? "Reserving…" : "Request buyback"}
-        </button>
-      </form>
-
-      {msg ? (
-        <p className="mt-4 text-sm text-amber-200" role="status">
-          {msg}
+      <section className="trc-card-glow trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
+        <div>
+          <div className="trc-eyebrow">Buyback rate</div>
+          <div className="mt-2 font-display text-2xl font-bold text-amber-200">
+            {rate == null ? "Not configured" : `${formatNgn(rate)} / coin`}
+          </div>
+        </div>
+        <p className="max-w-2xl text-zinc-400">
+          Creating an order locks coins from the trader wallet into escrow. Treasury confirms
+          the bank payment separately. This desk does not mark the payout as paid.
         </p>
-      ) : null}
 
-      <h2 className="mt-10 text-lg text-zinc-100">Buyback orders</h2>
-      {orders.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-500">No buyback orders yet.</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-          {orders.map((order) => (
-            <li key={order.id} className="py-3">
-              <p className="text-zinc-100">
-                {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)} ·{" "}
-                <span className="text-[11px] uppercase tracking-wide text-amber-200">
-                  {order.status}
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-zinc-500">
-                Rate {formatNgn(order.rate_snapshot)} · {stamp(order.created_at)}
-                {order.bank_payment_ref ? ` · Bank ${order.bank_payment_ref}` : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+        <form onSubmit={createOrder} className="max-w-md space-y-4">
+          <label className="block text-xs text-zinc-400">
+            TRC Coin quantity
+            <input
+              required
+              inputMode="decimal"
+              disabled={rate == null}
+              className={fieldClass}
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy || rate == null}
+            className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+          >
+            {busy ? "Reserving…" : "Request buyback"}
+          </button>
+        </form>
+
+        {msg ? (
+          <p className="text-amber-200" role="status">
+            {msg}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
+        <h2 className="font-display text-lg font-bold text-zinc-50">Buyback orders</h2>
+        {orders.length === 0 ? (
+          <div className="trc-empty">
+            <p className="font-semibold text-zinc-100">No buyback orders yet.</p>
+          </div>
+        ) : (
+          <ul>
+            {orders.map((order) => (
+              <li key={order.id} className="trc-row">
+                <p className="text-zinc-100">
+                  {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)}
+                </p>
+                <div className="trc-eyebrow mt-1">{order.status}</div>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Rate {formatNgn(order.rate_snapshot)} · {stamp(order.created_at)}
+                  {order.bank_payment_ref ? ` · Bank ${order.bank_payment_ref}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

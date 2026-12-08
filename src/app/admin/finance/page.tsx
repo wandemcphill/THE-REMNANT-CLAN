@@ -1,4 +1,4 @@
-import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
@@ -70,11 +70,6 @@ export default async function AdminFinancePage() {
   return (
     <PageFrame>
       <AdminSubNav />
-      <PageHeader
-        eyebrow="Admin"
-        title="Finance control tower"
-        description="All figures are queried from the live ledger and order tables."
-      />
       <FinanceControlTowerClient
         reconciliation={(reconciliation as Record<string, unknown>) || null}
         settings={(settings as never) || null}

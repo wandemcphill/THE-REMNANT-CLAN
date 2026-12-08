@@ -184,12 +184,12 @@ export function TikTokAcademyClient({
   return (
     <div className="space-y-7">
       {/* Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <GraduationCap className="h-3.5 w-3.5" /> Mumcy Imisi Creator Academy
           </div>
-          <h1 className="mt-1.5 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">
             How to Operate &amp; Succeed on TikTok
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -226,7 +226,7 @@ export function TikTokAcademyClient({
       {showUploadForm && isClanAdmin(currentUser?.role) && (
         <form
           onSubmit={handlePublishTutorial}
-          className="trc-card rounded-2xl p-5 sm:p-6 space-y-4 border border-amber-400/45 relative"
+          className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/45 relative"
         >
           <button
             type="button"
@@ -236,9 +236,9 @@ export function TikTokAcademyClient({
             <X className="h-4 w-4" />
           </button>
 
-          <div className="text-sm font-extrabold text-amber-300">
+          <p className="trc-eyebrow">
             Upload New &ldquo;How to Operate on TikTok&rdquo; Video Guide
-          </div>
+          </p>
 
           {error && (
             <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
@@ -253,14 +253,14 @@ export function TikTokAcademyClient({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Tutorial Title (e.g. How to Withdraw LIVE Diamonds) *"
-              className="sm:col-span-2 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field sm:col-span-2"
             />
             <select
               value={category}
               onChange={(e) =>
                 setCategory(e.target.value as TikTokTutorial["category"])
               }
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+              className="trc-field"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -271,7 +271,7 @@ export function TikTokAcademyClient({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-amber-400/45 bg-black/50 hover:border-amber-400 p-4 text-center text-xs cursor-pointer transition">
+            <label className="trc-empty flex flex-col items-center justify-center gap-1.5 text-center text-xs cursor-pointer transition hover:border-amber-400">
               <Upload className="h-4 w-4 text-amber-300" />
               <span className="font-bold text-amber-200">
                 {uploadingVideo
@@ -288,7 +288,7 @@ export function TikTokAcademyClient({
               />
             </label>
 
-            <label className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-white/20 bg-black/50 hover:border-amber-400/50 p-4 text-center text-xs cursor-pointer transition">
+            <label className="trc-empty flex flex-col items-center justify-center gap-1.5 text-center text-xs cursor-pointer transition hover:border-amber-400">
               <Upload className="h-4 w-4 text-zinc-300" />
               <span className="font-bold text-zinc-200">
                 {uploadingThumb
@@ -321,7 +321,7 @@ export function TikTokAcademyClient({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="Brief explanation of what members will learn..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+            className="trc-field w-full"
           />
 
           <textarea
@@ -329,7 +329,7 @@ export function TikTokAcademyClient({
             value={stepsMultiline}
             onChange={(e) => setStepsMultiline(e.target.value)}
             placeholder="Key Action Steps (one step per line)..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+            className="trc-field w-full"
           />
 
           <button
@@ -384,7 +384,7 @@ export function TikTokAcademyClient({
                 </div>
               </div>
 
-              <h2 className="text-lg sm:text-xl font-black text-white">
+              <h2 className="font-display text-lg font-bold text-white sm:text-xl">
                 {activeTutorial.title}
               </h2>
               <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">
@@ -395,7 +395,7 @@ export function TikTokAcademyClient({
 
           {/* Step-by-Step Checklist (Steps 2+ Gated for Unregistered Visitors!) */}
           <div className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="text-sm font-extrabold text-white">
+            <div className="font-display text-sm font-bold text-white">
               Step-by-Step Action Checklist
             </div>
 
@@ -406,10 +406,8 @@ export function TikTokAcademyClient({
                   return (
                     <div
                       key={idx}
-                      className={`rounded-xl border p-3.5 text-xs flex items-start gap-2.5 ${
-                        locked
-                          ? "border-white/5 bg-black/30 opacity-55 select-none"
-                          : "border-white/10 bg-black/45"
+                      className={`trc-row flex items-start gap-2.5 text-xs ${
+                        locked ? "opacity-55 select-none" : ""
                       }`}
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-[10px] font-black text-amber-300">
@@ -447,10 +445,10 @@ export function TikTokAcademyClient({
             <button
               type="button"
               onClick={() => toggleLessonComplete(activeTutorial.id)}
-              className={`w-full rounded-xl border py-2.5 text-xs font-extrabold transition cursor-pointer ${
+              className={`w-full cursor-pointer text-xs font-bold ${
                 completedIds.includes(activeTutorial.id)
-                  ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-                  : "border-white/15 bg-white/5 text-zinc-200 hover:border-amber-400/45"
+                  ? "rounded-xl border border-emerald-400 bg-emerald-500/20 py-2.5 text-emerald-200"
+                  : "trc-btn-quiet"
               }`}
             >
               {completedIds.includes(activeTutorial.id)
@@ -464,13 +462,13 @@ export function TikTokAcademyClient({
       {/* Search + Progress */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search lessons: withdraw, go LIVE, box setup, safety..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+            className="trc-field w-full pl-10 pr-4"
           />
         </div>
         <span className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-extrabold text-emerald-300 tabular-nums">
@@ -480,16 +478,16 @@ export function TikTokAcademyClient({
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="trc-chip-row">
         {["All", ...CATEGORIES].map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setSelectedCategory(cat)}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
+            className={`shrink-0 cursor-pointer text-xs font-bold ${
               selectedCategory === cat
-                ? "bg-amber-400 text-black border-amber-400"
-                : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                ? "rounded-xl bg-amber-400 px-4 py-2 text-black"
+                : "trc-btn-quiet"
             }`}
           >
             {cat}
@@ -498,7 +496,12 @@ export function TikTokAcademyClient({
       </div>
 
       {/* All Tutorial Videos Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {filtered.length === 0 ? (
+        <div className="trc-empty">
+          <p className="text-sm font-semibold text-zinc-100">No lessons in this category.</p>
+        </div>
+      ) : (
+      <section className="trc-card rounded-3xl p-5 sm:p-6">
         {filtered.map((tut) => {
           const isCurrent = activeTutorial?.id === tut.id;
           return (
@@ -509,10 +512,8 @@ export function TikTokAcademyClient({
                 setActiveTutorial(tut);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className={`text-left rounded-2xl p-4 flex items-center gap-4 transition cursor-pointer ${
-                isCurrent
-                  ? "trc-card-glow border-amber-400"
-                  : "trc-card hover:border-amber-400/45"
+              className={`trc-row w-full text-left flex items-center gap-4 transition cursor-pointer ${
+                isCurrent ? "border-amber-400" : ""
               }`}
             >
               <div className="relative h-20 w-32 shrink-0 rounded-xl overflow-hidden bg-black border border-white/10">
@@ -533,10 +534,10 @@ export function TikTokAcademyClient({
               </div>
 
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                <span className="trc-eyebrow">
                   {tut.category}
                 </span>
-                <h3 className="mt-0.5 text-sm font-extrabold text-white line-clamp-2">
+                <h3 className="mt-0.5 font-display text-sm font-bold text-white line-clamp-2">
                   {tut.title}
                 </h3>
                 <div className="mt-1.5 text-[11px] text-zinc-400">
@@ -551,6 +552,7 @@ export function TikTokAcademyClient({
           );
         })}
       </section>
+      )}
 
       <RegistrationPromptModal
         open={regModalOpen}

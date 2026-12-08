@@ -47,10 +47,10 @@ export default async function SubscribersPage() {
       {/* Header */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5" /> Official TikTok Subscribers Roll
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Mumcy Imisi&apos;s Subscribers ({list.length.toLocaleString()})
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -90,7 +90,7 @@ export default async function SubscribersPage() {
           </div>
           <Link
             href="/giveaways"
-            className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-black"
+            className="trc-gold-btn rounded-xl px-3.5 py-1.5 text-xs"
           >
             Enter Draw →
           </Link>
@@ -98,13 +98,23 @@ export default async function SubscribersPage() {
       )}
 
       {/* Strict Subscribers List: ONLY Picture + TikTok Username (No Separate Profile Links) */}
-      <section className="trc-card rounded-2xl overflow-hidden">
-        <div className="border-b border-white/10 px-5 py-3.5 flex items-center justify-between text-xs font-bold text-zinc-400">
+      <section className="trc-card space-y-3 rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center justify-between text-xs font-bold text-zinc-400">
           <span>Subscriber Picture &amp; TikTok Handle</span>
           <span>Verified Subscriber</span>
         </div>
 
-        <div className="divide-y divide-white/5">
+        <div>
+          {list.length === 0 ? (
+            <div className="trc-empty">
+              <p className="text-sm font-semibold text-zinc-100">
+                No verified subscribers listed yet
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Official TikTok subscriber handles will appear here when added.
+              </p>
+            </div>
+          ) : null}
           {list.map((sub) => {
             const handle = sub.tiktok_handle
               ? sub.tiktok_handle.startsWith("@")
@@ -115,7 +125,7 @@ export default async function SubscribersPage() {
             return (
               <div
                 key={sub.id}
-                className="flex items-center justify-between px-5 py-3.5 hover:bg-white/[0.02]"
+                className="trc-row flex items-center justify-between"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="h-11 w-11 rounded-full overflow-hidden border border-amber-400/50 bg-zinc-900 flex items-center justify-center text-xs font-bold text-amber-300 shrink-0">

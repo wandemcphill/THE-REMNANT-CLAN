@@ -232,12 +232,12 @@ export function InteractiveBoxToolsClient({
 
   return (
     <section className="space-y-4">
-      <div className="trc-card-glow rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="trc-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Flame className="h-3.5 w-3.5" /> Subscribed LIVE Box Game Deck
           </div>
-          <h3 className="mt-0.5 text-lg font-black text-white">
+          <h3 className="mt-0.5 text-lg font-display font-bold text-white">
             Interactive Audience Stage (Pop the Balloon, Debates, Talent &amp; Throne)
           </h3>
           <p className="mt-0.5 text-xs text-zinc-300">
@@ -280,7 +280,7 @@ export function InteractiveBoxToolsClient({
           onSubmit={handleLaunchSession}
           className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/40"
         >
-          <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+          <div className="trc-eyebrow flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Start New Live Audience Round
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -293,7 +293,7 @@ export function InteractiveBoxToolsClient({
                 onChange={(e) =>
                   setFormatId(e.target.value as InteractiveFormatId)
                 }
-                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                className="trc-field"
               >
                 {enabledInteractiveFormats.map((fid) => (
                   <option key={fid} value={fid}>
@@ -311,7 +311,7 @@ export function InteractiveBoxToolsClient({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={FORMAT_DEFAULTS[formatId].defaultTitle}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
           </div>
@@ -324,7 +324,7 @@ export function InteractiveBoxToolsClient({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={FORMAT_DEFAULTS[formatId].defaultPrompt}
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -333,21 +333,21 @@ export function InteractiveBoxToolsClient({
               value={optA}
               onChange={(e) => setOptA(e.target.value)}
               placeholder={FORMAT_DEFAULTS[formatId].optA}
-              className="rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={optB}
               onChange={(e) => setOptB(e.target.value)}
               placeholder={FORMAT_DEFAULTS[formatId].optB}
-              className="rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowBuilder(false)}
-              className="rounded-xl border border-white/15 px-4 py-2 text-xs text-zinc-300 cursor-pointer"
+              className="trc-btn-quiet cursor-pointer"
             >
               Cancel
             </button>
@@ -362,11 +362,13 @@ export function InteractiveBoxToolsClient({
       )}
 
       {liveSessions.length === 0 ? (
-        <div className="trc-card rounded-2xl p-6 text-center text-xs text-zinc-400">
-          No live interactive round is open right now.{" "}
-          {canManage
-            ? "Click “Launch Live Interactive Round” above when your TikTok boxes open!"
-            : "Check back during the next TikTok LIVE session to vote in real time!"}
+        <div className="trc-empty text-center">
+          <p className="text-sm text-zinc-300">
+            No live interactive round is open right now.{" "}
+            {canManage
+              ? "Click “Launch Live Interactive Round” above when your TikTok boxes open!"
+              : "Check back during the next TikTok LIVE session to vote in real time!"}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -482,7 +484,7 @@ export function InteractiveBoxToolsClient({
                     className={`rounded-xl py-2.5 px-3 text-xs font-extrabold border transition cursor-pointer ${
                       myChoice === "a"
                         ? "border-emerald-400 bg-emerald-500/25 text-emerald-100"
-                        : "border-white/15 bg-white/5 text-zinc-200 hover:border-emerald-400/50"
+                        : "trc-btn-quiet text-zinc-200 hover:border-emerald-400/50"
                     }`}
                   >
                     {s.option_a_label}
@@ -493,7 +495,7 @@ export function InteractiveBoxToolsClient({
                     className={`rounded-xl py-2.5 px-3 text-xs font-extrabold border transition cursor-pointer ${
                       myChoice === "b"
                         ? "border-rose-400 bg-rose-500/25 text-rose-100"
-                        : "border-white/15 bg-white/5 text-zinc-200 hover:border-rose-400/50"
+                        : "trc-btn-quiet text-zinc-200 hover:border-rose-400/50"
                     }`}
                   >
                     {s.option_b_label}
@@ -509,7 +511,7 @@ export function InteractiveBoxToolsClient({
                           onClick={() =>
                             void updateSessionMeta(s.id, { balloons_intact: 8 })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-zinc-300 hover:text-white cursor-pointer"
+                          className="trc-btn-quiet min-h-0 gap-1 rounded-lg px-2.5 py-1 text-zinc-300 hover:text-white cursor-pointer"
                         >
                           <RotateCcw className="h-3 w-3" /> Reset 8 Balloons
                         </button>

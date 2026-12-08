@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { listPurchaseOrdersForTrader } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -60,7 +60,10 @@ export default async function TraderPaymentsPage() {
         title="Payments"
         description="Methods saved on the trader application, wholesale checkouts, and fiat still in flight on marketplace orders."
         action={
-          <Link href="/trader/wholesale" className="trc-gold-btn rounded-xl px-4 text-xs">
+          <Link
+            href="/trader/wholesale"
+            className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-xs"
+          >
             Wholesale checkout
           </Link>
         }
@@ -72,64 +75,77 @@ export default async function TraderPaymentsPage() {
         </p>
       ) : null}
 
-      <section className="mt-8">
-        <h2 className="text-lg text-zinc-100">Application methods</h2>
-        {methods.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">No payment methods on the application.</p>
-        ) : (
-          <p className="mt-2 text-sm text-zinc-300">{methods.join(", ")}</p>
-        )}
-        {settlement.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">No settlement details on file.</p>
-        ) : (
-          <ul className="mt-3 space-y-1 text-sm text-zinc-300">
-            {settlement.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="trc-card trc-fade-in space-y-6 rounded-3xl p-5 sm:p-6">
+        <section className="space-y-4">
+          <div>
+            <p className="trc-eyebrow">On file</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Application methods</h2>
+          </div>
+          {methods.length === 0 ? (
+            <EmptyState title="No payment methods on the application." />
+          ) : (
+            <p className="trc-row text-zinc-300">{methods.join(", ")}</p>
+          )}
+          {settlement.length === 0 ? (
+            <EmptyState title="No settlement details on file." />
+          ) : (
+            <ul>
+              {settlement.map((line) => (
+                <li key={line} className="trc-row text-zinc-300">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="mt-10">
-        <h2 className="text-lg text-zinc-100">Wholesale payments</h2>
-        {purchaseOrders.rows.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No wholesale purchase orders.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-            {purchaseOrders.rows.map((order) => (
-              <li key={order.id} className="py-3">
-                <p className="font-mono text-sm text-zinc-200">{order.internal_reference}</p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)} · {order.provider}{" "}
-                  · {order.status} · {stamp(order.created_at)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="space-y-4">
+          <div>
+            <p className="trc-eyebrow">Treasury</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Wholesale payments</h2>
+          </div>
+          {purchaseOrders.rows.length === 0 ? (
+            <EmptyState title="No wholesale purchase orders." />
+          ) : (
+            <ul>
+              {purchaseOrders.rows.map((order) => (
+                <li key={order.id} className="trc-row">
+                  <p className="font-mono text-zinc-200">{order.internal_reference}</p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)} · {order.provider}{" "}
+                    · {order.status} · {stamp(order.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section className="mt-10">
-        <h2 className="text-lg text-zinc-100">Marketplace fiat in flight</h2>
-        {(p2p || []).length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No open marketplace payments.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-800 border-t border-zinc-800">
-            {(p2p || []).map((order) => (
-              <li key={order.id} className="py-3">
-                <p className="text-sm text-zinc-200">
-                  {order.direction === "user_buys" ? "Incoming fiat" : "Outgoing fiat"} ·{" "}
-                  {formatNgn(order.fiat_total as string | number)}
-                </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {(order.payment_method as string | null) || "Method unset"} · {order.status as string}{" "}
-                  · {stamp(order.created_at as string)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="space-y-4">
+          <div>
+            <p className="trc-eyebrow">In flight</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Marketplace fiat in flight</h2>
+          </div>
+          {(p2p || []).length === 0 ? (
+            <EmptyState title="No open marketplace payments." />
+          ) : (
+            <ul>
+              {(p2p || []).map((order) => (
+                <li key={order.id} className="trc-row">
+                  <p className="text-zinc-200">
+                    {order.direction === "user_buys" ? "Incoming fiat" : "Outgoing fiat"} ·{" "}
+                    {formatNgn(order.fiat_total as string | number)}
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {(order.payment_method as string | null) || "Method unset"} · {order.status as string}{" "}
+                    · {stamp(order.created_at as string)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

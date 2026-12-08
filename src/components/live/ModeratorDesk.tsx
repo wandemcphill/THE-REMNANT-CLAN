@@ -78,8 +78,8 @@ export function ModeratorDesk({
   return (
     <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4" data-moderator-desk="staff">
       <div>
-        <p className="text-sm font-semibold text-amber-200">Moderator desk</p>
-        <h2 className="text-xl font-extrabold text-white">Mute, pin, and end a vote</h2>
+        <p className="trc-eyebrow">Moderator desk</p>
+        <h2 className="mt-1 font-display text-xl font-bold text-white">Mute, pin, and end a vote</h2>
         <p className="mt-1 text-sm text-zinc-300">Staff only. Each action is written in the log below.</p>
         <Link href="/admin/resets" className="mt-2 inline-block text-sm font-semibold text-amber-200">
           Password desk
@@ -89,7 +89,9 @@ export function ModeratorDesk({
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-white">Lounge lines</h3>
           {visible.length === 0 ? (
-            <p className="text-sm text-zinc-300">No lounge lines yet.</p>
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-300">No lounge lines yet.</p>
+            </div>
           ) : (
             visible.map((message) => (
               <div key={message.id} className="rounded-2xl border border-white/10 bg-black/40 p-3">
@@ -100,7 +102,7 @@ export function ModeratorDesk({
                   {message.body}
                 </p>
                 <div className="mt-2 flex gap-2">
-                  <button type="button" onClick={() => void mute(message)} className="rounded-lg border border-white/15 px-2.5 py-1 text-sm text-zinc-200">
+                  <button type="button" onClick={() => void mute(message)} className="trc-btn-quiet min-h-0 rounded-lg px-2.5 py-1 text-sm text-zinc-200">
                     Mute
                   </button>
                   <button type="button" onClick={() => void pin(message)} className="rounded-lg border border-amber-400/40 px-2.5 py-1 text-sm text-amber-200">
@@ -114,7 +116,9 @@ export function ModeratorDesk({
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-white">Open votes</h3>
           {openVotes.length === 0 ? (
-            <p className="text-sm text-zinc-300">No live vote is open.</p>
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-300">No live vote is open.</p>
+            </div>
           ) : (
             openVotes.map((session) => (
               <div key={session.id} className="rounded-2xl border border-white/10 bg-black/40 p-3">
@@ -138,7 +142,9 @@ export function ModeratorDesk({
       <div data-moderator-log="yes">
         <h3 className="text-sm font-bold text-white">Log</h3>
         {log.length === 0 ? (
-          <p className="mt-1 text-sm text-zinc-300">No actions yet this sitting.</p>
+          <div className="trc-empty mt-2">
+            <p className="text-sm text-zinc-300">No actions yet this sitting.</p>
+          </div>
         ) : (
           <ul className="mt-2 space-y-1">
             {log.map((entry) => (

@@ -31,9 +31,9 @@ export function NotificationsClient({
       {items.length === 0 ? (
         <EmptyState title="No notifications yet." detail="Gifts, votes, and campaign rewards will show up here." />
       ) : (
-      <ul className="trc-card divide-y divide-zinc-800 rounded-2xl px-4">
+      <ul className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
           {items.map((n) => (
-            <li key={n.id} className="flex items-start justify-between gap-3 py-4">
+            <li key={n.id} className="trc-row flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-zinc-100">{n.title}</p>
                 {n.body ? <p className="mt-1 text-xs text-zinc-400">{n.body}</p> : null}

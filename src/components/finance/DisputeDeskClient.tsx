@@ -84,17 +84,26 @@ export function DisputeDeskClient({
   }
 
   if (disputes.length === 0) {
-    return <p className="text-sm text-zinc-500">No open disputes.</p>;
+    return (
+      <section className="trc-card rounded-3xl p-5 sm:p-6">
+        <p className="trc-empty text-sm text-zinc-400">No open disputes.</p>
+      </section>
+    );
   }
 
   return (
-    <div>
+    <div className="space-y-4">
       {msg ? (
-        <p className="mb-4 text-sm text-amber-200" role="status">
+        <p className="text-sm text-amber-200" role="status">
           {msg}
         </p>
       ) : null}
-      <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Queue</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Open disputes</h2>
+        </div>
+      <ul>
         {disputes.map((dispute) => {
           const order = oneOrder(dispute.order);
           const orderId = order?.id || dispute.order_id;
@@ -103,13 +112,13 @@ export function DisputeDeskClient({
               ? JSON.stringify(order.proof_json)
               : null;
           return (
-            <li key={dispute.id} className="py-5">
+            <li key={dispute.id} className="trc-row space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-zinc-100">
+                <p className="font-display font-bold text-zinc-50">
                   {order?.direction === "user_sells" ? "Customer sells" : "Customer buys"} ·{" "}
                   {order ? formatTrcCoin(order.coin_qty) : "Order missing"}
                 </p>
-                <p className="text-[11px] uppercase tracking-wide text-amber-200">
+                <p className="trc-eyebrow">
                   {dispute.status}
                   {order ? ` · ${order.status}` : ""}
                 </p>
@@ -149,7 +158,7 @@ export function DisputeDeskClient({
                   type="button"
                   disabled={busy === orderId}
                   onClick={() => void resolve(orderId, "refund")}
-                  className="border border-zinc-600 px-3 py-1.5 text-sm text-zinc-200 disabled:opacity-50"
+                  className="trc-btn-quiet disabled:opacity-50"
                 >
                   Refund escrow
                 </button>
@@ -158,6 +167,7 @@ export function DisputeDeskClient({
           );
         })}
       </ul>
+      </section>
     </div>
   );
 }

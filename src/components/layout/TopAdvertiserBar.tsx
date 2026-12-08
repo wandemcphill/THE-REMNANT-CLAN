@@ -41,7 +41,8 @@ export function TopAdvertiserBar({
         {currentUser ? (
           <Link
             href="/dashboard"
-            className="inline-flex max-w-[42vw] sm:max-w-[16rem] items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 text-sm font-bold text-amber-100"
+            aria-label={currentUser.display_name}
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-1.5 py-1 text-sm font-bold text-amber-100 sm:max-w-[16rem] sm:px-2.5"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-[11px] text-amber-300">
               {currentUser.avatar_url ? (
@@ -55,7 +56,9 @@ export function TopAdvertiserBar({
                 currentUser.display_name.slice(0, 1).toUpperCase()
               )}
             </span>
-            <span className="truncate">{currentUser.display_name}</span>
+            <span className="hidden max-w-[12rem] truncate sm:inline">
+              {currentUser.display_name}
+            </span>
             {unreadCount > 0 && (
               <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-black tabular-nums">
                 {unreadCount > 99 ? "99+" : unreadCount}

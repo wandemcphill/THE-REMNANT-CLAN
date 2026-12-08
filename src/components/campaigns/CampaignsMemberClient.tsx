@@ -140,12 +140,12 @@ export function CampaignsMemberClient({
       {campaigns.length === 0 ? (
         <EmptyState title="No active campaigns right now." detail="New promotional tasks appear here when staff publish them." />
       ) : (
-      <ul className="trc-card divide-y divide-zinc-800 rounded-2xl px-4">
+      <ul className="trc-card trc-fade-in mt-6 rounded-3xl p-5 sm:p-6 space-y-3">
           {campaigns.map((c) => {
             const part = participation[c.id];
             const status = part?.submission_status;
             return (
-              <li key={c.id} className="space-y-3 py-5">
+              <li key={c.id} className="trc-row space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-zinc-100">{c.title}</p>
@@ -192,7 +192,7 @@ export function CampaignsMemberClient({
                     type="button"
                     disabled={pending || !signedIn}
                     onClick={() => openTarget(c)}
-                    className="rounded-md border border-amber-400/40 px-3 py-2 text-sm text-amber-100 disabled:opacity-50"
+                    className="trc-btn-quiet shrink-0 disabled:opacity-50"
                   >
                     {pendingId === c.id
                       ? "Working…"
