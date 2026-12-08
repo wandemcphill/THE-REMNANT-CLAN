@@ -281,6 +281,18 @@ textarea {
   padding: 1.5rem;
 }
 
+/* Nested list rows inside a single trc-card (theme-safe; prefer over zinc dividers) */
+.trc-row {
+  border-radius: 0.75rem;
+  border: 1px solid var(--trc-card-border);
+  background: color-mix(in srgb, var(--trc-bg) 55%, transparent);
+  padding: 0.65rem 0.9rem;
+}
+
+.trc-row + .trc-row {
+  margin-top: 0.5rem;
+}
+
 @keyframes pulse-ring {
   0% {
     transform: scale(0.95);

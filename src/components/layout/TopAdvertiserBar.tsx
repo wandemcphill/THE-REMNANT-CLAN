@@ -29,7 +29,7 @@ export function TopAdvertiserBar({
           type="button"
           onClick={onOpenSearch}
           aria-label="Search"
-          className="flex min-w-0 sm:flex-1 items-center justify-center sm:justify-start gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-200 transition cursor-pointer"
+          className="trc-btn-quiet flex min-h-0 min-w-0 sm:flex-1 items-center justify-center sm:justify-start gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:text-amber-200 cursor-pointer"
         >
           <Search className="h-4 w-4 shrink-0 text-amber-300" />
           <span className="hidden sm:inline truncate">Search</span>
@@ -74,7 +74,7 @@ export function TopAdvertiserBar({
         <button
           type="button"
           onClick={onOpenMenu}
-          className="lg:hidden rounded-xl border border-white/15 bg-white/5 p-2 text-zinc-200 cursor-pointer"
+          className="trc-btn-quiet lg:hidden min-h-0 rounded-xl p-2 text-zinc-200 cursor-pointer"
           aria-label="Open menu"
         >
           <Menu className="h-4 w-4" />
