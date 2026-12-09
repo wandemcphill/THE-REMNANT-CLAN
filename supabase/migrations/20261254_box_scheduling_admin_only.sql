@@ -4,14 +4,18 @@
 -- Affiliate owners still schedule their own affiliate-hosted events, and sponsor operators still
 -- schedule their sponsor-hosted events. Both paths are kept, with the staff fallback removed.
 --
--- The function body below is the 20261238 definition with `private.is_staff()` replaced by
--- `private.is_admin()` (Mumcy Imisi or Chief Moderator). Everything else is unchanged.
+-- The function body below is the 20261238 definition with these changes:
+--   * `private.is_staff()` replaced by `private.is_admin()` (Mumcy Imisi or Chief Moderator);
+--   * a caller-supplied affiliate_id is dropped for every non-affiliate host (security review);
+--   * search_path pinned to '' (every reference is schema-qualified).
+-- Security review: REQUEST_CHANGES on the first draft (affiliate RLS spoofing, affiliate_id
+-- injection). Both are fixed in this version.
 
 create or replace function public.trc_box_create_hosted_event(p_payload jsonb)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
@@ -29,6 +33,11 @@ begin
   end if;
   if v_host_type not in ('main', 'affiliate', 'gifter', 'sponsor') then
     raise exception 'invalid host_page_type';
+  end if;
+  -- Only affiliate-hosted events may carry an affiliate_id. A caller-supplied affiliate_id on any
+  -- other host would place the event inside another community's arena.
+  if v_host_type <> 'affiliate' then
+    v_affiliate := null;
   end if;
 
   if v_host_type = 'main' then
@@ -93,11 +102,23 @@ $$;
 revoke all on function public.trc_box_create_hosted_event(jsonb) from public, anon;
 grant execute on function public.trc_box_create_hosted_event(jsonb) to authenticated;
 
--- Direct inserts (PostgREST) follow the same rule as the RPC for main-host events.
+-- Direct inserts (PostgREST) follow the same rule as the RPC. Main-host events need Mumcy or a Chief
+-- Moderator. Affiliate-hosted events need affiliate staff, and the row must be bound to that same
+-- affiliate as its host (host_page_type = 'affiliate', host_page_id = affiliate_id). Without that
+-- binding, affiliate staff could publish as the main platform or as another host.
 drop policy if exists box_events_insert_staff on public.box_events;
 create policy box_events_insert_staff on public.box_events
   for insert to authenticated
   with check (
-    (affiliate_id is null and (select private.is_admin()))
-    or (affiliate_id is not null and (select private.is_affiliate_staff(box_events.affiliate_id)))
+    (
+      affiliate_id is null
+      and host_page_type = 'main'
+      and (select private.is_admin())
+    )
+    or (
+      affiliate_id is not null
+      and host_page_type = 'affiliate'
+      and host_page_id = box_events.affiliate_id
+      and (select private.is_affiliate_staff(box_events.affiliate_id))
+    )
   );
