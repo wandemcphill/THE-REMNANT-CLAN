@@ -272,12 +272,14 @@ export default async function ProfilePage({
                       <Crown className="h-3 w-3" /> #{profile.top_gifter_rank} Top Gifter
                     </span>
                   )}
-                  <Link
-                    href={`/verify/${profile.seal_serial_code}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/20"
-                  >
-                    <ShieldCheck className="h-3 w-3" /> {profile.seal_serial_code}
-                  </Link>
+                  {profile.seal_serial_code && (
+                    <Link
+                      href={`/verify/${profile.seal_serial_code}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/20"
+                    >
+                      <ShieldCheck className="h-3 w-3" /> {profile.seal_serial_code}
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

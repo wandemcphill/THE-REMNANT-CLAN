@@ -43,8 +43,10 @@ export default async function GiftersPage() {
   // Anon rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
   const profiles = (profilesData || []) as unknown as Profile[];
 
-  // Opportunistically auto-sync stale leader/gifter TikTok stats (older than 30m)
-  const staleTargets = profiles
+  // Opportunistically auto-sync stale leader/gifter TikTok stats (older than 30m).
+  // Signed-in only: anon rows never include tiktok_synced_at, so anon traffic would
+  // otherwise trigger outbound TikTok fetches on every page load.
+  const staleTargets = !user ? [] : profiles
     .filter(
       (p) =>
         p.tiktok_handle &&
