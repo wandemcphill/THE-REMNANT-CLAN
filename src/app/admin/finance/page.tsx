@@ -52,7 +52,7 @@ export default async function AdminFinancePage() {
     supabase
       .from("trc_raffle_draws")
       .select(
-        "id, weekday, label, ticket_price, status, sales_close_at, draw_at, seed_commit, algorithm_version, winner_count"
+        "id, weekday, label, ticket_price, status, sales_close_at, draw_at, seed_commit, algorithm_version, winner_count, audience_scope, config_frozen"
       )
       .order("weekday"),
     supabase

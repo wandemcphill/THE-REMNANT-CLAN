@@ -35,7 +35,7 @@ Local disposable Supabase + Next `:3200` remain up after the acceptance sweep (P
 | ID | Name | Owner files | Status |
 |----|------|-------------|--------|
 | A | Frontend redesign (Obsidian Gold) | design tokens, layout, theme, UI primitives | Foundation + batches landed; phone registered-count in #114 |
-| B | Application completion | `src/app/api/**`, `src/lib/**`, `supabase/**` | Local acceptance advanced; live PIN fix pending apply |
+| B | Application completion | `src/app/api/**`, `src/lib/**`, `supabase/**` | Local acceptance advanced; raffle subscribers-only gate added (`20261265`); live PIN fix (`20261264`) pending apply |
 | QA | Continuous quality | tests, browser journeys, security reviews | Local stack green; PR validation CI green on recent docs/fix PRs |
 
 ## Shared ownership rules
