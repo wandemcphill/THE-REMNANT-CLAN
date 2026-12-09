@@ -59,9 +59,16 @@ export function BattlesArenaClient({
   affiliateScope,
 }: BattlesArenaClientProps) {
   const router = useRouter();
+  // Roster actions (applicants, publish, winners): staff, and affiliate or sponsor operators.
   const canManageArena = affiliateScope
     ? affiliateScope.canManage
     : isClanStaff(currentUser?.role) || operatorSponsors.length > 0;
+  // Scheduling and the Box Game builder (PRD 6.3): Mumcy Imisi and Chief Moderators on the main
+  // platform, affiliate staff for their own community, and company sponsor operators for their
+  // sponsor host. Moderators manage rosters only. The database enforces the same rule.
+  const canSchedule = affiliateScope
+    ? affiliateScope.canManage
+    : isClanAdmin(currentUser?.role) || operatorSponsors.length > 0;
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
   const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
@@ -106,7 +113,7 @@ export function BattlesArenaClient({
   const [newEvBannerUrl, setNewEvBannerUrl] = useState<string | null>(null);
   const [uploadingEvBanner, setUploadingEvBanner] = useState(false);
   const [hostMode, setHostMode] = useState<"main" | "sponsor">(
-    !isClanStaff(currentUser?.role) && operatorSponsors.length > 0
+    !isClanAdmin(currentUser?.role) && operatorSponsors.length > 0
       ? "sponsor"
       : "main"
   );
@@ -309,13 +316,16 @@ export function BattlesArenaClient({
       preset_options: options,
     });
 
-    if (!error) {
-      setNewCatName("");
-      setNewCatSubtitle("");
-      setNewCatDesc("");
-      setNewCatOptionsCsv("");
-      router.refresh();
+    if (error) {
+      setFeedback(`Could not save the Box Battle format: ${error.message}`);
+      return;
     }
+    setNewCatName("");
+    setNewCatSubtitle("");
+    setNewCatDesc("");
+    setNewCatOptionsCsv("");
+    setFeedback("Box Battle format saved.");
+    router.refresh();
   }
 
   async function handleCreateEvent(e: React.FormEvent) {
@@ -436,7 +446,7 @@ export function BattlesArenaClient({
           </p>
         </div>
 
-        {canManageArena && (
+        {canSchedule && (
           <button
             type="button"
             onClick={() => setShowAdminCreator(!showAdminCreator)}
@@ -468,7 +478,7 @@ export function BattlesArenaClient({
       />
 
       {/* Dynamic Box Battle & Category Builder */}
-      {showAdminCreator && canManageArena && (
+      {showAdminCreator && canSchedule && (
         <section className="trc-card rounded-3xl p-4 sm:p-5 space-y-3">
           {!affiliateScope && isClanAdmin(currentUser?.role) && (
             <details>
@@ -597,9 +607,9 @@ export function BattlesArenaClient({
                     setHostMode(e.target.value === "sponsor" ? "sponsor" : "main")
                   }
                   className="trc-field"
-                  disabled={!isClanStaff(currentUser?.role)}
+                  disabled={!isClanAdmin(currentUser?.role)}
                 >
-                  {isClanStaff(currentUser?.role) ? (
+                  {isClanAdmin(currentUser?.role) ? (
                     <option value="main">Host as main platform</option>
                   ) : null}
                   <option value="sponsor">Host as company sponsor</option>
