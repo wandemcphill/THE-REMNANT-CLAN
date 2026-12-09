@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteUrl } from "@/lib/seo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { ClanSettings, Profile } from "@/types/database";
@@ -25,7 +26,7 @@ const fontMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  metadataBase: new URL(getSiteUrl()),
   title: "The Remnant Clan (TRC) — Mumcy Imisi Official Digital HQ",
   description:
     "Official Digital Headquarters for Mumcy Imisi's TikTok Community. Apply for State, Church (C&S, CAC, CCC), Akewi & Bible Quiz Box Battles, enter Recharge Card & Subscriber Giveaways, explore Official Gifters, Partners & Affiliate Creators.",
@@ -39,6 +40,20 @@ export const metadata: Metadata = {
     apple: "/icons/apple-touch-icon.png",
   },
   openGraph: {
+    type: "website",
+    siteName: "The Remnant Clan (TRC)",
+    title: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
+    description:
+      "Community Box Battles, Automated Giveaways, Official Gifters, Corporate Sponsors & Affiliate Creator Hub.",
+    images: [
+      {
+        url: "/brand/trc-hero.jpg",
+        alt: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
     title: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
     description:
       "Community Box Battles, Automated Giveaways, Official Gifters, Corporate Sponsors & Affiliate Creator Hub.",

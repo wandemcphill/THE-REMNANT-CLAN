@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEVELOPMENT_SITE_URL,
+  PRIVATE_SEO_PATHS,
+  PRODUCTION_SITE_URL,
+  PUBLIC_SEO_ROUTES,
+  getSiteUrl,
+} from "./seo";
+
+describe("getSiteUrl", () => {
+  it("uses a valid NEXT_PUBLIC_APP_URL and drops trailing slashes and paths", () => {
+    expect(getSiteUrl({ NEXT_PUBLIC_APP_URL: "https://staging.example.com/" })).toBe(
+      "https://staging.example.com",
+    );
+    expect(getSiteUrl({ NEXT_PUBLIC_APP_URL: "https://x.test/some/path" })).toBe(
+      "https://x.test",
+    );
+  });
+
+  it("falls back to the production domain in production when the variable is unset", () => {
+    expect(getSiteUrl({ NODE_ENV: "production" })).toBe(PRODUCTION_SITE_URL);
+  });
+
+  it("falls back to localhost outside production", () => {
+    expect(getSiteUrl({ NODE_ENV: "development" })).toBe(DEVELOPMENT_SITE_URL);
+  });
+
+  it("rejects non-http schemes and garbage instead of emitting them", () => {
+    expect(getSiteUrl({ NODE_ENV: "production", NEXT_PUBLIC_APP_URL: "javascript:alert(1)" })).toBe(
+      PRODUCTION_SITE_URL,
+    );
+    expect(getSiteUrl({ NODE_ENV: "production", NEXT_PUBLIC_APP_URL: "not a url" })).toBe(
+      PRODUCTION_SITE_URL,
+    );
+  });
+});
+
+describe("SEO route lists", () => {
+  it("sitemap paths are unique, absolute and never private", () => {
+    const paths = PUBLIC_SEO_ROUTES.map((r) => r.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const path of paths) {
+      expect(path.startsWith("/")).toBe(true);
+      expect(path.includes("[")).toBe(false);
+      for (const blocked of PRIVATE_SEO_PATHS) {
+        expect(path === blocked || path.startsWith(blocked.endsWith("/") ? blocked : `${blocked}/`)).toBe(false);
+      }
+    }
+  });
+
+  it("priorities are within the sitemap protocol range", () => {
+    for (const route of PUBLIC_SEO_ROUTES) {
+      expect(route.priority).toBeGreaterThanOrEqual(0);
+      expect(route.priority).toBeLessThanOrEqual(1);
+    }
+  });
+});
