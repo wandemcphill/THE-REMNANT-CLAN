@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { formatRegisteredCount } from "./registered-count";
+import {
+  formatRegisteredCount,
+  formatRegisteredCountCompact,
+} from "./registered-count";
 
 describe("formatRegisteredCount", () => {
   it("formats a whole count with thousands separators", () => {
@@ -19,5 +22,17 @@ describe("formatRegisteredCount", () => {
 
   it("truncates fractional counts instead of showing decimals", () => {
     expect(formatRegisteredCount(12.9)).toBe("12 registered");
+  });
+});
+
+describe("formatRegisteredCountCompact", () => {
+  it("returns only the numeral for narrow headers", () => {
+    expect(formatRegisteredCountCompact(20)).toBe("20");
+    expect(formatRegisteredCountCompact(64200)).toBe("64,200");
+  });
+
+  it("matches the full label null rules", () => {
+    expect(formatRegisteredCountCompact(null)).toBeNull();
+    expect(formatRegisteredCountCompact(-3)).toBeNull();
   });
 });

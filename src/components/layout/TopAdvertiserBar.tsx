@@ -4,7 +4,10 @@ import Link from "next/link";
 import { Menu, Search } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import type { Profile } from "@/types/database";
-import { formatRegisteredCount } from "@/lib/registered-count";
+import {
+  formatRegisteredCount,
+  formatRegisteredCountCompact,
+} from "@/lib/registered-count";
 
 interface TopAdvertiserBarProps {
   currentUser: Profile | null;
@@ -22,6 +25,7 @@ export function TopAdvertiserBar({
   onOpenMenu,
 }: TopAdvertiserBarProps) {
   const registeredLabel = formatRegisteredCount(registeredMemberCount);
+  const registeredCompact = formatRegisteredCountCompact(registeredMemberCount);
   return (
     <div className="sticky top-0 z-40 border-b border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 sm:px-6 h-12">
@@ -29,14 +33,15 @@ export function TopAdvertiserBar({
           <TrcLogo size="sm" />
         </Link>
 
-        {registeredLabel && (
+        {registeredCompact && (
           <span
-            className="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200 tabular-nums"
-            aria-label={`Total registered clan members: ${registeredLabel}`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200 tabular-nums sm:gap-1.5 sm:px-2.5"
+            aria-label={`Total registered clan members: ${registeredLabel ?? registeredCompact}`}
             title="Total registered clan members"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />
-            {registeredLabel}
+            <span className="sm:hidden">{registeredCompact}</span>
+            <span className="hidden sm:inline">{registeredLabel}</span>
           </span>
         )}
 
