@@ -39,11 +39,11 @@ set search_path = ''
 as $$
 declare
   c_hourly_cap constant integer := 1000;
-  v_bucket timestamptz := date_trunc('hour', now());
+  v_bucket timestamptz := date_trunc('hour', now(), 'UTC');
   v_hits integer;
 begin
-  -- Unknown events and unknown trailers do nothing, as before.
-  if p_event not in ('view', 'youtube_click') then
+  -- Unknown and NULL events, and unknown trailers, do nothing, as before.
+  if p_event is null or p_event not in ('view', 'youtube_click') then
     return;
   end if;
 
