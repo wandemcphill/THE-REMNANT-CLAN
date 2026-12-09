@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { FollowTrainEntry, Profile } from "@/types/database";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 const GOAL_OPTIONS = [
   "Road to 1K LIVE Unlock",
@@ -396,12 +397,10 @@ export function FollowTrainClient({
       </div>
 
       {filteredEntries.length === 0 ? (
-        <div className="trc-empty text-center">
-          <p className="text-sm text-zinc-300">
-            No creators in this Follow-for-Follow filter yet — be the first to drop
-            your @handle!
-          </p>
-        </div>
+        <EmptyState
+          title="No creators in this filter yet"
+          description="Be the first to drop your @handle in this Follow-for-Follow filter!"
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {filteredEntries.map((entry) => {
