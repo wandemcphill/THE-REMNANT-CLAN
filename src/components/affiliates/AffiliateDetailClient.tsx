@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   BookOpen,
   Calendar,
@@ -1323,9 +1324,10 @@ export function AffiliateDetailClient({
             )}
 
             {rankedGifters.length === 0 ? (
-              <div className="trc-empty text-center text-sm text-zinc-300">
-                No stream gifts recorded in this window yet.
-              </div>
+              <EmptyState
+                title="No stream gifts yet"
+                description="No stream gifts recorded in this window yet."
+              />
             ) : (
               <div className="space-y-2">
                 {rankedGifters.map((g, idx) => (
@@ -1388,10 +1390,10 @@ export function AffiliateDetailClient({
 
             <div className="space-y-2.5">
               {moderators.length === 0 ? (
-                <div className="trc-empty text-center text-sm text-zinc-300">
-                  No additional moderators appointed yet — the Community Head
-                  manages this hub directly.
-                </div>
+                <EmptyState
+                  title="No additional moderators yet"
+                  description="No additional moderators appointed yet — the Community Head manages this hub directly."
+                />
               ) : (
                 moderators.map((m) => {
                   const prof = m.moderator;
@@ -1522,9 +1524,7 @@ export function AffiliateDetailClient({
             </div>
 
             {filteredMembers.length === 0 ? (
-              <div className="trc-empty text-center text-sm text-zinc-300">
-                No matching community profiles found.
-              </div>
+              <EmptyState title="No matching community profiles found." />
             ) : (
               <div>
                 {filteredMembers.map((row) => {
