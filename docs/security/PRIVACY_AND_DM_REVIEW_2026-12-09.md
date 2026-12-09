@@ -1,0 +1,39 @@
+# Privacy and Direct Messages Review — 2026-12-09
+
+Scope: PRD.md v2.0 sections 3 (minimal personal information), 5 (roles and permissions), and 6.9 (messaging). Live database checks were read-only, except where noted.
+
+## Fixed in this cycle
+
+### D1 — Private DMs were broader than the PRD (fixed)
+
+- PRD sections 5 and 6.9: community members and subscribers have no DMs. Private 1-on-1 DMs are limited to Mumcy Imisi with chief moderators, moderators, gifters, partners and affiliate owners.
+- Before: `private.can_dm_pair` also allowed affiliate owners with chief moderators and moderators (Tier 2), and affiliate community members with affiliate owners and moderators (Tier 3).
+- Fix: migration `20261246_trc_dm_pairs_match_prd.sql` (PR #66). Independent security review: APPROVE. Applied to the live database and recorded in `schema_migrations`.
+- Impact: the live database had 2 `dm_threads` rows, and both match the new rule. Product note: affiliate owners no longer DM community members or staff outside the PRD list.
+
+### Verified controls
+
+- `dm_threads` and `dm_messages` have row-level security enabled. The `SELECT` policies limit reads to the thread's founder and counterpart. The `INSERT` policies call `private.can_dm_pair`.
+- The `dm_messages` UPDATE policy limits mark-as-read to the recipient.
+- `private.can_dm_pair` is `SECURITY DEFINER`, with `search_path` set to empty. `anon` has no `EXECUTE` on it.
+
+## Open findings
+
+### P1 — Anonymous users can read every column of `profiles` (open)
+
+- Live policy `profiles_select`: `roles = {anon, authenticated}`, `qual = true`. Anonymous clients can read every row and every column.
+- Columns include `birth_day`, `birth_month`, `city`, `country`, `loyalty_points`, `raffle_tickets`, `referred_by`, `daily_streak`, `gifter_coins_manual`, `tiktok_followers`, `tiktok_likes`, `business_*`, `state_of_origin`, `residence_state`, `seal_serial_code` and `badges`.
+- PRD impact: section 3 says "minimal personal information". Section 5 says subscribers appear only as picture and `@username`, with no individual profile page. The subscribers page is compliant in its UI (`src/app/subscribers/page.tsx` selects `id, username, tiktok_handle, avatar_url`), but a direct PostgREST call returns the full row for subscribers.
+- Also: the `profiles` table grants include `INSERT`, `UPDATE`, `DELETE` and `TRIGGER` to `anon`. RLS blocks these today, because the only write policies are for `authenticated`. Grant-level hardening is still advisable.
+- Why not fixed in this cycle: 86 source files reference `profiles`. Some anonymous paths use `select *` or embed `profiles(*)`, for example `src/app/profile/[username]/page.tsx:98,109`. A column-level revoke would make those queries fail for logged-out visitors.
+- Plan (needs a PR and a review, then a logged-out browser check of `/`, `/directory`, `/subscribers`, `/profile/[username]`, `/sponsors/[slug]`, `/affiliates/[slug]`, `/gifters`):
+  1. Inventory every anonymous query that touches `profiles`, with its selected columns.
+  2. Move each anonymous read to an explicit public-column list, or to a `public_profiles` view that exposes only the public columns.
+  3. Revoke `SELECT` on `profiles` from `anon`, grant `SELECT` on the public-column list, and revoke `INSERT`, `UPDATE`, `DELETE`, `TRIGGER` and `REFERENCES` from `anon`.
+  4. Keep `authenticated` reads unchanged in this step. Tighten them in a later step, after a product decision on what members may see of each other.
+
+## Owner decisions still needed
+
+- Confirm the PRD's "no DMs" rule for community members is the intended behaviour. This review followed the PRD.
+- Confirm which profile fields are public. P1 cannot be scoped correctly without that list.
+- Rotate the Supabase database password (exposed in chat on 2026-12-09).
