@@ -103,7 +103,11 @@ Local Auth+RPC (2026-12-09):
 
 ## Cash-out desk (local note)
 
-After seeding the missing `cashout_settings` singleton (`id=trc`), member `submit_coin_cashout` (`tiktok_coins`, 500 coins) created request `TRC-CASH-F101AE` in `pending_transfer` with fee/net amounts matching desk rates. `get_cashout_desk_stats` returns structured totals. `/cashout` returned 200. Admin fulfill/pay path not exercised in this pass.
+After seeding the missing `cashout_settings` singleton (`id=trc`), member `submit_coin_cashout` (`tiktok_coins`, 500 coins) created request `TRC-CASH-F101AE` in `pending_transfer` with fee/net amounts matching desk rates. `/cashout` returned 200.
+
+Admin fulfill path (Mumcy PATCH, same fields the desk UI uses): `pending_transfer` → `verifying` → `processing_payout` → `paid` with `payout_receipt_ref=QA-BANK-REF-001`. After pay, `get_cashout_desk_stats` reported `completed_payouts=1`, `total_coins_converted=500`.
+
+Member privilege check: owner UPDATE attempting `status=paid` is accepted by RLS but `private.guard_cashout_request_fields` reverts privileged fields; only `cancelled` is allowed from `pending_transfer` for non-admins. Confirmed: probe request stayed `pending_transfer` with `paid_at` null.
 
 ## Passport verify page (local)
 
@@ -116,4 +120,3 @@ After seeding the missing `cashout_settings` singleton (`id=trc`), member `submi
 - Authenticated end-to-end media upload against R2 or Cloudinary (Next upload uses cookie session; local stack also has Storage disabled).
 - Wholesale Paystack/Korapay end-to-end (providers disabled locally by design).
 - Live apply of migration `20261264` (merged in PR #113; needs rotated DB credentials — no `TRC_DATABASE_URL` in agent env).
-- Cash-out admin fulfill/payout completion.
