@@ -64,13 +64,28 @@ create or replace function cron.unschedule(job_id bigint) returns boolean langua
 create or replace function net.http_post(url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb, headers jsonb default '{}'::jsonb, timeout_milliseconds int default 5000) returns bigint language sql as $$ select 1::bigint $$;
 `;
 
-function assertLoopbackUrl(raw) {
+// Builds an explicit pg client config from the URL. The connection string is never handed to
+// pg: pg-connection-string lets a query parameter (?host=...) or a socket: scheme override the
+// hostname we checked, which would bypass the loopback guard.
+function loopbackClientConfig(raw) {
   if (!raw) throw new Error("TRC_REPLAY_DATABASE_URL is not set");
   const url = new URL(raw);
+  if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
+    throw new Error(`refusing replay target with protocol ${url.protocol}`);
+  }
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const loopback = host === "localhost" || (isIP(host) === 4 && host.startsWith("127.")) || host === "::1";
   if (!loopback) throw new Error(`refusing non-loopback replay target host: ${host}`);
-  return url.toString();
+  const database = decodeURIComponent(url.pathname.replace(/^\//, ""));
+  if (!database) throw new Error("replay target database name is empty");
+  return {
+    host,
+    port: url.port ? Number(url.port) : 5432,
+    user: decodeURIComponent(url.username || "postgres"),
+    password: decodeURIComponent(url.password || ""),
+    database,
+    ssl: false,
+  };
 }
 
 // Same ordering as the Supabase CLI: numeric prefix first, then full filename.
@@ -99,8 +114,7 @@ async function runStatement(client, sql) {
 }
 
 async function main() {
-  const connectionString = assertLoopbackUrl(process.env.TRC_REPLAY_DATABASE_URL);
-  const client = new pg.Client({ connectionString });
+  const client = new pg.Client(loopbackClientConfig(process.env.TRC_REPLAY_DATABASE_URL));
   await client.connect();
   const failures = [];
   try {
