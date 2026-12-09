@@ -199,7 +199,7 @@ export function CampaignsAdminClient({
           p_event_type: "sponsor_campaign_active",
           p_context_id: id,
           p_title: "A sponsored campaign is open",
-          p_url: "/campaigns",
+          p_url: "/wallet/campaigns",
         });
         if (fanoutError) setMsg(fanoutError.message);
       }

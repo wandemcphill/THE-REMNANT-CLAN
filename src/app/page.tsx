@@ -361,7 +361,7 @@ export default async function HomePage() {
 
       <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-300">
         <span className="text-zinc-500">Also in the clan</span>
-        <Link href="/coins" className="hover:text-amber-200">Coin market</Link>
+        <Link href="/marketplace/buy" className="hover:text-amber-200">Coin market</Link>
         <Link href="/clinic" className="hover:text-amber-200">Coach clinic</Link>
         <Link href="/albums" className="hover:text-amber-200">Albums</Link>
         <Link href="/partners" className="hover:text-amber-200">Sponsors</Link>

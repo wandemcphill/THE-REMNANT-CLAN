@@ -13,11 +13,13 @@ import {
   Coins,
   Building2,
   Megaphone,
+  Scale,
 } from "lucide-react";
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/finance", label: "Finance Tower", icon: Banknote },
+  { href: "/admin/disputes", label: "Dispute desk", icon: Scale },
   { href: "/admin/treasury", label: "Treasury", icon: Coins },
   { href: "/admin/sponsors", label: "Sponsors", icon: Building2 },
   { href: "/admin/campaigns", label: "Promo Campaigns", icon: Megaphone },
