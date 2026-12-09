@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
@@ -27,6 +27,7 @@ import type {
 } from "@/types/database";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { memberCashoutLabel } from "@/lib/clan-desk";
+import { CASHOUT_PROOF_PURPOSE } from "@/lib/cashout/proof";
 
 type Currency = "NGN" | "USD" | "GBP";
 
@@ -72,6 +73,7 @@ export function CashoutHubClient({
   const [proofUrl, setProofUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
@@ -124,7 +126,7 @@ export function CashoutHubClient({
     setUploading(true);
     setMsg(null);
     try {
-      const res = await uploadClanMedia(file, "avatar");
+      const res = await uploadClanMedia(file, CASHOUT_PROOF_PURPOSE);
       setProofUrl(res.url);
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Upload failed" });
@@ -135,6 +137,7 @@ export function CashoutHubClient({
 
   async function submitRequest(e: React.FormEvent) {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!currentUser) {
       setRegOpen(true);
       return;
@@ -150,34 +153,39 @@ export function CashoutHubClient({
       });
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     setMsg(null);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("submit_coin_cashout", {
-      p_source_type: sourceType,
-      p_coins_amount: coinsNum,
-      p_payout_currency: currency,
-      p_sender_tiktok_handle: senderHandle.trim(),
-      p_payout_bank_name: bankName.trim(),
-      p_payout_account_number: accountNumber.trim(),
-      p_payout_account_name: accountName.trim(),
-      p_proof_screenshot_url: proofUrl || null,
-      p_user_note: note.trim() || null,
-    });
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("submit_coin_cashout", {
+        p_source_type: sourceType,
+        p_coins_amount: coinsNum,
+        p_payout_currency: currency,
+        p_sender_tiktok_handle: senderHandle.trim(),
+        p_payout_bank_name: bankName.trim(),
+        p_payout_account_number: accountNumber.trim(),
+        p_payout_account_name: accountName.trim(),
+        p_proof_screenshot_url: proofUrl || null,
+        p_user_note: note.trim() || null,
+      });
 
-    setSubmitting(false);
-    if (error || !data) {
-      setMsg({ type: "err", text: error?.message || "Could not submit request" });
-      return;
+      if (error || !data) {
+        setMsg({ type: "err", text: error?.message || "Could not submit request" });
+        return;
+      }
+      setRequests((prev) => [data as CoinCashoutRequest, ...prev]);
+      setMsg({
+        type: "ok",
+        text: `Request ${data.reference_code} created! Now send ${coinsNum.toLocaleString()} coins to ${settings.official_receiving_handle} and keep your proof.`,
+      });
+      setNote("");
+      setProofUrl("");
+      router.refresh();
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
-    setRequests((prev) => [data as CoinCashoutRequest, ...prev]);
-    setMsg({
-      type: "ok",
-      text: `Request ${data.reference_code} created! Now send ${coinsNum.toLocaleString()} coins to ${settings.official_receiving_handle} and keep your proof.`,
-    });
-    setNote("");
-    setProofUrl("");
-    router.refresh();
   }
 
   async function cancelRequest(id: string) {
@@ -195,12 +203,16 @@ export function CashoutHubClient({
 
   async function attachProof(id: string, file: File) {
     try {
-      const res = await uploadClanMedia(file, "avatar");
+      const res = await uploadClanMedia(file, CASHOUT_PROOF_PURPOSE);
       const supabase = createClient();
-      await supabase
+      const { error } = await supabase
         .from("coin_cashout_requests")
         .update({ proof_screenshot_url: res.url })
         .eq("id", id);
+      if (error) {
+        setMsg({ type: "err", text: error.message });
+        return;
+      }
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, proof_screenshot_url: res.url } : r))
       );
