@@ -15,7 +15,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Web access with SEO and OpenGraph previews | Open | Metadata not yet checked. |
+| Web access with SEO and OpenGraph previews | Code + local runtime (PR #103) | `src/app/robots.ts`, `src/app/sitemap.ts` (14 logged-out public routes), `src/lib/seo.ts` (production domain fallback). Production build plus `next start`: `/robots.txt` and `/sitemap.xml` return 200 and list the right paths; home page emits OpenGraph and Twitter tags. Every sitemap route returned 200 to an anonymous client. Not yet checked on the deployed domain or with a social-card validator. |
 | PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Install prompt not exercised. |
 | Capacitor Android and iOS wrapper | Code | `capacitor.config.ts`, `android/`, `ios/` present. Signed `.aab` and `.ipa` builds not verified. |
 
