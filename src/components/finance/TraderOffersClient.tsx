@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -365,9 +366,11 @@ export function TraderOffersClient({
           <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Your offers</h2>
         </div>
         {offers.length === 0 ? (
-          <div className="trc-empty">
-            <p className="font-semibold text-zinc-100">No offers yet.</p>
-          </div>
+          <EmptyState
+            eyebrow="Offer Book"
+            title="No offers yet"
+            description="Publish a buy or sell offer above to make your TRC Coin rates visible on the marketplace."
+          />
         ) : (
           <ul>
             {offers.map((offer) => (

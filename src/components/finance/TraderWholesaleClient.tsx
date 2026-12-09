@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { formatNgn } from "@/lib/finance/money";
 import { decideWholesaleCheckout } from "@/lib/finance/wholesale-attempt";
 
@@ -129,9 +130,11 @@ export function TraderWholesaleClient({
         ) : null}
 
         {paymentMode === "automatic" && providers.length === 0 ? (
-          <div className="trc-empty">
-            <p className="font-semibold text-zinc-100">No automatic provider is enabled.</p>
-          </div>
+          <EmptyState
+            eyebrow="Wholesale"
+            title="No automatic provider is enabled"
+            description="Automatic settlement providers are currently disabled by platform settings."
+          />
         ) : null}
 
         {providers.length > 0 ? (
