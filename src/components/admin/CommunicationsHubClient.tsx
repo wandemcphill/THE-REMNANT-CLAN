@@ -207,10 +207,24 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
       ];
     }
     const { error } = await supabase.rpc("trc_comm_update_settings", { p_patch: patch });
-    if (!error) await supabase.rpc("trc_comm_install_scheduler");
+    if (error) {
+      setBusy(false);
+      setMsg(error.message);
+      return;
+    }
+    const { data: scheduler, error: schedulerError } = await supabase.rpc("trc_comm_install_scheduler");
+    const installed = scheduler as { installed?: boolean; reason?: string } | null;
     setBusy(false);
-    setMsg(error ? error.message : "Safeguards saved. The scheduler was asked to register its jobs.");
-    if (!error) await refresh();
+    if (schedulerError || installed?.installed === false) {
+      setMsg(
+        schedulerError?.message ||
+          installed?.reason ||
+          "Safeguards saved. The scheduler was not registered."
+      );
+    } else {
+      setMsg("Safeguards saved. The scheduler registered its jobs.");
+    }
+    await refresh();
   }
 
   async function retryTransient() {

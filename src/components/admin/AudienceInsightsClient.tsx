@@ -64,13 +64,7 @@ export function AudienceInsightsClient({
     "https://www.tiktok.com/@mumcyimisiioluwa/live"
   );
   const [sending, setSending] = useState(false);
-  const [blastResult, setBlastResult] = useState<{
-    emailEligibleCount: number;
-    emailsDispatched: number;
-    emailMode: string;
-    whatsappEligibleCount: number;
-    whatsappDirectLinks: { phone: string | null; waUrl: string }[];
-  } | null>(null);
+  const [blastNotice, setBlastNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const stats = useMemo(() => {
     let male = 0;
@@ -230,9 +224,19 @@ export function AudienceInsightsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ headline, message, liveUrl }),
       });
-      const data = await res.json();
-      if (data.ok) {
-        setBlastResult(data);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setBlastNotice({ ok: true, text: "LIVE alert queued." });
+      } else if (data.reason === "test_mode") {
+        setBlastNotice({
+          ok: false,
+          text: "LIVE alerts were not queued. Communications test mode blocked the fanout.",
+        });
+      } else {
+        setBlastNotice({
+          ok: false,
+          text: data.error || data.reason || "LIVE alert was not queued.",
+        });
       }
     } finally {
       setSending(false);
@@ -349,35 +353,14 @@ export function AudienceInsightsClient({
             </button>
           </form>
 
-          {blastResult && (
-            <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 space-y-2.5 text-xs">
-              <div className="font-extrabold text-emerald-300">
-                ✓ Web Push Blasted Live · {blastResult.emailEligibleCount}{" "}
-                Emails Prepared (
-                {blastResult.emailMode === "live_resend_api"
-                  ? `${blastResult.emailsDispatched} sent via Resend`
-                  : "Queue ready — add RESEND_API_KEY in .env.local for instant inbox delivery"}
-                ) · {blastResult.whatsappEligibleCount} Direct WhatsApp Links
-                Ready:
-              </div>
-              {blastResult.whatsappDirectLinks.length > 0 && (
-                <div className="trc-chip-row">
-                  {blastResult.whatsappDirectLinks.map((w, idx) => (
-                    <a
-                      key={idx}
-                      href={w.waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="trc-btn-quiet !min-h-0 !px-2.5 !py-1 text-[11px] text-emerald-200"
-                    >
-                      <span>Ping {w.phone} on WhatsApp</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          {blastNotice ? (
+            <p
+              className={blastNotice.ok ? "text-sm text-emerald-300" : "text-sm text-rose-300"}
+              role="status"
+            >
+              {blastNotice.text}
+            </p>
+          ) : null}
       </section>
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
+import { fanoutQueueResult, noteWriteError } from "@/lib/communications/write-result";
 import type { Profile } from "@/types/database";
 
 /**
@@ -42,8 +43,7 @@ export async function POST(req: NextRequest) {
   const appOrigin =
     process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin || "http://localhost:3000";
 
-  // 1. Trigger instant Web Push + Realtime Show Bell Alert
-  await Promise.all([
+  const [{ error: alertError }, { error: settingsError }] = await Promise.all([
     supabase.from("live_alerts").insert({
       sent_by: user.id,
       show_slot: "live_now",
@@ -70,14 +70,22 @@ export async function POST(req: NextRequest) {
     p_title: headline,
     p_url: eventType === "affiliate_live" ? "/affiliates" : "/live",
   });
+  const queued = fanoutQueueResult(fanout, fanoutError);
+  const writeError = noteWriteError(noteWriteError(null, alertError), settingsError);
+  const ok = !writeError && queued.ok;
+  const status = queued.blocked ? 409 : ok ? 200 : 500;
 
-  return NextResponse.json({
-    ok: !fanoutError,
-    queued: true,
-    sent: false,
-    eventType,
-    fanout: fanout || null,
-    error: fanoutError?.message || null,
-    appOrigin,
-  });
+  return NextResponse.json(
+    {
+      ok,
+      queued: ok,
+      sent: false,
+      eventType,
+      fanout: fanout || null,
+      reason: queued.blocked ? queued.reason : null,
+      error: writeError || queued.reason,
+      appOrigin,
+    },
+    { status }
+  );
 }
