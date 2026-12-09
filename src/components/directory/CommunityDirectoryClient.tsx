@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   Compass,
   Globe2,
@@ -197,13 +198,18 @@ export function CommunityDirectoryClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="trc-empty text-center">
-          <p className="text-sm text-zinc-200">
-            {publicEntries.length === 0
+        <EmptyState
+          title={
+            publicEntries.length === 0
+              ? "No public members yet"
+              : "No matches"
+          }
+          description={
+            publicEntries.length === 0
               ? "Members appear here when they add a city or country. Sample accounts are not listed."
-              : "No community profiles match this filter yet."}
-          </p>
-        </div>
+              : "No community profiles match this filter yet."
+          }
+        />
       ) : (
         <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
           {filtered.map(({ profile: p, communities }) => (

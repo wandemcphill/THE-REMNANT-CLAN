@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Images, Film, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import type { PostMedia } from "@/types/database";
 import { isFillerMedia } from "@/lib/presentation";
 import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
@@ -68,11 +69,10 @@ export function AlbumsGalleryClient({
             (Boolean(album.cover_url) && !isFillerMedia(album.cover_url)) ||
             album.media.some((item) => !isFillerMedia(item.media_url))
         ) ? (
-          <div className="trc-empty text-center">
-            <p className="text-sm text-zinc-200">
-              Highlights will appear here when the clan posts its own photos.
-            </p>
-          </div>
+          <EmptyState
+            title="No clan photos yet"
+            description="Highlights will appear here when the clan posts its own photos."
+          />
         ) : null}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -132,9 +132,10 @@ export function AlbumsGalleryClient({
           <Film className="h-4 w-4 text-rose-400" /> Recent Clan Photos &amp; Short Clips
         </h2>
         {visibleClips.length === 0 ? (
-          <div className="trc-empty text-center">
-            <p className="text-sm text-zinc-200">Highlights will appear here.</p>
-          </div>
+          <EmptyState
+            title="No clips yet"
+            description="Highlights will appear here."
+          />
         ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {visibleClips.map((item) => (
