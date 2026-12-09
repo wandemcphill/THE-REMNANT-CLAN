@@ -1,8 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import {
+  canonicalPositiveCoin,
+  resolveLedgerAttempt,
+  type LedgerAttempt,
+} from "@/lib/finance/ledger-attempt";
 
 type SponsorProduct = {
   name: string;
@@ -76,6 +81,8 @@ export function SponsorsAdminClient({
   const [treasuryMsg, setTreasuryMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const fundAttemptRef = useRef<LedgerAttempt | null>(null);
+  const fundBusyRef = useRef(false);
 
   async function reload() {
     const supabase = createClient();
@@ -249,24 +256,51 @@ export function SponsorsAdminClient({
   }
 
   function fundTreasury() {
+    if (fundBusyRef.current) return;
+    const amount = canonicalPositiveCoin(fundAmount);
+    if (!fundSponsorId || !amount) {
+      setTreasuryMsg("Choose a sponsor and enter a positive amount.");
+      return;
+    }
+    const note = fundNote.trim();
+    const random =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const attempt = resolveLedgerAttempt(
+      fundAttemptRef.current,
+      `treasury-fund:${fundSponsorId}:${amount}:${note}`,
+      random
+    );
+    fundAttemptRef.current = attempt;
+    fundBusyRef.current = true;
     start(async () => {
       setTreasuryMsg(null);
+      try {
       const supabase = createClient();
       const { data, error } = await supabase.rpc("trc_company_treasury_admin_fund", {
         p_payload: {
           sponsor_id: fundSponsorId,
-          amount: Number(fundAmount),
-          note: fundNote.trim() || null,
-          idempotency_key: `admin-fund-${fundSponsorId}-${Date.now()}`,
+          amount: Number(amount),
+          note: note || null,
+          idempotency_key: attempt.key,
         },
       });
       if (error) {
-        setTreasuryMsg(error.message);
+        setTreasuryMsg(`${error.message} Confirm again retries this funding.`);
         return;
       }
-      setTreasuryMsg(`Funded ${data?.amount} TRC → ${data?.treasury_code}`);
+      fundAttemptRef.current = null;
+      setTreasuryMsg(
+        data?.idempotent
+          ? `Already funded ${data?.amount} TRC. No second posting.`
+          : `Funded ${data?.amount} TRC → ${data?.treasury_code}`
+      );
       setFundAmount("");
       setFundNote("");
+      } finally {
+        fundBusyRef.current = false;
+      }
     });
   }
 

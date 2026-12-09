@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Profile } from "@/types/database";
@@ -10,6 +10,11 @@ import type {
   TrcCoinWalletSummary,
 } from "@/lib/finance/types";
 import { formatTrcCoin } from "@/lib/finance/money";
+import {
+  canonicalPositiveCoin,
+  resolveLedgerAttempt,
+  type LedgerAttempt,
+} from "@/lib/finance/ledger-attempt";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -43,30 +48,50 @@ export function WalletClient({
   const router = useRouter();
   const [convertAmount, setConvertAmount] = useState("");
   const [convertError, setConvertError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [converting, setConverting] = useState(false);
+  const convertingRef = useRef(false);
+  const convertAttemptRef = useRef<LedgerAttempt | null>(null);
   const classifications = summary?.classifications;
 
   function convertPrize() {
-    startTransition(async () => {
-      setConvertError(null);
-      const amount = Number(convertAmount);
-      if (!Number.isFinite(amount) || amount <= 0) {
-        setConvertError("Enter a positive amount");
-        return;
+    if (convertingRef.current) return;
+    const amount = canonicalPositiveCoin(convertAmount);
+    if (!amount) {
+      setConvertError("Enter a positive amount");
+      return;
+    }
+    const random =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const attempt = resolveLedgerAttempt(
+      convertAttemptRef.current,
+      `prize-convert:${currentUser.id}:${amount}`,
+      random
+    );
+    convertAttemptRef.current = attempt;
+    convertingRef.current = true;
+    setConverting(true);
+    setConvertError(null);
+    void (async () => {
+      try {
+        const supabase = createClient();
+        const { error } = await supabase.rpc("trc_coin_convert_prize_to_ordinary", {
+          p_amount: Number(amount),
+          p_idempotency_key: attempt.key,
+        });
+        if (error) {
+          setConvertError(`${error.message} Confirm again retries this amount.`);
+          return;
+        }
+        convertAttemptRef.current = null;
+        setConvertAmount("");
+        router.refresh();
+      } finally {
+        convertingRef.current = false;
+        setConverting(false);
       }
-      const supabase = createClient();
-      const key = `ui-${currentUser.id}-${Date.now()}-${amount}`;
-      const { error } = await supabase.rpc("trc_coin_convert_prize_to_ordinary", {
-        p_amount: amount,
-        p_idempotency_key: key,
-      });
-      if (error) {
-        setConvertError(error.message);
-        return;
-      }
-      setConvertAmount("");
-      router.refresh();
-    });
+    })();
   }
 
   return (
@@ -161,13 +186,14 @@ export function WalletClient({
                   min="0"
                   step="0.0001"
                   value={convertAmount}
+                  disabled={converting}
                   onChange={(e) => setConvertAmount(e.target.value)}
                   className="trc-field mt-1 block w-40 max-w-full px-3 py-2 font-mono text-sm text-zinc-100"
                 />
               </label>
               <button
                 type="button"
-                disabled={pending}
+                disabled={converting}
                 onClick={convertPrize}
                 className="trc-btn-quiet disabled:opacity-50"
               >
