@@ -62,6 +62,7 @@ import {
   ROLE_META,
 } from "@/lib/clan-config";
 import { RoleToolsWorkbench } from "@/components/dashboard/RoleToolsWorkbench";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
@@ -1078,15 +1079,12 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myBattleApps.length === 0 ? (
-              <div className="trc-empty text-center">
-                <p className="text-xs text-zinc-400">
-                  You haven&apos;t applied for a Box Battle yet. Apply on{" "}
-                  <Link href="/battles" className="text-amber-300 underline">
-                    /battles
-                  </Link>{" "}
-                  to publish your Q&amp;A Spotlight Profile!
-                </p>
-              </div>
+              <EmptyState
+                title="You haven't applied for a Box Battle yet."
+                description="Apply for a Box Battle to publish your Q&A Spotlight Profile."
+                actionLabel="Apply on Box Battles"
+                actionHref="/battles"
+              />
             ) : (
               myBattleApps.map((app) => (
                 <div
@@ -1129,15 +1127,12 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myClinicBookings.length === 0 ? (
-              <div className="trc-empty text-center">
-                <p className="text-xs text-zinc-400">
-                  Need help unlocking TikTok LIVE or growing your views? Book a session in{" "}
-                  <Link href="/clinic" className="text-amber-300 underline">
-                    /clinic
-                  </Link>
-                  .
-                </p>
-              </div>
+              <EmptyState
+                title="No clinic bookings yet."
+                description="Need help unlocking TikTok LIVE or growing your views? Book a session in the clinic."
+                actionLabel="Open the clinic"
+                actionHref="/clinic"
+              />
             ) : (
               myClinicBookings.map((b) => (
                 <div
@@ -1178,9 +1173,7 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myHelps.length === 0 ? (
-              <div className="trc-empty text-center">
-                <p className="text-xs text-zinc-400">No help requests submitted.</p>
-              </div>
+              <EmptyState title="No help requests submitted." />
             ) : (
               myHelps.map((h) => (
                 <div
@@ -1203,13 +1196,18 @@ export function DashboardWorkspaceClient({
               <Cake className="h-4 w-4 text-rose-300" /> Birthday Wishes &amp; Posts ({postsCount} Posts)
             </h2>
             {myWishes.length === 0 ? (
-              <div className="trc-empty text-center">
-                <p className="text-xs text-zinc-400">
-                  {profile.birth_day
+              <EmptyState
+                title={
+                  profile.birth_day
                     ? "No birthday wishes received yet this year."
-                    : "Add your birthday day & month in Profile Settings so the Clan can celebrate you!"}
-                </p>
-              </div>
+                    : "Add your birthday to get wishes."
+                }
+                description={
+                  profile.birth_day
+                    ? undefined
+                    : "Add your birthday day & month in Profile Settings so the Clan can celebrate you!"
+                }
+              />
             ) : (
               myWishes.map((w) => (
                 <div
