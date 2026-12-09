@@ -15,7 +15,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Web access with SEO and OpenGraph previews | Code + local runtime (PR #103; rechecked 2026-12-09) | `src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts`. Local Next `:3200`: `/robots.txt` 200 (disallows admin/api/auth/wallet/etc., points at sitemap); `/sitemap.xml` 200 with **15** `<loc>` entries; home emits `og:title`, `og:description`, `og:url`, `twitter:card=summary_large_image`, and canonical. Deployed `theremnantclan.com` / `www` returned errors from this environment (not a clean 200), so production SEO remains unchecked. |
+| Web access with SEO and OpenGraph previews | Code + local runtime (PR #103; rechecked 2026-12-09; prod host 2026-12-10) | `src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts`. Local Next `:3200`: `/robots.txt` 200 (disallows admin/api/auth/wallet/etc., points at sitemap); `/sitemap.xml` 200 with **15** `<loc>` entries; home emits `og:title`, `og:description`, `og:url`, `twitter:card=summary_large_image`, and canonical. External fetch 2026-12-10: `theremnantclan.com` **502**, `www.theremnantclan.com` **500**. Live Supabase project Auth/REST still healthy (profiles count **20**). Production SEO remains unchecked until the web host recovers. |
 | PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code + local HTTP + CI APK | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Local Next: `/manifest.webmanifest` and `/sw.js` returned 200; `/download` 200 with iOS/Android/PWA install guidance. CI workflow `Build Android release APK` on `main` runs `npx cap sync android` + `./gradlew assembleRelease` and uploads artifact `trc-android-release` (~2.9 MB APK) — verified on runs after #117/#118. Install prompt event (`beforeinstallprompt`) still not browser-exercised; Play-signed release keystore not verified. |
 | Capacitor Android and iOS wrapper | Code + repo inventory + CI | `capacitor.config.ts` (`appId: com.theremnantclan.app`, `webDir: mobile-shell`). Native trees present: `android/app/build.gradle`, `AndroidManifest.xml`, `ios/App/App.xcodeproj/project.pbxproj`. Android release APK builds successfully in GitHub Actions (`assembleRelease`). Signed Play Store `.aab` and iOS `.ipa` not produced in this cycle. |
 
@@ -117,7 +117,7 @@ Member privilege check: owner UPDATE attempting `status=paid` is accepted by RLS
 ## Not yet covered
 
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`.
-- Deployed-domain SEO / social-card validator (`theremnantclan.com` still unreachable/erroring from this environment).
+- Deployed-domain SEO / social-card validator — production web host returning **502** (apex) / **500** (`www`) as of 2026-12-10; live API project is up.
 - Authenticated end-to-end media upload against R2 or Cloudinary (Next upload uses cookie session; local stack also has Storage disabled).
 - Wholesale Paystack/Korapay end-to-end (providers disabled locally by design).
-- Live apply of migration `20261264` (merged in PR #113; needs rotated DB credentials — no `TRC_DATABASE_URL` in agent env).
+- Live apply of migration `20261264` (merged in PR #113; local policies verified with split restrictors + winner SELECT; live still needs rotated `TRC_DATABASE_URL`).
