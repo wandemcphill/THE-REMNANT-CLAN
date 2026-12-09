@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { formatTrcCoin } from "@/lib/finance/money";
 import type { TrcFinanceSettings } from "@/lib/finance/types";
@@ -137,7 +138,13 @@ export function FinanceControlTowerClient({
             {deskRows.map(([k, v]) => (
               <li key={`desk-${k}`} className="trc-row flex items-baseline justify-between gap-3">
                 <p className="trc-eyebrow">{figureLabel(k)}</p>
-                <p className="font-mono text-sm text-zinc-100">{v}</p>
+                {k === "open_disputes" ? (
+                  <Link href="/admin/disputes" className="font-mono text-sm text-amber-200 underline">
+                    {v}
+                  </Link>
+                ) : (
+                  <p className="font-mono text-sm text-zinc-100">{v}</p>
+                )}
               </li>
             ))}
           </ul>

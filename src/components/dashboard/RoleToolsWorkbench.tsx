@@ -246,7 +246,7 @@ export function RoleToolsWorkbench({
               <Wrench className="h-4 w-4 text-amber-300" /> Manage My Coin Marketplace Offers
             </h2>
             <Link
-              href="/coins"
+              href="/trader/offers"
               className="text-xs font-bold text-amber-300 hover:underline"
             >
               + New Offer
@@ -269,10 +269,10 @@ export function RoleToolsWorkbench({
                     </strong>
                     {item.unlisted_reason === "subscription_expired" && (
                       <Link
-                        href="/coins"
+                        href="/trader/offers"
                         className="ml-2 text-rose-300 font-bold underline"
                       >
-                        (Auto-Unlisted: Renew ₦3,000/mo →)
+                        (Retired pass listing. Post a trader offer →)
                       </Link>
                     )}
                   </div>

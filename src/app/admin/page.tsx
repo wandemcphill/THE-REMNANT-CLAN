@@ -71,7 +71,7 @@ export default async function AdminPage() {
     { label: "Open Cash-Outs", value: m1.count ?? 0, href: "/admin/cashouts" },
     { label: "Help Requests Pending", value: m2.count ?? 0, href: "/help" },
     { label: "Box Applicants Pending", value: m3.count ?? 0, href: "/battles" },
-    { label: "Active Coin Listings", value: m4.count ?? 0, href: "/coins" },
+    { label: "Active Coin Listings", value: m4.count ?? 0, href: "/marketplace/buy" },
     { label: "Active Giveaways", value: m5.count ?? 0, href: "/giveaways" },
     { label: "Feed Posts", value: m6.count ?? 0, href: "/" },
     { label: "Ad Proposals", value: (inquiries || []).length, href: "/advertise" },

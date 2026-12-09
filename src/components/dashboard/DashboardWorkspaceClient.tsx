@@ -37,7 +37,6 @@ import {
   ShieldCheck,
   Clapperboard,
   Compass,
-  CalendarClock,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
@@ -144,7 +143,6 @@ export function DashboardWorkspaceClient({
   myCampaigns,
   myAffiliate,
   mySubscribedCommunities = [],
-  myCoinSubscription = null,
   giveawayEntriesCount,
   giveawayWinsCount,
   activeMissions,
@@ -354,7 +352,7 @@ export function DashboardWorkspaceClient({
     { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "Live auto-scoring", icon: BookOpen, show: true },
     { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true },
     { href: "/cashout", label: "Cash Out Coins", sub: "Convert to NGN/USD/GBP", icon: Banknote, show: true },
-    { href: "/coins", label: "Coin Marketplace", sub: "₦3k/mo buy & sell pass", icon: Coins, show: true },
+    { href: "/marketplace/buy", label: "Coin Marketplace", sub: "Buy and sell with verified traders", icon: Coins, show: true },
     { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true },
     { href: "/clinic", label: "TikTok Coach Clinic", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },
     { href: "/live/stage", label: "TV Stage & Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true },
@@ -995,63 +993,28 @@ export function DashboardWorkspaceClient({
               </section>
 
               <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/35">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                    <CalendarClock className="h-4 w-4 text-amber-300" /> ₦3,000
-                    / Month Coin Trading Pass
+                    <Coins className="h-4 w-4 text-amber-300" /> TRC Coin marketplace
                   </h2>
                   <Link
-                    href="/coins"
+                    href="/marketplace/buy"
                     className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs"
                   >
-                    {profile.role === "mumcy_imisi"
-                      ? "Open Coin Desk →"
-                      : myCoinSubscription &&
-                        myCoinSubscription.status === "active" &&
-                        new Date(myCoinSubscription.expires_at).getTime() >
-                          Date.now()
-                      ? "Renew (+30d) →"
-                      : "Subscribe ₦3,000 →"}
+                    Open marketplace
                   </Link>
                 </div>
-                {profile.role === "mumcy_imisi" ? (
-                  <p className="text-xs text-emerald-300 font-semibold">
-                    ✓ Permanent Founder Coin Marketplace Pass Active.
-                  </p>
-                ) : myCoinSubscription &&
-                  myCoinSubscription.status === "active" &&
-                  new Date(myCoinSubscription.expires_at).getTime() >
-                    Date.now() ? (
-                  <p className="text-xs text-emerald-300 font-semibold">
-                    ✓ Active Pass ·{" "}
-                    {Math.max(
-                      1,
-                      Math.ceil(
-                        (new Date(myCoinSubscription.expires_at).getTime() -
-                          Date.now()) /
-                          86400_000
-                      )
-                    )}{" "}
-                    days left (expires{" "}
-                    {new Date(
-                      myCoinSubscription.expires_at
-                    ).toLocaleDateString()}
-                    )
-                  </p>
-                ) : myCoinSubscription?.status === "expired" ? (
-                  <p className="text-xs text-rose-300 font-semibold">
-                    ⛔ Pass Expired — Coin listings were automatically unlisted.
-                    Renew on /coins to re-list immediately!
-                  </p>
-                ) : (
-                  <p className="text-xs text-zinc-400">
-                    Subscribe for ₦3,000/month on{" "}
-                    <Link href="/coins" className="text-amber-300 underline">
-                      /coins
-                    </Link>{" "}
-                    to unlock direct buying and selling of TikTok coins.
-                  </p>
-                )}
+                <p className="text-xs text-zinc-400">
+                  Buy and sell through verified trader offers. Coins move into escrow when an order opens.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/marketplace/sell" className="trc-btn-quiet text-xs">
+                    Sell coins
+                  </Link>
+                  <Link href="/trader/offers" className="trc-btn-quiet text-xs">
+                    Post a trader offer
+                  </Link>
+                </div>
               </section>
 
               <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
@@ -1060,7 +1023,7 @@ export function DashboardWorkspaceClient({
                     <Coins className="h-4 w-4 text-amber-300" /> My Coin Marketplace Offers ({myListings.length})
                   </h2>
                   <Link
-                    href="/coins"
+                    href="/trader/offers"
                     className="text-xs font-bold text-amber-300 hover:underline"
                   >
                     + Post Offer →

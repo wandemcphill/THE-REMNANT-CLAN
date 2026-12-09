@@ -5,17 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
 import type { TrcNotification } from "@/types/database";
 import { CommunicationPreferences } from "@/components/notifications/CommunicationPreferences";
-
-function notificationHref(item: TrcNotification): string | null {
-  const url = item.payload?.url;
-  if (typeof url === "string" && (url.startsWith("/") || url.startsWith("https://"))) return url;
-  if (item.context_type === "raffle_draw") return "/raffle";
-  if (item.context_type === "box_event") return "/battles";
-  if (item.context_type === "campaign") return "/campaigns";
-  if (item.context_type === "affiliate") return "/affiliates";
-  if (item.context_type === "host") return "/live";
-  return null;
-}
+import { notificationHref } from "@/lib/notifications/href";
 
 export function NotificationsClient({
   initialItems,
