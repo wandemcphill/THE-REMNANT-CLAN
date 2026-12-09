@@ -233,6 +233,11 @@ jobs:
           TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
         run: node scripts/db/raffle-concurrency.test.mjs
 
+      - name: Concurrent P2P offer oversell race on the replayed database
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/p2p-oversell.test.mjs
+
       - name: Remove disposable PostgreSQL container
         if: always()
         run: docker rm -f trc-postgres-replay || true
