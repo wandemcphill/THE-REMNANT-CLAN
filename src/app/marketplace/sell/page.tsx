@@ -29,6 +29,9 @@ export default async function MarketplaceSellPage() {
             <Link href="/marketplace/buy" className="trc-btn-quiet">
               Buy coins
             </Link>
+            <Link href="/marketplace/orders" className="trc-btn-quiet">
+              Your orders
+            </Link>
             <Link href="/wallet" className="trc-btn-quiet">
               Wallet
             </Link>
