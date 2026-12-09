@@ -19,7 +19,14 @@ Scope: PRD.md v2.0 sections 3 (minimal personal information), 5 (roles and permi
 
 ## Open findings
 
-### P1 — Anonymous users can read every column of `profiles` (open)
+### P1 — Anonymous users can read every column of `profiles` (in progress)
+
+**Status (2026-12-09):**
+- Public field list chosen: "minimal" (`src/lib/public-profile.ts`). Public: id, username, display_name, avatar_url, cover_url, role, verification and subscriber flags, TikTok handle and bio, city, country, business fields, social links, badges, created_at, updated_at, gifter fields (`top_gifter_rank`, `gifter_level`, `gifter_coins_manual`), Destiny Helper fields. Hidden: birthday, loyalty, tickets, streak, check-in, referral fields, TikTok follower/like/following stats and sync time, seal serial, `residence_state`, `state_of_origin`.
+- PR [#71](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/71) merged (code for logged-out queries, `/verify` via RPC, and migration files). Independent security review: APPROVE on 1e4493e (three Low follow-ups), then APPROVE on 3d57c48 with no findings.
+- Migration `20261248_trc_verify_clan_seal_rpc.sql` applied live and recorded in `schema_migrations` (77 rows).
+- Migration `20261249_profiles_anon_public_columns.sql` **not yet applied**. It must run only after the merged code (c39ba6d or later) is serving production. The repo has no recorded production deploy target, so this has not been verified. Once confirmed, apply the migration, then check with `has_column_privilege('anon', 'public.profiles', 'birth_day', 'SELECT')` (expect false) and HTTP-smoke the logged-out pages.
+- Known logged-out impacts: origin lines are hidden on directory and profile pages; the birthday list and recruiter board are for signed-in users only; the Gifters hub shows no TikTok follower or like counts for logged-out visitors.
 
 - Live policy `profiles_select`: `roles = {anon, authenticated}`, `qual = true`. Anonymous clients can read every row and every column.
 - Columns include `birth_day`, `birth_month`, `city`, `country`, `loyalty_points`, `raffle_tickets`, `referred_by`, `daily_streak`, `gifter_coins_manual`, `tiktok_followers`, `tiktok_likes`, `business_*`, `state_of_origin`, `residence_state`, `seal_serial_code` and `badges`.
