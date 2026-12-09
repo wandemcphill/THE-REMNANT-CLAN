@@ -498,9 +498,7 @@ export function GiveawaysClient({
             <Trophy className="h-4 w-4 text-amber-300" /> Who won
           </div>
           {recentWinners.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-300">No one has won a giveaway yet.</p>
-            </div>
+            <EmptyState title="No one has won a giveaway yet." />
           ) : (
           <div>
             {recentWinners.map((w) => (

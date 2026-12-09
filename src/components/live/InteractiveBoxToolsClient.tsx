@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { LiveInteractiveSession, Profile } from "@/types/database";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 type InteractiveFormatId =
   | "pop_the_balloon"
@@ -362,14 +363,14 @@ export function InteractiveBoxToolsClient({
       )}
 
       {liveSessions.length === 0 ? (
-        <div className="trc-empty text-center">
-          <p className="text-sm text-zinc-300">
-            No live interactive round is open right now.{" "}
-            {canManage
+        <EmptyState
+          title="No live interactive round is open right now."
+          description={
+            canManage
               ? "Click “Launch Live Interactive Round” above when your TikTok boxes open!"
-              : "Check back during the next TikTok LIVE session to vote in real time!"}
-          </p>
-        </div>
+              : "Check back during the next TikTok LIVE session to vote in real time!"
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {liveSessions.map((s) => {

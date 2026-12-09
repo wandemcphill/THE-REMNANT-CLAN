@@ -16,6 +16,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { BirthdayWish, Profile } from "@/types/database";
 import { isClanStaff, MONTH_NAMES, ROLE_META } from "@/lib/clan-config";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 const QUICK_WISH_PRESETS = [
   "🎂 Happy glorious birthday! Wishing you long life, good health & abundant grace!",
@@ -465,12 +466,10 @@ export function BirthdayCelebrationSection({
           {/* Live Birthday Wishes Feed */}
           <div className="pt-3 border-t border-white/10 space-y-2.5 max-h-64 overflow-y-auto pr-1">
             {wishes.length === 0 ? (
-              <div className="trc-empty">
-                <p className="text-sm font-semibold text-zinc-100">No wishes yet</p>
-                <p className="mt-1 text-xs text-zinc-400">
-                  Be the first to send a birthday wish to a clan celebrant.
-                </p>
-              </div>
+              <EmptyState
+                title="No wishes yet"
+                description="Be the first to send a birthday wish to a clan celebrant."
+              />
             ) : null}
             {wishes.slice(0, compact ? 5 : 25).map((w) => {
               const canRemove =
