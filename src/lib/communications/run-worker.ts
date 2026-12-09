@@ -39,7 +39,7 @@ export async function processClaimedMessages(input: {
     error?: string | null;
     permanent?: boolean;
     costMinor?: number | null;
-  }) => Promise<void>;
+  }) => Promise<{ ok?: boolean; error?: string } | void>;
   loadPush: (userId: string) => Promise<PushSubscriptionRecord | null>;
   disablePush: (endpoint: string) => Promise<void>;
   sendWhatsApp?: typeof sendWhatsAppTemplate;
@@ -122,14 +122,24 @@ export async function processClaimedMessages(input: {
       };
     }
 
-    await input.mark({
-      id,
-      status: outcome.ok ? "sent" : "failed",
-      providerMessageId: outcome.providerMessageId || null,
-      error: outcome.error || null,
-      permanent: Boolean(outcome.permanent),
-      costMinor: outcome.costMinor ?? null,
-    });
+    let marked: { ok?: boolean; error?: string } | void;
+    try {
+      marked = await input.mark({
+        id,
+        status: outcome.ok ? "sent" : "failed",
+        providerMessageId: outcome.providerMessageId || null,
+        error: outcome.error || null,
+        permanent: Boolean(outcome.permanent),
+        costMinor: outcome.costMinor ?? null,
+      });
+    } catch {
+      results.push({ id, status: "mark_failed" });
+      continue;
+    }
+    if (marked && marked.ok === false) {
+      results.push({ id, status: "mark_failed" });
+      continue;
+    }
     results.push({ id, status: outcome.ok ? "accepted" : outcome.status });
   }
   return results;

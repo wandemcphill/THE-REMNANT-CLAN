@@ -10,6 +10,7 @@ import { orderedTemplateParams, escapeHtml } from "@/lib/communications/template
 import { requestPhoneVerification } from "@/lib/communications/phone-flow";
 import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
+import { fanoutQueueResult, noteWriteError, tiktokSyncAccepted } from "@/lib/communications/write-result";
 import { metaSignatureValid } from "@/lib/communications/meta-signature";
 import { subscriptionIsComplete } from "@/lib/communications/push";
 
@@ -153,5 +154,38 @@ describe("communications delivery guards", () => {
   it("does not accept an incomplete push subscription", () => {
     expect(subscriptionIsComplete({ endpoint: "https://push.example/1", p256dh: "k", auth: "a" })).toBe(true);
     expect(subscriptionIsComplete({ endpoint: "http://push.example/1", p256dh: "k", auth: "a" })).toBe(false);
+  });
+
+  it("does not accept a sent message when the status write fails", async () => {
+    const results = await processClaimedMessages({
+      ids: ["m2"],
+      preflight: async () => ({
+        ok: true,
+        channel: "sms",
+        template_key: "trc_host_live",
+        template_variables: { title: "Live", url: "/live" },
+        destination: "+2348012345678",
+        link_url: "/live",
+        event_type: "host_live",
+      }),
+      commitInApp: async () => ({ ok: true }),
+      mark: async () => ({ ok: false, error: "mark failed" }),
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+      sendSms: async () => ({ ok: true, status: "sent", providerMessageId: "p1" }),
+    });
+    expect(results[0]?.status).toBe("mark_failed");
+  });
+
+  it("treats a blocked fanout and a failed write as not queued", () => {
+    expect(fanoutQueueResult({ ok: false, blocked: true, reason: "test_mode" }, null)).toEqual({
+      ok: false,
+      blocked: true,
+      reason: "test_mode",
+    });
+    expect(fanoutQueueResult({ ok: true }, null).ok).toBe(true);
+    expect(noteWriteError(null, { message: "insert failed" })).toBe("insert failed");
+    expect(tiktokSyncAccepted({ synced: 1, syncedAffiliates: 0, failed: 1 })).toBe(false);
+    expect(tiktokSyncAccepted({ synced: 0, syncedAffiliates: 0, failed: 0 })).toBe(true);
   });
 });

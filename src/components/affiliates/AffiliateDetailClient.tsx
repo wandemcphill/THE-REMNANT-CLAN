@@ -604,13 +604,24 @@ export function AffiliateDetailClient({
   async function handleSyncTikTokNow() {
     setSyncingTikTok(true);
     try {
-      await fetch("/api/automation/sync-tiktok", {
+      const res = await fetch("/api/automation/sync-tiktok", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ affiliateId: affiliate.id }),
       });
-      setToast("✓ Synced latest TikTok Followers, Likes & Profile!");
-      router.refresh();
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        synced?: number;
+        syncedAffiliates?: number;
+        error?: string;
+      } | null;
+      const saved = (data?.synced ?? 0) + (data?.syncedAffiliates ?? 0);
+      if (res.ok && data?.ok && saved > 0) {
+        setToast("Synced latest TikTok followers, likes, and profile.");
+        router.refresh();
+      } else {
+        setToast(data?.error || "TikTok stats were not saved.");
+      }
     } finally {
       setSyncingTikTok(false);
     }
