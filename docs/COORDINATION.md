@@ -36,6 +36,11 @@ Deliver THE REMNANT CLAN as a fully implemented, tested, secure, production-read
 
 ## Completed (recent)
 
+- **PR #57** (`sec/finance-privilege-hardening`) merged after independent security review (APPROVE) and applied to live DB as migration 20261244: TRUNCATE revoked from anon/authenticated on all public tables; direct INSERT/UPDATE/DELETE revoked from anon/authenticated on 27 ledger, settlement, raffle, trader and gift tables.
+- **PR #58** (`sec/sweep-not-anon`) merged after review (APPROVE) and applied as migration 20261245: anon EXECUTE removed from `sweep_expired_coin_subscriptions` (F1).
+- **PR #60** (`sec/paystack-webhook-or-filter`) merged after review (APPROVE): Paystack webhook lookup uses parameterised `.eq()` instead of interpolated `.or()` (F3).
+- **PR #59 / #61**: security review doc and remediation status (`docs/security/FINANCE_ADMIN_REVIEW_2026-12-09.md`).
+- **PR #62** (`feat/ws-a-batch16-empty`) merged: EmptyState on battles, birthdays, giveaways, messages, live tools, quiz (typecheck only, not browser-verified).
 - **PR #41** (`feat/ws-a-batch5-ops-empty-states`) merged: `EmptyState` across trader wholesale/offers/buyback & admin communications.
 - **PR #40** (`feat/ws-a-batch4-empty-states`) merged: `EmptyState` across `/`, `/affiliates`, `/giveaways`, `/wallet`.
 - **PR #39** (`feat/ws-a-batch3-empty-states`) merged: `EmptyState` across `/missions`, `/help`, `/partners`, `/subscribers`.
