@@ -16,7 +16,7 @@ Do not activate while any critical item below is unchecked.
 - [x] Raffle cron process/expire jobs succeeding (auth smoke)
 - [ ] Weekly generate cron observed after 00:15 UTC tick
 - [x] P2P proof_submitted excluded from auto-expire
-- [ ] Concurrent purchase/freeze/oversell integration suite on staging DB
+- [~] Concurrent purchase/freeze/oversell integration suite: raffle purchase race, P2P oversell and deterministic freeze-vs-purchase lock races run in CI on the fresh-database replay (PRs #99, #100, #101). Still to do: run the same suite against the staging DB.
 - [ ] Owner KYC signed-URL path exercised with real private object (fail-closed audit in place)
 - [ ] Ledger reconciliation `trc_coin_reconcile_supply` reviewed after first live week
 - [x] Incident contacts / disable-cron procedure known (`docs/finance/SCHEDULED_JOBS.md`)
