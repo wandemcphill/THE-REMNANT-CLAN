@@ -26,7 +26,7 @@ Local disposable Supabase + Next `:3200` remain up after the acceptance sweep (P
 
 - Live apply of `20261264` (P0)
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`
-- Authenticated end-to-end media upload (Cloudinary/R2); local Storage was disabled
+- Authenticated R2 upload path (Cloudinary feed upload verified locally after metadata-match fix); local Storage still disabled
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
 - Deployed-domain social-card validator
 

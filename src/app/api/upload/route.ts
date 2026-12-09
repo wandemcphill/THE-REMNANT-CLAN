@@ -6,6 +6,7 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { validateUploadPolicy, type UploadPurpose } from "@/lib/upload-policy";
 import { parseMultipartFormDataBounded } from "@/lib/media/request-size";
 import { verifyMediaSignature, sniffMediaMime, normalizeRasterImage, MAX_DECODE_PIXELS } from "@/lib/media/upload-verification";
+import { cloudinaryExpectedPublicId } from "@/lib/media/cloudinary-public-id";
 
 interface CloudinaryCredentials {
   cloudName: string;
@@ -525,15 +526,21 @@ export async function POST(request: Request) {
           cloudAsset.width * cloudAsset.height <= MAX_DECODE_PIXELS
         );
 
+      // Cloudinary returns folder-prefixed public_ids when `folder` is set.
+      // Images are re-encoded before upload, so compare against normalized size.
+      const expectedPublicId = cloudinaryExpectedPublicId(folder, basename, publicId);
+      const storedPublicId =
+        typeof cloudAsset.public_id === "string" ? cloudAsset.public_id : "";
+
       if (
-        cloudAsset.public_id !== publicId ||
+        storedPublicId !== expectedPublicId ||
         cloudAsset.resource_type !== resourceType ||
-        cloudAsset.bytes !== byteSize ||
+        cloudAsset.bytes !== expectedStoredByteSize ||
         !validSecureUrl ||
         !videoMetadataValid
       ) {
-        if (cloudAsset.public_id === publicId) {
-          await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
+        if (storedPublicId) {
+          await destroyCloudinaryAsset(cloudinary, storedPublicId, resourceType);
         }
         return NextResponse.json(
           {
@@ -553,7 +560,7 @@ export async function POST(request: Request) {
           !Number.isFinite(authoritativeDuration) ||
           authoritativeDuration <= 0
         ) {
-          await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
+          await destroyCloudinaryAsset(cloudinary, storedPublicId, resourceType);
           return NextResponse.json(
             { error: "Cloudinary did not return an authoritative video duration." },
             { status: 502 }
@@ -568,7 +575,7 @@ export async function POST(request: Request) {
               ? 610
               : 125;
         if (authoritativeDuration < lowerLimit || authoritativeDuration > upperLimit) {
-          await destroyCloudinaryAsset(cloudinary, publicId, resourceType);
+          await destroyCloudinaryAsset(cloudinary, storedPublicId, resourceType);
           return NextResponse.json(
             {
               error: isBattleVideo
@@ -588,7 +595,7 @@ export async function POST(request: Request) {
         url: secureUrl,
         mediaType: resourceType,
         durationSeconds: authoritativeDuration,
-        publicId,
+        publicId: storedPublicId,
         intentId,
         format: null,
       });
