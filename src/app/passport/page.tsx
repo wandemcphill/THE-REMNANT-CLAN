@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { ClanPassportClient } from "@/components/passport/ClanPassportClient";
 import type { Profile } from "@/types/database";
 
@@ -23,5 +24,9 @@ export default async function PassportPage() {
     redirect("/auth?next=/passport&mode=login");
   }
 
-  return <ClanPassportClient profile={profile as Profile} />;
+  return (
+    <PageFrame>
+      <ClanPassportClient profile={profile as Profile} />
+    </PageFrame>
+  );
 }

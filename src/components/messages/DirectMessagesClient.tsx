@@ -730,7 +730,8 @@ export function DirectMessagesClient({
     return (
       <div className="trc-card-glow rounded-3xl p-8 text-center max-w-lg mx-auto">
         <MessageSquareLock className="h-10 w-10 text-amber-300 mx-auto mb-3" />
-        <h1 className="text-xl font-black text-white">
+        <p className="trc-eyebrow">Messages</p>
+        <h1 className="mt-1 font-display text-xl font-bold text-white">
           Protected Direct Messaging
         </h1>
         <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
@@ -755,7 +756,7 @@ export function DirectMessagesClient({
             <Lock className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-white">
+            <h1 className="font-display text-xl font-bold text-white">
               Protected Direct Messaging Policy
             </h1>
             <p className="text-xs text-zinc-400">
@@ -790,13 +791,13 @@ export function DirectMessagesClient({
           </Link>
           <Link
             href="/live"
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-bold text-white hover:border-amber-400/40"
+            className="trc-btn-quiet w-full gap-1.5 text-xs"
           >
             <Radio className="h-4 w-4 text-rose-400" /> LIVE Chat
           </Link>
           <Link
             href="/help"
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-3 text-xs font-bold text-white hover:border-amber-400/40"
+            className="trc-btn-quiet w-full gap-1.5 text-xs"
           >
             <HeartHandshake className="h-4 w-4 text-amber-300" /> Help Desk
           </Link>
@@ -864,48 +865,35 @@ export function DirectMessagesClient({
     },
   ];
 
-  const inboxHeading =
+  const inboxSubtitle =
     currentUser.role === "mumcy_imisi"
-      ? "Mumcy Imisi — Leadership, Gifters, Partners & Affiliates Inbox"
+      ? "Leadership, gifters, partners, and affiliates"
       : currentUser.role === "affiliate"
-      ? "Affiliate Host Inbox — Mumcy Imisi, TRC Mods & Your Community"
+      ? "Mumcy, moderators, and your community"
       : currentUser.role === "chief_moderator" ||
         currentUser.role === "moderator"
-      ? "Moderation Inbox — Mumcy Imisi & Approved Affiliates"
+      ? "Mumcy and approved affiliates"
       : currentUser.role === "gifter" || currentUser.role === "partner"
-      ? "Direct Line with Mumcy Imisi"
-      : "Affiliate Community Direct Inbox";
+      ? "Your direct line with Mumcy"
+      : "Your community direct line";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 flex flex-wrap items-center gap-2">
-            <MessageSquareLock className="h-3.5 w-3.5" />
-            <span>RLS-Protected Direct Messaging</span>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
+              Messages
+            </h1>
             <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-extrabold tracking-normal ${
-                realtimeReady
-                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                  : "border-zinc-700 bg-zinc-800/80 text-zinc-400"
+              className={`h-2 w-2 rounded-full ${
+                realtimeReady ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
               }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  realtimeReady ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"
-                }`}
-              />
-              {realtimeReady ? "Realtime Synced" : "Connecting"}
-            </span>
-            {currentUser.role === "affiliate" && (
-              <span className="rounded-full border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 text-[9px] font-bold tracking-normal text-sky-200">
-                Gifters &amp; Sponsors Protected
-              </span>
-            )}
+              title={realtimeReady ? "Realtime synced" : "Connecting"}
+              aria-label={realtimeReady ? "Realtime synced" : "Connecting"}
+            />
           </div>
-          <h1 className="mt-0.5 text-xl sm:text-2xl font-black text-white">
-            {inboxHeading}
-          </h1>
+          <p className="mt-1 text-sm text-zinc-400">{inboxSubtitle}</p>
         </div>
 
         {totalUnread > 0 && (
@@ -931,7 +919,7 @@ export function DirectMessagesClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100vh-13.5rem)] lg:min-h-[560px] lg:max-h-[740px]">
         {/* Left Inbox & Authorized Contacts Directory */}
         <div
-          className={`lg:col-span-4 trc-card rounded-2xl p-3.5 flex-col overflow-hidden h-[560px] lg:h-full ${
+          className={`lg:col-span-4 trc-card trc-fade-in flex h-[560px] flex-col overflow-hidden rounded-3xl p-4 lg:h-full ${
             mobileShowChat ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -943,11 +931,11 @@ export function DirectMessagesClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search name, @handle, community..."
-                className="w-full rounded-xl border border-white/10 bg-black/50 pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400/50 focus:outline-none"
+                className="trc-field pl-8"
               />
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="trc-chip-row">
               {filterPills
                 .filter((p) => p.show)
                 .map((pill) => (
@@ -955,10 +943,10 @@ export function DirectMessagesClient({
                     key={pill.id}
                     type="button"
                     onClick={() => setFilter(pill.id)}
-                    className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-extrabold transition cursor-pointer ${
+                    className={`shrink-0 cursor-pointer rounded-xl px-2.5 text-[10px] font-extrabold transition ${
                       filter === pill.id
-                        ? "bg-amber-400 text-black"
-                        : "bg-white/[0.04] text-zinc-400 hover:text-white"
+                        ? "trc-gold-btn"
+                        : "trc-btn-quiet text-zinc-400"
                     }`}
                   >
                     {pill.label}
@@ -990,7 +978,7 @@ export function DirectMessagesClient({
                         ? "border-amber-400/55 bg-amber-400/15 shadow-sm"
                         : unread > 0
                         ? "border-amber-400/35 bg-amber-400/[0.07] hover:border-amber-400/50"
-                        : "border-white/5 bg-black/35 hover:border-white/15"
+                        : "trc-row hover:border-amber-400/40"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -1058,7 +1046,7 @@ export function DirectMessagesClient({
                 );
               })
             ) : (
-              <div className="rounded-xl border border-white/5 bg-black/25 p-3.5 text-center text-xs text-zinc-500">
+              <div className="trc-empty text-center text-sm text-zinc-400">
                 {filter === "unread"
                   ? "All caught up — zero unread threads."
                   : "No active threads yet — select a contact below to start."}
@@ -1067,7 +1055,7 @@ export function DirectMessagesClient({
 
             {unstartedContacts.length > 0 && (
               <div className="pt-3 mt-2 border-t border-white/10 space-y-1.5">
-                <div className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                <div className="trc-eyebrow px-1">
                   Authorized Contacts ({unstartedContacts.length})
                 </div>
                 {unstartedContacts.map((entry) => (
@@ -1078,7 +1066,7 @@ export function DirectMessagesClient({
                     onClick={() =>
                       void ensureThreadWith(entry.profile.id, entry.affiliateId)
                     }
-                    className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.03] hover:bg-white/10 hover:border-amber-400/30 px-2.5 py-2 text-xs transition cursor-pointer disabled:opacity-50"
+                    className="trc-row flex w-full cursor-pointer items-center justify-between gap-2 text-xs transition hover:border-amber-400/30 disabled:opacity-50"
                   >
                     <div className="min-w-0 text-left">
                       <div className="truncate font-bold text-zinc-100">
@@ -1112,7 +1100,7 @@ export function DirectMessagesClient({
 
         {/* Right Conversation Pane */}
         <div
-          className={`lg:col-span-8 trc-card rounded-2xl flex-col overflow-hidden h-[580px] lg:h-full ${
+          className={`lg:col-span-8 trc-card trc-fade-in flex h-[580px] flex-col overflow-hidden rounded-3xl lg:h-full ${
             mobileShowChat ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -1123,7 +1111,7 @@ export function DirectMessagesClient({
                   <button
                     type="button"
                     onClick={() => setMobileShowChat(false)}
-                    className="lg:hidden rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-zinc-200 inline-flex items-center gap-1 cursor-pointer"
+                    className="trc-btn-quiet cursor-pointer gap-1 px-2.5 text-[11px] lg:hidden"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Inbox</span>
@@ -1175,7 +1163,7 @@ export function DirectMessagesClient({
                 {activePartnerProfile && (
                   <Link
                     href={`/profile/${activePartnerProfile.username}`}
-                    className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-amber-400/40 hover:text-amber-200 transition shrink-0"
+                    className="trc-btn-quiet hidden shrink-0 gap-1 px-3 text-[11px] transition hover:text-amber-200 sm:inline-flex"
                   >
                     <span>Profile</span>
                     <ExternalLink className="h-3 w-3" />
@@ -1195,7 +1183,7 @@ export function DirectMessagesClient({
                       <Sparkles className="h-6 w-6" />
                     </div>
                     <div>
-                      <div className="text-sm font-extrabold text-white">
+                      <div className="font-display text-sm font-bold text-white">
                         Direct Channel Ready
                       </div>
                       <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
@@ -1219,7 +1207,7 @@ export function DirectMessagesClient({
                           onClick={() =>
                             void handleSendMessage(undefined, starter)
                           }
-                          className="w-full text-left rounded-xl border border-white/10 bg-white/[0.04] hover:border-amber-400/40 hover:bg-amber-400/10 px-3.5 py-2 text-[11px] text-zinc-200 transition cursor-pointer disabled:opacity-50"
+                          className="trc-btn-quiet w-full cursor-pointer justify-start px-3.5 text-left text-[11px] text-zinc-200 transition hover:border-amber-400/40 disabled:opacity-50"
                         >
                           “{starter}”
                         </button>
@@ -1240,7 +1228,7 @@ export function DirectMessagesClient({
                       <div key={m.id} className="space-y-2">
                         {showDayDivider && (
                           <div className="flex justify-center py-1">
-                            <span className="rounded-full border border-white/10 bg-black/50 px-3 py-0.5 text-[10px] font-bold text-zinc-400">
+                            <span className="trc-row rounded-full px-3 py-0.5 text-[10px] font-bold text-zinc-400">
                               {dayLabel}
                             </span>
                           </div>
@@ -1308,7 +1296,7 @@ export function DirectMessagesClient({
                     placeholder={`Message ${
                       activePartnerProfile?.display_name || "contact"
                     }... (Enter to send, Shift+Enter for new line)`}
-                    className="flex-1 max-h-32 min-h-[42px] resize-y rounded-xl border border-white/15 bg-black/65 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+                    className="trc-field max-h-32 min-h-[42px] flex-1 resize-y"
                   />
                   <button
                     type="submit"

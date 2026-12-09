@@ -65,12 +65,12 @@ export function MissionsClient({
 
   return (
     <div className="space-y-6">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Target className="h-3.5 w-3.5" /> Daily Retention &amp; Sponsored Challenges
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-display font-bold text-white">
             Clan Mission Center &amp; Loyalty Economy
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -81,14 +81,14 @@ export function MissionsClient({
         <div className="flex items-center gap-3">
           {currentUser && (
             <>
-              <div className="rounded-2xl bg-black/50 border border-white/10 px-4 py-2.5 text-center">
+              <div className="trc-row px-4 py-2.5 text-center">
                 <div className="text-base font-black text-amber-300 flex items-center gap-1 justify-center">
                   <Sparkles className="h-4 w-4" />
                   {currentUser.loyalty_points.toLocaleString()}
                 </div>
                 <div className="text-[10px] text-zinc-400 uppercase">Points</div>
               </div>
-              <div className="rounded-2xl bg-black/50 border border-white/10 px-4 py-2.5 text-center">
+              <div className="trc-row px-4 py-2.5 text-center">
                 <div className="text-base font-black text-emerald-300 flex items-center gap-1 justify-center">
                   <Ticket className="h-4 w-4" />
                   {currentUser.raffle_tickets}
@@ -114,13 +114,19 @@ export function MissionsClient({
         </div>
       )}
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
+        <h2 className="mb-3 font-display text-lg font-bold text-white">Today&apos;s missions</h2>
+        {missions.length === 0 ? (
+          <div className="trc-empty">
+            <p className="text-sm font-semibold text-zinc-100">No missions are posted.</p>
+          </div>
+        ) : null}
         {missions.map((m) => {
           const isDone = completed.includes(m.id);
           return (
             <div
               key={m.id}
-              className="trc-card rounded-2xl p-5 flex flex-col justify-between"
+              className="trc-row flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -132,7 +138,7 @@ export function MissionsClient({
                     {m.raffle_reward > 0 && `· +${m.raffle_reward} Ticket`}
                   </span>
                 </div>
-                <h3 className="text-base font-extrabold text-white">{m.title}</h3>
+                <h3 className="text-base font-display font-bold text-white">{m.title}</h3>
                 <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
                   {m.description}
                 </p>

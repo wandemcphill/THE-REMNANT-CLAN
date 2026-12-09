@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isClanStaff } from "@/lib/clan-config";
@@ -23,8 +24,11 @@ export default async function StaffResetPage() {
     .limit(40);
 
   return (
+    
+    <PageFrame>
     <StaffResetDesk
       requests={(requests || []) as { id: string; username: string; status: string; created_at: string }[]}
     />
+    </PageFrame>
   );
 }

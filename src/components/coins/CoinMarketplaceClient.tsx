@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -431,7 +432,7 @@ export function CoinMarketplaceClient({
       {/* Admin ₦3,000 Subscription Settings & Receipt Audit Panel */}
       {showAdminDesk && isClanAdmin(currentUser?.role) && (
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-5 border border-amber-400/40">
-          <div className="text-sm font-black text-amber-300 uppercase tracking-wider">
+          <div className="trc-eyebrow">
             Admin: ₦3,000/Month Coin Subscription Settings &amp; Receipt Audit
           </div>
 
@@ -448,7 +449,7 @@ export function CoinMarketplaceClient({
                 min="500"
                 value={feeNgn}
                 onChange={(e) => setFeeNgn(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -459,7 +460,7 @@ export function CoinMarketplaceClient({
                 type="text"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -470,7 +471,7 @@ export function CoinMarketplaceClient({
                 type="text"
                 value={acctNumber}
                 onChange={(e) => setAcctNumber(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -481,7 +482,7 @@ export function CoinMarketplaceClient({
                 type="text"
                 value={acctName}
                 onChange={(e) => setAcctName(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div className="flex flex-col gap-2">
@@ -506,7 +507,7 @@ export function CoinMarketplaceClient({
                 {recentPayments.map((pay) => (
                   <div
                     key={pay.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/45 p-3 text-xs"
+                    className="trc-card flex items-center justify-between gap-3 rounded-2xl p-3 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-white truncate">
@@ -565,67 +566,100 @@ export function CoinMarketplaceClient({
         </section>
       )}
 
-      <header className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-black text-white">TikTok coin listings</h1>
-        <p className="text-sm text-zinc-300">Offers from clan members. Search and the two lists are on this screen first.</p>
-      </header>
-
-      {/* Dual-Sided Marketplace Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-2xl bg-black/60 p-1.5 border border-white/10">
-          <button
-            type="button"
-            onClick={() => setTab("sell_coins")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-              tab === "sell_coins"
-                ? "bg-amber-400 text-black"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Buy Coins Cheaply ({sellOffers.length} Active Sellers)
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("buy_request")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-              tab === "buy_request"
-                ? "bg-amber-400 text-black"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Active Coin Buyers ({buyRequests.length} Ready to Buy)
-          </button>
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 space-y-4">
+        <div className="max-w-2xl">
+          <p className="trc-eyebrow inline-flex items-center gap-1.5">
+            <Coins className="h-3.5 w-3.5" /> TRC coin exchange
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-4xl">
+            TikTok coin marketplace
+          </h1>
+          <p className="mt-2 text-sm text-zinc-300">
+            Buy and sell clan coin offers. A ₦
+            {subSettings.monthly_fee_ngn.toLocaleString()}/month pass unlocks
+            direct WhatsApp trading.
+          </p>
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              requireActiveCoinPass(() => {
+                setPostType("sell_coins");
+                setShowPostForm(true);
+              })
+            }
+            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Sell coins</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              requireActiveCoinPass(() => {
+                setPostType("buy_request");
+                setShowPostForm(true);
+              })
+            }
+            className="trc-btn-quiet cursor-pointer"
+          >
+            <ArrowLeftRight className="h-4 w-4 text-amber-300" />
+            <span>Post buy request</span>
+          </button>
+          {!subStatus.isActive && (
+            <span className="text-xs font-semibold text-amber-300 inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5" /> Pass required to list
+            </span>
+          )}
+        </div>
+      </section>
 
-        {!subStatus.isActive && (
-          <span className="text-xs text-amber-300 font-semibold flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5" /> ₦
-            {subSettings.monthly_fee_ngn.toLocaleString()}/mo pass unlocks
-            direct buying &amp; selling
-          </span>
-        )}
+      <div className="trc-chip-row">
+        <button
+          type="button"
+          onClick={() => setTab("sell_coins")}
+          className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+            tab === "sell_coins"
+              ? "bg-amber-400 text-black"
+              : "trc-btn-quiet !min-h-0 !rounded-full !px-4 !py-2"
+          }`}
+        >
+          Buy coins ({sellOffers.length} sellers)
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("buy_request")}
+          className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+            tab === "buy_request"
+              ? "bg-amber-400 text-black"
+              : "trc-btn-quiet !min-h-0 !rounded-full !px-4 !py-2"
+          }`}
+        >
+          Buyers ({buyRequests.length} requests)
+        </button>
       </div>
 
       {/* Instant Search, Verified Filter & Sort Toolbar */}
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[210px]">
-          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search trader @username, OPay, GTBank, or bundle..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+            className="trc-field !pl-10"
           />
         </div>
 
         <button
           type="button"
           onClick={() => setVerifiedOnly((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+          className={`transition cursor-pointer text-xs font-extrabold ${
             verifiedOnly
-              ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-              : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+              ? "inline-flex items-center gap-1.5 rounded-xl border border-emerald-400 bg-emerald-500/20 px-3.5 py-2 text-emerald-200"
+              : "trc-btn-quiet hover:border-amber-400/40"
           }`}
         >
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
@@ -637,7 +671,7 @@ export function CoinMarketplaceClient({
           onChange={(e) =>
             setSortBy(e.target.value as "rate" | "stock" | "trades")
           }
-          className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold text-white"
+          className="trc-field !w-auto font-bold"
         >
           <option value="rate">Sort: Best Rate / 1,000</option>
           <option value="stock">Sort: Largest Bundle</option>
@@ -647,35 +681,14 @@ export function CoinMarketplaceClient({
 
       {/* Listings Grid */}
       {activeList.length === 0 ? (
-        <article className="trc-card rounded-3xl p-5" data-coin-listing="sample">
-          <p className="text-sm font-semibold text-amber-200">Listing</p>
-          <h3 className="mt-1 text-lg font-extrabold text-white">Coin listing</h3>
-          <p className="mt-1 text-sm text-zinc-300">
-            This card sits above the ₦3,000 pass. No member has posted one yet.
+        <div className="trc-empty">
+          <p className="text-sm font-semibold text-zinc-100">
+            No {tab === "sell_coins" ? "seller offers" : "buy requests"} yet
           </p>
-          <div className="mt-3 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-amber-400/50 bg-zinc-900 text-xs font-black text-amber-200">
-              TR
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-white">Clan trader</p>
-              <p className="text-sm text-zinc-300">Last sale: none yet</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (!currentUser) {
-                setRegModalOpen(true);
-                return;
-              }
-              setToast("Dispute opened on the sample listing. The coin desk will review it.");
-            }}
-            className="mt-3 rounded-xl border border-rose-400/40 px-3 py-1.5 text-sm font-semibold text-rose-200"
-          >
-            Dispute
-          </button>
-        </article>
+          <p className="mt-1 text-xs text-zinc-400">
+            Be the first to list, or switch the filter above.
+          </p>
+        </div>
       ) : null}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {activeList.map((item) => {
@@ -690,7 +703,7 @@ export function CoinMarketplaceClient({
               key={item.id}
               className={`rounded-2xl p-5 flex flex-col justify-between ${
                 item.is_verified_vendor
-                  ? "trc-card-glow border-amber-400/50"
+                  ? "trc-card border-amber-400/50"
                   : "trc-card"
               }`}
             >
@@ -721,7 +734,7 @@ export function CoinMarketplaceClient({
                   {item.title}
                 </h3>
 
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-black/45 border border-white/10 p-3 text-center">
+                <div className="trc-row mt-3 grid grid-cols-3 gap-2 text-center">
                   <div>
                     <div className="text-[10px] text-zinc-400">Bundle</div>
                     <div className="text-sm font-black text-amber-300">
@@ -889,7 +902,7 @@ export function CoinMarketplaceClient({
                   <button
                     type="button"
                     onClick={() => toggleVerifyVendor(item)}
-                    className="w-full rounded-xl border border-white/15 bg-white/5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-white/10 cursor-pointer"
+                    className="trc-btn-quiet w-full cursor-pointer text-[11px] text-amber-200"
                   >
                     {item.is_verified_vendor
                       ? "Remove Verified Vendor Badge (Admin)"
@@ -915,7 +928,7 @@ export function CoinMarketplaceClient({
         }`}
       >
         <div className="flex items-start gap-3 max-w-2xl">
-          <div className="rounded-2xl bg-black/50 border border-white/10 p-2.5 text-amber-300 shrink-0">
+          <div className="trc-row shrink-0 !p-2.5 text-amber-300">
             <CalendarClock className="h-5 w-5" />
           </div>
           <div>
@@ -1009,7 +1022,7 @@ export function CoinMarketplaceClient({
             <button
               type="button"
               onClick={() => setShowAdminDesk((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs font-bold text-white hover:border-amber-400/50 cursor-pointer"
+              className="trc-btn-quiet cursor-pointer hover:border-amber-400/50"
             >
               <Settings2 className="h-3.5 w-3.5 text-amber-300" />
               <span>Subscription Audit ({recentPayments.length})</span>
@@ -1018,118 +1031,66 @@ export function CoinMarketplaceClient({
         </div>
       </section>
 
-      {/* Hero & Savings Calculator */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
-              <Coins className="h-3.5 w-3.5" /> TRC Subscribed Coin Exchange
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
-              TikTok Coin Marketplace —{" "}
-              <span className="trc-gold-text">
-                Buy Cheaply &amp; Find Ready Buyers
-              </span>
-            </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Skip the ~30% phone app-store fee! Active{" "}
-              <strong className="text-amber-300">
-                ₦{subSettings.monthly_fee_ngn.toLocaleString()}/month subscribers
-              </strong>{" "}
-              (Members, Moderators, Gifters, Partners &amp; Affiliates) can list
-              coins for sale, post buy requests, and connect directly on
-              WhatsApp.
+      {/* Savings calculator (secondary to hero) */}
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="trc-eyebrow inline-flex items-center gap-1.5">
+              <Calculator className="h-3.5 w-3.5" /> Savings
             </p>
+            <h2 className="mt-1 font-display text-lg font-bold text-white">
+              Instant coin savings calculator
+            </h2>
+          </div>
+          <span className="text-xs font-bold text-emerald-300">Save ~28%</span>
+        </div>
+        <div className="max-w-md space-y-3">
+          <div>
+            <label className="block text-[11px] text-zinc-400 mb-1">
+              Enter TikTok Coins Needed:
+            </label>
+            <input
+              type="number"
+              min="100"
+              step="100"
+              value={calcCoins}
+              onChange={(e) => setCalcCoins(e.target.value)}
+              className="trc-field"
+            />
+          </div>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  requireActiveCoinPass(() => {
-                    setPostType("sell_coins");
-                    setShowPostForm(true);
-                  })
-                }
-                className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Sell TikTok Coins</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  requireActiveCoinPass(() => {
-                    setPostType("buy_request");
-                    setShowPostForm(true);
-                  })
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
-              >
-                <ArrowLeftRight className="h-4 w-4" />
-                <span>Post Coin Buy Request</span>
-              </button>
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="trc-row">
+              <div className="text-[10px] text-zinc-400">In-App Store Cost</div>
+              <div className="mt-0.5 text-sm font-bold text-zinc-400 line-through">
+                ₦{storeCost.toLocaleString()}
+              </div>
+            </div>
+            <div className="trc-row border-emerald-400/35 bg-emerald-500/10">
+              <div className="text-[10px] font-bold text-emerald-300">
+                TRC Verified Rate
+              </div>
+              <div className="mt-0.5 font-display text-sm font-bold text-white">
+                ₦{trcCost.toLocaleString()}
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-2xl border border-amber-400/35 bg-black/55 p-5 space-y-3">
-            <div className="flex items-center justify-between text-xs font-extrabold text-amber-300">
-              <span className="flex items-center gap-1.5">
-                <Calculator className="h-4 w-4" /> Instant Coin Savings
-                Calculator
-              </span>
-              <span className="text-emerald-300">Save ~28%</span>
-            </div>
-
-            <div>
-              <label className="block text-[11px] text-zinc-400 mb-1">
-                Enter TikTok Coins Needed:
-              </label>
-              <input
-                type="number"
-                min="100"
-                step="100"
-                value={calcCoins}
-                onChange={(e) => setCalcCoins(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2 text-sm font-black text-white focus:border-amber-400 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl bg-white/[0.03] border border-white/5 p-3">
-                <div className="text-[10px] text-zinc-400">
-                  In-App Store Cost
-                </div>
-                <div className="mt-0.5 text-sm font-bold text-zinc-400 line-through">
-                  ₦{storeCost.toLocaleString()}
-                </div>
-              </div>
-              <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/35 p-3">
-                <div className="text-[10px] text-emerald-300 font-bold">
-                  TRC Verified Rate
-                </div>
-                <div className="mt-0.5 text-sm font-black text-white">
-                  ₦{trcCost.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <div className="text-center text-xs font-bold text-amber-300">
-              You save ~₦{savings.toLocaleString()} buying through TRC Vendors!
-            </div>
+          <div className="text-center text-xs font-bold text-amber-300">
+            You save ~₦{savings.toLocaleString()} buying through TRC Vendors!
           </div>
         </div>
       </section>
 
-      <a
+      <Link
         href="/cashout"
-        className="trc-card-glow rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 hover:border-amber-400/60 transition"
+        className="trc-card rounded-3xl p-4 flex flex-wrap items-center justify-between gap-2 transition hover:border-amber-400/60"
       >
-        <span className="text-sm font-extrabold text-white">
-          Holding TikTok coins you want as cash? Use the Coin Cash-Out Desk.
+        <span className="text-sm font-display font-bold text-white">
+          Holding coins you want as cash? Open the cash-out desk.
         </span>
-        <span className="text-xs font-bold text-amber-300">Cash Out Now →</span>
-      </a>
+        <span className="text-xs font-bold text-amber-300">Cash out →</span>
+      </Link>
 
       <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 px-4 py-3 flex items-start gap-3 text-xs text-zinc-300">
         <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
@@ -1176,7 +1137,7 @@ export function CoinMarketplaceClient({
               onChange={(e) =>
                 setPostType(e.target.value as "sell_coins" | "buy_request")
               }
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+              className="trc-field"
             >
               <option value="sell_coins">Selling TikTok Coins</option>
               <option value="buy_request">Looking to Buy Coins</option>
@@ -1188,7 +1149,7 @@ export function CoinMarketplaceClient({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Listing Headline *"
-              className="sm:col-span-2 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field sm:col-span-2"
             />
           </div>
 
@@ -1203,7 +1164,7 @@ export function CoinMarketplaceClient({
                 min="50"
                 value={coinsAmount}
                 onChange={(e) => setCoinsAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -1216,7 +1177,7 @@ export function CoinMarketplaceClient({
                 min="100"
                 value={priceAmount}
                 onChange={(e) => setPriceAmount(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -1227,7 +1188,7 @@ export function CoinMarketplaceClient({
                 type="number"
                 value={minCoins}
                 onChange={(e) => setMinCoins(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -1238,7 +1199,7 @@ export function CoinMarketplaceClient({
                 type="number"
                 value={maxCoins}
                 onChange={(e) => setMaxCoins(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             </div>
           </div>
@@ -1250,7 +1211,7 @@ export function CoinMarketplaceClient({
               value={whatsappContact}
               onChange={(e) => setWhatsappContact(e.target.value)}
               placeholder="WhatsApp Number (e.g. 08012345678) *"
-              className="rounded-xl border border-amber-400/30 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
@@ -1258,14 +1219,14 @@ export function CoinMarketplaceClient({
               value={tiktokHandle}
               onChange={(e) => setTiktokHandle(e.target.value)}
               placeholder="Your TikTok @Handle *"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={paymentMethods}
               onChange={(e) => setPaymentMethods(e.target.value)}
               placeholder="Payment Methods (e.g. OPay, GTBank)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
@@ -1275,14 +1236,14 @@ export function CoinMarketplaceClient({
               value={deliverySpeed}
               onChange={(e) => setDeliverySpeed(e.target.value)}
               placeholder="Delivery / Readiness Speed"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Extra trade notes..."
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
@@ -1326,7 +1287,7 @@ export function CoinMarketplaceClient({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-amber-400/35 bg-black/55 p-4 space-y-2 text-xs">
+            <div className="trc-card rounded-2xl p-4 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-zinc-400">Monthly Fee:</span>
                 <strong className="text-base font-black text-amber-300">
@@ -1379,7 +1340,7 @@ export function CoinMarketplaceClient({
                 <label className="block text-[11px] font-bold text-zinc-300 mb-1.5">
                   Upload Payment Receipt Image File (From Device) *
                 </label>
-                <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400/40 bg-black/45 hover:border-amber-400 px-4 py-5 text-xs text-zinc-300 cursor-pointer transition">
+                <label className="trc-empty flex flex-col items-center justify-center gap-2 text-xs text-zinc-300 cursor-pointer transition hover:border-amber-400">
                   {uploadingReceipt ? (
                     <span className="inline-flex items-center gap-2 font-bold text-amber-300">
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1431,7 +1392,7 @@ export function CoinMarketplaceClient({
                   value={paymentRef}
                   onChange={(e) => setPaymentRef(e.target.value)}
                   placeholder="e.g. OPay / NIP reference"
-                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3.5 py-2 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
 

@@ -28,7 +28,7 @@ export function HomeTrailerSpotlight({
             <Clapperboard className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-sm font-black text-white">
+            <div className="font-display text-sm font-bold text-white">
               Movie Trailer Premiere Stage
             </div>
             <p className="text-xs text-zinc-400">
@@ -60,8 +60,8 @@ export function HomeTrailerSpotlight({
 
   return (
     <section className="trc-card-glow rounded-3xl overflow-hidden border border-amber-400/40">
-      <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-black/40">
-        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
+      <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="trc-eyebrow flex items-center gap-2">
           <Film className="h-4 w-4 text-rose-400" />
           <span>Official Movie Trailer Spotlight</span>
         </div>
@@ -98,7 +98,7 @@ export function HomeTrailerSpotlight({
                 {current.genre}
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-black text-white">
+            <h2 className="font-display text-lg font-bold text-white sm:text-xl">
               {current.title}
             </h2>
             {current.starring_or_director && (
@@ -125,16 +125,16 @@ export function HomeTrailerSpotlight({
             </a>
 
             {trailers.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+              <div className="trc-chip-row pt-1">
                 {trailers.map((t, idx) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setActiveIdx(idx)}
-                    className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                    className={`shrink-0 cursor-pointer text-[11px] font-bold ${
                       idx === activeIdx
-                        ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                        : "border-white/10 bg-white/5 text-zinc-400 hover:text-white"
+                        ? "rounded-xl border border-amber-400 bg-amber-400/20 px-2.5 py-1 text-amber-200"
+                        : "trc-btn-quiet"
                     }`}
                   >
                     {t.title}

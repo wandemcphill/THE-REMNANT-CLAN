@@ -1,8 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
+import {
+  exactOfferPaymentMethod,
+  offerPaymentMethods,
+  openedOrderMessage,
+  p2pOrderIdempotencyKey,
+} from "@/lib/finance/p2p-party";
 
 type OfferRow = {
   id: string;
@@ -40,7 +47,9 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
   const [asset, setAsset] = useState<"all" | "trc_coin" | "tiktok_coin">("trc_coin");
   const [payment, setPayment] = useState("");
   const [qty, setQty] = useState<Record<string, string>>({});
+  const [methodByOffer, setMethodByOffer] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [orderOpened, setOrderOpened] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -66,19 +75,28 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       return;
     }
     const amount = qty[offer.id] || String(offer.min_qty);
-    const method = payment || null;
+    const methods = offerPaymentMethods(offer.payment_methods);
+    const method = exactOfferPaymentMethod(methods, methodByOffer[offer.id]);
     if (!method) {
-      setMessage("Select a payment method filter that matches an offer method before ordering.");
+      setOrderOpened(false);
+      setMessage("Choose one of this offer's payment methods before ordering.");
       return;
     }
     setBusy(offer.id);
     setMessage(null);
+    setOrderOpened(false);
     const supabase = createClient();
-    const { data, error } = await supabase.rpc("trc_p2p_create_order", {
+    const { error } = await supabase.rpc("trc_p2p_create_order", {
       p_offer_id: offer.id,
       p_coin_qty: amount,
       p_expected_rate: offer.rate_ngn,
-      p_idempotency_key: `p2p:${offer.id}:${currentUserId}:${amount}:${method}:${offer.rate_ngn}`,
+      p_idempotency_key: p2pOrderIdempotencyKey({
+        offerId: offer.id,
+        customerUserId: currentUserId,
+        qty: amount,
+        method,
+        rate: offer.rate_ngn,
+      }),
       p_payment_method: method,
     });
     setBusy(null);
@@ -86,7 +104,8 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       setMessage(error.message);
       return;
     }
-    setMessage(`Order opened: ${(data as { id: string }).id}. Complete payment with the trader, then submit proof.`);
+    setOrderOpened(true);
+    setMessage(openedOrderMessage(mode, method));
   }
 
   if (loadError) {
@@ -99,12 +118,14 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
   }
 
   return (
-    <div>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-6">
+      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
+        <p className="trc-eyebrow">Find an offer</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-zinc-400">
           Nationality
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={nationality}
             onChange={(e) => setNationality(e.target.value)}
             placeholder="Separate from country of operation"
@@ -113,7 +134,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Country of operation
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
           />
@@ -121,7 +142,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
         <label className="text-xs text-zinc-400">
           Asset
           <select
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={asset}
             onChange={(e) => setAsset(e.target.value as typeof asset)}
           >
@@ -131,28 +152,36 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
           </select>
         </label>
         <label className="text-xs text-zinc-400">
-          Payment method
+          Filter by payment method
           <input
-            className="mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
             value={payment}
             onChange={(e) => setPayment(e.target.value)}
             placeholder="bank / crypto"
           />
         </label>
       </div>
+      </section>
 
       {message && (
         <p className="mb-4 text-sm text-amber-200" role="status">
-          {message}
+          {message}{" "}
+          {orderOpened ? (
+            <Link href="/marketplace/orders" className="underline">
+              Open your orders
+            </Link>
+          ) : null}
         </p>
       )}
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-zinc-500">No live offers match these filters.</p>
+        <div className="trc-empty">
+          <p className="text-sm text-zinc-400">No live offers match these filters.</p>
+        </div>
       ) : (
-        <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+        <ul className="trc-card rounded-3xl p-5 sm:p-6">
           {filtered.map((offer) => (
-            <li key={offer.id} className="grid gap-3 py-5 md:grid-cols-[1fr_auto]">
+            <li key={offer.id} className="trc-row grid gap-3 md:grid-cols-[1fr_auto]">
               <div>
                 <p className="text-zinc-100">
                   {offer.trader?.display_name || offer.profile?.username || "Trader"}
@@ -189,18 +218,45 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                 {offer.asset_unit === "trc_coin" ? (
                   <>
                     <input
-                      className="border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100"
+                      className="trc-field font-mono"
                       placeholder="Qty"
                       value={qty[offer.id] || ""}
                       onChange={(e) =>
                         setQty((prev) => ({ ...prev, [offer.id]: e.target.value }))
                       }
                     />
+                    {offerPaymentMethods(offer.payment_methods).length > 0 ? (
+                      <select
+                        className="trc-field px-3 py-2 text-sm text-zinc-100"
+                        value={methodByOffer[offer.id] || ""}
+                        onChange={(e) =>
+                          setMethodByOffer((prev) => ({
+                            ...prev,
+                            [offer.id]: e.target.value,
+                          }))
+                        }
+                        aria-label={`Payment method for ${offer.trader?.display_name || "offer"}`}
+                      >
+                        <option value="">Choose payment method</option>
+                        {offerPaymentMethods(offer.payment_methods).map((method) => (
+                          <option key={method} value={method}>
+                            {method}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className="max-w-[14rem] text-xs text-zinc-500">
+                        This offer has no payment method.
+                      </p>
+                    )}
                     <button
                       type="button"
-                      disabled={busy === offer.id}
+                      disabled={
+                        busy === offer.id ||
+                        offerPaymentMethods(offer.payment_methods).length === 0
+                      }
                       onClick={() => void openOrder(offer)}
-                      className="bg-amber-500/90 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                      className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
                     >
                       {busy === offer.id ? "Opening…" : mode === "buy" ? "Buy" : "Sell"}
                     </button>

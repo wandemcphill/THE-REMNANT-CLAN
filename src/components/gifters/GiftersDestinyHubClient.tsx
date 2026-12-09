@@ -262,13 +262,13 @@ export function GiftersDestinyHubClient({
   return (
     <div className="space-y-7">
       {/* Hero */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-5">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
+            <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <Crown className="h-3.5 w-3.5" /> Automated TikTok Gift &amp; Blessing Ledger
             </div>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white leading-tight">
+            <h1 className="mt-1 text-2xl sm:text-3xl font-display font-bold text-white leading-tight">
               Official Top Gifters &amp;{" "}
               <span className="trc-gold-text">Destiny Helpers</span> Hall
             </h1>
@@ -287,7 +287,7 @@ export function GiftersDestinyHubClient({
               type="button"
               disabled={syncing}
               onClick={handleAutoSyncAllTikTok}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer disabled:opacity-60"
+              className="trc-btn-quiet cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
               <span>
@@ -315,14 +315,14 @@ export function GiftersDestinyHubClient({
 
         {/* Dual Category Tabs: Host Gifters vs Destiny Helpers */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full lg:w-auto">
+          <div className="trc-chip-row">
             <button
               type="button"
               onClick={() => setBoard("host_gifters")}
               className={`flex items-center gap-2.5 rounded-2xl border px-5 py-3 text-xs sm:text-sm font-black transition cursor-pointer ${
                 board === "host_gifters"
                   ? "border-amber-400 bg-amber-400/20 text-amber-200 shadow-lg"
-                  : "border-white/10 bg-black/45 text-zinc-400 hover:text-white"
+                  : "trc-btn-quiet"
               }`}
             >
               <Crown className="h-4 w-4 text-amber-300" />
@@ -335,7 +335,7 @@ export function GiftersDestinyHubClient({
               className={`flex items-center gap-2.5 rounded-2xl border px-5 py-3 text-xs sm:text-sm font-black transition cursor-pointer ${
                 board === "destiny_helpers"
                   ? "border-emerald-400 bg-emerald-500/20 text-emerald-200 shadow-lg"
-                  : "border-white/10 bg-black/45 text-zinc-400 hover:text-white"
+                  : "trc-btn-quiet"
               }`}
             >
               <HeartHandshake className="h-4 w-4 text-emerald-300" />
@@ -346,7 +346,7 @@ export function GiftersDestinyHubClient({
           </div>
 
           {/* Weekly / Monthly / All-Time Switcher */}
-          <div className="inline-flex rounded-2xl border border-white/10 bg-black/60 p-1">
+          <div className="trc-chip-row">
             {(
               [
                 { id: "weekly", label: "Weekly Top" },
@@ -379,10 +379,10 @@ export function GiftersDestinyHubClient({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <span className="trc-eyebrow flex items-center gap-1.5">
                 <Radio className="h-3.5 w-3.5 text-rose-400" /> Live Connector &amp; Moderator Desk
               </span>
-              <h2 className="text-base font-black text-white">
+              <h2 className="text-base font-display font-bold text-white">
                 Record Stream Gift or Uninvited Destiny Helper Rain
               </h2>
             </div>
@@ -402,7 +402,7 @@ export function GiftersDestinyHubClient({
                     | "box_contestant"
                 )
               }
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs font-bold text-white"
+              className="trc-field font-bold"
             >
               <option value="destiny_helper_rain">
                 🕊️ Destiny Helper — Gifted Everyone in Box
@@ -421,14 +421,14 @@ export function GiftersDestinyHubClient({
               value={senderHandle}
               onChange={(e) => setSenderHandle(e.target.value)}
               placeholder="Gifter TikTok @Handle (auto-syncs followers!) *"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={senderName}
               onChange={(e) => setSenderName(e.target.value)}
               placeholder="Display Name (optional)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
           </div>
 
@@ -440,14 +440,14 @@ export function GiftersDestinyHubClient({
               value={coinsSpent}
               onChange={(e) => setCoinsSpent(e.target.value)}
               placeholder="Coins Spent *"
-              className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
               value={giftName}
               onChange={(e) => setGiftName(e.target.value)}
               placeholder="Gift Name (e.g. Lion, Universe)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
             {giftScope !== "host_stream" && (
               <>
@@ -456,7 +456,7 @@ export function GiftersDestinyHubClient({
                   value={recipientLabel}
                   onChange={(e) => setRecipientLabel(e.target.value)}
                   placeholder="Who was blessed?"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                 />
                 <input
                   type="number"
@@ -464,7 +464,7 @@ export function GiftersDestinyHubClient({
                   value={peopleBlessed}
                   onChange={(e) => setPeopleBlessed(e.target.value)}
                   placeholder="People Blessed Count"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                 />
               </>
             )}
@@ -482,7 +482,7 @@ export function GiftersDestinyHubClient({
 
       {/* Ranked Leaderboard Cards */}
       {rankedRows.length === 0 ? (
-        <div className="trc-card rounded-3xl p-8 text-center text-sm text-zinc-400">
+        <div key={`${board}-${timeframe}`} className="trc-fade-in trc-empty text-center text-sm">
           No gift events recorded in this timeframe yet — switch to{" "}
           <button
             type="button"
@@ -494,7 +494,7 @@ export function GiftersDestinyHubClient({
           to view full history.
         </div>
       ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section key={`${board}-${timeframe}`} className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
           {rankedRows.map((row, idx) => {
             const rank = idx + 1;
             const p = row.profile;
@@ -502,10 +502,8 @@ export function GiftersDestinyHubClient({
 
             const cardInner = (
               <div
-                className={`h-full rounded-2xl p-5 transition flex flex-col justify-between ${
-                  rank === 1
-                    ? "trc-card-glow border-amber-400/60"
-                    : "trc-card hover:border-amber-400/45"
+                className={`trc-row flex flex-col justify-between ${
+                  rank === 1 ? "border-amber-400/60" : ""
                 }`}
               >
                 <div>
@@ -529,7 +527,7 @@ export function GiftersDestinyHubClient({
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <h2 className="text-base font-extrabold text-white">
+                          <h2 className="text-base font-display font-bold text-white">
                             {row.displayName}
                           </h2>
                           {p?.is_verified && (
@@ -541,7 +539,7 @@ export function GiftersDestinyHubClient({
                         {/* Synced TikTok Followers & Likes */}
                         {(row.followers > 0 || row.likes > 0) && (
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px]">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 font-bold text-zinc-200">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/25 px-2 py-0.5 font-bold text-zinc-200">
                               <Users className="h-3 w-3 text-amber-300" />
                               {formatTikTokCompact(row.followers)} Followers
                             </span>

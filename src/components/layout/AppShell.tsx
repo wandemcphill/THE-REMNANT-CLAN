@@ -126,7 +126,7 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#070709] text-zinc-100">
+    <div className="min-h-screen flex flex-col bg-[var(--trc-bg)] text-[var(--trc-body-text)]">
       <ReferralTracker />
 
       <TopAdvertiserBar
@@ -167,7 +167,7 @@ export function AppShell({
                   <Link
                     key={item.label}
                     href={item.href}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                    className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
                       active
                         ? "bg-gradient-to-r from-amber-400/20 via-amber-400/10 to-transparent text-amber-200 border border-amber-400/35"
                         : "text-zinc-300 hover:bg-white/[0.04] hover:text-zinc-100 border border-transparent"
@@ -190,7 +190,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100 cursor-pointer"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100 cursor-pointer"
             >
               <Search className="h-4 w-4 text-amber-300" />
               Everything else
@@ -203,7 +203,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-2 text-sm font-semibold text-zinc-200 cursor-pointer"
+                className="trc-btn-quiet w-full cursor-pointer"
               >
                 <LogOut className="h-4 w-4" /> Sign out
               </button>
@@ -253,13 +253,13 @@ export function AppShell({
             className="fixed inset-0 bg-black/80 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative ml-auto flex h-full w-80 max-w-[86vw] flex-col bg-[#0c0c12] border-l border-amber-400/20 p-5 overflow-y-auto">
+          <div className="trc-card relative ml-auto flex h-full w-80 max-w-[86vw] flex-col border-l border-amber-400/20 p-5 overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <TrcLogo size="sm" />
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
                 aria-label="Close menu"
               >
                 <X className="h-5 w-5" />
@@ -286,7 +286,7 @@ export function AppShell({
                     key={item.label}
                     href={item.href}
                     onClick={() => setDrawerOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
+                    className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
                       active
                         ? "bg-amber-400/15 text-amber-200 border border-amber-400/35"
                         : "text-zinc-200 hover:bg-white/5"
@@ -305,7 +305,7 @@ export function AppShell({
                 setDrawerOpen(false);
                 setSearchOpen(true);
               }}
-              className="mt-3 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/5 cursor-pointer"
+              className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/5 cursor-pointer"
             >
               <Search className="h-4 w-4 text-amber-300" />
               Search the rest of the clan
@@ -317,7 +317,7 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-2.5 text-sm font-semibold text-zinc-200 cursor-pointer"
+                  className="trc-btn-quiet w-full cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" /> Sign out
                 </button>
@@ -335,7 +335,7 @@ export function AppShell({
         </div>
       )}
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 flex items-end justify-around border-t border-amber-400/20 bg-[#07070b]/95 backdrop-blur-xl px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 flex items-end justify-around border-t border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
         {primaryNav.map((tab) => {
           const Icon = tab.icon;
           const active = isRouteActive(tab.href);
@@ -360,7 +360,7 @@ export function AppShell({
             <Link
               key={tab.label}
               href={tab.href}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs font-semibold transition ${
+              className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-2 py-1 text-xs font-semibold transition ${
                 active ? "text-amber-300" : "text-zinc-400"
               }`}
             >

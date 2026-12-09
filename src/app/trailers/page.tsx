@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { MovieTrailersClient } from "@/components/trailers/MovieTrailersClient";
 import type { MovieTrailer, Profile } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function MovieTrailersPage() {
   const supabase = await createClient();
@@ -37,10 +38,13 @@ export default async function MovieTrailersPage() {
   }
 
   return (
+    
+    <PageFrame>
     <MovieTrailersClient
       currentUser={currentUser}
       initialTrailers={(trailersRaw || []) as MovieTrailer[]}
       myLikedTrailerIds={myLikedTrailerIds}
     />
+    </PageFrame>
   );
 }

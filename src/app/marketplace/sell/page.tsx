@@ -1,3 +1,4 @@
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { MarketplaceClient } from "@/components/finance/MarketplaceClient";
@@ -18,33 +19,31 @@ export default async function MarketplaceSellPage() {
     .order("rate_ngn", { ascending: false });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-rose-300/80">
-            Marketplace
-          </p>
-          <h1 className="mt-1 font-serif text-3xl text-zinc-50">Sell TRC Coins</h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            Sell to traders who publish buy offers. Your coins move into escrow when the
-            order opens.
-          </p>
-        </div>
-        <div className="flex gap-3 text-sm">
-          <Link href="/marketplace/buy" className="text-amber-300 hover:underline">
-            Buy coins
-          </Link>
-          <Link href="/wallet" className="text-amber-300 hover:underline">
-            Wallet
-          </Link>
-        </div>
-      </div>
+    <PageFrame>
+      <PageHeader
+        eyebrow="Marketplace"
+        title="Sell TRC Coins"
+        description="Sell to traders who publish buy offers. Your coins move into escrow when the order opens."
+        action={
+          <>
+            <Link href="/marketplace/buy" className="trc-btn-quiet">
+              Buy coins
+            </Link>
+            <Link href="/marketplace/orders" className="trc-btn-quiet">
+              Your orders
+            </Link>
+            <Link href="/wallet" className="trc-btn-quiet">
+              Wallet
+            </Link>
+          </>
+        }
+      />
       <MarketplaceClient
         mode="sell"
         currentUserId={user?.id ?? null}
         offers={(offers as never[]) || []}
         loadError={error?.message ?? null}
       />
-    </div>
+    </PageFrame>
   );
 }

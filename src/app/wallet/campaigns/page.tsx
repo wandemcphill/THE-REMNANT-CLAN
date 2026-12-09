@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { CampaignsMemberClient } from "@/components/campaigns/CampaignsMemberClient";
 
@@ -11,9 +12,12 @@ export default async function WalletCampaignsPage() {
   const campaigns = Array.isArray(data) ? data : [];
 
   return (
+    
+    <PageFrame>
     <CampaignsMemberClient
       signedIn={Boolean(user)}
       initialCampaigns={campaigns as never[]}
     />
+    </PageFrame>
   );
 }

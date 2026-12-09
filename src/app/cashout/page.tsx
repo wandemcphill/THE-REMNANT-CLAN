@@ -1,3 +1,4 @@
+import { EmptyState, PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { CashoutHubClient } from "@/components/cashout/CashoutHubClient";
 import type { CashoutSettings, CoinCashoutRequest, Profile } from "@/types/database";
@@ -41,22 +42,23 @@ export default async function CashoutPage() {
 
   if (!frozenSettings) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
-        <h1 className="font-serif text-3xl text-zinc-50">Cashout desk unavailable</h1>
-        <p className="mt-3 text-sm text-zinc-400">
-          The legacy TikTok coin cashout desk has no live settings configured.
-          Use the TRC Coin wallet and marketplace for ledger-backed trading.
-        </p>
+      <PageFrame>
+        <PageHeader eyebrow="Cashout" title="Cashout desk unavailable" />
+        <EmptyState
+          title="No live cashout settings"
+          detail="The legacy TikTok coin cashout desk has no live settings configured. Use the TRC Coin wallet and marketplace for ledger-backed trading."
+        />
         <p className="mt-6 text-sm">
-          <a href="/wallet" className="text-amber-300 underline-offset-4 hover:underline">
+          <a href="/wallet" className="trc-gold-btn inline-flex rounded-xl px-4 text-xs">
             Open TRC Coin wallet
           </a>
         </p>
-      </div>
+      </PageFrame>
     );
   }
 
   return (
+    <PageFrame>
     <CashoutHubClient
       currentUser={currentUser}
       settings={frozenSettings}
@@ -68,5 +70,6 @@ export default async function CashoutPage() {
         }
       }
     />
+    </PageFrame>
   );
 }

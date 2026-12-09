@@ -233,13 +233,13 @@ export function CreatorClinicClient({
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-amber-200">
+            <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <Stethoscope className="h-3.5 w-3.5" /> Official TikTok Coach &amp; Creator Clinic
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+            <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
               Unlock TikTok LIVE, Fix Account Growth &amp;{" "}
               <span className="trc-gold-text">Master Box Battles</span> with Mumcy Imisi
             </h1>
@@ -252,13 +252,13 @@ export function CreatorClinicClient({
 
       {/* Staff LIVE NOW Push & WhatsApp Alert Engine */}
       {staff && (
-        <section className="rounded-3xl border-2 border-rose-500/45 bg-gradient-to-r from-rose-950/35 via-[#0b0b12] to-amber-950/25 p-5 sm:p-6 space-y-4">
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-rose-300">
+              <span className="trc-eyebrow inline-flex items-center gap-1.5">
                 <BellRing className="h-3.5 w-3.5 animate-pulse" /> Staff Broadcast Engine
               </span>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="font-display text-lg font-bold text-white">
                 1-Tap &ldquo;MUMCY IS LIVE NOW&rdquo; Push &amp; WhatsApp Show Bell ({bellSubscriberCount.toLocaleString()} Subscribed)
               </h2>
             </div>
@@ -266,7 +266,7 @@ export function CreatorClinicClient({
               href={whatsappBlastHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3.5 py-2 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25"
+              className="trc-btn-quiet"
             >
               <span>1-Click WhatsApp Channel / Group Alert</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -277,7 +277,7 @@ export function CreatorClinicClient({
             <select
               value={alertSlot}
               onChange={(e) => setAlertSlot(e.target.value as LiveAlertSlot)}
-              className="md:col-span-3 rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs font-bold text-white"
+              className="trc-field md:col-span-3"
             >
               <option value="live_now">🔴 LIVE Right Now</option>
               <option value="afternoon_2pm">☀️ 2:00 PM Show Bell</option>
@@ -291,7 +291,7 @@ export function CreatorClinicClient({
               value={alertHeadline}
               onChange={(e) => setAlertHeadline(e.target.value)}
               placeholder="Alert headline..."
-              className="md:col-span-4 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field md:col-span-4"
             />
             <input
               type="text"
@@ -299,7 +299,7 @@ export function CreatorClinicClient({
               value={alertBody}
               onChange={(e) => setAlertBody(e.target.value)}
               placeholder="Short alert body..."
-              className="md:col-span-3 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field md:col-span-3"
             />
             <button
               type="submit"
@@ -318,11 +318,11 @@ export function CreatorClinicClient({
       )}
 
       {/* 5 Coaching Tracks */}
-      <section className="space-y-3">
-        <h2 className="text-base sm:text-lg font-black text-white">
+      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
+        <h2 className="mb-3 font-display text-base font-bold text-white sm:text-lg">
           1. Select Your Coaching or Clinic Track
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div>
           {SERVICE_TRACKS.map((track) => {
             const active = selectedService === track.id;
             return (
@@ -330,17 +330,13 @@ export function CreatorClinicClient({
                 key={track.id}
                 type="button"
                 onClick={() => setSelectedService(track.id)}
-                className={`text-left rounded-2xl p-4 border transition cursor-pointer flex flex-col justify-between ${
-                  active
-                    ? "border-amber-400 bg-amber-400/15 shadow-lg"
-                    : "trc-card hover:border-amber-400/35"
+                className={`trc-row w-full text-left cursor-pointer ${
+                  active ? "border-amber-400" : ""
                 }`}
               >
                 <div>
-                  <span className="inline-block rounded-full border border-amber-400/35 bg-black/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
-                    {track.badge}
-                  </span>
-                  <h3 className="mt-2 text-xs sm:text-sm font-extrabold text-white">
+                  <p className="trc-eyebrow">{track.badge}</p>
+                  <h3 className="mt-2 font-display text-sm font-bold text-white">
                     {track.title}
                   </h3>
                   <p className="mt-1 text-[11px] text-zinc-400 leading-relaxed">
@@ -357,12 +353,12 @@ export function CreatorClinicClient({
       </section>
 
       <div className="grid grid-cols-1 gap-6">
-        <section className="trc-card-glow rounded-3xl p-5 sm:p-6" data-clinic-booking="empty">
+        <section className="trc-card rounded-3xl p-5 sm:p-6" data-clinic-booking="empty">
           <div className="mb-4">
-            <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+            <span className="trc-eyebrow">
               Step 3 · Submit Your @Handle
             </span>
-            <h2 className="text-lg font-black text-white">
+            <h2 className="font-display text-lg font-bold text-white">
               Book Your Coaching / LIVE Clinic Slot
             </h2>
           </div>
@@ -379,7 +375,7 @@ export function CreatorClinicClient({
                   value={tiktokHandle}
                   onChange={(e) => setTiktokHandle(e.target.value)}
                   placeholder="@yourtiktok"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
               <div>
@@ -393,7 +389,7 @@ export function CreatorClinicClient({
                   value={followerCount}
                   onChange={(e) => setFollowerCount(e.target.value)}
                   placeholder="How many followers you have now"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm text-white"
+                  className="trc-field w-full"
                 />
               </div>
             </div>
@@ -409,7 +405,7 @@ export function CreatorClinicClient({
                   value={whatsappContact}
                   onChange={(e) => setWhatsappContact(e.target.value)}
                   placeholder="+234 80... or @telegram"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
               <div>
@@ -421,7 +417,7 @@ export function CreatorClinicClient({
                   value={preferredSchedule}
                   onChange={(e) => setPreferredSchedule(e.target.value)}
                   placeholder="e.g. Weekdays 6PM WAT"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field w-full"
                 />
               </div>
             </div>
@@ -436,7 +432,7 @@ export function CreatorClinicClient({
                 value={challenge}
                 onChange={(e) => setChallenge(e.target.value)}
                 placeholder="Describe your follower count, LIVE button status, or Box Battle hosting goal..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                className="trc-field w-full"
               />
             </div>
 
@@ -481,7 +477,7 @@ export function CreatorClinicClient({
       {currentUser && (
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+            <h2 className="font-display text-base font-bold text-white sm:text-lg flex items-center gap-2">
               <Calendar className="h-4 w-4 text-amber-300" /> My Clinic Bookings ({myBookings.length})
             </h2>
             <span className="text-[11px] text-zinc-400">
@@ -490,15 +486,17 @@ export function CreatorClinicClient({
           </div>
 
           {myBookings.length === 0 ? (
-            <p className="text-xs text-zinc-400">
-              You haven&apos;t submitted a coaching or LIVE unlock booking yet.
-            </p>
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-300">
+                You haven&apos;t submitted a coaching or LIVE unlock booking yet.
+              </p>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
               {myBookings.map((b) => (
                 <div
                   key={b.id}
-                  className="rounded-2xl border border-white/10 bg-black/45 p-4 space-y-2.5 text-xs"
+                  className="trc-row space-y-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-amber-300">
@@ -532,13 +530,13 @@ export function CreatorClinicClient({
 
       {/* Staff Clinic Operations Queue */}
       {staff && (
-        <section className="trc-card-glow rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <span className="trc-eyebrow flex items-center gap-1.5">
                 <Award className="h-3.5 w-3.5" /> Coaching Staff Desk
               </span>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="font-display text-lg font-bold text-white">
                 Creator Clinic Queue ({staffQueue.length})
               </h2>
             </div>
@@ -548,7 +546,7 @@ export function CreatorClinicClient({
             {staffQueue.map((b) => (
               <div
                 key={b.id}
-                className="rounded-2xl border border-white/10 bg-black/50 p-4 space-y-3 text-xs"
+                className="trc-row space-y-3 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -588,7 +586,7 @@ export function CreatorClinicClient({
                       setSlotDrafts((prev) => ({ ...prev, [b.id]: e.target.value }))
                     }
                     placeholder="Assign session time / Zoom / TikTok practice link..."
-                    className="rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <input
                     type="text"
@@ -600,7 +598,7 @@ export function CreatorClinicClient({
                       }))
                     }
                     placeholder="Coach feedback / action steps for creator..."
-                    className="rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                 </div>
 
@@ -635,14 +633,14 @@ export function CreatorClinicClient({
 
       {/* Recent LIVE Show Bell History */}
       {recentAlerts.length > 0 && (
-        <section className="trc-card rounded-2xl p-5 space-y-2.5">
-          <div className="text-xs font-black uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="trc-eyebrow flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-400" /> Recent Show Bell Broadcasts
           </div>
           {recentAlerts.map((a) => (
             <div
               key={a.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
+              className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs"
             >
               <div>
                 <span className="font-extrabold text-white">{a.headline}</span>

@@ -399,7 +399,7 @@ export function CommandPaletteModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -407,7 +407,7 @@ export function CommandPaletteModal({
 
         <div className="max-h-[62vh] overflow-y-auto p-2.5 space-y-1">
           {visibleItems.length === 0 ? (
-            <div className="py-10 text-center text-xs text-zinc-400">
+            <div className="trc-empty text-center text-sm text-zinc-400">
               No matching TRC page or tool for &ldquo;{query}&rdquo;.
             </div>
           ) : (
@@ -423,7 +423,7 @@ export function CommandPaletteModal({
                     router.push(item.href);
                     onClose();
                   }}
-                  className={`w-full flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition cursor-pointer ${
+                  className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition cursor-pointer ${
                     selected
                       ? "bg-amber-400/15 border border-amber-400/40"
                       : "border border-transparent hover:bg-white/5"

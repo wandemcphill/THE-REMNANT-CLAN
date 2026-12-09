@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
   LiveStageClient,
@@ -85,6 +86,7 @@ export default async function LiveStagePage() {
   }));
 
   return (
+    <PageFrame>
     <LiveStageClient
       currentUser={currentUser}
       giveaways={(giveaways || []) as Giveaway[]}
@@ -94,5 +96,6 @@ export default async function LiveStagePage() {
       tiktokStats={tiktokStats}
       registeredCount={registeredCount ?? 0}
     />
+    </PageFrame>
   );
 }

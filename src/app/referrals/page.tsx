@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { ReferralsHubClient } from "@/components/referrals/ReferralsHubClient";
 import type { Profile } from "@/types/database";
@@ -44,10 +45,13 @@ export default async function ReferralsPage() {
   }
 
   return (
+    
+    <PageFrame>
     <ReferralsHubClient
       currentUser={currentUser}
       topRecruiters={topRecruiters || []}
       myInvites={myInvites}
     />
+    </PageFrame>
   );
 }

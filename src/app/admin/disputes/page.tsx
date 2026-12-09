@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
@@ -29,29 +30,17 @@ export default async function AdminDisputesPage() {
     .limit(50);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-rose-300/80">Finance</p>
-          <h1 className="mt-1 font-serif text-3xl text-zinc-50">Dispute desk</h1>
-          <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            Release sends escrow to the coin buyer. Refund returns it to the account that
-            locked it. A written reason is required.
-          </p>
-        </div>
-        <div className="flex gap-3 text-sm">
-          <Link href="/admin/traders" className="text-amber-300 hover:underline">
-            KYC desk
-          </Link>
-          <Link href="/admin/finance" className="text-amber-300 hover:underline">
-            Control tower
-          </Link>
-        </div>
-      </div>
+    <PageFrame>
+      <AdminSubNav />
+      <PageHeader
+        eyebrow="Admin"
+        title="Dispute desk"
+        description="Release sends escrow to the coin buyer. Refund returns it to the account that locked it. A written reason is required."
+      />
       <DisputeDeskClient
         disputes={(data || []) as DisputeRow[]}
         loadError={error?.message ?? null}
       />
-    </div>
+    </PageFrame>
   );
 }

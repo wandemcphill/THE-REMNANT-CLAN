@@ -194,6 +194,15 @@ export function CampaignsAdminClient({
         setMsg(error.message);
         return;
       }
+      if (status === "active") {
+        const { error: fanoutError } = await supabase.rpc("trc_comm_fanout", {
+          p_event_type: "sponsor_campaign_active",
+          p_context_id: id,
+          p_title: "A sponsored campaign is open",
+          p_url: "/wallet/campaigns",
+        });
+        if (fanoutError) setMsg(fanoutError.message);
+      }
       await reload();
       router.refresh();
     });
@@ -360,29 +369,32 @@ export function CampaignsAdminClient({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-        <h2 className="text-lg font-semibold text-zinc-50">
-          Create promotional campaign
-        </h2>
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Promotions</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            Create promotional campaign
+          </h2>
+        </div>
         <p className="mt-1 text-xs text-zinc-500">
           New campaigns require manual evidence review. Click receipts alone are
           not treated as verified completion.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
           <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             value={type}
             onChange={(e) => setType(e.target.value as (typeof TYPES)[number])}
           >
@@ -392,30 +404,30 @@ export function CampaignsAdminClient({
               </option>
             ))}
           </select>
-          <p className="rounded-md border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-xs text-zinc-400">
+          <p className="trc-row text-xs text-zinc-400">
             Verification: <span className="text-amber-200">manual_evidence</span>{" "}
             (required for new campaigns)
           </p>
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Reward amount"
             value={reward}
             onChange={(e) => setReward(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Budget total"
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Max recipients"
             value={maxRecipients}
             onChange={(e) => setMaxRecipients(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Target URL"
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
@@ -424,7 +436,7 @@ export function CampaignsAdminClient({
             Starts at
             <input
               type="datetime-local"
-              className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 w-full trc-field px-3 py-2 text-sm text-zinc-100"
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
             />
@@ -433,27 +445,27 @@ export function CampaignsAdminClient({
             Ends at
             <input
               type="datetime-local"
-              className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 w-full trc-field px-3 py-2 text-sm text-zinc-100"
               value={endsAt}
               onChange={(e) => setEndsAt(e.target.value)}
             />
           </label>
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             rows={2}
             placeholder="Description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             rows={2}
             placeholder="Detailed instructions for members"
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             rows={2}
             placeholder="Evidence requirements"
             value={evidenceReq}
@@ -464,25 +476,28 @@ export function CampaignsAdminClient({
           type="button"
           disabled={pending || !code.trim() || !title.trim()}
           onClick={createCampaign}
-          className="mt-4 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50"
+          className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
         >
           Create draft
         </button>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-zinc-50">Review desk</h2>
-          <div className="flex gap-2">
+          <div>
+            <p className="trc-eyebrow">Queue</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Review desk</h2>
+          </div>
+          <div className="trc-chip-row">
             {(["pending", "approved", "rejected"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => loadQueue(s)}
-                className={`rounded-md px-3 py-1.5 text-xs ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
                   reviewFilter === s
-                    ? "bg-amber-500/20 text-amber-100"
-                    : "border border-zinc-700 text-zinc-400"
+                    ? "bg-amber-400 text-black"
+                    : "text-zinc-400 hover:text-white"
                 }`}
               >
                 {s}
@@ -494,12 +509,12 @@ export function CampaignsAdminClient({
           Approve grants the promotional reward once through the ledger. Reject
           requires a reason and keeps an audit trail.
         </p>
-        <ul className="mt-4 divide-y divide-zinc-800">
+        <ul className="space-y-2">
           {submissions.length === 0 ? (
-            <li className="py-4 text-sm text-zinc-500">No {reviewFilter} submissions.</li>
+            <li className="trc-empty text-sm text-zinc-400">No {reviewFilter} submissions.</li>
           ) : (
             submissions.map((s) => (
-              <li key={s.id} className="space-y-2 py-4 text-sm">
+              <li key={s.id} className="trc-row space-y-2 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold text-zinc-100">
@@ -528,7 +543,7 @@ export function CampaignsAdminClient({
                   {s.status === "pending" ? (
                     <div className="flex flex-col gap-2 min-w-[220px]">
                       <input
-                        className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                        className="trc-field px-3 py-2 text-xs"
                         placeholder="Review notes (required to reject)"
                         value={reviewNotes[s.id] || ""}
                         onChange={(e) =>
@@ -565,15 +580,18 @@ export function CampaignsAdminClient({
         </ul>
       </section>
 
-      <section>
-        <h2 className="text-lg font-semibold text-zinc-50">Campaigns</h2>
-        <ul className="mt-3 divide-y divide-zinc-800 border-t border-zinc-800">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Ledger</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Campaigns</h2>
+        </div>
+        <ul className="space-y-2">
           {rows.map((c) => {
             const legacy = c.verification_method === "click_receipt_only";
             return (
               <li
                 key={c.id}
-                className="flex flex-col gap-3 py-4 text-sm"
+                className="trc-row flex flex-col gap-3 text-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -617,7 +635,7 @@ export function CampaignsAdminClient({
                     {c.status === "active" ? (
                       <button
                         type="button"
-                        className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-300"
+                        className="trc-btn-quiet !min-h-0 !px-3 !py-1.5 text-xs"
                         onClick={() => setStatus(c.id, "draft")}
                       >
                         Pause to draft
@@ -635,7 +653,7 @@ export function CampaignsAdminClient({
                     {c.status !== "closed" ? (
                       <button
                         type="button"
-                        className="rounded-md border border-zinc-600 px-3 py-1.5 text-xs text-zinc-400"
+                        className="trc-btn-quiet !min-h-0 !px-3 !py-1.5 text-xs"
                         onClick={() => clearSchedule(c.id)}
                       >
                         Clear schedule
@@ -650,7 +668,7 @@ export function CampaignsAdminClient({
                       Starts
                       <input
                         type="datetime-local"
-                        className="mt-1 block rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                        className="mt-1 block trc-field px-2 py-1.5 text-xs"
                         defaultValue={toLocalInputValue(c.starts_at)}
                         id={`start-${c.id}`}
                       />
@@ -659,7 +677,7 @@ export function CampaignsAdminClient({
                       Ends
                       <input
                         type="datetime-local"
-                        className="mt-1 block rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                        className="mt-1 block trc-field px-2 py-1.5 text-xs"
                         defaultValue={toLocalInputValue(c.ends_at)}
                         id={`end-${c.id}`}
                       />
@@ -685,7 +703,7 @@ export function CampaignsAdminClient({
                 {c.status === "closed" && canCloseCampaigns ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <input
-                      className="min-w-[220px] flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs"
+                      className="min-w-[220px] flex-1 trc-field px-3 py-1.5 text-xs"
                       placeholder="Reopen reason (owner only)"
                       value={reopenReason[c.id] || ""}
                       onChange={(e) =>
@@ -706,7 +724,7 @@ export function CampaignsAdminClient({
                 ) : null}
 
                 {legacy && c.status !== "closed" ? (
-                  <div className="space-y-2 rounded-md border border-amber-500/20 bg-amber-500/5 p-3">
+                  <div className="trc-row space-y-2 border-amber-500/30">
                     <p className="text-xs text-amber-100/90">
                       Legacy click-only campaigns cannot grant new rewards until
                       converted to manual evidence. Conversion requires platform-owner
@@ -715,7 +733,7 @@ export function CampaignsAdminClient({
                     {canCloseCampaigns ? (
                       <>
                         <input
-                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          className="w-full trc-field px-3 py-2 text-xs"
                           placeholder="Owner conversion reason (required)"
                           value={convertDraft[c.id]?.reason || ""}
                           onChange={(e) =>
@@ -730,7 +748,7 @@ export function CampaignsAdminClient({
                           }
                         />
                         <textarea
-                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          className="w-full trc-field px-3 py-2 text-xs"
                           rows={2}
                           placeholder="Instructions for members"
                           value={convertDraft[c.id]?.instructions || ""}
@@ -746,7 +764,7 @@ export function CampaignsAdminClient({
                           }
                         />
                         <textarea
-                          className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs"
+                          className="w-full trc-field px-3 py-2 text-xs"
                           rows={2}
                           placeholder="Evidence requirements"
                           value={convertDraft[c.id]?.evidence || ""}

@@ -26,40 +26,44 @@ export function StaffResetDesk({
   }
 
   return (
-    <section className="space-y-4" data-staff-reset-desk="yes">
+    <section className="space-y-6" data-staff-reset-desk="yes">
       <AdminSubNav />
-      <div>
-        <p className="text-sm font-semibold text-amber-200">Password desk</p>
-        <h1 className="text-2xl font-black text-white">Approve a username reset</h1>
-        <p className="mt-2 text-sm text-zinc-300">
+      <header className="trc-fade-in max-w-2xl">
+        <p className="trc-eyebrow">Password desk</p>
+        <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
+          Approve a username reset
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
           These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card.
         </p>
+      </header>
+      <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        {requests.length === 0 ? (
+          <p className="trc-empty text-sm text-zinc-300">No reset requests are waiting.</p>
+        ) : (
+          <ul>
+            {requests.map((request) => (
+              <li key={request.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-white">@{request.username}</p>
+                  <p className="text-sm text-zinc-300">{request.status}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void approve(request.username)}
+                  className="trc-gold-btn rounded-xl px-3 text-sm"
+                >
+                  Approve code
+                </button>
+                {codes[request.username] && (
+                  <p className="w-full text-sm text-amber-200">Code: {codes[request.username]}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {note && <p className="text-sm text-zinc-200">{note}</p>}
       </div>
-      {requests.length === 0 ? (
-        <p className="trc-card rounded-2xl p-5 text-sm text-zinc-300">No reset requests are waiting.</p>
-      ) : (
-        <ul className="space-y-2">
-          {requests.map((request) => (
-            <li key={request.id} className="trc-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-              <div>
-                <p className="text-sm font-semibold text-white">@{request.username}</p>
-                <p className="text-sm text-zinc-300">{request.status}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void approve(request.username)}
-                className="trc-gold-btn rounded-xl px-3 py-2 text-sm"
-              >
-                Approve code
-              </button>
-              {codes[request.username] && (
-                <p className="w-full text-sm text-amber-200">Code: {codes[request.username]}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {note && <p className="text-sm text-zinc-200">{note}</p>}
     </section>
   );
 }

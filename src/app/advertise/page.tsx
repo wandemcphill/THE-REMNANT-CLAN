@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AdvertiseClient } from "@/components/ads/AdvertiseClient";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function AdvertisePage() {
   const supabase = await createClient();
@@ -37,6 +38,8 @@ export default async function AdvertisePage() {
   }
 
   return (
+    
+    <PageFrame>
     <AdvertiseClient
       currentUser={currentUser}
       registeredCount={registeredCount ?? 0}
@@ -46,5 +49,6 @@ export default async function AdvertisePage() {
       }
       campaigns={(campaigns || []) as AdCampaign[]}
     />
+    </PageFrame>
   );
 }

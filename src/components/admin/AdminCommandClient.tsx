@@ -334,13 +334,13 @@ export function AdminCommandClient({
   return (
     <div className="space-y-6">
       {/* Header + Executive Tabs */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-5">
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-rose-300">
+            <p className="trc-eyebrow inline-flex items-center gap-1.5">
               <ShieldAlert className="h-3.5 w-3.5" /> Sovereign Control Panel
-            </div>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold text-zinc-50 sm:text-3xl">
               Executive Command Center
             </h1>
             <p className="mt-1 text-xs text-zinc-400 max-w-2xl">
@@ -352,7 +352,7 @@ export function AdminCommandClient({
             type="button"
             disabled={syncingTikTok}
             onClick={handleSyncAllTikTok}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer disabled:opacity-60"
+            className="trc-btn-quiet cursor-pointer disabled:opacity-60"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${syncingTikTok ? "animate-spin" : ""}`}
@@ -363,49 +363,52 @@ export function AdminCommandClient({
           </button>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-2xl border border-white/10 bg-black/45 p-1 gap-1">
-          {(
-            [
-              { id: "studio", label: "Live & Broadcast Studio", icon: Radio },
-              {
-                id: "members",
-                label: `Members & Roles (${members.length})`,
-                icon: Users,
-              },
-              {
-                id: "approvals",
-                label: `Verifications & Ads (${
-                  pendingVerifications.length + inquiries.length
-                })`,
-                icon: Megaphone,
-              },
-              {
-                id: "affiliates",
-                label: "Onboard Affiliate Host",
-                icon: Globe2,
-              },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
-                  active
-                    ? "bg-amber-400 text-black shadow"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
       </section>
+
+      <div className="trc-chip-row" role="tablist" aria-label="Command sections">
+        {(
+          [
+            { id: "studio", label: "Studio", icon: Radio },
+            {
+              id: "members",
+              label: `Members (${members.length})`,
+              icon: Users,
+            },
+            {
+              id: "approvals",
+              label: `Approvals (${
+                pendingVerifications.length + inquiries.length
+              })`,
+              icon: Megaphone,
+            },
+            {
+              id: "affiliates",
+              label: "Affiliates",
+              icon: Globe2,
+            },
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
+                active
+                  ? "bg-amber-400 text-black shadow"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {toast && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-200 flex items-center gap-2">
@@ -415,13 +418,13 @@ export function AdminCommandClient({
 
       {/* TAB 1: LIVE & BROADCAST STUDIO */}
       {tab === "studio" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 trc-fade-in">
+        <div className="space-y-6 trc-fade-in">
           <form
             onSubmit={saveLiveSettings}
-            className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
+            className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-display font-bold text-zinc-50 flex items-center gap-2">
                 <Radio className="h-4 w-4 text-rose-400" /> TikTok LIVE Banner Control
               </h2>
               <label className="inline-flex items-center gap-2 text-xs font-bold text-amber-300 cursor-pointer">
@@ -444,7 +447,7 @@ export function AdminCommandClient({
                 value={liveTitle}
                 onChange={(e) => setLiveTitle(e.target.value)}
                 placeholder="Headline LIVE Title"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                className="trc-field"
               />
             </div>
 
@@ -457,7 +460,7 @@ export function AdminCommandClient({
                 value={liveUrl}
                 onChange={(e) => setLiveUrl(e.target.value)}
                 placeholder="https://www.tiktok.com/@mumcyimisiioluwa/live"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                className="trc-field"
               />
             </div>
 
@@ -465,7 +468,7 @@ export function AdminCommandClient({
               <label className="block text-[11px] font-semibold text-zinc-300 mb-1.5">
                 Mumcy Imisi Subscribed TikTok LIVE Formats (Auto-Unlocks Tools)
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="trc-chip-row">
                 {TIKTOK_LIVE_FORMATS.map((fmt) => {
                   const activeFmt = hostFormats.includes(fmt.id);
                   return (
@@ -476,7 +479,7 @@ export function AdminCommandClient({
                       className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
                         activeFmt
                           ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                          : "border-white/10 bg-black/40 text-zinc-400 hover:text-white"
+                          : "border-[color:var(--trc-card-border)] text-zinc-400 hover:text-white"
                       }`}
                     >
                       {activeFmt ? "✓ " : "+ "}
@@ -507,7 +510,7 @@ export function AdminCommandClient({
             onSubmit={publishBroadcast}
             className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
           >
-            <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-display font-bold text-zinc-50 flex items-center gap-2">
               <Send className="h-4 w-4 text-amber-300" /> Publish Clan Announcement
             </h2>
             <div className="grid grid-cols-3 gap-2.5">
@@ -517,7 +520,7 @@ export function AdminCommandClient({
                 value={bcTitle}
                 onChange={(e) => setBcTitle(e.target.value)}
                 placeholder="Broadcast Headline *"
-                className="col-span-2 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                className="trc-field col-span-2"
               />
               <select
                 value={bcCategory}
@@ -531,7 +534,7 @@ export function AdminCommandClient({
                       | "urgent"
                   )
                 }
-                className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                className="trc-field"
               >
                 <option value="live">LIVE Alert</option>
                 <option value="battle">Box Battle</option>
@@ -546,11 +549,11 @@ export function AdminCommandClient({
               value={bcBody}
               onChange={(e) => setBcBody(e.target.value)}
               placeholder="Message shown on HQ & LIVE Dashboard..."
-              className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+              className="trc-field"
             />
             <button
               type="submit"
-              className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer"
+              className="trc-btn-quiet cursor-pointer"
             >
               Publish Broadcast Now
             </button>
@@ -569,14 +572,14 @@ export function AdminCommandClient({
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Search by @username, display name, TikTok handle, or seal code..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 pl-10 pr-4 py-2 text-xs text-white"
+                className="trc-field pl-10"
               />
             </div>
 
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2 text-xs font-bold text-white"
+              className="trc-field font-bold max-w-xs"
             >
               <option value="all">All Roles ({members.length})</option>
               {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
@@ -589,7 +592,7 @@ export function AdminCommandClient({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/10 text-zinc-400">
+              <thead className="text-zinc-400">
                 <tr>
                   <th className="py-2.5 pr-3">Member</th>
                   <th className="py-2.5 px-3">Seal Code</th>
@@ -597,9 +600,9 @@ export function AdminCommandClient({
                   <th className="py-2.5 px-3">Badges</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="[&_tr]:align-top">
                 {filteredMembers.map((m) => (
-                  <tr key={m.id} className="hover:bg-white/[0.02]">
+                  <tr key={m.id}>
                     <td className="py-2.5 pr-3">
                       <Link
                         href={`/profile/${m.username}`}
@@ -627,7 +630,7 @@ export function AdminCommandClient({
                             is_verified: e.target.value !== "member",
                           })
                         }
-                        className="rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                        className="trc-field text-xs"
                       >
                         {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
                           <option key={r} value={r}>
@@ -648,7 +651,7 @@ export function AdminCommandClient({
                           className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
                             m.is_subscriber
                               ? "border-amber-400/45 bg-amber-400/20 text-amber-200"
-                              : "border-white/10 bg-white/5 text-zinc-400"
+                              : "border-[color:var(--trc-card-border)] text-zinc-400"
                           }`}
                         >
                           {m.is_subscriber ? "★ Subscriber" : "+ Subscriber"}
@@ -663,7 +666,7 @@ export function AdminCommandClient({
                           className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 ${
                             m.is_destiny_helper
                               ? "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
-                              : "border-white/10 bg-white/5 text-zinc-400"
+                              : "border-[color:var(--trc-card-border)] text-zinc-400"
                           }`}
                         >
                           <Crown className="h-2.5 w-2.5" />
@@ -698,18 +701,18 @@ export function AdminCommandClient({
       {tab === "approvals" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 trc-fade-in">
           <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <h2 className="text-base font-black text-white">
+            <h2 className="text-base font-display font-bold text-zinc-50">
               Pending Subscriber &amp; Affiliate Verifications ({pendingVerifications.length})
             </h2>
             {pendingVerifications.length === 0 ? (
-              <p className="text-xs text-zinc-400">
+              <p className="trc-empty text-xs text-zinc-400">
                 All caught up! Zero pending verification requests.
               </p>
             ) : (
               pendingVerifications.map((req) => (
                 <div
                   key={req.id}
-                  className="rounded-2xl bg-black/45 border border-white/10 p-4 flex items-center justify-between gap-3 text-xs"
+                  className="trc-row flex items-center justify-between gap-3 text-xs"
                 >
                   <div>
                     <span className="uppercase text-[10px] font-extrabold text-amber-300">
@@ -734,7 +737,7 @@ export function AdminCommandClient({
                         {req.subscribed_formats.map((fid) => (
                           <span
                             key={fid}
-                            className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-bold text-zinc-200"
+                            className="trc-row !inline-flex !w-auto !rounded-md !px-1.5 !py-0.5 text-[9px] font-bold text-zinc-200"
                           >
                             {getFormatSpec(fid)?.shortLabel || fid}
                           </span>
@@ -760,11 +763,11 @@ export function AdminCommandClient({
           </section>
 
           <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <h2 className="text-base font-black text-white">
+            <h2 className="text-base font-display font-bold text-zinc-50">
               Incoming Advertising Proposals ({inquiries.length})
             </h2>
             {inquiries.length === 0 ? (
-              <p className="text-xs text-zinc-400">
+              <p className="trc-empty text-xs text-zinc-400">
                 No new ad proposals yet. Sponsors apply via{" "}
                 <Link href="/advertise" className="text-amber-300 underline">
                   /advertise
@@ -776,7 +779,7 @@ export function AdminCommandClient({
                 {inquiries.map((inq) => (
                   <div
                     key={inq.id}
-                    className="rounded-2xl bg-black/45 border border-white/10 p-4 text-xs"
+                    className="trc-row text-xs"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-white">
@@ -796,8 +799,8 @@ export function AdminCommandClient({
             )}
 
             {/* Exclusive TRC Commercial Ad Campaign Publisher (Actual Banner File Upload) */}
-            <div className="pt-4 mt-4 border-t border-white/10 space-y-3">
-              <div className="text-sm font-black text-amber-300 flex items-center gap-1.5">
+            <div className="space-y-3">
+              <div className="font-display text-sm font-bold text-amber-300 flex items-center gap-1.5">
                 <Megaphone className="h-4 w-4" /> Publish Official Sponsor Ad
                 Campaign (TRC Exclusive Monopoly)
               </div>
@@ -810,14 +813,14 @@ export function AdminCommandClient({
                     value={adBrand}
                     onChange={(e) => setAdBrand(e.target.value)}
                     placeholder="Sponsor Brand Name *"
-                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <select
                     value={adTier}
                     onChange={(e) =>
                       setAdTier(e.target.value as AdCampaign["tier"])
                     }
-                    className="rounded-xl border border-white/15 bg-zinc-950 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   >
                     <option value="platinum">Platinum Takeover</option>
                     <option value="gold">Gold Arena Sponsor</option>
@@ -829,7 +832,7 @@ export function AdminCommandClient({
                     onChange={(e) =>
                       setAdPlacement(e.target.value as AdCampaign["placement"])
                     }
-                    className="rounded-xl border border-white/15 bg-zinc-950 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   >
                     <option value="homepage_hero">Homepage Hero Stage</option>
                     <option value="top_banner">Top Ticker Banner</option>
@@ -845,7 +848,7 @@ export function AdminCommandClient({
                   value={adHeadline}
                   onChange={(e) => setAdHeadline(e.target.value)}
                   placeholder="Campaign Headline *"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="w-full trc-field"
                 />
 
                 <textarea
@@ -853,10 +856,10 @@ export function AdminCommandClient({
                   value={adBody}
                   onChange={(e) => setAdBody(e.target.value)}
                   placeholder="Short promotional copy..."
-                  className="w-full rounded-xl border border-white/15 bg-black/50 p-2.5 text-xs text-white"
+                  className="trc-field"
                 />
 
-                <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/45 bg-black/50 hover:border-amber-400 p-3 text-xs text-amber-200 cursor-pointer transition">
+                <label className="trc-empty flex items-center justify-center gap-2 text-xs text-amber-200 cursor-pointer transition hover:border-amber-400">
                   <Upload className="h-4 w-4" />
                   <span>
                     {uploadingAdFile
@@ -879,7 +882,7 @@ export function AdminCommandClient({
                     value={adCta}
                     onChange={(e) => setAdCta(e.target.value)}
                     placeholder="CTA Label (Shop Now)"
-                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <input
                     type="url"
@@ -887,7 +890,7 @@ export function AdminCommandClient({
                     value={adTargetUrl}
                     onChange={(e) => setAdTargetUrl(e.target.value)}
                     placeholder="Sponsor Destination URL (https://...) *"
-                    className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                   <select
                     value={adPlatform}
@@ -896,7 +899,7 @@ export function AdminCommandClient({
                         e.target.value as AdCampaign["social_platform"]
                       )
                     }
-                    className="rounded-xl border border-white/15 bg-zinc-950 px-2.5 py-2 text-xs text-white"
+                    className="trc-field"
                   >
                     <option value="whatsapp">WhatsApp</option>
                     <option value="website">Website</option>
@@ -919,7 +922,7 @@ export function AdminCommandClient({
                   {campaigns.map((c) => (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/45 px-3 py-2 text-xs"
+                      className="trc-row flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-white truncate">
@@ -937,7 +940,7 @@ export function AdminCommandClient({
                         className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
                           c.is_active
                             ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
-                            : "bg-zinc-800 text-zinc-400"
+                            : "trc-btn-quiet !min-h-0 !px-2.5 !py-1 !text-[10px]"
                         }`}
                       >
                         {c.is_active ? "Active ✓" : "Paused"}
@@ -958,7 +961,7 @@ export function AdminCommandClient({
           className="trc-card rounded-3xl p-6 space-y-4 max-w-2xl trc-fade-in"
         >
           <div>
-            <h2 className="text-base font-black text-white flex items-center gap-2">
+            <h2 className="text-base font-display font-bold text-zinc-50 flex items-center gap-2">
               <Globe2 className="h-4 w-4 text-sky-400" /> Add Affiliate TikTok Creator Community
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
@@ -972,7 +975,7 @@ export function AdminCommandClient({
               value={affName}
               onChange={(e) => setAffName(e.target.value)}
               placeholder="Community Name *"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="text"
@@ -980,7 +983,7 @@ export function AdminCommandClient({
               value={affHandle}
               onChange={(e) => setAffHandle(e.target.value)}
               placeholder="TikTok @handle *"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -989,7 +992,7 @@ export function AdminCommandClient({
               value={affHost}
               onChange={(e) => setAffHost(e.target.value)}
               placeholder="Host Display Name"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
             <input
               type="number"
@@ -997,7 +1000,7 @@ export function AdminCommandClient({
               value={affCount}
               onChange={(e) => setAffCount(e.target.value)}
               placeholder="Member Count (Number Only)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
           </div>
           <input
@@ -1005,7 +1008,7 @@ export function AdminCommandClient({
             value={affWhat}
             onChange={(e) => setAffWhat(e.target.value)}
             placeholder="What box games or shows do they host?"
-            className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+            className="trc-field"
           />
           <button
             type="submit"

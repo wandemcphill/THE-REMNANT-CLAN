@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { MissionsClient } from "@/components/missions/MissionsClient";
 import type { Mission, Profile } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function MissionsPage() {
   const supabase = await createClient();
@@ -36,10 +37,13 @@ export default async function MissionsPage() {
   }
 
   return (
+    
+    <PageFrame>
     <MissionsClient
       currentUser={currentUser}
       missions={(missions || []) as Mission[]}
       completedMissionIds={completedMissionIds}
     />
+    </PageFrame>
   );
 }

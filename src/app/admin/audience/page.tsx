@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AudienceInsightsClient } from "@/components/admin/AudienceInsightsClient";
@@ -49,6 +50,8 @@ export default async function AdminAudiencePage() {
   >[];
 
   return (
+    
+    <PageFrame>
     <AudienceInsightsClient
       rows={
         (crmRows || []) as (MemberAudienceCrm & {
@@ -72,5 +75,6 @@ export default async function AdminAudiencePage() {
       }
       totalRegistered={profilesList.length}
     />
+    </PageFrame>
   );
 }

@@ -32,8 +32,8 @@ export function BattleNightKit({
   return (
     <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4" data-battle-kit="night">
       <div>
-        <p className="text-sm font-semibold text-amber-200">Battle night kit</p>
-        <h2 className="text-xl font-extrabold text-white">{title}</h2>
+        <p className="trc-eyebrow">Battle night kit</p>
+        <h2 className="mt-1 font-display text-xl font-bold text-white">{title}</h2>
         {when && <p className="mt-1 text-sm text-zinc-300">{when}</p>}
       </div>
       <div className="overflow-hidden rounded-2xl border border-amber-400/30 bg-[#120e09]">
@@ -42,8 +42,8 @@ export function BattleNightKit({
           <img src={flyerUrl} alt="" className="max-h-72 w-full object-cover object-top" />
         ) : (
           <div className="px-6 py-10 text-center">
-            <p className="text-sm font-semibold text-amber-200">Flyer</p>
-            <p className="mt-2 text-2xl font-black text-white">{title}</p>
+            <p className="trc-eyebrow">Flyer</p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">{title}</p>
             <p className="mt-2 text-sm text-zinc-300">{when || "Time to be announced"}</p>
           </div>
         )}
@@ -54,7 +54,9 @@ export function BattleNightKit({
       <div>
         <h3 className="text-sm font-bold text-white">Q&A thread</h3>
         {questions.length === 0 ? (
-          <p className="mt-1 text-sm text-zinc-300">No question yet. Ask one for the night.</p>
+          <div className="trc-empty mt-2">
+            <p className="text-sm text-zinc-300">No question yet. Ask one for the night.</p>
+          </div>
         ) : (
           <ul className="mt-2 space-y-2">
             {questions.map((question) => (
@@ -84,7 +86,7 @@ export function BattleNightKit({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Ask the battle"
-            className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+            className="trc-field flex-1"
           />
           <button type="submit" className="trc-gold-btn rounded-xl px-3 py-2 text-sm">
             Ask

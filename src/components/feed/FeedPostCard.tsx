@@ -138,7 +138,7 @@ export function FeedPostCard({
   }
 
   return (
-    <article className="trc-card rounded-2xl overflow-hidden">
+    <article className="trc-card overflow-hidden rounded-3xl">
       {/* Header */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -322,11 +322,13 @@ export function FeedPostCard({
 
       {/* Comments Section */}
       {commentsOpen && (
-        <div className="border-t border-white/10 bg-black/35 px-4 py-3 space-y-3">
+        <div className="trc-fade-in space-y-3 border-t border-white/10 px-4 py-3">
           {comments.length === 0 ? (
-            <p className="text-xs text-zinc-500">
-              Be the first Clan member to respond to this post.
-            </p>
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-400">
+                Be the first Clan member to respond to this post.
+              </p>
+            </div>
           ) : (
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
               {comments.map((c) => {
@@ -336,7 +338,7 @@ export function FeedPostCard({
                 return (
                   <div
                     key={c.id}
-                    className="flex items-start justify-between gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-xs"
+                    className="trc-row flex items-start justify-between gap-2 text-xs"
                   >
                     <div>
                       <span className="font-bold text-amber-200 mr-1.5">
@@ -370,7 +372,7 @@ export function FeedPostCard({
                   ? "Write a public comment..."
                   : "Sign in with username to comment..."
               }
-              className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+              className="trc-field flex-1"
             />
             <button
               type="submit"

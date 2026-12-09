@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { TraderBuybackClient } from "@/components/finance/TraderBuybackClient";
 import type { TrcCoinBuybackOrder } from "@/lib/finance/types";
@@ -25,11 +26,12 @@ export default async function TraderBuybackPage() {
     ]);
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">Buyback</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-sm text-zinc-400">
-        Sell trader inventory back to treasury at the published buyback rate.
-      </p>
+      <PageHeader
+        title="Buyback"
+        description="Sell trader inventory back to treasury at the published buyback rate."
+      />
       <TraderBuybackClient
         rate={(settings?.wholesale_buyback_rate_ngn as string | number | null) ?? null}
         orders={(orders || []) as TrcCoinBuybackOrder[]}

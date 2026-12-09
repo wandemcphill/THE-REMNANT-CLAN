@@ -1,8 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Gift, Loader2 } from "lucide-react";
+import {
+  resolveGiftAttempt,
+  type GiftAttempt,
+} from "@/lib/finance/gift-attempt";
 import type { TrcPageContext } from "@/lib/interactions/types";
+
+function newGiftRandom(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export function GiftButton({
   beneficiaryProfileId,
@@ -27,42 +38,84 @@ export function GiftButton({
   const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const attemptRef = useRef<GiftAttempt | null>(null);
 
   function send() {
     if (!signedIn) {
       setError("Sign in to gift");
       return;
     }
-    startTransition(async () => {
-      setError(null);
-      setOk(null);
-      const res = await fetch("/api/gifts/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: Number(amount),
+    if (sendingRef.current) return;
+
+    let attempt: GiftAttempt;
+    try {
+      attempt = resolveGiftAttempt(
+        attemptRef.current,
+        {
           beneficiaryProfileId,
-          idempotencyKey: `gift-${beneficiaryProfileId}-${Date.now()}-${amount}`,
-          // Host/programme attribution is derived server-side from box_application_id.
-          programmeCode: boxApplicationId ? undefined : programmeCode,
-          publicAnonymous: anonymous,
+          amount,
+          boxApplicationId,
+          programmeCode,
           contentType: context?.contentType,
           contentId: context?.contentId,
-          boxEventId,
-          boxApplicationId,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Gift failed");
-        return;
-      }
-      setOk(
-        `Sent. Beneficiary +${data.gift?.beneficiary_amount ?? ""} Withdrawable Prize TRC (platform fee applied).`
+        },
+        newGiftRandom()
       );
-      setOpen(false);
-    });
+    } catch (err) {
+      setOk(null);
+      setError(err instanceof Error ? err.message : "Enter a valid TRC amount");
+      return;
+    }
+
+    attemptRef.current = attempt;
+    sendingRef.current = true;
+    setSending(true);
+    setError(null);
+    setOk(null);
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/gifts/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: Number(amount),
+            beneficiaryProfileId,
+            idempotencyKey: attempt.idempotencyKey,
+            // Host/programme attribution is derived server-side from box_application_id.
+            programmeCode: boxApplicationId ? undefined : programmeCode,
+            publicAnonymous: anonymous,
+            contentType: context?.contentType,
+            contentId: context?.contentId,
+            boxEventId,
+            boxApplicationId,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(
+            data.error || "Gift failed. Confirm again to retry this same gift."
+          );
+          return;
+        }
+        attemptRef.current = null;
+        const gift = data.gift ?? {};
+        const credited = gift.beneficiary_amount ?? "";
+        setOk(
+          gift.idempotent
+            ? `Already sent. Beneficiary +${credited} Withdrawable Prize TRC. No second debit.`
+            : `Sent. Beneficiary +${credited} Withdrawable Prize TRC (platform fee applied).`
+        );
+        setOpen(false);
+      } catch {
+        setError("Gift failed. Confirm again to retry this same gift.");
+      } finally {
+        sendingRef.current = false;
+        setSending(false);
+      }
+    })();
   }
 
   return (
@@ -76,7 +129,7 @@ export function GiftButton({
         {beneficiaryLabel ? `Gift ${beneficiaryLabel}` : "Gift TRC"}
       </button>
       {open ? (
-        <div className="rounded-xl border border-zinc-700 bg-zinc-950/90 p-3 text-xs text-zinc-300">
+        <div className="trc-card rounded-xl p-3 text-xs">
           {beneficiaryLabel ? (
             <p className="mb-2 text-zinc-300">
               Beneficiary: <span className="text-amber-100">{beneficiaryLabel}</span>
@@ -87,30 +140,33 @@ export function GiftButton({
           ) : null}
           <p className="mb-2 text-zinc-400">
             Debits Ordinary TRC only. Platform commission is always applied.
+            Confirm again retries this amount; changing the amount starts a new gift.
           </p>
           <input
             type="number"
             min="1"
             step="1"
             value={amount}
+            disabled={sending}
             onChange={(e) => setAmount(e.target.value)}
-            className="mb-2 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 font-mono"
+            className="mb-2 w-full trc-field px-2 py-1.5 font-mono"
           />
           <label className="mb-2 flex items-center gap-2">
             <input
               type="checkbox"
               checked={anonymous}
+              disabled={sending}
               onChange={(e) => setAnonymous(e.target.checked)}
             />
             Hide my name publicly
           </label>
           <button
             type="button"
-            disabled={pending}
+            disabled={sending}
             onClick={send}
-            className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-100"
+            className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-100 disabled:opacity-60"
           >
-            {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Confirm gift
           </button>
         </div>

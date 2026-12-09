@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/layout/PageChrome";
 import type { Profile } from "@/types/database";
 
 type Status = {
@@ -47,20 +48,15 @@ export function DailyClaimClient({
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-10">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-amber-300/80">
-        Promotional TRC
-      </p>
-      <h1 className="mt-2 font-serif text-3xl text-zinc-50">Daily claim</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Manual claim only — logging in does not auto-credit. One claim of{" "}
-        <span className="text-amber-200">5 Promotional TRC</span> per Africa/Lagos
-        calendar day. Missed days do not accumulate. Raffle entries only; cannot be
-        gifted or withdrawn.
-      </p>
+    <div>
+      <PageHeader
+        eyebrow="Promotional TRC"
+        title="Daily claim"
+        description="Manual claim only — logging in does not auto-credit. One claim of 5 Promotional TRC per Africa/Lagos calendar day. Missed days do not accumulate. Raffle entries only; cannot be gifted or withdrawn."
+      />
       <p className="mt-4 text-xs text-zinc-500">Signed in as {currentUser.display_name}</p>
 
-      <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+      <div className="trc-card trc-fade-in mt-6 rounded-3xl p-5 sm:p-6 space-y-4">
         {status ? (
           <>
             <p className="text-sm text-zinc-300">
@@ -75,7 +71,7 @@ export function DailyClaimClient({
               type="button"
               disabled={pending || !status.available}
               onClick={claim}
-              className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/20 px-4 py-2.5 text-sm font-bold text-amber-100 disabled:opacity-40"
+              className="trc-gold-btn mt-4 rounded-xl px-4 text-sm disabled:opacity-40"
             >
               Claim 5 Promotional TRC
             </button>
@@ -88,11 +84,11 @@ export function DailyClaimClient({
         {error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-4 text-sm">
-        <Link href="/wallet/campaigns" className="text-amber-300 underline">
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/wallet/campaigns" className="trc-btn-quiet">
           Promotional campaigns
         </Link>
-        <Link href="/wallet" className="text-amber-300 underline">
+        <Link href="/wallet" className="trc-btn-quiet">
           Back to wallet
         </Link>
       </div>

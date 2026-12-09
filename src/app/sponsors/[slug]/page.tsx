@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -79,156 +80,159 @@ export default async function CompanySponsorPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-amber-300/80">
-        Company sponsor
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-4">
-        {sponsor.logo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={sponsor.logo_url}
-            alt={sponsor.company_name}
-            className="h-16 w-16 rounded-2xl border border-amber-400/40 object-cover"
-          />
-        ) : null}
-        <div>
-          <h1 className="font-serif text-3xl text-zinc-50">{sponsor.company_name}</h1>
-          {sponsor.website ? (
-            <a
-              href={sponsor.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-amber-300 hover:underline"
-            >
-              {sponsor.website}
-            </a>
-          ) : null}
-        </div>
-      </div>
-      {sponsor.description ? (
-        <p className="mt-4 text-sm text-zinc-300">{sponsor.description}</p>
-      ) : null}
-
-      {Object.keys(social).length > 0 ? (
-        <ul className="mt-4 flex flex-wrap gap-3 text-sm">
-          {Object.entries(social).map(([k, v]) =>
-            v ? (
-              <li key={k}>
+    <PageFrame>
+      <div className="space-y-6">
+        <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 space-y-4">
+          <p className="trc-eyebrow">Company sponsor</p>
+          <div className="flex flex-wrap items-center gap-4">
+            {sponsor.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={sponsor.logo_url}
+                alt={sponsor.company_name}
+                className="h-16 w-16 rounded-2xl border border-amber-400/40 object-cover"
+              />
+            ) : null}
+            <div>
+              <h1 className="font-display text-3xl font-bold text-white">
+                {sponsor.company_name}
+              </h1>
+              {sponsor.website ? (
                 <a
-                  href={v}
+                  href={sponsor.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-amber-200/90 hover:underline"
+                  className="text-sm text-amber-200 hover:underline"
                 >
-                  {k}
+                  {sponsor.website}
                 </a>
-              </li>
-            ) : null
-          )}
-        </ul>
-      ) : null}
-
-      {Object.keys(business).length > 0 ? (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold text-zinc-100">Business details</h2>
-          <dl className="mt-3 space-y-2 text-sm text-zinc-300">
-            {Object.entries(business).map(([k, v]) =>
-              v ? (
-                <div key={k} className="flex gap-2">
-                  <dt className="min-w-24 capitalize text-zinc-500">{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ) : null
-            )}
-          </dl>
+              ) : null}
+            </div>
+          </div>
+          {sponsor.description ? (
+            <p className="max-w-2xl text-sm text-zinc-300">{sponsor.description}</p>
+          ) : null}
+          {Object.keys(social).length > 0 ? (
+            <div className="flex flex-wrap gap-3 text-sm">
+              {Object.entries(social).map(([k, v]) =>
+                v ? (
+                  <a
+                    key={k}
+                    href={v}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-amber-200 hover:underline"
+                  >
+                    {k}
+                  </a>
+                ) : null
+              )}
+            </div>
+          ) : null}
         </section>
-      ) : null}
 
-      <div className="mt-6">
-        {giftBeneficiaryLabel ? (
-          <p className="mb-2 text-xs text-zinc-500">
-            Gifts on this page go to{" "}
-            <span className="text-amber-200">{giftBeneficiaryLabel}</span> (owner
-            operator) — not {sponsor.company_name}&apos;s company treasury.
-          </p>
+        {Object.keys(business).length > 0 ? (
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h2 className="font-display text-lg font-bold text-white">Business details</h2>
+            <dl className="space-y-2">
+              {Object.entries(business).map(([k, v]) =>
+                v ? (
+                  <div key={k} className="trc-row flex gap-3 text-sm">
+                    <dt className="min-w-24 capitalize text-zinc-400">{k}</dt>
+                    <dd className="text-zinc-200">{v}</dd>
+                  </div>
+                ) : null
+              )}
+            </dl>
+          </section>
         ) : null}
-        <InteractionBar
-          context={{
-            pageType: "sponsor",
-            pageId: sponsor.id,
-            contentType: "sponsor",
-            contentId: sponsor.id,
-          }}
-          signedIn={Boolean(user)}
-          beneficiaryProfileId={giftBeneficiary || undefined}
-          beneficiaryLabel={giftBeneficiaryLabel || undefined}
-          shareUrl={`/sponsors/${sponsor.slug}`}
-          shareTitle={sponsor.company_name}
-          showGift={Boolean(giftBeneficiary)}
-        />
-      </div>
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-zinc-100">Catalogue</h2>
-        {products.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No products listed yet.</p>
-        ) : (
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-            {products.map((p, idx) => (
-              <li
-                key={`${p.name || "item"}-${idx}`}
-                className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-4"
-              >
-                {p.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={p.image_url}
-                    alt={p.name || "Product"}
-                    className="mb-3 h-32 w-full rounded-lg object-cover"
-                  />
-                ) : null}
-                <p className="font-semibold text-zinc-100">{p.name || "Product"}</p>
-                {p.description ? (
-                  <p className="mt-1 text-sm text-zinc-400">{p.description}</p>
-                ) : null}
-                <p className="mt-2 text-sm text-amber-200">
-                  {p.price || "—"}
-                  {p.available === false ? (
-                    <span className="ml-2 text-xs text-zinc-500">Unavailable</span>
-                  ) : null}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          {giftBeneficiaryLabel ? (
+            <p className="text-sm text-zinc-400">
+              Gifts on this page go to{" "}
+              <span className="text-amber-200">{giftBeneficiaryLabel}</span> (owner
+              operator) — not {sponsor.company_name}&apos;s company treasury.
+            </p>
+          ) : null}
+          <InteractionBar
+            context={{
+              pageType: "sponsor",
+              pageId: sponsor.id,
+              contentType: "sponsor",
+              contentId: sponsor.id,
+            }}
+            signedIn={Boolean(user)}
+            beneficiaryProfileId={giftBeneficiary || undefined}
+            beneficiaryLabel={giftBeneficiaryLabel || undefined}
+            shareUrl={`/sponsors/${sponsor.slug}`}
+            shareTitle={sponsor.company_name}
+            showGift={Boolean(giftBeneficiary)}
+          />
+        </section>
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-zinc-100">Hosted Box Games</h2>
-        <ul className="mt-3 divide-y divide-zinc-800 border-t border-zinc-800">
-          {(events || []).length === 0 ? (
-            <li className="py-4 text-sm text-zinc-500">No hosted events yet.</li>
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-white">Catalogue</h2>
+          {products.length === 0 ? (
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-300">No products listed yet.</p>
+            </div>
           ) : (
-            (events || []).map((ev) => (
-              <li key={ev.id} className="py-4 text-sm">
-                <Link
-                  href="/battles"
-                  className="font-semibold text-amber-200 hover:underline"
-                >
-                  {ev.title}
-                </Link>
-                <p className="text-zinc-500">
-                  {ev.status}
-                  {ev.starts_at
-                    ? ` · ${new Date(ev.starts_at).toLocaleString()}`
-                    : ""}
-                </p>
-              </li>
-            ))
+            <ul>
+              {products.map((p, idx) => (
+                <li key={`${p.name || "item"}-${idx}`} className="trc-row space-y-2">
+                  {p.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.image_url}
+                      alt={p.name || "Product"}
+                      className="h-32 w-full rounded-xl object-cover"
+                    />
+                  ) : null}
+                  <p className="font-display font-bold text-white">{p.name || "Product"}</p>
+                  {p.description ? (
+                    <p className="text-sm text-zinc-300">{p.description}</p>
+                  ) : null}
+                  <p className="text-sm text-amber-200">
+                    {p.price || "—"}
+                    {p.available === false ? (
+                      <span className="ml-2 text-xs text-zinc-400">Unavailable</span>
+                    ) : null}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
-        </ul>
-      </section>
-    </div>
+        </section>
+
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-white">Hosted Box Games</h2>
+          {(events || []).length === 0 ? (
+            <div className="trc-empty">
+              <p className="text-sm text-zinc-300">No hosted events yet.</p>
+            </div>
+          ) : (
+            <div>
+              {(events || []).map((ev) => (
+                <div key={ev.id} className="trc-row text-sm">
+                  <Link
+                    href="/battles"
+                    className="font-display font-bold text-amber-200 hover:underline"
+                  >
+                    {ev.title}
+                  </Link>
+                  <p className="text-zinc-400">
+                    {ev.status}
+                    {ev.starts_at
+                      ? ` · ${new Date(ev.starts_at).toLocaleString()}`
+                      : ""}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </PageFrame>
   );
 }

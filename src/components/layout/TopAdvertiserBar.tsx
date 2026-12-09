@@ -19,7 +19,7 @@ export function TopAdvertiserBar({
   onOpenMenu,
 }: TopAdvertiserBarProps) {
   return (
-    <div className="sticky top-0 z-40 border-b border-amber-400/20 bg-[#050508]/95 backdrop-blur-xl">
+    <div className="sticky top-0 z-40 border-b border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 sm:px-6 h-12">
         <Link href="/" className="lg:hidden shrink-0" aria-label="Home">
           <TrcLogo size="sm" />
@@ -29,7 +29,7 @@ export function TopAdvertiserBar({
           type="button"
           onClick={onOpenSearch}
           aria-label="Search"
-          className="flex min-w-0 sm:flex-1 items-center justify-center sm:justify-start gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-200 transition cursor-pointer"
+          className="trc-btn-quiet flex min-h-0 min-w-0 sm:flex-1 items-center justify-center sm:justify-start gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:text-amber-200 cursor-pointer"
         >
           <Search className="h-4 w-4 shrink-0 text-amber-300" />
           <span className="hidden sm:inline truncate">Search</span>
@@ -41,7 +41,8 @@ export function TopAdvertiserBar({
         {currentUser ? (
           <Link
             href="/dashboard"
-            className="inline-flex max-w-[42vw] sm:max-w-[16rem] items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 text-sm font-bold text-amber-100"
+            aria-label={currentUser.display_name}
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-1.5 py-1 text-sm font-bold text-amber-100 sm:max-w-[16rem] sm:px-2.5"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-[11px] text-amber-300">
               {currentUser.avatar_url ? (
@@ -55,7 +56,9 @@ export function TopAdvertiserBar({
                 currentUser.display_name.slice(0, 1).toUpperCase()
               )}
             </span>
-            <span className="truncate">{currentUser.display_name}</span>
+            <span className="hidden max-w-[12rem] truncate sm:inline">
+              {currentUser.display_name}
+            </span>
             {unreadCount > 0 && (
               <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-black tabular-nums">
                 {unreadCount > 99 ? "99+" : unreadCount}
@@ -74,7 +77,7 @@ export function TopAdvertiserBar({
         <button
           type="button"
           onClick={onOpenMenu}
-          className="lg:hidden rounded-xl border border-white/15 bg-white/5 p-2 text-zinc-200 cursor-pointer"
+          className="trc-btn-quiet lg:hidden min-h-0 rounded-xl p-2 text-zinc-200 cursor-pointer"
           aria-label="Open menu"
         >
           <Menu className="h-4 w-4" />

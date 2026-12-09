@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { GiveawaysClient } from "@/components/giveaways/GiveawaysClient";
 import type { Giveaway, Profile, RechargePin } from "@/types/database";
@@ -48,6 +49,8 @@ export default async function GiveawaysPage() {
   }
 
   return (
+    
+    <PageFrame>
     <GiveawaysClient
       currentUser={currentUser}
       giveaways={(giveaways || []) as Giveaway[]}
@@ -55,5 +58,6 @@ export default async function GiveawaysPage() {
       myWonPins={myWonPins}
       recentWinners={(winners || []) as never[]}
     />
+    </PageFrame>
   );
 }
