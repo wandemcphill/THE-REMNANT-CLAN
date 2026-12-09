@@ -100,6 +100,7 @@ Local Auth+RPC (2026-12-09):
 - Approved trader `trc_coin_create_wholesale_purchase_order` with `provider=manual` → order `inventory_reserved` (100 coins @ 0.80 = ₦80).
 - Same RPC with `paystack` / `korapay` correctly rejected (`Paystack is not enabled` / `Korapay is not enabled`).
 - Non-trader member attempting wholesale is rejected (`approved trader required`).
+- Settle path: trader cannot settle (`settlement restricted`); finance reviewer cannot settle before `payment_verified`. `trc_coin_stamp_wholesale_provider_reference` is **service_role-only** (EXECUTE not granted to authenticated). Service-role `trc_coin_settle_purchase_order` from `inventory_reserved` → **`settled`** with `provider_reference=QA-MANUAL-PAY-001` and a settlement txn (matches the webhook/automation path in `src/lib/finance/wholesale.ts`). Trader wallet `lifetime_purchased` reflected **100** after settle.
 
 ## Cash-out desk (local note)
 
