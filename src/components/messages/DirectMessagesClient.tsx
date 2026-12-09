@@ -22,6 +22,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { ClanRole, DmMessage, DmThread, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 const MAX_DM_LENGTH = 1000;
 
@@ -1046,11 +1047,18 @@ export function DirectMessagesClient({
                 );
               })
             ) : (
-              <div className="trc-empty text-center text-sm text-zinc-400">
-                {filter === "unread"
-                  ? "All caught up — zero unread threads."
-                  : "No active threads yet — select a contact below to start."}
-              </div>
+              <EmptyState
+                title={
+                  filter === "unread"
+                    ? "All caught up"
+                    : "No active threads yet"
+                }
+                description={
+                  filter === "unread"
+                    ? "Zero unread threads."
+                    : "Select a contact below to start."
+                }
+              />
             )}
 
             {unstartedContacts.length > 0 && (

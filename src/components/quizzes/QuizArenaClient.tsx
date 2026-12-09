@@ -28,6 +28,7 @@ import type {
 import { isClanStaff } from "@/lib/clan-config";
 import { QUIZ_BANK_LABELS } from "@/lib/quiz-bank-labels";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { isDemoAccount } from "@/lib/presentation";
 
 interface QuizArenaClientProps {
@@ -708,11 +709,10 @@ export function QuizArenaClient({
 
             <div className="space-y-2.5">
               {sessionLeaderboard.length === 0 ? (
-                <div className="trc-empty">
-                  <p className="text-sm text-zinc-300">
-                    Scores appear here after a member answers. Sample names are not listed.
-                  </p>
-                </div>
+                <EmptyState
+                  title="No scores yet"
+                  description="Scores appear here after a member answers. Sample names are not listed."
+                />
               ) : (
                 sessionLeaderboard.map((row, idx) => (
                   <div

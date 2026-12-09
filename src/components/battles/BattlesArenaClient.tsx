@@ -26,6 +26,7 @@ import {
   type BattleFlyerPreset,
 } from "@/components/battles/BattleFlyerModal";
 import { BattleNightKit } from "@/components/battles/BattleNightKit";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 type OperatorSponsor = {
   id: string;
@@ -695,11 +696,7 @@ export function BattlesArenaClient({
       {/* Scheduled & Live Box Events */}
       <section className="space-y-4 trc-fade-in">
         {filteredEvents.length === 0 ? (
-          <div className="trc-empty text-center">
-            <p className="text-sm text-zinc-300">
-              No open battles match this filter.
-            </p>
-          </div>
+          <EmptyState title="No open battles match this filter." />
         ) : (
           (() => {
             const cards = filteredEvents.map((ev) => {
