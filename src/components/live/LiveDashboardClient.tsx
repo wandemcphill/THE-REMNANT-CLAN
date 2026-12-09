@@ -28,6 +28,7 @@ import type {
   Profile,
 } from "@/types/database";
 import { isClanAdmin, isClanStaff, ROLE_META } from "@/lib/clan-config";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 interface ChatMsg {
   id: string;
@@ -448,11 +449,7 @@ export function LiveDashboardClient({
                 </div>
               </>
             ) : (
-              <div className="trc-empty">
-                <p className="text-sm text-zinc-300">
-                  Next live voting bracket opens shortly in the Box Arena.
-                </p>
-              </div>
+              <EmptyState title="Next live voting bracket opens shortly in the Box Arena." />
             )}
           </div>
 
@@ -472,11 +469,7 @@ export function LiveDashboardClient({
               </Link>
             </div>
             {activeGiveaways.length === 0 ? (
-              <div className="trc-empty">
-                <p className="text-sm text-zinc-300">
-                  No live giveaways are open right now.
-                </p>
-              </div>
+              <EmptyState title="No live giveaways are open right now." />
             ) : (
               <div>
                 {activeGiveaways.map((g) => (
@@ -511,9 +504,7 @@ export function LiveDashboardClient({
 
             <p className="trc-eyebrow mb-2">Top gifters</p>
             {gifters.length === 0 ? (
-              <div className="trc-empty">
-                <p className="text-sm text-zinc-300">No gifters on the board yet.</p>
-              </div>
+              <EmptyState title="No gifters on the board yet." />
             ) : (
               <div>
                 {gifters.map((g, i) => (
@@ -616,9 +607,7 @@ export function LiveDashboardClient({
                   </Link>
                 </div>
                 {missions.length === 0 ? (
-                  <div className="trc-empty">
-                    <p className="text-sm text-zinc-300">No active missions right now.</p>
-                  </div>
+                  <EmptyState title="No active missions right now." />
                 ) : (
                   missions.slice(0, 3).map((m) => (
                     <Link
