@@ -968,9 +968,12 @@ export function DashboardWorkspaceClient({
                       >
                         <div>
                           <div className="font-extrabold text-white">
-                            {pin.network} · {pin.denomination}
+                            {pin.network} · {pin.denomination} Airtime PIN
                           </div>
-                          <div className="font-mono text-emerald-200 mt-0.5">
+                          <code className="mt-1 block font-mono text-sm font-black tracking-wider text-emerald-100">
+                            {pin.secret_pin}
+                          </code>
+                          <div className="font-mono text-emerald-200/80 mt-0.5 text-[11px]">
                             Dial: {pin.dial_code}
                           </div>
                         </div>
@@ -978,14 +981,22 @@ export function DashboardWorkspaceClient({
                           type="button"
                           onClick={async () => {
                             await navigator.clipboard
-                              .writeText(pin.dial_code)
+                              .writeText(pin.secret_pin)
                               .catch(() => {});
                             setCopiedPinId(pin.id);
                             setTimeout(() => setCopiedPinId(null), 2000);
                           }}
-                          className="rounded-xl bg-emerald-400 px-3 py-1.5 text-[11px] font-black text-black cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-xl bg-emerald-400 px-3 py-1.5 text-[11px] font-black text-black cursor-pointer"
                         >
-                          {copiedPinId === pin.id ? "Copied!" : "Copy Code"}
+                          {copiedPinId === pin.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" /> Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" /> Copy PIN
+                            </>
+                          )}
                         </button>
                       </div>
                     ))}

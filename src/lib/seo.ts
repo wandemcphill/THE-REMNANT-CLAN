@@ -158,12 +158,28 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   },
 };
 
+/** Default social card shared with the root layout. */
+export const DEFAULT_OG_IMAGE_PATH = "/brand/trc-hero.jpg";
+
+export function defaultOgImageUrl(siteUrl: string = getSiteUrl()): string {
+  return new URL(DEFAULT_OG_IMAGE_PATH, `${siteUrl}/`).toString();
+}
+
 /** Per-page metadata for a public route. Throws for routes missing copy, so a new page cannot ship without it. */
 export function pageMetadata(path: string): Metadata {
   const seo = PAGE_SEO[path];
   if (!seo) {
     throw new Error(`No SEO copy registered for ${path}`);
   }
+  const imageUrl = defaultOgImageUrl();
+  const images = [
+    {
+      url: imageUrl,
+      width: 1200,
+      height: 630,
+      alt: "The Remnant Clan — Mumcy Imisi Official Digital HQ",
+    },
+  ];
   return {
     title: seo.title,
     description: seo.description,
@@ -174,11 +190,13 @@ export function pageMetadata(path: string): Metadata {
       title: seo.title,
       description: seo.description,
       url: path,
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
+      images: [imageUrl],
     },
   };
 }
