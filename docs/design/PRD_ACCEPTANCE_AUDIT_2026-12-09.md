@@ -75,7 +75,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 ## Verified in this audit cycle (runtime)
 
-- Frontend tracker defects, checked over HTTP against live data on the dev server (2026-12-09): /affiliates renders no duplicated handle (guard in src/app/affiliates/page.tsx); /live has no rocket emoji; /marketplace/buy loads (200). The empty-state copy on /marketplace/buy is set by EmptyState in MarketplaceClient.tsx and appears only when filters match nothing. That state has not been seen in a browser.
+- Frontend tracker defects, checked over HTTP against live data on the dev server (2026-12-09): /affiliates renders no duplicated handle (guard in src/app/affiliates/page.tsx); /live has no rocket emoji; /marketplace/buy loads (200). The empty-state copy on /marketplace/buy is set by EmptyState in MarketplaceClient.tsx and appears only when filters match nothing. Seen in a browser on desktop (2026-12-09) with a nationality filter that matches nothing: the empty state shows the message, the guidance, and a "View sell offers" action. Not checked at phone width.
 
 - Logged-out pages return 200 after migration `20261249`: `/`, `/directory`, `/gifters`, `/partners`, `/live`, `/referrals`, `/birthdays`, `/messages`, `/affiliates`, `/verify/[serial]`, `/subscribers`, `/profile/[username]`, `/battles`, `/trailers`. HTTP status only; query errors are not logged, so this does not prove every query succeeded.
 
