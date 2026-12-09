@@ -44,7 +44,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Module | Requirement | Status | Evidence / gap |
 | --- | --- | --- | --- |
-| 6.1 Home HQ | Live registered-member counter, leadership showcase, gifters and partners showcase, media feed | Code | `src/app/page.tsx` present. Counter values not checked against live data. |
+| 6.1 Home HQ | Live registered-member counter in the top header | **Gap** | `src/components/layout/TopAdvertiserBar.tsx` (the header on every page) shows search, the account link and the menu only. No registered-member count is rendered there or on the home page. The only count is "N TRC Accounts" on `/live/stage`. Checked 2026-12-09 against the source and the rendered header. Needs an owner decision before it is built, because the owner has asked for no new features right now. |
 | 6.2 `/live` | TikTok deep-link, box-game register, voting, giveaways, community chat, announcements, missions, top gifters | Code | `src/components/live/LiveDashboardClient.tsx`. Not exercised. |
 | 6.3 `/battles` | Eight flagship box games | DB | Live read-only check (2026-12-09): all eight categories exist and are active (State, Church, Country, Most Beautiful, Most Handsome, Football, Akewi, Bible Quiz, sort order 1 to 8). The earlier "7 of 8" finding was wrong. The category table itself is not created by any migration (see the schema drift finding). Runtime rendering not checked. |
 | 6.3 `/battles` | Box Game builder for Mumcy and Chief Moderators | DB + Code | Category creation: RLS `box_categories_write_admin` (Mumcy and Chief Moderator), UI gated by `isClanAdmin`. Scheduling: migration `20261254` (PR #81) restricts main, gifter and sponsor hosts to Mumcy and Chief Moderators, and affiliate hosts to affiliate staff or admin. Moderators were able to schedule main-host events before this (verified in a rolled-back dry run). Runtime form submission not checked in a browser. |
@@ -74,6 +74,8 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 - **Open:** the cap undercounts any campaign or affiliate with more than 1000 real events in an hour. This is accepted as the owner's rule, but it should be revisited if the counts feed billing.
 
 ## Verified in this audit cycle (runtime)
+
+- Frontend tracker defects, checked over HTTP against live data on the dev server (2026-12-09): /affiliates renders no duplicated handle (guard in src/app/affiliates/page.tsx); /live has no rocket emoji; /marketplace/buy loads (200). The empty-state copy on /marketplace/buy is set by EmptyState in MarketplaceClient.tsx and appears only when filters match nothing. That state has not been seen in a browser.
 
 - Logged-out pages return 200 after migration `20261249`: `/`, `/directory`, `/gifters`, `/partners`, `/live`, `/referrals`, `/birthdays`, `/messages`, `/affiliates`, `/verify/[serial]`, `/subscribers`, `/profile/[username]`, `/battles`, `/trailers`. HTTP status only; query errors are not logged, so this does not prove every query succeeded.
 
