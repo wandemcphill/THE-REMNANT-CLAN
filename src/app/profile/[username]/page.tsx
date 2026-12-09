@@ -29,6 +29,7 @@ import { FollowButton } from "@/components/follows/FollowButton";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import { followTargetForProfileRole } from "@/lib/follows/rules";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 
 export default async function ProfilePage({
   params,
@@ -38,14 +39,15 @@ export default async function ProfilePage({
   const { username } = await params;
   const supabase = await createClient();
 
-  const [{ data: profileRow }, { data: authData }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("*")
-      .ilike("username", decodeURIComponent(username))
-      .maybeSingle(),
-    supabase.auth.getUser(),
-  ]);
+  // Signed-in viewers keep the full row, as before. Anon visitors get only the public columns
+  // (hidden fields such as birthday and loyalty points are not readable by anon).
+  const { data: authData } = await supabase.auth.getUser();
+  // The cast only narrows the select literal for the parser; the row is still typed as Profile below.
+  const { data: profileRow } = await supabase
+    .from("profiles")
+    .select((authData.user ? "*" : PUBLIC_PROFILE_COLUMNS) as "*")
+    .ilike("username", decodeURIComponent(username))
+    .maybeSingle();
 
   if (!profileRow) {
     notFound();
@@ -95,7 +97,7 @@ export default async function ProfilePage({
   const { data: userPostsRaw } = await supabase
     .from("posts")
     .select(
-      "*, author:profiles!posts_author_id_fkey(*), media:post_media(*), album:albums(id, title)"
+      `*, author:profiles!posts_author_id_fkey(${PUBLIC_PROFILE_COLUMNS}), media:post_media(*), album:albums(id, title)`
     )
     .eq("author_id", profile.id)
     .order("created_at", { ascending: false });
@@ -270,12 +272,14 @@ export default async function ProfilePage({
                       <Crown className="h-3 w-3" /> #{profile.top_gifter_rank} Top Gifter
                     </span>
                   )}
-                  <Link
-                    href={`/verify/${profile.seal_serial_code}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/20"
-                  >
-                    <ShieldCheck className="h-3 w-3" /> {profile.seal_serial_code}
-                  </Link>
+                  {profile.seal_serial_code && (
+                    <Link
+                      href={`/verify/${profile.seal_serial_code}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/20"
+                    >
+                      <ShieldCheck className="h-3 w-3" /> {profile.seal_serial_code}
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

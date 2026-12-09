@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import type { ClanRole, DmMessage, DmThread, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -258,7 +259,7 @@ export function DirectMessagesClient({
   );
 
   const selectSpec =
-    "*, founder:profiles!dm_threads_founder_id_fkey(*), counterpart:profiles!dm_threads_counterpart_id_fkey(*), affiliate:affiliate_communities(id, slug, community_name)";
+    `*, founder:profiles!dm_threads_founder_id_fkey(${PUBLIC_PROFILE_COLUMNS}), counterpart:profiles!dm_threads_counterpart_id_fkey(${PUBLIC_PROFILE_COLUMNS}), affiliate:affiliate_communities(id, slug, community_name)` as const;
 
   const fetchSingleThread = useCallback(async (threadId: string) => {
     const supabase = createClient();

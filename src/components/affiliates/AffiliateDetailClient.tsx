@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/StatePrimitives";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import {
   BookOpen,
   Calendar,
@@ -307,7 +308,7 @@ export function AffiliateDetailClient({
           user_id: currentUser.id,
           joined_via: autoOpenJoin ? "share_link" : "self_subscribe",
         })
-        .select("*, member:profiles!affiliate_community_members_user_id_fkey(*)")
+        .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
         .single();
       setJoiningCommunity(false);
 
@@ -375,7 +376,7 @@ export function AffiliateDetailClient({
         user_id: currentUser.id,
         joined_via: autoOpenJoin ? "share_link" : "self_subscribe",
       })
-      .select("*, member:profiles!affiliate_community_members_user_id_fkey(*)")
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
       .single();
 
     setJoiningCommunity(false);
@@ -654,7 +655,7 @@ export function AffiliateDetailClient({
         title: modTitle.trim() || "Community Moderator",
         added_by: currentUser.id,
       })
-      .select("*, moderator:profiles!affiliate_moderators_user_id_fkey(*)")
+      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
       .single();
 
     if (modErr) {
@@ -712,7 +713,7 @@ export function AffiliateDetailClient({
         user_id: targetUser.id,
         joined_via: "affiliate_invite",
       })
-      .select("*, member:profiles!affiliate_community_members_user_id_fkey(*)")
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
       .single();
 
     if (invErr) {

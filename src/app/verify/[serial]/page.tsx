@@ -1,10 +1,21 @@
 import Link from "next/link";
 import { ShieldCheck, ShieldAlert, CheckCircle2, ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/types/database";
+import type { ClanRole } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { PageFrame } from "@/components/layout/PageChrome";
+
+/** Fields returned by trc_verify_clan_seal (and by the fallback select). */
+type SealProfile = {
+  seal_serial_code: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  tiktok_handle: string | null;
+  role: ClanRole;
+  is_subscriber: boolean;
+};
 
 export default async function VerifySealPage({
   params,
@@ -15,13 +26,24 @@ export default async function VerifySealPage({
   const cleanSerial = decodeURIComponent(serial).trim().toUpperCase();
   const supabase = await createClient();
 
-  const { data: match } = await supabase
-    .from("profiles")
-    .select("*")
-    .ilike("seal_serial_code", cleanSerial)
-    .maybeSingle();
+  // Lookup runs in the database (trc_verify_clan_seal) because seal_serial_code is
+  // not readable by anonymous visitors. The RPC returns only the fields shown here.
+  const { data: matches, error: rpcError } = await supabase.rpc("trc_verify_clan_seal", {
+    p_serial: cleanSerial,
+  });
 
-  const profile = match as Profile | null;
+  let profile: SealProfile | null = ((matches as SealProfile[] | null) ?? [])[0] ?? null;
+
+  // Fallback for a deploy that runs before migration 20261248 is applied. It reads the serial
+  // column directly, which anon can do only until migration 20261249 revokes that column.
+  if (rpcError) {
+    const { data: direct } = await supabase
+      .from("profiles")
+      .select("seal_serial_code, username, display_name, avatar_url, tiktok_handle, role, is_subscriber")
+      .eq("seal_serial_code", cleanSerial)
+      .maybeSingle();
+    profile = (direct as SealProfile | null) ?? null;
+  }
 
   return (
     <PageFrame width="auth">

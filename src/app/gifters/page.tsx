@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { GiftersDestinyHubClient } from "@/components/gifters/GiftersDestinyHubClient";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
 import { PageFrame } from "@/components/layout/PageChrome";
 
@@ -17,7 +18,7 @@ export default async function GiftersPage() {
     supabase.auth.getUser(),
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .or(
         "role.in.(mumcy_imisi,chief_moderator,moderator,gifter,partner),is_destiny_helper.eq.true"
       ),
@@ -39,10 +40,13 @@ export default async function GiftersPage() {
     currentUser = (me as Profile | null) ?? null;
   }
 
-  const profiles = (profilesData || []) as Profile[];
+  // Anon rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
+  const profiles = (profilesData || []) as unknown as Profile[];
 
-  // Opportunistically auto-sync stale leader/gifter TikTok stats (older than 30m)
-  const staleTargets = profiles
+  // Opportunistically auto-sync stale leader/gifter TikTok stats (older than 30m).
+  // Signed-in only: anon rows never include tiktok_synced_at, so anon traffic would
+  // otherwise trigger outbound TikTok fetches on every page load.
+  const staleTargets = !user ? [] : profiles
     .filter(
       (p) =>
         p.tiktok_handle &&

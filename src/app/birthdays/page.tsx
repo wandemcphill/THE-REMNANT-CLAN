@@ -6,20 +6,19 @@ import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function BirthdaysPage() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  const [
-    {
-      data: { user },
-    },
-    { data: birthdayProfiles },
-    { data: wishes },
-  ] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select("*")
-      .not("birth_day", "is", null)
-      .not("birth_month", "is", null),
+  // Birthday day and month are hidden from anon (PRD section 3), so the celebrant list is for signed-in users only.
+  const [{ data: birthdayProfiles }, { data: wishes }] = await Promise.all([
+    user
+      ? supabase
+          .from("profiles")
+          .select("*")
+          .not("birth_day", "is", null)
+          .not("birth_month", "is", null)
+      : Promise.resolve({ data: [] }),
     supabase
       .from("birthday_wishes")
       .select(

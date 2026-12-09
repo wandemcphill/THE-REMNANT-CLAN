@@ -1,4 +1,5 @@
 import { PageFrame } from "@/components/layout/PageChrome";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AffiliateDetailClient } from "@/components/affiliates/AffiliateDetailClient";
@@ -94,12 +95,12 @@ export default async function AffiliateDetailPage({
   ] = await Promise.all([
     supabase
       .from("affiliate_moderators")
-      .select("*, moderator:profiles!affiliate_moderators_user_id_fkey(*)")
+      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
       .eq("affiliate_id", affiliate.id)
       .order("created_at", { ascending: true }),
     supabase
       .from("affiliate_community_members")
-      .select("*, member:profiles!affiliate_community_members_user_id_fkey(*)")
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
       .eq("affiliate_id", affiliate.id)
       .order("created_at", { ascending: false }),
     supabase
@@ -110,7 +111,7 @@ export default async function AffiliateDetailPage({
     supabase
       .from("posts")
       .select(
-        "*, author:profiles!posts_author_id_fkey(*), media:post_media(*), album:albums(id, title)"
+        `*, author:profiles!posts_author_id_fkey(${PUBLIC_PROFILE_COLUMNS}), media:post_media(*), album:albums(id, title)`
       )
       .eq("affiliate_id", affiliate.id)
       .order("created_at", { ascending: false })

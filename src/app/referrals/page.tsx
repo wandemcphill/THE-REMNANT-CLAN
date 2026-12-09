@@ -6,23 +6,23 @@ import type { Profile } from "@/types/database";
 export default async function ReferralsPage() {
   const supabase = await createClient();
 
-  const [
-    {
-      data: { user },
-    },
-    { data: topRecruiters },
-  ] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select(
-        "id, username, display_name, avatar_url, role, is_verified, referrals_count, loyalty_points"
-      )
-      .gt("referrals_count", 0)
-      .order("referrals_count", { ascending: false })
-      .order("loyalty_points", { ascending: false })
-      .limit(15),
-  ]);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Referral counts and loyalty points are hidden from anon (PRD section 3), so the
+  // recruiter board is shown to signed-in members only.
+  const { data: topRecruiters } = user
+    ? await supabase
+        .from("profiles")
+        .select(
+          "id, username, display_name, avatar_url, role, is_verified, referrals_count, loyalty_points"
+        )
+        .gt("referrals_count", 0)
+        .order("referrals_count", { ascending: false })
+        .order("loyalty_points", { ascending: false })
+        .limit(15)
+    : { data: [] };
 
   let currentUser: Profile | null = null;
   let myInvites: Pick<

@@ -1,4 +1,5 @@
 import { PageFrame } from "@/components/layout/PageChrome";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   DirectMessagesClient,
@@ -35,13 +36,13 @@ export default async function MessagesPage({
     supabase.auth.getUser(),
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .eq("role", "mumcy_imisi")
       .limit(1)
       .maybeSingle(),
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .in("role", [
         "chief_moderator",
         "moderator",
@@ -54,14 +55,15 @@ export default async function MessagesPage({
     supabase.from("affiliate_communities").select("*"),
     supabase
       .from("affiliate_moderators")
-      .select("*, moderator:profiles!affiliate_moderators_user_id_fkey(*)"),
+      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
     supabase
       .from("affiliate_community_members")
-      .select("*, member:profiles!affiliate_community_members_user_id_fkey(*)"),
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
   ]);
 
   const founderProfile = (founder as Profile | null) ?? null;
-  const specialProfiles = (staffAndEligible || []) as Profile[];
+  // Rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
+  const specialProfiles = (staffAndEligible || []) as unknown as Profile[];
   const affiliates = (affiliatesRaw || []) as AffiliateCommunity[];
   const affById = new Map(affiliates.map((a) => [a.id, a]));
 
@@ -79,9 +81,9 @@ export default async function MessagesPage({
   if (missingOwnerIds.length > 0) {
     const { data: owners } = await supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .in("id", missingOwnerIds);
-    extraOwnerProfiles = (owners || []) as Profile[];
+    extraOwnerProfiles = (owners || []) as unknown as Profile[];
   }
 
   const profilePool = new Map<string, Profile>();
@@ -136,7 +138,7 @@ export default async function MessagesPage({
         supabase
           .from("dm_threads")
           .select(
-            "*, founder:profiles!dm_threads_founder_id_fkey(*), counterpart:profiles!dm_threads_counterpart_id_fkey(*), affiliate:affiliate_communities(id, slug, community_name)"
+            `*, founder:profiles!dm_threads_founder_id_fkey(${PUBLIC_PROFILE_COLUMNS}), counterpart:profiles!dm_threads_counterpart_id_fkey(${PUBLIC_PROFILE_COLUMNS}), affiliate:affiliate_communities(id, slug, community_name)`
           )
           .or(`founder_id.eq.${user.id},counterpart_id.eq.${user.id}`)
           .order("last_message_at", { ascending: false }),
