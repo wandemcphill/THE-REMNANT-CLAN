@@ -17,6 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Giveaway, Profile, RechargePin } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
+import { giveawayDrawMessage, giveawayEnterMessage } from "@/lib/giveaways/result";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { winnerSentence } from "@/lib/clan-desk";
 
@@ -73,7 +74,7 @@ export function GiveawaysClient({
     setSuccessMsg(null);
 
     const supabase = createClient();
-    const { error } = await supabase.rpc("enter_clan_giveaway", {
+    const { data, error } = await supabase.rpc("enter_clan_giveaway", {
       p_giveaway_id: giveawayId,
     });
 
@@ -82,8 +83,9 @@ export function GiveawaysClient({
       return;
     }
 
-    setEnteredIds((prev) => [...prev, giveawayId]);
-    setSuccessMsg("Entry locked in! (+10 Loyalty Points awarded)");
+    const result = data as { replayed?: boolean } | null;
+    setEnteredIds((prev) => (prev.includes(giveawayId) ? prev : [...prev, giveawayId]));
+    setSuccessMsg(giveawayEnterMessage(result));
     router.refresh();
   }
 
@@ -98,9 +100,7 @@ export function GiveawaysClient({
       return;
     }
     setSuccessMsg(
-      `The draw is finished. ${data?.winners_selected ?? 0} ${
-        (data?.winners_selected ?? 0) === 1 ? "person won" : "people won"
-      }.`
+      giveawayDrawMessage(data as { winners_selected?: number; replayed?: boolean } | null)
     );
     router.refresh();
   }
