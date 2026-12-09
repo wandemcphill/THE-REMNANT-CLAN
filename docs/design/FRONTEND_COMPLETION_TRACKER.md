@@ -7,9 +7,12 @@ Last updated: 2026-12-09 (cycle 1 — initial 61-route inventory)
 - **Total routes discovered**: 61 (`src/app/**/page.tsx`)
 - **Total screens discovered**: 61
 - **Screens completed / verified in Batch 1–2**: 8 (`/battles`, `/affiliates`, `/live`, `/marketplace/buy`, `/marketplace/sell`, `/help`, `/auth`, `/subscribers`)
-- **Active PRs**: [PR #38](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/38) (`feat/ws-a-batch2-member-craft` — Obsidian Gold craft cleanup across 7 member & arena screens)
-- **Merged PRs**: [PR #36](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/36) (Obsidian Gold foundation), [PR #37](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/37) (Batch 1 core screens)
-- **Next batch**: Batch 3 — upgrade remaining bare `trc-empty` blocks on `/wallet`, `/live`, `/giveaways`, `/missions`, `/help`, `/affiliates`, `/partners`, and `/subscribers` to `EmptyState`.
+- **Active PRs**: none
+- **Merged PRs**: [PR #36](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/36) (Obsidian Gold foundation), [PR #37](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/37) (Batch 1 core screens), [PR #38](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/38) (Batch 2 member craft), [PR #39](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/39) (EmptyState adoption), [PR #40](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/40) (EmptyState on wallet, giveaways, affiliates, home), [PR #41](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/41) (EmptyState on trader screens and communications), [PR #42](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/42) (this record), [PR #43](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/43) (live and birthday emoji cleanup), [PR #44](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/44) (EmptyState on albums and directory)
+- **Partially changed, not browser-verified**: the screens touched by PRs #38–#44 (craft cleanup and EmptyState swaps). They don't count toward the verified total until they're browser-checked in every state.
+- **Still open**: about 40 files still have bare `trc-empty` blocks, including `/messages`, `/referrals`, `/trailers`, `/tutorials`, `/clinic`, and several finance and admin screens. The finance and admin ones must go through the security-review gate before changing.
+- **Open defects**: emoji remains in box-game labels and suggested birthday wish texts (both need a product decision).
+- **Next batch**: browser-verify the non-finance screens already changed, then continue the bare `trc-empty` sweep on `/messages`, `/referrals`, `/trailers`, `/tutorials`, and `/clinic`.
 
 ## Specialist team ownership
 
