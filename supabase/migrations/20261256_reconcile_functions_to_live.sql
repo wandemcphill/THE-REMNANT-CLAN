@@ -9,9 +9,9 @@
 --     requires. Without it the daily claim is rejected.
 --   * trc_comm_candidates, trc_comm_category, trc_comm_template, trc_comm_commit_in_app: the platform_live
 --     event type routes to the official platform profile.
---   * trc_raffle_generate_weekly_instances: live does NOT call trc_raffle_publish_seed_commit. That RPC requires
---     service_role or the platform owner, and the daily pg_cron job runs as postgres, so the call would fail
---     every run. Seed commits happen through the app path (src/lib/finance/raffle-draw.ts).
+--   * trc_raffle_generate_weekly_instances: identical to live. It calls trc_raffle_publish_seed_commit, whose
+--     gate currently rejects the postgres role used by pg_cron; live's daily job has failed with
+--     "owner or service role required" since 2026-12-07. The gate is fixed in 20261257, not here.
 --
 -- Every statement here is a CREATE OR REPLACE with the live definition, so it is a no-op on live.
 -- Grants, RLS flags and function ownership are not changed by CREATE OR REPLACE.
