@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -110,9 +111,11 @@ export function TraderBuybackClient({
       <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
         <h2 className="font-display text-lg font-bold text-zinc-50">Buyback orders</h2>
         {orders.length === 0 ? (
-          <div className="trc-empty">
-            <p className="font-semibold text-zinc-100">No buyback orders yet.</p>
-          </div>
+          <EmptyState
+            eyebrow="Buyback"
+            title="No buyback orders yet"
+            description="Submitted buyback requests and bank settlement references will appear here."
+          />
         ) : (
           <ul>
             {orders.map((order) => (

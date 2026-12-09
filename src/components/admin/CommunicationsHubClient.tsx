@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { renderTemplate, templateForEvent, TEMPLATES } from "@/lib/communications/templates";
 
@@ -248,9 +249,11 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
           <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Delivery picture</h2>
         </div>
         {counts.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm font-semibold text-zinc-100">No messages in this filter.</p>
-          </div>
+          <EmptyState
+            eyebrow="Queue"
+            title="No messages in this filter"
+            description="Queued, sent, or failed deliveries matching your filter will appear here."
+          />
         ) : (
           <ul>
             {counts.map(([status, total]) => (
