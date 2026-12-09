@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import {
@@ -175,9 +176,13 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       )}
 
       {filtered.length === 0 ? (
-        <div className="trc-empty">
-          <p className="text-sm text-zinc-400">No live offers match these filters.</p>
-        </div>
+        <EmptyState
+          eyebrow="Marketplace"
+          title="No live offers match these filters"
+          description="Try broadening your nationality, country, or payment method filters, or check the opposite side of the book."
+          actionLabel={mode === "buy" ? "View sell offers" : "View buy offers"}
+          actionHref={mode === "buy" ? "/marketplace/sell" : "/marketplace/buy"}
+        />
       ) : (
         <ul className="trc-card rounded-3xl p-5 sm:p-6">
           {filtered.map((offer) => (

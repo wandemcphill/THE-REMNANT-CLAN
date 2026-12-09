@@ -663,7 +663,7 @@ export function BattlesArenaClient({
 
       {/* All Box Categories Filter Pills */}
       <section>
-        <div className="trc-chip-row">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setSelectedCatSlug("all")}

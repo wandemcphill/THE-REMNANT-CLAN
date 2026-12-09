@@ -198,7 +198,10 @@ export default async function AffiliatesPage() {
                           {aff.community_name}
                         </h2>
                         <div className="text-xs text-amber-300 font-semibold truncate">
-                          Host: {aff.host_name} ({aff.tiktok_handle})
+                          Host: {aff.host_name}
+                          {aff.tiktok_handle && !aff.host_name.includes(aff.tiktok_handle)
+                            ? ` (${aff.tiktok_handle})`
+                            : ""}
                         </div>
                       </div>
                     </div>
