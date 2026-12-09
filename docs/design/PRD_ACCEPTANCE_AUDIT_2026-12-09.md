@@ -46,15 +46,22 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | --- | --- | --- | --- |
 | 6.1 Home HQ | Live registered-member counter, leadership showcase, gifters and partners showcase, media feed | Code | `src/app/page.tsx` present. Counter values not checked against live data. |
 | 6.2 `/live` | TikTok deep-link, box-game register, voting, giveaways, community chat, announcements, missions, top gifters | Code | `src/components/live/LiveDashboardClient.tsx`. Not exercised. |
-| 6.3 `/battles` | Eight flagship box games | Open | Game names not checked one by one against seed data. |
+| 6.3 `/battles` | Eight flagship box games | Code (partial) | Seven names found in code: State, Church, Most Beautiful, Most Handsome, Football, Akewi and Bible Quiz. "Country" appears only in application copy, not as a named game. Each game's seed or runtime existence is not verified. |
 | 6.3 `/battles` | Box Game builder for Mumcy and Chief Moderators | Open | Not checked. |
-| 6.4 `/giveaways` | Recharge PINs masked until draw, revealed only to the winner | Open | Not checked. |
-| 6.4 `/giveaways` | Subscriber-only toggle | Open | Not checked. |
+| 6.4 `/giveaways` | Recharge PINs masked until draw, revealed only to the winner | DB | Restrictive SELECT policy on `recharge_pins` (migration `20261202`): staff, the winning user, or the giveaway creator only. Staff and the creator can read PINs before the draw, which is by design for the admin upload flow. Not yet runtime-verified. |
+| 6.4 `/giveaways` | Subscriber-only toggle, enforced server-side | DB | `trc_enter_giveaway` (migration `20261241`) rejects non-subscribers for `subscribers_only` giveaways, unless the role is Mumcy or Chief Moderator. |
 | 6.5 `/help` | Pending Review → Queued → Helped | Code | `src/components/help/HelpSegmentClient.tsx`. |
 | 6.6 `/missions`, `/passport` | Missions, loyalty, streaks, passport, seal generator for eligible roles | Code | Components present. Not exercised. |
 | 6.7 `/affiliates` | Affiliate hub and TRC page with TikTok button | Code | `src/app/affiliates/[slug]/page.tsx`. Not exercised. |
-| 6.8 `/advertise` | Impression and outbound-click analytics | Open | Components present. Event tracking not verified. |
+| 6.8 `/advertise` | Impression and outbound-click analytics | DB + Code | `track_ad_interaction` records impressions and clicks per campaign (migrations `20261251`, `20261252`). Anonymous inflation is capped at 1000 per event per campaign per hour (owner decision). Ad counters are not yet runtime-verified in a browser. |
+| 6.8 Affiliates | Outbound TikTok click counts | DB | `track_affiliate_click` (migrations `20261251`, `20261252`), capped at 1000 clicks per community per hour. |
 | 6.9 `/messages` | No member-to-member messaging | DB | Same DM rule as section 5. |
+
+## Findings from this cycle
+
+- **Schema drift (fixed):** `track_ad_interaction` and `track_affiliate_click` ran in the live database with no migration in the repo and no ledger row. Migration `20261251` captured their definitions unchanged (PR #76).
+- **Anonymous counter inflation (fixed, owner rule):** the same two functions had no per-target limit. Migration `20261252` (PR #77) caps each event type at 1000 per target per hour. Dry run: 1100 calls move a counter by exactly 1000. The trailer counters use the same rule (migration `20261250`, PR #73).
+- **Open:** the cap undercounts any campaign or affiliate with more than 1000 real events in an hour. This is accepted as the owner's rule, but it should be revisited if the counts feed billing.
 
 ## Verified in this audit cycle (runtime)
 
