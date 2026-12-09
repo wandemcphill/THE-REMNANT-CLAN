@@ -1,4 +1,4 @@
-﻿# PRD acceptance audit (in progress)
+# PRD acceptance audit (in progress)
 
 Date: 2026-12-09
 Source: `PRD.md` v2.0. The PRD has no separate acceptance-criteria section. This audit uses its concrete requirements in sections 2 to 6.
