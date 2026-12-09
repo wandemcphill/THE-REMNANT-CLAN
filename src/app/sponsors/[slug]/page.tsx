@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { InteractionBar } from "@/components/interactions/InteractionBar";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 type SponsorProduct = {
   name?: string;
@@ -174,9 +175,7 @@ export default async function CompanySponsorPage({
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <h2 className="font-display text-lg font-bold text-white">Catalogue</h2>
           {products.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-300">No products listed yet.</p>
-            </div>
+            <EmptyState title="No products listed yet." />
           ) : (
             <ul>
               {products.map((p, idx) => (
@@ -208,9 +207,7 @@ export default async function CompanySponsorPage({
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <h2 className="font-display text-lg font-bold text-white">Hosted Box Games</h2>
           {(events || []).length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-300">No hosted events yet.</p>
-            </div>
+            <EmptyState title="No hosted events yet." />
           ) : (
             <div>
               {(events || []).map((ev) => (

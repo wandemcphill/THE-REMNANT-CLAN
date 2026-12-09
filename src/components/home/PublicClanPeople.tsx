@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, Heart, Shield, Users } from "lucide-react";
 import { ROLE_META } from "@/lib/clan-config";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   publicHomeIdentity,
   selectPublicHomePeople,
@@ -136,11 +137,10 @@ export function PublicClanPeople({
               )}
             </Link>
           ) : (
-            <div className="trc-empty mb-2">
-              <p className="text-sm text-zinc-300">
-                The chief moderator&apos;s picture and profile appear here for everyone.
-              </p>
-            </div>
+            <EmptyState
+              title="Chief moderator not named yet"
+              description="The chief moderator's picture and profile appear here for everyone."
+            />
           )}
           {otherModerators.map((moderator) => (
             <Link
@@ -163,11 +163,10 @@ export function PublicClanPeople({
       <div className="space-y-3">
         <h3 className="font-display text-lg font-bold text-white">Top gifters</h3>
         {people.topGifters.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm text-zinc-200">
-              Top gifters will appear here when the clan names them. Their profiles stay public.
-            </p>
-          </div>
+          <EmptyState
+            title="No top gifters named yet"
+            description="Top gifters will appear here when the clan names them. Their profiles stay public."
+          />
         ) : (
           <div className="trc-card rounded-3xl p-4 sm:p-5">
             {people.topGifters.map((gifter) => (

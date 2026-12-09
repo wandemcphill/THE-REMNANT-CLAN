@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   CheckCircle2,
   MapPin,
@@ -451,9 +452,7 @@ export default async function ProfilePage({
           Published Posts &amp; Media ({posts.length})
         </h2>
         {posts.length === 0 ? (
-          <div className="trc-empty text-center">
-            <p className="text-sm text-zinc-400">No public media posts published yet.</p>
-          </div>
+          <EmptyState title="No public media posts published yet." />
         ) : (
           posts.map((post) => (
             <FeedPostCard
