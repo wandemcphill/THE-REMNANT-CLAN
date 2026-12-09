@@ -16,8 +16,8 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
 | Web access with SEO and OpenGraph previews | Code + local runtime (PR #103; rechecked 2026-12-09) | `src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts`. Local Next `:3200`: `/robots.txt` 200 (disallows admin/api/auth/wallet/etc., points at sitemap); `/sitemap.xml` 200 with **15** `<loc>` entries; home emits `og:title`, `og:description`, `og:url`, `twitter:card=summary_large_image`, and canonical. Deployed `theremnantclan.com` / `www` returned errors from this environment (not a clean 200), so production SEO remains unchecked. |
-| PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code + local HTTP | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Local Next: `/manifest.webmanifest` and `/sw.js` returned 200; `/download` 200 with iOS/Android/PWA install guidance copy. Install prompt event (`beforeinstallprompt`) and a real `.apk` binary not exercised. |
-| Capacitor Android and iOS wrapper | Code + repo inventory | `capacitor.config.ts` (`appId: com.theremnantclan.app`, `webDir: mobile-shell`). Native trees present: `android/app/build.gradle`, `AndroidManifest.xml`, `ios/App/App.xcodeproj/project.pbxproj`. Signed `.aab` / `.ipa` builds not produced in this cycle. |
+| PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code + local HTTP + CI APK | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Local Next: `/manifest.webmanifest` and `/sw.js` returned 200; `/download` 200 with iOS/Android/PWA install guidance. CI workflow `Build Android release APK` on `main` runs `npx cap sync android` + `./gradlew assembleRelease` and uploads artifact `trc-android-release` (~2.9 MB APK) — verified on runs after #117/#118. Install prompt event (`beforeinstallprompt`) still not browser-exercised; Play-signed release keystore not verified. |
+| Capacitor Android and iOS wrapper | Code + repo inventory + CI | `capacitor.config.ts` (`appId: com.theremnantclan.app`, `webDir: mobile-shell`). Native trees present: `android/app/build.gradle`, `AndroidManifest.xml`, `ios/App/App.xcodeproj/project.pbxproj`. Android release APK builds successfully in GitHub Actions (`assembleRelease`). Signed Play Store `.aab` and iOS `.ipa` not produced in this cycle. |
 
 ## 3. Core principles
 
@@ -92,10 +92,14 @@ Ran against local Supabase (`127.0.0.1:54321`) + Next on `:3200`. No production 
 
 Browser MCP was unavailable for the local sweep; UI coverage for that pass was HTTP 200 smoke on the listed routes.
 
+## Wholesale / payment providers (local note)
+
+Local `trc_coin_finance_settings` row: `payment_mode=manual`, `paystack_enabled=false`, `korapay_enabled=false`, wholesale sell rate `0.80` NGN. Unit tests for wholesale attempt helpers pass (`src/lib/finance/wholesale-attempt.test.ts`, 5/5). Live Paystack/Korapay checkout cannot be exercised without provider secrets and enabling those flags.
+
 ## Not yet covered
 
-- Capacitor signed builds and PWA install prompt.
+- PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`.
 - Deployed-domain SEO / social-card validator (`theremnantclan.com` did not return a clean 200 from this environment on 2026-12-09).
 - Authenticated end-to-end media upload against R2 or Cloudinary.
-- Wholesale Paystack/Korapay end-to-end (providers need live secrets; local finance settings are `manual`).
+- Wholesale Paystack/Korapay end-to-end (local providers disabled; mode is `manual`).
 - Live apply of migration `20261264` (merged in PR #113; needs rotated DB credentials — no `TRC_DATABASE_URL` in agent env).
