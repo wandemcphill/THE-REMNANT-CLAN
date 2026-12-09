@@ -269,6 +269,15 @@ export default async function AffiliateDetailPage({
   const moderators = (modsRaw || []) as AffiliateModerator[];
   const members = (membersRaw || []) as AffiliateCommunityMember[];
 
+  // Public subscriber total (count only). Member rows are visible only to the viewer and staff.
+  const { data: memberCountRows } = await supabase.rpc("affiliate_member_counts", {
+    p_affiliate_ids: [affiliate.id],
+  });
+  const communityMemberCount = Number(
+    (memberCountRows as { affiliate_id: string; member_count: number }[] | null)?.[0]
+      ?.member_count ?? 0
+  );
+
   const isOwner = Boolean(
     currentUser &&
       ((affiliate.owner_id === currentUser.id &&
@@ -292,6 +301,7 @@ export default async function AffiliateDetailPage({
       autoOpenJoin={join === "1"}
       moderators={moderators}
       communityMembers={members}
+      communityMemberCount={communityMemberCount}
       categories={(categoriesRaw || []) as BoxCategory[]}
       events={(eventsRaw || []) as BoxEvent[]}
       myAppliedEventIds={myAppliedEventIds}
