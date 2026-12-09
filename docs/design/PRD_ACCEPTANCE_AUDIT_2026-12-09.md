@@ -1,4 +1,4 @@
-# PRD acceptance audit (in progress)
+﻿# PRD acceptance audit (in progress)
 
 Date: 2026-12-09
 Source: `PRD.md` v2.0. The PRD has no separate acceptance-criteria section. This audit uses its concrete requirements in sections 2 to 6.
@@ -37,7 +37,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | --- | --- | --- |
 | DM pairs: Mumcy ↔ Chief Moderator, Moderator, Gifter, Partner, Affiliate Owner only | DB | `private.can_dm_pair`, migration `20261246` (PR #66). Community members and subscribers have no DM pair. |
 | RLS enforces DM pairs | DB (catalog, live, 2026-12-09) | `dm_threads_insert` and `dm_messages_insert` both check `private.can_dm_pair`. Trigger `trg_enforce_dm_roles` is BEFORE INSERT OR UPDATE on `dm_threads` (tgtype 23), enabled, and calls `private.enforce_dm_thread_roles`, which rejects any pair where `can_dm_pair` is false. `dm_threads_update` has no pair check of its own, so the trigger covers repointing a thread. Read-only catalog check: no logged-in test calls were made. |
-| Subscribers page shows picture and `@username` only | Code | `src/app/subscribers/page.tsx` selects `id, username, tiktok_handle, avatar_url`. |
+| Subscribers page shows picture and `@username` only | Runtime (logged-out browser, 2026-12-09) | `src/app/subscribers/page.tsx` selects `id, username, tiktok_handle, avatar_url`. The rendered page with live data (13 subscribers) shows, per row, an avatar, the TikTok handle and a "Subscriber" tag, and no names or other fields. |
 | Affiliate owners show community member count as a number only | Live (migration `20261262` applied, ledger row recorded) | PR #92 (merged, `0b69f8e`) restricts `affiliate_community_members` reads to the member and affiliate staff, adds the count-only RPC `affiliate_member_counts`, and removes member DM buttons. Security review approved. Live check (rolled back): anon sees 0 membership rows; the count RPC returns counts; an owner sees their own community; a member sees their own row. Profile, directory, and messages lists of other users' communities will be empty for non-staff viewers as a result. |
 
 ## 6. Feature modules
