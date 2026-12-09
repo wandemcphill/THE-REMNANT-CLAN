@@ -343,11 +343,7 @@ export default async function HomePage() {
         <MediaComposer currentUser={currentUser} />
         <div className="space-y-5">
           {posts.length === 0 ? (
-            <div className="trc-empty text-center">
-              <p className="text-sm text-zinc-200">
-                Highlights will appear here when the clan posts them.
-              </p>
-            </div>
+            <EmptyState title="Highlights will appear here when the clan posts them." />
           ) : (
             posts.map((post) => (
               <FeedPostCard
