@@ -552,11 +552,17 @@ do $$
 begin
   if not exists (select 1 from pg_policies where tablename = 'quiz_sessions' and policyname = 'quiz_sessions_select_all') then
     create policy quiz_sessions_select_all on public.quiz_sessions for select to anon, authenticated using (true);
+  end if;
+  -- The affiliate migration (20261130_affiliate_autonomy...) may already have created the write policy.
+  -- Keep this block replayable on a fresh database.
+  if not exists (select 1 from pg_policies where tablename = 'quiz_sessions' and policyname = 'quiz_sessions_write_staff') then
     create policy quiz_sessions_write_staff on public.quiz_sessions for all to authenticated using ((select private.is_staff())) with check ((select private.is_staff()));
   end if;
 
   if not exists (select 1 from pg_policies where tablename = 'quiz_questions' and policyname = 'quiz_questions_select_all') then
     create policy quiz_questions_select_all on public.quiz_questions for select to anon, authenticated using (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'quiz_questions' and policyname = 'quiz_questions_write_staff') then
     create policy quiz_questions_write_staff on public.quiz_questions for all to authenticated using ((select private.is_staff())) with check ((select private.is_staff()));
   end if;
 
