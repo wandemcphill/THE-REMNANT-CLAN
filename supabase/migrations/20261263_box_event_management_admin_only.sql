@@ -10,7 +10,7 @@ returns boolean
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_event public.box_events%rowtype;
@@ -68,7 +68,7 @@ create or replace function public.trc_box_update_event_presentation(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_event public.box_events%rowtype;
@@ -113,7 +113,7 @@ create or replace function public.trc_box_open_voting(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_event public.box_events%rowtype;
@@ -151,7 +151,7 @@ create or replace function public.trc_box_crown_winner(p_application_id uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_app public.box_applications%rowtype;
@@ -198,9 +198,19 @@ for update
 to authenticated
 using (
   (affiliate_id is null and (select private.is_admin()))
-  or (affiliate_id is not null and (select private.is_affiliate_staff(box_events.affiliate_id)))
+  or (
+    affiliate_id is not null
+    and host_page_type = 'affiliate'
+    and host_page_id = box_events.affiliate_id
+    and (select private.is_affiliate_staff(box_events.affiliate_id))
+  )
 )
 with check (
   (affiliate_id is null and (select private.is_admin()))
-  or (affiliate_id is not null and (select private.is_affiliate_staff(box_events.affiliate_id)))
+  or (
+    affiliate_id is not null
+    and host_page_type = 'affiliate'
+    and host_page_id = box_events.affiliate_id
+    and (select private.is_affiliate_staff(box_events.affiliate_id))
+  )
 );
