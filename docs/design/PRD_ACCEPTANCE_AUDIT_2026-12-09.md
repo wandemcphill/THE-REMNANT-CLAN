@@ -38,7 +38,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | DM pairs: Mumcy ↔ Chief Moderator, Moderator, Gifter, Partner, Affiliate Owner only | DB | `private.can_dm_pair`, migration `20261246` (PR #66). Community members and subscribers have no DM pair. |
 | RLS enforces DM pairs | Open | The function is verified. That `dm_threads` RLS calls it was not re-checked in this audit. |
 | Subscribers page shows picture and `@username` only | Code | `src/app/subscribers/page.tsx` selects `id, username, tiktok_handle, avatar_url`. |
-| Affiliate owners show community member count as a number only | Open | The owner studio lists members. Public-page rendering not checked. |
+| Affiliate owners show community member count as a number only | Live (migration `20261262` applied, ledger row recorded) | PR #92 (merged, `0b69f8e`) restricts `affiliate_community_members` reads to the member and affiliate staff, adds the count-only RPC `affiliate_member_counts`, and removes member DM buttons. Security review approved. Live check (rolled back): anon sees 0 membership rows; the count RPC returns counts; an owner sees their own community; a member sees their own row. Profile, directory, and messages lists of other users' communities will be empty for non-staff viewers as a result. |
 
 ## 6. Feature modules
 
