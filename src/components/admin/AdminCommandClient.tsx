@@ -21,6 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
 import type { AdCampaign, ClanRole, ClanSettings, Profile } from "@/types/database";
 import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   DEFAULT_HOST_FORMATS,
   TIKTOK_LIVE_FORMATS,
@@ -705,9 +706,10 @@ export function AdminCommandClient({
               Pending Subscriber &amp; Affiliate Verifications ({pendingVerifications.length})
             </h2>
             {pendingVerifications.length === 0 ? (
-              <p className="trc-empty text-xs text-zinc-400">
-                All caught up! Zero pending verification requests.
-              </p>
+              <EmptyState
+                title="All caught up"
+                description="Zero pending verification requests."
+              />
             ) : (
               pendingVerifications.map((req) => (
                 <div
