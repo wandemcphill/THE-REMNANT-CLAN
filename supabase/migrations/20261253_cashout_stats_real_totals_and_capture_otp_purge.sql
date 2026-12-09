@@ -46,3 +46,7 @@ begin
   return v_count;
 end;
 $function$;
+
+-- Match the live grants explicitly, so a fresh database rebuild does not inherit PUBLIC execute.
+revoke all on function public.trc_comm_purge_otp_requests() from public, anon, authenticated;
+grant execute on function public.trc_comm_purge_otp_requests() to service_role;
