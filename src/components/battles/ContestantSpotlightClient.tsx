@@ -24,6 +24,7 @@ import { formatTikTokCompact } from "@/lib/tiktok-stats";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { GiftButton } from "@/components/gifts/GiftButton";
 import { ShareButton } from "@/components/interactions/ShareButton";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 interface ContestantSpotlightClientProps {
   currentUser: Profile | null;
@@ -617,9 +618,7 @@ export function ContestantSpotlightClient({
 
         <div className="trc-card rounded-3xl p-5 sm:p-6">
           {qaList.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm font-semibold text-zinc-100">No answers are posted yet.</p>
-            </div>
+            <EmptyState title="No answers are posted yet." />
           ) : null}
           {qaList.map((qa, idx) => (
             <div

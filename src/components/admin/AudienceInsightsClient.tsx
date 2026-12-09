@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import type { MemberAudienceCrm, Profile } from "@/types/database";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
 
@@ -445,10 +446,10 @@ export function AudienceInsightsClient({
 
           <div className="space-y-3">
             {geoStats.countries.length === 0 ? (
-              <p className="trc-empty text-xs text-zinc-400">
-                Location metrics populate automatically as members complete
-                their profiles.
-              </p>
+              <EmptyState
+                title="No location data yet"
+                description="Location metrics populate automatically as members complete their profiles."
+              />
             ) : (
               geoStats.countries.map(([country, count]) => {
                 const pct = Math.round(

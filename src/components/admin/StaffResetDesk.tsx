@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 export function StaffResetDesk({
   requests,
@@ -39,7 +40,7 @@ export function StaffResetDesk({
       </header>
       <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         {requests.length === 0 ? (
-          <p className="trc-empty text-sm text-zinc-300">No reset requests are waiting.</p>
+          <EmptyState title="No reset requests are waiting." />
         ) : (
           <ul>
             {requests.map((request) => (

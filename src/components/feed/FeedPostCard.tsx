@@ -20,6 +20,7 @@ import type { Post, PostComment, Profile } from "@/types/database";
 import { ROLE_META, isClanStaff } from "@/lib/clan-config";
 import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 interface FeedPostCardProps {
   post: Post;
@@ -324,11 +325,10 @@ export function FeedPostCard({
       {commentsOpen && (
         <div className="trc-fade-in space-y-3 border-t border-white/10 px-4 py-3">
           {comments.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-400">
-                Be the first Clan member to respond to this post.
-              </p>
-            </div>
+            <EmptyState
+              title="No comments yet"
+              description="Be the first Clan member to respond to this post."
+            />
           ) : (
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
               {comments.map((c) => {
