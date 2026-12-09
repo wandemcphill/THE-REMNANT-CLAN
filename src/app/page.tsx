@@ -1,5 +1,6 @@
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   Radio,
   Gift,
@@ -237,11 +238,13 @@ export default async function HomePage() {
         </div>
 
         {battles.length === 0 || !featuredBattle ? (
-          <div className="trc-empty">
-            <p className="text-sm text-zinc-200">
-              No battle is posted yet. The live still opens at 2:00 PM and 8:00 PM WAT.
-            </p>
-          </div>
+          <EmptyState
+            eyebrow="Box Battles"
+            title="No battle is posted yet"
+            description="The live still opens daily at 2:00 PM and 8:00 PM WAT."
+            actionLabel="Open LIVE Dashboard"
+            actionHref="/live"
+          />
         ) : (
           <div className="space-y-3">
             <Link

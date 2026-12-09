@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import type { Profile } from "@/types/database";
 import type {
@@ -274,9 +275,13 @@ export function WalletClient({
             {transactionsError}
           </p>
         ) : transactions.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm text-zinc-400">No ledger transactions yet.</p>
-          </div>
+          <EmptyState
+            eyebrow="Ledger"
+            title="No ledger transactions yet"
+            description="Completed coin purchases, gifts, raffle entries, and prize conversions will appear here."
+            actionLabel="Buy TRC Coins"
+            actionHref="/marketplace/buy"
+          />
         ) : (
           <ul>
             {transactions.map((txn) => (
