@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { isClanAdmin } from "@/lib/clan-config";
 import type { ClanRole } from "@/types/database";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 interface CommandItem {
   href: string;
@@ -407,9 +408,7 @@ export function CommandPaletteModal({
 
         <div className="max-h-[62vh] overflow-y-auto p-2.5 space-y-1">
           {visibleItems.length === 0 ? (
-            <div className="trc-empty text-center text-sm text-zinc-400">
-              No matching TRC page or tool for &ldquo;{query}&rdquo;.
-            </div>
+            <EmptyState title={`No matching TRC page or tool for “${query}”.`} />
           ) : (
             visibleItems.map((item, idx) => {
               const Icon = item.icon;

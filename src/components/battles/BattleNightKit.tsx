@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { formatWat } from "@/lib/presentation";
 import { voteTotalLabel } from "@/lib/clan-desk";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 interface KitQuestion {
   id: string;
@@ -54,8 +55,8 @@ export function BattleNightKit({
       <div>
         <h3 className="text-sm font-bold text-white">Q&A thread</h3>
         {questions.length === 0 ? (
-          <div className="trc-empty mt-2">
-            <p className="text-sm text-zinc-300">No question yet. Ask one for the night.</p>
+          <div className="mt-2">
+            <EmptyState title="No question yet. Ask one for the night." />
           </div>
         ) : (
           <ul className="mt-2 space-y-2">
