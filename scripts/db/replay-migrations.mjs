@@ -1,0 +1,146 @@
+/**
+ * Build a fresh database from the repo: Supabase-like bootstrap, then the live schema
+ * baseline, then every file in supabase/migrations in order. Exits non-zero on any failure.
+ *
+ * Disposable use only. The target must be a loopback host (localhost, 127.0.0.1, ::1);
+ * anything else is refused so this cannot be pointed at production.
+ *
+ *   TRC_REPLAY_DATABASE_URL=postgresql://user:pass@127.0.0.1:5432/trc_replay node scripts/db/replay-migrations.mjs
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { isIP } from "node:net";
+import pg from "pg";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const MIGRATIONS_DIR = path.join(ROOT, "supabase", "migrations");
+const BASELINE = path.join(ROOT, "supabase", "baseline", "live_schema_baseline.sql");
+const MIN_PUBLIC_TABLES = 100;
+
+// Stands in for what Supabase provides: roles, auth/storage/cron/net stubs, and the
+// extensions a stock postgres image may lack. Mirrors the Supabase surface the migrations use.
+const BOOTSTRAP = `
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+  if not exists (select 1 from pg_roles where rolname = 'supabase_admin') then create role supabase_admin nologin; end if;
+end $$;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+set search_path = public, extensions;
+create schema if not exists auth;
+create schema if not exists storage;
+create schema if not exists cron;
+create schema if not exists net;
+create schema if not exists private;
+create schema if not exists public;
+do $$ begin if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then create publication supabase_realtime; end if; end $$;
+grant usage on schema public, extensions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+create table if not exists auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text, phone text, raw_user_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz default now(), updated_at timestamptz default now()
+);
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create or replace function auth.role() returns text language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon') $$;
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+create table if not exists storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid, metadata jsonb, created_at timestamptz default now(), updated_at timestamptz default now());
+create or replace function storage.foldername(name text) returns text[] language sql immutable as $$
+  select string_to_array(name, '/') $$;
+create table if not exists cron.job (jobid bigint, jobname text, schedule text, command text, active boolean default true);
+create or replace function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$ select 1::bigint $$;
+create or replace function cron.schedule(schedule text, command text) returns bigint language sql as $$ select 1::bigint $$;
+create or replace function cron.unschedule(job_name text) returns boolean language sql as $$ select true $$;
+create or replace function cron.unschedule(job_id bigint) returns boolean language sql as $$ select true $$;
+create or replace function net.http_post(url text, body jsonb default '{}'::jsonb, params jsonb default '{}'::jsonb, headers jsonb default '{}'::jsonb, timeout_milliseconds int default 5000) returns bigint language sql as $$ select 1::bigint $$;
+`;
+
+function assertLoopbackUrl(raw) {
+  if (!raw) throw new Error("TRC_REPLAY_DATABASE_URL is not set");
+  const url = new URL(raw);
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  const loopback = host === "localhost" || (isIP(host) === 4 && host.startsWith("127.")) || host === "::1";
+  if (!loopback) throw new Error(`refusing non-loopback replay target host: ${host}`);
+  return url.toString();
+}
+
+// Same ordering as the Supabase CLI: numeric prefix first, then full filename.
+function migrationFiles() {
+  const key = (f) => f.match(/^\d+/)?.[0] ?? "";
+  return fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort((a, b) => (key(a) === key(b) ? (a < b ? -1 : a > b ? 1 : 0) : key(a) < key(b) ? -1 : 1));
+}
+
+// pg_cron is not available on a stock postgres image; cron calls are stubbed by BOOTSTRAP.
+function prepareSql(sql) {
+  return sql.replace(/create\s+extension\s+(if\s+not\s+exists\s+)?pg_cron[^;]*;/gi, "select 1;");
+}
+
+async function runStatement(client, sql) {
+  await client.query("begin");
+  try {
+    await client.query(sql);
+    await client.query("commit");
+  } catch (err) {
+    await client.query("rollback").catch(() => {});
+    throw err;
+  }
+}
+
+async function main() {
+  const connectionString = assertLoopbackUrl(process.env.TRC_REPLAY_DATABASE_URL);
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  const failures = [];
+  try {
+    await client.query(BOOTSTRAP);
+    console.log("bootstrap: ok");
+
+    await runStatement(client, prepareSql(fs.readFileSync(BASELINE, "utf8")));
+    console.log("baseline: ok");
+
+    const files = migrationFiles();
+    let applied = 0;
+    for (const file of files) {
+      try {
+        await runStatement(client, prepareSql(fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8")));
+        applied++;
+      } catch (err) {
+        failures.push({ file, error: err.message });
+        console.log(`FAIL ${file}: ${err.message}`);
+      }
+    }
+    console.log(`migrations: ${applied}/${files.length} applied, ${failures.length} failed`);
+
+    const { rows } = await client.query(
+      "select count(*)::int as n from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'",
+    );
+    const publicTables = rows[0].n;
+    console.log(`public base tables: ${publicTables}`);
+    if (publicTables < MIN_PUBLIC_TABLES) failures.push({ file: "(schema)", error: `only ${publicTables} public tables` });
+  } finally {
+    await client.end();
+  }
+
+  if (failures.length > 0) {
+    console.error(`replay FAILED with ${failures.length} problem(s)`);
+    process.exit(1);
+  }
+  console.log("replay OK");
+}
+
+main().catch((err) => {
+  console.error(err.message);
+  process.exit(1);
+});

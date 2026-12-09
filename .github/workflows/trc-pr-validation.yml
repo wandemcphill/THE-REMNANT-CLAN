@@ -189,3 +189,45 @@ jobs:
       - name: Remove disposable PostgreSQL container
         if: always()
         run: docker rm -f trc-postgres-comm || true
+
+  fresh-database-replay:
+    name: Fresh database replay (baseline + all migrations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start disposable PostgreSQL 16 on runner loopback
+        run: |
+          docker run --detach --rm --name trc-postgres-replay --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres-replay pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres-replay pg_isready -U trc -d postgres
+          docker exec trc-postgres-replay createdb -U trc trc_replay
+
+      - name: Build a fresh database from the baseline and every migration
+        env:
+          TRC_REPLAY_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/replay-migrations.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres-replay || true
