@@ -135,6 +135,9 @@ export function WalletClient({
           <Link href="/marketplace/sell" className="trc-btn-quiet">
             Sell
           </Link>
+          <Link href="/marketplace/orders" className="trc-btn-quiet">
+            Orders
+          </Link>
           <Link href="/raffle" className="trc-btn-quiet">
             Raffle
           </Link>
