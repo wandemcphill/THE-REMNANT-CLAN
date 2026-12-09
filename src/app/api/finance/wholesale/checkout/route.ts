@@ -82,7 +82,9 @@ export async function POST(request: Request) {
       checkoutUrl: result.checkout.checkout_url || null,
       fiatAmount: result.order.fiat_amount,
       rate: result.order.wholesale_rate_snapshot,
+      status: result.order.status,
       replayed: "replayed" in result ? result.replayed : false,
+      terminal: "terminal" in result ? Boolean(result.terminal) : false,
       needsReconciliation:
         "needsReconciliation" in result ? Boolean(result.needsReconciliation) : false,
     });
