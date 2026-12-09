@@ -94,6 +94,11 @@ describe("per-page SEO copy", () => {
     expect(meta.alternates?.canonical).toBe("/battles");
     expect((meta.openGraph as { title?: string }).title).toBe(PAGE_SEO["/battles"].title);
     expect((meta.twitter as { card?: string }).card).toBe("summary_large_image");
+    const ogImages = (meta.openGraph as { images?: Array<{ url?: string }> }).images;
+    expect(ogImages?.[0]?.url).toMatch(/\/brand\/trc-hero\.jpg$/);
+    expect((meta.twitter as { images?: string[] }).images?.[0]).toMatch(
+      /\/brand\/trc-hero\.jpg$/
+    );
   });
 
   it("pageMetadata refuses unregistered routes", () => {
