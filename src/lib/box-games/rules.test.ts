@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   eligibleSupportTotal,
+  entryIntroMode,
   isValidIntroVideoDuration,
   supportProgressPercent,
   validateContestantIntro,
@@ -29,6 +30,31 @@ describe("Phase 2 Box Games rules", () => {
         introText: "Written only",
       }).ok
     ).toBe(true);
+  });
+
+  it("keeps a verified extensionless upload as a video", () => {
+    expect(
+      entryIntroMode({
+        mediaUrl: "https://res.cloudinary.com/trc/video/upload/v1/battle-intro",
+        verificationId: "ver-1",
+      })
+    ).toBe("video");
+    expect(
+      entryIntroMode({
+        mediaUrl: "https://cdn.example/clip",
+        mediaType: "video",
+      })
+    ).toBe("video");
+    expect(
+      entryIntroMode({
+        mediaUrl: "https://cdn.example/photo.jpg",
+      })
+    ).toBe("photo_text");
+    expect(
+      entryIntroMode({
+        mediaUrl: "https://cdn.example/clip.mp4",
+      })
+    ).toBe("video");
   });
 
   it("rejects compulsory-video assumptions", () => {

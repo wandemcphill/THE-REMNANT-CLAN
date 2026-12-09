@@ -20,6 +20,7 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import type { BoxApplication, BoxCategory, BoxEvent, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
+import { entryIntroMode } from "@/lib/box-games/rules";
 import {
   BattleFlyerModal,
   type BattleFlyerPreset,
@@ -76,6 +77,7 @@ export function BattlesArenaClient({
   const [qaAnswers, setQaAnswers] = useState<string[]>(["", "", "", ""]);
   const [pitchNote, setPitchNote] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaType, setMediaType] = useState<string | null>(null);
   const [mediaVerificationId, setMediaVerificationId] = useState<string | null>(
     null
   );
@@ -143,29 +145,21 @@ export function BattlesArenaClient({
 
   async function openEventVoting(eventId: string) {
     const supabase = createClient();
-    const patch: { status: "voting"; voting_closes_at?: string | null } = { status: "voting" };
-    if (votingClose) patch.voting_closes_at = new Date(votingClose).toISOString();
-    const { error } = await supabase.from("box_events").update(patch).eq("id", eventId);
+    const { error } = await supabase.rpc("trc_box_open_voting", {
+      p_event_id: eventId,
+      p_voting_closes_at: votingClose ? new Date(votingClose).toISOString() : null,
+    });
     setFeedback(error ? error.message : "Voting is open.");
     if (!error) router.refresh();
   }
 
   async function crownEventChampion(ev: BoxEvent, app: BoxApplication) {
     const supabase = createClient();
-    await Promise.all([
-      supabase.from("box_applications").update({ status: "winner" }).eq("id", app.id),
-      supabase
-        .from("box_events")
-        .update({
-          status: "completed",
-          winner_name: app.representing_group
-            ? `${app.tiktok_handle} (${app.representing_group})`
-            : app.tiktok_handle,
-          winner_tiktok: app.tiktok_handle,
-        })
-        .eq("id", ev.id),
-    ]);
-    router.refresh();
+    const { error } = await supabase.rpc("trc_box_crown_winner", {
+      p_application_id: app.id,
+    });
+    setFeedback(error ? error.message : `${app.tiktok_handle} is the champion of ${ev.title}.`);
+    if (!error) router.refresh();
   }
 
   async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -175,6 +169,7 @@ export function BattlesArenaClient({
     try {
       const res = await uploadClanMedia(file, "battle");
       setMediaUrl(res.url);
+      setMediaType(res.mediaType ?? null);
       setMediaDurationSeconds(res.durationSeconds);
       setMediaVerificationId(res.verificationId ?? null);
       if (res.mediaType === "video" && !res.verificationId) {
@@ -222,7 +217,12 @@ export function BattlesArenaClient({
       }))
       .filter((item) => item.answer.length > 0);
 
-    const isVideo = Boolean(mediaUrl && /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl));
+    const introMode = entryIntroMode({
+      mediaUrl,
+      mediaType,
+      verificationId: mediaVerificationId,
+    });
+    const isVideo = introMode === "video";
     if (isVideo && !mediaVerificationId) {
       setSubmittingApp(false);
       setFeedback(
@@ -238,7 +238,7 @@ export function BattlesArenaClient({
         representing_group: finalGroup || null,
         qa_responses: qaPayload,
         pitch_note: pitchNote.trim() || null,
-        intro_mode: isVideo ? "video" : "photo_text",
+        intro_mode: introMode,
         intro_text: pitchNote.trim() || null,
         intro_photo_url: isVideo ? null : mediaUrl || null,
         intro_video_url: isVideo ? mediaUrl : null,
@@ -258,6 +258,7 @@ export function BattlesArenaClient({
     setApplyingEvent(null);
     setPitchNote("");
     setMediaUrl("");
+    setMediaType(null);
     setMediaDurationSeconds(null);
     setMediaVerificationId(null);
     router.refresh();
@@ -275,11 +276,13 @@ export function BattlesArenaClient({
       p_event_id: eventId,
       p_application_id: applicationId,
     });
-    if (!error) {
-      setVotesByEvent((prev) => ({ ...prev, [eventId]: applicationId }));
-      void data;
-      router.refresh();
+    if (error) {
+      setFeedback(error.message);
+      return;
     }
+    setVotesByEvent((prev) => ({ ...prev, [eventId]: applicationId }));
+    void data;
+    router.refresh();
   }
 
   async function handleCreateCategory(e: React.FormEvent) {
@@ -367,14 +370,15 @@ export function BattlesArenaClient({
     // Banner / prize / sponsor_name are non-auth fields — patch after authorised create
     if (!rpcError && created?.event_id) {
       if (newEvBannerUrl || newEvPrize.trim() || newEvSponsor.trim()) {
-        await supabase
-          .from("box_events")
-          .update({
+        const { error: presentError } = await supabase.rpc("trc_box_update_event_presentation", {
+          p_event_id: created.event_id,
+          p_payload: {
             banner_url: newEvBannerUrl,
             prize_pool: newEvPrize.trim() || null,
             sponsor_name: affiliateScope ? null : newEvSponsor.trim() || null,
-          })
-          .eq("id", created.event_id);
+          },
+        });
+        if (presentError) setFeedback(presentError.message);
       }
       setNewEvTitle("");
       setNewEvDesc("");
@@ -391,28 +395,21 @@ export function BattlesArenaClient({
     status: "approved" | "finalist" | "winner" | "rejected"
   ) {
     const supabase = createClient();
-    await supabase
-      .from("box_applications")
-      .update({
-        status,
-        is_published: status === "approved" || status === "finalist" || status === "winner",
-        published_at: new Date().toISOString(),
-      })
-      .eq("id", appId);
-    router.refresh();
+    const { error } = await supabase.rpc("trc_box_set_entry_status", {
+      p_application_id: appId,
+      p_status: status,
+    });
+    setFeedback(error ? error.message : "Entry updated.");
+    if (!error) router.refresh();
   }
 
   async function publishAllEventProfiles(eventId: string) {
     const supabase = createClient();
-    await supabase
-      .from("box_applications")
-      .update({
-        is_published: true,
-        published_at: new Date().toISOString(),
-      })
-      .eq("event_id", eventId)
-      .in("status", ["approved", "finalist", "winner"]);
-    router.refresh();
+    const { error } = await supabase.rpc("trc_box_publish_event_entries", {
+      p_event_id: eventId,
+    });
+    setFeedback(error ? error.message : "Approved entries are published.");
+    if (!error) router.refresh();
   }
 
   return (

@@ -53,6 +53,17 @@ export function supportProgressPercent(
   return Math.min(100, (eligibleSupportTotal(trcCoins, tiktokCoins) / t) * 100);
 }
 
+/** Verified uploads and extensionless video URLs stay videos. A photo URL stays a photo. */
+export function entryIntroMode(input: {
+  mediaUrl?: string | null;
+  mediaType?: string | null;
+  verificationId?: string | null;
+}): BoxIntroMode {
+  if (input.verificationId || input.mediaType === "video") return "video";
+  if (input.mediaUrl && /\.(mp4|webm|mov)(\?|$)/i.test(input.mediaUrl)) return "video";
+  return "photo_text";
+}
+
 export function assertHostPageType(value: string): BoxHostPageType {
   if (!["main", "affiliate", "gifter", "sponsor"].includes(value)) {
     throw new Error("invalid host page type");
