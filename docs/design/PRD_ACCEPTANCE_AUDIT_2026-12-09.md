@@ -44,14 +44,14 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Module | Requirement | Status | Evidence / gap |
 | --- | --- | --- | --- |
-| 6.1 Home HQ | Live registered-member counter in the top header | Code + browser (desktop) | `src/components/layout/TopAdvertiserBar.tsx` shows "N registered" from a head-only `profiles` count in the root layout (`src/app/layout.tsx`). Live value 20 in the browser, matching the anonymous REST count. Shown from the sm breakpoint up. Hidden on phones, because the header has no room there without pushing Sign in and the menu off screen (checked at 375px). Phone placement is an open layout decision. |
-| 6.2 `/live` | TikTok deep-link, box-game register, voting, giveaways, community chat, announcements, missions, top gifters | Code | `src/components/live/LiveDashboardClient.tsx`. Not exercised. |
-| 6.3 `/battles` | Eight flagship box games | DB | Live read-only check (2026-12-09): all eight categories exist and are active (State, Church, Country, Most Beautiful, Most Handsome, Football, Akewi, Bible Quiz, sort order 1 to 8). The earlier "7 of 8" finding was wrong. The category table itself is not created by any migration (see the schema drift finding). Runtime rendering not checked. |
-| 6.3 `/battles` | Box Game builder for Mumcy and Chief Moderators | DB + Code | Category creation: RLS `box_categories_write_admin` (Mumcy and Chief Moderator), UI gated by `isClanAdmin`. Scheduling: migration `20261254` (PR #81) restricts main, gifter and sponsor hosts to Mumcy and Chief Moderators, and affiliate hosts to affiliate staff or admin. Moderators were able to schedule main-host events before this (verified in a rolled-back dry run). Runtime form submission not checked in a browser. |
-| 6.4 `/giveaways` | Recharge PINs masked until draw, revealed only to the winner | DB | Restrictive SELECT policy on `recharge_pins` (migration `20261202`): staff, the winning user, or the giveaway creator only. Staff and the creator can read PINs before the draw, which is by design for the admin upload flow. Not yet runtime-verified. |
-| 6.4 `/giveaways` | Subscriber-only toggle, enforced server-side | DB | `trc_enter_giveaway` (migration `20261241`) rejects non-subscribers for `subscribers_only` giveaways, unless the role is Mumcy or Chief Moderator. |
-| 6.5 `/help` | Pending Review → Queued → Helped | Code | `src/components/help/HelpSegmentClient.tsx`. |
-| 6.6 `/missions`, `/passport` | Missions, loyalty, streaks, passport, seal generator for eligible roles | Code | Components present. Not exercised. |
+| 6.1 Home HQ | Live registered-member counter in the top header | Code + browser (desktop) + live REST | `src/components/layout/TopAdvertiserBar.tsx` shows "N registered" from a head-only `profiles` count in the root layout (`src/app/layout.tsx`). Live value returned to **20** after disposable QA accounts were deleted (anonymous REST `Content-Range 0-19/20`, 2026-12-09). Shown from the sm breakpoint up. Hidden on phones, because the header has no room there without pushing Sign in and the menu off screen (checked at 375px). Phone placement is an open layout decision. |
+| 6.2 `/live` | TikTok deep-link, box-game register, voting, giveaways, community chat, announcements, missions, top gifters | Code + local HTTP | `src/components/live/LiveDashboardClient.tsx`. Local Next against disposable Supabase: `/live` returned 200. Box vote and daily check-in RPCs exercised on the local stack (see battles / missions rows). Full LIVE chat and TikTok deep-link click not browser-exercised in this cycle. |
+| 6.3 `/battles` | Eight flagship box games | DB + local runtime (RPC) | Live read-only check (2026-12-09): all eight categories exist and are active. Local disposable stack (2026-12-09): member `trc_box_submit_entry`, mumcy approve + `trc_box_publish_event_entries` + `trc_box_open_voting`, gifter `trc_box_cast_vote` all succeeded on event "Local QA State Box Clash". `/battles` returned 200. |
+| 6.3 `/battles` | Box Game builder for Mumcy and Chief Moderators | DB + Code | Category creation: RLS `box_categories_write_admin` (Mumcy and Chief Moderator), UI gated by `isClanAdmin`. Scheduling: migration `20261254` (PR #81) restricts main, gifter and sponsor hosts to Mumcy and Chief Moderators, and affiliate hosts to affiliate staff or admin. Moderators were able to schedule main-host events before this (verified in a rolled-back dry run). Runtime form submission not checked in a browser; host open-voting RPC exercised locally as Mumcy. |
+| 6.4 `/giveaways` | Recharge PINs masked until draw, revealed only to the winner | DB | Restrictive SELECT policy on `recharge_pins` (migration `20261202`): staff, the winning user, or the giveaway creator only. Staff and the creator can read PINs before the draw, which is by design for the admin upload flow. Not yet runtime-verified with a real PIN row. |
+| 6.4 `/giveaways` | Subscriber-only toggle, enforced server-side | DB + local runtime (RPC) | `enter_clan_giveaway` rejects non-subscribers for `subscribers_only` (local: message "This giveaway is exclusively for Mumcy Imisi Subscribers"). After marking the member a subscriber, the same RPC entered successfully. Open giveaway entry and `draw_giveaway_winners` also succeeded locally. `/giveaways` returned 200. |
+| 6.5 `/help` | Pending Review → Queued → Helped | Code + local HTTP | `src/components/help/HelpSegmentClient.tsx`. `/help` returned 200 on the local stack. Status transitions not yet RPC-exercised. |
+| 6.6 `/missions`, `/passport` | Missions, loyalty, streaks, passport, seal generator for eligible roles | Code + local runtime (RPC) | `claim_daily_checkin` awarded points locally. `complete_clan_mission` completed 3/3 seeded missions. `trc_verify_clan_seal` returned the member seal publicly. `/missions` and `/passport` returned 200. |
 | 6.7 `/affiliates` | Affiliate hub and TRC page with TikTok button | Code | `src/app/affiliates/[slug]/page.tsx`. Not exercised. |
 | 6.8 `/advertise` | Impression and outbound-click analytics | DB + Code | `track_ad_interaction` records impressions and clicks per campaign (migrations `20261251`, `20261252`). Anonymous inflation is capped at 1000 per event per campaign per hour (owner decision). Ad counters are not yet runtime-verified in a browser. |
 | 6.8 Affiliates | Outbound TikTok click counts | DB | `track_affiliate_click` (migrations `20261251`, `20261252`), capped at 1000 clicks per community per hour. |
@@ -79,6 +79,24 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 - Logged-out pages return 200 after migration `20261249`: `/`, `/directory`, `/gifters`, `/partners`, `/live`, `/referrals`, `/birthdays`, `/messages`, `/affiliates`, `/verify/[serial]`, `/subscribers`, `/profile/[username]`, `/battles`, `/trailers`. HTTP status only; query errors are not logged, so this does not prove every query succeeded.
 
+## Local disposable-stack finance / marketplace sweep (2026-12-09)
+
+Ran against local Supabase (`127.0.0.1:54321`) + Next on `:3200`. No production ledger writes for this sweep. Auth + the same RPCs the React clients call:
+
+- Raffle: member bought tickets on **12/12** sellable draws; second buyer on 5; freeze + settle produced winner `qa_trader_local` with payout **180** TRC.
+- Wallet: ordinary balance moved from 250000 → 210200 after raffle spends; prize convert skipped (no prize on member).
+- Marketplace P2P: user_buys and user_sells orders created; payment proof + confirm release both directions; dispute opened; admin resolve with `refund` → `admin_refunded` and capacity restored. Trader `trc_trader_upsert_offer` succeeded after trader-inventory funding.
+- Posts: gifter main-feed post and affiliate hub post (with `affiliate_id`) succeeded under RLS.
+- Live QA accounts `qa_*_1209` created earlier for the logged-in browser pass were **deleted** afterwards; live profile count returned to 20. Follow-guard trigger left enabled.
+
+Browser MCP was unavailable for the local sweep; UI coverage for that pass was HTTP 200 smoke on the listed routes.
+
 ## Not yet covered
 
-Finance, wallet, and trader flows are covered by `docs/security/FINANCE_ADMIN_REVIEW_2026-12-09.md`. Browser journeys, the box-game builder, giveaways, and the advertiser analytics are still open.
+- Phone placement for the registered-member counter.
+- Recharge PIN reveal path with a real PIN row.
+- Help-segment status transitions.
+- Advertiser analytics click/impression in a browser.
+- Capacitor signed builds and PWA install prompt.
+- Deployed-domain SEO / social-card validator.
+- Wholesale Paystack/Korapay end-to-end (providers need live secrets; local finance settings are `manual`).
