@@ -15,7 +15,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Web access with SEO and OpenGraph previews | Code + local runtime (PR #103) | `src/app/robots.ts`, `src/app/sitemap.ts` (14 logged-out public routes), `src/lib/seo.ts` (production domain fallback). Production build plus `next start`: `/robots.txt` and `/sitemap.xml` return 200 and list the right paths; home page emits OpenGraph and Twitter tags. Every sitemap route returned 200 to an anonymous client. Not yet checked on the deployed domain or with a social-card validator. |
+| Web access with SEO and OpenGraph previews | Code + local runtime (PR #103; rechecked 2026-12-09) | `src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts`. Local Next `:3200`: `/robots.txt` 200 (disallows admin/api/auth/wallet/etc., points at sitemap); `/sitemap.xml` 200 with **15** `<loc>` entries; home emits `og:title`, `og:description`, `og:url`, `twitter:card=summary_large_image`, and canonical. Deployed `theremnantclan.com` / `www` returned errors from this environment (not a clean 200), so production SEO remains unchecked. |
 | PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code + local HTTP | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Local Next: `/manifest.webmanifest` and `/sw.js` returned 200. Install prompt (`beforeinstallprompt`) and signed `.apk` not exercised. |
 | Capacitor Android and iOS wrapper | Code | `capacitor.config.ts`, `android/`, `ios/` present. Signed `.aab` and `.ipa` builds not verified. |
 
@@ -23,7 +23,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Cloudflare R2 presigned media uploads with Supabase fallback | Code | `src/app/api/upload/route.ts` references presign and R2. End-to-end upload not exercised. |
+| Cloudflare R2 media uploads with Supabase fallback | Code + local HTTP (auth gate) | `src/app/api/upload/route.ts`: Cloudinary path for validated video; else R2 `PutObject` when `R2_*` env is set; else Supabase Storage bucket `trc-media` via service role. Local unauthenticated `POST /api/upload` returns **401** `{"error":"Authentication required"}`. End-to-end authenticated upload not exercised (no R2/Cloudinary secrets on the disposable stack). |
 
 ## 4. Registration and authentication
 
@@ -95,6 +95,7 @@ Browser MCP was unavailable for the local sweep; UI coverage for that pass was H
 ## Not yet covered
 
 - Capacitor signed builds and PWA install prompt.
-- Deployed-domain SEO / social-card validator.
+- Deployed-domain SEO / social-card validator (`theremnantclan.com` did not return a clean 200 from this environment on 2026-12-09).
+- Authenticated end-to-end media upload against R2 or Cloudinary.
 - Wholesale Paystack/Korapay end-to-end (providers need live secrets; local finance settings are `manual`).
 - Live apply of migration `20261264` (merged in PR #113; needs rotated DB credentials — no `TRC_DATABASE_URL` in agent env).
