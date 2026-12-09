@@ -377,7 +377,7 @@ export function FollowTrainClient({
               : "trc-btn-quiet text-zinc-300"
           }`}
         >
-          🚀 Road to 1K LIVE Access
+          Road to 1K LIVE Access
         </button>
         {GOAL_OPTIONS.slice(1, 4).map((g) => (
           <button
