@@ -93,6 +93,7 @@ export function AffiliateDetailClient({
   autoOpenJoin = false,
   moderators: initialModerators,
   communityMembers: initialMembers,
+  communityMemberCount,
   categories,
   events,
   myAppliedEventIds,
@@ -117,7 +118,10 @@ export function AffiliateDetailClient({
   initialTab?: string;
   autoOpenJoin?: boolean;
   moderators: AffiliateModerator[];
+  /** Rows visible to this viewer: the viewer's own membership, or the whole list for staff. */
   communityMembers: AffiliateCommunityMember[];
+  /** Total subscribed members, from the count-only RPC. Public. */
+  communityMemberCount: number;
   categories: BoxCategory[];
   events: BoxEvent[];
   myAppliedEventIds: string[];
@@ -151,6 +155,7 @@ export function AffiliateDetailClient({
     useState<AffiliateModerator[]>(initialModerators);
   const [members, setMembers] =
     useState<AffiliateCommunityMember[]>(initialMembers);
+  const [memberTotal, setMemberTotal] = useState(communityMemberCount);
   const [giftEvents, setGiftEvents] =
     useState<TikTokGiftEvent[]>(initialGiftEvents);
   const [gifterWindow, setGifterWindow] = useState<GifterWindow>("all_time");
@@ -387,10 +392,11 @@ export function AffiliateDetailClient({
 
     if (data) {
       setMembers((prev) => [data as AffiliateCommunityMember, ...prev]);
+      setMemberTotal((n) => n + 1);
     }
     setJoinModalOpen(false);
     setToast(
-      `✓ Profile saved & subscribed to ${affiliate.community_name}! You can now browse and DM the Host & Moderators.`
+      `✓ Subscribed to ${affiliate.community_name}! Box Games, votes and community posts are now open to you.`
     );
     router.refresh();
   }
@@ -405,6 +411,7 @@ export function AffiliateDetailClient({
       .eq("user_id", currentUser.id);
     if (!delErr) {
       setMembers((prev) => prev.filter((m) => m.user_id !== currentUser.id));
+      setMemberTotal((n) => Math.max(0, n - 1));
       setToast(`Unsubscribed from ${affiliate.community_name}.`);
       router.refresh();
     }
@@ -726,21 +733,19 @@ export function AffiliateDetailClient({
     }
     if (added) {
       setMembers((prev) => [added as AffiliateCommunityMember, ...prev]);
+      setMemberTotal((n) => n + 1);
       setInviteUsername("");
       setToast(`✓ Added @${targetUser.username} to ${affiliate.community_name}!`);
       router.refresh();
     }
   }
 
+  // PRD 5: the only DM pair that includes an Affiliate Owner is Mumcy Imisi <-> Affiliate Owner.
   const canMessageHost = Boolean(
     currentUser &&
       affiliate.owner_id &&
       currentUser.id !== affiliate.owner_id &&
-      (isSubscribedMember ||
-        isAffiliateStaff ||
-        ["mumcy_imisi", "chief_moderator", "moderator"].includes(
-          currentUser.role
-        ))
+      currentUser.role === "mumcy_imisi"
   );
 
   const navTabs: {
@@ -771,7 +776,7 @@ export function AffiliateDetailClient({
     },
     {
       id: "members",
-      label: `Community (${members.length})`,
+      label: `Community (${memberTotal})`,
       icon: Users,
       show: true,
     },
@@ -842,10 +847,10 @@ export function AffiliateDetailClient({
                     <Users className="h-3.5 w-3.5 text-amber-300" />
                     <strong>
                       {(
-                        affiliate.community_member_count + members.length
+                        affiliate.community_member_count + memberTotal
                       ).toLocaleString()}
                     </strong>{" "}
-                    Reach ({members.length} Subscribed on TRC)
+                    Reach ({memberTotal} Subscribed on TRC)
                   </span>
                   {Number(affiliate.tiktok_followers) > 0 && (
                     <span>
@@ -1384,8 +1389,8 @@ export function AffiliateDetailClient({
                 {affiliate.community_name} Moderators
               </h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Subscribed Community Members can message any Moderator below or
-                the Community Head directly.
+                Moderators below help the Community Head run Box Games, quizzes
+                and gifts for this community.
               </p>
             </div>
 
@@ -1399,11 +1404,6 @@ export function AffiliateDetailClient({
                 moderators.map((m) => {
                   const prof = m.moderator;
                   if (!prof) return null;
-                  const canDmMod = Boolean(
-                    currentUser &&
-                      currentUser.id !== prof.id &&
-                      (isSubscribedMember || isAffiliateStaff)
-                  );
 
                   return (
                     <div
@@ -1423,15 +1423,6 @@ export function AffiliateDetailClient({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {canDmMod && (
-                          <Link
-                            href={`/messages?partner=${prof.id}&affiliate=${affiliate.id}`}
-                            className="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
-                          >
-                            <MessageSquareLock className="h-3 w-3" />
-                            <span>DM</span>
-                          </Link>
-                        )}
                         {isOwner && (
                           <button
                             type="button"
@@ -1452,8 +1443,33 @@ export function AffiliateDetailClient({
         </div>
       )}
 
-      {/* TAB 5: COMMUNITY MEMBERS DIRECTORY & DIASPORA BREAKDOWN */}
-      {tab === "members" && (
+      {/* Members tab for non-staff: total count only. The member list is staff-only (PRD 6.7). */}
+      {tab === "members" && !isAffiliateStaff && (
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5" /> Community Members
+          </div>
+          <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+            {affiliate.community_name}: {memberTotal.toLocaleString()} subscribed
+          </h2>
+          <p className="text-xs text-zinc-400">
+            Member details are visible to the Community Head and Moderators only.
+          </p>
+          {!isSubscribedMember && (
+            <button
+              type="button"
+              onClick={() => void handleJoinClick()}
+              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Join this community</span>
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* TAB 5: COMMUNITY MEMBERS DIRECTORY & DIASPORA BREAKDOWN (staff only) */}
+      {tab === "members" && isAffiliateStaff && (
         <section className="space-y-4">
           <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1531,11 +1547,6 @@ export function AffiliateDetailClient({
                 {filteredMembers.map((row) => {
                   const p = row.member;
                   if (!p) return null;
-                  const canDmMember = Boolean(
-                    currentUser &&
-                      currentUser.id !== p.id &&
-                      isAffiliateStaff
-                  );
 
                   return (
                     <div
@@ -1606,15 +1617,6 @@ export function AffiliateDetailClient({
                         >
                           View Profile
                         </Link>
-                        {canDmMember && (
-                          <Link
-                            href={`/messages?partner=${p.id}&affiliate=${affiliate.id}`}
-                            className="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500/25"
-                          >
-                            <MessageSquareLock className="h-3 w-3" />
-                            <span>DM</span>
-                          </Link>
-                        )}
                       </div>
                     </div>
                   );
@@ -1878,8 +1880,7 @@ export function AffiliateDetailClient({
                 </div>
                 <p className="text-xs text-zinc-400">
                   Add as many Moderators as you need for your community. Your
-                  Moderators can help manage your Box Games, Quizzes, Gifts, and
-                  message Community Members.
+                  Moderators can help manage your Box Games, Quizzes and Gifts.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
@@ -1962,9 +1963,9 @@ export function AffiliateDetailClient({
                 Complete Your Visible Profile to Join {affiliate.community_name}
               </h3>
               <p className="mt-1 text-xs text-zinc-300 leading-relaxed">
-                Community Members have a browsable profile and can DM{" "}
-                <strong>{affiliate.host_name}</strong> and their Moderators. No
-                street address needed — just your State of Origin and the
+                Subscribing adds you to this community&apos;s Box Games, votes and
+                posts. Your public profile is shown to the Community Head and
+                Moderators. <strong>{affiliate.host_name}</strong> is the Community Head. No street address needed — just your State of Origin and the
                 City/Country where you are based!
               </p>
             </div>

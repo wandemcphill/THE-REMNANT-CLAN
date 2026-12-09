@@ -24,7 +24,8 @@ export default async function AffiliatesPage() {
       data: { user },
     },
     { data },
-    { data: memberCountsRaw },
+    { data: memberRowsRaw },
+    { data: memberCountRows },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -35,7 +36,9 @@ export default async function AffiliatesPage() {
     supabase
       .from("affiliate_community_members")
       .select("affiliate_id, user_id"),
+    supabase.rpc("affiliate_member_counts"),
   ]);
+  // Rows: only the viewer's own memberships (RLS). Counts: from the count-only RPC.
 
   let currentUser: Profile | null = null;
   if (user) {
@@ -84,12 +87,13 @@ export default async function AffiliatesPage() {
   const myJoinedSet = new Set<string>();
   const regCountByAff = new Map<string, number>();
 
-  for (const row of memberCountsRaw || []) {
-    const aid = row.affiliate_id as string;
-    regCountByAff.set(aid, (regCountByAff.get(aid) || 0) + 1);
+  for (const row of memberRowsRaw || []) {
     if (user && row.user_id === user.id) {
-      myJoinedSet.add(aid);
+      myJoinedSet.add(row.affiliate_id as string);
     }
+  }
+  for (const row of (memberCountRows || []) as { affiliate_id: string; member_count: number }[]) {
+    regCountByAff.set(row.affiliate_id, Number(row.member_count) || 0);
   }
 
   const myOwnedAffiliate = currentUser
