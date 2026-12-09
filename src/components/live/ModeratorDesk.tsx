@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { LiveInteractiveSession, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 interface DeskMessage {
   id: string;
@@ -89,9 +90,7 @@ export function ModeratorDesk({
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-white">Lounge lines</h3>
           {visible.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-300">No lounge lines yet.</p>
-            </div>
+            <EmptyState title="No lounge lines yet." />
           ) : (
             visible.map((message) => (
               <div key={message.id} className="rounded-2xl border border-white/10 bg-black/40 p-3">
@@ -116,9 +115,7 @@ export function ModeratorDesk({
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-white">Open votes</h3>
           {openVotes.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-300">No live vote is open.</p>
-            </div>
+            <EmptyState title="No live vote is open." />
           ) : (
             openVotes.map((session) => (
               <div key={session.id} className="rounded-2xl border border-white/10 bg-black/40 p-3">
@@ -142,8 +139,8 @@ export function ModeratorDesk({
       <div data-moderator-log="yes">
         <h3 className="text-sm font-bold text-white">Log</h3>
         {log.length === 0 ? (
-          <div className="trc-empty mt-2">
-            <p className="text-sm text-zinc-300">No actions yet this sitting.</p>
+          <div className="mt-2">
+            <EmptyState title="No actions yet this sitting." />
           </div>
         ) : (
           <ul className="mt-2 space-y-1">
