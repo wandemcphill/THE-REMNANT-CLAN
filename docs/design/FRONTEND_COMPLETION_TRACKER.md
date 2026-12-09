@@ -1,0 +1,129 @@
+# TRC Frontend Completion Tracker
+
+Last updated: 2026-12-09 (cycle 1 — initial 61-route inventory)
+
+## Summary metrics
+
+- **Total routes discovered**: 61 (`src/app/**/page.tsx`)
+- **Total screens discovered**: 61
+- **Screens completed / verified in Batch 1–2**: 8 (`/battles`, `/affiliates`, `/live`, `/marketplace/buy`, `/marketplace/sell`, `/help`, `/auth`, `/subscribers`)
+- **Active PRs**: [PR #38](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/38) (`feat/ws-a-batch2-member-craft` — Obsidian Gold craft cleanup across 7 member & arena screens)
+- **Merged PRs**: [PR #36](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/36) (Obsidian Gold foundation), [PR #37](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/37) (Batch 1 core screens)
+- **Next batch**: Batch 3 — upgrade remaining bare `trc-empty` blocks on `/wallet`, `/live`, `/giveaways`, `/missions`, `/help`, `/affiliates`, `/partners`, and `/subscribers` to `EmptyState`.
+
+## Specialist team ownership
+
+| Team | Area | Routes | Status |
+|------|------|--------|--------|
+| A | Design System & Architecture | `globals.css`, `ThemeProvider`, `AppShell`, `PageChrome`, `CommandPaletteModal`, `TopAdvertiserBar`, `src/components/ui/**`, `DESIGN.md` | **In progress** (`feat/obsidian-gold-foundation`) |
+| B | Public-Facing Experience | `/`, `/auth`, `/directory`, `/partners`, `/gifters`, `/subscribers`, `/advertise`, `/download`, `/tutorials`, `/trailers`, `/recap`, `/verify/[serial]`, `/profile/[username]` | Queued after Team A foundation |
+| C | Member Experience | `/dashboard`, `/passport`, `/missions`, `/notifications`, `/alerts`, `/messages`, `/help`, `/birthdays`, `/albums`, `/referrals`, `/clinic` | Queued after Team A foundation |
+| D | Games & Competitions | `/live`, `/live/stage`, `/battles`, `/battles/contestant/[id]`, `/quizzes` | Queued after Team A foundation |
+| E | Raffles & Sponsorship | `/raffle`, `/giveaways`, `/sponsors/[slug]`, `/affiliates`, `/affiliates/[slug]` | Queued after Team A foundation |
+| F | Coins & Trader Marketplace | `/coins`, `/wallet`, `/wallet/claim`, `/wallet/campaigns`, `/cashout`, `/marketplace/buy`, `/marketplace/sell`, `/traders/apply`, `/trader`, `/trader/dashboard`, `/trader/orders`, `/trader/offers`, `/trader/wholesale`, `/trader/buyback`, `/trader/payments`, `/trader/history` | Queued after Team A foundation + WS-B finance gates |
+| G | Admin & Moderation | `/admin`, `/admin/finance`, `/admin/treasury`, `/admin/traders`, `/admin/cashouts`, `/admin/disputes`, `/admin/sponsors`, `/admin/campaigns`, `/admin/communications`, `/admin/audience`, `/admin/resets` | Queued after Team A foundation |
+| H | Responsive & Mobile Experience | Cross-cutting mobile/tablet/desktop audit & fixes | Continuous |
+| I | Frontend QA | Browser automation, screenshots, a11y, functional controls | Active (baseline captured) |
+
+## Route inventory (61 screens)
+
+Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Complete`
+
+### Team B — Public-Facing Experience (13)
+| Route | Audience | Status | Baseline / Notes |
+|-------|----------|--------|------------------|
+| `/` | Public / All | Queued | Baseline screenshot captured; Obsidian Gold hero renders cleanly |
+| `/auth` | Guests | Queued | Username + password only (PRD rule) |
+| `/directory` | Public / All | Queued | Leadership & community directory |
+| `/partners` | Public / Sponsors | Queued | Partners hub |
+| `/gifters` | Public / All | Queued | Top gifters hub |
+| `/subscribers` | Public / All | Queued | Baseline verified PRD-compliant (Picture + `@username` only) |
+| `/advertise` | Advertisers | Queued | Self-serve media kit & placements |
+| `/download` | Public / Mobile | Queued | PWA / Capacitor download |
+| `/tutorials` | Public / All | Queued | Guides |
+| `/trailers` | Public / All | Queued | Media trailers |
+| `/recap` | Public / All | Queued | Public recap |
+| `/verify/[serial]` | Public | Queued | Anti-copy Clan Seal verification |
+| `/profile/[username]` | Public / Members | Queued | Public profile |
+
+### Team C — Member Experience (11)
+| Route | Audience | Status | Baseline / Notes |
+|-------|----------|--------|------------------|
+| `/dashboard` | Members | Queued | Member hub |
+| `/passport` | Members | Queued | Clan Passport + Anti-copy seal studio |
+| `/missions` | Members | Queued | Loyalty missions & streaks |
+| `/notifications` | Members | Queued | Notification center |
+| `/alerts` | Members / Guests | Queued | Alert opt-in / opt-out |
+| `/messages` | Privileged roles | Queued | Mumcy ↔ privileged roles only (RLS) |
+| `/help` | Members / Staff | Queued | Community Help Segment queue |
+| `/birthdays` | Members | Queued | Day/month birthdays |
+| `/albums` | Members | Queued | Photo albums |
+| `/referrals` | Members | Queued | Referral tracking |
+| `/clinic` | Members | Queued | Creator clinic |
+
+### Team D — Games & Competitions (5)
+| Route | Audience | Status | Baseline / Notes |
+|-------|----------|--------|------------------|
+| `/live` | All | Queued | Baseline verified; remove emoji decoration (`🚀`), tighten section rhythm |
+| `/live/stage` | Hosts / All | Queued | Full-screen TV spin wheel / scoreboard |
+| `/battles` | All | Queued | Baseline screenshot captured; fix horizontal scrollbar under category pills |
+| `/battles/contestant/[id]` | All | Queued | Contestant Q&A profile |
+| `/quizzes` | All | Queued | Quizzes |
+
+### Team E — Raffles & Sponsorship (5)
+| Route | Audience | Status | Baseline / Notes |
+|-------|----------|--------|------------------|
+| `/raffle` | Members | Queued | Baseline verified; consent/age gates + empty state |
+| `/giveaways` | Members | Queued | Baseline verified; recharge card + subscriber-only + raffle |
+| `/sponsors/[slug]` | Public / Sponsors | Queued | Sponsor brand page |
+| `/affiliates` | Public / Affiliates | Queued | Baseline verified; fix duplicate handle (`Host: Kash (@kashboxarena) (@kashboxarena)`) |
+| `/affiliates/[slug]` | Public / Affiliates | Queued | Dedicated Affiliate Host page |
+
+### Team F — Coins & Trader Marketplace (16)
+| Route | Audience | Status | Baseline / Notes |
+|-------|----------|--------|------------------|
+| `/coins` | Members | Queued | Coin overview |
+| `/wallet` | Members | Queued | Depends on WS-B PR #33 ledger repair |
+| `/wallet/claim` | Members | Queued | Daily claims |
+| `/wallet/campaigns` | Members / Sponsors | Queued | Rewarded campaigns |
+| `/cashout` | Members | Queued | Depends on WS-B PR #34 security gate |
+| `/marketplace/buy` | Members | Queued | Baseline screenshot captured; elevate empty-offer state |
+| `/marketplace/sell` | Members | Queued | P2P sell flow |
+| `/traders/apply` | Members | Queued | Trader onboarding |
+| `/trader` | Traders | Queued | Trader entry |
+| `/trader/dashboard` | Traders | Queued | Trader desk |
+| `/trader/orders` | Traders | Queued | Escrow orders |
+| `/trader/offers` | Traders | Queued | Offer management |
+| `/trader/wholesale` | Traders | Queued | Wholesale checkout |
+| `/trader/buyback` | Traders | Queued | Buyback |
+| `/trader/payments` | Traders | Queued | Payment methods |
+| `/trader/history` | Traders | Queued | Trader ledger history |
+
+### Team G — Admin & Moderation (11)
+| Route | Audience | Status | Baseline / Notes |
+|-------|----------|--------|------------------|
+| `/admin` | Owner / Mods | Queued | Admin overview |
+| `/admin/finance` | Owner | Queued | Finance oversight |
+| `/admin/treasury` | Owner | Queued | Treasury funding (depends on WS-B PR #33 repair) |
+| `/admin/traders` | Owner / Mods | Queued | Trader approval |
+| `/admin/cashouts` | Owner | Queued | Cashout review |
+| `/admin/disputes` | Owner / Mods | Queued | Escrow disputes |
+| `/admin/sponsors` | Owner | Queued | Sponsor management |
+| `/admin/campaigns` | Owner / Mods | Queued | Campaign evidence review |
+| `/admin/communications` | Owner / Mods | Queued | Communications hub |
+| `/admin/audience` | Owner / Mods | Queued | Audience management |
+| `/admin/resets` | Staff | Queued | Staff username resets |
+
+## Open visual/functional defects (from baseline QA)
+
+1. `/battles`: horizontal scrollbar visible beneath category filter pills; stacked card rhythm needs tightening.
+2. `/affiliates`: duplicate handle rendered (`Host: Kash (@kashboxarena) (@kashboxarena)`).
+3. `/live`: decorative emoji (`🚀 Road to 1K LIVE Access`) violates Obsidian Gold craft bar.
+4. `/marketplace/buy`: bare text empty state ("No live offers match these filters.") needs shared `EmptyState` primitive + action cue.
+
+## Next implementation priorities
+
+1. Complete Team A foundation (`feat/obsidian-gold-foundation`) and integrate into `main`.
+2. Dispatch Team B (Public), Team D (Games & Competitions), and Team E (Raffles & Sponsorship) in parallel isolated worktrees.
+3. Dispatch Team C (Member), Team F (Coins & Trader — after WS-B #33/#34 clear), and Team G (Admin).
+4. Continuous Team H (Responsive) + Team I (Browser QA) verification across every batch.
