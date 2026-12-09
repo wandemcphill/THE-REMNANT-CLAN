@@ -16,7 +16,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
 | Web access with SEO and OpenGraph previews | Code + local runtime (PR #103) | `src/app/robots.ts`, `src/app/sitemap.ts` (14 logged-out public routes), `src/lib/seo.ts` (production domain fallback). Production build plus `next start`: `/robots.txt` and `/sitemap.xml` return 200 and list the right paths; home page emits OpenGraph and Twitter tags. Every sitemap route returned 200 to an anonymous client. Not yet checked on the deployed domain or with a social-card validator. |
-| PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Install prompt not exercised. |
+| PWA one-tap install (`beforeinstallprompt`), iOS guide, `.apk` | Code + local HTTP | `src/components/pwa/InstallAppModal.tsx`, `src/app/manifest.ts`, `public/sw.js`. Local Next: `/manifest.webmanifest` and `/sw.js` returned 200. Install prompt (`beforeinstallprompt`) and signed `.apk` not exercised. |
 | Capacitor Android and iOS wrapper | Code | `capacitor.config.ts`, `android/`, `ios/` present. Signed `.aab` and `.ipa` builds not verified. |
 
 ## 3. Core principles
@@ -29,7 +29,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Username and password only; no email, phone, or OAuth | Code | `src/app/auth/page.tsx` states "Username and password only" and has no OAuth or OTP calls. |
+| Username and password only; no email, phone, or OAuth | Code + local HTTP | `src/app/auth/page.tsx` states "Username and password only. No email or phone number." Local `/auth?mode=signup` HTML includes that copy plus username/password fields; no Google / OAuth / phone-OTP UI. `/auth` and `/auth?mode=login` returned 200. |
 
 ## 5. Roles and permissions
 
@@ -52,7 +52,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | 6.4 `/giveaways` | Subscriber-only toggle, enforced server-side | DB + local runtime (RPC) | `enter_clan_giveaway` rejects non-subscribers for `subscribers_only` (local: message "This giveaway is exclusively for Mumcy Imisi Subscribers"). After marking the member a subscriber, the same RPC entered successfully. Open giveaway entry and `draw_giveaway_winners` also succeeded locally. `/giveaways` returned 200. |
 | 6.5 `/help` | Pending Review → Queued → Helped | Code + local runtime | `src/components/help/HelpSegmentClient.tsx`. Local disposable stack (2026-12-09): member INSERT `status=pending`, Mumcy PATCH → `queued`, then → `helped` with `helped_at`; member SELECT sees `helped`. `/help` returned 200. |
 | 6.6 `/missions`, `/passport` | Missions, loyalty, streaks, passport, seal generator for eligible roles | Code + local runtime (RPC) | `claim_daily_checkin` awarded points locally. `complete_clan_mission` completed 3/3 seeded missions. `trc_verify_clan_seal` returned the member seal publicly. `/missions` and `/passport` returned 200. |
-| 6.7 `/affiliates` | Affiliate hub and TRC page with TikTok button | Code | `src/app/affiliates/[slug]/page.tsx`. Not exercised. |
+| 6.7 `/affiliates` | Affiliate hub and TRC page with TikTok button | Code + local HTTP | `src/app/affiliates/[slug]/page.tsx`. Local `/affiliates/qa-aff-local` returned 200 and includes TikTok link/copy for the seeded community. Hub `/affiliates` also 200. |
 | 6.8 `/advertise` | Impression and outbound-click analytics | DB + Code + local runtime (RPC) | `track_ad_interaction` records impressions and clicks per campaign (migrations `20261251`, `20261252`). Anonymous inflation is capped at 1000 per event per campaign per hour (owner decision). Local disposable stack (2026-12-09): anon RPC impression then click on a seeded campaign moved counters `0,0` → `1,1`. `/advertise` returned 200. Browser visual of the banner click path not re-checked in this pass. |
 | 6.8 Affiliates | Outbound TikTok click counts | DB + local runtime (RPC) | `track_affiliate_click` (migrations `20261251`, `20261252`), capped at 1000 clicks per community per hour. Local: anon RPC raised `affiliate_communities.tiktok_clicks` `0` → `1`, then to `4` after three more calls. `/affiliates` returned 200. |
 | 6.9 `/messages` | No member-to-member messaging | DB | Same DM rule as section 5. |
