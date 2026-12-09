@@ -44,7 +44,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Module | Requirement | Status | Evidence / gap |
 | --- | --- | --- | --- |
-| 6.1 Home HQ | Live registered-member counter in the top header | Code + browser (desktop) + live REST | `src/components/layout/TopAdvertiserBar.tsx` shows "N registered" from a head-only `profiles` count in the root layout (`src/app/layout.tsx`). Live value returned to **20** after disposable QA accounts were deleted (anonymous REST `Content-Range 0-19/20`, 2026-12-09). Shown from the sm breakpoint up. Hidden on phones, because the header has no room there without pushing Sign in and the menu off screen (checked at 375px). Phone placement is an open layout decision. |
+| 6.1 Home HQ | Live registered-member counter in the top header | Code + browser (desktop) + live REST | `src/components/layout/TopAdvertiserBar.tsx` shows the count from a head-only `profiles` query in the root layout. Live value returned to **20** after disposable QA accounts were deleted (anonymous REST `Content-Range 0-19/20`, 2026-12-09). Desktop (sm+): full "N registered" pill. Phones: compact numeral pill in the same header slot (aria-label still announces the full total) so Sign in and the menu stay visible. |
 | 6.2 `/live` | TikTok deep-link, box-game register, voting, giveaways, community chat, announcements, missions, top gifters | Code + local HTTP | `src/components/live/LiveDashboardClient.tsx`. Local Next against disposable Supabase: `/live` returned 200. Box vote and daily check-in RPCs exercised on the local stack (see battles / missions rows). Full LIVE chat and TikTok deep-link click not browser-exercised in this cycle. |
 | 6.3 `/battles` | Eight flagship box games | DB + local runtime (RPC) | Live read-only check (2026-12-09): all eight categories exist and are active. Local disposable stack (2026-12-09): member `trc_box_submit_entry`, mumcy approve + `trc_box_publish_event_entries` + `trc_box_open_voting`, gifter `trc_box_cast_vote` all succeeded on event "Local QA State Box Clash". `/battles` returned 200. |
 | 6.3 `/battles` | Box Game builder for Mumcy and Chief Moderators | DB + Code | Category creation: RLS `box_categories_write_admin` (Mumcy and Chief Moderator), UI gated by `isClanAdmin`. Scheduling: migration `20261254` (PR #81) restricts main, gifter and sponsor hosts to Mumcy and Chief Moderators, and affiliate hosts to affiliate staff or admin. Moderators were able to schedule main-host events before this (verified in a rolled-back dry run). Runtime form submission not checked in a browser; host open-voting RPC exercised locally as Mumcy. |
@@ -94,7 +94,6 @@ Browser MCP was unavailable for the local sweep; UI coverage for that pass was H
 
 ## Not yet covered
 
-- Phone placement for the registered-member counter.
 - Advertiser analytics click/impression in a browser.
 - Capacitor signed builds and PWA install prompt.
 - Deployed-domain SEO / social-card validator.
