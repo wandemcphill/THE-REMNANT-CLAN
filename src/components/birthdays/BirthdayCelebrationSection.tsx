@@ -153,7 +153,7 @@ export function BirthdayCelebrationSection({
       });
       setWishText("");
       setSentBanner(
-        `🎉 Your birthday wish was posted to the Clan Wall! (+5 Loyalty Points)`
+        `Your birthday wish was posted to the Clan Wall! (+5 Loyalty Points)`
       );
       router.refresh();
     }
@@ -180,7 +180,7 @@ export function BirthdayCelebrationSection({
       })
       .eq("id", currentUser.id);
     setSavingBirthday(false);
-    setSentBanner("🎂 Your birthday is now registered on the Clan Celebration Calendar!");
+    setSentBanner("Your birthday is now registered on the Clan Celebration Calendar.");
     router.refresh();
   }
 
@@ -199,10 +199,10 @@ export function BirthdayCelebrationSection({
           </div>
           <h2 className="mt-2 font-display text-xl font-bold text-white sm:text-2xl">
             {todaysCelebrants.length > 0
-              ? `🎂 Celebrating ${todaysCelebrants.length} Clan Birthday${
+              ? `Celebrating ${todaysCelebrants.length} Clan Birthday${
                   todaysCelebrants.length > 1 ? "s" : ""
                 } Today!`
-              : "🎂 Upcoming Clan Birthdays & Wishes Wall"}
+              : "Upcoming Clan Birthdays & Wishes Wall"}
           </h2>
           <p className="mt-0.5 text-xs text-zinc-300">
             Celebrate fellow Remnant Clan members and drop heartfelt birthday wishes (+5 Loyalty Points).
@@ -327,7 +327,7 @@ export function BirthdayCelebrationSection({
                           </Link>
                         )}
                         <div className="text-[11px] text-rose-200 font-semibold">
-                          🎂 Celebrating Today ·{" "}
+                          Celebrating Today ·{" "}
                           {person.birth_day &&
                             person.birth_month &&
                             `${person.birth_day} ${MONTH_NAMES[person.birth_month - 1]}`}
@@ -349,7 +349,7 @@ export function BirthdayCelebrationSection({
                       onClick={() => setSelectedCelebrantId(person.id)}
                       className="trc-gold-btn shrink-0 cursor-pointer rounded-xl px-3 py-2 text-[11px]"
                     >
-                      Wish 🎂
+                      Wish
                     </button>
                   </div>
                 );
@@ -491,7 +491,6 @@ export function BirthdayCelebrationSection({
                       </span>
                       <span className="text-zinc-500">→</span>
                       <span className="font-bold text-rose-300">
-                        🎂{" "}
                         {w.celebrant?.tiktok_handle ||
                           w.celebrant?.display_name ||
                           "Celebrant"}
