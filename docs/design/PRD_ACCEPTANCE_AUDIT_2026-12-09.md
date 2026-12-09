@@ -61,6 +61,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 - **Schema drift (fixed):** `track_ad_interaction` and `track_affiliate_click` ran in the live database with no migration in the repo and no ledger row. Migration `20261251` captured their definitions unchanged (PR #76).
 - **Anonymous counter inflation (fixed, owner rule):** the same two functions had no per-target limit. Migration `20261252` (PR #77) caps each event type at 1000 per target per hour. Dry run: 1100 calls move a counter by exactly 1000. The trailer counters use the same rule (migration `20261250`, PR #73).
+- **Cashout desk stats (fixed):** `get_cashout_desk_stats` now reports real totals (`completed_payouts`, `total_coins_converted`) instead of offset values. Migration `20261253` (PR #79) also captured `trc_comm_purge_otp_requests` with explicit grants (service role only). Applied live; grants checked before and after the apply, and unchanged.
 - **Open:** the cap undercounts any campaign or affiliate with more than 1000 real events in an hour. This is accepted as the owner's rule, but it should be revisited if the counts feed billing.
 
 ## Verified in this audit cycle (runtime)
