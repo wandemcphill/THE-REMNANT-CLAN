@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
+import { liveBlastTarget } from "@/lib/communications/live-blast-target";
 import { fanoutQueueResult, noteWriteError } from "@/lib/communications/write-result";
 import type { Profile } from "@/types/database";
 
@@ -43,6 +44,32 @@ export async function POST(req: NextRequest) {
   const appOrigin =
     process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin || "http://localhost:3000";
 
+  const affiliateId =
+    typeof body.affiliateId === "string" && body.affiliateId.trim() ? body.affiliateId.trim() : null;
+  const explicitHostId =
+    typeof body.hostId === "string" && body.hostId.trim() ? body.hostId.trim() : null;
+  let platformProfileId: string | null = null;
+  if (!affiliateId && !explicitHostId) {
+    const { data: platformId, error: platformError } = await supabase.rpc(
+      "trc_official_platform_profile_id"
+    );
+    if (platformError) {
+      return NextResponse.json({ ok: false, queued: false, error: platformError.message }, { status: 500 });
+    }
+    platformProfileId = platformId ? String(platformId) : null;
+  }
+  const target = liveBlastTarget({
+    affiliateId,
+    hostId: explicitHostId,
+    platformProfileId,
+  });
+  if ("error" in target) {
+    return NextResponse.json(
+      { ok: false, queued: false, error: target.error },
+      { status: 409 }
+    );
+  }
+
   const [{ error: alertError }, { error: settingsError }] = await Promise.all([
     supabase.from("live_alerts").insert({
       sent_by: user.id,
@@ -61,14 +88,11 @@ export async function POST(req: NextRequest) {
       .eq("id", "trc"),
   ]);
 
-  const hostId = String(body.hostId || user.id);
-  const eventType = body.affiliateId ? "affiliate_live" : "host_live";
-  const contextId = String(body.affiliateId || hostId);
   const { data: fanout, error: fanoutError } = await supabase.rpc("trc_comm_fanout", {
-    p_event_type: eventType,
-    p_context_id: contextId,
+    p_event_type: target.eventType,
+    p_context_id: target.contextId,
     p_title: headline,
-    p_url: eventType === "affiliate_live" ? "/affiliates" : "/live",
+    p_url: target.url,
   });
   const queued = fanoutQueueResult(fanout, fanoutError);
   const writeError = noteWriteError(noteWriteError(null, alertError), settingsError);
@@ -80,7 +104,7 @@ export async function POST(req: NextRequest) {
       ok,
       queued: ok,
       sent: false,
-      eventType,
+      eventType: target.eventType,
       fanout: fanout || null,
       reason: queued.blocked ? queued.reason : null,
       error: writeError || queued.reason,
