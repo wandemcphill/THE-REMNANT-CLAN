@@ -36,13 +36,13 @@ export default async function MessagesPage({
     supabase.auth.getUser(),
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .eq("role", "mumcy_imisi")
       .limit(1)
       .maybeSingle(),
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .in("role", [
         "chief_moderator",
         "moderator",
@@ -62,7 +62,8 @@ export default async function MessagesPage({
   ]);
 
   const founderProfile = (founder as Profile | null) ?? null;
-  const specialProfiles = (staffAndEligible || []) as Profile[];
+  // Rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
+  const specialProfiles = (staffAndEligible || []) as unknown as Profile[];
   const affiliates = (affiliatesRaw || []) as AffiliateCommunity[];
   const affById = new Map(affiliates.map((a) => [a.id, a]));
 
@@ -80,9 +81,9 @@ export default async function MessagesPage({
   if (missingOwnerIds.length > 0) {
     const { data: owners } = await supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .in("id", missingOwnerIds);
-    extraOwnerProfiles = (owners || []) as Profile[];
+    extraOwnerProfiles = (owners || []) as unknown as Profile[];
   }
 
   const profilePool = new Map<string, Profile>();
