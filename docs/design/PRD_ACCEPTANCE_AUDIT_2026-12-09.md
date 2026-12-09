@@ -94,12 +94,26 @@ Browser MCP was unavailable for the local sweep; UI coverage for that pass was H
 
 ## Wholesale / payment providers (local note)
 
-Local `trc_coin_finance_settings` row: `payment_mode=manual`, `paystack_enabled=false`, `korapay_enabled=false`, wholesale sell rate `0.80` NGN. Unit tests for wholesale attempt helpers pass (`src/lib/finance/wholesale-attempt.test.ts`, 5/5). Live Paystack/Korapay checkout cannot be exercised without provider secrets and enabling those flags.
+Local `trc_coin_finance_settings` row: `payment_mode=manual`, `paystack_enabled=false`, `korapay_enabled=false`, wholesale sell rate `0.80` NGN. Unit tests for wholesale attempt helpers pass (`src/lib/finance/wholesale-attempt.test.ts`, 5/5).
+
+Local Auth+RPC (2026-12-09):
+- Approved trader `trc_coin_create_wholesale_purchase_order` with `provider=manual` → order `inventory_reserved` (100 coins @ 0.80 = ₦80).
+- Same RPC with `paystack` / `korapay` correctly rejected (`Paystack is not enabled` / `Korapay is not enabled`).
+- Non-trader member attempting wholesale is rejected (`approved trader required`).
+
+## Cash-out desk (local note)
+
+After seeding the missing `cashout_settings` singleton (`id=trc`), member `submit_coin_cashout` (`tiktok_coins`, 500 coins) created request `TRC-CASH-F101AE` in `pending_transfer` with fee/net amounts matching desk rates. `get_cashout_desk_stats` returns structured totals. `/cashout` returned 200. Admin fulfill/pay path not exercised in this pass.
+
+## Passport verify page (local)
+
+`/verify/TRC-02BBE2B6` returned 200 and includes the seal serial in the HTML (matches `trc_verify_clan_seal` earlier).
 
 ## Not yet covered
 
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`.
-- Deployed-domain SEO / social-card validator (`theremnantclan.com` did not return a clean 200 from this environment on 2026-12-09).
-- Authenticated end-to-end media upload against R2 or Cloudinary.
-- Wholesale Paystack/Korapay end-to-end (local providers disabled; mode is `manual`).
+- Deployed-domain SEO / social-card validator (`theremnantclan.com` still unreachable/erroring from this environment).
+- Authenticated end-to-end media upload against R2 or Cloudinary (Next upload uses cookie session; local stack also has Storage disabled).
+- Wholesale Paystack/Korapay end-to-end (providers disabled locally by design).
 - Live apply of migration `20261264` (merged in PR #113; needs rotated DB credentials — no `TRC_DATABASE_URL` in agent env).
+- Cash-out admin fulfill/payout completion.
