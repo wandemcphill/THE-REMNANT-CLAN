@@ -1,9 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { GiftersDestinyHubClient } from "@/components/gifters/GiftersDestinyHubClient";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
 import { PageFrame } from "@/components/layout/PageChrome";
+
+export const metadata = pageMetadata("/gifters");
 
 export default async function GiftersPage() {
   const supabase = await createClient();

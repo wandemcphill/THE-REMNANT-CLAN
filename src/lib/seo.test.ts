@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   DEVELOPMENT_SITE_URL,
+  FOUNDER_TIKTOK_URL,
+  PAGE_SEO,
+  organizationJsonLd,
+  pageMetadata,
   PRIVATE_SEO_PATHS,
   PRODUCTION_SITE_URL,
   PUBLIC_SEO_ROUTES,
@@ -53,5 +57,55 @@ describe("SEO route lists", () => {
       expect(route.priority).toBeGreaterThanOrEqual(0);
       expect(route.priority).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("per-page SEO copy", () => {
+  it("every sitemap route has registered copy", () => {
+    for (const route of PUBLIC_SEO_ROUTES) {
+      expect(PAGE_SEO[route.path], route.path).toBeDefined();
+    }
+  });
+
+  it("titles and descriptions fit search snippet limits", () => {
+    for (const [path, seo] of Object.entries(PAGE_SEO)) {
+      expect(seo.title.length, `${path} title`).toBeLessThanOrEqual(70);
+      expect(seo.description.length, `${path} description`).toBeGreaterThanOrEqual(60);
+      expect(seo.description.length, `${path} description`).toBeLessThanOrEqual(160);
+    }
+  });
+
+  it("raffle copy never calls the draws free, and states the 18+ rule", () => {
+    const raffle = PAGE_SEO["/raffle"];
+    expect(raffle.description).toMatch(/18\+/);
+    expect(`${raffle.title} ${raffle.description}`).not.toMatch(/\bfree\b/i);
+  });
+
+  it("does not advertise TikTok coin resale or thrift until the owner approves that copy", () => {
+    const copy = Object.values(PAGE_SEO)
+      .map((seo) => `${seo.title} ${seo.description}`)
+      .join(" ");
+    expect(copy).not.toMatch(/tiktok coin|cheap|cheapest|thrift|cash ?out/i);
+  });
+
+  it("pageMetadata returns canonical, OpenGraph and Twitter fields for a registered route", () => {
+    const meta = pageMetadata("/battles");
+    expect(meta.title).toBe(PAGE_SEO["/battles"].title);
+    expect(meta.alternates?.canonical).toBe("/battles");
+    expect((meta.openGraph as { title?: string }).title).toBe(PAGE_SEO["/battles"].title);
+    expect((meta.twitter as { card?: string }).card).toBe("summary_large_image");
+  });
+
+  it("pageMetadata refuses unregistered routes", () => {
+    expect(() => pageMetadata("/does-not-exist")).toThrow(/No SEO copy/);
+  });
+
+  it("organization JSON-LD names the clan and links only the founder's TikTok profile", () => {
+    const ld = organizationJsonLd("https://theremnantclan.com") as {
+      "@graph": Array<{ "@type": string; sameAs?: string[]; url?: string }>;
+    };
+    const org = ld["@graph"].find((node) => node["@type"] === "Organization");
+    expect(org?.url).toBe("https://theremnantclan.com");
+    expect(org?.sameAs).toEqual([FOUNDER_TIKTOK_URL]);
   });
 });

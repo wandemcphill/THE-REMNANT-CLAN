@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { BattlesArenaClient } from "@/components/battles/BattlesArenaClient";
 import type { BoxCategory, BoxEvent, Profile } from "@/types/database";
+
+export const metadata = pageMetadata("/battles");
 
 export default async function BattlesPage() {
   const supabase = await createClient();

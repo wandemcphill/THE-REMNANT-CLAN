@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
@@ -16,6 +17,8 @@ import type { AffiliateCommunity, Profile } from "@/types/database";
 import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
 import { fetchPublicTikTokProfile, formatTikTokCompact } from "@/lib/tiktok-stats";
 import { getFormatSpec } from "@/lib/tiktok-formats";
+
+export const metadata = pageMetadata("/affiliates");
 
 export default async function AffiliatesPage() {
   const supabase = await createClient();

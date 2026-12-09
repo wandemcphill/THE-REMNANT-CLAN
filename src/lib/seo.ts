@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
+
 export const PRODUCTION_SITE_URL = "https://theremnantclan.com";
 export const DEVELOPMENT_SITE_URL = "http://localhost:3000";
+export const FOUNDER_TIKTOK_URL = "https://www.tiktok.com/@mumcyimisiioluwa";
 
 /**
  * Canonical public origin for metadata, robots and sitemap output.
@@ -39,6 +42,7 @@ export const PUBLIC_SEO_ROUTES: readonly SeoRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
   { path: "/live", changeFrequency: "daily", priority: 0.9 },
   { path: "/battles", changeFrequency: "daily", priority: 0.9 },
+  { path: "/raffle", changeFrequency: "weekly", priority: 0.8 },
   { path: "/directory", changeFrequency: "weekly", priority: 0.8 },
   { path: "/gifters", changeFrequency: "weekly", priority: 0.7 },
   { path: "/partners", changeFrequency: "weekly", priority: 0.7 },
@@ -68,3 +72,142 @@ export const PRIVATE_SEO_PATHS: readonly string[] = [
   "/trader",
   "/wallet",
 ];
+
+export type PageSeo = { title: string; description: string };
+
+/**
+ * Titles and descriptions for public pages. Copy describes only features the
+ * product actually runs today. Raffles are paid-ticket draws with an 18+
+ * attestation, so the copy must not call them free.
+ */
+export const PAGE_SEO: Record<string, PageSeo> = {
+  "/": {
+    title: "The Remnant Clan (TRC) — Box Battles, Raffles & Giveaways",
+    description:
+      "Official digital HQ of Mumcy Imisi's TikTok community: box battles, recharge card giveaways, raffle draws, top gifters and affiliate hosts.",
+  },
+  "/live": {
+    title: "Mumcy Imisi LIVE — Box Battles, Spin Draws & Recharge Drops | TRC",
+    description:
+      "Watch the TRC live stage: box battle nights, spin draws and recharge card drops. Register free on TRC HQ to vote and enter.",
+  },
+  "/battles": {
+    title: "Box Battles Arena — State, Church, Akewi & Bible Quiz Box Games | TRC",
+    description:
+      "Apply for TRC box battles: State, Church hymn clashes (C&S, CAC, CCC), Country, Most Beautiful, Most Handsome, Football, Akewi and Bible Quiz. Vote finalists.",
+  },
+  "/raffle": {
+    title: "Raffle Draws — Paid Tickets, Published Draw Rules | TRC",
+    description:
+      "Buy raffle tickets for scheduled TRC prize draws from your TRC Coin wallet. 18+ only, with seed commitments published before each draw.",
+  },
+  "/directory": {
+    title: "Clan Directory — Leadership & Community Members | TRC",
+    description:
+      "Browse The Remnant Clan leadership and community directory, with official roles shown for every registered member.",
+  },
+  "/gifters": {
+    title: "Top Gifters Hall — Official TRC Gifters | TRC",
+    description:
+      "Meet the official TRC gifters on the Top Gifters leaderboard, with their profiles, businesses and products showcased by Mumcy Imisi.",
+  },
+  "/partners": {
+    title: "Official Partners & Sponsors | The Remnant Clan",
+    description:
+      "The official partners and sponsors of The Remnant Clan (TRC) and Mumcy Imisi's TikTok community.",
+  },
+  "/affiliates": {
+    title: "Affiliate Creators & Community Hosts | TRC",
+    description:
+      "Find TRC affiliate hosts and their communities, with links to their TikTok live rooms and official TRC pages.",
+  },
+  "/subscribers": {
+    title: "Subscribers — Mumcy Imisi TikTok Subscribers | TRC",
+    description:
+      "The verified TikTok subscribers of Mumcy Imisi who are eligible for subscriber-only giveaways and raffles on TRC.",
+  },
+  "/trailers": {
+    title: "Trailers — Box Battles & Community Highlights | TRC",
+    description:
+      "Watch official trailers for TRC box battle nights, community highlights and clan announcements.",
+  },
+  "/birthdays": {
+    title: "Member Birthdays | The Remnant Clan (TRC)",
+    description:
+      "Today's and this month's birthdays across The Remnant Clan community.",
+  },
+  "/advertise": {
+    title: "Advertise with TRC — Verified Community Reach | The Remnant Clan",
+    description:
+      "Reach a verified registered community through TRC box battles, live shows and giveaways. Download the media kit and see placements.",
+  },
+  "/download": {
+    title: "Download The Remnant Clan App — Android & iOS | TRC",
+    description:
+      "Install The Remnant Clan (TRC) app on Android or iPhone from your browser, or get the APK and store builds.",
+  },
+  "/tutorials": {
+    title: "TikTok Live Tutorials — Go Live & Host Box Battles | TRC",
+    description:
+      "Practical TikTok live guides from Mumcy Imisi: going live, hosting box battles, withdrawing LIVE rewards and protecting your account.",
+  },
+  "/recap": {
+    title: "Weekly Recap — Box Battles & Giveaways | The Remnant Clan",
+    description:
+      "The weekly recap of TRC box battle results, giveaway winners and community highlights.",
+  },
+};
+
+/** Per-page metadata for a public route. Throws for routes missing copy, so a new page cannot ship without it. */
+export function pageMetadata(path: string): Metadata {
+  const seo = PAGE_SEO[path];
+  if (!seo) {
+    throw new Error(`No SEO copy registered for ${path}`);
+  }
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      siteName: "The Remnant Clan (TRC)",
+      title: seo.title,
+      description: seo.description,
+      url: path,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seo.title,
+      description: seo.description,
+    },
+  };
+}
+
+/**
+ * schema.org Organization and WebSite data for the root layout. The founder TikTok
+ * link is the only sameAs entry, because it is the only verified external profile.
+ */
+export function organizationJsonLd(siteUrl: string): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: "The Remnant Clan (TRC)",
+        alternateName: ["TRC", "TRC Clan", "Mumcy Imisi Official HQ"],
+        url: siteUrl,
+        logo: `${siteUrl}/icons/icon-512.png`,
+        sameAs: [FOUNDER_TIKTOK_URL],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "The Remnant Clan (TRC)",
+        publisher: { "@id": `${siteUrl}/#organization` },
+        inLanguage: "en",
+      },
+    ],
+  };
+}

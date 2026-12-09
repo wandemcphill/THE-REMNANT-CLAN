@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -5,6 +6,8 @@ import { Building2, MapPin, CheckCircle2, ArrowRight, Megaphone } from "lucide-r
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+
+export const metadata = pageMetadata("/partners");
 
 export default async function PartnersPage() {
   const supabase = await createClient();

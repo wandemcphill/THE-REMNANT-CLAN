@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { Smartphone, Download, CheckCircle2, Share, PlusSquare } from "lucide-react";
 import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+
+export const metadata = pageMetadata("/download");
 
 export default function DownloadAppPage() {
   return (
