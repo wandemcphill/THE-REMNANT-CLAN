@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   Users,
   Copy,
@@ -261,11 +262,10 @@ export function ReferralsHubClient({
 
           <div className="space-y-2.5">
             {topRecruiters.filter((r) => !isDemoAccount(r.username)).length === 0 ? (
-              <div className="trc-empty">
-                <p className="text-sm text-zinc-400">
-                  Be the first recruiter on the board — copy your link above!
-                </p>
-              </div>
+              <EmptyState
+                title="No recruiters on the board yet"
+                description="Be the first recruiter on the board — copy your link above!"
+              />
             ) : (
               topRecruiters.filter((r) => !isDemoAccount(r.username)).map((r, idx) => {
                 const rank = idx + 1;
@@ -349,18 +349,15 @@ export function ReferralsHubClient({
           </div>
 
           {!currentUser ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-400">
-                Sign in to view everyone who registered using your personal referral link.
-              </p>
-            </div>
+            <EmptyState
+              title="Sign in to see your sign-ups"
+              description="Sign in to view everyone who registered using your personal referral link."
+            />
           ) : myInvites.length === 0 ? (
-            <div className="trc-empty space-y-2 text-sm text-zinc-400">
-              <p>No direct sign-ups recorded yet.</p>
-              <p className="text-amber-200 font-semibold">
-                Tip: Drop your link in your TikTok bio or WhatsApp status before Mumcy Imisi&apos;s 2PM &amp; 8PM LIVE shows!
-              </p>
-            </div>
+            <EmptyState
+              title="No direct sign-ups recorded yet."
+              description="Tip: Drop your link in your TikTok bio or WhatsApp status before Mumcy Imisi's 2PM & 8PM LIVE shows!"
+            />
           ) : (
             <div className="space-y-2.5">
               {myInvites.map((inv) => (

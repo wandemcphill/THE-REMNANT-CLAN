@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
@@ -497,9 +498,7 @@ export function TikTokAcademyClient({
 
       {/* All Tutorial Videos Grid */}
       {filtered.length === 0 ? (
-        <div className="trc-empty">
-          <p className="text-sm font-semibold text-zinc-100">No lessons in this category.</p>
-        </div>
+        <EmptyState title="No lessons in this category." />
       ) : (
       <section className="trc-card rounded-3xl p-5 sm:p-6">
         {filtered.map((tut) => {

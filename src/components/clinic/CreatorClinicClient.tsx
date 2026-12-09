@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import {
   Stethoscope,
@@ -486,11 +487,10 @@ export function CreatorClinicClient({
           </div>
 
           {myBookings.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm text-zinc-300">
-                You haven&apos;t submitted a coaching or LIVE unlock booking yet.
-              </p>
-            </div>
+            <EmptyState
+              title="No bookings yet"
+              description="You haven't submitted a coaching or LIVE unlock booking yet."
+            />
           ) : (
             <div>
               {myBookings.map((b) => (
