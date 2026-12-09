@@ -17,7 +17,7 @@ export default async function CommunityDirectoryPage() {
     supabase
       .from("profiles")
       .select(
-        "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, state_of_origin, city, country, is_destiny_helper"
+        "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper"
       )
       .order("role", { ascending: true })
       .order("created_at", { ascending: true }),

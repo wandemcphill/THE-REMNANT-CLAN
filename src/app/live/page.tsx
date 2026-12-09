@@ -1,6 +1,7 @@
 import { PageFrame } from "@/components/layout/PageChrome";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { ModeratorDesk } from "@/components/live/ModeratorDesk";
@@ -58,7 +59,7 @@ export default async function LivePage() {
       .limit(3),
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .eq("role", "gifter")
       .order("gifter_coins_manual", { ascending: false })
       .limit(5),
@@ -174,7 +175,7 @@ export default async function LivePage() {
         battleContestants={contestants}
         userVotedAppId={userVotedAppId}
         activeGiveaways={(giveaways || []) as Giveaway[]}
-        topGifters={(gifters || []) as Profile[]}
+        topGifters={(gifters || []) as unknown as Profile[]}
         liveBroadcasts={(broadcasts || []) as Broadcast[]}
         missions={(missions || []) as Mission[]}
         initialChat={chatRows || []}

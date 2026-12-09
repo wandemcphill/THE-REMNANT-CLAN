@@ -28,16 +28,17 @@ import { MemberNextStep } from "@/components/home/MemberNextStep";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
 import type { PublicHomeProfile } from "@/lib/public-home";
 
 export default async function HomePage() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const [
-    {
-      data: { user },
-    },
     { data: settings },
     { data: publicProfiles },
     { data: broadcasts },
@@ -48,7 +49,6 @@ export default async function HomePage() {
     { data: birthdayWishes },
     tiktokStats,
   ] = await Promise.all([
-    supabase.auth.getUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
     supabase
       .from("profiles")
@@ -77,17 +77,20 @@ export default async function HomePage() {
     supabase
       .from("posts")
       .select(
-        "*, author:profiles!posts_author_id_fkey(*), media:post_media(*), album:albums(id, title)"
+        `*, author:profiles!posts_author_id_fkey(${PUBLIC_PROFILE_COLUMNS}), media:post_media(*), album:albums(id, title)`
       )
       .is("affiliate_id", null)
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(8),
-    supabase
-      .from("profiles")
-      .select("*")
-      .not("birth_day", "is", null)
-      .not("birth_month", "is", null),
+    // Birthdays (day and month) are hidden from anon, so the celebrant list is for signed-in users only.
+    user
+      ? supabase
+          .from("profiles")
+          .select("*")
+          .not("birth_day", "is", null)
+          .not("birth_month", "is", null)
+      : Promise.resolve({ data: [] }),
     supabase
       .from("birthday_wishes")
       .select(

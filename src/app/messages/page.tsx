@@ -1,4 +1,5 @@
 import { PageFrame } from "@/components/layout/PageChrome";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   DirectMessagesClient,
@@ -54,10 +55,10 @@ export default async function MessagesPage({
     supabase.from("affiliate_communities").select("*"),
     supabase
       .from("affiliate_moderators")
-      .select("*, moderator:profiles!affiliate_moderators_user_id_fkey(*)"),
+      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
     supabase
       .from("affiliate_community_members")
-      .select("*, member:profiles!affiliate_community_members_user_id_fkey(*)"),
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
   ]);
 
   const founderProfile = (founder as Profile | null) ?? null;
@@ -136,7 +137,7 @@ export default async function MessagesPage({
         supabase
           .from("dm_threads")
           .select(
-            "*, founder:profiles!dm_threads_founder_id_fkey(*), counterpart:profiles!dm_threads_counterpart_id_fkey(*), affiliate:affiliate_communities(id, slug, community_name)"
+            `*, founder:profiles!dm_threads_founder_id_fkey(${PUBLIC_PROFILE_COLUMNS}), counterpart:profiles!dm_threads_counterpart_id_fkey(${PUBLIC_PROFILE_COLUMNS}), affiliate:affiliate_communities(id, slug, community_name)`
           )
           .or(`founder_id.eq.${user.id},counterpart_id.eq.${user.id}`)
           .order("last_message_at", { ascending: false }),

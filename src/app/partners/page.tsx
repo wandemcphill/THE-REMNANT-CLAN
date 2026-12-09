@@ -4,13 +4,14 @@ import { EmptyState } from "@/components/ui/StatePrimitives";
 import { Building2, MapPin, CheckCircle2, ArrowRight, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 
 export default async function PartnersPage() {
   const supabase = await createClient();
   const [{ data }, { data: companies }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .eq("role", "partner")
       .order("created_at", { ascending: true }),
     supabase
@@ -20,7 +21,8 @@ export default async function PartnersPage() {
       .order("company_name", { ascending: true }),
   ]);
 
-  const partners = (data || []) as Profile[];
+  // Rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
+  const partners = (data || []) as unknown as Profile[];
   const companySponsors = companies || [];
 
   return (
