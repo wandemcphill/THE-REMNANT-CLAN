@@ -30,6 +30,7 @@ interface AppShellProps {
   currentUser: Profile | null;
   settings: ClanSettings;
   initialUnreadDmCount?: number;
+  registeredMemberCount?: number | null;
 }
 
 export function AppShell({
@@ -37,6 +38,7 @@ export function AppShell({
   currentUser,
   settings,
   initialUnreadDmCount = 0,
+  registeredMemberCount = null,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -132,6 +134,7 @@ export function AppShell({
       <TopAdvertiserBar
         currentUser={currentUser}
         unreadCount={unreadDmCount}
+        registeredMemberCount={registeredMemberCount}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenMenu={() => setDrawerOpen(true)}
       />

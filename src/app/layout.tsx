@@ -93,9 +93,11 @@ export default async function RootLayout({
       data: { user },
     },
     { data: settingsRow },
+    { count: registeredMemberCount, error: registeredCountError },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
   ]);
 
   let currentUser: Profile | null = null;
@@ -134,6 +136,7 @@ export default async function RootLayout({
             currentUser={currentUser}
             settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
             initialUnreadDmCount={initialUnreadDmCount}
+            registeredMemberCount={registeredCountError ? null : (registeredMemberCount ?? null)}
           >
             {children}
           </AppShell>
