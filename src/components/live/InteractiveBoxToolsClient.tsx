@@ -190,8 +190,6 @@ export function InteractiveBoxToolsClient({
     if (votes[session.id] === choice) return;
 
     const hadPrev = votes[session.id];
-    setVotes((prev) => ({ ...prev, [session.id]: choice }));
-
     const supabase = createClient();
     const { error } = hadPrev
       ? await supabase
@@ -207,7 +205,9 @@ export function InteractiveBoxToolsClient({
 
     if (error) {
       setFeedback(error.message);
+      return;
     }
+    setVotes((prev) => ({ ...prev, [session.id]: choice }));
   }
 
   async function updateSessionMeta(

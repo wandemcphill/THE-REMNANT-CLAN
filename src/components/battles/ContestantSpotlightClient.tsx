@@ -73,6 +73,7 @@ export function ContestantSpotlightClient({
 
   const [votesCount, setVotesCount] = useState(application.votes_count);
   const [hasVoted, setHasVoted] = useState(initialHasVoted);
+  const [voteError, setVoteError] = useState<string | null>(null);
   const [votedThis, setVotedThis] = useState(initialVotedThis);
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -284,16 +285,19 @@ export function ContestantSpotlightClient({
     }
     if (hasVoted) return;
     const supabase = createClient();
+    setVoteError(null);
     const { error } = await supabase.rpc("trc_box_cast_vote", {
       p_event_id: event.id,
       p_application_id: application.id,
     });
-    if (!error) {
-      setHasVoted(true);
-      setVotedThis(true);
-      setVotesCount((v) => v + 1);
-      router.refresh();
+    if (error) {
+      setVoteError(error.message);
+      return;
     }
+    setHasVoted(true);
+    setVotedThis(true);
+    setVotesCount((v) => v + 1);
+    router.refresh();
   }
 
   async function handleCopyVoteLink() {
@@ -512,6 +516,11 @@ export function ContestantSpotlightClient({
                   contentId: application.id,
                 }}
               />
+              {voteError ? (
+                <p className="text-xs text-rose-300" role="alert">
+                  {voteError}
+                </p>
+              ) : null}
               <button
                 type="button"
                 disabled={hasVoted}

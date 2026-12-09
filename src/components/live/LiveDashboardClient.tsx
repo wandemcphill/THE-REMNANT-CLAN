@@ -68,6 +68,7 @@ export function LiveDashboardClient({
   const [chatInput, setChatInput] = useState("");
   const [contestants, setContestants] = useState<BoxApplication[]>(initialContestants);
   const [votedAppId, setVotedAppId] = useState<string | null>(initialVote);
+  const [voteError, setVoteError] = useState<string | null>(null);
   const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
   const [gifters, setGifters] = useState<Profile[]>(initialGifters);
 
@@ -155,18 +156,21 @@ export function LiveDashboardClient({
     if (!featuredBattle || votedAppId) return;
 
     const supabase = createClient();
+    setVoteError(null);
     const { error } = await supabase.rpc("trc_box_cast_vote", {
       p_event_id: featuredBattle.id,
       p_application_id: appId,
     });
 
-    if (!error) {
-      setVotedAppId(appId);
-      setContestants((prev) =>
-        prev.map((c) => (c.id === appId ? { ...c, votes_count: c.votes_count + 1 } : c))
-      );
-      router.refresh();
+    if (error) {
+      setVoteError(error.message);
+      return;
     }
+    setVotedAppId(appId);
+    setContestants((prev) =>
+      prev.map((c) => (c.id === appId ? { ...c, votes_count: c.votes_count + 1 } : c))
+    );
+    router.refresh();
   }
 
   async function handleDailyCheckin() {
@@ -383,11 +387,13 @@ export function LiveDashboardClient({
                   Live Arena Voting
                 </h2>
               </div>
-              <span className="text-[10px] font-bold text-emerald-300">
-                +15 Pts / Vote
-              </span>
             </div>
 
+            {voteError ? (
+              <p className="mb-3 text-xs text-rose-300" role="alert">
+                {voteError}
+              </p>
+            ) : null}
             {featuredBattle && contestants.length > 0 ? (
               <>
                 <p className="mb-3 text-xs font-semibold text-amber-200">

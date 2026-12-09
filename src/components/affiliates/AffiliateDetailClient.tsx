@@ -315,7 +315,7 @@ export function AffiliateDetailClient({
           router.refresh();
           return;
         }
-        setJoinModalOpen(true);
+        setError(joinErr.message);
         return;
       }
       if (data) {
