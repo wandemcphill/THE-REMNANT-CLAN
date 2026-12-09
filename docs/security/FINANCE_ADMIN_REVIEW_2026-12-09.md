@@ -1,6 +1,6 @@
 # Finance and Admin Security Review — 2026-12-09
 
-Status: review complete for the code paths listed below. No code or database changes were made. Findings F1–F4 need owner decisions before any fix ships, because the mandatory-review rule requires an independent security review for finance, RLS, and privilege changes.
+Status: review complete for the code paths listed below. Remediation status is in the section "Remediation status (2026-12-09)" at the end of this document. Each privilege change went through an independent security review before merge and was applied to the live database with a `schema_migrations` row.
 
 ## Scope and method
 
@@ -60,3 +60,15 @@ Status: review complete for the code paths listed below. No code or database cha
 
 - Rotate the Supabase database password. A plaintext connection string containing the password was posted in the chat on 2026-12-09 and should be treated as exposed. The review did not use or store it.
 - Decide on F1 and F4 before any migration. Both need an independent review under the mandatory-review rule.
+
+## Remediation status (2026-12-09)
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| TRUNCATE for anon and authenticated on all `public` tables | Closed | Migration `20261244_trc_finance_privilege_hardening.sql` (PR #57). Live check: 0 TRUNCATE grants for anon or authenticated. |
+| Direct INSERT/UPDATE/DELETE for anon and authenticated on 27 ledger, settlement, raffle, trader and gift tables | Closed | Same migration. Live check: anon has no INSERT on `trc_coin_entries`. All 47 functions that write these tables are `SECURITY DEFINER`; there are no `SECURITY INVOKER` writers. |
+| F1: anon EXECUTE on `sweep_expired_coin_subscriptions()` | Closed | Migration `20261245_trc_sweep_subscriptions_not_anon.sql` (PR #58). The pg_cron job runs as the owner. The dashboard calls it only after an authenticated check. |
+| F4: client delete on `coin_listings` | Partly verified | Live RLS is enabled, with owner-or-admin UPDATE and DELETE policies. Client write grants on `coin_listings` are intentionally kept, because the marketplace writes listings from the client. A server RPC is still the preferred long-term design. |
+| F2: anon EXECUTE on `record_trailer_engagement()` | Open, accepted for now | Anonymous view counts are a public feature. The counters are analytics-only and do not move money. Next step: add rate limiting or dedupe. This is a product decision. |
+| F3: PostgREST `.or()` string interpolation in the Paystack webhook | Open | Not exploitable without the Paystack secret, because the signature is checked first. Next step: split into two `.eq()` queries. |
+| Rotate the Supabase database password | Owner action | The password was posted in chat. It must be rotated by the owner. |
