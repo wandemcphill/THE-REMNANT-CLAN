@@ -232,8 +232,8 @@ export function DashboardWorkspaceClient({
     }
     setCheckinToast(
       data?.already_claimed
-        ? `Already checked in today · 🔥 ${data.streak}-day streak`
-        : `+20 Loyalty Points claimed! · 🔥 ${data?.streak}-day streak`
+        ? `Already checked in today · ${data.streak}-day streak`
+        : `+20 Loyalty Points claimed · ${data?.streak}-day streak`
     );
     router.refresh();
   }
@@ -320,7 +320,7 @@ export function DashboardWorkspaceClient({
     },
     {
       label: "Daily Streak",
-      value: `${streak}🔥`,
+      value: `${streak}d`,
       icon: Flame,
       tone: "text-orange-400",
       onClick: () => setTab("overview"),
@@ -748,7 +748,7 @@ export function DashboardWorkspaceClient({
                   </h2>
                   <p className="text-xs text-zinc-400">
                     {daysToNextTicket === 0
-                      ? "🎉 Bonus Raffle Ticket milestone reached! Keep your streak alive tomorrow."
+                      ? "Bonus Raffle Ticket milestone reached. Keep your streak alive tomorrow."
                       : `Complete missions in 1 tap right here — ${daysToNextTicket} streak day${
                           daysToNextTicket === 1 ? "" : "s"
                         } until your next +1 Bonus Raffle Ticket.`}
@@ -757,7 +757,7 @@ export function DashboardWorkspaceClient({
                 <div className="w-40">
                   <div className="flex justify-between text-[10px] font-bold text-amber-300 mb-1">
                     <span>Streak Ticket Cycle</span>
-                    <span>{streakCycle}/5🔥</span>
+                    <span>{streakCycle}/5 days</span>
                   </div>
                   <div className="h-2 rounded-full bg-black/60 overflow-hidden">
                     <div

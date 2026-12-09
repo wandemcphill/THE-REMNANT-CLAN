@@ -29,8 +29,8 @@ export function MissionsClient({
     if (!error && data) {
       setStatusMsg(
         data.already_claimed
-          ? `Already claimed today! 🔥 ${data.streak}-day Clan streak.`
-          : `+20 Loyalty Points unlocked! 🔥 ${data.streak}-day Clan streak!`
+          ? `Already claimed today · ${data.streak}-day Clan streak.`
+          : `+20 Loyalty Points unlocked · ${data.streak}-day Clan streak.`
       );
       router.refresh();
     }

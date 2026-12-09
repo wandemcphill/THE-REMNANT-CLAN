@@ -21,8 +21,8 @@ export function CheckinButton({ alreadyClaimedToday }: { alreadyClaimedToday: bo
     }
     setMsg(
       data?.already_claimed
-        ? `Already claimed today · 🔥 ${data.streak}-day streak`
-        : `+20 points claimed · 🔥 ${data?.streak}-day streak`
+        ? `Already claimed today · ${data.streak}-day streak`
+        : `+20 points claimed · ${data?.streak}-day streak`
     );
     router.refresh();
   }
