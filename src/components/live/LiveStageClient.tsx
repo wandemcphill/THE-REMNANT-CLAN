@@ -728,7 +728,7 @@ export function LiveStageClient({
                 </div>
                 {activeBattle.prize_pool && (
                   <span className="rounded-2xl border border-amber-400/50 bg-amber-400/15 px-4 py-2 text-sm font-black text-amber-200">
-                    🏆 {activeBattle.prize_pool}
+                    {activeBattle.prize_pool}
                   </span>
                 )}
               </div>
@@ -736,7 +736,7 @@ export function LiveStageClient({
               {spotlightLeader && sortedContestants[0] && (
                 <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500/25 via-amber-400/10 to-rose-500/20 p-5 text-center">
                   <div className="trc-eyebrow">
-                    👑 CURRENT ARENA LEADER
+                    CURRENT ARENA LEADER
                   </div>
                   <div className="mt-1 text-3xl sm:text-4xl font-black text-white">
                     {sortedContestants[0].representing_group ||

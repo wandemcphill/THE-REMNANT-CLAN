@@ -411,7 +411,7 @@ export function GiftersDestinyHubClient({
                 🕊️ Destiny Helper — Gifted Specific Contestant
               </option>
               <option value="host_stream">
-                👑 Official Gifter — Gifted Mumcy Imisi Directly
+                Official Gifter — Gifted Mumcy Imisi Directly
               </option>
             </select>
 

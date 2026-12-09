@@ -233,7 +233,7 @@ export function QuizArenaClient({
       }));
       setFeedback(
         right
-          ? `🎉 Correct! +${data.points_awarded} Quiz Score & +5 Clan Loyalty Points!`
+          ? `Correct! +${data.points_awarded} Quiz Score & +5 Clan Loyalty Points.`
           : "Answer locked in! Watch for the host reveal."
       );
       router.refresh();
@@ -371,7 +371,7 @@ export function QuizArenaClient({
             className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/40"
           >
             <h3 className="trc-eyebrow">
-              ⚡ Auto-Load Ready Quiz Round (Zero Typing Required)
+              Auto-Load Ready Quiz Round (Zero Typing Required)
             </h3>
             <select
               value={newQuizTheme}

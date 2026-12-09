@@ -876,7 +876,7 @@ export function BattlesArenaClient({
                                 title="Crown Champion & Close Battle"
                                 className="rounded-lg bg-rose-500/20 border border-rose-400/40 px-2 py-1 text-[10px] font-bold text-rose-200 hover:bg-rose-500/30 cursor-pointer"
                               >
-                                👑 Crown
+                                Crown
                               </button>
                             )}
                           </div>
@@ -1019,7 +1019,7 @@ export function BattlesArenaClient({
                     {champ.title}
                   </h3>
                   <div className="mt-1 text-xs text-emerald-300 font-bold">
-                    🏆 Champion: {champ.winner_name || champ.winner_tiktok || "Crowned"}
+                    Champion: {champ.winner_name || champ.winner_tiktok || "Crowned"}
                   </div>
                   {champ.prize_pool && (
                     <div className="text-[11px] text-zinc-400 mt-0.5">
