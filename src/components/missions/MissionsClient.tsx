@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { Target, CheckCircle2, Flame, Ticket, ExternalLink, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -117,9 +118,13 @@ export function MissionsClient({
       <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
         <h2 className="mb-3 font-display text-lg font-bold text-white">Today&apos;s missions</h2>
         {missions.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm font-semibold text-zinc-100">No missions are posted.</p>
-          </div>
+          <EmptyState
+            eyebrow="Missions"
+            title="No missions are posted"
+            description="Check back during the next LIVE session for new daily loyalty missions and sponsored challenges."
+            actionLabel="Open LIVE Dashboard"
+            actionHref="/live"
+          />
         ) : null}
         {missions.map((m) => {
           const isDone = completed.includes(m.id);

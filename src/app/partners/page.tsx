@@ -1,5 +1,6 @@
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { Building2, MapPin, CheckCircle2, ArrowRight, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
@@ -89,9 +90,13 @@ export default async function PartnersPage() {
       <section className="trc-card rounded-3xl p-5 sm:p-6">
         <h2 className="mb-3 font-display text-lg font-bold text-white">Partner profiles</h2>
         {partners.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm font-semibold text-zinc-100">No partner profiles are listed yet.</p>
-          </div>
+          <EmptyState
+            eyebrow="Partners"
+            title="No partner profiles are listed yet"
+            description="Official TRC sponsors and brand partners appear here once onboarded."
+            actionLabel="Advertise on TRC"
+            actionHref="/advertise"
+          />
         ) : null}
         {partners.map((p) => (
           <Link

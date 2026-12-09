@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { Users, Gift, Sparkles } from "lucide-react";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
@@ -106,14 +107,11 @@ export default async function SubscribersPage() {
 
         <div>
           {list.length === 0 ? (
-            <div className="trc-empty">
-              <p className="text-sm font-semibold text-zinc-100">
-                No verified subscribers listed yet
-              </p>
-              <p className="mt-1 text-xs text-zinc-400">
-                Official TikTok subscriber handles will appear here when added.
-              </p>
-            </div>
+            <EmptyState
+              eyebrow="Subscribers"
+              title="No verified subscribers listed yet"
+              description="Official TikTok subscriber handles will appear here when verified."
+            />
           ) : null}
           {list.map((sub) => {
             const handle = sub.tiktok_handle
