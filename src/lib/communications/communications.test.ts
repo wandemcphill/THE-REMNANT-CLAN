@@ -4,7 +4,8 @@ import { hasConsent, mayDispatch, defaultOptIn } from "@/lib/communications/cons
 import { normalizePhone } from "@/lib/communications/phone";
 import { followersOf, idempotencyKey } from "@/lib/communications/events";
 import { isQuietHour } from "@/lib/communications/quiet-hours";
-import { sendWhatsAppTemplate } from "@/lib/communications/whatsapp-cloud";
+import { sendWhatsAppTemplate, graphApiVersion } from "@/lib/communications/whatsapp-cloud";
+import { describeBlast, resolveLiveRoute } from "@/lib/communications/go-live";
 import { sendSms, smsStopRequested, providerCostMinor } from "@/lib/communications/sms";
 import { orderedTemplateParams, escapeHtml } from "@/lib/communications/templates";
 import { requestPhoneVerification } from "@/lib/communications/phone-flow";
@@ -187,5 +188,32 @@ describe("communications delivery guards", () => {
     expect(noteWriteError(null, { message: "insert failed" })).toBe("insert failed");
     expect(tiktokSyncAccepted({ synced: 1, syncedAffiliates: 0, failed: 1 })).toBe(false);
     expect(tiktokSyncAccepted({ synced: 0, syncedAffiliates: 0, failed: 0 })).toBe(true);
+  });
+
+  it("uses Graph API v27 unless a valid version is configured", () => {
+    expect(graphApiVersion(undefined)).toBe("v27.0");
+    expect(graphApiVersion("v25.0")).toBe("v25.0");
+    expect(() => graphApiVersion("latest")).toThrow(/invalid Graph API version/);
+  });
+
+  it("routes a platform LIVE alert to the official profile", () => {
+    const official = "11111111-1111-4111-8111-111111111111";
+    expect(resolveLiveRoute({ officialPlatformId: official })).toEqual({
+      ok: true,
+      eventType: "platform_live",
+      contextId: official,
+    });
+    expect(
+      resolveLiveRoute({
+        scope: "platform",
+        officialPlatformId: official,
+        hostId: "22222222-2222-4222-8222-222222222222",
+      })
+    ).toMatchObject({ ok: true, contextId: official });
+    const missing = resolveLiveRoute({ officialPlatformId: null });
+    expect(missing.ok).toBe(false);
+    expect(describeBlast({ ok: true, queued: true, sent: false, fanout: { considered: 4, pending: 2 } }).title).toBe(
+      "Queued for dispatch"
+    );
   });
 });
