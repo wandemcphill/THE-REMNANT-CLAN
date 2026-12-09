@@ -24,7 +24,7 @@ export function TrcLogo({
     <div className="inline-flex items-center gap-3 select-none">
       <div
         style={{ width: px, height: px }}
-        className="relative shrink-0 rounded-xl overflow-hidden border border-amber-400/40 bg-[#070709] shadow-[0_0_24px_rgba(230,185,83,0.22)]"
+        className="relative shrink-0 rounded-xl overflow-hidden border border-amber-400/40 bg-[var(--trc-logo-plate)] shadow-[0_0_24px_rgba(230,185,83,0.22)]"
       >
         <Image
           src="/brand/trc-emblem.png"

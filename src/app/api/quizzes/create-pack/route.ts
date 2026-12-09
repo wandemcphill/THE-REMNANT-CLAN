@@ -65,7 +65,25 @@ export async function POST(request: Request) {
   );
 
   if (questionError) {
-    return NextResponse.json({ error: questionError.message }, { status: 403 });
+    const { error: deleteError } = await supabase.from("quiz_sessions").delete().eq("id", created.id);
+    let closeError: { message: string } | null = null;
+    if (deleteError) {
+      const closed = await supabase
+        .from("quiz_sessions")
+        .update({ status: "completed", question_open: false })
+        .eq("id", created.id);
+      closeError = closed.error;
+    }
+    return NextResponse.json(
+      {
+        error: closeError
+          ? `${questionError.message}. The empty round could not be closed: ${closeError.message}`
+          : deleteError
+            ? `${questionError.message}. The empty round was closed.`
+            : questionError.message,
+      },
+      { status: 403 }
+    );
   }
 
   return NextResponse.json({ id: created.id });

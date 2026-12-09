@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/layout/PageChrome";
 import { formatTrcCoin } from "@/lib/finance/money";
 import type { Profile } from "@/types/database";
 
@@ -186,39 +187,49 @@ export function RaffleClient({
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10" role="alert">
-        <h1 className="font-serif text-3xl text-zinc-50">Weekly raffle</h1>
-        <p className="mt-4 text-rose-300">Raffle unavailable: {loadError}</p>
+      <div role="alert">
+        <PageHeader eyebrow="Raffle" title="Weekly raffle" />
+        <p className="text-rose-300">Raffle unavailable: {loadError}</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-serif text-3xl text-zinc-50">Weekly TRC Coin raffle</h1>
-      <p className="mt-2 text-sm text-zinc-400">
-        Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw
-        fee setting. Africa/Lagos schedule. Max 10 tickets per draw.
-      </p>
-      <p className="mt-2 text-xs text-zinc-500">
-        Balances — Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional{" "}
-        {formatTrcCoin(promotionalBalance)}
-      </p>
+    <div>
+      <PageHeader
+        eyebrow="Raffle"
+        title="Weekly TRC Coin raffle"
+        description="Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw fee setting. Africa/Lagos schedule. Max 10 tickets per draw."
+      />
+      <section className="trc-card trc-fade-in mt-6 space-y-4 rounded-3xl p-5 sm:p-6">
+        <div>
+          <p className="trc-eyebrow">Wallet</p>
+          <p className="trc-row mt-2 text-zinc-300">
+            Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional {formatTrcCoin(promotionalBalance)}
+          </p>
+        </div>
+        <div className="space-y-3 text-sm text-zinc-300">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            I accept the raffle terms and consent to enter.
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} />
+            I am 18 years of age or older.
+          </label>
+        </div>
 
-      <div className="mt-6 space-y-3 text-sm text-zinc-300">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          I accept the raffle terms and consent to enter.
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} />
-          I am 18 years of age or older.
-        </label>
-      </div>
+        {msg && <p className="text-sm text-amber-200">{msg}</p>}
 
-      {msg && <p className="mt-4 text-sm text-amber-200">{msg}</p>}
-
-      <ul className="mt-8 divide-y divide-zinc-800 border-t border-zinc-800">
+      <ul className="space-y-2">
+        {drawState.length === 0 ? (
+          <li className="trc-empty list-none">
+            <p className="text-sm font-semibold text-zinc-100">No raffle draws open</p>
+            <p className="mt-1 text-xs text-zinc-400">
+              Weekly draws will show here when tickets go on sale.
+            </p>
+          </li>
+        ) : null}
         {drawState.map((draw) => {
           const owned = ticketCounts.find((t) => t.draw_id === draw.id)?.count || 0;
           const busy = submittingDrawId === draw.id;
@@ -232,7 +243,7 @@ export function RaffleClient({
                 )
               : false;
           return (
-            <li key={draw.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <li key={draw.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-zinc-100">{WEEKDAYS[draw.weekday]}</p>
                 <p className="text-sm text-zinc-500">
@@ -251,7 +262,7 @@ export function RaffleClient({
                   min={1}
                   max={Math.max(1, 10 - owned)}
                   disabled={busy || !salesOpen}
-                  className="w-20 border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-100 disabled:opacity-50"
+                  className="trc-field w-20 disabled:opacity-50"
                   value={counts[draw.id] || 1}
                   onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
                   aria-label="Ticket count"
@@ -261,7 +272,7 @@ export function RaffleClient({
                   min={0}
                   step={1}
                   disabled={busy || !salesOpen}
-                  className="w-28 border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-zinc-100 disabled:opacity-50"
+                  className="trc-field w-28 disabled:opacity-50"
                   value={promoSpend[draw.id] ?? 0}
                   onChange={(e) =>
                     setPromoSpend((prev) => ({
@@ -275,7 +286,7 @@ export function RaffleClient({
                 <button
                   type="button"
                   disabled={busy || !salesOpen || !consent || !ageOk}
-                  className="bg-amber-500/90 px-3 py-2 text-sm text-zinc-950 disabled:opacity-50"
+                  className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
                   onClick={() => void buy(draw)}
                 >
                   {busy ? "Submitting…" : "Enter"}
@@ -285,6 +296,7 @@ export function RaffleClient({
           );
         })}
       </ul>
+      </section>
     </div>
   );
 }

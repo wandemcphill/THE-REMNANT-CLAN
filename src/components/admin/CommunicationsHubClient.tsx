@@ -207,10 +207,24 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
       ];
     }
     const { error } = await supabase.rpc("trc_comm_update_settings", { p_patch: patch });
-    if (!error) await supabase.rpc("trc_comm_install_scheduler");
+    if (error) {
+      setBusy(false);
+      setMsg(error.message);
+      return;
+    }
+    const { data: scheduler, error: schedulerError } = await supabase.rpc("trc_comm_install_scheduler");
+    const installed = scheduler as { installed?: boolean; reason?: string } | null;
     setBusy(false);
-    setMsg(error ? error.message : "Safeguards saved. The scheduler was asked to register its jobs.");
-    if (!error) await refresh();
+    if (schedulerError || installed?.installed === false) {
+      setMsg(
+        schedulerError?.message ||
+          installed?.reason ||
+          "Safeguards saved. The scheduler was not registered."
+      );
+    } else {
+      setMsg("Safeguards saved. The scheduler registered its jobs.");
+    }
+    await refresh();
   }
 
   async function retryTransient() {
@@ -228,115 +242,142 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Queue</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Delivery picture</h2>
+        </div>
         {counts.length === 0 ? (
-          <div className="rounded-2xl border border-zinc-800 p-4 text-sm text-zinc-500">No messages in this filter.</div>
+          <div className="trc-empty">
+            <p className="text-sm font-semibold text-zinc-100">No messages in this filter.</p>
+          </div>
         ) : (
-          counts.map(([status, total]) => (
-            <div key={status} className="rounded-2xl border border-zinc-800 p-4">
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">{status}</p>
-              <p className="mt-1 font-serif text-2xl text-zinc-50">{total}</p>
-            </div>
-          ))
+          <ul>
+            {counts.map(([status, total]) => (
+              <li key={status} className="trc-row flex items-center justify-between gap-3">
+                <p className="trc-eyebrow">{status}</p>
+                <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{total}</p>
+              </li>
+            ))}
+          </ul>
         )}
-        <div className="rounded-2xl border border-zinc-800 p-4">
-          <p className="text-[11px] uppercase tracking-wide text-zinc-500">Test mode</p>
-          <p className="mt-1 font-serif text-2xl text-zinc-50">{overview.test_mode === false ? "Off" : "On"}</p>
-        </div>
-        <div className="rounded-2xl border border-zinc-800 p-4">
-          <p className="text-[11px] uppercase tracking-wide text-zinc-500">Budget today</p>
-          <p className="mt-1 font-serif text-2xl text-zinc-50">
-            {overview.spent_today_minor ?? 0}/{overview.daily_budget_minor ?? 0}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-zinc-800 p-4">
-          <p className="text-[11px] uppercase tracking-wide text-zinc-500">Per member / day</p>
-          <p className="mt-1 font-serif text-2xl text-zinc-50">{overview.max_per_user_per_day ?? 0}</p>
-        </div>
-      </div>
-      <p className="text-xs text-zinc-500">
-        Quiet hours {String(overview.quiet_start || "").slice(0, 5)}–{String(overview.quiet_end || "").slice(0, 5)}{" "}
-        {overview.quiet_timezone || "Africa/Lagos"}. Allowlist size {overview.allowlist_count ?? 0}. Campaign deliveries{" "}
-        {overview.campaign_delivery ?? 0}. Accepted means the provider took the message. Delivered and read come from callbacks.
-        Contact details are not loaded here. Test mode stays on until an administrator turns it off here.
-        Paid channels stay queued until this screen has a rate and a daily budget. No price is assumed.
-      </p>
+        <ul>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Test mode</p>
+            <p className="font-display text-2xl font-bold text-zinc-50">{overview.test_mode === false ? "Off" : "On"}</p>
+          </li>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Budget today</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+              {overview.spent_today_minor ?? 0}/{overview.daily_budget_minor ?? 0}
+            </p>
+          </li>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Per member / day</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{overview.max_per_user_per_day ?? 0}</p>
+          </li>
+        </ul>
+        <p className="text-xs text-zinc-500">
+          Quiet hours {String(overview.quiet_start || "").slice(0, 5)}–{String(overview.quiet_end || "").slice(0, 5)}{" "}
+          {overview.quiet_timezone || "Africa/Lagos"}. Allowlist size {overview.allowlist_count ?? 0}. Campaign deliveries{" "}
+          {overview.campaign_delivery ?? 0}. Accepted means the provider took the message. Delivered and read come from callbacks.
+          Contact details are not loaded here. Test mode stays on until an administrator turns it off here.
+          Paid channels stay queued until this screen has a rate and a daily budget. No price is assumed.
+        </p>
+      </section>
 
-      <form className="space-y-3 rounded-2xl border border-zinc-800 p-4" onSubmit={(event) => void saveOperations(event)}>
-        <h2 className="font-serif text-xl text-zinc-50">Safeguards</h2>
-        <label className="flex items-center gap-2 text-xs text-zinc-200">
-          <input type="checkbox" checked={testMode} onChange={(event) => setTestMode(event.target.checked)} />
+      <form className="trc-card space-y-4 rounded-3xl p-5 sm:p-6" onSubmit={(event) => void saveOperations(event)}>
+        <div>
+          <p className="trc-eyebrow">Controls</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Safeguards</h2>
+        </div>
+        <label className="trc-row flex items-center gap-2 text-xs text-zinc-200">
+          <input
+            type="checkbox"
+            checked={testMode}
+            onChange={(event) => setTestMode(event.target.checked)}
+            className="accent-amber-400"
+          />
           Test mode. Real audience delivery stays blocked while this is on.
         </label>
         <div className="grid gap-2 sm:grid-cols-2">
-          <input value={budget} onChange={(event) => setBudget(event.target.value)} inputMode="numeric" placeholder="Daily budget in minor units" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
-          <input value={perUser} onChange={(event) => setPerUser(event.target.value)} inputMode="numeric" placeholder="Max messages per member per day" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
-          <input value={workerUrl} onChange={(event) => setWorkerUrl(event.target.value)} placeholder="https://app.example/api/communications/worker" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white sm:col-span-2" />
-          <input value={allowlist} onChange={(event) => setAllowlist(event.target.value)} placeholder="Allowlist user ids, comma separated" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white sm:col-span-2" />
+          <input value={budget} onChange={(event) => setBudget(event.target.value)} inputMode="numeric" placeholder="Daily budget in minor units" className="trc-field" />
+          <input value={perUser} onChange={(event) => setPerUser(event.target.value)} inputMode="numeric" placeholder="Max messages per member per day" className="trc-field" />
+          <input value={workerUrl} onChange={(event) => setWorkerUrl(event.target.value)} placeholder="https://app.example/api/communications/worker" className="trc-field sm:col-span-2" />
+          <input value={allowlist} onChange={(event) => setAllowlist(event.target.value)} placeholder="Allowlist user ids, comma separated" className="trc-field sm:col-span-2" />
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
-          <select value={rateChannel} onChange={(event) => setRateChannel(event.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white">
+          <select value={rateChannel} onChange={(event) => setRateChannel(event.target.value)} className="trc-field">
             <option value="sms">sms</option>
             <option value="whatsapp">whatsapp</option>
             <option value="email">email</option>
           </select>
-          <select value={rateCategory} onChange={(event) => setRateCategory(event.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white">
+          <select value={rateCategory} onChange={(event) => setRateCategory(event.target.value)} className="trc-field">
             <option value="competition_raffle">competition_raffle</option>
             <option value="live_alerts">live_alerts</option>
             <option value="sponsor_marketing">sponsor_marketing</option>
           </select>
-          <input value={rateCost} onChange={(event) => setRateCost(event.target.value)} inputMode="numeric" placeholder="Cost in minor units" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
+          <input value={rateCost} onChange={(event) => setRateCost(event.target.value)} inputMode="numeric" placeholder="Cost in minor units" className="trc-field" />
         </div>
-        <button type="submit" disabled={busy} className="rounded-xl border border-amber-400/40 px-4 py-2 text-xs text-amber-200">
+        <button type="submit" disabled={busy} className="trc-gold-btn rounded-xl px-4 text-xs disabled:opacity-50">
           Save safeguards and register scheduler
         </button>
       </form>
 
       <form
-        className="grid gap-2 rounded-2xl border border-zinc-800 p-4 sm:grid-cols-5"
+        className="trc-card space-y-4 rounded-3xl p-5 sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           void refresh();
         }}
       >
-        <select value={filterChannel} onChange={(e) => setFilterChannel(e.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-xs text-white">
-          <option value="">All channels</option>
-          {CHANNELS.map((channel) => (
-            <option key={channel} value={channel}>{channel}</option>
-          ))}
-        </select>
-        <select value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-xs text-white">
-          <option value="">All events</option>
-          {EVENTS.map((event) => (
-            <option key={event} value={event}>{event}</option>
-          ))}
-        </select>
-        <input value={filterContext} onChange={(e) => setFilterContext(e.target.value)} placeholder="Campaign or context id" className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-xs text-white" />
-        <input type="date" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-xs text-white" />
-        <input type="date" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-xs text-white" />
-        <button type="submit" className="rounded-xl border border-zinc-600 px-3 py-2 text-xs text-zinc-200 sm:col-span-5">Apply filters</button>
+        <div>
+          <p className="trc-eyebrow">Ledger</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Filters</h2>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-5">
+          <select value={filterChannel} onChange={(e) => setFilterChannel(e.target.value)} className="trc-field">
+            <option value="">All channels</option>
+            {CHANNELS.map((channel) => (
+              <option key={channel} value={channel}>{channel}</option>
+            ))}
+          </select>
+          <select value={filterEvent} onChange={(e) => setFilterEvent(e.target.value)} className="trc-field">
+            <option value="">All events</option>
+            {EVENTS.map((event) => (
+              <option key={event} value={event}>{event}</option>
+            ))}
+          </select>
+          <input value={filterContext} onChange={(e) => setFilterContext(e.target.value)} placeholder="Campaign or context id" className="trc-field" />
+          <input type="date" value={filterFrom} onChange={(e) => setFilterFrom(e.target.value)} className="trc-field" />
+          <input type="date" value={filterTo} onChange={(e) => setFilterTo(e.target.value)} className="trc-field" />
+          <button type="submit" className="trc-btn-quiet w-full sm:col-span-5">Apply filters</button>
+        </div>
       </form>
 
       <form
-        className="space-y-3 rounded-2xl border border-zinc-800 p-4"
+        className="trc-card space-y-4 rounded-3xl p-5 sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           void queueReal();
         }}
       >
-        <h2 className="font-serif text-xl text-zinc-50">Campaign builder</h2>
+        <div>
+          <p className="trc-eyebrow">Compose</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Campaign builder</h2>
+        </div>
         <p className="text-xs text-zinc-400">
           Dry run does not queue. Test delivery goes only to the administrator allowlist. A real queue is refused while test mode is on.
         </p>
-        <select value={eventType} onChange={(e) => setEventType(e.target.value as (typeof EVENTS)[number])} className="w-full rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white">
+        <select value={eventType} onChange={(e) => setEventType(e.target.value as (typeof EVENTS)[number])} className="trc-field">
           {EVENTS.map((event) => (
             <option key={event} value={event}>{event}</option>
           ))}
         </select>
-        <input required value={contextId} onChange={(e) => setContextId(e.target.value)} placeholder="Host, affiliate, event, draw, or campaign id" className="w-full rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="w-full rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="/live, /battles, /raffle, or an approved https link" className="w-full rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
-        <input type="datetime-local" value={schedule} onChange={(e) => setSchedule(e.target.value)} className="w-full rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white" />
+        <input required value={contextId} onChange={(e) => setContextId(e.target.value)} placeholder="Host, affiliate, event, draw, or campaign id" className="trc-field" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="trc-field" />
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="/live, /battles, /raffle, or an approved https link" className="trc-field" />
+        <input type="datetime-local" value={schedule} onChange={(e) => setSchedule(e.target.value)} className="trc-field" />
         <div className="flex flex-wrap gap-3 text-xs text-zinc-200">
           {CHANNELS.map((channel) => (
             <label key={channel} className="inline-flex items-center gap-2">
@@ -346,24 +387,30 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
                 onChange={(e) =>
                   setChannels((prev) => (e.target.checked ? [...prev, channel] : prev.filter((item) => item !== channel)))
                 }
+                className="accent-amber-400"
               />
               {channel}
             </label>
           ))}
         </div>
-        <p className="rounded-xl border border-zinc-800 bg-black/40 p-3 text-xs text-zinc-300">
+        <p className="trc-row text-xs text-zinc-300">
           Approved template {templateKey || "none"}. Preview: {preview}
         </p>
-        <label className="flex items-center gap-2 text-xs text-zinc-200">
-          <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
+        <label className="trc-row flex items-center gap-2 text-xs text-zinc-200">
+          <input
+            type="checkbox"
+            checked={confirm}
+            onChange={(e) => setConfirm(e.target.checked)}
+            className="accent-amber-400"
+          />
           I confirm a real audience queue. Test mode on the server can still refuse it.
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => void dryRun()} className="rounded-xl border border-zinc-600 px-4 py-2 text-xs text-zinc-200">Dry run</button>
-          <button type="button" disabled={busy} onClick={() => void testDeliver()} className="rounded-xl border border-amber-400/40 px-4 py-2 text-xs text-amber-200">Send to allowlist</button>
-          <button type="submit" disabled={busy} className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-black">Queue eligible members</button>
-          <button type="button" disabled={busy} onClick={() => void cancelQueued()} className="rounded-xl border border-rose-400/40 px-4 py-2 text-xs text-rose-200">Cancel pending</button>
-          <button type="button" disabled={busy} onClick={() => void retryTransient()} className="rounded-xl border border-zinc-600 px-4 py-2 text-xs text-zinc-200">Retry transient failures</button>
+          <button type="button" disabled={busy} onClick={() => void dryRun()} className="trc-btn-quiet disabled:opacity-50">Dry run</button>
+          <button type="button" disabled={busy} onClick={() => void testDeliver()} className="trc-btn-quiet disabled:opacity-50">Send to allowlist</button>
+          <button type="submit" disabled={busy} className="trc-gold-btn rounded-xl px-4 text-xs disabled:opacity-50">Queue eligible members</button>
+          <button type="button" disabled={busy} onClick={() => void cancelQueued()} className="trc-btn-quiet border-rose-400/40 text-rose-200 disabled:opacity-50">Cancel pending</button>
+          <button type="button" disabled={busy} onClick={() => void retryTransient()} className="trc-btn-quiet disabled:opacity-50">Retry transient failures</button>
         </div>
         {msg ? <p className="text-xs text-zinc-300">{msg}</p> : null}
       </form>

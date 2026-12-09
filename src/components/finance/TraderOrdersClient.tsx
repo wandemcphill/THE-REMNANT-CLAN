@@ -19,8 +19,7 @@ export type TraderP2pOrder = {
   customer?: { username: string; display_name: string } | { username: string; display_name: string }[] | null;
 };
 
-const fieldClass =
-  "mt-1 w-full border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100";
+const fieldClass = "mt-1 trc-field";
 
 const OPEN = new Set(["created", "payment_pending", "proof_submitted", "disputed"]);
 
@@ -117,17 +116,22 @@ export function TraderOrdersClient({
   }
 
   if (orders.length === 0) {
-    return <p className="text-sm text-zinc-500">No marketplace orders yet.</p>;
+    return (
+      <div className="trc-empty trc-fade-in">
+        <p className="font-semibold text-zinc-100">No marketplace orders yet.</p>
+      </div>
+    );
   }
 
   return (
-    <div>
+    <section className="trc-card trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
+      <p className="trc-eyebrow">Open book</p>
       {msg ? (
-        <p className="mb-4 text-sm text-amber-200" role="status">
+        <p className="text-amber-200" role="status">
           {msg}
         </p>
       ) : null}
-      <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
+      <ul>
         {orders.map((order) => {
           const traderReceivesFiat = order.direction === "user_buys";
           const canRelease = traderReceivesFiat && order.status === "proof_submitted";
@@ -138,12 +142,12 @@ export function TraderOrdersClient({
               ? JSON.stringify(order.proof_json)
               : null;
           return (
-            <li key={order.id} className="py-5">
+            <li key={order.id} className="trc-row space-y-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-zinc-100">
+                <div className="font-display font-bold text-zinc-50">
                   {traderReceivesFiat ? "Customer buys" : "Customer sells"} · {customerName(order)}
-                </p>
-                <p className="text-[11px] uppercase tracking-wide text-amber-200">{order.status}</p>
+                </div>
+                <div className="trc-eyebrow">{order.status}</div>
               </div>
               <p className="mt-1 font-mono text-sm text-zinc-200">
                 {formatTrcCoin(order.coin_qty)} · {formatNgn(order.quoted_rate_ngn)} ·{" "}
@@ -162,7 +166,7 @@ export function TraderOrdersClient({
                   type="button"
                   disabled={busy === order.id}
                   onClick={() => void confirmRelease(order.id)}
-                  className="mt-3 bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                  className="trc-gold-btn mt-3 inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
                 >
                   {busy === order.id ? "Releasing…" : "Confirm release"}
                 </button>
@@ -185,7 +189,7 @@ export function TraderOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void submitProof(order)}
-                    className="mt-2 bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 disabled:opacity-50"
+                    className="trc-gold-btn mt-2 inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
                   >
                     Submit proof
                   </button>
@@ -219,7 +223,7 @@ export function TraderOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void openDispute(order.id)}
-                    className="mt-2 border border-zinc-600 px-4 py-2 text-sm text-zinc-200 disabled:opacity-50"
+                    className="trc-btn-quiet mt-2 disabled:opacity-50"
                   >
                     Open dispute
                   </button>
@@ -232,6 +236,6 @@ export function TraderOrdersClient({
           );
         })}
       </ul>
-    </div>
+    </section>
   );
 }

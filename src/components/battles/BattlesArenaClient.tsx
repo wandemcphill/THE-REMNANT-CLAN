@@ -20,6 +20,7 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import type { BoxApplication, BoxCategory, BoxEvent, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
+import { entryIntroMode } from "@/lib/box-games/rules";
 import {
   BattleFlyerModal,
   type BattleFlyerPreset,
@@ -76,6 +77,7 @@ export function BattlesArenaClient({
   const [qaAnswers, setQaAnswers] = useState<string[]>(["", "", "", ""]);
   const [pitchNote, setPitchNote] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaType, setMediaType] = useState<string | null>(null);
   const [mediaVerificationId, setMediaVerificationId] = useState<string | null>(
     null
   );
@@ -133,32 +135,31 @@ export function BattlesArenaClient({
     selectedCatSlug === "all"
       ? activeOnlyEvents
       : activeOnlyEvents.filter((e) => e.category?.slug === selectedCatSlug);
+  const featuredEvent =
+    filteredEvents.find((event) => event.status === "live") ||
+    filteredEvents.find(
+      (event) => event.status === "open" || event.status === "voting"
+    ) ||
+    filteredEvents[0] ||
+    null;
 
   async function openEventVoting(eventId: string) {
     const supabase = createClient();
-    const patch: { status: "voting"; voting_closes_at?: string | null } = { status: "voting" };
-    if (votingClose) patch.voting_closes_at = new Date(votingClose).toISOString();
-    const { error } = await supabase.from("box_events").update(patch).eq("id", eventId);
+    const { error } = await supabase.rpc("trc_box_open_voting", {
+      p_event_id: eventId,
+      p_voting_closes_at: votingClose ? new Date(votingClose).toISOString() : null,
+    });
     setFeedback(error ? error.message : "Voting is open.");
     if (!error) router.refresh();
   }
 
   async function crownEventChampion(ev: BoxEvent, app: BoxApplication) {
     const supabase = createClient();
-    await Promise.all([
-      supabase.from("box_applications").update({ status: "winner" }).eq("id", app.id),
-      supabase
-        .from("box_events")
-        .update({
-          status: "completed",
-          winner_name: app.representing_group
-            ? `${app.tiktok_handle} (${app.representing_group})`
-            : app.tiktok_handle,
-          winner_tiktok: app.tiktok_handle,
-        })
-        .eq("id", ev.id),
-    ]);
-    router.refresh();
+    const { error } = await supabase.rpc("trc_box_crown_winner", {
+      p_application_id: app.id,
+    });
+    setFeedback(error ? error.message : `${app.tiktok_handle} is the champion of ${ev.title}.`);
+    if (!error) router.refresh();
   }
 
   async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -168,6 +169,7 @@ export function BattlesArenaClient({
     try {
       const res = await uploadClanMedia(file, "battle");
       setMediaUrl(res.url);
+      setMediaType(res.mediaType ?? null);
       setMediaDurationSeconds(res.durationSeconds);
       setMediaVerificationId(res.verificationId ?? null);
       if (res.mediaType === "video" && !res.verificationId) {
@@ -215,7 +217,12 @@ export function BattlesArenaClient({
       }))
       .filter((item) => item.answer.length > 0);
 
-    const isVideo = Boolean(mediaUrl && /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl));
+    const introMode = entryIntroMode({
+      mediaUrl,
+      mediaType,
+      verificationId: mediaVerificationId,
+    });
+    const isVideo = introMode === "video";
     if (isVideo && !mediaVerificationId) {
       setSubmittingApp(false);
       setFeedback(
@@ -231,7 +238,7 @@ export function BattlesArenaClient({
         representing_group: finalGroup || null,
         qa_responses: qaPayload,
         pitch_note: pitchNote.trim() || null,
-        intro_mode: isVideo ? "video" : "photo_text",
+        intro_mode: introMode,
         intro_text: pitchNote.trim() || null,
         intro_photo_url: isVideo ? null : mediaUrl || null,
         intro_video_url: isVideo ? mediaUrl : null,
@@ -251,6 +258,7 @@ export function BattlesArenaClient({
     setApplyingEvent(null);
     setPitchNote("");
     setMediaUrl("");
+    setMediaType(null);
     setMediaDurationSeconds(null);
     setMediaVerificationId(null);
     router.refresh();
@@ -268,11 +276,13 @@ export function BattlesArenaClient({
       p_event_id: eventId,
       p_application_id: applicationId,
     });
-    if (!error) {
-      setVotesByEvent((prev) => ({ ...prev, [eventId]: applicationId }));
-      void data;
-      router.refresh();
+    if (error) {
+      setFeedback(error.message);
+      return;
     }
+    setVotesByEvent((prev) => ({ ...prev, [eventId]: applicationId }));
+    void data;
+    router.refresh();
   }
 
   async function handleCreateCategory(e: React.FormEvent) {
@@ -360,14 +370,15 @@ export function BattlesArenaClient({
     // Banner / prize / sponsor_name are non-auth fields — patch after authorised create
     if (!rpcError && created?.event_id) {
       if (newEvBannerUrl || newEvPrize.trim() || newEvSponsor.trim()) {
-        await supabase
-          .from("box_events")
-          .update({
+        const { error: presentError } = await supabase.rpc("trc_box_update_event_presentation", {
+          p_event_id: created.event_id,
+          p_payload: {
             banner_url: newEvBannerUrl,
             prize_pool: newEvPrize.trim() || null,
             sponsor_name: affiliateScope ? null : newEvSponsor.trim() || null,
-          })
-          .eq("id", created.event_id);
+          },
+        });
+        if (presentError) setFeedback(presentError.message);
       }
       setNewEvTitle("");
       setNewEvDesc("");
@@ -384,28 +395,21 @@ export function BattlesArenaClient({
     status: "approved" | "finalist" | "winner" | "rejected"
   ) {
     const supabase = createClient();
-    await supabase
-      .from("box_applications")
-      .update({
-        status,
-        is_published: status === "approved" || status === "finalist" || status === "winner",
-        published_at: new Date().toISOString(),
-      })
-      .eq("id", appId);
-    router.refresh();
+    const { error } = await supabase.rpc("trc_box_set_entry_status", {
+      p_application_id: appId,
+      p_status: status,
+    });
+    setFeedback(error ? error.message : "Entry updated.");
+    if (!error) router.refresh();
   }
 
   async function publishAllEventProfiles(eventId: string) {
     const supabase = createClient();
-    await supabase
-      .from("box_applications")
-      .update({
-        is_published: true,
-        published_at: new Date().toISOString(),
-      })
-      .eq("event_id", eventId)
-      .in("status", ["approved", "finalist", "winner"]);
-    router.refresh();
+    const { error } = await supabase.rpc("trc_box_publish_event_entries", {
+      p_event_id: eventId,
+    });
+    setFeedback(error ? error.message : "Approved entries are published.");
+    if (!error) router.refresh();
   }
 
   return (
@@ -413,13 +417,13 @@ export function BattlesArenaClient({
       {/* Header */}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Swords className="h-3.5 w-3.5" />{" "}
             {affiliateScope
               ? "Affiliate Internal Box Arena"
               : "Official Competition Engine"}
           </div>
-          <h2 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h2 className="mt-1 text-2xl sm:text-3xl font-display font-bold text-white">
             {affiliateScope
               ? `${affiliateScope.communityName} — Box Games & Voting`
               : "The Remnant Clan Box Battles Arena"}
@@ -464,19 +468,18 @@ export function BattlesArenaClient({
 
       {/* Dynamic Box Battle & Category Builder */}
       {showAdminCreator && canManageArena && (
-        <section
-          className={`grid grid-cols-1 ${
-            !affiliateScope && isClanAdmin(currentUser?.role)
-              ? "lg:grid-cols-2"
-              : ""
-          } gap-5`}
-        >
+        <section className="trc-card rounded-3xl p-4 sm:p-5 space-y-3">
           {!affiliateScope && isClanAdmin(currentUser?.role) && (
+            <details>
+              <summary className="trc-btn-quiet w-full cursor-pointer list-none justify-between [&::-webkit-details-marker]:hidden">
+                <span>Create a box category</span>
+                <Plus className="h-4 w-4 text-amber-300" />
+              </summary>
             <form
               onSubmit={handleCreateCategory}
-              className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/35"
+              className="mt-4 space-y-4"
             >
-              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5" /> Create Brand-New Box Battle Category
               </div>
               <input
@@ -485,14 +488,14 @@ export function BattlesArenaClient({
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
                 placeholder="Category Name (e.g. Cooking / Chef Box Battle, Debate Box...)"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
               <input
                 type="text"
                 value={newCatSubtitle}
                 onChange={(e) => setNewCatSubtitle(e.target.value)}
                 placeholder="Short Tagline"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -500,14 +503,14 @@ export function BattlesArenaClient({
                   value={newCatGroupLabel}
                   onChange={(e) => setNewCatGroupLabel(e.target.value)}
                   placeholder="Dropdown Label (e.g. Campus / Team)"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                 />
                 <input
                   type="text"
                   value={newCatOptionsCsv}
                   onChange={(e) => setNewCatOptionsCsv(e.target.value)}
                   placeholder="Options comma-separated (Option A, B, C)"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <textarea
@@ -515,7 +518,7 @@ export function BattlesArenaClient({
                 value={newCatDesc}
                 onChange={(e) => setNewCatDesc(e.target.value)}
                 placeholder="Category description..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                className="trc-field"
               />
               <button
                 type="submit"
@@ -524,19 +527,25 @@ export function BattlesArenaClient({
                 Save New Box Format
               </button>
             </form>
+            </details>
           )}
 
+            <details>
+              <summary className="trc-btn-quiet w-full cursor-pointer list-none justify-between [&::-webkit-details-marker]:hidden">
+                <span>Schedule a box battle</span>
+                <Plus className="h-4 w-4 text-amber-300" />
+              </summary>
           <form
             onSubmit={handleCreateEvent}
-            className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/35"
+            className="mt-4 space-y-4"
           >
-            <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <div className="trc-eyebrow">
               Schedule Upcoming Box Battle Event
             </div>
             <select
               value={newEvCatId}
               onChange={(e) => setNewEvCatId(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="trc-field"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -550,7 +559,7 @@ export function BattlesArenaClient({
               value={newEvTitle}
               onChange={(e) => setNewEvTitle(e.target.value)}
               placeholder="Battle Event Title (e.g. Friday State Knockout)"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="trc-field"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -558,19 +567,19 @@ export function BattlesArenaClient({
                 value={newEvPrize}
                 onChange={(e) => setNewEvPrize(e.target.value)}
                 placeholder="Prize Pool (e.g. ₦100,000)"
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
-            <input
-              type="datetime-local"
-              value={newEvDate}
-              onChange={(e) => setNewEvDate(e.target.value)}
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
-            />
+              <input
+                type="datetime-local"
+                value={newEvDate}
+                onChange={(e) => setNewEvDate(e.target.value)}
+                className="trc-field"
+              />
             </div>
             <select
               value={previousEventId}
               onChange={(e) => setPreviousEventId(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="trc-field"
             >
               <option value="">Not a follow-on round</option>
               {completedChampions.map((event) => (
@@ -586,7 +595,7 @@ export function BattlesArenaClient({
                   onChange={(e) =>
                     setHostMode(e.target.value === "sponsor" ? "sponsor" : "main")
                   }
-                  className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                  className="trc-field"
                   disabled={!isClanStaff(currentUser?.role)}
                 >
                   {isClanStaff(currentUser?.role) ? (
@@ -598,7 +607,7 @@ export function BattlesArenaClient({
                   <select
                     value={hostSponsorId}
                     onChange={(e) => setHostSponsorId(e.target.value)}
-                    className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   >
                     {operatorSponsors.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -615,7 +624,7 @@ export function BattlesArenaClient({
                 value={newEvSponsor}
                 onChange={(e) => setNewEvSponsor(e.target.value)}
                 placeholder="Optional Sponsor Name"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="trc-field"
               />
             ) : null}
             <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/40 bg-black/45 hover:border-amber-400 px-3 py-2 text-xs text-amber-200 cursor-pointer transition">
@@ -639,7 +648,7 @@ export function BattlesArenaClient({
               value={newEvDesc}
               onChange={(e) => setNewEvDesc(e.target.value)}
               placeholder="Rules & event details..."
-              className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+              className="trc-field"
             />
             <button
               type="submit"
@@ -648,6 +657,7 @@ export function BattlesArenaClient({
               Publish Battle Event
             </button>
           </form>
+            </details>
         </section>
       )}
 
@@ -660,7 +670,7 @@ export function BattlesArenaClient({
             className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
               selectedCatSlug === "all"
                 ? "bg-amber-400 text-black border-amber-400"
-                : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2 shrink-0"
             }`}
           >
             All Box Battles ({activeOnlyEvents.length})
@@ -673,7 +683,7 @@ export function BattlesArenaClient({
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
                 selectedCatSlug === cat.slug
                   ? "bg-amber-400 text-black border-amber-400"
-                  : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                  : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2 shrink-0"
               }`}
             >
               {cat.name}
@@ -683,8 +693,16 @@ export function BattlesArenaClient({
       </section>
 
       {/* Scheduled & Live Box Events */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {filteredEvents.map((ev) => {
+      <section className="space-y-4 trc-fade-in">
+        {filteredEvents.length === 0 ? (
+          <div className="trc-empty text-center">
+            <p className="text-sm text-zinc-300">
+              No open battles match this filter.
+            </p>
+          </div>
+        ) : (
+          (() => {
+            const cards = filteredEvents.map((ev) => {
           const hasApplied = appliedIds.includes(ev.id);
           const apps = ev.applications || [];
           const approvedApps = apps.filter((a) =>
@@ -692,10 +710,16 @@ export function BattlesArenaClient({
           );
           const myVotedApp = votesByEvent[ev.id];
 
-          return (
+          return {
+            prominent: ev.id === featuredEvent?.id,
+            node: (
             <div
               key={ev.id}
-              className="trc-card rounded-2xl overflow-hidden flex flex-col justify-between"
+              className={
+                ev.id === featuredEvent?.id
+                  ? "trc-card rounded-3xl overflow-hidden flex flex-col justify-between border-amber-400/45"
+                  : "trc-row !p-0 overflow-hidden flex flex-col justify-between"
+              }
             >
               <div>
                 {ev.banner_url && !isFillerMedia(ev.banner_url) && (
@@ -734,7 +758,7 @@ export function BattlesArenaClient({
                     </div>
                   )}
 
-                  <h3 className="text-lg font-extrabold text-white">{ev.title}</h3>
+                  <h3 className="text-lg font-display font-bold text-white">{ev.title}</h3>
                   <p className="mt-1.5 text-xs text-zinc-300 leading-relaxed">
                     {ev.description}
                   </p>
@@ -756,7 +780,7 @@ export function BattlesArenaClient({
                           type="datetime-local"
                           value={votingClose}
                           onChange={(e) => setVotingClose(e.target.value)}
-                          className="rounded-lg border border-white/15 bg-black px-2 py-1 text-[10px] text-white"
+                          className="trc-field !min-h-0 rounded-lg px-2 py-1 text-[10px]"
                         />
                         <button
                           type="button"
@@ -789,7 +813,7 @@ export function BattlesArenaClient({
                       {approvedApps.map((app) => (
                         <div
                           key={app.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/5 px-3 py-2 text-xs"
+                          className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
                             <span className="font-bold text-white">
@@ -890,7 +914,7 @@ export function BattlesArenaClient({
                                 <button
                                   type="button"
                                   onClick={() => updateApplicantStatus(a.id, "rejected")}
-                                  className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400 cursor-pointer"
+                                  className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-zinc-300 cursor-pointer"
                                 >
                                   Decline
                                 </button>
@@ -942,37 +966,56 @@ export function BattlesArenaClient({
                       referralUsername: currentUser?.username,
                     })
                   }
-                  className="sm:col-span-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 py-2.5 px-3 text-xs font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer transition"
+                  className="sm:col-span-4 trc-btn-quiet cursor-pointer"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>9:16 Flyer</span>
                 </button>
               </div>
             </div>
-          );
-        })}
+            ),
+          };
+            });
+            const featuredNode = cards.find((card) => card.prominent)?.node ?? null;
+            const restNodes = cards
+              .filter((card) => !card.prominent)
+              .map((card) => card.node);
+            return (
+              <>
+                {featuredNode}
+                {restNodes.length > 0 ? (
+                  <div className="trc-card rounded-3xl p-4 sm:p-5">
+                    <h3 className="mb-3 text-sm font-display font-bold text-white">
+                      More open battles
+                    </h3>
+                    {restNodes}
+                  </div>
+                ) : null}
+              </>
+            );
+          })()
+        )}
       </section>
 
       {/* Hall of Champions — Completed Box Battle Winners Archive */}
       {completedChampions.length > 0 && (
-        <section className="space-y-3 pt-2">
-          <div className="flex items-center gap-2">
+        <section className="trc-card rounded-3xl p-5 sm:p-6">
+          <div className="mb-3 flex items-center gap-2">
             <Trophy className="h-4 w-4 text-amber-300" />
-            <h2 className="text-lg font-extrabold text-white">
+            <h2 className="text-lg font-display font-bold text-white">
               Hall of Champions — Past Box Battle Winners
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {completedChampions.map((champ) => (
               <div
                 key={champ.id}
-                className="trc-card-glow rounded-2xl p-5 flex items-center justify-between gap-4"
+                className="trc-row flex items-center justify-between gap-4"
               >
                 <div>
                   <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
                     {champ.category?.name || "Championship"}
                   </span>
-                  <h3 className="mt-2 text-sm font-extrabold text-white">
+                  <h3 className="mt-2 text-sm font-display font-bold text-white">
                     {champ.title}
                   </h3>
                   <div className="mt-1 text-xs text-emerald-300 font-bold">
@@ -1008,7 +1051,6 @@ export function BattlesArenaClient({
                 </div>
               </div>
             ))}
-          </div>
         </section>
       )}
 
@@ -1022,7 +1064,7 @@ export function BattlesArenaClient({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
           <form
             onSubmit={submitApplication}
-            className="trc-card-glow relative w-full max-w-xl rounded-2xl p-6 space-y-3.5 my-auto max-h-[92vh] overflow-y-auto"
+            className="trc-card-glow relative w-full max-w-xl rounded-3xl p-6 sm:p-8 space-y-4 my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               type="button"
@@ -1033,10 +1075,10 @@ export function BattlesArenaClient({
             </button>
 
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              <span className="trc-eyebrow">
                 {applyingEvent.category?.name}
               </span>
-              <h3 className="text-lg font-extrabold text-white mt-0.5">
+              <h3 className="text-lg font-display font-bold text-white mt-0.5">
                 Apply &amp; Create Contestant Spotlight: {applyingEvent.title}
               </h3>
             </div>
@@ -1058,7 +1100,7 @@ export function BattlesArenaClient({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="My name is..."
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
               <div>
@@ -1071,7 +1113,7 @@ export function BattlesArenaClient({
                   value={tiktokHandle}
                   onChange={(e) => setTiktokHandle(e.target.value)}
                   placeholder="@yourtiktokhandle"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
             </div>
@@ -1085,7 +1127,7 @@ export function BattlesArenaClient({
                 <select
                   value={representingGroup}
                   onChange={(e) => setRepresentingGroup(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 >
                   {applyingEvent.category.preset_options.map((opt) => (
                     <option key={opt} value={opt}>
@@ -1101,7 +1143,7 @@ export function BattlesArenaClient({
                   value={representingGroup}
                   onChange={(e) => setRepresentingGroup(e.target.value)}
                   placeholder="Enter your state, church, team, or category..."
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               )}
               {representingGroup === "__custom__" && (
@@ -1111,13 +1153,13 @@ export function BattlesArenaClient({
                   value={customGroup}
                   onChange={(e) => setCustomGroup(e.target.value)}
                   placeholder="Specify your church, state, or group..."
-                  className="mt-2 w-full rounded-xl border border-amber-400/35 bg-black/50 px-3.5 py-2 text-xs text-white"
+                  className="trc-field mt-2"
                 />
               )}
             </div>
 
-            <div className="rounded-2xl border border-amber-400/25 bg-black/35 p-3.5 space-y-2.5">
-              <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+            <div className="trc-card rounded-3xl p-5 space-y-4">
+              <div className="trc-eyebrow">
                 Contestant Spotlight Q&amp;A (Published Before Your Box Game!)
               </div>
               {(applyingEvent.category?.application_questions &&
@@ -1144,7 +1186,7 @@ export function BattlesArenaClient({
                       setQaAnswers(next);
                     }}
                     placeholder="Share something fun & memorable..."
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                    className="trc-field"
                   />
                 </div>
               ))}
@@ -1159,7 +1201,7 @@ export function BattlesArenaClient({
                 value={pitchNote}
                 onChange={(e) => setPitchNote(e.target.value)}
                 placeholder="Tell Mumcy Imisi & the Moderators why you're bringing fire..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                className="trc-field"
               />
             </div>
 
@@ -1170,7 +1212,7 @@ export function BattlesArenaClient({
                   : "Optional Photo / Audition Clip"}
               </label>
               <div className="flex items-center gap-3">
-                <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer">
+                <label className="trc-btn-quiet cursor-pointer">
                   <Upload className="h-3.5 w-3.5 text-amber-300" />
                   <span>{uploadingMedia ? "Uploading..." : "Upload Photo / Clip"}</span>
                   <input

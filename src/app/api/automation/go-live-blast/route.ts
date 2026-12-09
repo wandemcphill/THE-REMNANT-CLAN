@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
+import { liveBlastTarget } from "@/lib/communications/live-blast-target";
+import { fanoutQueueResult, noteWriteError } from "@/lib/communications/write-result";
 import type { Profile } from "@/types/database";
-import { describeBlast, resolveLiveRoute, type FanoutCounts } from "@/lib/communications/go-live";
 
 /**
- * Queues a LIVE alert for the resolved audience.
- * Platform alerts use the official platform profile, not the signed-in admin.
- * A queued row is not a sent message.
+ * Queues LIVE alerts for members who follow this host or affiliate and opted into live_alerts.
+ * Does not send WhatsApp, SMS, or email directly and does not use wa.me.
  */
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -16,99 +16,100 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ ok: false, queued: false, sent: false, error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
   if (!me || !isClanAdmin((me as Profile).role)) {
-    return NextResponse.json({ ok: false, queued: false, sent: false, error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
-  const body = await req.json().catch(() => null);
-  if (!body || typeof body !== "object") {
-    return NextResponse.json({ ok: false, queued: false, sent: false, error: "invalid request" }, { status: 400 });
-  }
+  const body = await req.json();
+  const headline = String(
+    body.headline || "🔴 MUMCY IMISI IS LIVE NOW — CLICK TO JOIN!"
+  ).trim();
+  const message = String(
+    body.message ||
+      "We are LIVE right now on TikTok (@mumcyimisiioluwa) for Box Battles, Quiz Arena & Giveaways! Tap the link below to join immediately:"
+  ).trim();
+  const liveUrl = String(
+    body.liveUrl || "https://www.tiktok.com/@mumcyimisiioluwa/live"
+  ).trim();
 
-  const headline = String(body.headline || "MUMCY IMISI IS LIVE NOW").trim();
-  const message = String(body.message || "").trim();
-  if (!headline) {
-    return NextResponse.json({ ok: false, queued: false, sent: false, error: "headline is required" }, { status: 400 });
-  }
+  const appOrigin =
+    process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin || "http://localhost:3000";
 
-  const { data: officialId, error: officialError } = await supabase.rpc("trc_official_platform_profile_id");
-  if (officialError) {
-    return NextResponse.json(
-      { ok: false, queued: false, sent: false, error: "official platform profile could not be resolved" },
-      { status: 503 }
+  const affiliateId =
+    typeof body.affiliateId === "string" && body.affiliateId.trim() ? body.affiliateId.trim() : null;
+  const explicitHostId =
+    typeof body.hostId === "string" && body.hostId.trim() ? body.hostId.trim() : null;
+  let platformProfileId: string | null = null;
+  if (!affiliateId && !explicitHostId) {
+    const { data: platformId, error: platformError } = await supabase.rpc(
+      "trc_official_platform_profile_id"
     );
+    if (platformError) {
+      return NextResponse.json({ ok: false, queued: false, error: platformError.message }, { status: 500 });
+    }
+    platformProfileId = platformId ? String(platformId) : null;
   }
-
-  const route = resolveLiveRoute({
-    scope: body.scope,
-    affiliateId: body.affiliateId,
-    hostId: body.hostId,
-    officialPlatformId: typeof officialId === "string" ? officialId : null,
+  const target = liveBlastTarget({
+    affiliateId,
+    hostId: explicitHostId,
+    platformProfileId,
   });
-  if (!route.ok) {
+  if ("error" in target) {
     return NextResponse.json(
-      { ok: false, queued: false, sent: false, eventType: null, contextId: null, fanout: null, error: route.error },
-      { status: route.status }
+      { ok: false, queued: false, error: target.error },
+      { status: 409 }
     );
   }
 
-  if (route.eventType === "platform_live") {
-    const liveUrl = String(body.liveUrl || "").trim();
-    await Promise.all([
-      supabase.from("live_alerts").insert({
-        sent_by: user.id,
-        show_slot: "live_now",
-        headline,
-        body: message,
-        target_url: liveUrl || null,
-      }),
-      supabase
-        .from("clan_settings")
-        .update({
-          is_live_now: true,
-          live_title: headline,
-          live_stream_url: liveUrl || null,
-        })
-        .eq("id", "trc"),
-    ]);
-  }
+  const [{ error: alertError }, { error: settingsError }] = await Promise.all([
+    supabase.from("live_alerts").insert({
+      sent_by: user.id,
+      show_slot: "live_now",
+      headline,
+      body: message,
+      target_url: liveUrl,
+    }),
+    supabase
+      .from("clan_settings")
+      .update({
+        is_live_now: true,
+        live_title: headline,
+        live_stream_url: liveUrl,
+      })
+      .eq("id", "trc"),
+  ]);
 
   const { data: fanout, error: fanoutError } = await supabase.rpc("trc_comm_fanout", {
-    p_event_type: route.eventType,
-    p_context_id: route.contextId,
+    p_event_type: target.eventType,
+    p_context_id: target.contextId,
     p_title: headline,
-    p_url: route.eventType === "affiliate_live" ? "/affiliates" : "/live",
+    p_url: target.url,
   });
-  const counts = (fanout || null) as FanoutCounts | null;
-  const queued = Boolean(counts && counts.blocked !== true && !fanoutError);
-  const view = describeBlast({
-    ok: !fanoutError,
-    queued,
-    sent: false,
-    error: fanoutError?.message || null,
-    fanout: counts,
-  });
+  const queued = fanoutQueueResult(fanout, fanoutError);
+  const writeError = noteWriteError(noteWriteError(null, alertError), settingsError);
+  const ok = !writeError && queued.ok;
+  const status = queued.blocked ? 409 : ok ? 200 : 500;
 
-  return NextResponse.json({
-    ok: !fanoutError,
-    queued,
-    sent: false,
-    eventType: route.eventType,
-    contextId: route.contextId,
-    fanout: counts
-      ? {
-          considered: Number(counts.considered ?? 0),
-          pending: Number(counts.pending ?? 0),
-          suppressed: Math.max(0, Number(counts.considered ?? 0) - Number(counts.pending ?? 0)),
-          blocked: Boolean(counts.blocked),
-          templateKey: counts.template_key || null,
-        }
-      : null,
-    error: fanoutError?.message || null,
-    summary: view.title,
-  });
+  return NextResponse.json(
+    {
+      ok,
+      queued: ok,
+      sent: false,
+      eventType: target.eventType,
+      fanout: fanout || null,
+      reason: queued.blocked ? queued.reason : null,
+      error: writeError || queued.reason,
+      appOrigin,
+    },
+    { status }
+  );
 }

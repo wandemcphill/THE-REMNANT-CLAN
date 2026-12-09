@@ -6,6 +6,7 @@ import {
   BarChart3,
   Compass,
   Download,
+  ExternalLink,
   Globe2,
   Mail,
   MapPin,
@@ -17,7 +18,6 @@ import {
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type { MemberAudienceCrm, Profile } from "@/types/database";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
-import { beginBlast, describeBlast, type BlastView } from "@/lib/communications/go-live";
 
 interface CrmWithProfile extends MemberAudienceCrm {
   member?: Pick<
@@ -64,8 +64,7 @@ export function AudienceInsightsClient({
     "https://www.tiktok.com/@mumcyimisiioluwa/live"
   );
   const [sending, setSending] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
-  const [blastView, setBlastView] = useState<BlastView | null>(null);
+  const [blastNotice, setBlastNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const stats = useMemo(() => {
     let male = 0;
@@ -218,47 +217,47 @@ export function AudienceInsightsClient({
 
   async function handleAutomatedLiveBlast(e: React.FormEvent) {
     e.preventDefault();
-    if (!beginBlast(sending)) return;
-    if (!confirmed) {
-      setBlastView({
-        tone: "error",
-        title: "LIVE alert was not queued",
-        detail: "Confirm the platform LIVE queue before submitting.",
-      });
-      return;
-    }
     setSending(true);
-    setBlastView(null);
     try {
       const res = await fetch("/api/automation/go-live-blast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scope: "platform", headline, message, liveUrl }),
+        body: JSON.stringify({ headline, message, liveUrl }),
       });
       const data = await res.json().catch(() => ({}));
-      setBlastView(describeBlast(data));
-    } catch (error) {
-      setBlastView({
-        tone: "error",
-        title: "LIVE alert was not queued",
-        detail: error instanceof Error ? error.message : "The queue request failed.",
-      });
+      if (res.ok && data.ok) {
+        setBlastNotice({ ok: true, text: "LIVE alert queued." });
+      } else if (data.reason === "test_mode") {
+        setBlastNotice({
+          ok: false,
+          text: "LIVE alerts were not queued. Communications test mode blocked the fanout.",
+        });
+      } else {
+        setBlastNotice({
+          ok: false,
+          text: data.error || data.reason || "LIVE alert was not queued.",
+        });
+      }
     } finally {
       setSending(false);
     }
   }
 
+  const channelWhatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+    `🔴 *${headline}*\n\n${message}\n\n👉 ${liveUrl}`
+  )}`;
+
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <AdminSubNav />
 
-      {/* Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
+      <header className="trc-fade-in flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="trc-eyebrow">Audience</p>
+          <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
             Audience Demographics, Diaspora Assessment &amp; LIVE Campaign Engine
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-300 max-w-2xl">
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
             Total TRC &amp; Affiliate network headcount, where members are based
             (UK, Canada, USA, Nigeria, Lagos &amp; States of Origin), gender/age
             split, and automated WhatsApp + Email LIVE stream dispatch.
@@ -268,78 +267,174 @@ export function AudienceInsightsClient({
         <button
           type="button"
           onClick={handleExportCsv}
-          className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs cursor-pointer"
+          className="trc-btn-quiet cursor-pointer"
         >
           <Download className="h-4 w-4" />
           <span>Export Audience &amp; Location CSV ({rows.length})</span>
         </button>
+      </header>
+
+        {/* Automated Go-LIVE Email + WhatsApp Stream Link Sender */}
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="trc-eyebrow flex items-center gap-1.5">
+                <Radio className="h-3.5 w-3.5 animate-pulse" /> Zero-SMS
+                Multi-Channel Automation
+              </p>
+              <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+                Send Automated LIVE Stream URL (WhatsApp + Email + Push)
+              </h2>
+            </div>
+            <a
+              href={channelWhatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="trc-btn-quiet !min-h-0 shrink-0"
+            >
+              <span>Share to WhatsApp Channel</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <form onSubmit={handleAutomatedLiveBlast} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                  Alert Subject / Headline
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={headline}
+                  onChange={(e) => setHeadline(e.target.value)}
+                  className="trc-field"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                  Clickable LIVE Stream URL *
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={liveUrl}
+                  onChange={(e) => setLiveUrl(e.target.value)}
+                  className="trc-field"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                Message Sent to Opted-In Followers (Includes Automatic Opt-Out
+                Link)
+              </label>
+              <textarea
+                rows={2}
+                required
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="trc-field"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={sending}
+              className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-black cursor-pointer disabled:opacity-60"
+            >
+              <Send className="h-4 w-4" />
+              <span>
+                {sending
+                  ? "Dispatching Push, Email & WhatsApp Queue..."
+                  : `Blast LIVE Stream URL to ${stats.optWhatsapp} WhatsApp + ${stats.optEmail} Email Followers`}
+              </span>
+            </button>
+          </form>
+
+          {blastNotice ? (
+            <p
+              className={blastNotice.ok ? "text-sm text-emerald-300" : "text-sm text-rose-300"}
+              role="status"
+            >
+              {blastNotice.text}
+            </p>
+          ) : null}
       </section>
 
-      {/* Top KPI Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
-        <div className="trc-card rounded-2xl p-4">
-          <Users className="h-4 w-4 text-amber-300" />
-          <div className="mt-2 text-2xl font-black text-white tabular-nums">
-            {totalRegistered.toLocaleString()}
-          </div>
-          <div className="text-[11px] text-zinc-400">
-            Total TRC Accounts (Incl. Affiliates)
-          </div>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Headcount</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Network snapshot</h2>
         </div>
-        <div className="trc-card rounded-2xl p-4">
-          <Globe2 className="h-4 w-4 text-indigo-300" />
-          <div className="mt-2 text-2xl font-black text-indigo-200 tabular-nums">
-            {geoStats.diasporaBased}{" "}
-            <span className="text-xs text-indigo-300">
-              ({geoStats.diasporaPct}%)
-            </span>
-          </div>
-          <div className="text-[11px] text-zinc-400">
-            Based Abroad (UK/CA/US/EU)
-          </div>
-        </div>
-        <div className="trc-card rounded-2xl p-4">
-          <MapPin className="h-4 w-4 text-emerald-400" />
-          <div className="mt-2 text-2xl font-black text-emerald-200 tabular-nums">
-            {geoStats.nigeriaBased}{" "}
-            <span className="text-xs text-emerald-300">
-              ({geoStats.lagosBased} Lagos)
-            </span>
-          </div>
-          <div className="text-[11px] text-zinc-400">Based in Nigeria</div>
-        </div>
-        <div className="trc-card rounded-2xl p-4">
-          <div className="text-[11px] font-bold text-rose-300">
-            Female / Male
-          </div>
-          <div className="mt-1 text-xl font-black text-white tabular-nums">
-            {stats.femalePct}% / {stats.malePct}%
-          </div>
-          <div className="text-[11px] text-zinc-400">
-            {stats.female}F · {stats.male}M
-          </div>
-        </div>
-        <div className="trc-card rounded-2xl p-4">
-          <MessageCircle className="h-4 w-4 text-emerald-400" />
-          <div className="mt-2 text-2xl font-black text-emerald-300 tabular-nums">
-            {stats.optWhatsapp}
-          </div>
-          <div className="text-[11px] text-zinc-400">Opted-In WhatsApp</div>
-        </div>
-        <div className="trc-card rounded-2xl p-4">
-          <Mail className="h-4 w-4 text-amber-300" />
-          <div className="mt-2 text-2xl font-black text-amber-300 tabular-nums">
-            {stats.optEmail}
-          </div>
-          <div className="text-[11px] text-zinc-400">Opted-In Email</div>
-        </div>
+        <ul>
+          <li className="trc-row flex items-baseline justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-zinc-300">
+              <Users className="h-4 w-4 text-amber-300" />
+              Total TRC Accounts (Incl. Affiliates)
+            </p>
+            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+              {totalRegistered.toLocaleString()}
+            </p>
+          </li>
+          <li className="trc-row flex items-baseline justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-zinc-300">
+              <Globe2 className="h-4 w-4 text-indigo-300" />
+              Based Abroad (UK/CA/US/EU)
+            </p>
+            <p className="font-display text-2xl font-bold tabular-nums text-indigo-200">
+              {geoStats.diasporaBased}{" "}
+              <span className="text-sm text-indigo-300">({geoStats.diasporaPct}%)</span>
+            </p>
+          </li>
+          <li className="trc-row flex items-baseline justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-zinc-300">
+              <MapPin className="h-4 w-4 text-emerald-400" />
+              Based in Nigeria
+            </p>
+            <p className="font-display text-2xl font-bold tabular-nums text-emerald-200">
+              {geoStats.nigeriaBased}{" "}
+              <span className="text-sm text-emerald-300">({geoStats.lagosBased} Lagos)</span>
+            </p>
+          </li>
+          <li className="trc-row flex items-baseline justify-between gap-3">
+            <p className="text-zinc-300">Female / Male</p>
+            <p className="text-right">
+              <span className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+                {stats.femalePct}% / {stats.malePct}%
+              </span>
+              <span className="mt-0.5 block text-xs text-zinc-400">
+                {stats.female}F · {stats.male}M
+              </span>
+            </p>
+          </li>
+          <li className="trc-row flex items-baseline justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-zinc-300">
+              <MessageCircle className="h-4 w-4 text-emerald-400" />
+              Opted-In WhatsApp
+            </p>
+            <p className="font-display text-2xl font-bold tabular-nums text-emerald-300">
+              {stats.optWhatsapp}
+            </p>
+          </li>
+          <li className="trc-row flex items-baseline justify-between gap-3">
+            <p className="inline-flex items-center gap-2 text-zinc-300">
+              <Mail className="h-4 w-4 text-amber-300" />
+              Opted-In Email
+            </p>
+            <p className="font-display text-2xl font-bold tabular-nums text-amber-300">
+              {stats.optEmail}
+            </p>
+          </li>
+        </ul>
       </section>
 
       {/* Denomination of Nationalities / Where Members Are Based */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-6">
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <h2 className="font-display text-sm font-bold text-zinc-50 flex items-center gap-2">
               <Globe2 className="h-4 w-4 text-amber-300" /> Where Members Are
               Based (Country / Diaspora)
             </h2>
@@ -350,7 +445,7 @@ export function AudienceInsightsClient({
 
           <div className="space-y-3">
             {geoStats.countries.length === 0 ? (
-              <p className="text-xs text-zinc-400">
+              <p className="trc-empty text-xs text-zinc-400">
                 Location metrics populate automatically as members complete
                 their profiles.
               </p>
@@ -360,7 +455,7 @@ export function AudienceInsightsClient({
                   (count / Math.max(1, geoStats.locatedTotal)) * 100
                 );
                 return (
-                  <div key={country} className="space-y-1">
+                  <div key={country} className="trc-row space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-white">
                         {getCountryFlag(country)} {country}
@@ -382,21 +477,19 @@ export function AudienceInsightsClient({
           </div>
         </div>
 
-        <div className="lg:col-span-4 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <h2 className="text-sm font-black text-white flex items-center gap-2">
+        <div className="space-y-4">
+          <h2 className="font-display text-sm font-bold text-zinc-50 flex items-center gap-2">
             <MapPin className="h-4 w-4 text-emerald-400" /> Top Cities &amp;
             States of Origin
           </h2>
 
           <div className="space-y-2">
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
-              Cities / Regional Hubs (Lagos, London, Toronto...)
-            </div>
-            <div className="flex flex-wrap gap-1.5">
+            <p className="trc-eyebrow">Cities / Regional Hubs</p>
+            <div className="trc-chip-row">
               {geoStats.cities.map(([city, cnt]) => (
                 <span
                   key={city}
-                  className="rounded-xl border border-white/10 bg-black/45 px-2.5 py-1 text-xs text-zinc-200"
+                  className="rounded-full border border-[color:var(--trc-card-border)] px-2.5 py-1 text-xs text-zinc-200"
                 >
                   <strong>{city}</strong> ·{" "}
                   <span className="text-amber-300 font-bold">{cnt}</span>
@@ -405,12 +498,12 @@ export function AudienceInsightsClient({
             </div>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-white/10">
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
+          <div className="space-y-2">
+            <p className="trc-eyebrow flex items-center gap-1">
               <Compass className="h-3 w-3 text-emerald-400" /> States of Origin
               Represented
-            </div>
-            <div className="flex flex-wrap gap-1.5">
+            </p>
+            <div className="trc-chip-row">
               {geoStats.origins.map(([orig, cnt]) => (
                 <span
                   key={orig}
@@ -423,8 +516,8 @@ export function AudienceInsightsClient({
           </div>
         </div>
 
-        <div className="lg:col-span-3 trc-card rounded-3xl p-5 sm:p-6 space-y-3">
-          <h2 className="text-sm font-black text-white">
+        <div className="space-y-3">
+          <h2 className="font-display text-sm font-bold text-zinc-50">
             Affiliate Community Rollup
           </h2>
           <p className="text-xs text-zinc-400">
@@ -438,7 +531,7 @@ export function AudienceInsightsClient({
               <Link
                 key={a.slug}
                 href={`/affiliates/${a.slug}?tab=members`}
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-black/45 hover:border-amber-400/40 px-3 py-2 text-xs transition"
+                className="trc-row flex items-center justify-between text-xs transition hover:border-amber-400/40"
               >
                 <span className="font-bold text-white truncate">{a.name}</span>
                 <span className="font-extrabold text-amber-300 shrink-0 ml-2">
@@ -450,10 +543,8 @@ export function AudienceInsightsClient({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Age Range Distribution */}
-        <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-black text-white">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2 font-display text-sm font-bold text-zinc-50">
             <BarChart3 className="h-4 w-4 text-amber-300" /> Audience Age Range
             Distribution
           </div>
@@ -463,7 +554,7 @@ export function AudienceInsightsClient({
               const pct =
                 rows.length > 0 ? Math.round((count / rows.length) * 100) : 0;
               return (
-                <div key={bucket} className="space-y-1">
+                <div key={bucket} className="trc-row space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-white">{bucket} years</span>
                     <span className="font-extrabold text-amber-300 tabular-nums">
@@ -482,90 +573,6 @@ export function AudienceInsightsClient({
           </div>
         </section>
 
-        {/* Automated Go-LIVE Email + WhatsApp Stream Link Sender */}
-        <section className="lg:col-span-7 trc-card-glow rounded-3xl p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
-                <Radio className="h-3.5 w-3.5 animate-pulse" /> Zero-SMS
-                Multi-Channel Automation
-              </span>
-              <h2 className="text-lg font-black text-white">
-                Send Automated LIVE Stream URL (WhatsApp + Email + Push)
-              </h2>
-            </div>
-          </div>
-
-          <form onSubmit={handleAutomatedLiveBlast} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Alert Subject / Headline
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={headline}
-                  onChange={(e) => setHeadline(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Clickable LIVE Stream URL *
-                </label>
-                <input
-                  type="url"
-                  required
-                  value={liveUrl}
-                  onChange={(e) => setLiveUrl(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                Message Sent to Opted-In Followers (Includes Automatic Opt-Out
-                Link)
-              </label>
-              <textarea
-                rows={2}
-                required
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 text-xs text-zinc-200">
-              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-              I confirm this queues a platform LIVE alert for official followers. It does not send immediately.
-            </label>
-            <button
-              type="submit"
-              disabled={sending || !confirmed}
-              className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-black cursor-pointer disabled:opacity-60"
-            >
-              <Send className="h-4 w-4" />
-              <span>{sending ? "Queuing platform LIVE alert..." : "Queue platform LIVE alert"}</span>
-            </button>
-          </form>
-
-          {blastView && (
-            <div
-              className={`rounded-2xl border p-4 text-xs ${
-                blastView.tone === "error"
-                  ? "border-rose-400/40 bg-rose-500/10 text-rose-100"
-                  : "border-emerald-400/40 bg-emerald-500/10 text-emerald-100"
-              }`}
-            >
-              <p className="font-extrabold">{blastView.title}</p>
-              <p className="mt-1">{blastView.detail}</p>
-            </div>
-          )}
-        </section>
-      </div>
     </div>
   );
 }

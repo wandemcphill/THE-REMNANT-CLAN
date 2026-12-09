@@ -1,3 +1,5 @@
+import { PageFrame } from "@/components/layout/PageChrome";
+import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -71,6 +73,9 @@ export default async function AdminTreasuryPage() {
   ]);
 
   return (
+    
+    <PageFrame>
+    <AdminSubNav />
     <TreasuryAdminClient
       isOwner={isOwner}
       canTransfer={canTransferTreasury(isOwner, permission)}
@@ -81,5 +86,6 @@ export default async function AdminTreasuryPage() {
       opening={(opening as never) || null}
       pendingApprovals={(pendingApprovals as never[]) || []}
     />
+    </PageFrame>
   );
 }

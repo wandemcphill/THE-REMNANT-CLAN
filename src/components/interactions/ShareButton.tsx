@@ -52,7 +52,7 @@ export function ShareButton({
     <button
       type="button"
       onClick={share}
-      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:border-amber-400/40 hover:text-amber-200"
+      className="trc-btn-quiet !rounded-full cursor-pointer hover:text-amber-200"
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
       {copied ? "Copied" : "Share"}

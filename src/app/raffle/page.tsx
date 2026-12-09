@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { RaffleClient } from "@/components/finance/RaffleClient";
 import type { Profile } from "@/types/database";
@@ -52,6 +53,8 @@ export default async function RafflePage() {
   }
 
   return (
+    
+    <PageFrame>
     <RaffleClient
       currentUser={currentUser}
       draws={(draws as never[]) || []}
@@ -60,5 +63,6 @@ export default async function RafflePage() {
       ordinaryBalance={ordinaryBalance}
       promotionalBalance={promotionalBalance}
     />
+    </PageFrame>
   );
 }

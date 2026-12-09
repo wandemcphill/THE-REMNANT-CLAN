@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
   TraderOffersClient,
@@ -29,12 +30,12 @@ export default async function TraderOffersPage() {
     ]);
 
   return (
+    
     <div>
-      <h1 className="font-serif text-3xl text-zinc-50">Offers</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-sm text-zinc-400">
-        Rates lock onto new orders. Sell quantity cannot exceed spendable trader inventory
-        after escrow and open orders. Spread and cooldown are enforced when you save.
-      </p>
+      <PageHeader
+        title="Offers"
+        description="Rates lock onto new orders. Sell quantity cannot exceed spendable trader inventory after escrow and open orders. Spread and cooldown are enforced when you save."
+      />
       <TraderOffersClient
         offers={(offers || []) as TraderOfferRow[]}
         bounds={(settings as OfferBounds | null) ?? null}

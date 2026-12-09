@@ -13,6 +13,7 @@ import {
   Globe2,
   Compass,
 } from "lucide-react";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { Post, PostComment, Profile } from "@/types/database";
 import {
@@ -210,6 +211,7 @@ export default async function ProfilePage({
       : null);
 
   return (
+    <PageFrame>
     <div className="space-y-6">
       {/* Cover & Identity Card */}
       <div className="trc-card-glow rounded-3xl overflow-hidden">
@@ -243,7 +245,7 @@ export default async function ProfilePage({
 
               <div className="pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black text-white">
+                  <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
                     {profile.display_name}
                   </h1>
                   {profile.is_verified && (
@@ -311,7 +313,7 @@ export default async function ProfilePage({
               {canDmThisProfile && (
                 <Link
                   href={`/messages?partner=${profile.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+                  className="trc-btn-quiet gap-1.5 text-xs"
                 >
                   <MessageSquareLock className="h-4 w-4" />
                   <span>Direct Message</span>
@@ -359,7 +361,7 @@ export default async function ProfilePage({
 
           {profileCommunities.length > 0 && (
             <div className="mt-3.5 flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 inline-flex items-center gap-1">
+              <span className="trc-eyebrow inline-flex items-center gap-1">
                 <Globe2 className="h-3 w-3 text-sky-400" /> Subscribed Communities:
               </span>
               {profileCommunities.map((c) => (
@@ -381,13 +383,13 @@ export default async function ProfilePage({
       {/* Business & Products Showcase (Gifters & Partners) */}
       {(profile.business_name ||
         (profile.business_products && profile.business_products.length > 0)) && (
-        <section className="trc-card rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <Briefcase className="h-3.5 w-3.5" /> Official Business &amp; Brand Showcase
               </div>
-              <h2 className="text-lg font-extrabold text-white mt-0.5">
+              <h2 className="mt-1 font-display text-lg font-bold text-white">
                 {profile.business_name}
               </h2>
               {profile.business_category && (
@@ -402,7 +404,7 @@ export default async function ProfilePage({
                 href={profile.social_links.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/20"
+                className="trc-btn-quiet gap-1.5 text-xs"
               >
                 <span>Visit Business Link</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -421,7 +423,7 @@ export default async function ProfilePage({
               {profile.business_products.map((prod, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 p-3.5"
+                  className="trc-row flex items-center justify-between p-3.5"
                 >
                   <div className="flex items-center gap-2.5">
                     <ShoppingBag className="h-4 w-4 text-amber-300 shrink-0" />
@@ -445,12 +447,12 @@ export default async function ProfilePage({
 
       {/* Published Posts & Media */}
       <section className="space-y-4">
-        <h2 className="text-base font-extrabold text-white">
+        <h2 className="font-display text-base font-bold text-white">
           Published Posts &amp; Media ({posts.length})
         </h2>
         {posts.length === 0 ? (
-          <div className="trc-card rounded-2xl p-6 text-center text-xs text-zinc-400">
-            No public media posts published yet.
+          <div className="trc-empty text-center">
+            <p className="text-sm text-zinc-400">No public media posts published yet.</p>
           </div>
         ) : (
           posts.map((post) => (
@@ -465,5 +467,6 @@ export default async function ProfilePage({
         )}
       </section>
     </div>
+    </PageFrame>
   );
 }

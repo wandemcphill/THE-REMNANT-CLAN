@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { PUBLIC_QUIZ_QUESTION_COLUMNS } from "@/lib/quiz-public";
 import { QuizArenaClient } from "@/components/quizzes/QuizArenaClient";
@@ -60,6 +61,8 @@ export default async function QuizzesPage() {
   }
 
   return (
+    
+    <PageFrame>
     <QuizArenaClient
       currentUser={currentUser}
       initialSessions={(sessions || []) as QuizSession[]}
@@ -67,5 +70,6 @@ export default async function QuizzesPage() {
       initialScores={(scores || []) as QuizScore[]}
       myAnsweredMap={myAnsweredMap}
     />
+    </PageFrame>
   );
 }

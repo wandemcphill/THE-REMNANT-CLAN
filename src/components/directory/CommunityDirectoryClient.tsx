@@ -99,13 +99,13 @@ export function CommunityDirectoryClient({
 
   return (
     <div className="space-y-6">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Globe2 className="h-3.5 w-3.5" /> Global Clan &amp; Affiliate
             Community Roll
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Community &amp; Diaspora Member Directory ({publicEntries.length})
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
@@ -131,10 +131,8 @@ export function CommunityDirectoryClient({
           <button
             type="button"
             onClick={() => setCountryFilter("all")}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer ${
-              countryFilter === "all"
-                ? "bg-amber-400 text-black border-amber-400"
-                : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+            className={`shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-bold ${
+              countryFilter === "all" ? "trc-gold-btn" : "trc-btn-quiet"
             }`}
           >
             All Countries ({entries.length})
@@ -144,10 +142,8 @@ export function CommunityDirectoryClient({
               key={country}
               type="button"
               onClick={() => setCountryFilter(country)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer ${
-                countryFilter === country
-                  ? "bg-amber-400 text-black border-amber-400"
-                  : "border-white/15 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+              className={`shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-bold ${
+                countryFilter === country ? "trc-gold-btn" : "trc-btn-quiet"
               }`}
             >
               {getCountryFlag(country)} {country} ({count})
@@ -165,7 +161,7 @@ export function CommunityDirectoryClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name, @username, Lagos, London, Toronto, State of Origin..."
-            className="w-full rounded-xl border border-white/15 bg-black/55 pl-10 pr-4 py-2.5 text-xs text-white"
+            className="trc-field pl-10"
           />
         </div>
 
@@ -173,7 +169,7 @@ export function CommunityDirectoryClient({
           <select
             value={communityFilter}
             onChange={(e) => setCommunityFilter(e.target.value)}
-            className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs font-bold text-white"
+            className="trc-field font-bold"
           >
             <option value="all">All Affiliate Communities</option>
             {affiliates.map((a) => (
@@ -188,7 +184,7 @@ export function CommunityDirectoryClient({
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs font-bold text-white"
+            className="trc-field font-bold"
           >
             <option value="all">All Clan Roles</option>
             {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
@@ -201,7 +197,7 @@ export function CommunityDirectoryClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="trc-card rounded-3xl p-10 text-center">
+        <div className="trc-empty text-center">
           <p className="text-sm text-zinc-200">
             {publicEntries.length === 0
               ? "Members appear here when they add a city or country. Sample accounts are not listed."
@@ -209,12 +205,12 @@ export function CommunityDirectoryClient({
           </p>
         </div>
       ) : (
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
           {filtered.map(({ profile: p, communities }) => (
             <Link
               key={p.id}
               href={`/profile/${p.username}`}
-              className="trc-card rounded-2xl p-4 flex flex-col justify-between gap-3 border border-white/10 hover:border-amber-400/45 transition"
+              className="trc-row flex flex-col justify-between gap-3 transition hover:border-amber-400/45"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">

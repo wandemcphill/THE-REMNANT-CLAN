@@ -175,7 +175,7 @@ export function MediaComposer({
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         placeholder={`Share an update, business spotlight, photo album, or 2-minute video clip as ${currentUser.display_name}...`}
-        className="w-full rounded-xl border border-white/10 bg-black/45 p-3 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+        className="trc-field"
       />
 
       {showAlbum && (
@@ -185,7 +185,7 @@ export function MediaComposer({
             value={albumTitle}
             onChange={(e) => setAlbumTitle(e.target.value)}
             placeholder="Photo Album Title (e.g. Friday Box Championship Highlights)"
-            className="w-full rounded-xl border border-amber-400/30 bg-black/50 px-3 py-2 text-xs text-white"
+            className="trc-field"
           />
         </div>
       )}
@@ -197,14 +197,14 @@ export function MediaComposer({
             value={ctaLabel}
             onChange={(e) => setCtaLabel(e.target.value)}
             placeholder="Action Button Text (e.g. Shop Collection / Follow on TikTok)"
-            className="rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs text-white"
+            className="trc-field"
           />
           <input
             type="url"
             value={ctaUrl}
             onChange={(e) => setCtaUrl(e.target.value)}
             placeholder="Target URL (https://...)"
-            className="rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs text-white"
+            className="trc-field"
           />
         </div>
       )}
@@ -238,7 +238,7 @@ export function MediaComposer({
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer">
+          <label className="trc-btn-quiet cursor-pointer">
             <ImagePlus className="h-3.5 w-3.5 text-amber-300" />
             <span>Photo / Album</span>
             <input
@@ -250,7 +250,7 @@ export function MediaComposer({
             />
           </label>
 
-          <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10 cursor-pointer">
+          <label className="trc-btn-quiet cursor-pointer">
             <Film className="h-3.5 w-3.5 text-rose-400" />
             <span>≤2-Min Video</span>
             <input
@@ -264,10 +264,10 @@ export function MediaComposer({
           <button
             type="button"
             onClick={() => setShowAlbum(!showAlbum)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`cursor-pointer text-xs font-semibold ${
               showAlbum
-                ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
-                : "border-white/10 bg-white/5 text-zinc-300"
+                ? "inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1.5 text-amber-200"
+                : "trc-btn-quiet"
             }`}
           >
             <Images className="h-3.5 w-3.5" />
@@ -278,10 +278,10 @@ export function MediaComposer({
             <button
               type="button"
               onClick={() => setShowCta(!showCta)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              className={`cursor-pointer text-xs font-semibold ${
                 showCta
-                  ? "border-amber-400/50 bg-amber-400/15 text-amber-200"
-                  : "border-white/10 bg-white/5 text-zinc-300"
+                  ? "inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1.5 text-amber-200"
+                  : "trc-btn-quiet"
               }`}
             >
               <Link2 className="h-3.5 w-3.5" />

@@ -272,58 +272,61 @@ export function SponsorsAdminClient({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-        <h2 className="text-lg font-semibold text-zinc-50">
-          {editingId ? "Edit company sponsor" : "Create company sponsor"}
-        </h2>
+      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Directory</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            {editingId ? "Edit company sponsor" : "Create company sponsor"}
+          </h2>
+        </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="Company name"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             placeholder="slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Website"
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
           />
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Logo URL"
             value={logoUrl}
             onChange={(e) => setLogoUrl(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Description"
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm font-mono sm:col-span-2"
             placeholder='Social links JSON e.g. {"tiktok":"https://..."}'
             rows={3}
             value={socialJson}
             onChange={(e) => setSocialJson(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm font-mono sm:col-span-2"
             placeholder='Products JSON array e.g. [{"name":"Kit","price":"50","available":true}]'
             rows={4}
             value={productsJson}
             onChange={(e) => setProductsJson(e.target.value)}
           />
           <textarea
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm font-mono sm:col-span-2"
             placeholder='Business details JSON e.g. {"hq":"Lagos"}'
             rows={3}
             value={businessJson}
@@ -343,7 +346,7 @@ export function SponsorsAdminClient({
             type="button"
             disabled={pending || !name.trim() || !slug.trim()}
             onClick={upsert}
-            className="rounded-md bg-amber-500/90 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50"
+            className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
           >
             {editingId ? "Update sponsor" : "Save sponsor"}
           </button>
@@ -351,7 +354,7 @@ export function SponsorsAdminClient({
             <button
               type="button"
               onClick={clearForm}
-              className="rounded-md border border-zinc-600 px-4 py-2 text-sm text-zinc-300"
+              className="trc-btn-quiet"
             >
               Cancel edit
             </button>
@@ -359,14 +362,17 @@ export function SponsorsAdminClient({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-        <h2 className="text-lg font-semibold text-zinc-50">Operators</h2>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Access</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Operators</h2>
+        </div>
         <p className="mt-1 text-xs text-zinc-500">
           Search members by username — do not rely on raw UUID entry alone.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             value={opSponsorId}
             onChange={(e) => setOpSponsorId(e.target.value)}
           >
@@ -379,7 +385,7 @@ export function SponsorsAdminClient({
           </select>
           <div className="flex gap-2">
             <input
-              className="flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="flex-1 trc-field px-3 py-2 text-sm"
               placeholder="Search username"
               value={opSearch}
               onChange={(e) => setOpSearch(e.target.value)}
@@ -388,18 +394,18 @@ export function SponsorsAdminClient({
               type="button"
               disabled={pending || opSearch.trim().length < 2}
               onClick={searchMembers}
-              className="rounded-md border border-zinc-600 px-3 py-2 text-sm text-zinc-200 disabled:opacity-50"
+              className="trc-btn-quiet disabled:opacity-50"
             >
               Search
             </button>
           </div>
           {opHits.length > 0 ? (
-            <ul className="sm:col-span-2 max-h-40 overflow-auto rounded-md border border-zinc-800 text-sm">
+            <ul className="sm:col-span-2 max-h-40 space-y-2 overflow-auto text-sm">
               {opHits.map((h) => (
                 <li key={h.id}>
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-zinc-900"
+                    className="trc-row flex w-full items-center justify-between text-left hover:border-amber-400/40"
                     onClick={() => {
                       setOpUserId(h.id);
                       setOpSearch(h.username);
@@ -417,13 +423,13 @@ export function SponsorsAdminClient({
             </ul>
           ) : null}
           <input
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:col-span-2"
+            className="trc-field px-3 py-2 text-sm sm:col-span-2"
             placeholder="Selected member id"
             value={opUserId}
             onChange={(e) => setOpUserId(e.target.value)}
           />
           <select
-            className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+            className="trc-field px-3 py-2 text-sm"
             value={opRole}
             onChange={(e) => setOpRole(e.target.value as "owner" | "operator")}
           >
@@ -444,17 +450,17 @@ export function SponsorsAdminClient({
           type="button"
           disabled={pending || !opSponsorId || !opUserId.trim()}
           onClick={addOperator}
-          className="mt-4 rounded-md border border-amber-400/40 px-4 py-2 text-sm text-amber-100 disabled:opacity-50"
+          className="trc-btn-quiet disabled:opacity-50"
         >
           Assign operator
         </button>
-        <ul className="mt-4 divide-y divide-zinc-800 text-sm text-zinc-300">
+        <ul className="space-y-2 text-sm text-zinc-300">
           {operators.map((o) => {
             const sponsor = sponsors.find((s) => s.id === o.sponsor_id);
             return (
               <li
                 key={`${o.sponsor_id}-${o.user_id}`}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
+                className="trc-row flex flex-wrap items-center justify-between gap-2"
               >
                 <span>
                   {sponsor?.company_name || o.sponsor_id} ·{" "}
@@ -474,8 +480,11 @@ export function SponsorsAdminClient({
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-        <h2 className="text-lg font-semibold text-zinc-50">Company treasury</h2>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Treasury</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Company treasury</h2>
+        </div>
         <p className="mt-1 text-xs text-zinc-500">
           Company funds live in <code>company:&#123;id&#125;:trc_coin</code>. Payment
           providers stay paused — funding is owner-authorised admin transfer from
@@ -484,14 +493,14 @@ export function SponsorsAdminClient({
         {treasuryMsg ? (
           <p className="mt-3 text-sm text-amber-200">{treasuryMsg}</p>
         ) : null}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="trc-chip-row mt-4">
           {sponsors.map((s) => (
             <button
               key={s.id}
               type="button"
               disabled={pending}
               onClick={() => viewTreasury(s.id)}
-              className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs text-zinc-200"
+              className="trc-btn-quiet !min-h-0 !px-3 !py-1.5 text-xs"
             >
               Balance: {s.company_name}
             </button>
@@ -500,7 +509,7 @@ export function SponsorsAdminClient({
         {isPlatformOwner ? (
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <select
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="trc-field px-3 py-2 text-sm"
               value={fundSponsorId}
               onChange={(e) => setFundSponsorId(e.target.value)}
             >
@@ -512,13 +521,13 @@ export function SponsorsAdminClient({
               ))}
             </select>
             <input
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="trc-field px-3 py-2 text-sm"
               placeholder="Amount"
               value={fundAmount}
               onChange={(e) => setFundAmount(e.target.value)}
             />
             <input
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              className="trc-field px-3 py-2 text-sm"
               placeholder="Note"
               value={fundNote}
               onChange={(e) => setFundNote(e.target.value)}
@@ -527,7 +536,7 @@ export function SponsorsAdminClient({
               type="button"
               disabled={pending || !fundSponsorId || !Number(fundAmount)}
               onClick={fundTreasury}
-              className="rounded-md bg-emerald-600/90 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-3"
+              className="trc-btn-quiet disabled:opacity-50 sm:col-span-3"
             >
               Admin fund from platform treasury
             </button>
@@ -539,14 +548,17 @@ export function SponsorsAdminClient({
         )}
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-        <h2 className="text-lg font-semibold text-zinc-50">Sponsors</h2>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Roster</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Sponsors</h2>
+        </div>
         {msg ? <p className="mt-2 text-sm text-amber-200">{msg}</p> : null}
-        <ul className="mt-4 divide-y divide-zinc-800 text-sm">
+        <ul className="space-y-2 text-sm">
           {sponsors.map((s) => (
             <li
               key={s.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-3 text-zinc-300"
+              className="trc-row flex flex-wrap items-center justify-between gap-2 text-zinc-300"
             >
               <div>
                 <p className="font-semibold text-zinc-100">

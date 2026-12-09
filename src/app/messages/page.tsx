@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
   DirectMessagesClient,
@@ -341,6 +342,7 @@ export default async function MessagesPage({
   }
 
   return (
+    <PageFrame>
     <DirectMessagesClient
       currentUser={currentUser}
       canUseDirectMessages={canUseDirectMessages}
@@ -352,5 +354,6 @@ export default async function MessagesPage({
       preselectedPartnerId={resolvedPartnerId}
       preselectedAffiliateId={resolvedAffiliateId}
     />
+    </PageFrame>
   );
 }

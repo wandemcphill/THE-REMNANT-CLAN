@@ -92,12 +92,12 @@ export function HelpSegmentClient({
 
   return (
     <div className="space-y-6">
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-rose-300">
+          <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <HeartHandshake className="h-3.5 w-3.5" /> Clan Welfare &amp; Outreach List
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             Community Help Segment
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
@@ -105,14 +105,14 @@ export function HelpSegmentClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl bg-black/50 border border-white/10 px-4 py-2.5 text-center">
-            <div className="text-lg font-black text-emerald-300">{helpedTotal}</div>
-            <div className="text-[10px] text-zinc-400 uppercase">Fulfilled</div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="trc-row px-4 py-2 text-center">
+            <div className="font-display text-lg font-bold text-emerald-300">{helpedTotal}</div>
+            <div className="trc-eyebrow">Fulfilled</div>
           </div>
-          <div className="rounded-2xl bg-black/50 border border-white/10 px-4 py-2.5 text-center">
-            <div className="text-lg font-black text-amber-300">{queuedTotal}</div>
-            <div className="text-[10px] text-zinc-400 uppercase">In Queue</div>
+          <div className="trc-row px-4 py-2 text-center">
+            <div className="font-display text-lg font-bold text-amber-200">{queuedTotal}</div>
+            <div className="trc-eyebrow">In queue</div>
           </div>
           <button
             type="button"
@@ -134,9 +134,9 @@ export function HelpSegmentClient({
       {showForm && (
         <form
           onSubmit={handleSubmitHelp}
-          className="trc-card rounded-2xl p-5 sm:p-6 space-y-4 border border-amber-400/35"
+          className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/35"
         >
-          <h2 className="text-sm font-extrabold text-white">
+          <h2 className="font-display text-sm font-bold text-white">
             Submit a Clan Help Request
           </h2>
           {error && (
@@ -150,7 +150,7 @@ export function HelpSegmentClient({
               onChange={(e) =>
                 setCategory(e.target.value as HelpRequest["category"])
               }
-              className="rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             >
               <option value="Business Support">Business Support</option>
               <option value="Education / Fees">Education / Fees</option>
@@ -164,7 +164,7 @@ export function HelpSegmentClient({
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="City & State (e.g. Ibadan, Oyo State)"
-              className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+              className="trc-field"
             />
           </div>
           <input
@@ -174,7 +174,7 @@ export function HelpSegmentClient({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Brief Summary of Need (e.g. Small Tailoring Machine Support)"
-            className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+            className="trc-field w-full"
           />
           <textarea
             rows={3}
@@ -183,7 +183,7 @@ export function HelpSegmentClient({
             value={story}
             onChange={(e) => setStory(e.target.value)}
             placeholder="Share clear, honest context so moderators can verify and queue your request..."
-            className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+            className="trc-field w-full"
           />
           <button
             type="submit"
@@ -197,7 +197,7 @@ export function HelpSegmentClient({
 
       {/* Status Filter Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap rounded-2xl border border-white/10 bg-black/45 p-1 gap-1">
+        <div className="trc-chip-row">
           {(
             [
               { id: "all", label: `All (${requests.length})` },
@@ -229,18 +229,23 @@ export function HelpSegmentClient({
       </div>
 
       {/* Structured Support List */}
-      <section className="space-y-3">
+      <section className="trc-card rounded-3xl p-5 sm:p-6">
+        {filteredRequests.length === 0 ? (
+          <div className="trc-empty">
+            <p className="text-sm font-semibold text-zinc-100">No requests in this filter.</p>
+          </div>
+        ) : null}
         {filteredRequests.map((req, idx) => (
           <div
             key={req.id}
-            className="trc-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="trc-row flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div className="space-y-1.5 max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-black text-amber-300">
                   #{idx + 1}
                 </span>
-                <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-zinc-200">
+                <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-zinc-200">
                   {req.category}
                 </span>
                 {req.status === "helped" ? (
@@ -252,13 +257,13 @@ export function HelpSegmentClient({
                     <Clock className="h-3 w-3" /> QUEUED FOR OUTREACH
                   </span>
                 ) : (
-                  <span className="rounded-full bg-zinc-800 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-400">
+                  <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-zinc-400">
                     Pending Moderator Verification
                   </span>
                 )}
               </div>
 
-              <h3 className="text-base font-extrabold text-white">{req.title}</h3>
+              <h3 className="font-display text-base font-bold text-white">{req.title}</h3>
               <p className="text-xs text-zinc-300 leading-relaxed">{req.story}</p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-zinc-400">
@@ -288,7 +293,7 @@ export function HelpSegmentClient({
                   <button
                     type="button"
                     onClick={() => updateHelpStatus(req.id, "queued")}
-                    className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-bold text-amber-200 cursor-pointer"
+                    className="trc-btn-quiet cursor-pointer"
                   >
                     Approve to Queue
                   </button>
@@ -296,7 +301,7 @@ export function HelpSegmentClient({
                 <button
                   type="button"
                   onClick={() => updateHelpStatus(req.id, "helped")}
-                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-200 cursor-pointer"
+                  className="trc-gold-btn cursor-pointer rounded-xl px-3.5 text-xs"
                 >
                   Mark Helped ✓
                 </button>

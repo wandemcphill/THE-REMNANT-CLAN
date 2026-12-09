@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { TikTokAcademyClient } from "@/components/tutorials/TikTokAcademyClient";
 import type { Profile, TikTokTutorial } from "@/types/database";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function TutorialsPage() {
   const supabase = await createClient();
@@ -30,9 +31,12 @@ export default async function TutorialsPage() {
   }
 
   return (
+    
+    <PageFrame>
     <TikTokAcademyClient
       currentUser={currentUser}
       tutorials={(tutorials || []) as TikTokTutorial[]}
     />
+    </PageFrame>
   );
 }

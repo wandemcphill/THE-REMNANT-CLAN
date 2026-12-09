@@ -33,20 +33,20 @@ export function NightlyRecap({
   return (
     <article className="space-y-4" data-nightly-recap="public">
       <div>
-        <p className="text-sm font-semibold text-amber-200">Tonight’s recap</p>
-        <h1 className="text-2xl sm:text-3xl font-black text-white">One public recap</h1>
+        <p className="trc-eyebrow">Tonight’s recap</p>
+        <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">One public recap</h1>
         <p className="mt-2 text-sm text-zinc-300">
           Guests can watch. Commenting and liking need a clan account.
         </p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <section className="trc-card rounded-2xl p-4">
+        <section className="trc-card space-y-2 rounded-3xl p-5 sm:p-6">
           <p className="text-sm font-semibold text-amber-200">Winner</p>
           <p className="mt-1 text-sm text-zinc-100">
             {winnerName ? `${winnerName}${winnerWhen ? ` · ${winnerWhen}` : ""}` : "No winner is posted yet."}
           </p>
         </section>
-        <section className="trc-card rounded-2xl p-4">
+        <section className="trc-card space-y-2 rounded-3xl p-5 sm:p-6">
           <p className="text-sm font-semibold text-amber-200">Top gifter</p>
           <p className="mt-1 text-sm text-zinc-100">
             {topGifterName
@@ -97,7 +97,7 @@ export function NightlyRecap({
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             placeholder={isRegistered ? "Write a comment" : "Register to comment"}
-            className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+            className="trc-field flex-1"
           />
           <button type="submit" className="trc-gold-btn rounded-xl px-3 py-2 text-sm">
             Comment

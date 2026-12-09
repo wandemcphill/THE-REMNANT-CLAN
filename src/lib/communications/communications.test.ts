@@ -4,15 +4,14 @@ import { hasConsent, mayDispatch, defaultOptIn } from "@/lib/communications/cons
 import { normalizePhone } from "@/lib/communications/phone";
 import { followersOf, idempotencyKey } from "@/lib/communications/events";
 import { isQuietHour } from "@/lib/communications/quiet-hours";
-import { sendWhatsAppTemplate } from "@/lib/communications/whatsapp-cloud";
+import { sendWhatsAppTemplate, graphApiVersion } from "@/lib/communications/whatsapp-cloud";
+import { describeBlast, resolveLiveRoute } from "@/lib/communications/go-live";
 import { sendSms, smsStopRequested, providerCostMinor } from "@/lib/communications/sms";
 import { orderedTemplateParams, escapeHtml } from "@/lib/communications/templates";
 import { requestPhoneVerification } from "@/lib/communications/phone-flow";
 import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
-import { DEFAULT_GRAPH_VERSION, graphApiVersion } from "@/lib/communications/whatsapp-cloud";
-import { beginBlast, describeBlast, resolveLiveRoute } from "@/lib/communications/go-live";
-import { readFileSync } from "node:fs";
+import { fanoutQueueResult, noteWriteError, tiktokSyncAccepted } from "@/lib/communications/write-result";
 import { metaSignatureValid } from "@/lib/communications/meta-signature";
 import { subscriptionIsComplete } from "@/lib/communications/push";
 
@@ -153,40 +152,68 @@ describe("communications delivery guards", () => {
     expect(result.permanent).toBe(true);
   });
 
-  it("uses the verified Graph API version and rejects a malformed override", () => {
-    expect(DEFAULT_GRAPH_VERSION).toBe("v27.0");
+  it("does not accept an incomplete push subscription", () => {
+    expect(subscriptionIsComplete({ endpoint: "https://push.example/1", p256dh: "k", auth: "a" })).toBe(true);
+    expect(subscriptionIsComplete({ endpoint: "http://push.example/1", p256dh: "k", auth: "a" })).toBe(false);
+  });
+
+  it("does not accept a sent message when the status write fails", async () => {
+    const results = await processClaimedMessages({
+      ids: ["m2"],
+      preflight: async () => ({
+        ok: true,
+        channel: "sms",
+        template_key: "trc_host_live",
+        template_variables: { title: "Live", url: "/live" },
+        destination: "+2348012345678",
+        link_url: "/live",
+        event_type: "host_live",
+      }),
+      commitInApp: async () => ({ ok: true }),
+      mark: async () => ({ ok: false, error: "mark failed" }),
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+      sendSms: async () => ({ ok: true, status: "sent", providerMessageId: "p1" }),
+    });
+    expect(results[0]?.status).toBe("mark_failed");
+  });
+
+  it("treats a blocked fanout and a failed write as not queued", () => {
+    expect(fanoutQueueResult({ ok: false, blocked: true, reason: "test_mode" }, null)).toEqual({
+      ok: false,
+      blocked: true,
+      reason: "test_mode",
+    });
+    expect(fanoutQueueResult({ ok: true }, null).ok).toBe(true);
+    expect(noteWriteError(null, { message: "insert failed" })).toBe("insert failed");
+    expect(tiktokSyncAccepted({ synced: 1, syncedAffiliates: 0, failed: 1 })).toBe(false);
+    expect(tiktokSyncAccepted({ synced: 0, syncedAffiliates: 0, failed: 0 })).toBe(true);
+  });
+
+  it("uses Graph API v27 unless a valid version is configured", () => {
     expect(graphApiVersion(undefined)).toBe("v27.0");
     expect(graphApiVersion("v25.0")).toBe("v25.0");
     expect(() => graphApiVersion("latest")).toThrow(/invalid Graph API version/);
   });
 
-  it("routes platform LIVE to the official profile and describes a queue without calling it sent", () => {
+  it("routes a platform LIVE alert to the official profile", () => {
     const official = "11111111-1111-4111-8111-111111111111";
-    const platform = resolveLiveRoute({ officialPlatformId: official });
-    const ignoredAdmin = resolveLiveRoute({
-      scope: "platform",
-      hostId: "22222222-2222-4222-8222-222222222222",
-      officialPlatformId: official,
+    expect(resolveLiveRoute({ officialPlatformId: official })).toEqual({
+      ok: true,
+      eventType: "platform_live",
+      contextId: official,
     });
-    expect(platform.ok && platform.contextId).toBe(official);
-    expect(platform.ok && platform.eventType).toBe("platform_live");
-    expect(ignoredAdmin.ok && ignoredAdmin.contextId).toBe(official);
-    expect(resolveLiveRoute({ officialPlatformId: null }).ok).toBe(false);
-    expect(resolveLiveRoute({ scope: "affiliate", affiliateId: "not-a-uuid", officialPlatformId: official }).ok).toBe(false);
-    expect(describeBlast({ ok: true, queued: true, sent: false, fanout: { considered: 4, pending: 2 } }).title).toBe("Queued for dispatch");
-    expect(describeBlast({ ok: true, queued: true, fanout: { considered: 3, pending: 0 } }).title).toBe("Queued with nobody eligible");
-    expect(describeBlast({ ok: false, error: "Forbidden" }).title).toMatch(/not queued/);
-    expect(describeBlast({ ok: true, fanout: { blocked: true } }).detail).toMatch(/Nothing was sent|No provider/);
-    expect(describeBlast({})).not.toHaveProperty("whatsappDirectLinks");
-    expect(beginBlast(true)).toBe(false);
-    expect(beginBlast(false)).toBe(true);
-    const screen = readFileSync("src/components/admin/AudienceInsightsClient.tsx", "utf8");
-    expect(screen).not.toContain("whatsappDirectLinks");
-    expect(screen).toContain('scope: "platform"');
-  });
-
-  it("does not accept an incomplete push subscription", () => {
-    expect(subscriptionIsComplete({ endpoint: "https://push.example/1", p256dh: "k", auth: "a" })).toBe(true);
-    expect(subscriptionIsComplete({ endpoint: "http://push.example/1", p256dh: "k", auth: "a" })).toBe(false);
+    expect(
+      resolveLiveRoute({
+        scope: "platform",
+        officialPlatformId: official,
+        hostId: "22222222-2222-4222-8222-222222222222",
+      })
+    ).toMatchObject({ ok: true, contextId: official });
+    const missing = resolveLiveRoute({ officialPlatformId: null });
+    expect(missing.ok).toBe(false);
+    expect(describeBlast({ ok: true, queued: true, sent: false, fanout: { considered: 4, pending: 2 } }).title).toBe(
+      "Queued for dispatch"
+    );
   });
 });

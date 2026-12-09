@@ -170,7 +170,7 @@ export function VerificationRequestTrigger({
                         value={communityName}
                         onChange={(e) => setCommunityName(e.target.value)}
                         placeholder="e.g. Royal Vibes Box Arena"
-                        className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                        className="trc-field"
                       />
                     </div>
                     <div>
@@ -183,7 +183,7 @@ export function VerificationRequestTrigger({
                         required
                         value={memberCount}
                         onChange={(e) => setMemberCount(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                        className="trc-field"
                       />
                     </div>
                   </div>
@@ -199,7 +199,7 @@ export function VerificationRequestTrigger({
                     value={tiktokHandle}
                     onChange={(e) => setTiktokHandle(e.target.value)}
                     placeholder="@yourtiktok"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                    className="trc-field"
                   />
                 </div>
 
@@ -220,10 +220,10 @@ export function VerificationRequestTrigger({
                             key={fmt.id}
                             type="button"
                             onClick={() => toggleFormat(fmt.id)}
-                            className={`text-left rounded-xl border p-2.5 transition cursor-pointer ${
+                            className={`text-left transition cursor-pointer ${
                               checked
-                                ? "border-amber-400 bg-amber-400/15"
-                                : "border-white/10 bg-black/40 hover:border-white/25"
+                                ? "rounded-xl border border-amber-400 bg-amber-400/15 p-2.5"
+                                : "trc-card rounded-xl p-2.5 hover:border-amber-400/40"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -265,7 +265,7 @@ export function VerificationRequestTrigger({
                         ? "e.g. Subscribed for 3 months!"
                         : "e.g. Pop the Balloon & Follow Train every Tue/Fri 9PM UK / WAT"
                     }
-                    className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                    className="trc-field"
                   />
                 </div>
 

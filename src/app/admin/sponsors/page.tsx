@@ -1,3 +1,4 @@
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isClanAdmin } from "@/lib/clan-config";
@@ -33,20 +34,18 @@ export default async function AdminSponsorsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <PageFrame>
       <AdminSubNav />
-      <div className="mt-6 mb-6">
-        <h1 className="font-serif text-3xl text-zinc-50">Company sponsors</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          Manage company sponsor pages, operators, catalogue, and company treasury.
-          Company funds never debit an operator&apos;s personal wallet.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Admin"
+        title="Company sponsors"
+        description="Manage company sponsor pages, operators, catalogue, and company treasury. Company funds never debit an operator's personal wallet."
+      />
       <SponsorsAdminClient
         initialSponsors={(sponsors as never[]) || []}
         initialOperators={(operators as never[]) || []}
         isPlatformOwner={isPlatformOwnerRole((me as Profile).role)}
       />
-    </div>
+    </PageFrame>
   );
 }

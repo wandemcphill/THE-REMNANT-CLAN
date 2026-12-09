@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -70,67 +71,62 @@ export default async function AdminPage() {
     { label: "Open Cash-Outs", value: m1.count ?? 0, href: "/admin/cashouts" },
     { label: "Help Requests Pending", value: m2.count ?? 0, href: "/help" },
     { label: "Box Applicants Pending", value: m3.count ?? 0, href: "/battles" },
-    { label: "Active Coin Listings", value: m4.count ?? 0, href: "/coins" },
+    { label: "Active Coin Listings", value: m4.count ?? 0, href: "/marketplace/buy" },
     { label: "Active Giveaways", value: m5.count ?? 0, href: "/giveaways" },
     { label: "Feed Posts", value: m6.count ?? 0, href: "/" },
     { label: "Ad Proposals", value: (inquiries || []).length, href: "/advertise" },
   ];
 
   return (
+    
+    <PageFrame>
     <div className="space-y-6">
       <AdminSubNav />
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {metrics.map((m) => {
-          const body = (
-            <div className="trc-card rounded-2xl p-4 h-full hover:border-amber-400/45 transition">
-              <div className="text-2xl font-black text-white tabular-nums">{m.value}</div>
-              <div className="text-[11px] text-zinc-400">{m.label}</div>
-            </div>
-          );
-          return m.href ? (
-            <Link key={m.label} href={m.href}>
-              {body}
-            </Link>
-          ) : (
-            <div key={m.label}>{body}</div>
-          );
-        })}
+      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Executive suite</p>
+          <h2 className="mt-1 font-display text-xl font-bold text-white sm:text-2xl">
+            Desk pulse
+          </h2>
+          <p className="mt-1 text-sm text-zinc-400">
+            Open queues and reach at a glance. Dive into a desk for the full list.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {metrics.map((m) => {
+            const row = (
+              <div className="trc-row flex items-center justify-between gap-3">
+                <span className="text-sm text-zinc-300">{m.label}</span>
+                <span className="font-display text-lg font-bold tabular-nums text-white">
+                  {m.value}
+                </span>
+              </div>
+            );
+            return m.href ? (
+              <Link
+                key={m.label}
+                href={m.href}
+                className="block transition hover:border-amber-400/40"
+              >
+                {row}
+              </Link>
+            ) : (
+              <div key={m.label}>{row}</div>
+            );
+          })}
+        </div>
+        <div className="trc-chip-row border-t border-[var(--trc-card-border)] pt-3">
+          <Link href="/admin/cashouts" className="trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2">
+            Cash-outs ({m1.count ?? 0})
+          </Link>
+          <Link href="/admin/audience" className="trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2">
+            Audience blast
+          </Link>
+          <Link href="/clinic" className="trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2">
+            Coach clinic
+          </Link>
+        </div>
       </section>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Link
-          href="/admin/cashouts"
-          className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
-        >
-          <span className="text-sm font-extrabold text-white">
-            Coin-to-Cash Operations Desk
-          </span>
-          <span className="text-xs font-bold text-amber-300 shrink-0 ml-2">
-            {m1.count ?? 0} open →
-          </span>
-        </Link>
-        <Link
-          href="/admin/audience"
-          className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
-        >
-          <span className="text-sm font-extrabold text-white">
-            Audience Demographics &amp; LIVE Email/WhatsApp Blast
-          </span>
-          <span className="text-xs font-bold text-emerald-300 shrink-0 ml-2">
-            CRM &amp; CSV →
-          </span>
-        </Link>
-        <Link
-          href="/clinic"
-          className="trc-card-glow rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition"
-        >
-          <span className="text-sm font-extrabold text-white">
-            TikTok Coach Clinic &amp; Push Bell Desk
-          </span>
-          <span className="text-xs font-bold text-amber-300 shrink-0 ml-2">
-            Open Desk →
-          </span>
-        </Link>
-      </div>
     <AdminCommandClient
       currentUser={currentUser}
       settings={
@@ -154,5 +150,6 @@ export default async function AdminPage() {
       campaigns={(campaigns || []) as AdCampaign[]}
     />
     </div>
+    </PageFrame>
   );
 }

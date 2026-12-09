@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CreatorClinicClient } from "@/components/clinic/CreatorClinicClient";
 import type { CoachingBooking, LiveAlert, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
+import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function CreatorClinicPage() {
   const supabase = await createClient();
@@ -52,6 +53,8 @@ export default async function CreatorClinicPage() {
   }
 
   return (
+    
+    <PageFrame>
     <CreatorClinicClient
       currentUser={currentUser}
       myBookings={myBookings}
@@ -59,5 +62,6 @@ export default async function CreatorClinicPage() {
       recentAlerts={(alerts || []) as LiveAlert[]}
       bellSubscriberCount={Number(bellCount ?? 0)}
     />
+    </PageFrame>
   );
 }

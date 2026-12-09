@@ -105,11 +105,11 @@ export function AdvertiseClient({
   return (
     <div className="space-y-8">
       {/* Pitch Header + Live Advertiser Metrics */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-10">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-10">
+        <div className="trc-eyebrow inline-flex items-center gap-1.5">
           <Megaphone className="h-3.5 w-3.5" /> Official TRC Media Kit &amp; Brand Partnerships
         </div>
-        <h1 className="mt-1.5 text-2xl sm:text-4xl font-black text-white max-w-3xl">
+        <h1 className="mt-1.5 font-display text-2xl font-bold text-white sm:text-4xl max-w-3xl">
           Advertise to an Engaged, Action-Driven Community — With Measurable ROI
         </h1>
         <p className="mt-2.5 text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
@@ -117,62 +117,53 @@ export function AdvertiseClient({
           <strong className="text-amber-300">The Remnant Clan (TRC)</strong> to drive real product sales, WhatsApp inquiries, website traffic, and rapid follower growth across TikTok &amp; Instagram.
         </p>
 
-        <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="rounded-2xl border border-amber-400/35 bg-black/50 p-4">
-            <Users className="h-4 w-4 text-amber-300 mb-1.5" />
-            <div className="text-2xl font-black text-white tabular-nums">
+        <div className="mt-6 grid gap-2 sm:grid-cols-2">
+          <div className="trc-row">
+            <p className="trc-eyebrow inline-flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5" /> Members
+            </p>
+            <div className="mt-1 font-display text-2xl font-bold text-white tabular-nums">
               {registeredCount.toLocaleString()}
             </div>
-            <div className="text-[11px] text-zinc-400">
-              Verified Registered TRC Users
-            </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/50 p-4">
-            <Eye className="h-4 w-4 text-emerald-400 mb-1.5" />
-            <div className="text-2xl font-black text-white tabular-nums">
+          <div className="trc-row">
+            <p className="trc-eyebrow inline-flex items-center gap-1.5">
+              <Eye className="h-3.5 w-3.5" /> Reach
+            </p>
+            <div className="mt-1 font-display text-2xl font-bold text-white tabular-nums">
               {(baselineReach + totalImpressions).toLocaleString()}+
             </div>
-            <div className="text-[11px] text-zinc-400">
-              Monthly Ad &amp; Broadcast Reach
-            </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/50 p-4">
-            <MousePointerClick className="h-4 w-4 text-sky-400 mb-1.5" />
-            <div className="text-2xl font-black text-white tabular-nums">
+          <div className="trc-row">
+            <p className="trc-eyebrow inline-flex items-center gap-1.5">
+              <MousePointerClick className="h-3.5 w-3.5" /> Clicks
+            </p>
+            <div className="mt-1 font-display text-2xl font-bold text-white tabular-nums">
               {totalClicks.toLocaleString()}
             </div>
-            <div className="text-[11px] text-zinc-400">
-              Tracked Outbound Sponsor Clicks
-            </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/50 p-4">
-            <BarChart3 className="h-4 w-4 text-rose-400 mb-1.5" />
-            <div className="text-2xl font-black text-amber-300 tabular-nums">
+          <div className="trc-row">
+            <p className="trc-eyebrow inline-flex items-center gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5" /> Click-through
+            </p>
+            <div className="mt-1 font-display text-2xl font-bold text-amber-200 tabular-nums">
               {avgCtr}%
-            </div>
-            <div className="text-[11px] text-zinc-400">
-              Average Sponsor Click-Through Rate
             </div>
           </div>
         </div>
       </section>
 
       {/* 4 Advertising Tiers */}
-      <section>
-        <h2 className="text-lg font-extrabold text-white mb-4">
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <h2 className="font-display text-lg font-bold text-white">
           Sponsorship &amp; Advertising Packages
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
           {AD_TIERS.map((t) => (
-            <div
-              key={t.badge}
-              className="trc-card rounded-2xl p-5 flex flex-col justify-between hover:border-amber-400/45 transition"
-            >
+            <div key={t.badge} className="trc-row space-y-3">
               <div>
-                <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-300">
-                  {t.badge} TIER
-                </span>
-                <h3 className="mt-2.5 text-base font-extrabold text-white">
+                <p className="trc-eyebrow">{t.badge}</p>
+                <h3 className="mt-2 font-display text-base font-bold text-white">
                   {t.name}
                 </h3>
                 <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">
@@ -194,8 +185,8 @@ export function AdvertiseClient({
 
       {/* Live Sponsor Performance Proof + Inquiry Form */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 trc-card rounded-2xl p-5 space-y-3">
-          <h2 className="text-base font-extrabold text-white">
+        <div className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-base font-bold text-white">
             Live Partner Analytics Preview
           </h2>
           <p className="text-xs text-zinc-400">
@@ -210,7 +201,7 @@ export function AdvertiseClient({
               return (
                 <div
                   key={c.id}
-                  className="rounded-xl bg-black/45 border border-white/10 p-3.5"
+                  className="trc-row"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-white">{c.brand_name}</span>
@@ -243,8 +234,8 @@ export function AdvertiseClient({
         </div>
 
         {/* Corporate / Individual Advertising Application Form */}
-        <div className="lg:col-span-7 trc-card-glow rounded-2xl p-6">
-          <h2 className="text-lg font-extrabold text-white">
+        <div className="lg:col-span-7 trc-card-glow rounded-3xl p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-white">
             Book an Advertisement or Sponsorship with TRC
           </h2>
           <p className="text-xs text-zinc-400 mt-1 mb-4">
@@ -254,7 +245,7 @@ export function AdvertiseClient({
           {submitted ? (
             <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center space-y-2">
               <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-              <div className="text-sm font-extrabold text-white">
+              <div className="font-display text-sm font-bold text-white">
                 Advertising Inquiry Received!
               </div>
               <p className="text-xs text-zinc-300">
@@ -270,7 +261,7 @@ export function AdvertiseClient({
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Company, Brand, or Individual Name *"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
                 <input
                   type="text"
@@ -278,7 +269,7 @@ export function AdvertiseClient({
                   value={contactMethod}
                   onChange={(e) => setContactMethod(e.target.value)}
                   placeholder="WhatsApp, Email, or TikTok @Handle *"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
 
@@ -286,7 +277,7 @@ export function AdvertiseClient({
                 <select
                   value={desiredTier}
                   onChange={(e) => setDesiredTier(e.target.value)}
-                  className="rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 >
                   <option value="platinum">Platinum · Headline Takeover</option>
                   <option value="gold">Gold · Box Battle / Event Sponsor</option>
@@ -299,7 +290,7 @@ export function AdvertiseClient({
                   value={socialOrWeb}
                   onChange={(e) => setSocialOrWeb(e.target.value)}
                   placeholder="Destination Website, TikTok, or Instagram URL"
-                  className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
 
@@ -309,7 +300,7 @@ export function AdvertiseClient({
                 value={goals}
                 onChange={(e) => setGoals(e.target.value)}
                 placeholder="Tell us what product, service, event, or social page you want to promote..."
-                className="w-full rounded-xl border border-white/15 bg-black/50 p-3 text-xs text-white"
+                className="trc-field w-full"
               />
 
               <button

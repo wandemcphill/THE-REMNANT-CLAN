@@ -46,7 +46,7 @@ export function StaffResetPanel() {
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-white/10 bg-black/35 p-4" data-password-reset="staff">
+    <section className="trc-card mt-6 rounded-2xl p-4" data-password-reset="staff">
       <h2 className="text-base font-extrabold text-white">Reset a password</h2>
       <p className="mt-1 text-sm text-zinc-300">
         Usernames live on @members.theremnantclan.local, which cannot receive email. A staff member approves a code, then you set a new password here.
@@ -56,7 +56,7 @@ export function StaffResetPanel() {
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           placeholder="Username"
-          className="min-w-40 flex-1 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+          className="trc-field !w-auto min-w-40 flex-1"
         />
         <button type="submit" disabled={busy} className="rounded-xl border border-amber-400/40 px-3 py-2 text-sm font-semibold text-amber-200">
           Ask for a code
@@ -67,14 +67,14 @@ export function StaffResetPanel() {
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="Staff code"
-          className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+          className="trc-field"
         />
         <input
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="New password"
-          className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+          className="trc-field"
         />
         <button type="submit" disabled={busy} className="trc-gold-btn rounded-xl px-4 py-2 text-sm">
           Set new password

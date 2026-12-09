@@ -159,15 +159,18 @@ export function CommunicationPreferences() {
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-zinc-800 p-4">
-      <h2 className="font-serif text-xl text-zinc-50">Communication preferences</h2>
-      <p className="mt-1 text-xs text-zinc-400">
+    <section className="trc-card mt-8 rounded-3xl p-5 sm:p-6 space-y-4">
+      <div>
+        <p className="trc-eyebrow">Channels</p>
+        <h2 className="mt-1 font-display text-xl font-bold text-zinc-50">Communication preferences</h2>
+      </div>
+      <p className="text-xs text-zinc-400">
         Nothing here is required to use TRC. Each box is one category on one channel.
         Sponsor marketing does not follow from competition or LIVE consent.
       </p>
-      <div className="mt-4 space-y-4">
+      <div className="space-y-2">
         {CATEGORIES.map((category) => (
-          <div key={category.id} className="rounded-xl border border-zinc-800 p-3">
+          <div key={category.id} className="trc-row">
             <p className="text-sm font-semibold text-zinc-100">{category.title}</p>
             <p className="mt-1 text-xs text-zinc-500">{category.detail}</p>
             <div className="mt-2 flex flex-wrap gap-3">
@@ -186,22 +189,22 @@ export function CommunicationPreferences() {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs text-zinc-400">
+      <p className="text-xs text-zinc-400">
         Phone status: {verifiedAt ? `verified ${new Date(verifiedAt).toLocaleString()}` : "not verified"}.
         Saving a number does not mark it verified.
       </p>
-      <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <input
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="+234..."
-          className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white"
+          className="trc-field"
         />
         <button
           type="button"
           disabled={busy}
           onClick={requestOtp}
-          className="rounded-xl border border-amber-400/40 px-3 py-2 text-xs text-amber-200"
+          className="trc-gold-btn rounded-xl px-4 text-xs disabled:opacity-50"
         >
           Request phone code
         </button>
@@ -209,7 +212,7 @@ export function CommunicationPreferences() {
           type="button"
           disabled={busy}
           onClick={enablePush}
-          className="rounded-xl border border-zinc-600 px-3 py-2 text-xs text-zinc-200 sm:col-span-2"
+          className="trc-btn-quiet w-full sm:col-span-2 disabled:opacity-50"
         >
           Store this browser for push
         </button>
@@ -217,18 +220,18 @@ export function CommunicationPreferences() {
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="6-digit code"
-          className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm text-white"
+          className="trc-field"
         />
         <button
           type="button"
           disabled={busy}
           onClick={confirmOtp}
-          className="rounded-xl border border-zinc-600 px-3 py-2 text-xs text-zinc-200"
+          className="trc-btn-quiet disabled:opacity-50"
         >
           Confirm code
         </button>
       </div>
-      {msg ? <p className="mt-2 text-xs text-zinc-300">{msg}</p> : null}
+      {msg ? <p className="text-xs text-zinc-300">{msg}</p> : null}
     </section>
   );
 }

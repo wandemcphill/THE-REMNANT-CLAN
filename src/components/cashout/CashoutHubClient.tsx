@@ -212,13 +212,13 @@ export function CashoutHubClient({
   return (
     <div className="space-y-7">
       {/* Hero */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">
+            <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <Banknote className="h-3.5 w-3.5" /> TRC Coin Cash Desk
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
+            <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-4xl">
               Turn Your TikTok Coins Into <span className="trc-gold-text">Real Cash</span>
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
@@ -251,7 +251,7 @@ export function CashoutHubClient({
           </div>
 
           {/* Live Rate Calculator */}
-          <div className="lg:col-span-5 rounded-2xl border border-amber-400/35 bg-black/55 p-5 space-y-3">
+          <div className="trc-card lg:col-span-5 space-y-4 rounded-3xl p-5 sm:p-6">
             <div className="flex items-center justify-between text-xs font-extrabold text-amber-300">
               <span className="flex items-center gap-1.5">
                 <Zap className="h-4 w-4" /> Live Payout Calculator
@@ -259,16 +259,16 @@ export function CashoutHubClient({
               <span className="text-zinc-400 font-semibold">Fee {Number(settings.service_fee_percent)}%</span>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="trc-chip-row">
               {(["NGN", "USD", "GBP"] as Currency[]).map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCurrency(c)}
-                  className={`rounded-lg py-1.5 text-xs font-extrabold cursor-pointer ${
+                  className={`rounded-xl text-xs font-extrabold cursor-pointer ${
                     currency === c
-                      ? "bg-amber-400 text-black"
-                      : "bg-white/5 text-zinc-300 hover:bg-white/10"
+                      ? "trc-gold-btn"
+                      : "trc-btn-quiet"
                   }`}
                 >
                   {CURRENCY_SYMBOL[c]} {c}
@@ -285,18 +285,18 @@ export function CashoutHubClient({
                 step="100"
                 value={coins}
                 onChange={(e) => setCoins(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3.5 py-2 text-sm font-black text-white focus:border-amber-400 focus:outline-none"
+                className="trc-field font-black"
               />
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="trc-chip-row mt-2">
                 {[1000, 2500, 5000, 10000, 25000, 50000].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setCoins(String(preset))}
-                    className={`rounded-lg border px-2 py-0.5 text-[10px] font-extrabold transition cursor-pointer ${
+                    className={`rounded-xl px-2 text-[10px] font-extrabold transition cursor-pointer ${
                       coins === String(preset)
-                        ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                        : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                        ? "trc-gold-btn"
+                        : "trc-btn-quiet"
                     }`}
                   >
                     {preset >= 1000 ? `${preset / 1000}k` : preset}
@@ -331,19 +331,22 @@ export function CashoutHubClient({
       </section>
 
       {/* How it works */}
-      <section className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <section className="trc-card rounded-3xl p-5 sm:p-6">
+        <p className="trc-eyebrow mb-3">How it works</p>
         {[
           { n: 1, t: "Submit Request", d: "Enter your coin amount & bank details below." },
           { n: 2, t: "Send Coins", d: `Gift / transfer the exact coins to ${settings.official_receiving_handle}.` },
           { n: 3, t: "We Verify", d: "Moderators confirm receipt against your reference code." },
           { n: 4, t: "Get Paid", d: `Cash lands in your bank — ${settings.payout_sla_text}.` },
         ].map((s) => (
-          <div key={s.n} className="trc-card rounded-2xl p-4">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-black">
+          <div key={s.n} className="trc-row flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-black">
               {s.n}
             </span>
-            <div className="mt-2 text-sm font-extrabold text-white">{s.t}</div>
-            <p className="mt-0.5 text-[11px] text-zinc-400 leading-relaxed">{s.d}</p>
+            <div>
+              <div className="font-display text-sm font-bold text-white">{s.t}</div>
+              <p className="text-sm text-zinc-400">{s.d}</p>
+            </div>
           </div>
         ))}
       </section>
@@ -351,11 +354,11 @@ export function CashoutHubClient({
       {/* Instructions + Form */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5 space-y-4">
-          <div className="trc-card-glow rounded-2xl p-5 space-y-3">
-            <div className="text-sm font-extrabold text-white flex items-center gap-2">
+          <div className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
+            <div className="font-display text-sm font-bold text-white flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-400" /> TikTok account that receives the coin gift
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-black/50 px-3.5 py-2.5">
+            <div className="trc-row flex items-center justify-between gap-2">
               <code className="text-sm font-black text-amber-300">
                 {settings.official_receiving_handle}
               </code>
@@ -366,7 +369,7 @@ export function CashoutHubClient({
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1800);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                className="trc-btn-quiet cursor-pointer px-2.5 text-[11px]"
               >
                 {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                 {copied ? "Copied" : "Copy"}
@@ -384,10 +387,10 @@ export function CashoutHubClient({
 
         <form
           onSubmit={submitRequest}
-          className="lg:col-span-7 trc-card rounded-2xl p-5 sm:p-6 space-y-4"
+          className="lg:col-span-7 trc-card trc-fade-in rounded-3xl p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <div className="text-sm font-extrabold text-white flex items-center gap-2">
+            <div className="font-display text-sm font-bold text-white flex items-center gap-2">
               <Landmark className="h-4 w-4 text-amber-300" /> Cash-Out Request
             </div>
             {!currentUser && (
@@ -415,7 +418,7 @@ export function CashoutHubClient({
               <select
                 value={sourceType}
                 onChange={(e) => setSourceType(e.target.value as CoinCashoutRequest["source_type"])}
-                className="w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-2.5 text-xs text-white"
+                className="trc-field"
               >
                 <option value="tiktok_coins">TikTok Coins</option>
                 <option value="live_diamonds">LIVE Diamonds (converted)</option>
@@ -429,7 +432,7 @@ export function CashoutHubClient({
                 value={senderHandle}
                 onChange={(e) => setSenderHandle(e.target.value)}
                 placeholder="@yourtiktok"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                className="trc-field"
               />
             </div>
           </div>
@@ -454,10 +457,10 @@ export function CashoutHubClient({
                   key={b}
                   type="button"
                   onClick={() => setBankName(b)}
-                  className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                  className={`rounded-xl px-2 text-[10px] font-bold transition cursor-pointer ${
                     bankName === b
-                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                      : "border-white/10 bg-white/5 text-zinc-300 hover:border-amber-400/40"
+                      ? "trc-gold-btn"
+                      : "trc-btn-quiet"
                   }`}
                 >
                   {b}
@@ -473,7 +476,7 @@ export function CashoutHubClient({
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
                   placeholder="GTBank, OPay, Wise..."
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
             <div>
@@ -485,7 +488,7 @@ export function CashoutHubClient({
                 placeholder="Type your own number"
                 inputMode="numeric"
                 autoComplete="off"
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                className="trc-field"
               />
             </div>
             <div>
@@ -495,7 +498,7 @@ export function CashoutHubClient({
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
                   placeholder="Exactly as on bank"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white"
+                  className="trc-field"
                 />
               </div>
             </div>
@@ -512,7 +515,7 @@ export function CashoutHubClient({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Optional note for the desk"
-              className="flex-1 min-w-[180px] rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              className="trc-field min-w-[180px] flex-1"
             />
           </div>
 
@@ -536,12 +539,12 @@ export function CashoutHubClient({
       {/* My requests */}
       {currentUser && (
         <section className="space-y-3">
-          <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+          <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
             <Clock className="h-4 w-4 text-amber-300" /> My Cash-Out Requests ({requests.length})
           </h2>
           {requests.length === 0 ? (
-            <div className="trc-card rounded-2xl p-6 text-center text-xs text-zinc-400">
-              No requests yet. Create your first one above.
+            <div className="trc-empty text-center">
+              <p className="text-sm text-zinc-400">No requests yet. Create your first one above.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -550,7 +553,7 @@ export function CashoutHubClient({
                 const dead = r.status === "declined" || r.status === "cancelled";
                 const sym = CURRENCY_SYMBOL[r.payout_currency];
                 return (
-                  <div key={r.id} className="trc-card rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div key={r.id} className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="font-mono text-xs font-black text-amber-300">
@@ -620,7 +623,7 @@ export function CashoutHubClient({
 
                     {r.status === "pending_transfer" && (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-zinc-200 hover:bg-white/10 cursor-pointer">
+                        <label className="trc-btn-quiet cursor-pointer text-[11px]">
                           <Upload className="h-3 w-3" />
                           {r.proof_screenshot_url ? "Replace Proof" : "Upload Proof"}
                           <input

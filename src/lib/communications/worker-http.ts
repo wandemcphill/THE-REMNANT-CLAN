@@ -61,7 +61,7 @@ export async function handleWorkerPost(req: NextRequest) {
       return (row || { ok: false }) as { ok?: boolean; reason?: string };
     },
     mark: async (args) => {
-      await service.rpc("trc_comm_mark_result", {
+      const { error } = await service.rpc("trc_comm_mark_result", {
         p_id: args.id,
         p_status: args.status,
         p_provider_message_id: args.providerMessageId || null,
@@ -69,6 +69,8 @@ export async function handleWorkerPost(req: NextRequest) {
         p_permanent: Boolean(args.permanent),
         p_cost_minor: args.costMinor ?? null,
       });
+      if (error) return { ok: false as const, error: error.message };
+      return { ok: true as const };
     },
     loadPush: async (userId) => {
       const { data: sub } = await service
@@ -86,5 +88,9 @@ export async function handleWorkerPost(req: NextRequest) {
     },
   });
 
-  return NextResponse.json({ ok: true, claimed: ids.length, results });
+  const markFailed = results.some((row) => row.status === "mark_failed");
+  return NextResponse.json(
+    { ok: !markFailed, claimed: ids.length, results },
+    { status: markFailed ? 500 : 200 }
+  );
 }

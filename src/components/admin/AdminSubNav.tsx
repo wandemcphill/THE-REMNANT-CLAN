@@ -13,11 +13,13 @@ import {
   Coins,
   Building2,
   Megaphone,
+  Scale,
 } from "lucide-react";
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/finance", label: "Finance Tower", icon: Banknote },
+  { href: "/admin/disputes", label: "Dispute desk", icon: Scale },
   { href: "/admin/treasury", label: "Treasury", icon: Coins },
   { href: "/admin/sponsors", label: "Sponsors", icon: Building2 },
   { href: "/admin/campaigns", label: "Promo Campaigns", icon: Megaphone },
@@ -38,7 +40,7 @@ export function AdminSubNav() {
   return (
     <nav
       aria-label="Executive Suite Navigation"
-      className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl border border-amber-400/25 bg-black/45 p-1.5"
+      className="trc-card trc-chip-row mb-6 rounded-2xl p-1.5"
     >
       {ADMIN_TABS.map((item) => {
         const Icon = item.icon;
@@ -50,7 +52,7 @@ export function AdminSubNav() {
           <Link
             key={item.href}
             href={item.href}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
               active
                 ? "bg-amber-400 text-black shadow"
                 : "text-zinc-300 hover:bg-white/5 hover:text-white"

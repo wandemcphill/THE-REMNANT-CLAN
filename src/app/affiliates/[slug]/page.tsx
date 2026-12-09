@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/layout/PageChrome";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AffiliateDetailClient } from "@/components/affiliates/AffiliateDetailClient";
@@ -279,6 +280,8 @@ export default async function AffiliateDetailPage({
   const isAffiliateStaff = isOwner || isAffiliateModerator;
 
   return (
+    
+    <PageFrame>
     <AffiliateDetailClient
       affiliate={affiliate}
       currentUser={currentUser}
@@ -305,5 +308,6 @@ export default async function AffiliateDetailPage({
       quizScores={quizScores}
       myQuizAnswers={myQuizAnswers}
     />
+    </PageFrame>
   );
 }

@@ -6,6 +6,7 @@ import {
   bridgeTokenMatches,
   createServiceRoleClient,
 } from "@/lib/automation-auth";
+import { tiktokSyncAccepted } from "@/lib/communications/write-result";
 import type { ClanRole } from "@/types/database";
 
 /**
@@ -82,16 +83,18 @@ async function syncTikTok(req: Request) {
     .select("id, slug, tiktok_handle, owner_id")
     .limit(staff ? 30 : 1);
 
-  const [{ data: profiles, error }, { data: affiliateHubs }] = await Promise.all([
+  const [{ data: profiles, error }, { data: affiliateHubs, error: hubError }] = await Promise.all([
     profileQuery,
     staff ? hubQuery : hubQuery.eq("id", affiliateId as string),
   ]);
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error || hubError) {
+    return NextResponse.json({ ok: false, error: error?.message || hubError?.message }, { status: 500 });
   }
 
   let syncedCount = 0;
+  const failedProfileIds: string[] = [];
+  const failedAffiliateIds: string[] = [];
   const results: {
     username: string;
     handle: string;
@@ -111,7 +114,10 @@ async function syncTikTok(req: Request) {
         p_following: stats.followingCount,
         p_bio: stats.signature || null,
       });
-      if (profileErr) return;
+      if (profileErr) {
+        failedProfileIds.push(p.id);
+        return;
+      }
       syncedCount += 1;
       results.push({
         username: p.username,
@@ -134,15 +140,23 @@ async function syncTikTok(req: Request) {
         p_likes: stats.heartCount,
         p_avatar_url: stats.avatarUrl || null,
       });
-      if (!affiliateErr) syncedAffiliates += 1;
+      if (affiliateErr) failedAffiliateIds.push(hub.id);
+      else syncedAffiliates += 1;
     })
   );
 
+  const failed = failedProfileIds.length + failedAffiliateIds.length;
   return NextResponse.json({
-    ok: true,
+    ok: tiktokSyncAccepted({
+      synced: syncedCount,
+      syncedAffiliates,
+      failed,
+    }),
     checked: (profiles || []).length,
     synced: syncedCount,
     syncedAffiliates,
+    failedProfileIds,
+    failedAffiliateIds,
     results,
   });
 }
