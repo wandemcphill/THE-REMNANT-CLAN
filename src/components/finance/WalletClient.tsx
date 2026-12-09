@@ -12,7 +12,10 @@ import type {
 import { formatTrcCoin } from "@/lib/finance/money";
 import {
   canonicalPositiveCoin,
+  clearStoredLedgerAttempt,
+  loadStoredLedgerAttempt,
   resolveLedgerAttempt,
+  saveStoredLedgerAttempt,
   type LedgerAttempt,
 } from "@/lib/finance/ledger-attempt";
 import { createClient } from "@/lib/supabase/client";
@@ -48,9 +51,11 @@ export function WalletClient({
   const router = useRouter();
   const [convertAmount, setConvertAmount] = useState("");
   const [convertError, setConvertError] = useState<string | null>(null);
+  const [convertNotice, setConvertNotice] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
   const convertingRef = useRef(false);
   const convertAttemptRef = useRef<LedgerAttempt | null>(null);
+  const convertStorageKey = `trc:prize-convert:${currentUser.id}`;
   const classifications = summary?.classifications;
 
   function convertPrize() {
@@ -64,19 +69,22 @@ export function WalletClient({
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const prior = convertAttemptRef.current ?? loadStoredLedgerAttempt(convertStorageKey);
     const attempt = resolveLedgerAttempt(
-      convertAttemptRef.current,
+      prior,
       `prize-convert:${currentUser.id}:${amount}`,
       random
     );
     convertAttemptRef.current = attempt;
+    saveStoredLedgerAttempt(convertStorageKey, attempt);
     convertingRef.current = true;
     setConverting(true);
     setConvertError(null);
+    setConvertNotice(null);
     void (async () => {
       try {
         const supabase = createClient();
-        const { error } = await supabase.rpc("trc_coin_convert_prize_to_ordinary", {
+        const { data, error } = await supabase.rpc("trc_coin_convert_prize_to_ordinary", {
           p_amount: Number(amount),
           p_idempotency_key: attempt.key,
         });
@@ -85,6 +93,15 @@ export function WalletClient({
           return;
         }
         convertAttemptRef.current = null;
+        clearStoredLedgerAttempt(convertStorageKey);
+        const replayed = Boolean(
+          (data as { idempotent?: boolean } | null)?.idempotent
+        );
+        setConvertNotice(
+          replayed
+            ? "This conversion was already posted. No second debit was made."
+            : `Converted ${amount} Withdrawable Prize TRC to Ordinary TRC.`
+        );
         setConvertAmount("");
         router.refresh();
       } finally {
@@ -201,6 +218,9 @@ export function WalletClient({
               </button>
               {convertError ? (
                 <p className="w-full text-sm text-rose-300">{convertError}</p>
+              ) : null}
+              {convertNotice ? (
+                <p className="w-full text-sm text-emerald-300">{convertNotice}</p>
               ) : null}
             </div>
           </section>
