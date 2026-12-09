@@ -174,3 +174,62 @@ grant select on all tables in schema public to anon, authenticated;
 -- Test-only privilege to exercise the media-column trigger as authenticated.
 grant insert, update on public.box_applications to authenticated;
 grant all on all tables in schema public to service_role;
+
+-- Minimal disposable model of Supabase Storage RLS, used to prove KYC
+-- cannot be accessed directly by anon/authenticated even with broad policies.
+create schema if not exists storage;
+
+create or replace function storage.foldername(object_name text)
+returns text[]
+language sql
+immutable
+as $$
+  select (string_to_array(object_name, '/'))[1:greatest(array_length(string_to_array(object_name, '/'), 1) - 1, 0)];
+$$;
+
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null,
+  name text not null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table storage.objects enable row level security;
+
+grant usage on schema storage to anon, authenticated, service_role;
+grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
+
+-- Simulate the original bucket-specific policy and a broad project policy.
+-- The new restrictive policy must block KYC even when the broad policy exists.
+drop policy if exists trc_trader_kyc_trader_insert on storage.objects;
+create policy trc_trader_kyc_trader_insert
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'trc-trader-kyc'
+    and (storage.foldername(name))[1] = 'trader'
+    and (storage.foldername(name))[2] = (select auth.uid())::text
+  );
+
+drop policy if exists harness_authenticated_all_storage on storage.objects;
+create policy harness_authenticated_all_storage
+  on storage.objects for all to authenticated
+  using (true)
+  with check (true);
+
+
+-- Minimal trader/KYC tables for the attachment-RPC security regression tests.
+create table if not exists public.trc_trader_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references public.profiles(id) on delete cascade,
+  status text not null default 'draft'
+);
+create table if not exists public.trc_trader_documents (
+  id uuid primary key default gen_random_uuid(),
+  trader_profile_id uuid not null references public.trc_trader_profiles(id) on delete cascade,
+  doc_type text not null,
+  storage_path text not null,
+  mime_type text,
+  created_at timestamptz not null default now()
+);
+grant all on public.trc_trader_profiles, public.trc_trader_documents to service_role;
+grant select on public.trc_trader_profiles, public.trc_trader_documents to authenticated;

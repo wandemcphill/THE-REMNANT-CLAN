@@ -206,6 +206,26 @@ try {
   await c.query(m28);
   console.log("applied 20261228 media photo/insert guard");
 
+  const m30 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261242_trc_trader_kyc_storage_server_only.sql"
+    ),
+    "utf8"
+  );
+  await c.query(m30);
+  console.log("applied 20261242 KYC server-only storage guard");
+
+  const m31 = fs.readFileSync(
+    path.join(
+      ROOT,
+      "supabase/migrations/20261243_trc_trader_kyc_attach_requires_stored_object.sql"
+    ),
+    "utf8"
+  );
+  await c.query(m31);
+  console.log("applied 20261243 KYC attachment object-existence guard");
+
   const probe = await c.query(`
     select
       to_regclass('public.box_support_events_external_uidx') is not null as has_index,

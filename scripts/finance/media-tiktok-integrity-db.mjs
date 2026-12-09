@@ -333,6 +333,42 @@ try {
     JSON.stringify(tablePriv.rows)
   );
 
+  const kycStoragePolicies = await c.query(`
+    select policyname, permissive, roles, cmd, qual, with_check
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'trc_trader_kyc_block_authenticated_access'
+  `);
+  const kycPolicy = kycStoragePolicies.rows[0];
+  ok(
+    "kyc_storage_has_restrictive_client_block",
+    Boolean(
+      kycPolicy &&
+      kycPolicy.permissive === "RESTRICTIVE" &&
+      ["anon", "authenticated"].every((role) =>
+        (kycPolicy.roles || []).includes(role)
+      ) &&
+      kycPolicy.cmd === "ALL" &&
+      /bucket_id.*<>.*trc-trader-kyc/i.test(kycPolicy.qual || "") &&
+      /bucket_id.*<>.*trc-trader-kyc/i.test(kycPolicy.with_check || "")
+    ),
+    JSON.stringify(kycPolicy || null)
+  );
+
+  const oldKycInsertPolicy = await c.query(`
+    select 1
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'trc_trader_kyc_trader_insert'
+  `);
+  ok(
+    "kyc_storage_legacy_insert_policy_removed",
+    oldKycInsertPolicy.rows.length === 0,
+    JSON.stringify(oldKycInsertPolicy.rows)
+  );
+
   if (!allowLive) {
     for (const name of [
       "permission_authenticated_cannot_record",
@@ -383,6 +419,104 @@ try {
         [appId, eventId, memberId, appId2, eventId2]
       );
 
+      // KYC Storage: block all direct anon/authenticated access even when
+      // a broad permissive Storage policy exists on the same table.
+      await asRole(c, "authenticated", memberId);
+      await c.query("set local role authenticated");
+      const directKycInsert = await expectReject(c, () =>
+        c.query(
+          `insert into storage.objects (bucket_id, name)
+           values ('trc-trader-kyc', $1)`,
+          [`trader/${memberId}/direct-bypass.pdf`]
+        )
+      );
+      ok(
+        "kyc_authenticated_direct_insert_denied",
+        directKycInsert.rejected &&
+          /row-level security|policy/i.test(directKycInsert.message),
+        directKycInsert.message || "KYC direct write blocked"
+      );
+
+      const otherBucketInsert = await c.query(
+        `insert into storage.objects (bucket_id, name)
+         values ('other-private-bucket', $1)
+         returning id`,
+        [`other/${memberId}/allowed-by-harness-policy.bin`]
+      );
+      ok(
+        "kyc_guard_does_not_block_other_buckets",
+        Boolean(otherBucketInsert.rows[0]?.id),
+        "non-KYC storage remains governed by its own policies"
+      );
+      await c.query("reset role");
+
+      await asRole(c, "service_role", memberId);
+      await c.query("set local role service_role");
+      const serviceKycInsert = await c.query(
+        `insert into storage.objects (bucket_id, name, metadata)
+         values ('trc-trader-kyc', $1, '{"mimetype":"application/pdf"}'::jsonb)
+         returning id`,
+        [`trader/${memberId}/server-upload.pdf`]
+      );
+      ok(
+        "kyc_service_role_upload_still_allowed",
+        Boolean(serviceKycInsert.rows[0]?.id),
+        "server-side KYC storage remains available"
+      );
+      await c.query("reset role");
+
+      // A path alone must not create a KYC document row. Only a real object
+      // written to the private bucket may be attached through the RPC.
+      await c.query(
+        `insert into public.trc_trader_profiles (user_id, status)
+         values ($1, 'draft')`,
+        [memberId]
+      );
+      await asRole(c, "authenticated", memberId);
+      const missingKycObject = await expectReject(c, () =>
+        c.query(
+          `select public.trc_trader_attach_document(
+             'identity', $1, 'application/pdf'
+           )`,
+          [`trader/${memberId}/does-not-exist.pdf`]
+        )
+      );
+      ok(
+        "kyc_attach_rejects_missing_storage_object",
+        missingKycObject.rejected &&
+          /object does not exist/i.test(missingKycObject.message),
+        missingKycObject.message || "missing KYC object rejected"
+      );
+
+      const attachedKyc = await c.query(
+        `select public.trc_trader_attach_document(
+           'identity', $1, 'application/pdf'
+         ) as document_id`,
+        [`trader/${memberId}/server-upload.pdf`]
+      );
+      ok(
+        "kyc_attach_accepts_existing_private_object",
+        Boolean(attachedKyc.rows[0]?.document_id),
+        "existing private KYC object attached"
+      );
+
+      const mimeMismatch = await expectReject(c, () =>
+        c.query(
+          `select public.trc_trader_attach_document(
+             'identity', $1, 'image/jpeg'
+           )`,
+          [`trader/${memberId}/server-upload.pdf`]
+        )
+      );
+      ok(
+        "kyc_attach_rejects_mime_metadata_mismatch",
+        mimeMismatch.rejected &&
+          /MIME type does not match/i.test(mimeMismatch.message),
+        mimeMismatch.message || "KYC MIME mismatch rejected"
+      );
+      await c.query("reset role");
+
+      await asRole(c, "authenticated", memberId);
       // Media: authenticated cannot record
       await asRole(c, "authenticated", memberId);
       const authProbe = await expectReject(c, () =>
