@@ -69,6 +69,17 @@ export function BattlesArenaClient({
   const canSchedule = affiliateScope
     ? affiliateScope.canManage
     : isClanAdmin(currentUser?.role) || operatorSponsors.length > 0;
+  // Deciding a Box Game (open voting, crown a champion) is narrower than roster work: Mumcy Imisi and
+  // Chief Moderators on clan-hosted events, affiliate staff on their own community, and sponsor operators
+  // on their own sponsor's events. Moderators are not included. Migration 20261263 enforces the same rule.
+  function canDecideEvent(ev: BoxEvent): boolean {
+    if (affiliateScope) return affiliateScope.canManage;
+    if (isClanAdmin(currentUser?.role)) return true;
+    return (
+      ev.host_page_type === "sponsor" &&
+      operatorSponsors.some((s) => s.id === ev.host_page_id)
+    );
+  }
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
   const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
@@ -781,7 +792,7 @@ export function BattlesArenaClient({
                       {formatWat(ev.starts_at)}
                     </span>
                     <span>· {apps.length} Applied</span>
-                    {canManageArena && ev.status !== "voting" && ev.status !== "completed" ? (
+                    {canDecideEvent(ev) && ev.status !== "voting" && ev.status !== "completed" ? (
                       <span className="inline-flex flex-wrap items-center gap-2">
                         <input
                           type="datetime-local"
@@ -876,7 +887,7 @@ export function BattlesArenaClient({
                             >
                               Flyer
                             </button>
-                            {canManageArena && (
+                            {canDecideEvent(ev) && (
                               <button
                                 type="button"
                                 onClick={() => crownEventChampion(ev, app)}
