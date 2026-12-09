@@ -1,14 +1,14 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-09 (local disposable-stack acceptance cycle)
+Last updated: 2026-12-10 (prod health recheck; local stack still up)
 
 ## Mission
 
 Deliver THE REMNANT CLAN as a fully implemented, tested, secure, production-ready application with a distinctive Obsidian Gold interface and complete product logic per `PRD.md`.
 
-## Current posture (2026-12-09 evening)
+## Current posture (2026-12-10)
 
-Local disposable Supabase + Next `:3200` completed a broad Auth+RPC / HTTP acceptance sweep. Evidence lives in `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md` (PRs #112–#122).
+Local disposable Supabase + Next `:3200` remain up after the acceptance sweep (PRs #112–#123). Live Supabase Auth/REST healthy (anonymous `profiles` count still **20**). Production web host is failing independently of the API. Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
 
 ### Done on local (not live ledger)
 
@@ -18,9 +18,9 @@ Local disposable Supabase + Next `:3200` completed a broad Auth+RPC / HTTP accep
 
 | Item | Status |
 |------|--------|
-| Migration `20261264` (recharge PIN winners can SELECT/redeem) | **Merged to main (PR #113), applied on local only.** Live apply blocked: no `TRC_DATABASE_URL` in agent env after password rotation. Apply helper: `%TEMP%\trc-replay\apply20261264.mjs` |
-| Live QA accounts | Deleted; anonymous profile count returned to **20** |
-| Production domain SEO | `theremnantclan.com` / `www` not returning clean 200 from this environment |
+| Migration `20261264` (recharge PIN winners can SELECT/redeem) | **Merged to main (PR #113), applied on local only.** Local policies confirm split restrictors (insert/update/delete) + winner SELECT. Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply20261264.mjs` |
+| Live QA accounts | Deleted; anonymous profile count still **20** |
+| Production web host | External fetch 2026-12-10: apex **502 Bad Gateway**, `www` **500**. Live Supabase project still serves Auth 200 + REST. SEO/social-card validator blocked until host recovers. |
 
 ### Still open (need secrets / production / device)
 
@@ -59,7 +59,7 @@ Local disposable Supabase + Next `:3200` completed a broad Auth+RPC / HTTP accep
 **Not signed off.** Local runtime coverage is strong for core member/finance/marketplace/box/giveaway journeys. Live production still needs:
 
 1. Apply `20261264` with rotated DB credentials
-2. Confirm production site health / SEO
+2. Restore production web host (apex currently **502**, `www` **500**) then re-run SEO/social-card checks
 3. Provider-enabled wholesale checkout if Paystack/Korapay are go-live requirements
 4. Owner acceptance of remaining PWA/Capacitor signed-build gaps
 
@@ -68,6 +68,6 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 ## Next actions
 
 1. **Owner:** paste rotated `TRC_DATABASE_URL` → apply `20261264` via ready script; verify winner PIN read on live.
-2. Confirm production domain responds; run social-card validator.
+2. **Owner/hosting:** restore `theremnantclan.com` (502/500); then social-card validator.
 3. Optional: stop local Supabase + Next `:3200` when no longer needed.
 4. Optional: enable Storage/Cloudinary on a stack with cookie session to E2E upload.
