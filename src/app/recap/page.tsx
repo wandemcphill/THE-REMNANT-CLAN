@@ -1,8 +1,11 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { NightlyRecap } from "@/components/recap/NightlyRecap";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
+
+export const metadata = pageMetadata("/recap");
 
 export default async function RecapPage() {
   const supabase = await createClient();

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
-import { getSiteUrl } from "@/lib/seo";
+import { getSiteUrl, organizationJsonLd } from "@/lib/seo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import type { ClanSettings, Profile } from "@/types/database";
@@ -128,6 +128,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(getSiteUrl())).replace(/</g, "\\u003c") }} />
         <ThemeProvider>
           <AppShell
             currentUser={currentUser}

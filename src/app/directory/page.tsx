@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -5,6 +6,8 @@ import {
   type DirectoryMemberCard,
   type DirectoryProfile,
 } from "@/components/directory/CommunityDirectoryClient";
+
+export const metadata = pageMetadata("/directory");
 
 export default async function CommunityDirectoryPage() {
   const supabase = await createClient();

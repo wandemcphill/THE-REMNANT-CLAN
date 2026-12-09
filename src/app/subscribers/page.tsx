@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import { Users, Gift, Sparkles } from "lucide-react";
@@ -5,6 +6,8 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { Giveaway, Profile } from "@/types/database";
 import { VerificationRequestTrigger } from "@/components/auth/VerificationRequestModal";
+
+export const metadata = pageMetadata("/subscribers");
 
 export default async function SubscribersPage() {
   const supabase = await createClient();

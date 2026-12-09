@@ -1,8 +1,11 @@
+import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { AdvertiseClient } from "@/components/ads/AdvertiseClient";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
 import { PageFrame } from "@/components/layout/PageChrome";
+
+export const metadata = pageMetadata("/advertise");
 
 export default async function AdvertisePage() {
   const supabase = await createClient();

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +24,8 @@ import type {
   Mission,
   Profile,
 } from "@/types/database";
+
+export const metadata = pageMetadata("/live");
 
 export default async function LivePage() {
   const supabase = await createClient();

@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { RaffleClient } from "@/components/finance/RaffleClient";
 import type { Profile } from "@/types/database";
+
+export const metadata = pageMetadata("/raffle");
 
 export default async function RafflePage() {
   const supabase = await createClient();

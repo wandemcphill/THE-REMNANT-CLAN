@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -31,6 +32,8 @@ import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
 import type { PublicHomeProfile } from "@/lib/public-home";
+
+export const metadata = pageMetadata("/");
 
 export default async function HomePage() {
   const supabase = await createClient();

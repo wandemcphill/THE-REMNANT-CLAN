@@ -1,7 +1,10 @@
+import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { TikTokAcademyClient } from "@/components/tutorials/TikTokAcademyClient";
 import type { Profile, TikTokTutorial } from "@/types/database";
 import { PageFrame } from "@/components/layout/PageChrome";
+
+export const metadata = pageMetadata("/tutorials");
 
 export default async function TutorialsPage() {
   const supabase = await createClient();
