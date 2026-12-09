@@ -2,6 +2,31 @@
 
 import { useState } from "react";
 import { formatNgn } from "@/lib/finance/money";
+import { decideWholesaleCheckout } from "@/lib/finance/wholesale-attempt";
+
+const WHOLESALE_ATTEMPT_KEY = "trc.wholesale.checkout.idempotency";
+
+function readOrCreateAttemptKey(): string {
+  try {
+    const existing = sessionStorage.getItem(WHOLESALE_ATTEMPT_KEY);
+    if (existing) return existing;
+    const next = crypto.randomUUID();
+    sessionStorage.setItem(WHOLESALE_ATTEMPT_KEY, next);
+    return next;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function replaceAttemptKey(): string {
+  const next = crypto.randomUUID();
+  try {
+    sessionStorage.setItem(WHOLESALE_ATTEMPT_KEY, next);
+  } catch {
+    /* The next mount will mint again if storage is unavailable. */
+  }
+  return next;
+}
 
 type Provider = "paystack" | "korapay";
 
@@ -34,7 +59,6 @@ export function TraderWholesaleClient({
 
   const [qty, setQty] = useState("");
   const [provider, setProvider] = useState<Provider>(providers[0] || "paystack");
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,6 +70,7 @@ export function TraderWholesaleClient({
     }
     setBusy(true);
     setMsg(null);
+    const idempotencyKey = readOrCreateAttemptKey();
     const response = await fetch("/api/finance/wholesale/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -57,13 +82,25 @@ export function TraderWholesaleClient({
     });
     const body = (await response.json().catch(() => null)) as {
       error?: string;
-      checkoutUrl?: string;
+      checkoutUrl?: string | null;
       reference?: string;
-      fiatAmount?: string | number;
+      status?: string;
+      needsReconciliation?: boolean;
     } | null;
     setBusy(false);
-    if (!response.ok || !body?.checkoutUrl) {
-      setMsg(body?.error || "Checkout failed.");
+    const decision = decideWholesaleCheckout({
+      ok: response.ok,
+      status: body?.status,
+      checkoutUrl: body?.checkoutUrl,
+      reference: body?.reference,
+      needsReconciliation: body?.needsReconciliation,
+      error: body?.error,
+    });
+    if (decision.mintNextKey) {
+      replaceAttemptKey();
+    }
+    if (!decision.followCheckout || !body?.checkoutUrl) {
+      setMsg(decision.message);
       return;
     }
     window.location.assign(body.checkoutUrl);

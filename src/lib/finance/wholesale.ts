@@ -4,6 +4,10 @@ import { compareAmount, isKorapayCompatibleQty, multiplyRate } from "@/lib/finan
 import { korapayProvider } from "@/lib/finance/providers/korapay";
 import { paystackProvider } from "@/lib/finance/providers/paystack";
 import { isDefinitiveProviderFailure } from "@/lib/finance/providers/errors";
+import {
+  isTerminalPurchaseStatus,
+  wholesaleReleaseFailureMessage,
+} from "@/lib/finance/wholesale-attempt";
 import type { TrcCoinPurchaseOrder, TrcPaymentProvider } from "@/lib/finance/types";
 import { TrcFinanceError } from "@/lib/finance/ledger";
 import { usernameToInternalAuthEmail } from "@/lib/clan-config";
@@ -40,11 +44,25 @@ export async function initiateWholesaleCheckout(params: {
 
   const po = order as TrcCoinPurchaseOrder;
 
-  // Idempotent replay of an already-stamped pending/settled order: do not re-init provider.
-  if (
-    po.status === "settled" ||
-    (po.status === "payment_pending" && po.provider_reference)
-  ) {
+  // A finished attempt must not open another provider session on the same key.
+  if (isTerminalPurchaseStatus(po.status)) {
+    return {
+      order: po,
+      checkout: {
+        provider: params.provider,
+        reference: String(po.provider_reference || po.internal_reference),
+        checkout_url: "",
+        access_code: null,
+        raw: { replayed: true, terminal: true },
+      },
+      replayed: true as const,
+      terminal: true as const,
+      needsReconciliation: false,
+    };
+  }
+
+  // Idempotent replay of an already-stamped pending order: do not re-init provider.
+  if (po.status === "payment_pending" && po.provider_reference) {
     return {
       order: po,
       checkout: {
@@ -55,7 +73,8 @@ export async function initiateWholesaleCheckout(params: {
         raw: { replayed: true },
       },
       replayed: true as const,
-      needsReconciliation: po.status === "payment_pending",
+      terminal: false as const,
+      needsReconciliation: true,
     };
   }
 
@@ -96,13 +115,21 @@ export async function initiateWholesaleCheckout(params: {
       order: (stamped as TrcCoinPurchaseOrder) || po,
       checkout: session,
       replayed: false as const,
+      terminal: false as const,
+      needsReconciliation: false,
     };
   } catch (err) {
     if (isDefinitiveProviderFailure(err)) {
-      await service.rpc("trc_coin_release_purchase_reservation", {
+      const providerMessage = err instanceof Error ? err.message : "Checkout initialization failed";
+      const { error: releaseError } = await service.rpc("trc_coin_release_purchase_reservation", {
         p_order_id: po.id,
         p_terminal_status: "failed",
       });
+      if (releaseError) {
+        throw new TrcFinanceError(
+          wholesaleReleaseFailureMessage(providerMessage, releaseError.message)
+        );
+      }
     }
     // Ambiguous failures (timeout/network/5xx/stamp failure after provider success):
     // keep reservation and require reconcile via provider verify.
