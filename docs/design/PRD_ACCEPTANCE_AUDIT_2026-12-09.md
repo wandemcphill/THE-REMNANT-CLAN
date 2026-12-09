@@ -53,8 +53,8 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 | 6.5 `/help` | Pending Review → Queued → Helped | Code + local runtime | `src/components/help/HelpSegmentClient.tsx`. Local disposable stack (2026-12-09): member INSERT `status=pending`, Mumcy PATCH → `queued`, then → `helped` with `helped_at`; member SELECT sees `helped`. `/help` returned 200. |
 | 6.6 `/missions`, `/passport` | Missions, loyalty, streaks, passport, seal generator for eligible roles | Code + local runtime (RPC) | `claim_daily_checkin` awarded points locally. `complete_clan_mission` completed 3/3 seeded missions. `trc_verify_clan_seal` returned the member seal publicly. `/missions` and `/passport` returned 200. |
 | 6.7 `/affiliates` | Affiliate hub and TRC page with TikTok button | Code | `src/app/affiliates/[slug]/page.tsx`. Not exercised. |
-| 6.8 `/advertise` | Impression and outbound-click analytics | DB + Code | `track_ad_interaction` records impressions and clicks per campaign (migrations `20261251`, `20261252`). Anonymous inflation is capped at 1000 per event per campaign per hour (owner decision). Ad counters are not yet runtime-verified in a browser. |
-| 6.8 Affiliates | Outbound TikTok click counts | DB | `track_affiliate_click` (migrations `20261251`, `20261252`), capped at 1000 clicks per community per hour. |
+| 6.8 `/advertise` | Impression and outbound-click analytics | DB + Code + local runtime (RPC) | `track_ad_interaction` records impressions and clicks per campaign (migrations `20261251`, `20261252`). Anonymous inflation is capped at 1000 per event per campaign per hour (owner decision). Local disposable stack (2026-12-09): anon RPC impression then click on a seeded campaign moved counters `0,0` → `1,1`. `/advertise` returned 200. Browser visual of the banner click path not re-checked in this pass. |
+| 6.8 Affiliates | Outbound TikTok click counts | DB + local runtime (RPC) | `track_affiliate_click` (migrations `20261251`, `20261252`), capped at 1000 clicks per community per hour. Local: anon RPC raised `affiliate_communities.tiktok_clicks` `0` → `1`, then to `4` after three more calls. `/affiliates` returned 200. |
 | 6.9 `/messages` | No member-to-member messaging | DB | Same DM rule as section 5. |
 
 ## Findings from this cycle
@@ -94,8 +94,7 @@ Browser MCP was unavailable for the local sweep; UI coverage for that pass was H
 
 ## Not yet covered
 
-- Advertiser analytics click/impression in a browser.
 - Capacitor signed builds and PWA install prompt.
 - Deployed-domain SEO / social-card validator.
 - Wholesale Paystack/Korapay end-to-end (providers need live secrets; local finance settings are `manual`).
-- Live apply of migration `20261264` (security-reviewed; apply after merge).
+- Live apply of migration `20261264` (merged in PR #113; needs rotated DB credentials — no `TRC_DATABASE_URL` in agent env).
