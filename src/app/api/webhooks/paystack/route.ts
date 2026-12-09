@@ -34,14 +34,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
   }
 
-  const { data: order } = await service
+  // Two parameterised lookups instead of a string-built PostgREST .or() filter.
+  // A reference containing "," or ")" must not be able to change the filter.
+  const reference = event.provider_reference;
+  const { data: orderByProviderRef } = await service
     .from("trc_coin_purchase_orders")
     .select("internal_reference, provider_reference, status")
-    .or(
-      `provider_reference.eq.${event.provider_reference},internal_reference.eq.${event.provider_reference}`
-    )
     .eq("provider", "paystack")
+    .eq("provider_reference", reference)
     .maybeSingle();
+  const order =
+    orderByProviderRef ??
+    (
+      await service
+        .from("trc_coin_purchase_orders")
+        .select("internal_reference, provider_reference, status")
+        .eq("provider", "paystack")
+        .eq("internal_reference", reference)
+        .maybeSingle()
+    ).data;
 
   if (!order) {
     await service.from("trc_coin_payment_events").insert({
