@@ -183,8 +183,8 @@ export function LiveDashboardClient({
     if (!error && data) {
       setCheckinMsg(
         data.already_claimed
-          ? `Already checked in today! 🔥 ${data.streak}-day streak active.`
-          : `+20 Loyalty Points claimed! 🔥 ${data.streak}-day streak!`
+          ? `Already checked in today. ${data.streak}-day streak active.`
+          : `+20 Loyalty Points claimed. ${data.streak}-day streak!`
       );
       router.refresh();
     }
@@ -339,10 +339,10 @@ export function LiveDashboardClient({
 
           <div className="trc-chip-row border-t border-white/10 px-3 pt-2">
             {[
-              "🔥 Let's Go Mumcy!",
-              "👑 TRC To The World!",
-              "🙌 Destiny Helper Blessing!",
-              "⚔️ Vote Locked In!",
+              "Let's Go Mumcy!",
+              "TRC To The World!",
+              "Destiny Helper Blessing!",
+              "Vote Locked In!",
             ].map((chip) => (
               <button
                 key={chip}
