@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import {
   Gift,
@@ -393,9 +394,13 @@ export function GiveawaysClient({
       <section className="trc-card trc-fade-in space-y-3 rounded-3xl p-5 sm:p-6">
         <h2 className="font-display text-lg font-bold text-white">Open giveaways</h2>
         {giveaways.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm font-semibold text-zinc-100">No giveaways are open.</p>
-          </div>
+          <EmptyState
+            eyebrow="Giveaways"
+            title="No giveaways are open"
+            description="Daily recharge card drops, subscriber grants, and weekend raffles appear here as soon as they open."
+            actionLabel="Check Missions"
+            actionHref="/missions"
+          />
         ) : null}
         {giveaways.map((ga) => {
           const isEntered = enteredIds.includes(ga.id);

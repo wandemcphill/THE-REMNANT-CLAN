@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   ArrowRight,
   CheckCircle2,
@@ -133,14 +134,11 @@ export default async function AffiliatesPage() {
       </section>
 
       {affiliates.length === 0 ? (
-        <div className="trc-empty">
-          <p className="text-sm font-semibold text-zinc-100">
-            No affiliate hubs yet
-          </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Approved affiliate hosts will appear here when their communities go live.
-          </p>
-        </div>
+        <EmptyState
+          eyebrow="Affiliates"
+          title="No affiliate hubs yet"
+          description="Approved affiliate hosts will appear here when their communities go live."
+        />
       ) : null}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {affiliates.map((aff) => {
