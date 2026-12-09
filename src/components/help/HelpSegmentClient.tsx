@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { HeartHandshake, CheckCircle2, Clock, Plus, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -231,9 +232,11 @@ export function HelpSegmentClient({
       {/* Structured Support List */}
       <section className="trc-card rounded-3xl p-5 sm:p-6">
         {filteredRequests.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm font-semibold text-zinc-100">No requests in this filter.</p>
-          </div>
+          <EmptyState
+            eyebrow="Community Help"
+            title="No requests in this filter"
+            description="Switch filters to view queued or fulfilled outreach requests, or submit a new request."
+          />
         ) : null}
         {filteredRequests.map((req, idx) => (
           <div
