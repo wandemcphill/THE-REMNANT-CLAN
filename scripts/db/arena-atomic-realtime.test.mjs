@@ -17,8 +17,6 @@ const c = new pg.Client({ connectionString: url });
 await c.connect();
 
 const matchId = "11111111-1111-4111-8111-111111111111";
-const userId = "22222222-2222-4222-8222-222222222222";
-
 try {
   await c.query(`
     do $$ begin
@@ -55,6 +53,7 @@ try {
     $fn$;
     grant execute on function realtime.send(jsonb,text,text,boolean) to public;
     grant all on public.trc_test_broadcast_capture to service_role;
+    grant usage, select on sequence public.trc_test_broadcast_capture_id_seq to service_role;
     grant select, insert, update on public.trc_arena_matches, public.trc_arena_events to service_role;
   `);
 
