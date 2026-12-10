@@ -169,3 +169,10 @@ Run in a headless browser against the local stack on `:3200` with a disposable m
 - **Column-grant sweep:** every explicit column list in `src/` (`.from(table).select(...)`, 76 tables, 275 table-column pairs) was checked against the local database for `authenticated` and `anon` SELECT privileges. No column is denied to `authenticated` outside the Arena event store. That store uses the service-role client, so user grants don't apply to it. The raffle gap (PR #248) was the only one of its kind.
 - **Anon-denied columns:** the remaining denials are for pages that require sign-in or staff. The one public page, `/verify/[serial]`, reads the seal serial through `trc_verify_clan_seal`. Its direct-read fallback runs only when that RPC errors. `/gifters` reads `tiktok_synced_at` only for staff viewers.
 - **Legacy TikTok cash-out desk:** `src/app/cashout/page.tsx` freezes the desk (`is_desk_open` forced to `false`) "for the TRC Coin rollout." The PRD does not require a cash-out desk. The positive cash-out path is therefore out of scope, not an open gap.
+
+## Live apply: raffle column grants (2026-12-10)
+
+- Migration `20261276` (PR #248) applied to live in one transaction and recorded in the migration ledger.
+- Before: `audience_scope`, `platform_fee_bps` and `fee_frozen_at` were not readable by `authenticated`. After: all three are readable.
+- Read-only column-grant sweep against live (same 275 table-column pairs as local): no `authenticated` denial outside the service-role Arena event store.
+- The connection string used for this apply carried a password that was pasted in chat and is treated as exposed. It must be rotated before any further live work.
