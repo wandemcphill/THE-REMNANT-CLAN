@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (PIN winner redeem; live apply still blocked)
+Last updated: 2026-12-10 (trader buyback order RPC; live apply still blocked)
 
 ## Mission
 
@@ -109,6 +109,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #186 | Company treasury balance operator vs member authz |
 | #187 | Raffle audience_scope owner + purchase freeze |
 | #188 | Recharge PIN winner redeem UPDATE path |
+| #189 | Trader buyback order create + idempotency |
 
 ## Release readiness
 
