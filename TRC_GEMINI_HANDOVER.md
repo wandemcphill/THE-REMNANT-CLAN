@@ -20,6 +20,9 @@
 - `1c7498a7e786a6192da17fedb4616061cda75cd6` — `feat(arena): add server-side ArenaServerService with prize-funding gate and low-data snapshot sync`
 - `bbf0395` — `chore(phase0): close wholesale recovery route, worker batching, raffle sponsor UI, clinic blast, directory counts & inbox badge`
 - `3c7f406` — `feat(arena): add SupabaseArenaStore, 13-category Naija Quiz seed/normalizer & LiveArenaSpectatorShell`
+- `90eaa00` — `docs(handover): update final Grok handover after 9/9 DB harnesses, 54/54 Vitest, 90/90 Next build & Arena expansion layers`
+- `d0d481f` — `perf(phase0): dedupe SSR getServerAuthUser, cache Realtime profiles, block legacy listing resume & expand CI DB replay`
+- `bb5e423` — `feat(arena): add matchmaking/leaderboards, ad IVT telemetry, Arena HTTP API routes & /admin/arena-preview rehearsal studio`
 
 ---
 
@@ -53,15 +56,18 @@
   - `src/components/clinic/CreatorClinicClient.tsx`, `src/components/directory/CommunityDirectoryClient.tsx`, `src/components/recap/NightlyRecap.tsx`
   - `src/components/finance/RaffleSponsorContributeCard.tsx`, `src/app/api/finance/wholesale/recover/route.ts`, `src/app/api/automation/go-live-blast/route.ts`
   - `src/components/notifications/{NotificationInboxBadge,NotificationsClient}.tsx`
+  - `src/lib/supabase/server.ts` (`getServerAuthUser`), `src/app/{layout,page}.tsx`, `src/components/birthdays/BirthdayCelebrationSection.tsx`, `src/components/dashboard/RoleToolsWorkbench.tsx`, `.github/workflows/trc-pr-validation.yml`
   - `src/components/affiliates/AffiliateDetailClient.tsx`, `src/components/trailers/{HomeTrailerSpotlight,MovieTrailersClient}.tsx`, `src/components/ads/DynamicAdStage.tsx`
   - `src/app/globals.css`, `public/sw.js`
   - `src/lib/communications/{run-worker,worker-http,communications.test}.ts`
-- **Isolated Expansion Foundations & Dual-Mode Visual Stages (`b723b1b`, `6a8be55`, `d5c0c36`, `595ab2a`, `06a1a37`, `1c7498a`, `3c7f406`)**:
-  - `src/lib/arena/{events,projection,question-bank,question-bank-naija-seed,match-orchestrator,server-service,supabase-store,spectator-shell-model}.ts` + `*.test.ts`
+- **Isolated Expansion Foundations, HTTP Routes & Rehearsal Studio (`b723b1b`, `6a8be55`, `d5c0c36`, `595ab2a`, `06a1a37`, `1c7498a`, `3c7f406`, `bb5e423`)**:
+  - `src/lib/arena/{events,projection,question-bank,question-bank-naija-seed,match-orchestrator,server-service,supabase-store,spectator-shell-model,matchmaking-leaderboards,http-handlers}.ts` + `*.test.ts`
+  - `src/app/api/arena/matches/route.ts`, `src/app/api/arena/matches/[matchId]/{actions,snapshot,replay}/route.ts`
+  - `src/app/admin/arena-preview/page.tsx`, `src/components/arena/{LiveArenaSpectatorShell,ArenaRehearsalBenchClient}.tsx`, `src/components/admin/AdminSubNav.tsx`
   - `src/lib/games/{rng,quiz-arena,penalty-clash,penalty-clash-stage,board-stage,dice-race,drop-zone,roll-and-drop,game-show}.ts` + `*.test.ts`
-  - `src/components/arena/LiveArenaSpectatorShell.tsx`, `src/components/games/{PenaltyClashStage,DiceRaceStage,DropZoneStage,QuizGameShowStage}.tsx`, `src/components/tournaments/TournamentBracketView.tsx`
+  - `src/components/games/{PenaltyClashStage,DiceRaceStage,DropZoneStage,QuizGameShowStage}.tsx`, `src/components/tournaments/TournamentBracketView.tsx`
   - `src/lib/tournaments/brackets.ts` + `brackets.test.ts`
-  - `src/lib/monetization/prize-funding.ts` + `prize-funding.test.ts`
+  - `src/lib/monetization/{prize-funding,ad-telemetry}.ts` + `*.test.ts`
   - `src/lib/ai/{guardrails,provider}.ts` + `*.test.ts`
 - **Handover Documentation Package**: `TRC_GROK_CURSOR_START_HERE.md`, `TRC_GEMINI_HANDOVER.md`, `TRC_ARCHITECTURE_AUDIT.md`, `TRC_FEATURE_CAPABILITY_REGISTER.md`, `TRC_REUSE_AND_PERMISSION_REGISTER.md`, `TRC_IMPLEMENTATION_ROADMAP.md`, `TRC_TASK_LEDGER.md`.
 
@@ -72,9 +78,9 @@
 | Check / Command | Scope | Verified At | Result |
 |---|---|---|---|
 | **Live `20261264`–`20261269` + `supabase_mcp` read-only audit** | Live Supabase `jjpuqygbteoqeutgvuab` | Live `main` | **APPLIED & VERIFIED** |
-| `npm run lint` (`tsc --noEmit`) | Entire TS codebase (`bbf0395` + `3c7f406`, all UIs & Arena foundations) | Latest code (`3c7f406`) | **PASS** (exit `0`) |
-| `npx vitest run --testTimeout=15000` | All **54 test files** (`supabase-store`, `question-bank-naija-seed`, `spectator-shell-model`, etc.) | Latest code (`3c7f406`) | **PASS** (`54/54` files, `278/278` tests, exit `0`, 81.40s) |
-| `npm run build` (CI placeholder public env) | Production Next.js 16.4.6 build (**90 routes**, incl. `/api/finance/wholesale/recover`) | Latest code (`3c7f406`) | **PASS** (exit `0`, all 90 routes built cleanly) |
+| `npm run lint` (`tsc --noEmit`) | Entire TS codebase (`bb5e423`, incl. Arena HTTP routes, matchmaking, ad IVT & rehearsal studio) | Latest code (`bb5e423`) | **PASS** (exit `0`) |
+| `npx vitest run --testTimeout=15000` | All **57 test files** (incl. `matchmaking-leaderboards`, `ad-telemetry`, `http-handlers`, `supabase-store`, `question-bank-naija-seed`) | Latest code (`bb5e423`) | **PASS** (`57/57` files, `284/284` tests, exit `0`, 59.51s) |
+| `npm run build` (CI placeholder public env) | Production Next.js 16.4.6 build (**95 routes / 92 generated pages**, incl. `/admin/arena-preview` & 4 `/api/arena/matches/*` routes) | Latest code (`bb5e423`) | **PASS** (exit `0`, clean production build) |
 | **All 9 Disposable Postgres 16 Harnesses** (`task-1380` on cached `postgres:16`) | Baseline + **100/100 migrations** (`20261130`–`20261271`, `114` public base tables) + `p0-integrity-fixes` (`13/13`) + `phase0-tail` (`3/3`) + `validate-expansion-draft` (`23/23` tables / `0` RLS violations) + `raffle-concurrency` (`4/4`) + `p2p-oversell` (`3/3`) + `raffle-freeze-race` (`5/5`) + `media-tiktok-integrity-db` + `campaign-integrity-db` | Latest code (`3c7f406`) | **PASS** (ALL `9/9` harnesses PASS, exit `0`, `"failed": []`; temp `trc-prep-pg5` torn down with `-f -v`) |
 | `scripts/communications/communications-integrity-db.mjs` | Communications outbox/consent/OTP DB suite | Baseline | **NOT VERIFIED ON WINDOWS** (requires Linux `--network host` because Windows Docker Desktop NAT exposes `172.17.*` instead of `127.*`) |
 | Secret Hygiene Audit (`git diff main..HEAD`) | Scan for DB passwords, connection strings, API keys, JWTs, private keys | Pre- & post-final docs commit | **PASS** (`0` hits) |

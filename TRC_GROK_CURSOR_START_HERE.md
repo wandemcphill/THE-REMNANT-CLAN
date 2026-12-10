@@ -19,6 +19,9 @@
 - `1c7498a7e786a6192da17fedb4616061cda75cd6` — `feat(arena): add server-side ArenaServerService with prize-funding gate and low-data snapshot sync`
 - `bbf0395` — `chore(phase0): close wholesale recovery route, worker batching, raffle sponsor UI, clinic blast, directory counts & inbox badge`
 - `3c7f406` — `feat(arena): add SupabaseArenaStore, 13-category Naija Quiz seed/normalizer & LiveArenaSpectatorShell`
+- `90eaa00` — `docs(handover): update final Grok handover after 9/9 DB harnesses, 54/54 Vitest, 90/90 Next build & Arena expansion layers`
+- `d0d481f` — `perf(phase0): dedupe SSR getServerAuthUser, cache Realtime profiles, block legacy listing resume & expand CI DB replay`
+- `bb5e423` — `feat(arena): add matchmaking/leaderboards, ad IVT telemetry, Arena HTTP API routes & /admin/arena-preview rehearsal studio`
 
 ---
 
@@ -41,8 +44,8 @@
 | **Live `trc_coin_finance_settings` (verified read-only)** | `payment_mode = 'automatic'`, `paystack_enabled = true`, `korapay_enabled = true` | Unchanged on live | Verified live state (confirms whether live wholesale should remain `automatic` or pause). |
 | **Live `supabase_realtime` publication (verified read-only)** | Already has `birthday_wishes`, `coin_cashout_requests`, `dm_messages`, `live_chat_messages`; lacks `trc_notifications` | `20261270` idempotently ensures all 5 tables in SQL | `20261270` brings repo replay & `trc_notifications` into parity. |
 | **New Phase 0 migrations `20261270` & `20261271`** | **NOT APPLIED** *(Do not apply until reviewed & merged)* | **Committed & verified locally** (`100/100` replay, `13/13` P0 + `3/3` Phase 0 tail PASS in Postgres 16) | First two migrations to review, merge to `main`, and apply to Supabase. |
-| **P0/P1 & D10/D11 App/TypeScript/CSS/SW Fixes (`f2e8e2b`, `7a456bf`, `2a226af`, `bbf0395`)** | Not deployed (`main` untouched @ `8e9531e`) | **Committed & verified locally** (`tsc --noEmit`, `54/54` Vitest `278/278`, `next build` `90/90` routes) | Included on `trc-gemini-handover-2026-12-10` for PR review. |
-| **Isolated Expansion Foundations (`src/lib/{arena,games,tournaments,monetization,ai}/` + `LiveArenaSpectatorShell` + 5 dual-mode stages)** | Not deployed | **Committed & verified locally** (`ArenaServerService`, `SupabaseArenaStore`, 13-category `NAIJA_QUIZ_SEED_PACK`/normalizer, `LiveArenaSpectatorShell`, Quiz Arena, Penalty Clash, Dice Race, Drop Zone, Roll & Drop, Game Show, Tournament Bracket UIs) | Wire into Supabase tables & routes during Phases 1–7. |
+| **P0/P1 & D10/D11 App/TypeScript/CSS/SW/Perf Fixes (`f2e8e2b`, `7a456bf`, `2a226af`, `bbf0395`, `d0d481f`)** | Not deployed (`main` untouched @ `8e9531e`) | **Committed & verified locally** (`tsc --noEmit`, `57/57` Vitest `284/284`, `next build` `95` routes / `92` pages) | Included on `trc-gemini-handover-2026-12-10` for PR review. |
+| **Isolated Expansion Foundations, HTTP Routes & Admin Rehearsal Studio (`src/lib/**`, `/api/arena/matches/*`, `/admin/arena-preview`)** | Not deployed | **Committed & verified locally** (`ArenaServerService`, `SupabaseArenaStore`, `NAIJA_QUIZ_SEED_PACK`, `matchmaking-leaderboards.ts`, `ad-telemetry.ts`, `http-handlers.ts`, 4 `/api/arena/matches/*` endpoints, `LiveArenaSpectatorShell`, `/admin/arena-preview` 6-game bench) | Promote draft SQL & flip `TRC_ARENA_DB_ENABLED=1` in Phases 1–7. |
 | **Draft Expansion Schema `docs/expansion/001_trc_expansion_schema_draft.sql`** | **NOT APPLIED** *(Intentionally outside `supabase/migrations/`)* | **Committed & validated locally** (`validate-expansion-draft.mjs`: `23/23` tables, `0` RLS violations) | Split/promote into numbered migrations during Phases 1–7. |
 
 ---
@@ -54,11 +57,11 @@
    - **Security, Points, Buyback & Chat Mutes (`20261270` + `20261271`)**: `trc.trusted_rpc='1'` on `enter_clan_giveaway`, `draw_giveaway_winners` (+ `service_role` support), `complete_clan_mission`, `private.reward_birthday_wish`, and `private.sync_box_votes_count`; `submit_quiz_answer` active-question guard + affiliate staff quiz RLS; all 5 `supabase_realtime` tables; delegate `max_transaction_amount`/`approval_threshold` checks on `trc_coin_confirm_buyback_payment` + `trc_coin_cancel_buyback_order` RPC; `public.trc_live_chat_mutes` table + RLS blocking muted users in `live_chat_insert`.
 3. **Closed Phase 0 Application, Payment (`D8`/`D10`/`D11`/`D12`), DM & Low-Data Defects (`f2e8e2b`, `7a456bf`, `2a226af`, `bbf0395`)**:
    - **D5, D6, D8, D10, D11, D12 & Ops**: `/admin/finance` columns + fee selector + **`RaffleSponsorContributeCard` (`trc_raffle_sponsor_contribute`)**; non-PII `marketplace/{buy,sell}` cards; Korapay case-insensitive HMAC + parameterized lookups + audit events + live `getWholesaleSellRateNgn()`; Paystack `.upsert()` duplicate-event guard; client nonce idempotency keys on `MarketplaceClient` & `TreasuryAdminClient`; **`POST /api/finance/wholesale/recover`** cron/owner endpoint (`recoverStaleWholesaleOrders`); full `D11` operational UIs in `TraderBuybackClient`, `TraderWholesaleClient`, and `TreasuryAdminClient`; KYC reviewer roles + `/api/upload` `trader_kyc` block + `verify-battle-video` `CLOUDINARY_URL` fallback.
-   - **DM Alignment, Performance, Comms & UI**: `20261246` DM alignment; staff-only TikTok SSR sync (`gifters`, `profile`); admin-gated `dashboard` count queries; signed-in `state_of_origin` + `affiliate_member_counts()` privacy-preserving counts in `directory`; DB-persisted mute/unmute in `ModeratorDesk.tsx`; **`CreatorClinicClient` Blast Push wired to `/api/automation/go-live-blast` (`trc_comm_fanout`)**; **concurrent chunked `run-worker.ts` + `worker-http.ts` (`limit <= 100`)**; **Realtime `NotificationInboxBadge`** + `/notifications` footer link; **`ThemeSwitcher` upward/leftward placement in sidebar**; unified `PageChrome` `EmptyState`; honest session-preview note in `NightlyRecap.tsx`; global `/sw.js` + `/_next/static/` cache-first + `notificationclick` navigate; multi-device Web Push fan-out; `DynamicAdStage` visibility & reduced-motion gating.
-4. **Built Complete Isolated Expansion Foundations (`b723b1b`, `6a8be55`, `d5c0c36`, `595ab2a`, `06a1a37`, `1c7498a`, `3c7f406`)**:
+   - **DM Alignment, Performance, Comms & UI**: `20261246` DM alignment; **`getServerAuthUser()` RSC request-memoized auth (`src/lib/supabase/server.ts`, `layout.tsx`, `page.tsx`)**; **Realtime author/profile caches in `LiveDashboardClient` & `BirthdayCelebrationSection`**; **blocked reactivating retired `coin_listings` in `RoleToolsWorkbench`**; **expanded `.github/workflows/trc-pr-validation.yml` `fresh-database-replay` to run `p0-integrity-fixes`, `phase0-tail`, and `validate-expansion-draft`**; staff-only TikTok SSR sync (`gifters`, `profile`); admin-gated `dashboard` count queries; signed-in `state_of_origin` + `affiliate_member_counts()` privacy-preserving counts in `directory`; DB-persisted mute/unmute in `ModeratorDesk.tsx`; `CreatorClinicClient` Blast Push wired to `/api/automation/go-live-blast`; concurrent chunked `run-worker.ts` + `worker-http.ts` (`limit <= 100`); Realtime `NotificationInboxBadge` + `/notifications` footer link; `ThemeSwitcher` upward/leftward placement in sidebar; unified `PageChrome` `EmptyState`; honest session-preview note in `NightlyRecap.tsx`; global `/sw.js` + `/_next/static/` cache-first + `notificationclick` navigate; multi-device Web Push fan-out; `DynamicAdStage` visibility & reduced-motion gating.
+4. **Built Complete Isolated Expansion Foundations, HTTP Endpoints & Staff Rehearsal Studio (`b723b1b`, `6a8be55`, `d5c0c36`, `595ab2a`, `06a1a37`, `1c7498a`, `3c7f406`, `bb5e423`)**:
    - Draft schema `docs/expansion/001_trc_expansion_schema_draft.sql` (23 RLS tables, `platform:trc_coin:ad_prize_reserve`, `naija_quiz` seed, unreconciled `prize_funded` constraint).
-   - Engines + Server Orchestration: `src/lib/arena/{events,projection,question-bank,question-bank-naija-seed,match-orchestrator,server-service,supabase-store,spectator-shell-model}.ts`, `src/lib/games/{rng,quiz-arena,penalty-clash,penalty-clash-stage,board-stage,dice-race,drop-zone,roll-and-drop,game-show}.ts`, `src/lib/tournaments/brackets.ts`, `src/lib/monetization/prize-funding.ts`, `src/lib/ai/{guardrails,provider}.ts`.
-   - Dual-Mode Broadcast Shell & Visual Stage Components (`full_broadcast` + `low_data`): **`LiveArenaSpectatorShell.tsx`**, `PenaltyClashStage.tsx`, `DiceRaceStage.tsx`, `DropZoneStage.tsx`, `QuizGameShowStage.tsx`, and `TournamentBracketView.tsx`.
+   - Engines + Server Orchestration + HTTP API: `src/lib/arena/{events,projection,question-bank,question-bank-naija-seed,match-orchestrator,server-service,supabase-store,spectator-shell-model,matchmaking-leaderboards,http-handlers}.ts`, **`src/app/api/arena/matches/route.ts` + `src/app/api/arena/matches/[matchId]/{actions,snapshot,replay}/route.ts`**, `src/lib/games/{rng,quiz-arena,penalty-clash,penalty-clash-stage,board-stage,dice-race,drop-zone,roll-and-drop,game-show}.ts`, `src/lib/tournaments/brackets.ts`, `src/lib/monetization/{prize-funding,ad-telemetry}.ts`, `src/lib/ai/{guardrails,provider}.ts`.
+   - Dual-Mode Broadcast Shell, Rehearsal Studio & Visual Stages (`full_broadcast` + `low_data`): **`/admin/arena-preview` (`ArenaRehearsalBenchClient.tsx`)**, `LiveArenaSpectatorShell.tsx`, `PenaltyClashStage.tsx`, `DiceRaceStage.tsx`, `DropZoneStage.tsx`, `QuizGameShowStage.tsx`, and `TournamentBracketView.tsx`.
 
 ---
 
@@ -82,10 +85,10 @@
    - Run `communications-integrity-db.mjs` on Linux CI (`--network host`) — all **9** other local Postgres 16 harnesses ALREADY passed cleanly together on `100/100` migrations (`task-1380`).
    - Restore / verify live web hosting (`theremnantclan.com`) and confirm with the owner whether live `trc_coin_finance_settings.payment_mode` should stay `'automatic'` or switch to `'paused'`.
 2. **Schedule Ops Cron & Finish Optional Polish (`TRC_IMPLEMENTATION_ROADMAP.md` Phase 0):**
-   - Wire cron schedule to call `POST /api/finance/wholesale/recover` (protected by `TRC_FINANCE_WORKER_SECRET`), optionally persist `/recap` likes/comments if promoted to a DB table, replace raw `<img>` tags with `next/image`/lazy loading, and reduce triple `getUser()` & N+1 chat `profiles` queries.
-3. **Execute Phases 1 -> 7 Using Already-Tested Foundations:**
-   - Promote `docs/expansion/001_trc_expansion_schema_draft.sql` section-by-section into reviewed migrations in `supabase/migrations/`.
-   - Wire `ArenaServerService` + `SupabaseArenaStore`, `NAIJA_QUIZ_SEED_PACK` / `normalizeQuestionBatch`, `LiveArenaSpectatorShell`, the 5 dual-mode UI stages (`PenaltyClashStage`, `DiceRaceStage`, `DropZoneStage`, `QuizGameShowStage`, `TournamentBracketView`), and `AiGatewayService` into Next.js API Route Handlers and Live Arena pages.
+   - Wire cron schedule to call `POST /api/finance/wholesale/recover` (protected by `TRC_FINANCE_WORKER_SECRET`), optionally persist `/recap` likes/comments if promoted to a DB table, and replace raw `<img>` tags with `next/image`/lazy loading.
+3. **Execute Phases 1 -> 7 Using Already-Tested Foundations & `/admin/arena-preview`:**
+   - Open `/admin/arena-preview` locally as an admin to inspect all 6 games + 8-player bracket running inside `LiveArenaSpectatorShell` in both `Full Broadcast` and `Low-Data View`.
+   - Promote `docs/expansion/001_trc_expansion_schema_draft.sql` section-by-section into reviewed migrations in `supabase/migrations/`, flip `TRC_ARENA_DB_ENABLED=1` so `/api/arena/matches/*` switches from `InMemoryArenaStore` to `SupabaseArenaStore`, connect Supabase Realtime Broadcast/Presence rooms, and launch public member-facing `/arena` routes.
 
 ---
 
@@ -97,12 +100,12 @@ git status
 git branch --show-current
 git log -n 15 --oneline
 
-# 2. Typecheck + unit tests (54 files, 278 tests)
+# 2. Typecheck + unit tests (57 files, 284 tests)
 npm run lint
 npx vitest run --testTimeout=15000
 
 # 3. Production build check (uses safe CI placeholder public env)
-$env:NEXT_PUBLIC_SUPABASE_URL="https://example.supabase.co"; $env:NEXT_PUBLIC_SUPABASE_ANON_KEY="ci-placeholder"; $env:NEXT_PUBLIC_APP_URL="http://localhost:3000"; npm run build
+$env:NEXT_PUBLIC_SUPABASE_URL="https://example.supabase.co"; $env:NEXT_PUBLIC_SUPABASE_ANON_KEY="ci-placeholder"; $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="ci-placeholder"; $env:NEXT_PUBLIC_APP_URL="http://localhost:3000"; npm run build
 
 # 4. Run all 9 local Postgres 16 harnesses on 100/100 migrations (verified passing in task-1380):
 #    replay-migrations.mjs (trc_replay), p0-integrity-fixes, phase0-tail, validate-expansion-draft,
