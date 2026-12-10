@@ -23,7 +23,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Cloudflare R2 media uploads with Supabase fallback | Code + local runtime (auth + Cloudinary) + DB | `src/app/api/upload/route.ts`: Cloudinary → R2 → Supabase `trc-media` (service role). Auth/role gates + Cloudinary feed upload **200** verified 2026-12-10. Migration `20261266` creates public `trc-media` bucket (80 MB, image/video MIME allowlist), public SELECT for anon/authenticated, restrictive client INSERT/UPDATE/DELETE (service_role writes only). Local disposable stack has Storage schema + bucket row; Storage API container was not running on that stack, so end-to-end supabase-provider upload remains pending a stack with Storage enabled. R2 still not exercised (no `R2_*`). |
+| Cloudflare R2 media uploads with Supabase fallback | Code + local runtime (auth + Cloudinary) + DB + Storage API E2E | `src/app/api/upload/route.ts`: Cloudinary -> R2 -> Supabase `trc-media` (service role). Auth/role gates + Cloudinary feed upload **200** verified 2026-12-10. Migrations `20261266` (public `trc-media`, 80 MB, image/video allowlist, public SELECT, restrictive client writes) and `20261272` (drops orphan live write policies) are applied live. **Storage API E2E verified 2026-12-10** on storage-api v1.33.0 with a fresh DB: service_role upload 200, MIME allowlist 415, authenticated and anon upload/overwrite denied by RLS (403), authenticated delete no-op, anon public read returns original bytes. Script: `scripts/db/trc-media-storage-e2e.mjs`. R2 still not exercised (no `R2_*` credentials).
 
 ## 4. Registration and authentication
 
@@ -138,7 +138,7 @@ Member privilege check: owner UPDATE attempting `status=paid` is accepted by RLS
 
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`.
 - Deployed-domain SEO / social-card validator — production web host returning **502** (apex) / **500** (`www`) as of 2026-12-10; live API project is up.
-- Authenticated R2 upload path; supabase-provider upload E2E once Storage API is enabled on a stack (`trc-media` bucket now in migrations).
+- Authenticated R2 upload path (needs R2 credentials). Supabase-provider Storage E2E is verified (`scripts/db/trc-media-storage-e2e.mjs`, 2026-12-10).
 - Wholesale Paystack/Korapay end-to-end (providers disabled locally by design).
 - Live apply of migrations `20261264`–`20261268` (need rotated `TRC_DATABASE_URL`).
 - Production web host recovery (`theremnantclan.com` 5xx) before deployed SEO/social-card checks.
