@@ -30,6 +30,8 @@ export interface CreateArenaHttpHandlersOptions {
   resolveAuth: (req: Request) => Promise<ArenaRequestAuth>;
   /** Server-side entropy salt preventing clients from choosing their own RNG roll seeds. */
   serverRngSalt?: string;
+  /** Trusted lookup; true means the tournament is not yet safely releasable for spoiler content. */
+  resolveTournamentStillActive?: (tournamentId: string) => Promise<boolean>;
   now?: () => number;
 }
 
@@ -250,11 +252,26 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       const url = new URL(req.url);
       const mode: SpectatorViewMode =
         url.searchParams.get("mode") === "low_data" ? "low_data" : "full_broadcast";
-      // Never let a spectator declare a tournament complete via a query parameter.
-      // Until a trusted tournament-status lookup is wired here, fail closed and keep spoilers hidden.
-      const tournamentStillActive = true;
-
       try {
+        // The match record and tournament status are read server-side. The public query
+        // parameter is deliberately ignored; missing/erroring status lookups fail closed.
+        const match = await opts.service.getMatchRecord(matchId);
+        if (!match) {
+          return NextResponse.json({ error: `Arena match ${matchId} not found` }, { status: 404 });
+        }
+
+        let tournamentStillActive = false;
+        if (match.tournamentId) {
+          tournamentStillActive = true;
+          if (opts.resolveTournamentStillActive) {
+            try {
+              tournamentStillActive = await opts.resolveTournamentStillActive(match.tournamentId);
+            } catch {
+              tournamentStillActive = true;
+            }
+          }
+        }
+
         const replay = await opts.service.getFairReplay({
           matchId,
           mode,
