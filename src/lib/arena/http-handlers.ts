@@ -45,6 +45,62 @@ function extractActionSubjectUserId(action: ArenaCommandAction): string | null {
   return null;
 }
 
+const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string[]> = {
+  quiz_arena: ["submit_answer"],
+  quiz_game_show: ["submit_turn_answer", "press_buzzer", "submit_buzz_answer"],
+  penalty_clash: ["lock_choice", "resolve_round"],
+  dice_race: ["roll"],
+  drop_zone: ["drop"],
+  roll_and_drop: ["roll", "drop"],
+};
+
+/** Only (gameType, type) pairs the engines understand are dispatchable. */
+function isKnownArenaAction(action: ArenaCommandAction): boolean {
+  const allowed = ARENA_ACTION_TYPES[action.gameType];
+  return Boolean(allowed && allowed.includes(action.type));
+}
+
+/** Penalty referee resolution has no contestant actor and is host-only. */
+function isHostOnlyArenaAction(action: ArenaCommandAction): boolean {
+  return action.gameType === "penalty_clash" && action.type === "resolve_round";
+}
+
+/** Every actor field present on the action. The engine reads playerId or userId depending on game. */
+function actionActorIds(action: ArenaCommandAction): string[] {
+  const ids: string[] = [];
+  if ("userId" in action && typeof action.userId === "string") ids.push(action.userId);
+  if ("playerId" in action && typeof action.playerId === "string") ids.push(action.playerId);
+  return ids;
+}
+
+const PARTICIPANT_STATE_KEYS = new Set([
+  "participantIds",
+  "contestantIds",
+  "playerIds",
+  "shooterId",
+  "keeperId",
+  "userId",
+  "playerId",
+]);
+
+/** Collects user ids that appear as participants anywhere in an engine state. */
+function collectParticipantIds(node: unknown, out: Set<string>, depth = 0): void {
+  if (depth > 10 || node === null || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const value of node) collectParticipantIds(value, out, depth + 1);
+    return;
+  }
+  for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+    if (PARTICIPANT_STATE_KEYS.has(key)) {
+      if (typeof value === "string") out.add(value);
+      if (Array.isArray(value)) {
+        for (const item of value) if (typeof item === "string") out.add(item);
+      }
+    }
+    collectParticipantIds(value, out, depth + 1);
+  }
+}
+
 function hardenActionRngSeed(
   action: ArenaCommandAction,
   matchId: string,
@@ -183,20 +239,44 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         );
       }
 
-      const subjectUserId = extractActionSubjectUserId(body.action);
-      if (subjectUserId === null) {
-        // Host/referee commands (e.g. penalty_clash resolve_round) require staff privilege
+      if (!isKnownArenaAction(body.action)) {
+        return NextResponse.json(
+          { error: "Unsupported action for this game" },
+          { status: 400 }
+        );
+      }
+
+      // Host/referee commands require staff privilege regardless of any actor fields supplied.
+      if (isHostOnlyArenaAction(body.action)) {
         if (!auth.isStaff) {
           return NextResponse.json(
             { error: "Staff permission required for match resolution actions" },
             { status: 403 }
           );
         }
-      } else if (subjectUserId !== auth.userId && !auth.isStaff) {
-        return NextResponse.json(
-          { error: "Cannot submit competitive actions on behalf of another participant" },
-          { status: 403 }
-        );
+      } else {
+        // Contestant commands need an actor, and every actor field must be the caller.
+        // Mixed userId/playerId values are rejected because the engine reads either one.
+        const actorIds = actionActorIds(body.action);
+        if (actorIds.length === 0) {
+          return NextResponse.json(
+            { error: "Contestant action requires an actor" },
+            { status: 400 }
+          );
+        }
+        const onBehalfOfOther = actorIds.some((id) => id !== auth.userId);
+        if (onBehalfOfOther && !auth.isStaff) {
+          return NextResponse.json(
+            { error: "Cannot submit competitive actions on behalf of another participant" },
+            { status: 403 }
+          );
+        }
+        if (new Set(actorIds).size > 1) {
+          return NextResponse.json(
+            { error: "Conflicting actor identifiers on action" },
+            { status: 400 }
+          );
+        }
       }
 
       const needsServerSeed =
@@ -252,11 +332,18 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       let viewerRole: ViewerRole = "spectator";
       if (requestedRole === "host" && auth.isStaff) {
         viewerRole = "host";
-      } else if (auth.userId && requestedRole === "contestant") {
-        viewerRole = "contestant";
       }
 
       try {
+        // Contestant view (player_only events, undelayed own state) only for actual participants.
+        if (requestedRole === "contestant" && auth.userId) {
+          const record = await opts.service.getMatchRecord(matchId);
+          if (record) {
+            const participants = new Set<string>();
+            collectParticipantIds(record.engine, participants);
+            if (participants.has(auth.userId)) viewerRole = "contestant";
+          }
+        }
         const sync = await opts.service.getViewerSnapshot({
           matchId,
           lastAckSeq,
