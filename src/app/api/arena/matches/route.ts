@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  arenaStorageUnavailableResponse,
   createArenaHttpHandlers,
   getRuntimeArenaService,
   resolveNextRequestArenaAuth,
@@ -12,15 +13,9 @@ export async function GET(request: Request) {
   try {
     service = getRuntimeArenaService();
   } catch (err) {
-    return NextResponse.json(
-      {
-        ok: false,
-        storageConfigured: false,
-        matches: [],
-        error: err instanceof Error ? err.message : "Arena storage is not configured",
-      },
-      { status: 503 }
-    );
+    const response = arenaStorageUnavailableResponse(err);
+    const body = await response.json();
+    return NextResponse.json({ ...body, matches: [] }, { status: 503 });
   }
   const handlers = createArenaHttpHandlers({
     service,
@@ -30,8 +25,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  let service;
+  try {
+    service = getRuntimeArenaService();
+  } catch (err) {
+    return arenaStorageUnavailableResponse(err);
+  }
   const handlers = createArenaHttpHandlers({
-    service: getRuntimeArenaService(),
+    service,
     resolveAuth: () => resolveNextRequestArenaAuth(),
   });
   return handlers.createMatch(request);

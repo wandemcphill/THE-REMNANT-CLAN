@@ -35,6 +35,7 @@ export interface SupabaseArenaFilterBuilder
     options?: { ascending?: boolean }
   ) => SupabaseArenaFilterBuilder;
   limit?: (count: number) => SupabaseArenaFilterBuilder;
+  range?: (from: number, to: number) => SupabaseArenaFilterBuilder;
   maybeSingle: () => PromiseLike<{
     data: unknown;
     error: { message: string } | null;
@@ -48,10 +49,7 @@ export interface SupabaseArenaDbClient {
 
 interface StoredAuthoritativeEnvelope {
   engine: OrchestratedEngineState;
-  processedActions: Record<
-    string,
-    { seq: number; nextEngine: OrchestratedEngineState }
-  >;
+  processedActions: Record<string, { seq: number }>;
   prizeFunding?: PrizeFundingRecord | null;
 }
 
@@ -155,7 +153,9 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
     const limit = Math.max(1, Math.min(50, opts?.limit ?? 20));
     let query = this.db
       .from("trc_arena_matches")
-      .select("id, tournament_id, game_type, status, broadcast_delay_ms, current_seq, round");
+      .select(
+        "id, tournament_id, game_type, status, broadcast_delay_ms, current_seq, round, completed_at"
+      );
     if (opts?.status) {
       query = query.eq("status", opts.status);
     }
@@ -177,18 +177,30 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
           broadcast_delay_ms: number;
           current_seq: number;
           round: number;
+          completed_at: string | null;
         }>)
       : [];
-    return rows.slice(0, limit).map((row) => ({
-      matchId: row.id,
-      tournamentId: row.tournament_id ?? undefined,
-      gameType: row.game_type,
-      status: row.status,
-      broadcastDelayMs: Number(row.broadcast_delay_ms ?? 0),
-      currentSeq: Number(row.current_seq ?? 0),
-      round: Number(row.round ?? 1),
-      prizeVerified: false,
-    }));
+    const nowMs = Date.now();
+    return rows.slice(0, limit).map((row) => {
+      const delayMs = Number(row.broadcast_delay_ms ?? 0);
+      const completedAtMs = row.completed_at ? Date.parse(row.completed_at) : Number.NaN;
+      const held =
+        row.status === "completed" &&
+        delayMs > 0 &&
+        Number.isFinite(completedAtMs) &&
+        completedAtMs + delayMs > nowMs;
+      return {
+        matchId: row.id,
+        tournamentId: row.tournament_id ?? undefined,
+        gameType: row.game_type,
+        status: held ? "live" : row.status,
+        broadcastDelayMs: delayMs,
+        currentSeq: held ? 0 : Number(row.current_seq ?? 0),
+        round: held ? 0 : Number(row.round ?? 1),
+        // Reserve rows stay off this public list. Prize verification is on the match snapshot.
+        prizeVerified: false,
+      };
+    });
   }
 
   async getMatch(matchId: string): Promise<ArenaMatchRecord | null> {
@@ -351,21 +363,27 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
   }
 
   async listEvents(matchId: string): Promise<ArenaEventEnvelope[]> {
-    const { data, error } = await this.db
-      .from("trc_arena_events")
-      .select(
-        "id, match_id, tournament_id, game_type, event_type, seq, occurred_at, visible_at, visibility, idempotency_key, public_payload, visual_hints"
-      )
-      .eq("match_id", matchId)
-      .order("seq", { ascending: true });
-
-    if (error) {
-      throw new Error(`Failed to list events for match ${matchId}: ${error.message}`);
+    const pageSize = 1000;
+    const mapped: ArenaEventEnvelope[] = [];
+    for (let offset = 0; offset < 100_000; offset += pageSize) {
+      let query = this.db
+        .from("trc_arena_events")
+        .select(
+          "id, match_id, tournament_id, game_type, event_type, seq, occurred_at, visible_at, visibility, idempotency_key, public_payload, visual_hints"
+        )
+        .eq("match_id", matchId)
+        .order("seq", { ascending: true });
+      if (query.range) query = query.range(offset, offset + pageSize - 1);
+      const { data, error } = await query;
+      if (error) {
+        throw new Error(`Failed to list events for match ${matchId}: ${error.message}`);
+      }
+      const page = (Array.isArray(data) ? data : []).map((row) =>
+        rowToArenaEvent(row as ArenaEventRow)
+      );
+      mapped.push(...page);
+      if (!query.range || page.length < pageSize) break;
     }
-
-    const mapped = (Array.isArray(data) ? data : []).map((row) =>
-      rowToArenaEvent(row as ArenaEventRow)
-    );
     return dedupeAndOrderEvents(mapped, 0).events;
   }
 }

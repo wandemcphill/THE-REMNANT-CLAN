@@ -19,18 +19,17 @@ interface ArenaMatchRoomClientProps {
 interface SnapshotApiResponse {
   ok?: boolean;
   snapshot?: ProjectedMatchState;
-  events?: ArenaEventEnvelope[];
+  deltaEvents?: ArenaEventEnvelope[];
   highestSeq?: number;
-  requiresFullResync?: boolean;
+  requiresFullSnapshot?: boolean;
   payloadBytes?: number;
   error?: string;
 }
 
 interface ReplayApiResponse {
   ok?: boolean;
-  matchId?: string;
-  gameType?: string;
-  spoilerProtected?: boolean;
+  replayReady?: boolean;
+  blockedReason?: string;
   events?: ArenaEventEnvelope[];
   error?: string;
 }
@@ -39,7 +38,10 @@ function buildStageFromSnapshot(snapshot: ProjectedMatchState): SpectatorStagePa
   if (snapshot.gameType === "penalty_clash") {
     return { gameType: "penalty_clash", projection: snapshot };
   }
-  return { gameType: "quiz_arena", projection: snapshot };
+  if (snapshot.gameType === "quiz_arena") {
+    return { gameType: "quiz_arena", projection: snapshot };
+  }
+  return { gameType: snapshot.gameType, projection: snapshot, board: "projection_only" };
 }
 
 export function ArenaMatchRoomClient({
@@ -78,7 +80,13 @@ export function ArenaMatchRoomClient({
         }
         setError(null);
         setSnapshot(data.snapshot);
-        setEvents(Array.isArray(data.events) ? data.events : []);
+        const incoming = Array.isArray(data.deltaEvents) ? data.deltaEvents : [];
+        setEvents((prev) => {
+          if (data.requiresFullSnapshot || seqParam === 0) return incoming;
+          const byId = new Map(prev.map((event) => [event.eventId, event]));
+          for (const event of incoming) byId.set(event.eventId, event);
+          return [...byId.values()].sort((a, b) => a.seq - b.seq);
+        });
         const nextSeq = typeof data.highestSeq === "number" ? data.highestSeq : data.snapshot.seq;
         lastAckRef.current = nextSeq;
         setLastAckSeq(nextSeq);
@@ -256,68 +264,143 @@ export function ArenaMatchRoomClient({
               />
 
               {/* Contestant / Host Quick Controls */}
-              {viewerUserId && (role === "contestant" || role === "host") && (
+              {viewerUserId && role === "contestant" && (
                 <section className="trc-card rounded-2xl p-4 sm:p-5 border border-amber-400/20 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
-                      {role === "host" ? "Host / Referee Controls" : "Contestant Action Deck"}
+                      Contestant Action Deck
                     </h3>
                     {actionFeedback && (
                       <span className="text-xs text-zinc-300">{actionFeedback}</span>
                     )}
                   </div>
-
-                  {snapshot.gameType === "dice_race" && (
+                  {(snapshot.gameType === "quiz_arena" || snapshot.gameType === "quiz_game_show") &&
+                    snapshot.activeQuestion &&
+                    !snapshot.activeQuestion.answerRevealed && (
+                      <div className="flex flex-wrap gap-2">
+                        {snapshot.gameType === "quiz_game_show" && (
+                          <button
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={() =>
+                              void handleDispatchAction({
+                                gameType: "quiz_game_show",
+                                type: "press_buzzer",
+                                userId: viewerUserId,
+                              })
+                            }
+                            className="rounded-xl border border-amber-400/40 px-3 py-2 text-xs font-bold text-amber-100"
+                          >
+                            Buzz
+                          </button>
+                        )}
+                        {snapshot.activeQuestion.options.map((option, index) => (
+                          <button
+                            key={`${index}-${option}`}
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={() =>
+                              void handleDispatchAction(
+                                snapshot.gameType === "quiz_game_show"
+                                  ? {
+                                      gameType: "quiz_game_show",
+                                      type: "submit_turn_answer",
+                                      userId: viewerUserId,
+                                      selectedIndex: index,
+                                    }
+                                  : {
+                                      gameType: "quiz_arena",
+                                      type: "submit_answer",
+                                      userId: viewerUserId,
+                                      selectedIndex: index,
+                                    }
+                              )
+                            }
+                            className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white"
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  {snapshot.gameType === "penalty_clash" && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {([0, 1, 2, 3, 4, 5, 6, 7, 8] as const).map((zone) => (
+                        <button
+                          key={zone}
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() =>
+                            void handleDispatchAction({
+                              gameType: "penalty_clash",
+                              type: "lock_choice",
+                              userId: viewerUserId,
+                              zone,
+                            })
+                          }
+                          className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          Zone {zone + 1}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {(snapshot.gameType === "dice_race" || snapshot.gameType === "roll_and_drop") && (
                     <button
                       type="button"
                       disabled={actionBusy}
                       onClick={() =>
                         void handleDispatchAction({
-                          gameType: "dice_race",
+                          gameType: snapshot.gameType === "dice_race" ? "dice_race" : "roll_and_drop",
                           type: "roll",
                           playerId: viewerUserId,
                           seed: "server-assigned",
                         })
                       }
-                      className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                      className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50"
                     >
-                      {actionBusy ? "Rolling..." : "Roll Dice (Server RNG)"}
+                      {actionBusy ? "Rolling..." : "Roll (Server RNG)"}
                     </button>
                   )}
-
-                  {snapshot.gameType === "roll_and_drop" && (
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() =>
-                        void handleDispatchAction({
-                          gameType: "roll_and_drop",
-                          type: "roll",
-                          playerId: viewerUserId,
-                          seed: "server-assigned",
-                        })
-                      }
-                      className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-                    >
-                      {actionBusy ? "Rolling..." : "Roll & Drop (Server RNG)"}
-                    </button>
+                  {(snapshot.gameType === "drop_zone" || snapshot.gameType === "roll_and_drop") && (
+                    <div className="flex flex-wrap gap-2">
+                      {[0, 1, 2, 3, 4].map((lane) => (
+                        <button
+                          key={lane}
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() =>
+                            void handleDispatchAction(
+                              snapshot.gameType === "drop_zone"
+                                ? { gameType: "drop_zone", type: "drop", playerId: viewerUserId, laneIndex: lane }
+                                : { gameType: "roll_and_drop", type: "drop", playerId: viewerUserId, laneIndex: lane }
+                            )
+                          }
+                          className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          Lane {lane + 1}
+                        </button>
+                      ))}
+                    </div>
                   )}
-
-                  {snapshot.gameType === "penalty_clash" && role === "host" && (
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() =>
-                        void handleDispatchAction({
-                          gameType: "penalty_clash",
-                          type: "resolve_round",
-                        })
-                      }
-                      className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-                    >
-                      {actionBusy ? "Resolving..." : "Resolve Penalty Round"}
-                    </button>
-                  )}
+                </section>
+              )}
+              {viewerUserId && role === "host" && isStaff && snapshot.gameType === "penalty_clash" && (
+                <section className="trc-card rounded-2xl p-4 sm:p-5 border border-amber-400/20 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                    Host / Referee Controls
+                  </h3>
+                  {actionFeedback && <span className="text-xs text-zinc-300">{actionFeedback}</span>}
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() =>
+                      void handleDispatchAction({ gameType: "penalty_clash", type: "resolve_round" })
+                    }
+                    className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50"
+                  >
+                    {actionBusy ? "Resolving..." : "Resolve Penalty Round"}
+                  </button>
                 </section>
               )}
             </div>
@@ -345,9 +428,11 @@ export function ArenaMatchRoomClient({
             <p className="text-sm text-zinc-400">Loading replay timeline...</p>
           ) : replayData?.error ? (
             <p className="text-sm text-rose-300">{replayData.error}</p>
-          ) : replayData?.spoilerProtected ? (
+          ) : replayData?.replayReady === false ? (
             <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-              Full replay spoilers are protected by the server until the tournament completes.
+              {replayData.blockedReason === "match_not_completed"
+                ? "Replay opens after the match is completed. Unfinished results stay hidden."
+                : "Replay spoilers stay hidden until the server releases them."}
             </div>
           ) : (
             <ol className="space-y-2 text-xs">

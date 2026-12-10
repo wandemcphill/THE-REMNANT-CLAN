@@ -47,6 +47,11 @@ export type SpectatorStagePayload =
       gameType: "roll_and_drop";
       projection: ProjectedMatchState;
       state: RollAndDropState;
+    }
+  | {
+      gameType: "dice_race" | "drop_zone" | "roll_and_drop" | "quiz_game_show" | "box_battle";
+      projection: ProjectedMatchState;
+      board: "projection_only";
     };
 
 export interface SponsorBreakCard {

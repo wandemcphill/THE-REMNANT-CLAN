@@ -29,7 +29,8 @@ export interface ArenaMatchRecord {
   broadcastDelayMs: number;
   engine: OrchestratedEngineState;
   events: ArenaEventEnvelope[];
-  processedActions: Record<string, { seq: number; nextEngine: OrchestratedEngineState }>;
+  /** Idempotency index only. The authoritative engine lives on `engine`, so retries do not copy it. */
+  processedActions: Record<string, { seq: number }>;
   prizeFunding?: PrizeFundingRecord | null;
 }
 
@@ -199,7 +200,7 @@ export class ArenaServerService {
     if (prior) {
       return {
         deduplicated: true,
-        nextEngine: prior.nextEngine,
+        nextEngine: record.engine,
         emittedEvents: [],
         highestSeq: prior.seq,
         status: record.status,
@@ -230,7 +231,6 @@ export class ArenaServerService {
         ...record.processedActions,
         [input.clientActionId]: {
           seq: combinedEvents.highestSeq,
-          nextEngine: result.nextEngine,
         },
       },
     };
@@ -262,7 +262,7 @@ export class ArenaServerService {
       throw new Error(`Arena match ${input.matchId} not found`);
     }
 
-    const events = await this.store.listEvents(input.matchId);
+    const events = record.events;
     const coord = new ArenaMatchCoordinator(record.engine, events, record.broadcastDelayMs);
     const sync = coord.reconnectFromSeq({
       lastAckSeq: input.lastAckSeq ?? 0,
@@ -322,7 +322,7 @@ export class ArenaServerService {
     if (!record) {
       throw new Error(`Arena match ${input.matchId} not found`);
     }
-    const events = await this.store.listEvents(input.matchId);
+    const events = record.events;
     return buildFairReplayBundle({
       matchId: record.matchId,
       matchStatus: record.status,
