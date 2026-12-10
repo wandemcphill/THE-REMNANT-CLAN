@@ -146,3 +146,10 @@ Member privilege check: owner UPDATE attempting `status=paid` is accepted by RLS
 ## Extended local authz matrix (2026-12-10, PRs #206â€“#215)
 
 While live apply remained blocked: `trc_comm_retry_transient` / `cancel_pending` / `enqueue` Mumcy-only; `trc_coin_grant_treasury_permission` / `revoke` owner-only; raffle settle/seed Mumcy past auth vs member denied; weekly/process/cancel_refund/freeze_draw/treasury_transfer EXECUTE revoked for authenticated; box open/update/feature/review host-gated with member vote+submit; trader upsert approved-only; mandatory platform unfollow blocked; raffle buy tickets happy path; wallet summary self-only for members (Mumcy can view others).
+
+## Extended local authz matrix (continued through #235)
+
+- Security fix #222 / migration `20261269`: `trc_notify` EXECUTE revoked from authenticated (service_role only); nested DEFINER follow/gift paths OK.
+- Daily claim + Lagos day; profile search Mumcy-only; owner/reconcile/scheduler; HVT decide; opening inventory; wholesale create/evidence/approve/settle/release + Paystack/Korapay disabled; stamp EXECUTE; P2P proof/dispute/resolve/release party gates.
+- Live P0 apply still `20261264`–`20261269` pending `TRC_DATABASE_URL`.
+
