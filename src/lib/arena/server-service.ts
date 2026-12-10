@@ -37,6 +37,8 @@ export interface ArenaStoreAdapter {
   getMatch(matchId: string): Promise<ArenaMatchRecord | null>;
   saveMatch(record: ArenaMatchRecord): Promise<void>;
   appendEvents(matchId: string, events: readonly ArenaEventEnvelope[]): Promise<void>;
+  /** Atomically persists authoritative state and its event batch when the adapter supports transactions. */
+  commitMatch?(record: ArenaMatchRecord, events: readonly ArenaEventEnvelope[], expectedCurrentSeq: number | null): Promise<void>;
   listEvents(matchId: string): Promise<ArenaEventEnvelope[]>;
 }
 
@@ -118,7 +120,12 @@ export class ArenaServerService {
       processedActions: {},
       prizeFunding: input.prizeFunding ?? null,
     };
-    await this.store.saveMatch(record);
+    if (this.store.commitMatch) {
+      await this.store.commitMatch(record, ordered.events, null);
+    } else {
+      await this.store.saveMatch(record);
+      await this.store.appendEvents(record.matchId, ordered.events);
+    }
     return record;
   }
 
@@ -176,8 +183,13 @@ export class ArenaServerService {
         },
       },
     };
-    await this.store.saveMatch(updated);
-    await this.store.appendEvents(input.matchId, result.emittedEvents);
+    const expectedCurrentSeq = record.events.reduce((max, event) => Math.max(max, event.seq), 0);
+    if (this.store.commitMatch) {
+      await this.store.commitMatch(updated, result.emittedEvents, expectedCurrentSeq);
+    } else {
+      await this.store.saveMatch(updated);
+      await this.store.appendEvents(input.matchId, result.emittedEvents);
+    }
 
     return {
       ...result,
