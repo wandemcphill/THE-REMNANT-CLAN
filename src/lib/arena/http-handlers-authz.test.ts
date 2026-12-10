@@ -40,7 +40,8 @@ describe("arena action authorization (security review regressions)", () => {
       }),
       "m-1"
     );
-    expect(res.status).toBe(403);
+    // Conflicting actor fields are rejected before the caller-authorisation check.
+    expect(res.status).toBe(400);
     expect(dispatchSpy).not.toHaveBeenCalled();
   });
 
@@ -152,6 +153,68 @@ describe("arena action authorization (security review regressions)", () => {
     const handlers = createArenaHttpHandlers({
       service: service as unknown as ArenaServerService,
       resolveAuth: async () => ({ userId: "u-alpha", isStaff: false }),
+      now: () => 1_760_000_005_000,
+    });
+    await handlers.getSnapshot(
+      new Request("http://localhost/api/arena/matches/m-1/snapshot?role=contestant"),
+      "m-1"
+    );
+    expect(captured[0]).toBe("contestant");
+  });
+it("rejects a non-string playerId alongside userId=self (actor smuggling)", async () => {
+    const { handlers, dispatchSpy } = setup({ userId: "u-alpha", isStaff: false });
+    const res = await handlers.dispatchAction(
+      jsonRequest({
+        clientActionId: "c-6",
+        action: { gameType: "dice_race", type: "roll", userId: "u-alpha", playerId: ["u-beta"] },
+      }),
+      "m-1"
+    );
+    expect(res.status).toBe(400);
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 (not 500) for prototype-key gameType values", async () => {
+    const { handlers, dispatchSpy } = setup({ userId: "u-alpha", isStaff: false });
+    for (const gameType of ["constructor", "toString", "__proto__"]) {
+      const res = await handlers.dispatchAction(
+        jsonRequest({ clientActionId: "c-7", action: { gameType, type: "roll", playerId: "u-alpha" } }),
+        "m-1"
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for a non-object action", async () => {
+    const { handlers } = setup({ userId: "u-alpha", isStaff: false });
+    const res = await handlers.dispatchAction(
+      jsonRequest({ clientActionId: "c-8", action: "roll" }),
+      "m-1"
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("keeps ?role=contestant for a drop_zone participant (scores keys)", async () => {
+    const captured: string[] = [];
+    const service = {
+      getMatchRecord: vi.fn(async () => ({
+        matchId: "m-1",
+        gameType: "drop_zone",
+        status: "live",
+        broadcastDelayMs: 0,
+        engine: { gameType: "drop_zone", state: { scores: { "u-alpha": 0, "u-beta": 0 } }, seq: 1 },
+        events: [],
+        processedActions: {},
+      })),
+      getViewerSnapshot: vi.fn(async (input: { viewerRole: string }) => {
+        captured.push(input.viewerRole);
+        return { ok: true };
+      }),
+    };
+    const handlers = createArenaHttpHandlers({
+      service: service as unknown as ArenaServerService,
+      resolveAuth: async () => ({ userId: "u-beta", isStaff: false }),
       now: () => 1_760_000_005_000,
     });
     await handlers.getSnapshot(
