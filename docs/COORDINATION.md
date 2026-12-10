@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (skip APK CI on docs pushes; live apply still blocked)
+Last updated: 2026-12-10 (APK docs-skip live on main; live apply still blocked)
 
 ## Mission
 
