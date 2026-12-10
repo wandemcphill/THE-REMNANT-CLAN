@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (notifications/wallet-claim proofs; live apply still blocked)
+Last updated: 2026-12-10 (stage crown + admin gate proofs; live apply still blocked)
 
 ## Mission
 
@@ -72,6 +72,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #149 | Live stage + contestant spotlight + supplemental route SSR |
 | #150 | Referrals claim + albums RLS + birthdays signed-in list |
 | #151 | Notifications mark-read + comm prefs + wallet daily claim |
+| #152 | Stage crown winner RPC + admin desk access gate |
 
 ## Release readiness
 
