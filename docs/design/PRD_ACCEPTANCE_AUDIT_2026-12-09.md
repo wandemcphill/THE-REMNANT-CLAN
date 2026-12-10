@@ -23,7 +23,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Cloudflare R2 media uploads with Supabase fallback | Code + local runtime (auth + Cloudinary) | `src/app/api/upload/route.ts`: Cloudinary path for validated media; else R2 `PutObject` when `R2_*` env is set; else Supabase Storage bucket `trc-media` via service role. Local unauthenticated `POST /api/upload` → **401**. Cookie-session probe (2026-12-10): member feed upload → **403** role gate; gifter `purpose=feed` initially **502** `MEDIA_PROVIDER_METADATA_MISMATCH` (bug: compared original bytes and bare `public_id` after normalize-to-webp + folder prefix). Fix compares `expectedStoredByteSize` and folder-prefixed `public_id`. Retest → **200** Cloudinary URL `trc/feed/...webp`. R2 path still not exercised (no `R2_*` on this stack). |
+| Cloudflare R2 media uploads with Supabase fallback | Code + local runtime (auth + Cloudinary) + DB | `src/app/api/upload/route.ts`: Cloudinary → R2 → Supabase `trc-media` (service role). Auth/role gates + Cloudinary feed upload **200** verified 2026-12-10. Migration `20261266` creates public `trc-media` bucket (80 MB, image/video MIME allowlist), public SELECT for anon/authenticated, restrictive client INSERT/UPDATE/DELETE (service_role writes only). Local disposable stack has Storage schema + bucket row; Storage API container was not running on that stack, so end-to-end supabase-provider upload remains pending a stack with Storage enabled. R2 still not exercised (no `R2_*`). |
 
 ## 4. Registration and authentication
 
@@ -118,7 +118,7 @@ Member privilege check: owner UPDATE attempting `status=paid` is accepted by RLS
 
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`.
 - Deployed-domain SEO / social-card validator — production web host returning **502** (apex) / **500** (`www`) as of 2026-12-10; live API project is up.
-- Authenticated R2 upload path (Cloudinary feed upload verified 2026-12-10 after metadata-match fix; no `R2_*` on disposable stack).
+- Authenticated R2 upload path; supabase-provider upload E2E once Storage API is enabled on a stack (`trc-media` bucket now in migrations).
 - Wholesale Paystack/Korapay end-to-end (providers disabled locally by design).
-- Live apply of migration `20261264` (merged in PR #113; local policies verified with split restrictors + winner SELECT; live still needs rotated `TRC_DATABASE_URL`).
+- Live apply of migrations `20261264`, `20261265`, `20261266` (need rotated `TRC_DATABASE_URL`).
 - Production web host recovery (`theremnantclan.com` 5xx) before deployed SEO/social-card checks.
