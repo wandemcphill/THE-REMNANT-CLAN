@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (finance settings owner patch; live apply still blocked)
+Last updated: 2026-12-10 (local authz matrix sweep #175–#192; live apply still blocked)
 
 ## Mission
 
@@ -18,6 +18,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 - Quizzes: SSR seeded arenas; Mumcy create-pack + member `submit_quiz_answer` scoreboard; answer-key column secrecy + reveal feedback.
 - Referrals `claim_referral_code`; albums gifter/Mumcy create vs member deny; birthdays day/month + signed-in list.
 - Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket).
+- Authz/RPC matrix extended (#175–#192): sponsor operator search/remove; campaign upsert→evidence→grant/reject/reopen; comm fanout test_mode + claim_due service gate; prize convert; raffle freeze/cancel/settle + audience freeze; box crown + chief/mod/affiliate/roster scopes; treasury balance operator view; PIN winner redeem; trader buyback create/confirm; trader apply/reject; finance settings owner patch.
 
 ### Critical live blocker
 
@@ -113,6 +114,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #190 | Buyback confirm settle owner authz |
 | #191 | Trader apply submit + staff reject review |
 | #192 | Finance settings owner-only patch authz |
+| #193 | Coordination: local authz matrix sweep summary |
 
 ## Release readiness
 
