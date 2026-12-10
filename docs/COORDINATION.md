@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (referrals/albums/birthdays proofs; live apply still blocked)
+Last updated: 2026-12-10 (notifications/wallet-claim proofs; live apply still blocked)
 
 ## Mission
 
@@ -16,6 +16,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 - Ad placement mounts + click RPC fix: home kinetic stage + feed cards; `/battles` arena sponsor; `/giveaways` giveaway sponsor; lazy postgrest `.then` on CTA clicks (#131–#133).
 - Home HQ dead UI: trailer spotlight, gifters/sponsors swiper, header LIVE Bell (#134–#136).
 - Quizzes: SSR seeded arenas; Mumcy create-pack + member `submit_quiz_answer` scoreboard; answer-key column secrecy + reveal feedback.
+- Referrals `claim_referral_code`; albums gifter/Mumcy create vs member deny; birthdays day/month + signed-in list.
 - Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket).
 
 ### Critical live blocker
@@ -70,6 +71,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #148 | Quiz arena local runtime audit (`/quizzes` answer + staff pack) |
 | #149 | Live stage + contestant spotlight + supplemental route SSR |
 | #150 | Referrals claim + albums RLS + birthdays signed-in list |
+| #151 | Notifications mark-read + comm prefs + wallet daily claim |
 
 ## Release readiness
 

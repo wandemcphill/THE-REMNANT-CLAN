@@ -50,9 +50,9 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/subscribers` | Public / All | Queued | Baseline verified PRD-compliant (Picture + `@username` only) |
 | `/advertise` | Advertisers | Queued | Self-serve media kit & placements |
 | `/download` | Public / Mobile | Queued | PWA / Capacitor download |
-| `/tutorials` | Public / All | Queued | Guides |
-| `/trailers` | Public / All | Queued | Media trailers |
-| `/recap` | Public / All | Queued | Public recap |
+| `/tutorials` | Public / All | Verified (local SSR) | Guide/tutorial copy **200** |
+| `/trailers` | Public / All | Verified (local SSR) | Local QA Trailer + YouTube Watch |
+| `/recap` | Public / All | Verified (local SSR) | Recap/highlight copy **200** |
 | `/verify/[serial]` | Public | Queued | Anti-copy Clan Seal verification |
 | `/profile/[username]` | Public / Members | Queued | Public profile |
 
@@ -62,8 +62,8 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/dashboard` | Members | Queued | Member hub |
 | `/passport` | Members | Queued | Clan Passport + Anti-copy seal studio |
 | `/missions` | Members | Queued | Loyalty missions & streaks |
-| `/notifications` | Members | Queued | Notification center |
-| `/alerts` | Members / Guests | Queued | Alert opt-in / opt-out |
+| `/notifications` | Members | Verified (local runtime) | Vote notification + mark-read + comm prefs (2026-12-10) |
+| `/alerts` | Members / Guests | Verified (local SSR) | Opt-in shell **200** |
 | `/messages` | Privileged roles | Queued | Mumcy ↔ privileged roles only (RLS) |
 | `/help` | Members / Staff | Queued | Community Help Segment queue |
 | `/birthdays` | Members | Verified (local runtime) | Day/month PATCH + signed-in celebrant list; anon hidden (2026-12-10) |
@@ -94,7 +94,7 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 |-------|----------|--------|------------------|
 | `/coins` | Members | Queued | Coin overview |
 | `/wallet` | Members | Queued | Depends on WS-B PR #33 ledger repair |
-| `/wallet/claim` | Members | Queued | Daily claims |
+| `/wallet/claim` | Members | Verified (local runtime) | Page **200** + `claim_daily_checkin` streak/points (2026-12-10) |
 | `/wallet/campaigns` | Members / Sponsors | Queued | Rewarded campaigns |
 | `/cashout` | Members | Queued | Depends on WS-B PR #34 security gate |
 | `/marketplace/buy` | Members | Queued | Baseline screenshot captured; elevate empty-offer state |
