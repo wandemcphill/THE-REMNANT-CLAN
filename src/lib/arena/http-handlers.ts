@@ -243,7 +243,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         return NextResponse.json({ ok: true, ...sync });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to load snapshot";
-        const status = /not found/i.test(message) ? 404 : 400;
+        const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },
@@ -281,7 +281,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         return NextResponse.json({ ok: true, ...replay });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to load replay";
-        const status = /not found/i.test(message) ? 404 : 400;
+        const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },
