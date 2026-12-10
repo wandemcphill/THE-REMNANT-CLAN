@@ -126,14 +126,11 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 
 ## Open visual/functional defects (from baseline QA)
 
-1. `/battles`: horizontal scrollbar visible beneath category filter pills; stacked card rhythm needs tightening.
-2. `/affiliates`: duplicate handle rendered (`Host: Kash (@kashboxarena) (@kashboxarena)`).
-3. `/live`: decorative emoji (`🚀 Road to 1K LIVE Access`) violates Obsidian Gold craft bar.
-4. `/marketplace/buy`: bare text empty state ("No live offers match these filters.") needs shared `EmptyState` primitive + action cue.
+Baseline defects below are **closed** on `main` (pills overflow, affiliate duplicate handle, live rocket emoji, marketplace `EmptyState`). No open tracker defects remain from that list as of 2026-12-10.
 
 ## Next implementation priorities
 
-1. Complete Team A foundation (`feat/obsidian-gold-foundation`) and integrate into `main`.
-2. Dispatch Team B (Public), Team D (Games & Competitions), and Team E (Raffles & Sponsorship) in parallel isolated worktrees.
-3. Dispatch Team C (Member), Team F (Coins & Trader — after WS-B #33/#34 clear), and Team G (Admin).
-4. Continuous Team H (Responsive) + Team I (Browser QA) verification across every batch.
+1. **P0 live:** apply migrations `20261264`–`20261266` with rotated `TRC_DATABASE_URL`.
+2. **P0 host:** restore `theremnantclan.com` DNS/HTTP, then SEO/social-card validator.
+3. Storage/R2 E2E upload on a stack with Storage API enabled; Paystack/Korapay if required for go-live.
+4. Owner acceptance of remaining PWA/Capacitor signed-build gaps (`beforeinstallprompt` device proof, Play `.aab`, iOS `.ipa`).
