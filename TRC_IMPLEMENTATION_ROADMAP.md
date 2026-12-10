@@ -6,37 +6,34 @@
 
 ---
 
-## Phase 0 — Mandatory Pre-Expansion Stabilization & Integrity Fixes (MOSTLY COMPLETE LOCALLY)
+## Phase 0 — Mandatory Pre-Expansion Stabilization & Integrity Fixes (CORE & TAIL COMPLETE LOCALLY)
 
-*Live catch-up `20261264`–`20261269` is ALREADY applied & verified on live Supabase (`jjpuqygbteoqeutgvuab`). Most SQL & app P0/P1 fixes are now committed and test-verified on `trc-gemini-handover-2026-12-10` (`20261270` + `f2e8e2b` + `c6c7cb7`), awaiting PR review & live promotion. Close the remaining Phase 0 tail items below before launching live expansion features.*
+*Live catch-up `20261264`–`20261269` is ALREADY applied & verified on live Supabase (`jjpuqygbteoqeutgvuab`). Core SQL & app P0/P1 fixes (`20261270` + `f2e8e2b`) AND Phase 0 tail hardening (`20261271` + `7a456bf` + `2a226af`) are now committed and test-verified locally on `trc-gemini-handover-2026-12-10`, awaiting PR review & live promotion.*
 
 ### Parallel Workstream P0-A: Database & Financial Integrity (SQL Migrations)
 1. **Completed Live (`jjpuqygbteoqeutgvuab`)**: `20261264`–`20261269` applied & verified read-only. **Owner action required: rotate the exposed live DB password in Supabase Dashboard immediately.**
-2. **Completed Locally on Branch (`20261270_trc_p0_p1_integrity_and_security_fixes.sql`, verified `13/13` in `p0-integrity-fixes.test.mjs`) — Promote via PR Review**:
+2. **Completed Locally on Branch (`20261270` + `20261271`, verified `100/100` replay, `13/13` P0 + `3/3` tail PASS) — Promote via PR Review**:
    - **D1 (`trc_p2p_create_order`, `expire`, `admin_resolve`)**: Debits/refunds `user:<uid>:trc_coin:withdrawable_prize` when `direction = 'user_sells'`. *(Confirm no conflicting live open `user_sells` orders before applying live.)*
    - **D2 (`trc_coin_reconcile_supply()`)**: Sums all non-contra buckets (`user_promotional_wallets`, `user_withdrawable_prize_wallets`, `promotional_allocation`, `company_sponsor_wallets`, `other_non_contra`).
    - **D3 (`trc_raffle_*`)**: Decouples `publish_seed_commit` & `sponsor_contribute` from freezing fee; freezes `fee_frozen_at` ONLY on ticket #1; locks `trc_raffle_set_fee_bps` to owner-only + `(500, 1000, 1500, 2000)`; copies `audience_scope` in weekly generator.
    - **D4 (`trc_raffle_cancel_refund_draw`)**: Refunds promo->promo and ord->ord, skips 0-fee legs, uses per-order unique refs, refunds company + personal sponsors (`raffle_sponsorship_refund` event).
    - **D6 (`trc_trader_profiles_select` + `trc_list_approved_trader_cards`)** & **D7 (`trc_coin_fund_promotional_allocation`)**.
-   - **Security/Points/Realtime**: `trc.trusted_rpc='1'` added to `enter_clan_giveaway`, `complete_clan_mission`, `private.reward_birthday_wish`, `private.sync_box_votes_count`; `submit_quiz_answer` locked to `status='live'` + active `sort_order`; `quiz_scores_write_staff` updated for affiliate staff; all 5 Realtime tables ensured in `supabase_realtime`; `search_path=''` fixed on 2 functions.
-3. **Remaining Phase 0 DB Tail (Queued in `20261271+`)**:
-   - Verify/patch `draw_giveaway_winners` (`20261241:114-142`) with `trc.trusted_rpc='1'`.
-   - Enforce delegate spend limits in `trc_coin_confirm_buyback_payment` & add buyback cancel RPC.
-   - Add `trc_live_chat_mutes` table + RLS policy blocking muted users from `live_chat_messages` INSERT.
+   - **Security, Points & Realtime (`20261270` + `20261271`)**: `trc.trusted_rpc='1'` added to `enter_clan_giveaway`, `draw_giveaway_winners` (+ `service_role`), `complete_clan_mission`, `private.reward_birthday_wish`, `private.sync_box_votes_count`; `submit_quiz_answer` locked to `status='live'` + active `sort_order`; `quiz_scores_write_staff` updated for affiliate staff; all 5 Realtime tables ensured; `search_path=''` fixed on 2 functions.
+   - **Buyback & Live Chat Mutes (`20261271`)**: Delegate `max_transaction_amount` / `approval_threshold` checks added to `trc_coin_confirm_buyback_payment`; idempotent `trc_coin_cancel_buyback_order` RPC added; `public.trc_live_chat_mutes` table + `live_chat_insert` RLS mute check added.
+3. **Remaining Phase 0 DB / Ops Tail**:
    - Confirm `trc_coin_finance_settings` (`payment_mode` is currently `'automatic'` live) with owner and schedule `recoverStaleWholesaleOrders`.
 
 ### Parallel Workstream P0-B: Backend Routes, Tracking & Finance UI Fixes
-1. **Completed Locally on Branch (`f2e8e2b`)**: Fixed **D5** `/admin/finance` columns + **D3** owner 5/10/15/20% fee selector (`FinanceControlTowerClient.tsx`), **D6** `marketplace/{buy,sell}` safe card RPC (`marketplace-offers.ts`), **D8** Korapay case-insensitive HMAC + parameterized queries + event audit + live `getWholesaleSellRateNgn()`, **D12** KYC reviewer role + `/api/upload` `trader_kyc` block, 3 lazy `.then()` RPCs, `globals.css` `@layer components` + `prefers-reduced-motion`, global `/sw.js` reg (`AppShell.tsx`), multi-device Web Push (`worker-http.ts`), `DynamicAdStage` tab-visibility gating.
-2. **Remaining Phase 0 App / Ops Tail (Queued for Grok)**:
-   - **D10**: Nonce-based idempotency keys (`MarketplaceTradeClient`, `RaffleDrawClient`, treasury transfers).
-   - **D11**: Missing Finance UI (manual wholesale order + evidence + admin approve, buyback review/cancel, treasury permission grant/revoke, raffle sponsorship contribute UI).
-   - Paystack `.upsert()` duplicate-event edge case, `/api/upload/verify-battle-video` `CLOUDINARY_URL` parsing, worker batching `>25/min`, `sw.js` chunk cache + `notificationclick`.
-   - Align DM UI with `20261246`, fix `/directory` `state_of_origin` + affiliate filter, fix `/gifters` `tiktok_synced_at` SSR scrape storm, wire `/clinic` Blast Push, replace `/recap` & `ModeratorDesk` fake client state, unify `EmptyState`, add missing `CommandPaletteModal` routes.
-   - Restore live production web host (`theremnantclan.com`) & run `scripts/communications/communications-integrity-db.mjs` natively on Linux CI (`--network host`).
+1. **Completed Locally on Branch (`f2e8e2b`, `7a456bf`, `2a226af`)**:
+   - **Finance, Payments & Idempotency**: Fixed **D5** `/admin/finance` columns + **D3** owner 5/10/15/20% fee selector (`FinanceControlTowerClient`), **D6** safe trader card RPC (`marketplace-offers.ts`), **D8** Korapay case-insensitive HMAC + parameterized queries + event audit + Paystack `.upsert()` + live `getWholesaleSellRateNgn()`, **D10** nonce idempotency keys on `MarketplaceClient` & `TreasuryAdminClient`, **D11** UIs on `TraderBuybackClient` (cancel order), `TraderWholesaleClient` (manual order creation + evidence submission), and `TreasuryAdminClient` (promo top-up, treasury delegation grant/revoke, trader buyback desk, manual wholesale approve), **D12** KYC reviewer role + `/api/upload` `trader_kyc` block + `verify-battle-video` `CLOUDINARY_URL` parsing.
+   - **DM Parity, Perf & PWA**: `20261246` DM alignment (`messages/page.tsx`, `DirectMessagesClient`, `profile/[username]/page.tsx`); staff-only TikTok SSR sync (`gifters`, `profile`); admin-gated `dashboard` count queries; signed-in `state_of_origin` query in `directory`; DB-persisted mute/unmute (`ModeratorDesk`); fixed `/marketplace/buy` alert link; full `CommandPaletteModal` route indexing; 3 lazy `.then()` RPCs; `globals.css` `@layer components` + `prefers-reduced-motion`; global `/sw.js` reg (`AppShell`) + `/_next/static/` cache-first + `notificationclick` navigate; multi-device Web Push fan-out (`worker-http.ts`); `DynamicAdStage` visibility & reduced-motion gating.
+2. **Remaining Minor Phase 0 Cleanup Tail (Queued for Grok)**:
+   - Add raffle sponsor contribute UI on `/admin/sponsors` / `/admin/finance`, batch worker (`>25/min`), Realtime unread `/notifications` bell, wire `/clinic` Blast Push & `/recap` DB persistence, remove duplicate `EmptyState` in `PageChrome.tsx`, replace raw `<img>` tags with `next/image`/lazy loading, and reduce triple `auth.getUser()` & N+1 chat `profiles` lookups.
+   - Restore live production web host (`theremnantclan.com`), restart Docker Desktop for 9-harness re-run, & run `scripts/communications/communications-integrity-db.mjs` natively on Linux CI (`--network host`).
 
 ### Phase 0 Acceptance Criteria & Tests
-- Already passing locally (`c6c7cb7`): `replay-migrations.mjs` (`99/99`), `raffle-concurrency.test.mjs` (`4/4`), `p2p-oversell.test.mjs` (`3/3`), `raffle-freeze-race.test.mjs` (`5/5`), `p0-integrity-fixes.test.mjs` (`13/13`, incl. `trc_coin_reconcile_supply()` `balanced:true`), `tsc --noEmit`, `vitest` (`49/49`, `265/265`), `next build` (`89/89`).
-- Remaining acceptance checks once Phase 0 tail & PR merge land: Linux CI pass for `communications-integrity-db.mjs`, zero live `user_sells` migration conflict, and manual/UI smoke checks on `D10`/`D11`.
+- Passing on latest branch code (`1c7498a`): `npm run lint` (`tsc --noEmit` exit `0`), `npx vitest run --testTimeout=15000` (`51/51` files, `271/271` tests PASS), `npm run build` (`89/89` routes PASS).
+- Passing on local Postgres 16: `100/100` replay + `13/13` P0 + `3/3` Phase 0 tail PASS (`task-914`); 6 concurrency/expansion/media/campaign harnesses PASS on `99/99` replay (`task-792`, re-run all 9 together once Docker Desktop restarts).
 
 ---
 
@@ -58,7 +55,7 @@
 
 ## Phase 2 — Universal Match Orchestrator, Solo/1v1/3P/Private Quiz Arena & Leaderboards (Week 2–4)
 
-*Builds on verified foundations: `src/lib/arena/{events,projection,match-orchestrator}.ts` (`ArenaMatchCoordinator`), `src/lib/games/quiz-arena.ts`, `src/lib/tournaments/brackets.ts`, and draft `trc_arena_*` tables in `docs/expansion/001_trc_expansion_schema_draft.sql`.*
+*Builds on verified foundations: `src/lib/arena/{events,projection,match-orchestrator,server-service}.ts` (`ArenaMatchCoordinator`, `ArenaServerService`), `src/lib/games/quiz-arena.ts`, `src/lib/tournaments/brackets.ts`, and draft `trc_arena_*` tables in `docs/expansion/001_trc_expansion_schema_draft.sql`.*
 
 - **DB Migration**:
   - `trc_arena_matches` (`game_type`, `mode`: `solo | matchmaking_1v1 | matchmaking_3p | private_room | game_show | tournament_heat | championship`, `status`, `seed_commit`, `broadcast_delay_ms`, `prize_funding_id`, `seq`), `trc_arena_participants`, `trc_arena_submissions` (`client_action_id` unique per match/user for reconnect idempotency), `trc_arena_events` (`seq` monotonic log), `trc_friendships` / private room invites, `trc_leaderboards` (materialized/rollup by global, country/Nigeria, friends, category, daily/weekly/monthly).
@@ -73,14 +70,14 @@
 
 ## Phase 3 — Tournament Brackets & Quiz Game Show Mode (Week 4–6)
 
-*Builds on verified foundations: `src/lib/tournaments/brackets.ts`, `src/lib/games/game-show.ts`, `ArenaMatchCoordinator` (`src/lib/arena/match-orchestrator.ts`), and draft `trc_tournament*` tables in `docs/expansion/001_trc_expansion_schema_draft.sql`.*
+*Builds on verified foundations: `src/lib/tournaments/brackets.ts`, `src/components/tournaments/TournamentBracketView.tsx`, `src/lib/games/{game-show,board-stage}.ts`, `src/components/games/QuizGameShowStage.tsx`, `ArenaServerService` (`src/lib/arena/server-service.ts`), and draft `trc_tournament*` tables in `docs/expansion/001_trc_expansion_schema_draft.sql`.*
 
 - **DB & Backend**:
   - `trc_tournaments`, `trc_tournament_stages` (qualification heats, single/double elim, Swiss, round-robin, monthly championship), `trc_tournament_entries`, `trc_tournament_fixtures` (bracket node keys matching `brackets.ts`: `U1-0`, `L1-0`, `GF`, `3P`).
   - Game Show match controller wiring `startTurnQuestion`, `submitTurnAnswer`, `pressShowBuzzer`, `submitBuzzAnswer`, `eliminateLowestContestants` into Supabase Broadcast + Presence with configurable contestants (default 5), timers, and final duel.
 - **Frontend**:
-  - Live Interactive Bracket Viewer (adapted from MIT `LeagueCircuit` `BracketView.tsx` in Obsidian Gold styling).
-  - Quiz Game Show Stage UI (5-podium layout, turn countdown, armed/locked false-start buzzer indicator, elimination & final duel transitions).
+  - Live Interactive Bracket Viewer (`TournamentBracketView.tsx`, adapted from MIT `LeagueCircuit` pattern in Obsidian Gold styling).
+  - Quiz Game Show Stage UI (`QuizGameShowStage.tsx` — 5-podium layout, turn countdown, armed/locked false-start buzzer CTA, elimination & final duel transitions).
 - **Acceptance & Tests**:
   - End-to-end 16-player qualification heats -> quarterfinals -> semifinals -> finals progression; buzzer false-start lock & steal scoring verified via Vitest + multi-client Postgres harness.
 
@@ -88,13 +85,13 @@
 
 ## Phase 4 — Three Distinct 2D Games + Penalty Clash (Week 6–8)
 
-*Builds on verified foundations: `src/lib/games/{penalty-clash,penalty-clash-stage,dice-race,drop-zone,roll-and-drop}.ts`, `ArenaMatchCoordinator` (`src/lib/arena/match-orchestrator.ts`), and `src/components/games/PenaltyClashStage.tsx`.*
+*Builds on verified foundations: `src/lib/games/{penalty-clash,penalty-clash-stage,board-stage,dice-race,drop-zone,roll-and-drop}.ts`, `ArenaServerService` (`src/lib/arena/server-service.ts`), and dual-mode UI components `src/components/games/{PenaltyClashStage,DiceRaceStage,DropZoneStage}.tsx`.*
 
 - **Deliver 4 Completely Separate Selectable Game Modes** (never collapsed into one):
-  1. **Penalty Clash** (`/arena/penalty-clash`): Quiz role assignment (`assignPenaltyRolesFromQuiz`), hidden 9-zone simultaneous selection UI, and dual-mode SVG/Canvas stage (`src/components/games/PenaltyClashStage.tsx` + `src/lib/games/penalty-clash-stage.ts`) adapting `CarlosSardo/padishooter89`'s 800x600 perspective pitch & goal (`PADI_SHOOTER_89_STAGE`, TRC clan kits only — zero third-party football club names). Strict on-target rules (0 misses, center-hold save vs center-move goal).
-  2. **Dice Race** (`/arena/dice-race`): Quiz-unlocked rolls (`unlockDiceRollFromQuiz`), 1–100 SVG numbered board with snakes & ladders, synchronized token movement.
-  3. **Drop Zone** (`/arena/drop-zone`): Quiz-earned tokens (`awardDropZoneTokens`), 5-lane deterministic 2D coin-pusher shelf canvas/SVG visualization, multiplier pockets.
-  4. **Roll & Drop** (`/arena/roll-and-drop`): Two-phase hybrid (dice roll sets drop count & golden multiplier -> player chooses lanes on deterministic coin-pusher deck).
+  1. **Penalty Clash** (`/arena/penalty-clash`): Quiz role assignment (`assignPenaltyRolesFromQuiz`), hidden 9-zone simultaneous selection UI, and dual-mode stage (`PenaltyClashStage.tsx` + `penalty-clash-stage.ts`) adapting `CarlosSardo/padishooter89`'s 800x600 perspective pitch & goal (`PADI_SHOOTER_89_STAGE`, TRC clan kits only — zero third-party football club names). Strict on-target rules (0 misses, center-hold save vs center-move goal).
+  2. **Dice Race** (`/arena/dice-race`): Quiz-unlocked rolls (`unlockDiceRollFromQuiz`), 1–100 SVG numbered board with snakes & ladders (`DiceRaceStage.tsx`), synchronized token movement.
+  3. **Drop Zone** (`/arena/drop-zone`): Quiz-earned tokens (`awardDropZoneTokens`), 5-lane deterministic 2D coin-pusher deck (`DropZoneStage.tsx`), multiplier pockets.
+  4. **Roll & Drop** (`/arena/roll-and-drop`): Two-phase hybrid (dice roll sets drop count & golden multiplier -> player chooses lanes on deterministic coin-pusher deck using `DropZoneStage` `hybridBanner`).
 - **Acceptance & Tests**:
   - Identical state replay between server snapshot and spectator streams across all 4 games; Penalty Clash 81-case rule verification + quiz speed tiebreak + both-wrong no-penalty flow.
 
@@ -102,12 +99,12 @@
 
 ## Phase 5 — Universal Live Arena, Broadcast Spectator Engine & Low-Data Mode (Week 8–10)
 
-*First-release requirement; builds on `src/lib/arena/{events,projection,match-orchestrator}.ts` (`buildFairReplayBundle`), `src/components/games/PenaltyClashStage.tsx`, draft `trc_arena_{events,commentators,chat_messages,chat_bans,follows}` + `trc_get_arena_match_public_summary` RPC, and `TRC_ARCHITECTURE_AUDIT.md §6`.*
+*First-release requirement; builds on `src/lib/arena/{events,projection,match-orchestrator,server-service}.ts` (`buildFairReplayBundle`, `<5 KB` Low-Data snapshots), all 5 dual-mode UI stage components, draft `trc_arena_{events,commentators,chat_messages,chat_bans,follows}` + `trc_get_arena_match_public_summary` RPC, `20261271` persisted mutes, and `TRC_ARCHITECTURE_AUDIT.md §6`.*
 
 - **Backend & Realtime**:
   - Dedicated Live Arena Hub (`/arena` + `/live` unification): Currently Live, Upcoming, Featured, Tournament Stages, Finals, Replays, Completed Results.
   - Supabase Realtime **Broadcast + Presence** room engine (`arena:match:{id}`): audience counts, authorised commentators, live commentary stream, moderated spectator chat (persisted mutes/slow-mode), reactions, configurable `broadcast_delay_ms` gating, and active-tournament replay spoiler suppression.
-  - Communications upgrade: Global `/sw.js` registration (already moved into `AppShell.tsx`) + static chunk caching, multi-device Web Push fan-out (already fixed in `worker-http.ts`), batched worker (`limit: 100` concurrent chunking), and Realtime `trc_notifications` inbox badge.
+  - Communications upgrade: Global `/sw.js` registration + `/_next/static/` chunk caching + `notificationclick` navigate (already completed locally), multi-device Web Push fan-out (already fixed in `worker-http.ts`), batched worker (`limit: 100` concurrent chunking), and Realtime `trc_notifications` inbox badge.
 - **Frontend Dual Modes**:
   - **Full Broadcast View**: 2D animated canvas/SVG stages, Web Audio chiptune cues (muted toggle), sponsor break banners, commentary & chat drawer.
   - **Low-Data View**: Toggleable (and auto-suggested on `Save-Data` / slow connection); consumes same `ProjectedMatchState` with `mode: "low_data"`, drops particles/animations/confetti/sound/images, <5 KB deltas, `loading="lazy"` / `next/image` everywhere, CSS Tailwind v4 cascade & `prefers-reduced-motion` fixes (`globals.css`), reconnect resync banner (`dedupeAndOrderEvents`).
