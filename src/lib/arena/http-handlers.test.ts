@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createArenaEvent } from "@/lib/arena/events";
 import {
   createArenaHttpHandlers,
   type ArenaRequestAuth,
@@ -237,5 +238,51 @@ describe("createArenaHttpHandlers", () => {
     );
     expect(roll.status).toBe(503);
     expect((await roll.json()).error).toContain("server RNG secret is not configured");
+
+  it("does not let spectators disable tournament replay spoiler protection via query parameters", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaHttpHandlers({
+      service,
+      resolveAuth: async () => ({ userId: null, isStaff: false }),
+      now: () => 1_760_000_030_000,
+    });
+    const { state } = createQuizArenaMatch({
+      matchId: "replay-spoiler-api",
+      mode: "duel_1v1",
+      tournamentId: "tournament-still-running",
+      participantIds: ["u-1", "u-2"],
+      participantExposedFamilyIds: {},
+      bank: NAIJA_QUIZ_SEED_PACK,
+      questionCount: 1,
+      seed: "replay-spoiler-seed",
+      nowMs: 1_760_000_000_000,
+    });
+    const spoiler = createArenaEvent({
+      matchId: "replay-spoiler-api",
+      tournamentId: "tournament-still-running",
+      gameType: "quiz_arena",
+      type: "round.completed",
+      seq: 1,
+      occurredAtMs: 1_760_000_001_000,
+      idempotencyKey: "replay-spoiler-1",
+      payload: { nextRoundBracket: ["SF-1"], futureMatchups: ["u-1-vs-u-9"] },
+    });
+    await service.registerMatch({
+      matchId: "replay-spoiler-api",
+      tournamentId: "tournament-still-running",
+      status: "completed",
+      initialEngine: { gameType: "quiz_arena", state: { ...state, phase: "completed" } },
+      initialEvents: [spoiler],
+    });
+
+    const response = await handlers.getReplay(
+      new Request("https://trc.test/api/arena/matches/replay-spoiler-api/replay?tournamentActive=0"),
+      "replay-spoiler-api"
+    );
+    expect(response.status).toBe(200);
+    const replay = await response.json();
+    expect(replay.events[0]?.payload.nextRoundBracket).toBeUndefined();
+    expect(replay.events[0]?.payload.futureMatchups).toBeUndefined();
+  });
   });
 });
