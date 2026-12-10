@@ -210,13 +210,13 @@ try {
   );
   await admin.query("select set_config('request.jwt.claim.role', 'service_role', false)");
   await admin.query(
-    "select public.trc_raffle_generate_weekly_instances((timezone('Africa/Lagos', now()))::date, 14)"
+    "select public.trc_raffle_generate_weekly_instances((timezone('Africa/Lagos', now()))::date + 21, 7)"
   );
 
   const subDraw = (
     await admin.query(
       `select audience_scope, fee_frozen_at from public.trc_raffle_draws
-       where weekday = 1 and draw_at > now() order by draw_at asc limit 1`
+       where weekday = 1 and draw_at > now() order by draw_at desc limit 1`
     )
   ).rows[0];
   pass(
@@ -225,14 +225,18 @@ try {
     `audience=${subDraw?.audience_scope}, fee_frozen_at=${subDraw?.fee_frozen_at}`
   );
 
-  // Pick a non-subscribers draw with draw_at in future
+  // Pick a newly generated unfrozen non-subscribers draw with draw_at in future
   const targetDraw = (
     await admin.query(
       `select * from public.trc_raffle_draws
-       where audience_scope = 'all' and draw_at > now() + interval '2 hours' and status = 'open'
-       order by draw_at asc limit 1`
+       where audience_scope = 'all'
+         and draw_at > now() + interval '2 hours'
+         and status in ('scheduled', 'open')
+         and fee_frozen_at is null
+       order by draw_at desc limit 1`
     )
   ).rows[0];
+  if (!targetDraw) throw new Error("expected unfrozen generated draw with audience_scope='all'");
   const price = Number(targetDraw.ticket_price);
 
   // Sponsor BEFORE ticket #1 (company + personal gifter) should keep fee unfrozen
@@ -432,9 +436,12 @@ try {
   // ---------------------------------------------------------------------------
   const actorId = await makeUser("rpc_actor");
   const celebId = await makeUser("celebrant");
+  await admin.query("begin");
+  await admin.query("select set_config('trc.trusted_rpc', '1', true)");
   await admin.query("update public.profiles set raffle_tickets = 3, loyalty_points = 10 where id = $1", [
     actorId,
   ]);
+  await admin.query("commit");
   const mission = (
     await admin.query(
       "insert into public.missions (title, description, points_reward, raffle_reward) values ('Daily M', 'Test', 25, 2) returning id"
@@ -464,22 +471,25 @@ try {
     )
   ).rows[0];
 
-  await runAsAuth(actorId, async (c) => {
-    await c.query("select public.complete_clan_mission($1::uuid, 'ok')", [mission.id]);
-    await c.query("select public.enter_clan_giveaway($1::uuid)", [giveaway.id]);
-    await c.query(
+  // Run each routine in its own separate transaction so trc.trusted_rpc never carries over between steps
+  await runAsAuth(actorId, (c) => c.query("select public.complete_clan_mission($1::uuid, 'ok')", [mission.id]));
+  await runAsAuth(actorId, (c) => c.query("select public.enter_clan_giveaway($1::uuid)", [giveaway.id]));
+  await runAsAuth(actorId, (c) =>
+    c.query(
       "insert into public.birthday_wishes (celebrant_id, sender_id, wish_message) values ($1, $2, 'HBD!')",
       [celebId, actorId]
-    );
-    await c.query("select public.trc_box_cast_vote($1::uuid, $2::uuid)", [boxEvent.id, boxApp.id]);
-  });
+    )
+  );
+  await runAsAuth(actorId, (c) =>
+    c.query("select public.trc_box_cast_vote($1::uuid, $2::uuid)", [boxEvent.id, boxApp.id])
+  );
 
   const actorAfter = (
     await admin.query("select loyalty_points, raffle_tickets from public.profiles where id = $1", [actorId])
   ).rows[0];
   // Expected: 10 + 25 (mission) + 10 (giveaway) + 5 (wish) + 15 (box vote) = 65; tickets: 3 + 2 - 1 = 4
   pass(
-    "trc.trusted_rpc persists points & tickets across mission, giveaway, wish, and box vote",
+    "trc.trusted_rpc persists points & tickets across 4 independent transactions",
     actorAfter.loyalty_points === 65 && actorAfter.raffle_tickets === 4,
     `loyalty_points=${actorAfter.loyalty_points} (exp 65), raffle_tickets=${actorAfter.raffle_tickets} (exp 4)`
   );

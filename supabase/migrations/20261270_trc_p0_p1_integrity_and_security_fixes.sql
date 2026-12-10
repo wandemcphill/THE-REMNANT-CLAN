@@ -535,7 +535,7 @@ begin
     raise exception 'only platform owner can configure raffle fee';
   end if;
   if p_fee_bps is null or p_fee_bps not in (500, 1000, 1500, 2000) then
-    raise exception 'platform fee must be 500, 1000, 1500, or 2000 bps (5%, 10%, 15%, or 20%)';
+    raise exception 'platform fee must be 500, 1000, 1500, or 2000 bps (5, 10, 15, or 20 percent)';
   end if;
 
   select * into v_draw
