@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (admin/trader/seal verify sweep; live apply still blocked)
+Last updated: 2026-12-10 (frontend tracker local-verify sweep; live apply still blocked)
 
 ## Mission
 
@@ -75,6 +75,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #152 | Stage crown winner RPC + admin desk access gate |
 | #153 | Clinic booking staff schedule + trader desk SSR |
 | #154 | Extended admin/trader desks + seal verify RPC secrecy |
+| #155 | Frontend tracker: mark locally proven routes Verified |
 
 ## Release readiness
 
