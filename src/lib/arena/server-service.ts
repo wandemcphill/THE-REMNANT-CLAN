@@ -86,6 +86,11 @@ export function measureSerializedBytes(payload: unknown): number {
 export class ArenaServerService {
   constructor(private readonly store: ArenaStoreAdapter) {}
 
+  /** Read the authoritative match record for trusted server-side policy decisions. */
+  async getMatchRecord(matchId: string): Promise<ArenaMatchRecord | null> {
+    return this.store.getMatch(matchId);
+  }
+
   async registerMatch(input: {
     matchId: string;
     tournamentId?: string;
