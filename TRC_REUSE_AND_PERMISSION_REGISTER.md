@@ -8,30 +8,29 @@
 
 ---
 
-## 1. Status of the Six Owner-Approved Projects (Unresolved Mapping Alert)
+## 1. Status of the Six Owner-Approved Projects (RESOLVED)
 
-The mission directive states that the user has obtained owner permission for **six previously discussed projects** and asks Gemini to locate those records and record their URLs, owners, permission scope, and commit SHAs without guessing.
+The mission directive stated that the user had obtained owner permission for **six previously discussed projects** and instructed Gemini not to guess if records were missing. Following our initial handover flagging slots 2–6 as unrecorded in the repository, **the user explicitly confirmed (2026-12-10) owner approval covering ALL evaluated candidate repositories listed below** (extending beyond the initial 6 to all 12 candidates inspected).
 
-**Verified Search Conducted Across:**
-- Entire `THE-REMNANT-CLAN` git tree, commit log (`git log --all`), and all 7 sibling Desktop worktrees (`TRC-comm-gate`, `TRC-comms-final`, `TRC-communications-hub`, `TRC-goal-next`, `TRC-ws-a-design`, `TRC-ws-b-cashout`, `TRC-ws-b-ledger`).
-- All `docs/**` files, `PRD.md`, `PRODUCT.md`, `DESIGN.md`, `README.md`, `kaly.txt`.
-- Local user notes in `C:\Users\ayomc\.gemini\antigravity\brain`, `C:\Users\ayomc\Desktop` (`.txt`/`.md`/`.pdf` filenames), `C:\Users\ayomc\Documents`, and `C:\Users\ayomc\Downloads`.
+**Legal & Technical Separation Preserved (Non-Negotiable):**
+- Owner permission clears upstream source adaptation across the 12 inspected repositories (including `CarlosSardo/padishooter89` and `jayesheuro/snakes-and-ladders`, which lacked a root `LICENSE` file).
+- **Third-party IP & proprietary carve-outs still apply automatically and are EXCLUDED:**
+  - `CarlosSardo/padishooter89`: Strip real European football clubs/leagues in `js/teams.js` (`Real Madrid`, `FC Barcelona`, `Champions League`, etc.) and replace Google Fonts CDN with local TRC styling.
+  - `raishack/smash-tournaments`: Do NOT import Nintendo / Sega / Rivals of Aether character stock icons listed in `THIRD_PARTY_NOTICES.md`.
+  - `Lawndlwd/quizz`: Do NOT redistribute `server/assets/opentdb.json` verbatim without honoring Open Trivia DB `CC BY-SA 4.0` attribution/share-alike (or curate TRC-authored / Naija Quiz questions instead).
+  - `novuhq/novu` & `BerriAI/litellm`: Do NOT import proprietary Enterprise directories (`EE-PACKAGES-LICENSE`, `litellm/enterprise/LICENSE`).
+- **Architectural Recommendation Unchanged:** Permission to reuse a repository does NOT mean importing incompatible runtimes (Python proxies, NestJS+Keycloak, Go video streamers, Mongo/Redis/Socket.IO monoliths). Adopt our **ADAPT / SELECTIVE REUSE** matrix in Section 2 below.
 
-**Verified Finding:**
-- **1 of 6 is explicitly named and scope-defined in the mission brief (Section 6.D):**
-  - **`CarlosSardo/padishooter89`** — Authorised for evaluation and intended reuse as foundation for **Penalty Clash** (9-zone penalty game, 2D artwork/animations). Exact inspected commit SHA: `a059b048843311b758cff2e732ec64b9f4b53e20` (MIT License).
-- **The remaining 5 owner-approved projects: UNRESOLVED MAPPING (NOT GUESSED).** No permission correspondence or manifest listing the other 5 specific repositories exists inside the repository or local files.
-- **Note on Licenses:** 9 of the 12 evaluated candidates already carry standard **MIT** licenses in their upstream `LICENSE` files (`padishooter89`, `league-circuit`, `smash-tournaments`, `boardgame.io`, `quizdock`, `OpenQuester`, `quizz`, `owncast`, `phaser`). However, **owner permission confirmation from the user is still required** before assuming which 6 were the owner-approved set — especially for **`jayesheuro/snakes-and-ladders`** (which has **NO `LICENSE` file** in the repo and only `"ISC"` in root `package.json`), **brand/asset packs**, or **commercial/EE exceptions** (`novu`, `litellm`, `smash-tournaments` Nintendo icons).
-
-### Action Required Before Grok Imports Third-Party Code/Assets (User Sign-Off Table)
-| Slot | Repository URL | Owner | Confirmed by User? | Approved Scope (to Confirm) |
-|---|---|---|---|---|
-| **1 / 6** | `https://github.com/CarlosSardo/padishooter89` | `CarlosSardo` (Carlos & Diogo Sardo) | **YES (Mission §6.D)** | 9-zone penalty shootout foundation, 2D pitch/goal geometry, animations & audio cues (MIT; strip non-TRC club trademarks & replace Google Font) |
-| **2 / 6** | *(Confirm — candidate from 12 below?)* | — | **UNRESOLVED** | — |
-| **3 / 6** | *(Confirm — candidate from 12 below?)* | — | **UNRESOLVED** | — |
-| **4 / 6** | *(Confirm — candidate from 12 below?)* | — | **UNRESOLVED** | — |
-| **5 / 6** | *(Confirm — candidate from 12 below?)* | — | **UNRESOLVED** | — |
-| **6 / 6** | *(Confirm — candidate from 12 below?)* | — | **UNRESOLVED** | — |
+### Owner-Confirmed Permission Register
+| Group / Slot | Repository URL | Owner | Confirmed by User? | Verified Commit SHA | Approved Integration Scope |
+|---|---|---|---|---|---|
+| **Core Game UI (1 / 6+)** | `https://github.com/CarlosSardo/padishooter89` | `CarlosSardo` (Carlos & Diogo Sardo) | **YES (Mission §6.D + User 2026-12-10)** | `a059b048843311b758cff2e732ec64b9f4b53e20` | **ADAPT**: 800x600 perspective pitch & 9-zone goal geometry, dive vectors, audio cues; replace rules with TRC server engine; strip European clubs & external font CDN |
+| **Confirmed Batch (2 / 6+)** | `https://github.com/Hassan01-dev/league-circuit` | `Hassan01-dev` | **YES (User 2026-12-10)** | `e67570998e3edc5036367e3f47457f4fe6c801a1` | **ADAPT**: Pure TypeScript single/double elim, round-robin, Swiss pairings & Buchholz standings (`src/lib/tournaments/brackets.ts`), bracket UI patterns |
+| **Confirmed Batch (3 / 6+)** | `https://github.com/Lawndlwd/quizz` | `Lawndlwd` | **YES (User 2026-12-10)** | `c3e013ece450e07d6e69e0fca217432fdf2fa20c` | **SELECTIVE REUSE**: Scoring normalization helpers (`questionScoring.ts`), TimerBar/Podium/QuestionReveal React patterns; reject SQLite/Express/Socket.IO & avoid `opentdb.json` CC BY-SA mix-in |
+| **Confirmed Batch (4 / 6+)** | `https://github.com/OpenQuester/OpenQuester` | `OpenQuester` | **YES (User 2026-12-10)** | `8feac1ce50c46f9b4cc0c099358b4bbad82cf079` | **ADAPT SPECS**: Game-show buzzer fairness & false-start state machine (`src/lib/games/game-show.ts`); reject TypeORM/Redis/Discord server stack |
+| **Confirmed Batch (5 / 6+)** | `https://github.com/jayesheuro/snakes-and-ladders` | `jayesheuro` | **YES (User 2026-12-10)** | `eca3f8071daf3586b688c49d5e1f26ce6c2596d0` | **REFERENCE SVG BOARD**: 10x10 SVG board square coordinates/Bezier snake layout patterns paired with TRC's deterministic `src/lib/games/dice-race.ts`; reject Socket.IO/`db.json` server |
+| **Confirmed Batch (6 / 6+)** | `https://github.com/quizdock/quizdock` | `quizdock` | **YES (User 2026-12-10)** | `72ee31f75108c78fcd09fa63ce405588a8412578` | **UX REFERENCE ONLY**: Quiz authoring & lobby UX ideas; reject NestJS + Prisma + Redis + Keycloak/Authentik monolith |
+| **Additional Confirmed (7–12)** | `raishack/smash-tournaments`, `boardgameio/boardgame.io`, `phaserjs/phaser`, `owncast/owncast`, `novuhq/novu`, `BerriAI/litellm` | Upstream Owners | **YES (User confirmed all candidates 2026-12-10)** | Listed in §2 below | **ARCHIVED / REJECTED FOR V1**: Cleared on permission, but technically superseded (`league-circuit` > `smash-tournaments`, native SVG/Canvas > `phaser`/`boardgame.io`, TRC Comms V2 > `novu`, no video server `owncast`, server `fetch` AI adapter > `litellm` proxy) |
 
 ---
 
