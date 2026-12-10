@@ -174,3 +174,11 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_raffle_process_due_draws` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
 - `trc_coin_treasury_transfer` (both overloads) — Mumcy and member `permission denied for function` (EXECUTE revoked for `authenticated`; service/owner path).
 
+### Box open_voting / presentation / feature / review / vote (local, 2026-12-09)
+
+- `trc_box_open_voting` — Mumcy returns `status:voting`; plain member `not authorised to open voting for this Box Game`.
+- `trc_box_update_event_presentation` — Mumcy 200; member `not authorised to update this Box Game`.
+- `trc_box_feature_entry` (`main` + host id) — Mumcy `feature_id`; member `not authorised to feature on this page`.
+- `trc_box_set_entry_status` — Mumcy `approved`; member `not authorised to review this entry`.
+- `trc_box_cast_vote` — both Mumcy and member can cast (member path returns `vote_id`).
+
