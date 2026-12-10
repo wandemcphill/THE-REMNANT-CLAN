@@ -40,10 +40,10 @@
 
 | Artifact / State | Live Supabase (`jjpuqygbteoqeutgvuab`) | Branch `trc-gemini-handover-2026-12-10` | Status & Owner Action Needed |
 |---|---|---|---|
-| **Already-merged `main` migrations `20261264`–`20261269`** | **APPLIED & VERIFIED READ-ONLY** (`list_migrations` + `execute_sql`) | Present on `main` & branch | Done! **Rotate the Supabase DB password immediately** (connection strings were pasted in chat earlier). |
-| **Live `trc_coin_finance_settings` (verified read-only)** | `payment_mode = 'automatic'`, `paystack_enabled = true`, `korapay_enabled = true` | Unchanged on live | Verified live state (confirms whether live wholesale should remain `automatic` or pause). |
-| **Live `supabase_realtime` publication (verified read-only)** | Already has `birthday_wishes`, `coin_cashout_requests`, `dm_messages`, `live_chat_messages`; lacks `trc_notifications` | `20261270` idempotently ensures all 5 tables in SQL | `20261270` brings repo replay & `trc_notifications` into parity. |
-| **New Phase 0 migrations `20261270` & `20261271`** | **NOT APPLIED** *(Do not apply until reviewed & merged)* | **Committed & verified locally** (`100/100` replay, `13/13` P0 + `3/3` Phase 0 tail PASS in Postgres 16) | First two migrations to review, merge to `main`, and apply to Supabase. |
+| **Already-merged `main` migrations `20261264`–`20261269`** | **APPLIED & VERIFIED** | Present on `main` & `origin/trc-gemini-handover-2026-12-10` | Done! **Rotate the Supabase DB password immediately** (connection strings were pasted in chat). |
+| **Live `trc_coin_finance_settings` (verified post-migration)** | `payment_mode = 'automatic'`, `paystack_enabled = true`, `korapay_enabled = true`, `wholesale_sell_rate_ngn = 0.80` | Unchanged on live | Preserved intact across `20261270`–`20261271`. |
+| **Live `supabase_realtime` & `trc_live_chat_mutes`** | All 17 tables incl. `trc_notifications` in `supabase_realtime`; `trc_live_chat_mutes` live with RLS `true` | Matches `20261270` & `20261271` | Live & in parity with repo migrations. |
+| **Phase 0 migrations `20261270` & `20261271`** | **APPLIED & VERIFIED LIVE** (`schema_migrations` recorded; `circulating_plus_treasury = 100020 = -opening_contra`) | **Committed & pushed to `origin/trc-gemini-handover-2026-12-10`** | Live DB already has `20261270`–`20261271`; merge PR to deploy matching frontend/API code! |
 | **P0/P1 & D10/D11 App/TypeScript/CSS/SW/Perf Fixes (`f2e8e2b`, `7a456bf`, `2a226af`, `bbf0395`, `d0d481f`)** | Not deployed (`main` untouched @ `8e9531e`) | **Committed & verified locally** (`tsc --noEmit`, `57/57` Vitest `284/284`, `next build` `95` routes / `92` pages) | Included on `trc-gemini-handover-2026-12-10` for PR review. |
 | **Isolated Expansion Foundations, HTTP Routes & Admin Rehearsal Studio (`src/lib/**`, `/api/arena/matches/*`, `/admin/arena-preview`)** | Not deployed | **Committed & verified locally** (`ArenaServerService`, `SupabaseArenaStore`, `NAIJA_QUIZ_SEED_PACK`, `matchmaking-leaderboards.ts`, `ad-telemetry.ts`, `http-handlers.ts`, 4 `/api/arena/matches/*` endpoints, `LiveArenaSpectatorShell`, `/admin/arena-preview` 6-game bench) | Promote draft SQL & flip `TRC_ARENA_DB_ENABLED=1` in Phases 1–7. |
 | **Draft Expansion Schema `docs/expansion/001_trc_expansion_schema_draft.sql`** | **NOT APPLIED** *(Intentionally outside `supabase/migrations/`)* | **Committed & validated locally** (`validate-expansion-draft.mjs`: `23/23` tables, `0` RLS violations) | Split/promote into numbered migrations during Phases 1–7. |
@@ -80,10 +80,11 @@
 
 ## 5. Best Immediate Next Tasks for Grok
 
-1. **Owner PR Review & Live Promotion (First Priority):**
-   - Have the owner **rotate the live Supabase DB password** right away, review `git diff main..trc-gemini-handover-2026-12-10`, merge via PR, and apply `20261270` + `20261271` to Supabase (first checking for any conflicting open `user_sells` P2P orders).
-   - Run `communications-integrity-db.mjs` on Linux CI (`--network host`) — all **9** other local Postgres 16 harnesses ALREADY passed cleanly together on `100/100` migrations (`task-1380`).
-   - Restore / verify live web hosting (`theremnantclan.com`) and confirm with the owner whether live `trc_coin_finance_settings.payment_mode` should stay `'automatic'` or switch to `'paused'`.
+1. **Owner PR Merge & Password Rotation (First Priority):**
+   - Have the owner **rotate the live Supabase DB password** right away.
+   - Review and merge PR `trc-gemini-handover-2026-12-10` (`https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/new/trc-gemini-handover-2026-12-10`) into `main` so the deployed web app matches live migrations `20261270` + `20261271` (which are **already applied** on `jjpuqygbteoqeutgvuab`! Note: because `20261270` revoked direct PII access on `trc_trader_profiles`, merge the PR promptly so `/marketplace/{buy,sell}` uses the new `trc_list_approved_trader_cards` RPC).
+   - Optionally inspect whether the owner wants `trc_coin_opening_inventory.quantity` (`100000`) aligned with live `opening_contra` (`-100020`, `circulating_plus_treasury = 100020`, zero-sum balanced).
+   - Restore / verify live web hosting (`theremnantclan.com`).
 2. **Schedule Ops Cron & Finish Optional Polish (`TRC_IMPLEMENTATION_ROADMAP.md` Phase 0):**
    - Wire cron schedule to call `POST /api/finance/wholesale/recover` (protected by `TRC_FINANCE_WORKER_SECRET`), optionally persist `/recap` likes/comments if promoted to a DB table, and replace raw `<img>` tags with `next/image`/lazy loading.
 3. **Execute Phases 1 -> 7 Using Already-Tested Foundations & `/admin/arena-preview`:**

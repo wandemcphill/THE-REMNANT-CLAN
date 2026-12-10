@@ -28,10 +28,11 @@
 
 ## 1. What Was Inspected & Verified Live
 - **TRC Codebase (`c:\Users\ayomc\Desktop\TRC`)**: All 63 App Router pages, 26 API route handlers, client components (`src/components/**`), domain libraries (`src/lib/**`), `src/types/database.ts`, `supabase/baseline/live_schema_baseline.sql`, all 98 `main` migrations (`20261130`–`20261269`) = **113 `public` base tables**, plus new local migrations `20261270` & `20261271` = **100 total migrations / 114 `public` base tables** (plus draft expansion schema outside `supabase/migrations/`).
-- **Live Supabase State (`jjpuqygbteoqeutgvuab`, via user-authorized apply of `20261264`–`20261269` + read-only `supabase_mcp` verification)**:
-  - Verified live `supabase_migrations.schema_migrations` includes `20261264`–`20261269`.
-  - Verified live `public.trc_coin_finance_settings` is currently `payment_mode = 'automatic'`, `paystack_enabled = true`, `korapay_enabled = true`.
-  - Verified live `supabase_realtime` already contains `birthday_wishes`, `coin_cashout_requests`, `dm_messages`, `live_chat_messages`; `trc_notifications` is queued in local `20261270`.
+- **Live Supabase State (`jjpuqygbteoqeutgvuab`, user-authorized live apply of `20261264`–`20261271`)**:
+  - Verified live `supabase_migrations.schema_migrations` now includes **`20261264` through `20261271`** (`100/100` repo migrations applied live; `docs/expansion/001_trc_expansion_schema_draft.sql` remains draft-only and NOT applied live).
+  - Verified `0` open `trc_p2p_orders` prior to `20261270`; verified live `public.trc_coin_finance_settings` preserved untouched (`payment_mode = 'automatic'`, `paystack_enabled = true`, `korapay_enabled = true`, `wholesale_sell_rate_ngn = 0.80000000`).
+  - Verified live `trc_coin_reconcile_supply()` double-entry zero-sum after `20261270`: `circulating_plus_treasury = 100020` (`treasury: 99960`, `user_wallets: 30`, `platform_fee: 3`, `promotional_allocation: 15`, `user_promotional_wallets: 5`, `user_withdrawable_prize_wallets: 7`, `other_non_contra: 0`) matching `opening_contra = -100020` (`0` net ledger drift; note `trc_coin_opening_inventory.quantity` row is `100000` vs `-100020` contra from an earlier 20-coin seed).
+  - Verified live `supabase_realtime` now contains `trc_notifications` (17 tables total) and `public.trc_live_chat_mutes` is live with `relrowsecurity = true`.
 - **12 External GitHub Candidates (`TRC_REUSE_AND_PERMISSION_REGISTER.md`)**: User confirmed owner approval across all 12 candidates on 2026-12-10; Spike 1 (`CarlosSardo/padishooter89`) and Spike 2 (`Hassan01-dev/league-circuit`) proven with unit tests + React UI components.
 
 ---
@@ -77,7 +78,7 @@
 
 | Check / Command | Scope | Verified At | Result |
 |---|---|---|---|
-| **Live `20261264`–`20261269` + `supabase_mcp` read-only audit** | Live Supabase `jjpuqygbteoqeutgvuab` | Live `main` | **APPLIED & VERIFIED** |
+| **Live `20261264`–`20261271` migrations & post-apply audit** | Live Supabase `jjpuqygbteoqeutgvuab` | Live DB (`100/100` migrations) | **APPLIED & VERIFIED** (`schema_migrations` updated, gateways untouched, `circulating_plus_treasury = -opening_contra = 100020`, `trc_notifications` in Realtime, `trc_live_chat_mutes` RLS `true`) |
 | `npm run lint` (`tsc --noEmit`) | Entire TS codebase (`bb5e423`, incl. Arena HTTP routes, matchmaking, ad IVT & rehearsal studio) | Latest code (`bb5e423`) | **PASS** (exit `0`) |
 | `npx vitest run --testTimeout=15000` | All **57 test files** (incl. `matchmaking-leaderboards`, `ad-telemetry`, `http-handlers`, `supabase-store`, `question-bank-naija-seed`) | Latest code (`bb5e423`) | **PASS** (`57/57` files, `284/284` tests, exit `0`, 59.51s) |
 | `npm run build` (CI placeholder public env) | Production Next.js 16.4.6 build (**95 routes / 92 generated pages**, incl. `/admin/arena-preview` & 4 `/api/arena/matches/*` routes) | Latest code (`bb5e423`) | **PASS** (exit `0`, clean production build) |
@@ -88,5 +89,5 @@
 ---
 
 ## 4. Immediate Security & Review Notes
-1. **Rotate the live Supabase database password immediately** in Supabase Dashboard (`Project Settings -> Database`) because DB connection strings were pasted into chat earlier.
-2. **Do not merge `trc-gemini-handover-2026-12-10` into `main` or apply `20261270`–`20261271` / draft expansion SQL** until the owner reviews the diff (`git diff main..trc-gemini-handover-2026-12-10`).
+1. **Rotate the live Supabase database password immediately** in Supabase Dashboard (`Project Settings -> Database`) because DB connection strings were pasted into chat.
+2. **Branch `trc-gemini-handover-2026-12-10` is pushed to `origin`** (`https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/new/trc-gemini-handover-2026-12-10`) and migrations `20261270`–`20261271` are applied on live Supabase; review & merge the PR into `main` to deploy the matching Next.js frontend/API code, and keep `docs/expansion/001_trc_expansion_schema_draft.sql` unapplied until Phases 1–7.
