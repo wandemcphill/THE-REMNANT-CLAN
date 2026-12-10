@@ -220,3 +220,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_p2p_expire_order` / `trc_p2p_expire_due_orders` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
 - `trc_verify_clan_seal` — anonymous `TRC-02BBE2B6` ? **200** with `qa_member_local` profile fields.
 
+### Follower count + ensure platform follow (local, 2026-12-09)
+
+- `trc_page_follower_count` — anonymous platform count **200**; member gifter count **200**.
+- `trc_ensure_official_platform_follow` — member self returns follow UUID; member targeting Mumcy returns `null` (no cross-user write); Mumcy targeting member returns same follow UUID (idempotent).
+
