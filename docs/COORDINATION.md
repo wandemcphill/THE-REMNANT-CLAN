@@ -280,3 +280,10 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_coin_create_wholesale_purchase_order` — approved trader manual qty 10 ? `inventory_reserved` (?8 @ 0.80).
 - `trc_coin_settle_purchase_order` — trader/member `settlement restricted`; Mumcy `staff can only settle an order after payment is verified`; service JWT with `p_provider_reference` ? `settled`.
 
+### Wholesale manual evidence + owner approve (local, 2026-12-10)
+
+- Trader `trc_coin_submit_manual_purchase_evidence` on reserved order ? `manual_review` with evidence path.
+- Member same order ? `order not found` (not trader).
+- Mumcy `trc_coin_approve_manual_purchase` with bank ref ? `settled`.
+- Member `trc_coin_release_purchase_reservation` ? `cannot release this reservation`; trader release on settled returns settled row (no-op path).
+
