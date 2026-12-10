@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (DM message send/reply proof; live apply still blocked)
+Last updated: 2026-12-10 (skip APK CI on docs pushes; live apply still blocked)
 
 ## Mission
 
@@ -86,6 +86,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #163 | Auth login SSR includes staff password-reset toggle |
 | #164 | Directory + admin audience SSR content markers |
 | #165 | Mumcy↔gifter DM message send/reply + member deny |
+| #166 | Skip Android APK workflow on docs-only main pushes |
 
 ## Release readiness
 
