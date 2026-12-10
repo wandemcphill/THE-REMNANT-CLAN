@@ -35,11 +35,11 @@ export function useArenaRealtime(
 
     setStatus("CONNECTING");
     let active = true;
-    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
+    let removeChannel: (() => void) | null = null;
 
     try {
       const supabase = createClient();
-      channel = supabase
+      const channel = supabase
         .channel(`arena:${matchId}:public`)
         .on("broadcast", { event: "arena_state_changed" }, () => {
           if (active) resyncRef.current?.();
@@ -49,15 +49,14 @@ export function useArenaRealtime(
           setStatus(nextStatus as ArenaRealtimeStatus);
           if (nextStatus === "SUBSCRIBED") resyncRef.current?.();
         });
+      removeChannel = () => { void supabase.removeChannel(channel); };
     } catch {
       setStatus("CHANNEL_ERROR");
     }
 
     return () => {
       active = false;
-      if (channel) {
-        void createClient().removeChannel(channel);
-      }
+      removeChannel?.();
     };
   }, [matchId]);
 
