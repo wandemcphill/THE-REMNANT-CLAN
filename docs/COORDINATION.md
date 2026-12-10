@@ -297,3 +297,10 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_coin_stamp_wholesale_provider_reference` — authenticated EXECUTE=false; member REST `permission denied`; service JWT past auth to `purchase order not found`.
 - `trc_p2p_admin_resolve` — member `admin resolution restricted`; Mumcy on already-`admin_refunded` order returns **200** (idempotent status).
 
+### P2P create ? proof ? dispute ? admin resolve (local, 2026-12-10)
+
+- Member `trc_p2p_create_order` (5 TRC sell offer) ? `payment_pending`.
+- Mumcy `trc_p2p_submit_proof` ? `only the fiat sender may submit proof`; member proof ? `proof_submitted`.
+- Mumcy `trc_p2p_open_dispute` ? `only trade parties may dispute`; member dispute ? `open`.
+- Mumcy `trc_p2p_admin_resolve` refund ? `admin_refunded`.
+
