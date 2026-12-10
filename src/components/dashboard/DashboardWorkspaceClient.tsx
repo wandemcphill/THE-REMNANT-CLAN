@@ -882,11 +882,13 @@ export function DashboardWorkspaceClient({
               </div>
 
               {myCashouts.length === 0 ? (
-                <div className="trc-empty text-center">
-                  <p className="text-xs text-zinc-400">
-                    No coin withdrawal requests yet. Convert your TikTok coins to NGN, USD, or GBP in minutes.
-                  </p>
-                </div>
+                <EmptyState
+                  title="No coin withdrawal requests yet"
+                  description="Convert your TikTok coins to NGN, USD, or GBP in minutes."
+                  actionLabel="Open cashout"
+                  actionHref="/cashout"
+                  className="!p-4"
+                />
               ) : (
                 <div className="space-y-3">
                   {myCashouts.map((c) => {
@@ -950,15 +952,13 @@ export function DashboardWorkspaceClient({
                 </div>
 
                 {myWonPins.length === 0 ? (
-                  <div className="trc-empty text-center">
-                    <p className="text-xs text-zinc-400">
-                      Enter active Recharge Card drops on{" "}
-                      <Link href="/giveaways" className="text-amber-300 underline">
-                        /giveaways
-                      </Link>{" "}
-                      — winning PINs unlock privately right here!
-                    </p>
-                  </div>
+                  <EmptyState
+                    title="No won recharge PINs yet"
+                    description="Enter active Recharge Card drops on Giveaways — winning PINs unlock privately right here."
+                    actionLabel="Open giveaways"
+                    actionHref="/giveaways"
+                    className="!p-4"
+                  />
                 ) : (
                   <div className="space-y-2.5">
                     {myWonPins.map((pin) => (
@@ -1042,11 +1042,13 @@ export function DashboardWorkspaceClient({
                   </Link>
                 </div>
                 {myListings.length === 0 ? (
-                  <div className="trc-empty text-center">
-                    <p className="text-xs text-zinc-400">
-                      No active coin buy/sell listings yet.
-                    </p>
-                  </div>
+                  <EmptyState
+                    title="No active coin listings yet"
+                    description="Buy or sell TRC Coin through verified marketplace offers."
+                    actionLabel="Open marketplace"
+                    actionHref="/marketplace/buy"
+                    className="!p-4"
+                  />
                 ) : (
                   myListings.map((l) => (
                     <div

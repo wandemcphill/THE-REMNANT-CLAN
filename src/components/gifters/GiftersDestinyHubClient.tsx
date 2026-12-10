@@ -21,6 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
 import { formatTikTokCompact } from "@/lib/tiktok-stats";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 type BoardCategory = "host_gifters" | "destiny_helpers";
 type Timeframe = "weekly" | "monthly" | "all_time";
@@ -482,17 +483,15 @@ export function GiftersDestinyHubClient({
 
       {/* Ranked Leaderboard Cards */}
       {rankedRows.length === 0 ? (
-        <div key={`${board}-${timeframe}`} className="trc-fade-in trc-empty text-center text-sm">
-          No gift events recorded in this timeframe yet — switch to{" "}
-          <button
-            type="button"
-            onClick={() => setTimeframe("all_time")}
-            className="text-amber-300 font-bold underline cursor-pointer"
-          >
-            All-Time
-          </button>{" "}
-          to view full history.
-        </div>
+        <EmptyState
+          key={`${board}-${timeframe}`}
+          className="trc-fade-in"
+          eyebrow="Gifters"
+          title="No gift events in this timeframe"
+          description="Switch to All-Time to view the full gifting history for this board."
+          actionLabel="View All-Time"
+          onAction={() => setTimeframe("all_time")}
+        />
       ) : (
         <section key={`${board}-${timeframe}`} className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
           {rankedRows.map((row, idx) => {

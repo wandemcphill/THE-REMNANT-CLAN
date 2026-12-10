@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { BoxApplication, BoxEvent, Giveaway, Profile } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 export interface StageGiveawayEntrant {
   giveawayId: string;
@@ -750,13 +751,13 @@ export function LiveStageClient({
               )}
 
               {sortedContestants.length === 0 ? (
-                <div className="trc-empty text-center text-sm text-zinc-400">
-                  No approved finalists in this battle yet — approve applicants in{" "}
-                  <Link href="/battles" className="text-amber-300 underline">
-                    /battles
-                  </Link>{" "}
-                  to display live vote bars.
-                </div>
+                <EmptyState
+                  eyebrow="Battle"
+                  title="No approved finalists yet"
+                  description="Approve applicants in the Box Battles arena to display live vote bars on stage."
+                  actionLabel="Open Battles"
+                  actionHref="/battles"
+                />
               ) : (
                 <div className="space-y-3.5 pt-2">
                   {sortedContestants.map((c, idx) => {
