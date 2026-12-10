@@ -44,7 +44,7 @@ const FORMAT_DEFAULTS: Record<
     label: "⚖️ Hot Seat Debate & Jury",
     defaultTitle: "Live Courtroom & Culture Debate",
     defaultPrompt: "Motion: Does long-distance Nigeria ↔ UK/Canada relationship work?",
-    optA: "Agree (Side A) 🔥",
+    optA: "Agree (Side A)",
     optB: "Disagree (Side B) 🛡️",
   },
   talent_showcase: {
@@ -407,7 +407,7 @@ export function InteractiveBoxToolsClient({
                   {s.format_id === "king_of_the_box" && (
                     <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-center shrink-0">
                       <div className="text-sm font-black text-amber-300 tabular-nums">
-                        {s.streak_count}🔥
+                        {s.streak_count}
                       </div>
                       <div className="text-[9px] uppercase text-zinc-400 font-bold">
                         Win Streak
