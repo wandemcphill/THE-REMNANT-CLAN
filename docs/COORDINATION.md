@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (raffle worker-gate recheck; live apply still blocked)
+Last updated: 2026-12-10 (box crown authz; live apply still blocked)
 
 ## Mission
 
@@ -24,7 +24,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | Item | Status |
 |------|--------|
 | Migrations `20261264`–`20261266` | **On main, applied on local only.** Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply-pending-live.mjs` (covers 64–66). |
-| Live QA accounts | Deleted; anonymous profile count still **20** (as of last live check) |
+| Live QA accounts | Deleted; anonymous profile count still **20** (rechecked 2026-12-10; live REST **200**) |
 | Production web host | Earlier: apex **502**, `www` **500**. Later recheck: DNS name could not be resolved from this environment. SEO/social-card validator blocked until host recovers. |
 
 ### Still open (need secrets / production / device)
@@ -102,6 +102,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #179 | Campaign approve grant + tracker team status |
 | #180 | Prize convert RPC + comm claim_due service gate |
 | #181 | Raffle freeze/cancel/settle worker-gate authz |
+| #182 | Box Game crown winner staff-scope authz |
 
 ## Release readiness
 
