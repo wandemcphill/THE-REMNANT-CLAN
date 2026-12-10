@@ -8,43 +8,43 @@ Deliver THE REMNANT CLAN as a fully implemented, tested, secure, production-read
 
 ## Current posture (2026-12-10)
 
-Local disposable Supabase + Next `:3200` remain useful while live apply is blocked (PRs #112â€“#155). **Frontend completion tracker has no remaining `Queued` routes** â€” all listed screens have local SSR and/or Auth+REST evidence. Live Supabase Auth/REST were healthy earlier this cycle (anonymous `profiles` count **20**). Production web host remains down (WebFetch apex **500**; later curl from this env could not complete TLS/DNS). Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
+Local disposable Supabase + Next `:3200` remain useful while live apply is blocked (PRs #112–#155). **Frontend completion tracker has no remaining `Queued` routes** — all listed screens have local SSR and/or Auth+REST evidence. Live Supabase Auth/REST were healthy earlier this cycle (anonymous `profiles` count **20**). Production web host remains down (WebFetch apex **500**; later curl from this env could not complete TLS/DNS). Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
 
 ### Done on local (not live ledger)
 
 - Raffles enter all + settle/win; box entry/vote/builder; giveaways incl. PIN reveal after RLS fix; missions; passport verify; P2P buy/sell/proof/release/dispute/admin refund; posts (gifter/affiliate); cashout submit + admin fulfill; wholesale manual create + service-role settle; ad/affiliate click counters; SEO robots/sitemap/OG; auth username-only; Capacitor APK CI artifact.
-- Ad placement mounts + click RPC fix: home kinetic stage + feed cards; `/battles` arena sponsor; `/giveaways` giveaway sponsor; lazy postgrest `.then` on CTA clicks (#131â€“#133).
-- Home HQ dead UI: trailer spotlight, gifters/sponsors swiper, header LIVE Bell (#134â€“#136).
+- Ad placement mounts + click RPC fix: home kinetic stage + feed cards; `/battles` arena sponsor; `/giveaways` giveaway sponsor; lazy postgrest `.then` on CTA clicks (#131–#133).
+- Home HQ dead UI: trailer spotlight, gifters/sponsors swiper, header LIVE Bell (#134–#136).
 - Quizzes: SSR seeded arenas; Mumcy create-pack + member `submit_quiz_answer` scoreboard; answer-key column secrecy + reveal feedback.
 - Referrals `claim_referral_code`; albums gifter/Mumcy create vs member deny; birthdays day/month + signed-in list.
-- Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket), `20261267` (sponsor follow notify), `20261268` (treasury search role labels; local until live URL).
-- Authz/RPC matrix extended (#175–#215): sponsor/campaign/comms/raffle/box/trader/treasury/follow + permission grant/revoke, settle/enqueue/seed, freeze_fee, buy tickets, create/publish/submit, wallet summary self-vs-other.
+- Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket), `20261267` (sponsor follow notify), `20261268` (treasury search role labels), `20261269` (trc_notify service_role-only; local until live URL).
+- Authz/RPC matrix extended (#175?#215): sponsor/campaign/comms/raffle/box/trader/treasury/follow + permission grant/revoke, settle/enqueue/seed, freeze_fee, buy tickets, create/publish/submit, wallet summary self-vs-other.
 
 ### Critical live blocker
 
 | Item | Status |
 |------|--------|
-| Migrations `20261264`â€“`20261268` | **On main after #194/#195; applied on local.** Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply-pending-live.mjs` (covers 64â€“68). |
+| Migrations `20261264`–`20261269` | **On main after #194/#195; applied on local.** Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply-pending-live.mjs` (covers 64–69). |
 | Live QA accounts | Deleted; anonymous profile count still **20** (rechecked 2026-12-10; live REST **200**) |
 | Production web host | Earlier: apex **502**, `www` **500**. Later recheck: DNS name could not be resolved from this environment. SEO/social-card validator blocked until host recovers. |
 
 ### Still open (need secrets / production / device)
 
-- Live apply of `20261264`â€“`20261268` (P0)
+- Live apply of `20261264`–`20261269` (P0)
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`
-- Authenticated R2 upload path; `trc-media` bucket migration landed (`20261266`) â€” Storage API E2E still needs a stack with Storage enabled
+- Authenticated R2 upload path; `trc-media` bucket migration landed (`20261266`) — Storage API E2E still needs a stack with Storage enabled
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
 - Deployed-domain social-card validator
-- ~~Box Game builder browser click-path~~ (proven 2026-12-10: Mumcy Edge toggle â†’ Publish Battle Event â†’ DB `open`)
+- ~~Box Game builder browser click-path~~ (proven 2026-12-10: Mumcy Edge toggle ? Publish Battle Event ? DB `open`)
 - ~~`/quizzes` auto-scoring + staff pack launcher~~ (proven 2026-12-10 Auth+REST + API)
 
 ## Workstreams
 
 | ID | Name | Owner files | Status |
 |----|------|-------------|--------|
-| A | Frontend redesign (Obsidian Gold) | design tokens, layout, theme, UI primitives | Foundation + batches landed; phone registered-count in #114; home/ad mounts #131â€“#136 |
-| B | Application completion | `src/app/api/**`, `src/lib/**`, `supabase/**` | Local acceptance advanced; `20261264`–`68` on main pending live apply |
-| QA | Continuous quality | tests, browser journeys, security reviews | Local stack green; PR validation CI green on #131â€“#136 |
+| A | Frontend redesign (Obsidian Gold) | design tokens, layout, theme, UI primitives | Foundation + batches landed; phone registered-count in #114; home/ad mounts #131–#136 |
+| B | Application completion | `src/app/api/**`, `src/lib/**`, `supabase/**` | Local acceptance advanced; `20261264`?`68` on main pending live apply |
+| QA | Continuous quality | tests, browser journeys, security reviews | Local stack green; PR validation CI green on #131–#136 |
 
 ## Shared ownership rules
 
@@ -60,13 +60,13 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #112 | Local disposable-stack functional sweep audit |
 | #113 | **fix:** recharge PIN winner SELECT/redeem RLS |
 | #114 | Registered-member compact count on phone headers |
-| #115â€“#122 | Audit evidence: ads, auth/affiliate/PWA, SEO/upload, box builder, APK, cashout, wholesale settle |
-| #123â€“#130 | Readiness docs; Cloudinary upload fix; dashboard PIN + OG; raffle audience; `trc-media`; PWA helpers; EmptyState sweep |
-| #131â€“#133 | Ad stage/feed/arena/giveaway mounts + click RPC thenable fix |
-| #134â€“#136 | Home trailer spotlight; LIVE Bell header; gifters/sponsors swiper |
+| #115–#122 | Audit evidence: ads, auth/affiliate/PWA, SEO/upload, box builder, APK, cashout, wholesale settle |
+| #123–#130 | Readiness docs; Cloudinary upload fix; dashboard PIN + OG; raffle audience; `trc-media`; PWA helpers; EmptyState sweep |
+| #131–#133 | Ad stage/feed/arena/giveaway mounts + click RPC thenable fix |
+| #134–#136 | Home trailer spotlight; LIVE Bell header; gifters/sponsors swiper |
 | #137 | Coordination status refresh |
-| #138â€“#141 | Dead-client removal; battles pills overflow; emoji craft cleanup; LIVE bell notification title |
-| #143â€“#145 | Box-builder UI click-path; sponsor brand page SSR; Join TikTok LIVE click |
+| #138–#141 | Dead-client removal; battles pills overflow; emoji craft cleanup; LIVE bell notification title |
+| #143–#145 | Box-builder UI click-path; sponsor brand page SSR; Join TikTok LIVE click |
 | #146 | `npm run dev:local` forces disposable Supabase keys over live `.env.local` |
 | #147 | Coordination note for UI proofs / `dev:local` |
 | #148 | Quiz arena local runtime audit (`/quizzes` answer + staff pack) |
@@ -86,7 +86,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #162 | Staff username reset approve/complete cycle + scheduler authz |
 | #163 | Auth login SSR includes staff password-reset toggle |
 | #164 | Directory + admin audience SSR content markers |
-| #165 | Mumcyâ†”gifter DM message send/reply + member deny |
+| #165 | Mumcy?gifter DM message send/reply + member deny |
 | #166 | Skip Android APK workflow on docs-only main pushes |
 | #167 | Confirm docs-only merge no longer queues APK CI |
 | #168 | Coordination note confirming APK docs-skip |
@@ -132,7 +132,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 
 **Not signed off.** Local runtime coverage now spans the full frontend tracker route set (public, member, games, raffles, trader, admin) plus the PRD audit module rows exercised this cycle. Live production still needs:
 
-1. Apply `20261264`â€“`20261266` with rotated DB credentials
+1. Apply `20261264`–`20261266` with rotated DB credentials
 2. Restore production web host (DNS/5xx) then re-run SEO/social-card checks
 3. Provider-enabled wholesale checkout if Paystack/Korapay are go-live requirements
 4. Owner acceptance of remaining PWA/Capacitor signed-build gaps
@@ -141,94 +141,94 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 
 ## Next actions
 
-1. **Owner:** paste rotated `TRC_DATABASE_URL` â†’ apply `20261264`â€“`20261266` via `%TEMP%\trc-replay\apply-pending-live.mjs`; verify PIN winner read, raffle audience, `trc-media` policies on live.
+1. **Owner:** paste rotated `TRC_DATABASE_URL` ? apply `20261264`–`20261266` via `%TEMP%\trc-replay\apply-pending-live.mjs`; verify PIN winner read, raffle audience, `trc-media` policies on live.
 2. **Owner/hosting:** restore `theremnantclan.com` DNS/host; then social-card validator.
 3. Optional: stop local Supabase + Next `:3200` when no longer needed.
 4. Optional: enable Storage/Cloudinary on a stack with cookie session to E2E upload.
 ### Comm retry_transient authz (local, 2026-12-09)
 
-- `trc_comm_retry_transient(p_event_type)` — Mumcy `ok:true,requeued:0` for `sponsor_campaign_active` and `null` (all); plain member `not authorised`.
+- `trc_comm_retry_transient(p_event_type)` ? Mumcy `ok:true,requeued:0` for `sponsor_campaign_active` and `null` (all); plain member `not authorised`.
 - PRD: ops/comms worker gate for transient requeue.
 
 ### Treasury permission grant/revoke (local, 2026-12-09)
 
-- `trc_coin_grant_treasury_permission` — Mumcy returns permission UUID; plain member `only the platform owner can grant treasury permissions`.
-- `trc_coin_revoke_treasury_permission` — Mumcy 204; member `only the platform owner can revoke treasury permissions`.
+- `trc_coin_grant_treasury_permission` ? Mumcy returns permission UUID; plain member `only the platform owner can grant treasury permissions`.
+- `trc_coin_revoke_treasury_permission` ? Mumcy 204; member `only the platform owner can revoke treasury permissions`.
 - PRD: platform-owner-only treasury delegated permissions.
 
 ### Raffle settle + comm cancel_pending (local, 2026-12-09)
 
-- `trc_raffle_settle_draw` — Mumcy reaches lifecycle gate `draw_at not reached`; plain member `owner or service role required`.
-- `trc_raffle_cancel_refund_draw` — both Mumcy and member `permission denied for function` (EXECUTE revoked; service-role path).
-- `trc_comm_cancel_pending` — Mumcy `ok:true,cancelled:0`; member `not authorised`.
+- `trc_raffle_settle_draw` ? Mumcy reaches lifecycle gate `draw_at not reached`; plain member `owner or service role required`.
+- `trc_raffle_cancel_refund_draw` ? both Mumcy and member `permission denied for function` (EXECUTE revoked; service-role path).
+- `trc_comm_cancel_pending` ? Mumcy `ok:true,cancelled:0`; member `not authorised`.
 
 ### Raffle seed commit + weekly + enqueue (local, 2026-12-09)
 
-- `trc_raffle_publish_seed_commit` — Mumcy `ok:true,replayed:true` with seed hash; plain member `owner or service role required`.
-- `trc_raffle_generate_weekly_instances` — Mumcy and member `permission denied for function` (EXECUTE revoked; service-role scheduler).
-- `trc_comm_enqueue` — Mumcy `ok:true,status:suppressed`; member `not authorised`.
+- `trc_raffle_publish_seed_commit` ? Mumcy `ok:true,replayed:true` with seed hash; plain member `owner or service role required`.
+- `trc_raffle_generate_weekly_instances` ? Mumcy and member `permission denied for function` (EXECUTE revoked; service-role scheduler).
+- `trc_comm_enqueue` ? Mumcy `ok:true,status:suppressed`; member `not authorised`.
 
 ### Raffle freeze_fee + process_due + treasury transfer EXECUTE (local, 2026-12-09)
 
-- `trc_raffle_freeze_fee` — Mumcy 204; plain member `not authorised to freeze raffle fee`.
-- `trc_raffle_process_due_draws` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
-- `trc_coin_treasury_transfer` (both overloads) — Mumcy and member `permission denied for function` (EXECUTE revoked for `authenticated`; service/owner path).
+- `trc_raffle_freeze_fee` ? Mumcy 204; plain member `not authorised to freeze raffle fee`.
+- `trc_raffle_process_due_draws` ? Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
+- `trc_coin_treasury_transfer` (both overloads) ? Mumcy and member `permission denied for function` (EXECUTE revoked for `authenticated`; service/owner path).
 
 ### Box open_voting / presentation / feature / review / vote (local, 2026-12-09)
 
-- `trc_box_open_voting` — Mumcy returns `status:voting`; plain member `not authorised to open voting for this Box Game`.
-- `trc_box_update_event_presentation` — Mumcy 200; member `not authorised to update this Box Game`.
-- `trc_box_feature_entry` (`main` + host id) — Mumcy `feature_id`; member `not authorised to feature on this page`.
-- `trc_box_set_entry_status` — Mumcy `approved`; member `not authorised to review this entry`.
-- `trc_box_cast_vote` — both Mumcy and member can cast (member path returns `vote_id`).
+- `trc_box_open_voting` ? Mumcy returns `status:voting`; plain member `not authorised to open voting for this Box Game`.
+- `trc_box_update_event_presentation` ? Mumcy 200; member `not authorised to update this Box Game`.
+- `trc_box_feature_entry` (`main` + host id) ? Mumcy `feature_id`; member `not authorised to feature on this page`.
+- `trc_box_set_entry_status` ? Mumcy `approved`; member `not authorised to review this entry`.
+- `trc_box_cast_vote` ? both Mumcy and member can cast (member path returns `vote_id`).
 
 ### Trader upsert_offer + unfollow + raffle freeze_draw (local, 2026-12-09)
 
-- `trc_trader_upsert_offer` — approved `qa_trader_local` sell upsert 200 (`rate_ngn:1`, `available_qty:100`); plain member `approved trader required`.
-- `trc_unfollow_page` — `platform` ? `official platform subscription cannot be removed`; `gifter` follow then unfollow ? `removed:true`.
-- `trc_raffle_freeze_draw` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
+- `trc_trader_upsert_offer` ? approved `qa_trader_local` sell upsert 200 (`rate_ngn:1`, `available_qty:100`); plain member `approved trader required`.
+- `trc_unfollow_page` ? `platform` ? `official platform subscription cannot be removed`; `gifter` follow then unfollow ? `removed:true`.
+- `trc_raffle_freeze_draw` ? Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
 
 ### Raffle buy tickets + box create/ingest (local, 2026-12-09)
 
-- `trc_raffle_buy_tickets` — member and Mumcy both `ok:true` (1 ticket, 1000 TRC debit) on draw `4ce6ae3d-…`.
-- `trc_box_create_hosted_event` — Mumcy `event_id` for `main` + category; plain member `not authorised to create Box Game for this host`.
-- `trc_box_ingest_tiktok_support` — member `forbidden` (staff/service only); Mumcy past auth to `missing_external_id` / `missing_application` validation.
+- `trc_raffle_buy_tickets` ? member and Mumcy both `ok:true` (1 ticket, 1000 TRC debit) on draw `4ce6ae3d-?`.
+- `trc_box_create_hosted_event` ? Mumcy `event_id` for `main` + category; plain member `not authorised to create Box Game for this host`.
+- `trc_box_ingest_tiktok_support` ? member `forbidden` (staff/service only); Mumcy past auth to `missing_external_id` / `missing_application` validation.
 
 ### Box publish/submit + comm preference (local, 2026-12-09)
 
-- `trc_box_publish_event_entries` — Mumcy `published:1`; plain member `not authorised to publish entries for this Box Game`.
-- `trc_box_submit_entry` — member submits `photo_text` intro on new Mumcy event ? `application_id`.
-- `trc_comm_set_preference` — member `sponsor_marketing/email opted_in:false`; Mumcy `live_alerts/push opted_in:true`.
-- `trc_comm_apply_channel_opt_out` — Mumcy and member `permission denied for function` (EXECUTE revoked; service path).
+- `trc_box_publish_event_entries` ? Mumcy `published:1`; plain member `not authorised to publish entries for this Box Game`.
+- `trc_box_submit_entry` ? member submits `photo_text` intro on new Mumcy event ? `application_id`.
+- `trc_comm_set_preference` ? member `sponsor_marketing/email opted_in:false`; Mumcy `live_alerts/push opted_in:true`.
+- `trc_comm_apply_channel_opt_out` ? Mumcy and member `permission denied for function` (EXECUTE revoked; service path).
 
 ### Wallet summary authz (local, 2026-12-09)
 
-- `trc_coin_wallet_summary` — member self `available:209210`; member viewing Mumcy ? `cannot view another user wallet`; Mumcy viewing member ? **200** (owner/staff override) with `user`/`trader`/`available` keys.
-- `trc_campaign_list_active` — member **200** (empty list ok).
-- `trc_my_sponsor_companies` — member and Mumcy **200** (array).
+- `trc_coin_wallet_summary` ? member self `available:209210`; member viewing Mumcy ? `cannot view another user wallet`; Mumcy viewing member ? **200** (owner/staff override) with `user`/`trader`/`available` keys.
+- `trc_campaign_list_active` ? member **200** (empty list ok).
+- `trc_my_sponsor_companies` ? member and Mumcy **200** (array).
 
 ### Campaign public view / submissions / convert (local, 2026-12-09)
 
-- `trc_campaign_public_view` — member **200** with `id/title/status/reward_amount` on closed grant-path campaign.
-- `trc_campaign_my_participation` — member **200** (`rewarded:true`, `submission_status:approved`).
-- `trc_campaign_list_submissions` — Mumcy **200** (1 row); plain member `not authorised`.
-- `trc_campaign_convert_to_manual_evidence` — member `only platform owner can convert…`; Mumcy reaches type gate `campaign is not click_receipt_only`.
+- `trc_campaign_public_view` ? member **200** with `id/title/status/reward_amount` on closed grant-path campaign.
+- `trc_campaign_my_participation` ? member **200** (`rewarded:true`, `submission_status:approved`).
+- `trc_campaign_list_submissions` ? Mumcy **200** (1 row); plain member `not authorised`.
+- `trc_campaign_convert_to_manual_evidence` ? member `only platform owner can convert?`; Mumcy reaches type gate `campaign is not click_receipt_only`.
 
 ### P2P rate + expire + clan seal verify (local, 2026-12-09)
 
-- `trc_p2p_rate_counterparty` — customer on released order scores trader **200**; trader scores customer **200**; Mumcy stranger `only trade participants may rate`.
-- `trc_p2p_expire_order` / `trc_p2p_expire_due_orders` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
-- `trc_verify_clan_seal` — anonymous `TRC-02BBE2B6` ? **200** with `qa_member_local` profile fields.
+- `trc_p2p_rate_counterparty` ? customer on released order scores trader **200**; trader scores customer **200**; Mumcy stranger `only trade participants may rate`.
+- `trc_p2p_expire_order` / `trc_p2p_expire_due_orders` ? Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
+- `trc_verify_clan_seal` ? anonymous `TRC-02BBE2B6` ? **200** with `qa_member_local` profile fields.
 
 ### Follower count + ensure platform follow (local, 2026-12-09)
 
-- `trc_page_follower_count` — anonymous platform count **200**; member gifter count **200**.
-- `trc_ensure_official_platform_follow` — member self returns follow UUID; member targeting Mumcy returns `null` (no cross-user write); Mumcy targeting member returns same follow UUID (idempotent).
+- `trc_page_follower_count` ? anonymous platform count **200**; member gifter count **200**.
+- `trc_ensure_official_platform_follow` ? member self returns follow UUID; member targeting Mumcy returns `null` (no cross-user write); Mumcy targeting member returns same follow UUID (idempotent).
 
 ### Media upload intent + trader attach document (local, 2026-12-09)
 
-- `trc_media_create_upload_intent` — Mumcy and member `permission denied for function` (EXECUTE authenticated=false; service_role only — Next/service upload path).
-- `trc_trader_attach_document` — rejected-profile member with `trader/<uid>/…` path ? document UUID; approved trader `documents cannot be changed in the current application status`; Mumcy `submit a trader application before uploading documents`.
+- `trc_media_create_upload_intent` ? Mumcy and member `permission denied for function` (EXECUTE authenticated=false; service_role only ? Next/service upload path).
+- `trc_trader_attach_document` ? rejected-profile member with `trader/<uid>/?` path ? document UUID; approved trader `documents cannot be changed in the current application status`; Mumcy `submit a trader application before uploading documents`.
 
 ### SSR smoke + vitest recheck (local, 2026-12-09)
 
@@ -243,5 +243,5 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - Fix migration `20261269_trc_notify_service_role_only.sql`: REVOKE from `authenticated`; GRANT `service_role` only. Nested DEFINER callers (e.g. `trc_follow_page`) still succeed.
 - Local proof (as `supabase_admin` apply): member/Mumcy REST ? `permission denied for function trc_notify`; service JWT ? UUID; gifter follow still `created:true`.
 - Also: `trc_daily_claim_status` member `available:true`; `trc_lagos_today` anon/member `2026-12-10`; `trc_profile_search_members` Mumcy 5 rows, member `not authorised`.
-- Live apply helper now includes `20261269` (P0 range `20261264`–`69` when `TRC_DATABASE_URL` set).
+- Live apply helper now includes `20261269` (P0 range `20261264`?`69` when `TRC_DATABASE_URL` set).
 
