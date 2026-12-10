@@ -113,3 +113,27 @@ $env:NEXT_PUBLIC_SUPABASE_URL="https://example.supabase.co"; $env:NEXT_PUBLIC_SU
 #    raffle-concurrency, p2p-oversell, raffle-freeze-race,
 #    _local-apply-media-tiktok + media-tiktok-integrity-db, _local-apply-campaign + campaign-integrity-db
 ```
+
+---
+
+## 7. Current-State Reconciliation Addendum (2026-12-10 — supersedes stale branch notes above)
+
+GitHub was independently inspected after the Gemini handover.
+
+1. **The Gemini work is already present on `main`.** Current `main` is `3faa6b886039e74b23c6148c77ba2b7b21a677e2`. The branch `trc-gemini-handover-2026-12-10` points to the same SHA. Comparing the two shows no outstanding Gemini commits to merge. The earlier statements that `main` was untouched and that a Gemini handover PR still needs merging are stale. Do not waste time attempting to merge the old `/pull/new` link. Start from the actual current `main` and verify its status.
+
+2. **New independent hardening PR:** [PR #238 — Arena RNG and replay fairness](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/238). It is intentionally separate and not merged. It:
+   - removes the public fallback RNG salt and fails competitive dice rolls closed with HTTP 503 until `TRC_ARENA_RNG_SALT` is configured;
+   - prevents a spectator from disabling tournament replay spoiler protection through the `tournamentActive=0` query parameter;
+   - adds regression tests and documents the server-only variable in `.env.example`.
+   Review this PR and its latest Actions run before deciding whether to merge. Do not assume the deployment secret is configured.
+
+3. **Latest full validation at the code checkpoint:** GitHub Actions run [48615490880](https://github.com/wandemcphill/THE-REMNANT-CLAN/actions/runs/48615490880) passed all five jobs: unit tests, TypeScript, production build, fresh database replay, and the disposable PostgreSQL media, campaign and communications harnesses. The later documentation-only change and subsequent replay-fairness changes have their own newer validation runs; inspect the latest head run for the final status.
+
+4. **Dependency audit warning:** `npm ci` reported 6 dependency vulnerabilities (1 low, 1 moderate, 2 high, 2 critical). Run `npm audit --json`, identify affected packages and whether they are production or development dependencies, then fix deliberately. Do not run `npm audit fix --force` blindly.
+
+5. **Owner permissions:** The user has confirmed permission from six project owners. Do not infer that every one of the 12 evaluated candidate repositories is approved. Reconcile the exact six repositories and the scope of each permission against the user's actual confirmation. Third-party dependencies, assets, data, fonts, music and trademarks remain separate unless explicitly included in the permission.
+
+6. **Security and deployment:** The Arena remains rehearsal-only while its expansion schema and persistent storage are not promoted. Do not enable `TRC_ARENA_DB_ENABLED=1` until the reviewed migrations are deployed and the persistent store is verified. Do not apply draft expansion SQL to production as a single unreviewed operation. The live Supabase password rotation remains an owner action.
+
+This addendum is the current source of truth where older statements elsewhere in this document conflict with it.
