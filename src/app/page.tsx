@@ -18,6 +18,7 @@ import type {
   Broadcast,
   ClanSettings,
   Giveaway,
+  MovieTrailer,
   Post,
   PostComment,
   Profile,
@@ -30,6 +31,7 @@ import { MemberNextStep } from "@/components/home/MemberNextStep";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
+import { HomeTrailerSpotlight } from "@/components/trailers/HomeTrailerSpotlight";
 import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
@@ -54,6 +56,7 @@ export default async function HomePage() {
     { data: birthdayProfiles },
     { data: birthdayWishes },
     { data: adCampaigns },
+    { data: homeTrailers },
     tiktokStats,
   ] = await Promise.all([
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -112,6 +115,12 @@ export default async function HomePage() {
       .in("placement", ["homepage_hero", "top_banner", "feed_card"])
       .order("impressions_count", { ascending: false })
       .limit(8),
+    supabase
+      .from("movie_trailers")
+      .select("*")
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(4),
     getMumcyTikTokStats(),
   ]);
 
@@ -168,9 +177,12 @@ export default async function HomePage() {
     (c) => c.placement === "homepage_hero" || c.placement === "top_banner"
   );
   const feedCampaigns = campaigns.filter((c) => c.placement === "feed_card");
+  const trailers = (homeTrailers || []) as MovieTrailer[];
+  const canUploadTrailers =
+    !!currentUser &&
+    ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
 
   return (
-    
     <PageFrame width="wide">
     <div className="space-y-8">
       <section className="trc-card-glow trc-fade-in relative overflow-hidden rounded-3xl p-6 sm:p-8">
@@ -215,6 +227,12 @@ export default async function HomePage() {
       <LiveShowReminder />
 
       <DynamicAdStage campaigns={stageCampaigns} />
+
+      <HomeTrailerSpotlight
+        trailers={trailers}
+        canUpload={canUploadTrailers}
+        isRegistered={!!currentUser}
+      />
 
       <PublicClanPeople
         profiles={(publicProfiles || []) as PublicHomeProfile[]}
