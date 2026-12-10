@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (APK docs-skip live on main; live apply still blocked)
+Last updated: 2026-12-10 (skip PR validation on docs-only; live apply still blocked)
 
 ## Mission
 
@@ -88,6 +88,8 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #165 | Mumcy↔gifter DM message send/reply + member deny |
 | #166 | Skip Android APK workflow on docs-only main pushes |
 | #167 | Confirm docs-only merge no longer queues APK CI |
+| #168 | Coordination note confirming APK docs-skip |
+| #169 | Skip PR validation harnesses on docs-only PRs |
 
 ## Release readiness
 
