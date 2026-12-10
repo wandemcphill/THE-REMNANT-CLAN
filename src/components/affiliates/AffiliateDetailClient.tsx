@@ -1041,15 +1041,11 @@ export function AffiliateDetailClient({
             />
 
             {posts.length === 0 ? (
-              <div className="trc-empty text-center space-y-2">
-                <Sparkles className="h-6 w-6 text-amber-300 mx-auto" />
-                <div className="font-display text-sm font-bold text-white">
-                  {affiliate.community_name} Updates &amp; Highlights
-                </div>
-                <p className="text-sm text-zinc-300 max-w-md mx-auto">
-                  Highlights will appear here.
-                </p>
-              </div>
+              <EmptyState
+                eyebrow="Community feed"
+                title={`${affiliate.community_name} Updates & Highlights`}
+                description="Highlights and posts from this affiliate hub will appear here."
+              />
             ) : (
               posts.map((post) => (
                 <FeedPostCard

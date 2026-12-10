@@ -6,7 +6,6 @@ import {
   Clapperboard,
   ExternalLink,
   Eye,
-  Film,
   Heart,
   ImagePlus,
   Loader2,
@@ -25,6 +24,7 @@ import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
 import { isFillerMedia } from "@/lib/presentation";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 const GENRES = [
   "Nollywood & Faith Drama",
@@ -694,17 +694,15 @@ export function MovieTrailersClient({
           </div>
         </section>
       ) : (
-        <section className="trc-empty text-center space-y-3">
-          <Film className="h-10 w-10 text-amber-300 mx-auto" />
-          <h2 className="font-display text-lg font-bold text-white">
-            Cinema Screening Room Ready
-          </h2>
-          <p className="text-xs text-zinc-400 max-w-md mx-auto">
-            {canUpload
-              ? "Click “Upload Movie Trailer File” above to upload your first trailer video file and link its full movie on YouTube!"
-              : "Official movie trailers uploaded by TRC Leadership will play right here."}
-          </p>
-        </section>
+        <EmptyState
+          eyebrow="Trailers"
+          title="Cinema Screening Room Ready"
+          description={
+            canUpload
+              ? "Upload your first trailer video file above and link its full movie on YouTube."
+              : "Official movie trailers uploaded by TRC Leadership will play right here."
+          }
+        />
       )}
 
       {/* Genre Filters & More Trailers */}

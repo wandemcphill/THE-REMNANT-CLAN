@@ -1,6 +1,6 @@
 # TRC Frontend Completion Tracker
 
-Last updated: 2026-12-09 (cycle 1 — initial 61-route inventory)
+Last updated: 2026-12-10 (EmptyState sweep: trailers, gifters, live stage, dashboard, affiliate feed)
 
 ## Summary metrics
 
@@ -16,9 +16,10 @@ Last updated: 2026-12-09 (cycle 1 — initial 61-route inventory)
 - **Batch 16 (PR #62, typecheck only)**: EmptyState on battles, birthdays, giveaways, messages, live tools and quiz. Not browser-verified, so no change to the verified count.
 - **HTTP smoke, logged-out, origin/main after PRs 66-68 (dev server, Webpack)**: `/`, `/directory`, `/subscribers`, `/gifters`, `/partners`, `/battles`, `/birthdays`, `/messages`, `/referrals` all return 200, with no error markers in the HTML and no server errors in the dev log. This is an HTTP and markup check, not a visual check, so the verified count is unchanged.
 - **Partially changed, not browser-verified**: the screens touched by PRs #38–#44 (craft cleanup and EmptyState swaps). They don't count toward the verified total until they're browser-checked in every state.
-- **Still open**: about 40 files still have bare `trc-empty` blocks, including `/messages`, `/referrals`, `/trailers`, `/tutorials`, `/clinic`, and several finance and admin screens. The finance and admin ones must go through the security-review gate before changing.
+- **Still open**: bare `trc-empty` remains mainly on upload dropzones (intentional dashed targets) and finance/admin screens. Finance/admin changes stay behind the security-review gate.
+- **2026-12-10 EmptyState sweep**: trailers cinema empty room, gifters timeframe empty board, live-stage no-finalists, dashboard cashout/PIN/listings empties, affiliate hub feed empty — converted to `EmptyState` (HTTP smoke pending on PR).
 - **Open defects**: emoji remains in box-game labels and suggested birthday wish texts (both need a product decision).
-- **Next batch**: browser-verify the non-finance screens already changed, then continue the bare `trc-empty` sweep on `/messages`, `/referrals`, `/trailers`, `/tutorials`, and `/clinic`.
+- **Next batch**: browser-verify the non-finance EmptyState screens; continue dropzone styling separately from empty-list states.
 
 ## Specialist team ownership
 
