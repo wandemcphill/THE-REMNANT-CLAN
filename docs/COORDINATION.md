@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (treasury high-value transfer; live apply still blocked)
+Last updated: 2026-12-10 (raffle sponsor contribute; live apply still blocked)
 
 ## Mission
 
@@ -126,6 +126,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #202 | Gifter page follow/notify/unfollow |
 | #203 | Affiliate follow syncs community membership |
 | #204 | Treasury high-value transfer owner path |
+| #205 | Raffle company sponsor contribute authz |
 
 ## Release readiness
 
