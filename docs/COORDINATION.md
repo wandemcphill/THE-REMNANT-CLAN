@@ -194,3 +194,10 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_box_create_hosted_event` — Mumcy `event_id` for `main` + category; plain member `not authorised to create Box Game for this host`.
 - `trc_box_ingest_tiktok_support` — member `forbidden` (staff/service only); Mumcy past auth to `missing_external_id` / `missing_application` validation.
 
+### Box publish/submit + comm preference (local, 2026-12-09)
+
+- `trc_box_publish_event_entries` — Mumcy `published:1`; plain member `not authorised to publish entries for this Box Game`.
+- `trc_box_submit_entry` — member submits `photo_text` intro on new Mumcy event ? `application_id`.
+- `trc_comm_set_preference` — member `sponsor_marketing/email opted_in:false`; Mumcy `live_alerts/push opted_in:true`.
+- `trc_comm_apply_channel_opt_out` — Mumcy and member `permission denied for function` (EXECUTE revoked; service path).
+
