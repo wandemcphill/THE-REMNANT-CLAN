@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (sponsor operator assign; live apply still blocked)
+Last updated: 2026-12-10 (sponsor operator remove + member search; live apply still blocked)
 
 ## Mission
 
@@ -95,6 +95,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #172 | Add #171 row to recent-merges table |
 | #173 | Company treasury admin fund + idempotency |
 | #174 | Sponsor operator assignment authz |
+| #175 | Sponsor operator remove + staff member search |
 
 ## Release readiness
 
