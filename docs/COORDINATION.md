@@ -156,3 +156,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_coin_revoke_treasury_permission` — Mumcy 204; member `only the platform owner can revoke treasury permissions`.
 - PRD: platform-owner-only treasury delegated permissions.
 
+### Raffle settle + comm cancel_pending (local, 2026-12-09)
+
+- `trc_raffle_settle_draw` — Mumcy reaches lifecycle gate `draw_at not reached`; plain member `owner or service role required`.
+- `trc_raffle_cancel_refund_draw` — both Mumcy and member `permission denied for function` (EXECUTE revoked; service-role path).
+- `trc_comm_cancel_pending` — Mumcy `ok:true,cancelled:0`; member `not authorised`.
+
