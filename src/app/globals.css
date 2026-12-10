@@ -425,25 +425,37 @@ textarea {
   animation: trc-fade-up 0.22s ease-out both;
 }
 
-/* Card body reads at 14px. Tiny all-caps eyebrows and pills step up to 12px. */
-.trc-card p,
-.trc-card-glow p,
-.trc-card li,
-.trc-card-glow li,
-.trc-card .text-xs,
-.trc-card-glow .text-xs {
-  font-size: 0.875rem;
-  line-height: 1.6;
+/* Card body reads at 14px in components layer so utility sizes (text-2xl/text-xs) win. */
+@layer components {
+  .trc-card p,
+  .trc-card-glow p,
+  .trc-card li,
+  .trc-card-glow li,
+  .trc-card .text-xs,
+  .trc-card-glow .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .trc-card [class*="text-[9px]"],
+  .trc-card [class*="text-[10px]"],
+  .trc-card [class*="text-[11px]"],
+  .trc-card-glow [class*="text-[9px]"],
+  .trc-card-glow [class*="text-[10px]"],
+  .trc-card-glow [class*="text-[11px]"] {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
 }
 
-.trc-card [class*="text-[9px]"],
-.trc-card [class*="text-[10px]"],
-.trc-card [class*="text-[11px]"],
-.trc-card-glow [class*="text-[9px]"],
-.trc-card-glow [class*="text-[10px]"],
-.trc-card-glow [class*="text-[11px]"] {
-  font-size: 0.75rem;
-  line-height: 1.4;
+@media (prefers-reduced-motion: reduce) {
+  .trc-fade-in,
+  .animate-ad-progress,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
 }
 
 /* Chip rows scroll on a phone, and the scrollbar stays visible. */

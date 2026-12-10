@@ -25,8 +25,14 @@ export async function POST(request: Request) {
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  if (!me || !isPlatformOwnerRole((me as Profile).role)) {
-    return NextResponse.json({ error: "KYC review restricted to platform owner" }, { status: 403 });
+  const role = (me as Profile | null)?.role;
+  const isFinanceReviewer =
+    isPlatformOwnerRole(role) || role === "chief_moderator" || role === "moderator";
+  if (!me || !isFinanceReviewer) {
+    return NextResponse.json(
+      { error: "KYC review restricted to finance reviewers" },
+      { status: 403 }
+    );
   }
 
   const body = (await request.json()) as { documentId?: string };

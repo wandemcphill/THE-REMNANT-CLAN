@@ -40,7 +40,7 @@ export async function processClaimedMessages(input: {
     permanent?: boolean;
     costMinor?: number | null;
   }) => Promise<{ ok?: boolean; error?: string } | void>;
-  loadPush: (userId: string) => Promise<PushSubscriptionRecord | null>;
+  loadPush: (userId: string) => Promise<PushSubscriptionRecord | PushSubscriptionRecord[] | null>;
   disablePush: (endpoint: string) => Promise<void>;
   sendWhatsApp?: typeof sendWhatsAppTemplate;
   sendSms?: typeof sendSms;
@@ -97,20 +97,37 @@ export async function processClaimedMessages(input: {
           html: emailHtml(text, row.link_url || variables.url || null),
         });
       } else if (row.channel === "push" && row.recipient_user_id) {
-        const subscription = await input.loadPush(row.recipient_user_id);
-        if (!subscription) {
+        const loaded = await input.loadPush(row.recipient_user_id);
+        const subscriptions = (Array.isArray(loaded) ? loaded : loaded ? [loaded] : []).filter(Boolean);
+        if (subscriptions.length === 0) {
           outcome = { ok: false, status: "failed", permanent: true, error: "no push subscription" };
         } else {
-          const pushed = await (input.sendWebPush || sendWebPush)({
-            subscription,
-            title: variables.title || String(row.event_type),
-            body: text,
-            url: row.link_url || "/notifications",
-          });
-          outcome = pushed;
-          if (pushed.disableSubscription) {
-            await input.disablePush(subscription.endpoint);
+          let firstOk: SendResult | null = null;
+          let lastError: SendResult | null = null;
+          let allPermanent = true;
+          for (const subscription of subscriptions) {
+            const pushed = await (input.sendWebPush || sendWebPush)({
+              subscription,
+              title: variables.title || String(row.event_type),
+              body: text,
+              url: row.link_url || "/notifications",
+            });
+            if (pushed.disableSubscription) {
+              await input.disablePush(subscription.endpoint);
+            }
+            if (pushed.ok) {
+              firstOk = firstOk ?? pushed;
+            } else {
+              lastError = pushed;
+              if (!pushed.permanent) allPermanent = false;
+            }
           }
+          outcome = firstOk ?? {
+            ok: false,
+            status: "failed",
+            permanent: allPermanent,
+            error: lastError?.error || "push delivery failed",
+          };
         }
       }
     } catch (error) {

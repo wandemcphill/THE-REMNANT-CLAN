@@ -63,6 +63,11 @@ export function AppShell({
   }, [initialUnreadDmCount]);
 
   useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+
+  useEffect(() => {
     function onDmUnreadSync(e: Event) {
       const detail = (e as CustomEvent<{ count?: number }>).detail;
       if (typeof detail?.count === "number") {

@@ -52,9 +52,10 @@ export default async function AdminFinancePage() {
     supabase
       .from("trc_raffle_draws")
       .select(
-        "id, weekday, label, ticket_price, status, sales_close_at, draw_at, seed_commit, algorithm_version, winner_count, audience_scope, config_frozen"
+        "id, weekday, ticket_price, status, sales_close_at, draw_at, seed_commit, selection_algorithm_version, winner_count, audience_scope, config_frozen, platform_fee_bps, fee_frozen_at"
       )
-      .order("weekday"),
+      .not("draw_at", "is", null)
+      .order("draw_at", { ascending: true }),
     supabase
       .from("trc_coin_purchase_orders")
       .select("id", { count: "exact", head: true })

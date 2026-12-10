@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { initiateWholesaleCheckout } from "@/lib/finance/wholesale";
+import {
+  getWholesaleSellRateNgn,
+  initiateWholesaleCheckout,
+} from "@/lib/finance/wholesale";
 import { isKorapayCompatibleQty, normalizeCoinAmount } from "@/lib/finance/money";
 import type { Profile } from "@/types/database";
 
@@ -58,11 +61,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid quantity" }, { status: 400 });
   }
 
-  if (body.provider === "korapay" && !isKorapayCompatibleQty(qty)) {
+  const wholesaleRate = await getWholesaleSellRateNgn(supabase);
+  if (body.provider === "korapay" && !isKorapayCompatibleQty(qty, wholesaleRate)) {
     return NextResponse.json(
       {
-        error:
-          "Korapay quantity must produce a whole NGN amount at ₦0.80 (multiples of 5)",
+        error: `Korapay quantity must produce a whole NGN amount at ₦${wholesaleRate}`,
       },
       { status: 400 }
     );

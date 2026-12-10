@@ -170,6 +170,15 @@ export async function POST(request: Request) {
     }
 
     const purpose: UploadPurpose = policy.purpose;
+    if (purpose === "trader_kyc") {
+      return NextResponse.json(
+        {
+          error:
+            "Trader KYC documents must use the private /api/finance/kyc/upload endpoint.",
+        },
+        { status: 400 }
+      );
+    }
     let contentType = signatureCheck.detectedMime;
     const isVideo = signatureCheck.resourceType === "video";
     const byteSize = file.size;

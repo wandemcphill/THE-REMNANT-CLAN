@@ -18,6 +18,18 @@ function requireService() {
   return client;
 }
 
+export async function getWholesaleSellRateNgn(
+  client: Awaited<ReturnType<typeof createClient>> | ReturnType<typeof requireService>
+): Promise<string> {
+  const { data } = await client
+    .from("trc_coin_finance_settings")
+    .select("wholesale_sell_rate_ngn")
+    .eq("id", "trc")
+    .maybeSingle();
+  const raw = data?.wholesale_sell_rate_ngn;
+  return raw != null ? String(raw) : "0.80";
+}
+
 export async function initiateWholesaleCheckout(params: {
   coinQty: string | number;
   provider: Exclude<TrcPaymentProvider, "manual">;
@@ -25,13 +37,13 @@ export async function initiateWholesaleCheckout(params: {
   username: string;
   displayName: string;
 }) {
-  if (params.provider === "korapay" && !isKorapayCompatibleQty(params.coinQty, "0.80")) {
+  const supabase = await createClient();
+  const wholesaleRate = await getWholesaleSellRateNgn(supabase);
+  if (params.provider === "korapay" && !isKorapayCompatibleQty(params.coinQty, wholesaleRate)) {
     throw new TrcFinanceError(
-      "Korapay quantities must produce a whole NGN amount at ₦0.80 (use multiples of 5)"
+      `Korapay quantities must produce a whole NGN amount at ₦${wholesaleRate}`
     );
   }
-
-  const supabase = await createClient();
   const { data: order, error } = await supabase.rpc(
     "trc_coin_create_wholesale_purchase_order",
     {

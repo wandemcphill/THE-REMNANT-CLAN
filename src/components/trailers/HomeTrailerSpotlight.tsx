@@ -52,10 +52,12 @@ export function HomeTrailerSpotlight({
 
   function trackYoutubeClick(id: string) {
     const supabase = createClient();
-    void supabase.rpc("record_trailer_engagement", {
-      p_trailer_id: id,
-      p_event: "youtube_click",
-    });
+    void supabase
+      .rpc("record_trailer_engagement", {
+        p_trailer_id: id,
+        p_event: "youtube_click",
+      })
+      .then(() => {});
   }
 
   return (

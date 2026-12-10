@@ -2,6 +2,7 @@ import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { MarketplaceClient } from "@/components/finance/MarketplaceClient";
+import { attachApprovedTraderCards } from "@/lib/finance/marketplace-offers";
 
 export default async function MarketplaceSellPage() {
   const supabase = await createClient();
@@ -9,14 +10,16 @@ export default async function MarketplaceSellPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: offers, error } = await supabase
+  const { data: rawOffers, error } = await supabase
     .from("trc_trader_offers")
     .select(
-      "*, trader:profiles!trc_trader_offers_trader_user_id_fkey(username, display_name, avatar_url), profile:trc_trader_profiles!trc_trader_offers_trader_profile_id_fkey(nationality, country_of_operation, status, username)"
+      "*, trader:profiles!trc_trader_offers_trader_user_id_fkey(username, display_name, avatar_url)"
     )
     .eq("side", "buy")
     .eq("status", "active")
     .order("rate_ngn", { ascending: false });
+
+  const offers = await attachApprovedTraderCards(supabase, rawOffers || []);
 
   return (
     <PageFrame>

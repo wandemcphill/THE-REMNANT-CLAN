@@ -20,6 +20,8 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [visible, setVisible] = useState(true);
   const [hovered, setHovered] = useState(false);
+  const [tabVisible, setTabVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   // Floating Lower-Third Auto-Appearing / Auto-Dismissing Broadcast Ad
   const [toastIdx, setToastIdx] = useState(1);
@@ -28,9 +30,26 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
 
   const count = campaigns.length;
 
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    const syncVisibility = () => setTabVisible(document.visibilityState === "visible");
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => setReducedMotion(mq.matches);
+    syncMotion();
+    mq.addEventListener("change", syncMotion);
+
+    return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+      mq.removeEventListener("change", syncMotion);
+    };
+  }, []);
+
   // Main Inline Kinetic Billboard: Displays -> Goes Away Smoothly on Its Own -> Re-appears with Next Ad Continuously!
   useEffect(() => {
-    if (count === 0 || hovered) return;
+    if (count === 0 || hovered || !tabVisible || reducedMotion) return;
 
     const timer = setTimeout(
       () => {
@@ -45,11 +64,11 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
     );
 
     return () => clearTimeout(timer);
-  }, [visible, activeIdx, hovered, count]);
+  }, [visible, activeIdx, hovered, count, tabVisible, reducedMotion]);
 
-  // Track ad impressions whenever a new slide becomes visible
+  // Track ad impressions whenever a new slide becomes visible in an active foreground tab
   useEffect(() => {
-    if (!visible || count === 0) return;
+    if (!visible || !tabVisible || count === 0) return;
     const current = campaigns[activeIdx % count];
     if (!current) return;
     const supabase = createClient();
@@ -59,21 +78,21 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
         p_event_type: "impression",
       })
       .then(() => {});
-  }, [activeIdx, visible, campaigns, count]);
+  }, [activeIdx, visible, tabVisible, campaigns, count]);
 
   // Secondary Floating Broadcast Ad Toast: Slides in on its own -> Goes away on its own -> Cycles continuously!
   useEffect(() => {
-    if (count === 0 || toastMuted) return;
+    if (count === 0 || toastMuted || !tabVisible || reducedMotion) return;
 
     const initialDelay = setTimeout(() => {
       setToastVisible(true);
     }, 3200);
 
     return () => clearTimeout(initialDelay);
-  }, [count, toastMuted]);
+  }, [count, toastMuted, tabVisible, reducedMotion]);
 
   useEffect(() => {
-    if (count === 0 || toastMuted) return;
+    if (count === 0 || toastMuted || !tabVisible || reducedMotion) return;
 
     const cycle = setTimeout(
       () => {
@@ -88,7 +107,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
     );
 
     return () => clearTimeout(cycle);
-  }, [toastVisible, toastIdx, count, toastMuted]);
+  }, [toastVisible, toastIdx, count, toastMuted, tabVisible, reducedMotion]);
 
   if (count === 0) return null;
 

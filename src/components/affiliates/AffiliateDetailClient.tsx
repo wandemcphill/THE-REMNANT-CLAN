@@ -282,9 +282,11 @@ export function AffiliateDetailClient({
 
   function handleTikTokJump() {
     const supabase = createClient();
-    void supabase.rpc("track_affiliate_click", {
-      p_affiliate_id: affiliate.id,
-    });
+    void supabase
+      .rpc("track_affiliate_click", {
+        p_affiliate_id: affiliate.id,
+      })
+      .then(() => {});
   }
 
   function handleCopyShareUrl(withJoinFlag = false) {

@@ -192,9 +192,10 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
     const canonical = jsJsonStringify(data);
     const digest = createHmac("sha256", webhookSecret())
       .update(canonical)
-      .digest("hex");
+      .digest("hex")
+      .toLowerCase();
     const left = Buffer.from(digest);
-    const right = Buffer.from(signatureHeader.trim());
+    const right = Buffer.from(signatureHeader.trim().toLowerCase());
     if (left.length !== right.length) return false;
     return timingSafeEqual(left, right);
   }

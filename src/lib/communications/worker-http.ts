@@ -73,15 +73,17 @@ export async function handleWorkerPost(req: NextRequest) {
       return { ok: true as const };
     },
     loadPush: async (userId) => {
-      const { data: sub } = await service
+      const { data: subs } = await service
         .from("trc_push_subscriptions")
         .select("endpoint, p256dh, auth")
         .eq("user_id", userId)
         .is("disabled_at", null)
-        .limit(1)
-        .maybeSingle();
-      if (!sub?.endpoint || !sub.p256dh || !sub.auth) return null;
-      return sub as PushSubscriptionRecord;
+        .order("updated_at", { ascending: false });
+      const valid = (subs || []).filter(
+        (sub): sub is PushSubscriptionRecord =>
+          Boolean(sub?.endpoint && sub.p256dh && sub.auth)
+      );
+      return valid.length > 0 ? valid : null;
     },
     disablePush: async (endpoint) => {
       await service.rpc("trc_comm_disable_push", { p_endpoint: endpoint });

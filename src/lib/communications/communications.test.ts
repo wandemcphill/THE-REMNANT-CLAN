@@ -216,4 +216,53 @@ describe("communications delivery guards", () => {
       "Queued for dispatch"
     );
   });
+
+  it("delivers multi-device Web Push and disables only expired endpoints", async () => {
+    const disabled: string[] = [];
+    const sentEndpoints: string[] = [];
+    const marks: string[] = [];
+
+    const results = await processClaimedMessages({
+      ids: ["m-push-multi"],
+      preflight: async () => ({
+        ok: true,
+        channel: "push",
+        template_key: "trc_host_live",
+        template_variables: { title: "Live Now", url: "/live" },
+        recipient_user_id: "user-multi-1",
+        link_url: "/live",
+        event_type: "host_live",
+      }),
+      commitInApp: async () => ({ ok: true }),
+      mark: async (args) => {
+        marks.push(args.status);
+        return { ok: true };
+      },
+      loadPush: async () => [
+        { endpoint: "https://push.example/expired", p256dh: "k1", auth: "a1" },
+        { endpoint: "https://push.example/active", p256dh: "k2", auth: "a2" },
+      ],
+      disablePush: async (endpoint) => {
+        disabled.push(endpoint);
+      },
+      sendWebPush: async ({ subscription }) => {
+        if (subscription.endpoint.endsWith("/expired")) {
+          return {
+            ok: false,
+            status: "failed",
+            permanent: true,
+            disableSubscription: true,
+            error: "push endpoint 410",
+          };
+        }
+        sentEndpoints.push(subscription.endpoint);
+        return { ok: true, status: "sent", providerMessageId: "201" };
+      },
+    });
+
+    expect(disabled).toEqual(["https://push.example/expired"]);
+    expect(sentEndpoints).toEqual(["https://push.example/active"]);
+    expect(marks).toEqual(["sent"]);
+    expect(results).toEqual([{ id: "m-push-multi", status: "accepted" }]);
+  });
 });

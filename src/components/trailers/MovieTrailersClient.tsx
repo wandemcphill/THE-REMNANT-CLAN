@@ -217,10 +217,12 @@ export function MovieTrailersClient({
 
   function handleWatchFullMovieClick(trailer: MovieTrailer) {
     const supabase = createClient();
-    void supabase.rpc("record_trailer_engagement", {
-      p_trailer_id: trailer.id,
-      p_event: "youtube_click",
-    });
+    void supabase
+      .rpc("record_trailer_engagement", {
+        p_trailer_id: trailer.id,
+        p_event: "youtube_click",
+      })
+      .then(() => {});
     setTrailers((prev) =>
       prev.map((t) =>
         t.id === trailer.id

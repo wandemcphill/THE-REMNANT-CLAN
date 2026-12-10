@@ -35,16 +35,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
   }
 
-  const { data: order } = await service
+  // Two parameterised lookups instead of a string-built PostgREST .or() filter.
+  const reference = event.provider_reference;
+  const { data: orderByProviderRef } = await service
     .from("trc_coin_purchase_orders")
     .select("internal_reference, provider_reference, status")
-    .or(
-      `provider_reference.eq.${event.provider_reference},internal_reference.eq.${event.provider_reference}`
-    )
     .eq("provider", "korapay")
+    .eq("provider_reference", reference)
     .maybeSingle();
 
+  const order =
+    orderByProviderRef ??
+    (
+      await service
+        .from("trc_coin_purchase_orders")
+        .select("internal_reference, provider_reference, status")
+        .eq("provider", "korapay")
+        .eq("internal_reference", reference)
+        .maybeSingle()
+    ).data;
+
+  const providerEventId = `${event.event_type}:${reference}`;
+
   if (!order) {
+    await service.from("trc_coin_payment_events").upsert(
+      {
+        provider: "korapay",
+        provider_event_id: providerEventId,
+        provider_reference: reference,
+        payload: payload as Record<string, unknown>,
+        processing_status: "ignored",
+        error_message: "No matching purchase order",
+      },
+      { onConflict: "provider,provider_event_id" }
+    );
     return NextResponse.json({ status: "ignored" });
   }
   if (order.status === "settled") {
@@ -55,13 +79,25 @@ export async function POST(request: Request) {
     const result = await settleVerifiedPurchase({
       internalReference: order.internal_reference,
       provider: "korapay",
-      providerReference: event.provider_reference,
-      providerEventId: `${event.event_type}:${event.provider_reference}`,
+      providerReference: reference,
+      providerEventId,
       rawPayload: payload,
     });
     return NextResponse.json({ status: result.replayed ? "replayed" : "settled" });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Settlement failed";
+    await service.from("trc_coin_payment_events").upsert(
+      {
+        provider: "korapay",
+        provider_event_id: providerEventId,
+        provider_reference: reference,
+        payload: payload as Record<string, unknown>,
+        processing_status: "failed",
+        error_message: message,
+        purchase_order_id: null,
+      },
+      { onConflict: "provider,provider_event_id" }
+    );
     return NextResponse.json({ error: message }, { status: 422 });
   }
 }

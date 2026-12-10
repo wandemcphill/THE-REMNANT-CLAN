@@ -14,6 +14,8 @@ type Draw = {
   config_frozen: boolean;
   status: string;
   audience_scope?: "all" | "subscribers_only";
+  platform_fee_bps?: number | null;
+  fee_frozen_at?: string | null;
 };
 
 type Props = {
@@ -53,6 +55,9 @@ export function FinanceControlTowerClient({
       draws.map((d) => [d.id, d.audience_scope === "subscribers_only" ? "subscribers_only" : "all"])
     )
   );
+  const [feeBps, setFeeBps] = useState<Record<string, number>>(
+    Object.fromEntries(draws.map((d) => [d.id, d.platform_fee_bps ?? 1000]))
+  );
   const [paystack, setPaystack] = useState(Boolean(settings?.paystack_enabled));
   const [korapay, setKorapay] = useState(Boolean(settings?.korapay_enabled));
   const [mode, setMode] = useState(settings?.payment_mode ?? "paused");
@@ -85,6 +90,16 @@ export function FinanceControlTowerClient({
       p_audience_scope: audienceScopes[drawId] ?? "all",
     });
     setMsg(error ? error.message : "Raffle audience updated.");
+  }
+
+  async function saveFeeBps(drawId: string) {
+    const supabase = createClient();
+    const bps = feeBps[drawId] ?? 1000;
+    const { error } = await supabase.rpc("trc_raffle_set_fee_bps", {
+      p_draw_id: drawId,
+      p_fee_bps: bps,
+    });
+    setMsg(error ? error.message : `Platform fee set to ${bps / 100}%.`);
   }
 
   const headlineKey = supplyHeadline(reconciliation);
@@ -267,6 +282,31 @@ export function FinanceControlTowerClient({
                     onClick={() => void saveAudienceScope(d.id)}
                   >
                     Set audience
+                  </button>
+                  <select
+                    className="trc-field"
+                    disabled={d.config_frozen || Boolean(d.fee_frozen_at)}
+                    value={feeBps[d.id] ?? 1000}
+                    onChange={(e) =>
+                      setFeeBps((prev) => ({
+                        ...prev,
+                        [d.id]: Number(e.target.value),
+                      }))
+                    }
+                    aria-label={`Platform fee for ${WEEKDAYS[d.weekday]}`}
+                  >
+                    <option value={500}>5% fee</option>
+                    <option value={1000}>10% fee</option>
+                    <option value={1500}>15% fee</option>
+                    <option value={2000}>20% fee</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={d.config_frozen || Boolean(d.fee_frozen_at)}
+                    className="trc-btn-quiet disabled:opacity-40"
+                    onClick={() => void saveFeeBps(d.id)}
+                  >
+                    Set fee
                   </button>
                 </div>
               </li>
