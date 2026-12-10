@@ -214,3 +214,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_campaign_list_submissions` — Mumcy **200** (1 row); plain member `not authorised`.
 - `trc_campaign_convert_to_manual_evidence` — member `only platform owner can convert…`; Mumcy reaches type gate `campaign is not click_receipt_only`.
 
+### P2P rate + expire + clan seal verify (local, 2026-12-09)
+
+- `trc_p2p_rate_counterparty` — customer on released order scores trader **200**; trader scores customer **200**; Mumcy stranger `only trade participants may rate`.
+- `trc_p2p_expire_order` / `trc_p2p_expire_due_orders` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
+- `trc_verify_clan_seal` — anonymous `TRC-02BBE2B6` ? **200** with `qa_member_local` profile fields.
+
