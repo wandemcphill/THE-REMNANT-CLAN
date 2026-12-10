@@ -59,6 +59,7 @@ interface ArenaMatchRow {
   game_type: CompetitionGameType;
   status: ArenaMatchLifecycleStatus;
   broadcast_delay_ms: number;
+  current_seq: number;
   authoritative_state: StoredAuthoritativeEnvelope | null;
 }
 
@@ -152,7 +153,7 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
 
     const { data, error } = await this.db
       .from("trc_arena_matches")
-      .select("id, tournament_id, game_type, status, broadcast_delay_ms, authoritative_state")
+      .select("id, tournament_id, game_type, status, broadcast_delay_ms, current_seq, authoritative_state")
       .eq("id", matchId)
       .maybeSingle();
 
@@ -167,6 +168,12 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
     }
 
     const events = await this.listEvents(matchId);
+    const eventSequence = events.reduce((max, event) => Math.max(max, event.seq), 0);
+    if (eventSequence !== Number(row.current_seq ?? 0)) {
+      // The match row and event stream are read in separate PostgREST requests. If a
+      // concurrent commit lands between them, refuse to build a mixed-version engine.
+      throw new Error(`Arena match ${matchId} changed concurrently while loading its snapshot; retry.`);
+    }
     return {
       matchId: row.id,
       tournamentId: row.tournament_id ?? undefined,
