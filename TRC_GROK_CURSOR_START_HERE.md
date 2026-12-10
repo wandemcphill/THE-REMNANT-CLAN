@@ -137,3 +137,47 @@ GitHub was independently inspected after the Gemini handover.
 6. **Security and deployment:** The Arena remains rehearsal-only while its expansion schema and persistent storage are not promoted. Do not enable `TRC_ARENA_DB_ENABLED=1` until the reviewed migrations are deployed and the persistent store is verified. Do not apply draft expansion SQL to production as a single unreviewed operation. The live Supabase password rotation remains an owner action.
 
 This addendum is the current source of truth where older statements elsewhere in this document conflict with it.
+
+
+---
+
+## 8. Persistent Arena + Realtime Handover Addendum (2026-12-10)
+
+This addendum supersedes older instructions in this file that describe Arena persistence and Realtime as untouched work.
+
+1. **Current proposed implementation: [PR #239](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/239).** It targets `main`, is open and unmerged, and includes the Arena security changes from PR #238 plus the persistent/realtime work. PR #239 is the complete proposed code path; do not merge both PRs independently. Review PR #239 as the superset.
+
+2. **Persistent transaction model implemented in code:**
+   - `SupabaseArenaStore.commitMatch()` calls `trc_arena_commit_match`.
+   - Match state, processed action IDs and the corresponding event batch are committed atomically.
+   - Optimistic `current_seq` comparison rejects stale concurrent writes.
+   - Match-row and event-stream reads are checked for sequence consistency; mixed-version snapshots fail with a conflict instead of being used.
+   - Penalty Clash choice locks now create sequenced events, so simultaneous choices cannot silently overwrite one another.
+   - Initial match events are persisted with the initial match record.
+   - Production never silently falls back to process-local memory. Local rehearsal requires `TRC_ARENA_REHEARSAL_MODE=1` and is forbidden when `NODE_ENV=production`.
+
+3. **Realtime model implemented in code:**
+   - `src/lib/arena/use-arena-realtime.ts` subscribes to the public `arena:<matchId>:public` Broadcast channel.
+   - The database sends only an opaque `arena_state_changed` invalidation containing the match ID; it never broadcasts engine state, answers, selected zones or scores.
+   - The client must refetch the role-filtered snapshot. A 15-second reconciliation poll covers missed broadcasts, Realtime outages and delayed spectator release.
+   - `LiveArenaSpectatorShell` accepts `matchId` and `onRequestResync`; the future member-facing Arena page must supply both.
+
+4. **Fairness hardening discovered during integration:**
+   - A delayed event stream previously could coexist with a snapshot projected from the latest engine state. Spectators/commentators now receive a neutral held snapshot while any public event remains inside its release window.
+   - The spectator game renderer, bracket and sponsor slot are withheld until public release.
+   - Penalty Clash choice-lock events do not include the selected zone.
+   - Do not remove this protection or return raw `authoritative_state` to a spectator client.
+
+5. **SQL draft and verification:**
+   - `docs/expansion/002_arena_atomic_realtime_draft.sql` contains the atomic RPC and opaque Broadcast signal. It is deliberately a draft, not a production migration.
+   - `scripts/db/arena-atomic-realtime.test.mjs` tests create/update atomicity, stale-write rejection, opaque Broadcast payloads and non-fatal Realtime delivery failure against a disposable PostgreSQL database.
+   - Latest code validation: [GitHub Actions run 48619959587](https://github.com/wandemcphill/THE-REMNANT-CLAN/actions/runs/48619959587) passed all five jobs: unit tests, TypeScript, production build, fresh migration replay (including the Arena atomic/Realtime harness), campaign integrity, communications integrity and media integrity.
+
+6. **Production database access is still blocked.** The existing TRC repository harness identifies project ref `jjpuqygbteoqeutgvuab`. The current Supabase connector does not have permission to inspect that project; the other connected projects are unrelated. No production DB changes were attempted. Do not point migrations at either unrelated project. The owner must connect/grant access to the correct TRC Supabase project before staging or production schema work.
+
+7. **Do not enable production persistence yet.** Keep `TRC_ARENA_DB_ENABLED=0` until the full `001_trc_expansion_schema_draft.sql` and `002_arena_atomic_realtime_draft.sql` have been reviewed, promoted into versioned migrations, applied to the correct TRC staging database, and verified there. Keep `TRC_ARENA_REHEARSAL_MODE=0` in production. Configure `TRC_ARENA_RNG_SALT` as a deployment secret before enabling competitive dice rolls. Never paste secrets into chat or source control.
+
+8. **Member-facing product work remains.** The repo currently has `/admin/arena-preview` and Arena APIs, but no public member-facing `/arena` experience wired to the new persistent service. The shared spectator shell's Realtime hook is an integration point, not proof that public live matches are already running. After the correct DB is connected and migrations are promoted, build the actual member Arena journey, pass match IDs and snapshot-resync callbacks into the shell, then verify multiple server instances, player reconnects, spectator delay, hidden answers/choices, and tournament replay release.
+
+9. **Next engineering tasks:** review/promote schema 001 and RPC 002; configure deployment secrets; implement the member-facing Arena routes and match lifecycle; add authorized Presence for audience/contestant counts; run end-to-end multi-client game tests; complete the pending dependency audit. Do not change raffle, wallet, coin, Paystack/Korapay or existing account logic as part of this Arena work.
+
