@@ -270,3 +270,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_coin_ensure_company_accounts` — member and Mumcy **200** with company wallet code for sponsor `8ae07d3e-…`.
 - `trc_coin_approve_manual_purchase` — member `only owner or finance reviewers can approve manual purchases`.
 
+### Opening inventory approve (local, 2026-12-10)
+
+- `trc_coin_approve_opening_inventory` — Mumcy `ok:true,status:committed` (qty 1, treasury/opening_contra entries); plain member `only the platform owner can approve opening inventory`.
+- Stack recheck after disk recovery: Kong `:54321` + Next `:3200` **200**.
+
