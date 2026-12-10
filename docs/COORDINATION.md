@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (ad/home mounts #131–#136; craft cleanup #138–#141; live apply still blocked)
+Last updated: 2026-12-10 (UI proofs #143–#145; `dev:local` #146; live apply still blocked)
 
 ## Mission
 
@@ -62,6 +62,8 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #134–#136 | Home trailer spotlight; LIVE Bell header; gifters/sponsors swiper |
 | #137 | Coordination status refresh |
 | #138–#141 | Dead-client removal; battles pills overflow; emoji craft cleanup; LIVE bell notification title |
+| #143–#145 | Box-builder UI click-path; sponsor brand page SSR; Join TikTok LIVE click |
+| #146 | `npm run dev:local` forces disposable Supabase keys over live `.env.local` |
 
 ## Release readiness
 
