@@ -1,0 +1,251 @@
+/**
+ * Server-side Live Arena Orchestration & Low-Data Snapshot Service.
+ *
+ * Bridges stateless Next.js API Route Handlers and Postgres/Supabase storage (`ArenaStoreAdapter`)
+ * to TRC's unified `ArenaMatchCoordinator`, Reconciled Prize-Funding guard (`canAdvertisePrizePool`),
+ * fair replay bundler, and <5 KB Low-Data spectator snapshots.
+ */
+
+import { dedupeAndOrderEvents, type ArenaEventEnvelope, type CompetitionGameType } from "./events";
+import {
+  ArenaMatchCoordinator,
+  buildFairReplayBundle,
+  type ArenaCommandAction,
+  type ArenaDispatchResult,
+  type FairReplayBundle,
+  type OrchestratedEngineState,
+  type ReconnectSyncResponse,
+} from "./match-orchestrator";
+import type { SpectatorViewMode, ViewerRole } from "./projection";
+import { canAdvertisePrizePool, type PrizeFundingRecord } from "@/lib/monetization/prize-funding";
+
+export type ArenaMatchLifecycleStatus = "scheduled" | "live" | "completed" | "cancelled";
+
+export interface ArenaMatchRecord {
+  matchId: string;
+  tournamentId?: string;
+  gameType: CompetitionGameType;
+  status: ArenaMatchLifecycleStatus;
+  broadcastDelayMs: number;
+  engine: OrchestratedEngineState;
+  events: ArenaEventEnvelope[];
+  processedActions: Record<string, { seq: number; nextEngine: OrchestratedEngineState }>;
+  prizeFunding?: PrizeFundingRecord | null;
+}
+
+export interface ArenaStoreAdapter {
+  getMatch(matchId: string): Promise<ArenaMatchRecord | null>;
+  saveMatch(record: ArenaMatchRecord): Promise<void>;
+  appendEvents(matchId: string, events: readonly ArenaEventEnvelope[]): Promise<void>;
+  listEvents(matchId: string): Promise<ArenaEventEnvelope[]>;
+}
+
+/** In-memory adapter used in unit tests and single-node local rehearsal. */
+export class InMemoryArenaStore implements ArenaStoreAdapter {
+  private readonly matches = new Map<string, ArenaMatchRecord>();
+  private readonly eventStreams = new Map<string, ArenaEventEnvelope[]>();
+
+  async getMatch(matchId: string): Promise<ArenaMatchRecord | null> {
+    const rec = this.matches.get(matchId);
+    if (!rec) return null;
+    return {
+      ...rec,
+      events: [...rec.events],
+      processedActions: { ...rec.processedActions },
+    };
+  }
+
+  async saveMatch(record: ArenaMatchRecord): Promise<void> {
+    this.matches.set(record.matchId, {
+      ...record,
+      events: [...record.events],
+      processedActions: { ...record.processedActions },
+    });
+    if (!this.eventStreams.has(record.matchId)) {
+      this.eventStreams.set(record.matchId, [...record.events]);
+    }
+  }
+
+  async appendEvents(matchId: string, events: readonly ArenaEventEnvelope[]): Promise<void> {
+    if (events.length === 0) return;
+    const cur = this.eventStreams.get(matchId) ?? [];
+    const ordered = dedupeAndOrderEvents([...cur, ...events], 0);
+    this.eventStreams.set(matchId, ordered.events);
+  }
+
+  async listEvents(matchId: string): Promise<ArenaEventEnvelope[]> {
+    return [...(this.eventStreams.get(matchId) ?? [])];
+  }
+}
+
+export function measureSerializedBytes(payload: unknown): number {
+  const json = JSON.stringify(payload);
+  return new TextEncoder().encode(json).byteLength;
+}
+
+export class ArenaServerService {
+  constructor(private readonly store: ArenaStoreAdapter) {}
+
+  async registerMatch(input: {
+    matchId: string;
+    tournamentId?: string;
+    status?: ArenaMatchLifecycleStatus;
+    broadcastDelayMs?: number;
+    initialEngine: OrchestratedEngineState;
+    initialEvents?: readonly ArenaEventEnvelope[];
+    prizeFunding?: PrizeFundingRecord | null;
+  }): Promise<ArenaMatchRecord> {
+    if (input.prizeFunding && !canAdvertisePrizePool(input.prizeFunding)) {
+      throw new Error(
+        `Prize pool for match ${input.matchId} cannot be guaranteed from unreconciled status "${input.prizeFunding.status}"`
+      );
+    }
+
+    const ordered = dedupeAndOrderEvents(input.initialEvents ?? [], 0);
+    const record: ArenaMatchRecord = {
+      matchId: input.matchId,
+      tournamentId: input.tournamentId,
+      gameType: input.initialEngine.gameType,
+      status: input.status ?? "live",
+      broadcastDelayMs: Math.max(0, input.broadcastDelayMs ?? 0),
+      engine: input.initialEngine,
+      events: ordered.events,
+      processedActions: {},
+      prizeFunding: input.prizeFunding ?? null,
+    };
+    await this.store.saveMatch(record);
+    return record;
+  }
+
+  async dispatchCommand(input: {
+    matchId: string;
+    clientActionId: string;
+    occurredAtMs: number;
+    action: ArenaCommandAction;
+    lowDataMode?: boolean;
+  }): Promise<ArenaDispatchResult & { highestSeq: number; status: ArenaMatchLifecycleStatus }> {
+    const record = await this.store.getMatch(input.matchId);
+    if (!record) {
+      throw new Error(`Arena match ${input.matchId} not found`);
+    }
+    if (record.status === "cancelled") {
+      throw new Error(`Arena match ${input.matchId} is cancelled`);
+    }
+
+    const prior = record.processedActions[input.clientActionId];
+    if (prior) {
+      return {
+        deduplicated: true,
+        nextEngine: prior.nextEngine,
+        emittedEvents: [],
+        highestSeq: prior.seq,
+        status: record.status,
+      };
+    }
+
+    const coord = new ArenaMatchCoordinator(
+      record.engine,
+      record.events,
+      record.broadcastDelayMs
+    );
+    const result = coord.dispatch({
+      clientActionId: input.clientActionId,
+      occurredAtMs: input.occurredAtMs,
+      action: input.action,
+      lowDataMode: input.lowDataMode,
+    });
+
+    const combinedEvents = dedupeAndOrderEvents([...record.events, ...result.emittedEvents], 0);
+    const nextStatus = this.deriveMatchStatus(record.status, result.nextEngine);
+
+    const updated: ArenaMatchRecord = {
+      ...record,
+      status: nextStatus,
+      engine: result.nextEngine,
+      events: combinedEvents.events,
+      processedActions: {
+        ...record.processedActions,
+        [input.clientActionId]: {
+          seq: combinedEvents.highestSeq,
+          nextEngine: result.nextEngine,
+        },
+      },
+    };
+    await this.store.saveMatch(updated);
+    await this.store.appendEvents(input.matchId, result.emittedEvents);
+
+    return {
+      ...result,
+      highestSeq: combinedEvents.highestSeq,
+      status: nextStatus,
+    };
+  }
+
+  async getViewerSnapshot(input: {
+    matchId: string;
+    lastAckSeq?: number;
+    nowMs: number;
+    mode: SpectatorViewMode;
+    viewerRole: ViewerRole;
+    viewerUserId?: string;
+  }): Promise<ReconnectSyncResponse & { payloadBytes: number }> {
+    const record = await this.store.getMatch(input.matchId);
+    if (!record) {
+      throw new Error(`Arena match ${input.matchId} not found`);
+    }
+
+    const events = await this.store.listEvents(input.matchId);
+    const coord = new ArenaMatchCoordinator(record.engine, events, record.broadcastDelayMs);
+    const sync = coord.reconnectFromSeq({
+      lastAckSeq: input.lastAckSeq ?? 0,
+      nowMs: input.nowMs,
+      mode: input.mode,
+      viewerRole: input.viewerRole,
+      viewerUserId: input.viewerUserId,
+    });
+
+    return {
+      ...sync,
+      payloadBytes: measureSerializedBytes(sync),
+    };
+  }
+
+  async getFairReplay(input: {
+    matchId: string;
+    mode: SpectatorViewMode;
+    tournamentStillActive: boolean;
+    nowMs: number;
+  }): Promise<FairReplayBundle> {
+    const record = await this.store.getMatch(input.matchId);
+    if (!record) {
+      throw new Error(`Arena match ${input.matchId} not found`);
+    }
+    const events = await this.store.listEvents(input.matchId);
+    return buildFairReplayBundle({
+      matchId: record.matchId,
+      matchStatus: record.status,
+      events,
+      mode: input.mode,
+      tournamentStillActive: input.tournamentStillActive,
+      broadcastDelayMs: record.broadcastDelayMs,
+      nowMs: input.nowMs,
+    });
+  }
+
+  private deriveMatchStatus(
+    current: ArenaMatchLifecycleStatus,
+    engine: OrchestratedEngineState
+  ): ArenaMatchLifecycleStatus {
+    if (current === "cancelled") return "cancelled";
+    if (engine.gameType === "quiz_arena" && engine.state.phase === "completed") return "completed";
+    if (engine.gameType === "quiz_game_show" && engine.state.phase === "completed") {
+      return "completed";
+    }
+    if (engine.gameType === "dice_race" && engine.state.status === "completed") return "completed";
+    if (engine.gameType === "drop_zone" && engine.state.status === "completed") return "completed";
+    if (engine.gameType === "roll_and_drop" && engine.state.status === "completed") {
+      return "completed";
+    }
+    return "live";
+  }
+}
