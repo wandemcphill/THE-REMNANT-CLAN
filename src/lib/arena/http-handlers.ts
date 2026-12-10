@@ -209,7 +209,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Action dispatch failed";
-        const status = /not found/i.test(message) ? 404 : 400;
+        const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },
