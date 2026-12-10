@@ -19,7 +19,7 @@ import { isClanStaff, MONTH_NAMES, ROLE_META } from "@/lib/clan-config";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 
 const QUICK_WISH_PRESETS = [
-  "🎂 Happy glorious birthday! Wishing you long life, good health & abundant grace!",
+  "Happy glorious birthday! Wishing you long life, good health & abundant grace!",
   "👑 Cheers to your new age! May open doors and massive blessings follow you all year!",
   "🥂 Happy Birthday from The Remnant Clan! Keep shining bright!",
 ];

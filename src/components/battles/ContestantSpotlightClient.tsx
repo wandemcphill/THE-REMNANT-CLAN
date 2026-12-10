@@ -111,7 +111,7 @@ export function ContestantSpotlightClient({
 
   const defaultCaption =
     application.tiktok_caption ||
-    `🔥 Meet ${displayName} (${application.tiktok_handle}) representing ${groupLabel} in ${event.title} on @mumcyimisiioluwa LIVE! Swipe to read their Q&A answers & vote for your favorite candidate on The Remnant Clan (TRC) HQ! #TheRemnantClan #MumcyImisi #BoxBattle`;
+    `Meet ${displayName} (${application.tiktok_handle}) representing ${groupLabel} in ${event.title} on @mumcyimisiioluwa LIVE! Swipe to read their Q&A answers & vote for your favorite candidate on The Remnant Clan (TRC) HQ! #TheRemnantClan #MumcyImisi #BoxBattle`;
 
   // Render 2-Slide TikTok Photo Mode Carousel (Slide 1: Cover Profile, Slide 2: Q&A Intrigue Card)
   const renderTikTokSlides = useCallback(() => {

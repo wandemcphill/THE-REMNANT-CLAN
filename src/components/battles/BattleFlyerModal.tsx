@@ -146,7 +146,7 @@ export function BattleFlyerModal({ preset, onClose }: BattleFlyerModalProps) {
         ? "🏆 HALL OF CHAMPIONS · OFFICIAL WINNER"
         : mode === "event"
         ? "⚔️ OFFICIAL TIKTOK LIVE BOX BATTLE"
-        : "🔥 CONTESTANT CALL-OUT · VOTE FOR ME";
+        : "CONTESTANT CALL-OUT · VOTE FOR ME";
     ctx.fillStyle =
       mode === "champion" ? "rgba(245,197,66,0.2)" : "rgba(225,29,72,0.28)";
     ctx.beginPath();

@@ -18,7 +18,7 @@ Last updated: 2026-12-10 (EmptyState sweep: trailers, gifters, live stage, dashb
 - **Partially changed, not browser-verified**: the screens touched by PRs #38–#44 (craft cleanup and EmptyState swaps). They don't count toward the verified total until they're browser-checked in every state.
 - **Still open**: bare `trc-empty` remains mainly on upload dropzones (intentional dashed targets) and finance/admin screens. Finance/admin changes stay behind the security-review gate.
 - **2026-12-10 EmptyState sweep**: trailers cinema empty room, gifters timeframe empty board, live-stage no-finalists, dashboard cashout/PIN/listings empties, affiliate hub feed empty — converted to `EmptyState` (HTTP smoke pending on PR).
-- **Open defects**: emoji remains in box-game labels and suggested birthday wish texts (both need a product decision).
+- **Open defects**: none noted for emoji craft after birthday/box/live string sweep (PR follow-up).
 - **Next batch**: browser-verify the non-finance EmptyState screens; continue dropzone styling separately from empty-list states.
 
 ## Specialist team ownership
