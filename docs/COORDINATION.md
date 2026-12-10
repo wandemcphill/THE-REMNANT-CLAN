@@ -207,3 +207,10 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_campaign_list_active` — member **200** (empty list ok).
 - `trc_my_sponsor_companies` — member and Mumcy **200** (array).
 
+### Campaign public view / submissions / convert (local, 2026-12-09)
+
+- `trc_campaign_public_view` — member **200** with `id/title/status/reward_amount` on closed grant-path campaign.
+- `trc_campaign_my_participation` — member **200** (`rewarded:true`, `submission_status:approved`).
+- `trc_campaign_list_submissions` — Mumcy **200** (1 row); plain member `not authorised`.
+- `trc_campaign_convert_to_manual_evidence` — member `only platform owner can convert…`; Mumcy reaches type gate `campaign is not click_receipt_only`.
+
