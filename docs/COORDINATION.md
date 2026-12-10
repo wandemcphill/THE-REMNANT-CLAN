@@ -182,3 +182,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_box_set_entry_status` — Mumcy `approved`; member `not authorised to review this entry`.
 - `trc_box_cast_vote` — both Mumcy and member can cast (member path returns `vote_id`).
 
+### Trader upsert_offer + unfollow + raffle freeze_draw (local, 2026-12-09)
+
+- `trc_trader_upsert_offer` — approved `qa_trader_local` sell upsert 200 (`rate_ngn:1`, `available_qty:100`); plain member `approved trader required`.
+- `trc_unfollow_page` — `platform` ? `official platform subscription cannot be removed`; `gifter` follow then unfollow ? `removed:true`.
+- `trc_raffle_freeze_draw` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
+
