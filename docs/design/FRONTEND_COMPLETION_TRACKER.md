@@ -132,5 +132,5 @@ Baseline defects below are **closed** on `main` (pills overflow, affiliate dupli
 
 1. **P0 live (done 2026-12-10):** migrations `20261264`–`20261271` are recorded in live `supabase_migrations.schema_migrations`; `trc_notify` EXECUTE verified (service_role only). `20261272` removes orphan live `trc_media_auth_*` storage write policies to match the server-only design.
 2. **P0 host:** restore `theremnantclan.com` DNS/HTTP, then SEO/social-card validator.
-3. Storage/R2 E2E upload on a stack with Storage API enabled; Paystack/Korapay if required for go-live.
+3. R2 upload path (needs R2 credentials). Supabase-provider Storage E2E verified 2026-12-10 (`scripts/db/trc-media-storage-e2e.mjs`); Paystack/Korapay if required for go-live.
 4. Owner acceptance of remaining PWA/Capacitor signed-build gaps (`beforeinstallprompt` device proof, Play `.aab`, iOS `.ipa`).
