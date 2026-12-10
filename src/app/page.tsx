@@ -12,6 +12,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type {
+  AdCampaign,
   BirthdayWish,
   BoxEvent,
   Broadcast,
@@ -27,6 +28,7 @@ import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCeleb
 import { PublicClanPeople } from "@/components/home/PublicClanPeople";
 import { MemberNextStep } from "@/components/home/MemberNextStep";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
+import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
@@ -50,6 +52,7 @@ export default async function HomePage() {
     { data: rawPosts },
     { data: birthdayProfiles },
     { data: birthdayWishes },
+    { data: adCampaigns },
     tiktokStats,
   ] = await Promise.all([
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -100,6 +103,13 @@ export default async function HomePage() {
         "*, sender:profiles!birthday_wishes_sender_id_fkey(username, display_name, avatar_url, role), celebrant:profiles!birthday_wishes_celebrant_id_fkey(username, display_name, tiktok_handle)"
       )
       .order("created_at", { ascending: false })
+      .limit(8),
+    supabase
+      .from("ad_campaigns")
+      .select("*")
+      .eq("is_active", true)
+      .in("placement", ["homepage_hero", "top_banner", "feed_card"])
+      .order("impressions_count", { ascending: false })
       .limit(8),
     getMumcyTikTokStats(),
   ]);
@@ -197,6 +207,8 @@ export default async function HomePage() {
       </section>
 
       <LiveShowReminder />
+
+      <DynamicAdStage campaigns={(adCampaigns || []) as AdCampaign[]} />
 
       <PublicClanPeople
         profiles={(publicProfiles || []) as PublicHomeProfile[]}

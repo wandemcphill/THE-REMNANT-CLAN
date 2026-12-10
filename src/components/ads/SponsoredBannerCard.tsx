@@ -18,10 +18,13 @@ export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
 
   function handleAdClick() {
     const supabase = createClient();
-    supabase.rpc("track_ad_interaction", {
-      p_campaign_id: campaign.id,
-      p_event_type: "click",
-    });
+    // postgrest-js builders are lazy thenables — must subscribe or the RPC never sends.
+    void supabase
+      .rpc("track_ad_interaction", {
+        p_campaign_id: campaign.id,
+        p_event_type: "click",
+      })
+      .then(() => {});
   }
 
   return (

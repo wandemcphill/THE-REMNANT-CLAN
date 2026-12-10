@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Local disposable stack hits the app via 127.0.0.1 while `next dev`
+  // may advertise localhost — allow both so client chunks/HMR hydrate.
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
     remotePatterns: [
       {
