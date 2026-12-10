@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (notify EXECUTE fix #222; live apply still blocked)
+Last updated: 2026-12-10 (live ledger verified through 20261272; PR #240 merged)
 
 ## Mission
 
@@ -24,13 +24,13 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 
 | Item | Status |
 |------|--------|
-| Migrations `20261264`–`20261269` | **On main after #194/#195; applied on local.** Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply-pending-live.mjs` (covers 64–69). |
+| Migrations `20261264`-`20261272` | **APPLIED LIVE & verified** (read-only ledger check 2026-12-10). `trc_notify` EXECUTE is service_role only. `20261272` (PR #240) removed orphan live `trc_media_auth_*` storage write policies. |
 | Live QA accounts | Deleted; anonymous profile count still **20** (rechecked 2026-12-10; live REST **200**) |
 | Production web host | Earlier: apex **502**, `www` **500**. Later recheck: DNS name could not be resolved from this environment. SEO/social-card validator blocked until host recovers. |
 
 ### Still open (need secrets / production / device)
 
-- Live apply of `20261264`–`20261269` (P0)
+- Live apply of `20261264`-`20261272` (P0): DONE (verified read-only 2026-12-10)
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`
 - Authenticated R2 upload path; `trc-media` bucket migration landed (`20261266`) — Storage API E2E still needs a stack with Storage enabled
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
@@ -141,7 +141,7 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 
 ## Next actions
 
-1. **Owner:** paste rotated `TRC_DATABASE_URL` ? apply `20261264`–`20261266` via `%TEMP%\trc-replay\apply-pending-live.mjs`; verify PIN winner read, raffle audience, `trc-media` policies on live.
+1. Done: live migrations `20261264`-`20261272` verified in ledger (2026-12-10). Owner still rotates the DB password pasted in chat.
 2. **Owner/hosting:** restore `theremnantclan.com` DNS/host; then social-card validator.
 3. Optional: stop local Supabase + Next `:3200` when no longer needed.
 4. Optional: enable Storage/Cloudinary on a stack with cookie session to E2E upload.
