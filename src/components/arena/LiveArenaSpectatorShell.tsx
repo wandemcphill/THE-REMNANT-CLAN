@@ -62,7 +62,7 @@ export function LiveArenaSpectatorShell({
 }: LiveArenaSpectatorShellProps) {
   const [mode, setMode] = useState<SpectatorViewMode>(initialMode);
   const [effectsOptIn, setEffectsOptIn] = useState(initialMode === "full_broadcast");
-  const realtimeStatus = useArenaRealtime(matchId, onRequestResync);
+  const realtimeStatus = useArenaRealtime(matchId && onRequestResync ? matchId : undefined, onRequestResync);
 
   const derived = deriveSpectatorShellState({
     stage,
@@ -100,7 +100,7 @@ export function LiveArenaSpectatorShell({
             <span className="font-mono text-zinc-400">
               Seq #{stage.projection.seq} · {stage.gameType.replace(/_/g, " ")}
             </span>
-            {matchId && (
+            {matchId && onRequestResync && (
               <span className={realtimeStatus === "SUBSCRIBED" ? "text-emerald-300" : "text-amber-300"}>
                 {realtimeStatus === "SUBSCRIBED" ? "Live sync" : "Reconnecting"}
               </span>
