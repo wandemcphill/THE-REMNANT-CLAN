@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (local route tracker clear; live apply + host still blocked)
+Last updated: 2026-12-10 (birthday wish + wallet campaign RPCs; live apply still blocked)
 
 ## Mission
 
@@ -77,6 +77,8 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #154 | Extended admin/trader desks + seal verify RPC secrecy |
 | #155 | Frontend tracker: mark locally proven routes Verified |
 | #156 | Coordination: local tracker clear; host/DB still blocked |
+| #157 | Close baseline frontend defects; retarget live priorities |
+| #158 | Birthday wish + wallet claim/campaign RPC evidence |
 
 ## Release readiness
 
