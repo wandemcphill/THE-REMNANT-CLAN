@@ -26,12 +26,12 @@ Last updated: 2026-12-10 (EmptyState sweep: trailers, gifters, live stage, dashb
 | Team | Area | Routes | Status |
 |------|------|--------|--------|
 | A | Design System & Architecture | `globals.css`, `ThemeProvider`, `AppShell`, `PageChrome`, `CommandPaletteModal`, `TopAdvertiserBar`, `src/components/ui/**`, `DESIGN.md` | **In progress** (`feat/obsidian-gold-foundation`) |
-| B | Public-Facing Experience | `/`, `/auth`, `/directory`, `/partners`, `/gifters`, `/subscribers`, `/advertise`, `/download`, `/tutorials`, `/trailers`, `/recap`, `/verify/[serial]`, `/profile/[username]` | Queued after Team A foundation |
-| C | Member Experience | `/dashboard`, `/passport`, `/missions`, `/notifications`, `/alerts`, `/messages`, `/help`, `/birthdays`, `/albums`, `/referrals`, `/clinic` | Queued after Team A foundation |
-| D | Games & Competitions | `/live`, `/live/stage`, `/battles`, `/battles/contestant/[id]`, `/quizzes` | Queued after Team A foundation |
-| E | Raffles & Sponsorship | `/raffle`, `/giveaways`, `/sponsors/[slug]`, `/affiliates`, `/affiliates/[slug]` | Queued after Team A foundation |
-| F | Coins & Trader Marketplace | `/coins`, `/wallet`, `/wallet/claim`, `/wallet/campaigns`, `/cashout`, `/marketplace/buy`, `/marketplace/sell`, `/traders/apply`, `/trader`, `/trader/dashboard`, `/trader/orders`, `/trader/offers`, `/trader/wholesale`, `/trader/buyback`, `/trader/payments`, `/trader/history` | Queued after Team A foundation + WS-B finance gates |
-| G | Admin & Moderation | `/admin`, `/admin/finance`, `/admin/treasury`, `/admin/traders`, `/admin/cashouts`, `/admin/disputes`, `/admin/sponsors`, `/admin/campaigns`, `/admin/communications`, `/admin/audience`, `/admin/resets` | Queued after Team A foundation |
+| B | Public-Facing Experience | `/`, `/auth`, `/directory`, `/partners`, `/gifters`, `/subscribers`, `/advertise`, `/download`, `/tutorials`, `/trailers`, `/recap`, `/verify/[serial]`, `/profile/[username]` | Complete (local verified) |
+| C | Member Experience | `/dashboard`, `/passport`, `/missions`, `/notifications`, `/alerts`, `/messages`, `/help`, `/birthdays`, `/albums`, `/referrals`, `/clinic` | Complete (local verified) |
+| D | Games & Competitions | `/live`, `/live/stage`, `/battles`, `/battles/contestant/[id]`, `/quizzes` | Complete (local verified) |
+| E | Raffles & Sponsorship | `/raffle`, `/giveaways`, `/sponsors/[slug]`, `/affiliates`, `/affiliates/[slug]` | Complete (local verified) |
+| F | Coins & Trader Marketplace | `/coins`, `/wallet`, `/wallet/claim`, `/wallet/campaigns`, `/cashout`, `/marketplace/buy`, `/marketplace/sell`, `/traders/apply`, `/trader`, `/trader/dashboard`, `/trader/orders`, `/trader/offers`, `/trader/wholesale`, `/trader/buyback`, `/trader/payments`, `/trader/history` | Complete (local verified) |
+| G | Admin & Moderation | `/admin`, `/admin/finance`, `/admin/treasury`, `/admin/traders`, `/admin/cashouts`, `/admin/disputes`, `/admin/sponsors`, `/admin/campaigns`, `/admin/communications`, `/admin/audience`, `/admin/resets` | Complete (local verified) |
 | H | Responsive & Mobile Experience | Cross-cutting mobile/tablet/desktop audit & fixes | Continuous |
 | I | Frontend QA | Browser automation, screenshots, a11y, functional controls | Active (baseline captured) |
 
