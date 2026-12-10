@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (authz matrix through #215; live apply still blocked)
+Last updated: 2026-12-10 (notify EXECUTE fix #222; live apply still blocked)
 
 ## Mission
 
@@ -18,7 +18,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 - Quizzes: SSR seeded arenas; Mumcy create-pack + member `submit_quiz_answer` scoreboard; answer-key column secrecy + reveal feedback.
 - Referrals `claim_referral_code`; albums gifter/Mumcy create vs member deny; birthdays day/month + signed-in list.
 - Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket), `20261267` (sponsor follow notify), `20261268` (treasury search role labels), `20261269` (trc_notify service_role-only; local until live URL).
-- Authz/RPC matrix extended (#175?#215): sponsor/campaign/comms/raffle/box/trader/treasury/follow + permission grant/revoke, settle/enqueue/seed, freeze_fee, buy tickets, create/publish/submit, wallet summary self-vs-other.
+- Authz/RPC matrix extended (#175–#222): sponsor/campaign/comms/raffle/box/trader/treasury/follow + permission grant/revoke, settle/enqueue/seed, freeze_fee, buy tickets, create/publish/submit, wallet summary, `trc_notify` EXECUTE lockdown.
 
 ### Critical live blocker
 
@@ -43,7 +43,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | ID | Name | Owner files | Status |
 |----|------|-------------|--------|
 | A | Frontend redesign (Obsidian Gold) | design tokens, layout, theme, UI primitives | Foundation + batches landed; phone registered-count in #114; home/ad mounts #131–#136 |
-| B | Application completion | `src/app/api/**`, `src/lib/**`, `supabase/**` | Local acceptance advanced; `20261264`?`68` on main pending live apply |
+| B | Application completion | `src/app/api/**`, `src/lib/**`, `supabase/**` | Local acceptance advanced; `20261264`–`69` on main pending live apply |
 | QA | Continuous quality | tests, browser journeys, security reviews | Local stack green; PR validation CI green on #131–#136 |
 
 ## Shared ownership rules
