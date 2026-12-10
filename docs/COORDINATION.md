@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (directory/audience SSR detail; live apply still blocked)
+Last updated: 2026-12-10 (DM message send/reply proof; live apply still blocked)
 
 ## Mission
 
@@ -85,6 +85,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #162 | Staff username reset approve/complete cycle + scheduler authz |
 | #163 | Auth login SSR includes staff password-reset toggle |
 | #164 | Directory + admin audience SSR content markers |
+| #165 | Mumcy↔gifter DM message send/reply + member deny |
 
 ## Release readiness
 
