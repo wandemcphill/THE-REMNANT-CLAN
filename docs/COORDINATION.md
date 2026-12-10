@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (comms settings gate; live apply still blocked)
+Last updated: 2026-12-10 (username reset cycle; live apply still blocked)
 
 ## Mission
 
@@ -82,6 +82,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #159 | Pin Turbopack root + harden `dev:local` Windows spawn |
 | #160 | Coordination note for #159 |
 | #161 | Admin communications settings RPC authz evidence |
+| #162 | Staff username reset approve/complete cycle + scheduler authz |
 
 ## Release readiness
 
