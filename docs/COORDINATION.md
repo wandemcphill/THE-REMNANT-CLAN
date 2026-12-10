@@ -201,3 +201,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_comm_set_preference` — member `sponsor_marketing/email opted_in:false`; Mumcy `live_alerts/push opted_in:true`.
 - `trc_comm_apply_channel_opt_out` — Mumcy and member `permission denied for function` (EXECUTE revoked; service path).
 
+### Wallet summary authz (local, 2026-12-09)
+
+- `trc_coin_wallet_summary` — member self `available:209210`; member viewing Mumcy ? `cannot view another user wallet`; Mumcy viewing member ? **200** (owner/staff override) with `user`/`trader`/`available` keys.
+- `trc_campaign_list_active` — member **200** (empty list ok).
+- `trc_my_sponsor_companies` — member and Mumcy **200** (array).
+
