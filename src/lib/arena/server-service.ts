@@ -33,8 +33,20 @@ export interface ArenaMatchRecord {
   prizeFunding?: PrizeFundingRecord | null;
 }
 
+export interface ArenaMatchSummary {
+  matchId: string;
+  tournamentId?: string;
+  gameType: CompetitionGameType;
+  status: ArenaMatchLifecycleStatus;
+  broadcastDelayMs: number;
+  currentSeq: number;
+  round: number;
+  prizeVerified: boolean;
+}
+
 export interface ArenaStoreAdapter {
   getMatch(matchId: string): Promise<ArenaMatchRecord | null>;
+  listMatches?(opts?: { status?: ArenaMatchLifecycleStatus; limit?: number }): Promise<ArenaMatchSummary[]>;
   saveMatch(record: ArenaMatchRecord): Promise<void>;
   appendEvents(matchId: string, events: readonly ArenaEventEnvelope[]): Promise<void>;
   /** Atomically persists authoritative state and its event batch when the adapter supports transactions. */
@@ -55,6 +67,36 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
       events: [...rec.events],
       processedActions: { ...rec.processedActions },
     };
+  }
+
+  async listMatches(opts?: {
+    status?: ArenaMatchLifecycleStatus;
+    limit?: number;
+  }): Promise<ArenaMatchSummary[]> {
+    const limit = Math.max(1, Math.min(50, opts?.limit ?? 20));
+    const all = Array.from(this.matches.values());
+    const filtered = opts?.status
+      ? all.filter((m) => m.status === opts.status)
+      : all;
+    return filtered.slice(0, limit).map((rec) => ({
+      matchId: rec.matchId,
+      tournamentId: rec.tournamentId,
+      gameType: rec.gameType,
+      status: rec.status,
+      broadcastDelayMs: rec.broadcastDelayMs,
+      currentSeq: rec.events.reduce((max, e) => Math.max(max, e.seq), 0),
+      round:
+        rec.engine.gameType === "quiz_arena"
+          ? rec.engine.state.roundIndex + 1
+          : rec.engine.gameType === "quiz_game_show" || rec.engine.gameType === "penalty_clash"
+            ? rec.engine.state.round
+            : rec.engine.gameType === "dice_race"
+              ? rec.engine.state.turnCount
+              : rec.engine.gameType === "drop_zone"
+                ? rec.engine.state.dropCount
+                : rec.engine.state.rollCount,
+      prizeVerified: Boolean(rec.prizeFunding && canAdvertisePrizePool(rec.prizeFunding)),
+    }));
   }
 
   async saveMatch(record: ArenaMatchRecord): Promise<void> {
@@ -91,6 +133,15 @@ export class ArenaServerService {
   /** Read the authoritative match record for trusted server-side policy decisions. */
   async getMatchRecord(matchId: string): Promise<ArenaMatchRecord | null> {
     return this.store.getMatch(matchId);
+  }
+
+  /** List public match summaries (never returns authoritative_state or hidden answers). */
+  async listMatches(opts?: {
+    status?: ArenaMatchLifecycleStatus;
+    limit?: number;
+  }): Promise<ArenaMatchSummary[]> {
+    if (!this.store.listMatches) return [];
+    return this.store.listMatches(opts);
   }
 
   async registerMatch(input: {

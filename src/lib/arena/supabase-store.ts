@@ -10,6 +10,7 @@ import type { OrchestratedEngineState } from "@/lib/arena/match-orchestrator";
 import type {
   ArenaMatchLifecycleStatus,
   ArenaMatchRecord,
+  ArenaMatchSummary,
   ArenaStoreAdapter,
 } from "@/lib/arena/server-service";
 import type { PrizeFundingRecord } from "@/lib/monetization/prize-funding";
@@ -33,6 +34,7 @@ export interface SupabaseArenaFilterBuilder
     column: string,
     options?: { ascending?: boolean }
   ) => SupabaseArenaFilterBuilder;
+  limit?: (count: number) => SupabaseArenaFilterBuilder;
   maybeSingle: () => PromiseLike<{
     data: unknown;
     error: { message: string } | null;
@@ -145,6 +147,48 @@ function rowToArenaEvent(row: ArenaEventRow): ArenaEventEnvelope {
  */
 export class SupabaseArenaStore implements ArenaStoreAdapter {
   constructor(private readonly db: SupabaseArenaDbClient) {}
+
+  async listMatches(opts?: {
+    status?: ArenaMatchLifecycleStatus;
+    limit?: number;
+  }): Promise<ArenaMatchSummary[]> {
+    const limit = Math.max(1, Math.min(50, opts?.limit ?? 20));
+    let query = this.db
+      .from("trc_arena_matches")
+      .select("id, tournament_id, game_type, status, broadcast_delay_ms, current_seq, round");
+    if (opts?.status) {
+      query = query.eq("status", opts.status);
+    }
+    query = query.order("updated_at", { ascending: false });
+    if (query.limit) {
+      query = query.limit(limit);
+    }
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to list arena matches: ${error.message}`);
+    }
+    const rows = Array.isArray(data)
+      ? (data as Array<{
+          id: string;
+          tournament_id: string | null;
+          game_type: CompetitionGameType;
+          status: ArenaMatchLifecycleStatus;
+          broadcast_delay_ms: number;
+          current_seq: number;
+          round: number;
+        }>)
+      : [];
+    return rows.slice(0, limit).map((row) => ({
+      matchId: row.id,
+      tournamentId: row.tournament_id ?? undefined,
+      gameType: row.game_type,
+      status: row.status,
+      broadcastDelayMs: Number(row.broadcast_delay_ms ?? 0),
+      currentSeq: Number(row.current_seq ?? 0),
+      round: Number(row.round ?? 1),
+      prizeVerified: false,
+    }));
+  }
 
   async getMatch(matchId: string): Promise<ArenaMatchRecord | null> {
     if (!matchId.trim()) {
