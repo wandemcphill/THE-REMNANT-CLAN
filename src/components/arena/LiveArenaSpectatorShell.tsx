@@ -223,6 +223,18 @@ export function LiveArenaSpectatorShell({
         </ul>
       )}
 
+      {/* Hold all game renderers while a newer state is inside the spectator delay window. */}
+      {stage.projection.broadcastPending ? (
+        <div role="status" className="trc-card rounded-3xl p-6 text-center space-y-2">
+          <Radio className="mx-auto h-5 w-5 text-amber-300" />
+          <p className="font-semibold text-white">Fair broadcast delay active</p>
+          <p className="text-sm text-zinc-400">
+            The live match is being held until its public release time. No unreleased scores,
+            choices or game state are shown.
+          </p>
+        </div>
+      ) : (
+      <>
       {/* Game-Specific Renderer */}
       <section aria-label="Authoritative game stage">
         {stage.gameType === "penalty_clash" && stage.projection.penaltyRound ? (
@@ -338,8 +350,11 @@ export function LiveArenaSpectatorShell({
         </aside>
       )}
 
+      </>
+      )}
+
       {/* Optional Tournament Bracket Progress */}
-      {bracketNodes && bracketNodes.length > 0 && (
+      {!stage.projection.broadcastPending && bracketNodes && bracketNodes.length > 0 && (
         <TournamentBracketView
           title="Tournament Bracket"
           nodes={bracketNodes}
