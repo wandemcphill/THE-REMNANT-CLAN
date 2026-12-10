@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (box crown authz; live apply still blocked)
+Last updated: 2026-12-10 (chief vs mod box management; live apply still blocked)
 
 ## Mission
 
@@ -103,6 +103,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #180 | Prize convert RPC + comm claim_due service gate |
 | #181 | Raffle freeze/cancel/settle worker-gate authz |
 | #182 | Box Game crown winner staff-scope authz |
+| #183 | Chief vs ordinary mod box management authz |
 
 ## Release readiness
 
