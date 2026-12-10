@@ -69,10 +69,9 @@ function hardenActionRngSeed(
  */
 export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
   const now = opts.now ?? (() => Date.now());
-  const salt =
-    opts.serverRngSalt ??
-    process.env.TRC_ARENA_RNG_SALT ??
-    "trc-arena-authoritative-rng-v1";
+  // Competitive dice rolls must fail closed if the deployment has no private RNG secret.
+  // A public fallback would let contestants predict outcomes from client-controlled action IDs.
+  const salt = opts.serverRngSalt ?? process.env.TRC_ARENA_RNG_SALT;
 
   return {
     async createMatch(req: Request): Promise<Response> {
@@ -173,11 +172,22 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         );
       }
 
+      const needsServerSeed =
+        (body.action.gameType === "dice_race" ||
+          body.action.gameType === "roll_and_drop") &&
+        body.action.type === "roll";
+      if (needsServerSeed && !salt?.trim()) {
+        return NextResponse.json(
+          { error: "Competitive dice rolls are temporarily unavailable: server RNG secret is not configured." },
+          { status: 503 }
+        );
+      }
+
       const safeAction = hardenActionRngSeed(
         body.action,
         matchId,
         body.clientActionId.trim(),
-        salt
+        salt ?? ""
       );
 
       try {
