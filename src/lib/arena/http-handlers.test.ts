@@ -194,5 +194,48 @@ describe("createArenaHttpHandlers", () => {
       "dice-m-1"
     );
     expect(rollRes.status).toBe(200);
+
+  it("fails closed when competitive dice rolls have no private server RNG secret", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaHttpHandlers({
+      service,
+      resolveAuth: async () => ({ userId: "p-1", isStaff: true }),
+      serverRngSalt: "",
+      now: () => 1_760_000_020_000,
+    });
+    const initialDice = unlockDiceRollFromQuiz(
+      createDiceRaceState({ matchId: "dice-no-secret", playerIds: ["p-1", "p-2"] }),
+      "p-1",
+      "q-1"
+    );
+    const created = await handlers.createMatch(
+      new Request("http://localhost/api/arena/matches", {
+        method: "POST",
+        body: JSON.stringify({
+          matchId: "dice-no-secret",
+          initialEngine: { gameType: "dice_race", state: initialDice, seq: 0 },
+        }),
+      })
+    );
+    expect(created.status).toBe(201);
+
+    const roll = await handlers.dispatchAction(
+      new Request("http://localhost/api/arena/matches/dice-no-secret/actions", {
+        method: "POST",
+        body: JSON.stringify({
+          clientActionId: "roll-without-secret",
+          action: {
+            gameType: "dice_race",
+            type: "roll",
+            playerId: "p-1",
+            seed: "client-controlled-seed",
+          },
+        }),
+      }),
+      "dice-no-secret"
+    );
+    expect(roll.status).toBe(503);
+    expect((await roll.json()).error).toContain("server RNG secret is not configured");
+  });
   });
 });
