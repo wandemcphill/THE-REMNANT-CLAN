@@ -190,6 +190,9 @@ describe("SupabaseArenaStore", () => {
       },
     });
     expect(ansRes.deduplicated).toBe(false);
+    const eventsAfterAction = await store.listEvents("m-sb-1");
+    expect(eventsAfterAction.length).toBeGreaterThan(events.length);
+    expect(Math.max(...eventsAfterAction.map((event) => event.seq))).toBe(ansRes.highestSeq);
 
     const replayAns = await freshService.dispatchCommand({
       matchId: "m-sb-1",
