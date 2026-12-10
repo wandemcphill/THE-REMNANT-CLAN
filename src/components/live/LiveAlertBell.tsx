@@ -193,7 +193,7 @@ export function LiveAlertBell({
     }
     setStatusMsg("2PM & 8PM LIVE Show Bell activated!");
     triggerBrowserLiveNotification(
-      "🔔 TRC Show Bell Active!",
+      "TRC Show Bell Active!",
       "You'll be alerted immediately when Mumcy Imisi goes LIVE at 2PM & 8PM!",
       "https://www.tiktok.com/@mumcyimisiioluwa/live"
     );
