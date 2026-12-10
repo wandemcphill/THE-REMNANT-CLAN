@@ -91,6 +91,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #168 | Coordination note confirming APK docs-skip |
 | #169 | Skip PR validation harnesses on docs-only PRs |
 | #170 | Quiz oral Box Guest scorekeeper staff insert/update |
+| #171 | Staff `trc_sponsor_upsert` + partners/brand SSR |
 
 ## Release readiness
 
