@@ -188,3 +188,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_unfollow_page` — `platform` ? `official platform subscription cannot be removed`; `gifter` follow then unfollow ? `removed:true`.
 - `trc_raffle_freeze_draw` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
 
+### Raffle buy tickets + box create/ingest (local, 2026-12-09)
+
+- `trc_raffle_buy_tickets` — member and Mumcy both `ok:true` (1 ticket, 1000 TRC debit) on draw `4ce6ae3d-…`.
+- `trc_box_create_hosted_event` — Mumcy `event_id` for `main` + category; plain member `not authorised to create Box Game for this host`.
+- `trc_box_ingest_tiktok_support` — member `forbidden` (staff/service only); Mumcy past auth to `missing_external_id` / `missing_application` validation.
+
