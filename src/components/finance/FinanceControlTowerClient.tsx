@@ -13,6 +13,7 @@ type Draw = {
   ticket_price: number | string;
   config_frozen: boolean;
   status: string;
+  audience_scope?: "all" | "subscribers_only";
 };
 
 type Props = {
@@ -45,6 +46,13 @@ export function FinanceControlTowerClient({
   const [winnerCounts, setWinnerCounts] = useState<Record<string, number>>(
     Object.fromEntries(draws.map((d) => [d.id, d.winner_count]))
   );
+  const [audienceScopes, setAudienceScopes] = useState<
+    Record<string, "all" | "subscribers_only">
+  >(
+    Object.fromEntries(
+      draws.map((d) => [d.id, d.audience_scope === "subscribers_only" ? "subscribers_only" : "all"])
+    )
+  );
   const [paystack, setPaystack] = useState(Boolean(settings?.paystack_enabled));
   const [korapay, setKorapay] = useState(Boolean(settings?.korapay_enabled));
   const [mode, setMode] = useState(settings?.payment_mode ?? "paused");
@@ -68,6 +76,15 @@ export function FinanceControlTowerClient({
       p_winner_count: winnerCounts[drawId],
     });
     setMsg(error ? error.message : "Winner count updated.");
+  }
+
+  async function saveAudienceScope(drawId: string) {
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_raffle_set_audience_scope", {
+      p_draw_id: drawId,
+      p_audience_scope: audienceScopes[drawId] ?? "all",
+    });
+    setMsg(error ? error.message : "Raffle audience updated.");
   }
 
   const headlineKey = supplyHeadline(reconciliation);
@@ -188,7 +205,9 @@ export function FinanceControlTowerClient({
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Raffle</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Raffle winner counts</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            Raffle winner counts & audience
+          </h2>
         </div>
         {draws.length === 0 ? (
           <p className="trc-empty text-sm text-zinc-400">No raffle draws on the ledger.</p>
@@ -200,7 +219,7 @@ export function FinanceControlTowerClient({
                   {WEEKDAYS[d.weekday]} · ticket {formatTrcCoin(d.ticket_price)} · {d.status}
                   {d.config_frozen ? " · frozen" : ""}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="number"
                     min={1}
@@ -213,6 +232,7 @@ export function FinanceControlTowerClient({
                         [d.id]: Number(e.target.value),
                       }))
                     }
+                    aria-label={`Winner count for ${WEEKDAYS[d.weekday]}`}
                   />
                   <button
                     type="button"
@@ -220,7 +240,33 @@ export function FinanceControlTowerClient({
                     className="trc-btn-quiet disabled:opacity-40"
                     onClick={() => void saveWinnerCount(d.id)}
                   >
-                    Set
+                    Set winners
+                  </button>
+                  <select
+                    className="trc-field"
+                    disabled={d.config_frozen}
+                    value={audienceScopes[d.id] ?? "all"}
+                    onChange={(e) =>
+                      setAudienceScopes((prev) => ({
+                        ...prev,
+                        [d.id]:
+                          e.target.value === "subscribers_only"
+                            ? "subscribers_only"
+                            : "all",
+                      }))
+                    }
+                    aria-label={`Audience for ${WEEKDAYS[d.weekday]}`}
+                  >
+                    <option value="all">All members</option>
+                    <option value="subscribers_only">Subscribers only</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={d.config_frozen}
+                    className="trc-btn-quiet disabled:opacity-40"
+                    onClick={() => void saveAudienceScope(d.id)}
+                  >
+                    Set audience
                   </button>
                 </div>
               </li>

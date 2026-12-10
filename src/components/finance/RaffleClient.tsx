@@ -21,6 +21,7 @@ type Draw = {
   gross_pool: number | string;
   prize_pool: number | string;
   config_frozen: boolean;
+  audience_scope?: "all" | "subscribers_only";
 };
 
 type Props = {
@@ -67,7 +68,7 @@ export function RaffleClient({
       supabase
         .from("trc_raffle_draws")
         .select(
-          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen"
+          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen, audience_scope"
         )
         .eq("id", drawId)
         .maybeSingle(),
@@ -101,6 +102,15 @@ export function RaffleClient({
     if (submittingDrawId) return;
     if (!consent || !ageOk) {
       setMsg("Consent and 18+ attestation are required.");
+      return;
+    }
+    if (
+      draw.audience_scope === "subscribers_only" &&
+      !currentUser.is_subscriber &&
+      currentUser.role !== "mumcy_imisi" &&
+      currentUser.role !== "chief_moderator"
+    ) {
+      setMsg("This raffle is exclusively for Mumcy Imisi Subscribers.");
       return;
     }
     if (!draw.seed_commit) {
@@ -245,7 +255,14 @@ export function RaffleClient({
           return (
             <li key={draw.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-zinc-100">{WEEKDAYS[draw.weekday]}</p>
+                <p className="text-zinc-100">
+                  {WEEKDAYS[draw.weekday]}
+                  {draw.audience_scope === "subscribers_only" ? (
+                    <span className="ml-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200">
+                      Subscribers only
+                    </span>
+                  ) : null}
+                </p>
                 <p className="text-sm text-zinc-500">
                   {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count} winner(s) ·{" "}
                   {draw.draw_time_local} LAGOS · {draw.status}

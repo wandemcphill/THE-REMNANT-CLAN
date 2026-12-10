@@ -38,7 +38,7 @@ export default async function RafflePage() {
   const { data: draws, error } = await supabase
     .from("trc_raffle_draws")
     .select(
-      "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen"
+      "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen, audience_scope"
     )
     .order("weekday", { ascending: true });
 
