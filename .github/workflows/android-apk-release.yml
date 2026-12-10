@@ -3,6 +3,11 @@ name: Build Android release APK
 on:
   push:
     branches: [main]
+    # Docs/audit-only merges should not burn Android CI minutes.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".cursor/**"
   workflow_dispatch:
     inputs:
       production_url:
