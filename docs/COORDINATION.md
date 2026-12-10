@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (birthday wish + wallet campaign RPCs; live apply still blocked)
+Last updated: 2026-12-10 (`dev:local` turbopack root; live apply still blocked)
 
 ## Mission
 
@@ -79,6 +79,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #156 | Coordination: local tracker clear; host/DB still blocked |
 | #157 | Close baseline frontend defects; retarget live priorities |
 | #158 | Birthday wish + wallet claim/campaign RPC evidence |
+| #159 | Pin Turbopack root + harden `dev:local` Windows spawn |
 
 ## Release readiness
 
