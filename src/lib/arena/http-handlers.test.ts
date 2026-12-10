@@ -194,6 +194,7 @@ describe("createArenaHttpHandlers", () => {
       "dice-m-1"
     );
     expect(rollRes.status).toBe(200);
+  });
 
   it("fails closed when competitive dice rolls have no private server RNG secret", async () => {
     const service = new ArenaServerService(new InMemoryArenaStore());
