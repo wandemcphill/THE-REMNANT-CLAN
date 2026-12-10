@@ -265,4 +265,25 @@ describe("communications delivery guards", () => {
     expect(marks).toEqual(["sent"]);
     expect(results).toEqual([{ id: "m-push-multi", status: "accepted" }]);
   });
+
+  it("processes >10 claimed messages concurrently while preserving input ID order", async () => {
+    const ids = Array.from({ length: 14 }, (_, i) => `msg-${i + 1}`);
+    const results = await processClaimedMessages({
+      ids,
+      preflight: async (id) => ({
+        ok: true,
+        channel: "in_app",
+        event_type: "host_live",
+        recipient_user_id: `u-${id}`,
+      }),
+      commitInApp: async (id) => ({ ok: id !== "msg-12", reason: id === "msg-12" ? "duplicate" : undefined }),
+      mark: async () => ({ ok: true }),
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+    });
+
+    expect(results.map((r) => r.id)).toEqual(ids);
+    expect(results[11]).toEqual({ id: "msg-12", status: "duplicate" });
+    expect(results.filter((r) => r.status === "accepted")).toHaveLength(13);
+  });
 });

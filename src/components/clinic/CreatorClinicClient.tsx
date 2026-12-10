@@ -198,31 +198,46 @@ export function CreatorClinicClient({
     if (!currentUser || !alertHeadline.trim() || !alertBody.trim()) return;
     setBlasting(true);
     setBlastMsg(null);
-    const supabase = createClient();
 
-    const [{ error }] = await Promise.all([
-      supabase.from("live_alerts").insert({
-        sent_by: currentUser.id,
-        show_slot: alertSlot,
-        headline: alertHeadline.trim(),
-        body: alertBody.trim(),
-        target_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
-      }),
-      supabase
-        .from("clan_settings")
-        .update({ is_live_now: true, live_title: alertHeadline.trim() })
-        .eq("id", "trc"),
-    ]);
-
-    setBlasting(false);
-    if (error) {
-      setBlastMsg(`Error: ${error.message}`);
-      return;
+    try {
+      const response = await fetch("/api/automation/go-live-blast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          headline: alertHeadline.trim(),
+          message: alertBody.trim(),
+          liveUrl: "https://www.tiktok.com/@mumcyimisiioluwa/live",
+          showSlot: alertSlot,
+        }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        queued?: boolean;
+        blocked?: boolean;
+        error?: string;
+        fanout?: { considered?: number; pending?: number; reason?: string };
+      };
+      if (!response.ok || !data.ok) {
+        setBlastMsg(
+          data.blocked
+            ? `Broadcast paused: ${data.error || data.fanout?.reason || "delivery disabled in settings"}`
+            : `Error: ${data.error || "Unable to send LIVE broadcast"}`
+        );
+        return;
+      }
+      const pending = data.fanout?.pending ?? 0;
+      const considered = data.fanout?.considered ?? bellSubscriberCount;
+      setBlastMsg(
+        `✓ LIVE alert posted & queued for ${pending.toLocaleString()} deliverable recipients (${considered.toLocaleString()} audience matches).`
+      );
+      router.refresh();
+    } catch (err) {
+      setBlastMsg(
+        `Error: ${err instanceof Error ? err.message : "Network error sending LIVE broadcast"}`
+      );
+    } finally {
+      setBlasting(false);
     }
-    setBlastMsg(
-      `✓ Instant Web Push & Realtime Alert blasted to ${bellSubscriberCount.toLocaleString()}+ Show Bell subscribers!`
-    );
-    router.refresh();
   }
 
   const whatsappBlastHref = `https://wa.me/?text=${encodeURIComponent(

@@ -21,6 +21,9 @@ export function NotificationsClient({
     setItems((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read_at: readAt } : n))
     );
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("trc:notifications-sync"));
+    }
   }
 
   return (

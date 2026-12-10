@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EmptyState as StateEmptyState } from "@/components/ui/StatePrimitives";
 
 const WIDTH = {
   desk: "max-w-5xl",
@@ -55,10 +56,5 @@ export function EmptyState({
   title: string;
   detail?: string;
 }) {
-  return (
-    <div className="trc-empty">
-      <p className="text-sm font-semibold text-zinc-100">{title}</p>
-      {detail ? <p className="mt-1 text-xs text-zinc-400">{detail}</p> : null}
-    </div>
-  );
+  return <StateEmptyState title={title} description={detail} />;
 }

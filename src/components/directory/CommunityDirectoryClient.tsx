@@ -197,20 +197,32 @@ export function CommunityDirectoryClient({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title={
-            publicEntries.length === 0
-              ? "No public members yet"
-              : "No matches"
-          }
-          description={
-            publicEntries.length === 0
-              ? "Members appear here when they add a city or country. Sample accounts are not listed."
-              : "No community profiles match this filter yet."
-          }
-        />
-      ) : (
+      {filtered.length === 0 ? (() => {
+        const selectedAff =
+          communityFilter !== "all"
+            ? affiliates.find((a) => a.id === communityFilter)
+            : null;
+        return (
+          <EmptyState
+            title={
+              selectedAff
+                ? "Affiliate member roster is private"
+                : publicEntries.length === 0
+                  ? "No public members yet"
+                  : "No matches"
+            }
+            description={
+              selectedAff
+                ? "Individual affiliate memberships are only visible to community members and affiliate staff. Open the community hub to join or view public announcements."
+                : publicEntries.length === 0
+                  ? "Members appear here when they add a city or country. Sample accounts are not listed."
+                  : "No community profiles match this filter yet."
+            }
+            actionLabel={selectedAff ? "Open community hub" : undefined}
+            actionHref={selectedAff ? `/affiliates/${selectedAff.slug}` : undefined}
+          />
+        );
+      })() : (
         <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
           {filtered.map(({ profile: p, communities }) => (
             <Link

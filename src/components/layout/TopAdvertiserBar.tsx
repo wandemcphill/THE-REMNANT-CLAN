@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Menu, Search } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { LiveAlertBell } from "@/components/live/LiveAlertBell";
+import { NotificationInboxBadge } from "@/components/notifications/NotificationInboxBadge";
 import type { Profile } from "@/types/database";
 import {
   formatRegisteredCount,
@@ -59,6 +60,7 @@ export function TopAdvertiserBar({
           </kbd>
         </button>
 
+        <NotificationInboxBadge userId={currentUser?.id ?? null} />
         <LiveAlertBell currentUserId={currentUser?.id ?? null} />
 
         {currentUser ? (

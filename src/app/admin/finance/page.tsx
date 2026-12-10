@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import { FinanceControlTowerClient } from "@/components/finance/FinanceControlTowerClient";
+import { RaffleSponsorContributeCard } from "@/components/finance/RaffleSponsorContributeCard";
 import type { Profile } from "@/types/database";
 
 export default async function AdminFinancePage() {
@@ -30,6 +31,7 @@ export default async function AdminFinancePage() {
     { data: draws },
     { count: paystackSettled },
     { count: korapaySettled },
+    { data: sponsors },
   ] = await Promise.all([
     supabase.rpc("trc_coin_reconcile_supply"),
     supabase.from("trc_coin_finance_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -66,6 +68,10 @@ export default async function AdminFinancePage() {
       .select("id", { count: "exact", head: true })
       .eq("provider", "korapay")
       .eq("status", "settled"),
+    supabase
+      .from("trc_sponsors")
+      .select("id, company_name, slug, is_active")
+      .order("company_name", { ascending: true }),
   ]);
 
   return (
@@ -84,6 +90,12 @@ export default async function AdminFinancePage() {
         }}
         draws={(draws as never[]) || []}
       />
+      <div className="mt-6">
+        <RaffleSponsorContributeCard
+          draws={(draws as never[]) || []}
+          sponsors={(sponsors as never[]) || []}
+        />
+      </div>
     </PageFrame>
   );
 }

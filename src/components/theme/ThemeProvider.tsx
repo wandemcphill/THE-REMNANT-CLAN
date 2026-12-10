@@ -92,7 +92,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
+export function ThemeSwitcher({
+  compact = false,
+  placement = "bottom",
+  align = "right",
+}: {
+  compact?: boolean;
+  placement?: "top" | "bottom";
+  align?: "left" | "right";
+}) {
   const { theme, setTheme } = useTrcTheme();
   const [open, setOpen] = useState(false);
 
@@ -114,6 +122,10 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
     }
   }
 
+  const popoverPosition = `${
+    placement === "top" ? "bottom-full mb-2" : "mt-2"
+  } ${align === "left" ? "left-0" : "right-0"}`;
+
   return (
     <div className="relative">
       <button
@@ -134,7 +146,9 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
             className="fixed inset-0 z-40"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute right-0 mt-2 z-50 w-72 rounded-2xl border border-amber-400/35 bg-[#0e0e16] text-zinc-100 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.85)] theme-popover-panel">
+          <div
+            className={`absolute ${popoverPosition} z-50 w-72 rounded-2xl border border-amber-400/35 bg-[#0e0e16] text-zinc-100 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.85)] theme-popover-panel`}
+          >
             <div className="px-2 py-1 text-[10px] font-black uppercase tracking-widest text-amber-400 flex items-center justify-between">
               <span>Choose Platform Theme</span>
               <span>5 Styles</span>

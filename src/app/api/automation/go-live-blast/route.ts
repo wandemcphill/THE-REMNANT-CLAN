@@ -70,10 +70,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const rawSlot = typeof body.showSlot === "string" ? body.showSlot.trim() : "live_now";
+  const showSlot = ["live_now", "2pm", "8pm", "special"].includes(rawSlot)
+    ? rawSlot
+    : "live_now";
+
   const [{ error: alertError }, { error: settingsError }] = await Promise.all([
     supabase.from("live_alerts").insert({
       sent_by: user.id,
-      show_slot: "live_now",
+      show_slot: showSlot,
       headline,
       body: message,
       target_url: liveUrl,

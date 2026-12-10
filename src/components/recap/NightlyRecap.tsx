@@ -103,6 +103,18 @@ export function NightlyRecap({
             Comment
           </button>
         </form>
+        {comments.length > 0 && (
+          <ul className="space-y-1 border-t border-white/10 px-4 py-3 text-xs text-zinc-200">
+            {comments.map((entry, idx) => (
+              <li key={idx} className="rounded-lg bg-white/5 px-3 py-1.5">
+                {entry}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="border-t border-white/10 px-4 py-2 text-[11px] text-zinc-400">
+          Recap likes and comments in this view are local preview reactions for the active session.
+        </p>
       </section>
       <RegistrationPromptModal
         open={prompt}

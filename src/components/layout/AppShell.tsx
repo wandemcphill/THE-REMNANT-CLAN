@@ -206,7 +206,7 @@ export function AppShell({
           </div>
 
           <div className="pt-3 border-t border-white/10 space-y-3">
-            <ThemeSwitcher />
+            <ThemeSwitcher placement="top" align="left" />
             {currentUser && (
               <button
                 type="button"
@@ -236,8 +236,11 @@ export function AppShell({
               <Link href="/passport" className="hover:text-amber-300 transition">
                 Verify Clan Seal
               </Link>
+              <Link href="/notifications" className="hover:text-amber-300 transition">
+                Inbox &amp; Alerts
+              </Link>
               <Link href="/alerts" className="hover:text-amber-300 transition">
-                Alert Opt-In / Opt-Out
+                WhatsApp Opt-In
               </Link>
               <Link href="/advertise" className="hover:text-amber-300 transition">
                 Sponsor &amp; Advertise

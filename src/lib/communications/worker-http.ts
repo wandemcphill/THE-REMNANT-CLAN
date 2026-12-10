@@ -37,17 +37,29 @@ export async function handleWorkerPost(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "service role is not configured" }, { status: 503 });
   }
   const body = await req.json().catch(() => ({}));
-  const limit = Math.min(Math.max(Number(body.limit) || 25, 1), 50);
-  const { data, error } = await service.rpc("trc_comm_claim_due", {
-    p_limit: limit,
-    p_worker: "http",
-  });
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  const requested = Math.min(Math.max(Number(body.limit) || 50, 1), 100);
+  const ids: string[] = [];
+  let remaining = requested;
+  while (remaining > 0) {
+    const pageLimit = Math.min(remaining, 50);
+    const { data, error } = await service.rpc("trc_comm_claim_due", {
+      p_limit: pageLimit,
+      p_worker: "http",
+    });
+    if (error) {
+      if (ids.length === 0) {
+        return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      }
+      break;
+    }
+    const batch = (Array.isArray(data) ? data : [])
+      .map((row) => String((row as { message_id?: string }).message_id || ""))
+      .filter(Boolean);
+    if (batch.length === 0) break;
+    ids.push(...batch);
+    remaining -= batch.length;
+    if (batch.length < pageLimit) break;
   }
-  const ids = (Array.isArray(data) ? data : [])
-    .map((row) => String((row as { message_id?: string }).message_id || ""))
-    .filter(Boolean);
 
   const results = await processClaimedMessages({
     ids,

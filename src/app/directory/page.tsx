@@ -36,6 +36,7 @@ export default async function CommunityDirectoryPage() {
     { data: profilesRaw },
     { data: membershipsRaw },
     { data: affiliatesRaw },
+    { data: countRows },
   ] = await Promise.all([
     profilesQuery,
     supabase
@@ -47,7 +48,13 @@ export default async function CommunityDirectoryPage() {
       .from("affiliate_communities")
       .select("id, slug, community_name")
       .order("community_name", { ascending: true }),
+    supabase.rpc("affiliate_member_counts"),
   ]);
+
+  const countsByAffiliate = new Map<string, number>();
+  for (const row of (countRows || []) as Array<{ affiliate_id: string; member_count: number | string }>) {
+    countsByAffiliate.set(row.affiliate_id, Number(row.member_count || 0));
+  }
 
   const communitiesByUser = new Map<
     string,
@@ -88,11 +95,20 @@ export default async function CommunityDirectoryPage() {
     <CommunityDirectoryClient
       entries={entries}
       affiliates={
-        (affiliatesRaw || []) as {
+        ((affiliatesRaw || []) as {
           id: string;
           slug: string;
           community_name: string;
-        }[]
+        }[]).map((aff) => {
+          const count = countsByAffiliate.get(aff.id) ?? 0;
+          return {
+            ...aff,
+            community_name:
+              count > 0
+                ? `${aff.community_name} (${count.toLocaleString()} members)`
+                : aff.community_name,
+          };
+        })
       }
     />
     </PageFrame>
