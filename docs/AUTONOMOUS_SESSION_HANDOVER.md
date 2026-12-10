@@ -20,8 +20,12 @@
 3. **Phase 4 — Realtime & Presence (`IMPLEMENTED`)**
    - Added `useArenaPresence` in `src/lib/arena/use-arena-realtime.ts` for live audience counts on `arena:<matchId>:presence` and wired it into `ArenaMatchRoomClient`.
 
-## External Blockers
-- **Class C (External Auth):** Supabase project `jjpuqygbteoqeutgvuab` is not accessible from the current connector. Keep `TRC_ARENA_DB_ENABLED=0` until reviewed migrations (`001` + `002`) are applied to staging/production.
+## Database Rollout Status (2026-12-10)
+- **Promoted & Applied Live (`jjpuqygbteoqeutgvuab`):**
+  - `supabase/migrations/20261273_trc_arena_expansion_schema.sql`
+  - `supabase/migrations/20261274_trc_arena_atomic_realtime_rpc.sql`
+- Both recorded in `supabase_migrations.schema_migrations`. All `trc_arena*` tables verified with `rowsecurity = true`, `trc_arena_commit_match` RPC live, `trc_coin_finance_settings` intact.
+- **Owner follow-up:** Rotate the Supabase DB password, configure `TRC_ARENA_RNG_SALT`, and set `TRC_ARENA_DB_ENABLED=1` when deploying PR #239.
 - **Untracked pre-existing local file (preserved untouched):** `supabase/migrations/20261272_trc_media_drop_orphan_client_write_policies.sql`.
 
 ## Exact Next Actions
