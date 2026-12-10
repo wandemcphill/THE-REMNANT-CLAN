@@ -245,6 +245,7 @@ describe("createArenaHttpHandlers", () => {
     const handlers = createArenaHttpHandlers({
       service,
       resolveAuth: async () => ({ userId: null, isStaff: false }),
+      resolveTournamentStillActive: async () => true,
       now: () => 1_760_000_030_000,
     });
     const { state } = createQuizArenaMatch({
@@ -285,4 +286,103 @@ describe("createArenaHttpHandlers", () => {
     expect(replay.events[0]?.payload.nextRoundBracket).toBeUndefined();
     expect(replay.events[0]?.payload.futureMatchups).toBeUndefined();
   });
+
+  it("releases tournament replay spoilers only after trusted server status says completed", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaHttpHandlers({
+      service,
+      resolveAuth: async () => ({ userId: null, isStaff: false }),
+      resolveTournamentStillActive: async (tournamentId) => {
+        expect(tournamentId).toBe("tournament-complete");
+        return false;
+      },
+      now: () => 1_760_000_040_000,
+    });
+    const { state } = createQuizArenaMatch({
+      matchId: "replay-completed-api",
+      mode: "duel_1v1",
+      tournamentId: "tournament-complete",
+      participantIds: ["u-1", "u-2"],
+      participantExposedFamilyIds: {},
+      bank: NAIJA_QUIZ_SEED_PACK,
+      questionCount: 1,
+      seed: "replay-completed-seed",
+      nowMs: 1_760_000_000_000,
+    });
+    const spoiler = createArenaEvent({
+      matchId: "replay-completed-api",
+      tournamentId: "tournament-complete",
+      gameType: "quiz_arena",
+      type: "round.completed",
+      seq: 1,
+      occurredAtMs: 1_760_000_001_000,
+      idempotencyKey: "replay-completed-1",
+      payload: { nextRoundBracket: ["FINAL-1"], futureMatchups: ["u-1-vs-u-9"] },
+    });
+    await service.registerMatch({
+      matchId: "replay-completed-api",
+      tournamentId: "tournament-complete",
+      status: "completed",
+      initialEngine: { gameType: "quiz_arena", state: { ...state, phase: "completed" } },
+      initialEvents: [spoiler],
+    });
+
+    // The caller says the tournament is active, but trusted server state takes precedence.
+    const response = await handlers.getReplay(
+      new Request("https://trc.test/api/arena/matches/replay-completed-api/replay?tournamentActive=1"),
+      "replay-completed-api"
+    );
+    expect(response.status).toBe(200);
+    const replay = await response.json();
+    expect(replay.events[0]?.payload.nextRoundBracket).toEqual(["FINAL-1"]);
+    expect(replay.events[0]?.payload.futureMatchups).toEqual(["u-1-vs-u-9"]);
+  });
+
+  it("keeps tournament replay spoilers hidden when trusted status lookup fails", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaHttpHandlers({
+      service,
+      resolveAuth: async () => ({ userId: null, isStaff: false }),
+      resolveTournamentStillActive: async () => { throw new Error("database unavailable"); },
+      now: () => 1_760_000_050_000,
+    });
+    const { state } = createQuizArenaMatch({
+      matchId: "replay-lookup-error",
+      mode: "duel_1v1",
+      tournamentId: "tournament-unknown",
+      participantIds: ["u-1", "u-2"],
+      participantExposedFamilyIds: {},
+      bank: NAIJA_QUIZ_SEED_PACK,
+      questionCount: 1,
+      seed: "replay-lookup-error-seed",
+      nowMs: 1_760_000_000_000,
+    });
+    const spoiler = createArenaEvent({
+      matchId: "replay-lookup-error",
+      tournamentId: "tournament-unknown",
+      gameType: "quiz_arena",
+      type: "round.completed",
+      seq: 1,
+      occurredAtMs: 1_760_000_001_000,
+      idempotencyKey: "replay-lookup-error-1",
+      payload: { nextRoundBracket: ["SF-1"], futureMatchups: ["u-1-vs-u-9"] },
+    });
+    await service.registerMatch({
+      matchId: "replay-lookup-error",
+      tournamentId: "tournament-unknown",
+      status: "completed",
+      initialEngine: { gameType: "quiz_arena", state: { ...state, phase: "completed" } },
+      initialEvents: [spoiler],
+    });
+
+    const response = await handlers.getReplay(
+      new Request("https://trc.test/api/arena/matches/replay-lookup-error/replay?tournamentActive=0"),
+      "replay-lookup-error"
+    );
+    expect(response.status).toBe(200);
+    const replay = await response.json();
+    expect(replay.events[0]?.payload.nextRoundBracket).toBeUndefined();
+    expect(replay.events[0]?.payload.futureMatchups).toBeUndefined();
+  });
+
 });
