@@ -292,3 +292,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - Trader `trc_coin_release_purchase_reservation` on reserved order ? `cancelled` with `release_txn` metadata.
 - `trc_coin_create_wholesale_purchase_order` provider `paystack` ? `Paystack is not enabled`; `korapay` ? `Korapay is not enabled` (local finance settings).
 
+### Wholesale stamp EXECUTE + P2P admin resolve (local, 2026-12-10)
+
+- `trc_coin_stamp_wholesale_provider_reference` — authenticated EXECUTE=false; member REST `permission denied`; service JWT past auth to `purchase order not found`.
+- `trc_p2p_admin_resolve` — member `admin resolution restricted`; Mumcy on already-`admin_refunded` order returns **200** (idempotent status).
+
