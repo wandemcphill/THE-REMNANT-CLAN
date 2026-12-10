@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (frontend tracker local-verify sweep; live apply still blocked)
+Last updated: 2026-12-10 (local route tracker clear; live apply + host still blocked)
 
 ## Mission
 
@@ -8,7 +8,7 @@ Deliver THE REMNANT CLAN as a fully implemented, tested, secure, production-read
 
 ## Current posture (2026-12-10)
 
-Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112–#147). Live Supabase Auth/REST were healthy earlier this cycle (anonymous `profiles` count **20**). Production web host remains down; a later check from this environment could not resolve `theremnantclan.com` DNS. Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
+Local disposable Supabase + Next `:3200` remain useful while live apply is blocked (PRs #112–#155). **Frontend completion tracker has no remaining `Queued` routes** — all listed screens have local SSR and/or Auth+REST evidence. Live Supabase Auth/REST were healthy earlier this cycle (anonymous `profiles` count **20**). Production web host remains down (WebFetch apex **500**; later curl from this env could not complete TLS/DNS). Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
 
 ### Done on local (not live ledger)
 
@@ -76,10 +76,11 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #153 | Clinic booking staff schedule + trader desk SSR |
 | #154 | Extended admin/trader desks + seal verify RPC secrecy |
 | #155 | Frontend tracker: mark locally proven routes Verified |
+| #156 | Coordination: local tracker clear; host/DB still blocked |
 
 ## Release readiness
 
-**Not signed off.** Local runtime coverage is strong for core member/finance/marketplace/box/giveaway/ad journeys. Live production still needs:
+**Not signed off.** Local runtime coverage now spans the full frontend tracker route set (public, member, games, raffles, trader, admin) plus the PRD audit module rows exercised this cycle. Live production still needs:
 
 1. Apply `20261264`–`20261266` with rotated DB credentials
 2. Restore production web host (DNS/5xx) then re-run SEO/social-card checks
