@@ -14,7 +14,8 @@ export type ArenaRealtimeStatus =
 /**
  * Receives opaque state-change notifications only. The browser must always fetch the
  * role-filtered authoritative snapshot over HTTP; no game state or hidden answers are
- * trusted from a Realtime payload. A slow polling fallback covers disconnects/reconnects.
+ * trusted from a Realtime payload. A low-frequency reconciliation poll also releases delayed
+ * spectator state and covers missed broadcasts or Realtime partition outages.
  */
 export function useArenaRealtime(
   matchId: string | undefined,
@@ -61,10 +62,10 @@ export function useArenaRealtime(
   }, [matchId]);
 
   useEffect(() => {
-    if (!matchId || status === "SUBSCRIBED") return;
+    if (!matchId) return;
     const timer = window.setInterval(() => resyncRef.current?.(), 15_000);
     return () => window.clearInterval(timer);
-  }, [matchId, status]);
+  }, [matchId]);
 
   return status;
 }
