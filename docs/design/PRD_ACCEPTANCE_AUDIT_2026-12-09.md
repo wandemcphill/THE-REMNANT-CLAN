@@ -102,7 +102,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 Ran against local Supabase (`127.0.0.1:54321`) + Next on `:3200`. No production ledger writes for this sweep. Auth + the same RPCs the React clients call:
 
-- Raffle: member bought tickets on **12/12** sellable draws; second buyer on 5; freeze + settle produced winner `qa_trader_local` with payout **180** TRC.
+- Raffle: member bought tickets on **12/12** sellable draws; second buyer on 5; freeze + settle produced winner `qa_trader_local` with payout **180** TRC. Worker-gate recheck (2026-12-10): `trc_raffle_freeze_draw` / `trc_raffle_cancel_refund_draw` EXECUTE denied to authenticated (Mumcy/member **403**); service JWT freeze hits schedule validation (`sales_close_at must be exactly 1 hour before draw_at`); service cancel on open draw → `cancelled_refunded`. Mumcy `trc_raffle_publish_seed_commit` → `ok` (replayed); member settle → `owner or service role required`; Mumcy settle before `draw_at` → `draw_at not reached`.
 - Wallet: ordinary balance moved from 250000 → 210200 after raffle spends; prize convert initially skipped (no prize). Later (2026-12-10): after QA credit of 25 withdrawable prize, member `trc_coin_convert_prize_to_ordinary(10)` → `converted=10`; repeat key → `idempotent=true`; over-amount → `insufficient Withdrawable Prize TRC`.
 - Marketplace P2P: user_buys and user_sells orders created; payment proof + confirm release both directions; dispute opened; admin resolve with `refund` → `admin_refunded` and capacity restored. Trader `trc_trader_upsert_offer` succeeded after trader-inventory funding.
 - Posts: gifter main-feed post and affiliate hub post (with `affiliate_id`) succeeded under RLS.

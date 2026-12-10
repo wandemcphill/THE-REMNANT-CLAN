@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (prize convert + claim_due gate; live apply still blocked)
+Last updated: 2026-12-10 (raffle worker-gate recheck; live apply still blocked)
 
 ## Mission
 
@@ -101,6 +101,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #178 | Campaign reopen + communications fanout authz |
 | #179 | Campaign approve grant + tracker team status |
 | #180 | Prize convert RPC + comm claim_due service gate |
+| #181 | Raffle freeze/cancel/settle worker-gate authz |
 
 ## Release readiness
 
