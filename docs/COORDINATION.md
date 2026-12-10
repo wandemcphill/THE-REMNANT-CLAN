@@ -257,3 +257,10 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - C: hit **0 bytes free** mid-sweep; cleared aged `~/.grok/agent-host-daemon/sessions` (kept current chat session) ? ~**4.5 GB** recovered (`FreeMB˜4537`).
 - npm cache cleaned earlier; local stack + apply helper `20261264`–`69` retained.
 
+### Owner flag + supply reconcile + comm scheduler (local, 2026-12-10)
+
+- `trc_coin_is_owner` — Mumcy `true`; member `false`.
+- `trc_coin_reconcile_supply` — Mumcy returns supply snapshot (`balanced:false`, wallets/treasury totals); member `reconciliation restricted`.
+- `trc_comm_normalize_phone` — member `+2348012345678`.
+- `trc_comm_install_scheduler` — Mumcy `installed:false` (`pg_cron` unavailable locally); member `not authorised`.
+
