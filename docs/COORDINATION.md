@@ -304,3 +304,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - Mumcy `trc_p2p_open_dispute` ? `only trade parties may dispute`; member dispute ? `open`.
 - Mumcy `trc_p2p_admin_resolve` refund ? `admin_refunded`.
 
+### P2P confirm_release receiver-only (local, 2026-12-10)
+
+- After member proof on `user_buys` order: Mumcy and customer `trc_p2p_confirm_release` ? `only the fiat receiver may confirm release`.
+- Trader (fiat receiver) ? `released`.
+
