@@ -287,3 +287,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - Mumcy `trc_coin_approve_manual_purchase` with bank ref ? `settled`.
 - Member `trc_coin_release_purchase_reservation` ? `cannot release this reservation`; trader release on settled returns settled row (no-op path).
 
+### Wholesale reservation release + provider gates (local, 2026-12-10)
+
+- Trader `trc_coin_release_purchase_reservation` on reserved order ? `cancelled` with `release_txn` metadata.
+- `trc_coin_create_wholesale_purchase_order` provider `paystack` ? `Paystack is not enabled`; `korapay` ? `Korapay is not enabled` (local finance settings).
+
