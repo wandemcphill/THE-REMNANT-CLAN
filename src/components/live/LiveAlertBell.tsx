@@ -147,10 +147,10 @@ export function LiveAlertBell({
             show_slot: "live_now",
             headline,
             body,
-            target_url: "/coins",
+            target_url: "/marketplace/buy",
             created_at: ping.created_at,
           });
-          triggerBrowserLiveNotification(headline, body, "/coins");
+          triggerBrowserLiveNotification(headline, body, "/marketplace/buy");
         }
       )
       .subscribe();

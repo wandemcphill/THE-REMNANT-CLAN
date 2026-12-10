@@ -28,10 +28,18 @@ export default async function DashboardPage() {
 
   await supabase.rpc("sweep_expired_coin_subscriptions");
 
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+  const profile = me as Profile | null;
+  if (!profile) redirect("/auth?next=/dashboard&mode=login");
+
+  const isAdminUser = isClanAdmin(profile.role);
   const today = new Date().toISOString().slice(0, 10);
 
   const [
-    { data: me },
     { data: cashouts },
     { data: listings },
     { data: helps },
@@ -46,19 +54,12 @@ export default async function DashboardPage() {
     { count: unreadDms },
     { data: myCampaigns },
     { data: myAffiliate },
-    { count: openAdminCashouts },
-    { count: pendingVerifications },
-    { count: pendingHelps },
-    { count: totalMembersCount },
-    { count: crmContactsCount },
-    { count: spotlightsCount },
-    { count: openClinicCount },
+    adminCounts,
     tiktokStats,
     { data: crmRow },
     { data: myJoinedAffsRaw },
     { data: myCoinSubRow },
   ] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
       .from("coin_cashout_requests")
       .select("*")
@@ -133,30 +134,34 @@ export default async function DashboardPage() {
       .select("*")
       .eq("owner_id", user.id)
       .maybeSingle(),
-    supabase
-      .from("coin_cashout_requests")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["pending_transfer", "verifying", "processing_payout"]),
-    supabase
-      .from("verification_requests")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending"),
-    supabase
-      .from("help_requests")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending"),
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
-    supabase
-      .from("member_audience_crm")
-      .select("user_id", { count: "exact", head: true }),
-    supabase
-      .from("box_applications")
-      .select("id", { count: "exact", head: true })
-      .eq("is_published", true),
-    supabase
-      .from("coaching_bookings")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["pending", "reviewing", "scheduled"]),
+    isAdminUser
+      ? Promise.all([
+          supabase
+            .from("coin_cashout_requests")
+            .select("id", { count: "exact", head: true })
+            .in("status", ["pending_transfer", "verifying", "processing_payout"]),
+          supabase
+            .from("verification_requests")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending"),
+          supabase
+            .from("help_requests")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending"),
+          supabase.from("profiles").select("id", { count: "exact", head: true }),
+          supabase
+            .from("member_audience_crm")
+            .select("user_id", { count: "exact", head: true }),
+          supabase
+            .from("box_applications")
+            .select("id", { count: "exact", head: true })
+            .eq("is_published", true),
+          supabase
+            .from("coaching_bookings")
+            .select("id", { count: "exact", head: true })
+            .in("status", ["pending", "reviewing", "scheduled"]),
+        ])
+      : Promise.resolve(null),
     getMumcyTikTokStats(),
     supabase
       .from("member_audience_crm")
@@ -175,6 +180,16 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .maybeSingle(),
   ]);
+
+  const [
+    { count: openAdminCashouts = 0 },
+    { count: pendingVerifications = 0 },
+    { count: pendingHelps = 0 },
+    { count: totalMembersCount = 0 },
+    { count: crmContactsCount = 0 },
+    { count: spotlightsCount = 0 },
+    { count: openClinicCount = 0 },
+  ] = adminCounts ?? [{}, {}, {}, {}, {}, {}, {}];
 
   const mySubscribedCommunities = (myJoinedAffsRaw || [])
     .map(
@@ -196,9 +211,6 @@ export default async function DashboardPage() {
         host_name: string;
       } => Boolean(a)
     );
-
-  const profile = me as Profile | null;
-  if (!profile) redirect("/auth?next=/dashboard&mode=login");
 
   const wins = (entries || []).filter((e) => e.is_winner).length;
   const formattedWishes = (wishes || []).map(

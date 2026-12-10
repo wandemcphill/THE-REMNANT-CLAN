@@ -1,4 +1,4 @@
-const CACHE_NAME = "trc-pwa-v2";
+const CACHE_NAME = "trc-pwa-v3";
 const CORE_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -34,6 +34,26 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(event.request).then(
+        (cached) =>
+          cached ||
+          fetch(event.request).then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(event.request, copy))
+                .catch(() => {});
+            }
+            return response;
+          })
+      )
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(event.request).catch(() =>
@@ -95,10 +115,13 @@ self.addEventListener("notificationclick", (event) => {
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
+        const isSameOrigin = targetUrl.startsWith("/") || targetUrl.startsWith(self.location.origin);
         for (const client of clientList) {
           if ("focus" in client && client.url.includes(self.location.origin)) {
-            client.focus();
-            return self.clients.openWindow(targetUrl);
+            if (isSameOrigin && "navigate" in client) {
+              return client.navigate(targetUrl).then(() => client.focus()).catch(() => client.focus());
+            }
+            return client.focus();
           }
         }
         return self.clients.openWindow(targetUrl);

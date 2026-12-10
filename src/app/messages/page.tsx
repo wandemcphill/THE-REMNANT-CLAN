@@ -188,7 +188,7 @@ export default async function MessagesPage({
 
       const myRole = currentUser.role;
 
-      // TIER 1: Mumcy Imisi <-> Leadership, Gifters, Partners, Affiliates
+      // TIER 1 (Authoritative PRD §6.9 / 20261246): Mumcy Imisi <-> Leadership, Gifters, Partners, Approved Affiliates
       if (myRole === "mumcy_imisi") {
         for (const p of specialProfiles) {
           const cat: DmDirectoryContact["category"] =
@@ -209,22 +209,6 @@ export default async function MessagesPage({
         addContact(founderProfile, "Founder Direct Line", "founder", null);
       }
 
-      // TIER 2: Approved Affiliate <-> TRC Chief Moderators & Moderators (NO Gifters / NO Partners)
-      if (myRole === "affiliate") {
-        for (const p of specialProfiles) {
-          if (p.role === "chief_moderator" || p.role === "moderator") {
-            addContact(p, "TRC Moderation Desk", "staff", null);
-          }
-        }
-      } else if (myRole === "chief_moderator" || myRole === "moderator") {
-        for (const p of specialProfiles) {
-          if (p.role === "affiliate") {
-            addContact(p, "Approved TRC Affiliate", "affiliate", null);
-          }
-        }
-      }
-
-      // TIER 3A: Affiliates I own or moderate -> can message my Affiliate Moderators & Community Members
       const managedAffiliateIds = new Set<string>();
       for (const a of affiliates) {
         if (a.owner_id === currentUser.id && myRole === "affiliate") {
@@ -237,70 +221,6 @@ export default async function MessagesPage({
         }
       }
 
-      for (const affId of managedAffiliateIds) {
-        const affObj = affById.get(affId);
-        if (!affObj) continue;
-        if (affObj.owner_id) {
-          addContact(
-            profilePool.get(affObj.owner_id),
-            `${affObj.community_name} · Head`,
-            "affiliate",
-            affId
-          );
-        }
-        for (const modRow of allAffModsRaw || []) {
-          if (modRow.affiliate_id === affId) {
-            addContact(
-              modRow.moderator as Profile | undefined,
-              `${affObj.community_name} · Mod`,
-              "community_mod",
-              affId
-            );
-          }
-        }
-        for (const memRow of allAffMembersRaw || []) {
-          if (memRow.affiliate_id === affId) {
-            addContact(
-              memRow.member as Profile | undefined,
-              `${affObj.community_name} · Member`,
-              "community_member",
-              affId
-            );
-          }
-        }
-      }
-
-      // TIER 3B: Affiliate Communities I subscribed to as a Community Member -> can message that Affiliate Head & Affiliate Mods
-      const joinedAffiliateIds = (allAffMembersRaw || [])
-        .filter((r) => r.user_id === currentUser!.id)
-        .map((r) => r.affiliate_id as string);
-
-      for (const affId of joinedAffiliateIds) {
-        const affObj = affById.get(affId);
-        if (!affObj) continue;
-        if (affObj.owner_id) {
-          const ownerProf = profilePool.get(affObj.owner_id);
-          if (ownerProf && ownerProf.role === "affiliate") {
-            addContact(
-              ownerProf,
-              `${affObj.community_name} · Community Head`,
-              "affiliate",
-              affId
-            );
-          }
-        }
-        for (const modRow of allAffModsRaw || []) {
-          if (modRow.affiliate_id === affId) {
-            addContact(
-              modRow.moderator as Profile | undefined,
-              `${affObj.community_name} · Moderator`,
-              "community_mod",
-              affId
-            );
-          }
-        }
-      }
-
       directoryContacts.push(...contactMap.values());
       canUseDirectMessages =
         [
@@ -310,10 +230,7 @@ export default async function MessagesPage({
           "gifter",
           "partner",
           "affiliate",
-        ].includes(myRole) ||
-        managedAffiliateIds.size > 0 ||
-        joinedAffiliateIds.length > 0 ||
-        threads.length > 0;
+        ].includes(myRole) || threads.length > 0;
 
       if (canUseDirectMessages) {
         if (thread && threads.some((t) => t.id === thread)) {

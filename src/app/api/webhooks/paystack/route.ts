@@ -55,14 +55,17 @@ export async function POST(request: Request) {
     ).data;
 
   if (!order) {
-    await service.from("trc_coin_payment_events").insert({
-      provider: "paystack",
-      provider_event_id: event.provider_event_id,
-      provider_reference: event.provider_reference,
-      payload: payload as Record<string, unknown>,
-      processing_status: "ignored",
-      error_message: "No matching purchase order",
-    });
+    await service.from("trc_coin_payment_events").upsert(
+      {
+        provider: "paystack",
+        provider_event_id: event.provider_event_id,
+        provider_reference: event.provider_reference,
+        payload: payload as Record<string, unknown>,
+        processing_status: "ignored",
+        error_message: "No matching purchase order",
+      },
+      { onConflict: "provider,provider_event_id" }
+    );
     return NextResponse.json({ status: "ignored" });
   }
 
@@ -81,15 +84,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ status: result.replayed ? "replayed" : "settled" });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Settlement failed";
-    await service.from("trc_coin_payment_events").insert({
-      provider: "paystack",
-      provider_event_id: event.provider_event_id,
-      provider_reference: event.provider_reference,
-      payload: payload as Record<string, unknown>,
-      processing_status: "failed",
-      error_message: message,
-      purchase_order_id: null,
-    });
+    await service.from("trc_coin_payment_events").upsert(
+      {
+        provider: "paystack",
+        provider_event_id: event.provider_event_id,
+        provider_reference: event.provider_reference,
+        payload: payload as Record<string, unknown>,
+        processing_status: "failed",
+        error_message: message,
+        purchase_order_id: null,
+      },
+      { onConflict: "provider,provider_event_id" }
+    );
     return NextResponse.json({ error: message }, { status: 422 });
   }
 }

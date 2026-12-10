@@ -46,35 +46,52 @@ export default async function GiftersPage() {
   // Anon rows carry only PUBLIC_PROFILE_COLUMNS; hidden columns are absent at runtime.
   const profiles = (profilesData || []) as unknown as Profile[];
 
-  // Opportunistically auto-sync stale leader/gifter TikTok stats (older than 30m).
-  // Signed-in only: anon rows never include tiktok_synced_at, so anon traffic would
-  // otherwise trigger outbound TikTok fetches on every page load.
-  const staleTargets = !user ? [] : profiles
-    .filter(
-      (p) =>
-        p.tiktok_handle &&
-        (!p.tiktok_synced_at ||
-          Date.now() - new Date(p.tiktok_synced_at).getTime() > 30 * 60 * 1000)
-    )
-    .slice(0, 5);
+  // Opportunistically auto-sync stale leader/gifter TikTok stats only for signed-in TRC staff.
+  // Regular signed-in members and anon visitors never trigger outbound TikTok scrapes or failing RPC writes.
+  const isStaffViewer =
+    currentUser &&
+    ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
 
-  if (staleTargets.length > 0) {
-    await Promise.all(
-      staleTargets.map(async (p) => {
-        const synced = await fetchPublicTikTokProfile(p.tiktok_handle || p.username);
-        if (synced) {
-          p.tiktok_followers = synced.followerCount;
-          p.tiktok_likes = synced.heartCount;
-          await supabase.rpc("apply_synced_tiktok_profile", {
-            p_profile_id: p.id,
-            p_followers: synced.followerCount,
-            p_likes: synced.heartCount,
-            p_following: synced.followingCount,
-            p_bio: synced.signature || null,
-          });
-        }
-      })
+  if (isStaffViewer && profiles.length > 0) {
+    const syncRows = (
+      await supabase
+        .from("profiles")
+        .select("id, tiktok_synced_at")
+        .in(
+          "id",
+          profiles.filter((p) => Boolean(p.tiktok_handle)).map((p) => p.id)
+        )
+    ).data;
+    const syncedAtById = new Map(
+      (syncRows || []).map((r) => [r.id as string, r.tiktok_synced_at as string | null])
     );
+
+    const staleTargets = profiles
+      .filter((p) => {
+        if (!p.tiktok_handle) return false;
+        const syncedAt = syncedAtById.get(p.id);
+        return !syncedAt || Date.now() - new Date(syncedAt).getTime() > 30 * 60 * 1000;
+      })
+      .slice(0, 5);
+
+    if (staleTargets.length > 0) {
+      await Promise.all(
+        staleTargets.map(async (p) => {
+          const synced = await fetchPublicTikTokProfile(p.tiktok_handle || p.username);
+          if (synced) {
+            p.tiktok_followers = synced.followerCount;
+            p.tiktok_likes = synced.heartCount;
+            await supabase.rpc("apply_synced_tiktok_profile", {
+              p_profile_id: p.id,
+              p_followers: synced.followerCount,
+              p_likes: synced.heartCount,
+              p_following: synced.followingCount,
+              p_bio: synced.signature || null,
+            });
+          }
+        })
+      );
+    }
   }
 
   return (

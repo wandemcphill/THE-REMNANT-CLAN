@@ -762,26 +762,24 @@ export function DirectMessagesClient({
               Protected Direct Messaging Policy
             </h1>
             <p className="text-xs text-zinc-400">
-              Structured Leadership &amp; Subscribed Affiliate Community Inbox
+              Founder &amp; Leadership Direct Inbox
             </p>
           </div>
         </div>
         <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-          To keep The Remnant Clan spam-free:
+          To keep The Remnant Clan spam-free and aligned with platform safety rules:
         </p>
         <ul className="space-y-1.5 text-xs text-zinc-300 list-disc pl-5">
           <li>
-            <strong className="text-amber-300">Mumcy Imisi&apos;s Inbox</strong>{" "}
-            is reserved for Chief Moderators, Moderators, Official Gifters,
+            <strong className="text-amber-300">Mumcy Imisi&apos;s Direct Line</strong>{" "}
+            connects Mumcy Imisi directly with Chief Moderators, Moderators, Official Gifters,
             Sponsors/Partners, and Approved Affiliates.
           </li>
           <li>
             <strong className="text-sky-300">
-              Affiliate Community Members
+              Community Members &amp; Subscribers
             </strong>{" "}
-            can unlock Direct Messaging with an Affiliate Host and their
-            Community Moderators by completing their profile and subscribing to
-            any Affiliate Community Hub!
+            participate through the public LIVE Lounge, Arena chat rooms, and Help Desk rather than private 1-on-1 DMs.
           </li>
         </ul>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">

@@ -11,19 +11,33 @@ export const metadata = pageMetadata("/directory");
 
 export default async function CommunityDirectoryPage() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Signed-in users have full column access (including state_of_origin); anon uses PUBLIC_PROFILE_COLUMNS only (20261249).
+  const profilesQuery = user
+    ? supabase
+        .from("profiles")
+        .select(
+          "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper"
+        )
+        .order("role", { ascending: true })
+        .order("created_at", { ascending: true })
+    : supabase
+        .from("profiles")
+        .select(
+          "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper"
+        )
+        .order("role", { ascending: true })
+        .order("created_at", { ascending: true });
 
   const [
     { data: profilesRaw },
     { data: membershipsRaw },
     { data: affiliatesRaw },
   ] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select(
-        "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper"
-      )
-      .order("role", { ascending: true })
-      .order("created_at", { ascending: true }),
+    profilesQuery,
     supabase
       .from("affiliate_community_members")
       .select(

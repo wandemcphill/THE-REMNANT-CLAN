@@ -131,10 +131,14 @@ export function TreasuryAdminClient({
     if (busy) return;
     setBusy(true);
     const supabase = createClient();
-    // Stable key for this intended transfer (retry-safe); regenerate only when inputs change.
+    // Stable key for this intended transfer (retry-safe); regenerate with a fresh nonce when inputs change or after success.
+    const nonce =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Math.random().toString(36).slice(2)}${Date.now()}`;
     const key =
       transferKey ||
-      `treasury-xfer:${selected.user_id}:${transferAmt}:${destWallet}:${transferReason.trim()}`;
+      `treasury-xfer:${selected.user_id}:${transferAmt}:${destWallet}:${nonce}`;
     setTransferKey(key);
     try {
       const { data, error } = await supabase.rpc("trc_coin_request_high_value_transfer", {
@@ -285,6 +289,7 @@ export function TreasuryAdminClient({
                     onClick={() => {
                       setSelected(h);
                       setDestWallet(h.is_approved_trader ? "trader" : "member");
+                      setTransferKey(null);
                     }}
                   >
                     Select
@@ -302,7 +307,10 @@ export function TreasuryAdminClient({
                 <select
                   className="trc-field max-w-xs"
                   value={destWallet}
-                  onChange={(e) => setDestWallet(e.target.value as "member" | "trader")}
+                  onChange={(e) => {
+                    setDestWallet(e.target.value as "member" | "trader");
+                    setTransferKey(null);
+                  }}
                 >
                   <option value="member">Member wallet</option>
                   <option value="trader" disabled={!selected.is_approved_trader}>
@@ -313,13 +321,19 @@ export function TreasuryAdminClient({
                   className="trc-field max-w-[10rem] font-mono"
                   placeholder="Amount"
                   value={transferAmt}
-                  onChange={(e) => setTransferAmt(e.target.value)}
+                  onChange={(e) => {
+                    setTransferAmt(e.target.value);
+                    setTransferKey(null);
+                  }}
                 />
                 <input
                   className="trc-field max-w-xs"
                   placeholder="Reason"
                   value={transferReason}
-                  onChange={(e) => setTransferReason(e.target.value)}
+                  onChange={(e) => {
+                    setTransferReason(e.target.value);
+                    setTransferKey(null);
+                  }}
                 />
                 <button
                   type="button"

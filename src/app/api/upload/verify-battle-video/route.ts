@@ -7,6 +7,21 @@ import {
 } from "@/lib/box-games/rules";
 
 function getCloudinaryCredentials() {
+  const rawUrl = process.env.CLOUDINARY_URL?.trim();
+  if (rawUrl && rawUrl.startsWith("cloudinary://")) {
+    try {
+      const parsed = new URL(rawUrl);
+      const cloudName = parsed.hostname;
+      const apiKey = decodeURIComponent(parsed.username);
+      const apiSecret = decodeURIComponent(parsed.password);
+      if (cloudName && apiKey && apiSecret) {
+        return { cloudName, apiKey, apiSecret };
+      }
+    } catch {
+      // Fall through to split env variables if malformed
+    }
+  }
+
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();

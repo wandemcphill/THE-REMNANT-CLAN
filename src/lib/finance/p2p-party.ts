@@ -46,8 +46,11 @@ export function p2pOrderIdempotencyKey(input: {
   qty: string;
   method: string;
   rate: string | number;
+  nonce?: string;
 }): string {
-  return `p2p:${input.offerId}:${input.customerUserId}:${input.qty}:${input.method}:${input.rate}`;
+  const base = `p2p:${input.offerId}:${input.customerUserId}:${input.qty}:${input.method}:${input.rate}`;
+  const cleanNonce = input.nonce?.trim();
+  return cleanNonce ? `${base}:${cleanNonce}` : base;
 }
 
 export function openedOrderMessage(mode: MarketplaceMode, method: string): string {

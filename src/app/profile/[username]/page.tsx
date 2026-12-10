@@ -82,7 +82,12 @@ export default async function ProfilePage({
       ? await fetchPublicTikTokProfile(profile.tiktok_handle || profile.username)
       : null;
 
-  if (syncedRoleStats && profile.role !== "mumcy_imisi") {
+  const canRunTikTokSync =
+    currentUser &&
+    (currentUser.id === profile.id ||
+      ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role));
+
+  if (syncedRoleStats && profile.role !== "mumcy_imisi" && canRunTikTokSync) {
     await supabase.rpc("apply_synced_tiktok_profile", {
       p_profile_id: profile.id,
       p_followers: syncedRoleStats.followerCount,
@@ -153,53 +158,16 @@ export default async function ProfilePage({
       Boolean(a)
     );
 
-  // Strict 3-Tier Direct Messaging Eligibility Check
+  // Strict 1-on-1 Direct Messaging Eligibility (matches 20261246_trc_dm_pairs_match_prd.sql)
   let canDmThisProfile = false;
   if (currentUser && currentUser.id !== profile.id) {
     const rMe = currentUser.role;
     const rTarget = profile.role;
-    const isBlockedAffiliatePoach =
-      (rMe === "affiliate" && (rTarget === "gifter" || rTarget === "partner")) ||
-      (rTarget === "affiliate" && (rMe === "gifter" || rMe === "partner"));
-
-    if (!isBlockedAffiliatePoach) {
-      if (
-        (rTarget === "mumcy_imisi" && canDirectMessageFounder(rMe)) ||
-        (rMe === "mumcy_imisi" && canDirectMessageFounder(rTarget))
-      ) {
-        canDmThisProfile = true;
-      } else if (
-        (rMe === "affiliate" &&
-          (rTarget === "chief_moderator" || rTarget === "moderator")) ||
-        (rTarget === "affiliate" &&
-          (rMe === "chief_moderator" || rMe === "moderator"))
-      ) {
-        canDmThisProfile = true;
-      } else if (rMe !== "mumcy_imisi" && rTarget !== "mumcy_imisi") {
-        const targetMemIds = new Set(
-          (profileMembershipsRaw || []).map((m) => m.affiliate_id as string)
-        );
-        const myMemIds = new Set(
-          (viewerMembershipsRaw || []).map((m) => m.affiliate_id as string)
-        );
-        for (const aff of sharedAffiliatesRaw || []) {
-          const modsForAff = (sharedModsRaw || [])
-            .filter((m) => m.affiliate_id === aff.id)
-            .map((m) => m.user_id as string);
-          const meIsLead =
-            aff.owner_id === currentUser.id ||
-            modsForAff.includes(currentUser.id);
-          const targetIsLead =
-            aff.owner_id === profile.id || modsForAff.includes(profile.id);
-          if (
-            (meIsLead && (targetIsLead || targetMemIds.has(aff.id))) ||
-            (targetIsLead && (meIsLead || myMemIds.has(aff.id)))
-          ) {
-            canDmThisProfile = true;
-            break;
-          }
-        }
-      }
+    if (
+      (rTarget === "mumcy_imisi" && canDirectMessageFounder(rMe)) ||
+      (rMe === "mumcy_imisi" && canDirectMessageFounder(rTarget))
+    ) {
+      canDmThisProfile = true;
     }
   }
 

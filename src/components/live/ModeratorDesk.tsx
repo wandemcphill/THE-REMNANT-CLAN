@@ -45,11 +45,33 @@ export function ModeratorDesk({
 
   async function mute(message: DeskMessage) {
     const supabase = createClient();
+    const { error: muteErr } = await supabase.from("trc_live_chat_mutes").insert({
+      user_id: message.user_id,
+      muted_by: currentUser?.id ?? null,
+      reason: "Muted from LIVE lounge desk",
+    });
+    const who = message.user?.username || "a member";
+    if (muteErr) {
+      pushLog(`Could not persist mute for @${who}: ${muteErr.message}`);
+      setNote(muteErr.message);
+      return;
+    }
     await supabase.from("live_chat_messages").delete().eq("id", message.id);
     setMuted((prev) => (prev.includes(message.user_id) ? prev : [...prev, message.user_id]));
-    const who = message.user?.username || "a member";
-    pushLog(`Muted @${who} and removed that line.`);
+    pushLog(`Muted @${who} in DB and removed that line.`);
     setNote(`Muted @${who}.`);
+  }
+
+  async function unmute(userId: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from("trc_live_chat_mutes").delete().eq("user_id", userId);
+    if (error) {
+      setNote(error.message);
+      return;
+    }
+    setMuted((prev) => prev.filter((id) => id !== userId));
+    pushLog(`Unmuted user ${userId.slice(0, 8)}.`);
+    setNote("Member unmuted.");
   }
 
   async function pin(message: DeskMessage) {
@@ -136,6 +158,21 @@ export function ModeratorDesk({
         </div>
       </div>
       {note && <p className="text-sm text-emerald-200">{note}</p>}
+      {muted.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-zinc-400">Session mutes:</span>
+          {muted.map((uid) => (
+            <button
+              key={uid}
+              type="button"
+              onClick={() => void unmute(uid)}
+              className="rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-zinc-200 hover:border-amber-400/40"
+            >
+              Unmute {uid.slice(0, 8)}
+            </button>
+          ))}
+        </div>
+      )}
       <div data-moderator-log="yes">
         <h3 className="text-sm font-bold text-white">Log</h3>
         {log.length === 0 ? (

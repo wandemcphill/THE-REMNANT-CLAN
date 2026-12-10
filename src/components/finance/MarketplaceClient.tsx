@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
@@ -52,6 +52,13 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
   const [message, setMessage] = useState<string | null>(null);
   const [orderOpened, setOrderOpened] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const pendingOrderKeys = useRef<Record<string, string>>({});
+
+  function mintOrderNonce(): string {
+    return typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Math.random().toString(36).slice(2)}${Date.now()}`;
+  }
 
   const filtered = useMemo(() => {
     return offers.filter((o) => {
@@ -83,6 +90,19 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       setMessage("Choose one of this offer's payment methods before ordering.");
       return;
     }
+    const intentKey = `${offer.id}:${amount}:${method}`;
+    if (!pendingOrderKeys.current[intentKey]) {
+      pendingOrderKeys.current[intentKey] = p2pOrderIdempotencyKey({
+        offerId: offer.id,
+        customerUserId: currentUserId,
+        qty: amount,
+        method,
+        rate: offer.rate_ngn,
+        nonce: mintOrderNonce(),
+      });
+    }
+    const idempotencyKey = pendingOrderKeys.current[intentKey];
+
     setBusy(offer.id);
     setMessage(null);
     setOrderOpened(false);
@@ -91,13 +111,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       p_offer_id: offer.id,
       p_coin_qty: amount,
       p_expected_rate: offer.rate_ngn,
-      p_idempotency_key: p2pOrderIdempotencyKey({
-        offerId: offer.id,
-        customerUserId: currentUserId,
-        qty: amount,
-        method,
-        rate: offer.rate_ngn,
-      }),
+      p_idempotency_key: idempotencyKey,
       p_payment_method: method,
     });
     setBusy(null);
@@ -105,6 +119,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       setMessage(error.message);
       return;
     }
+    delete pendingOrderKeys.current[intentKey];
     setOrderOpened(true);
     setMessage(openedOrderMessage(mode, method));
   }

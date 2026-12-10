@@ -59,6 +59,10 @@ describe("offer payment method", () => {
     expect(p2pOrderIdempotencyKey({ ...input, method: "Bank transfer" })).not.toBe(
       p2pOrderIdempotencyKey(input)
     );
+    const k1 = p2pOrderIdempotencyKey({ ...input, nonce: "nonce-a" });
+    const k2 = p2pOrderIdempotencyKey({ ...input, nonce: "nonce-b" });
+    expect(k1).toBe("p2p:offer-1:member-1:10:OPay:0.80:nonce-a");
+    expect(k1).not.toBe(k2);
   });
 
   it("tells a buyer to submit proof and a seller to wait for release", () => {
