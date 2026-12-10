@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (stage crown + admin gate proofs; live apply still blocked)
+Last updated: 2026-12-10 (clinic booking + trader desks; live apply still blocked)
 
 ## Mission
 
@@ -73,6 +73,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #150 | Referrals claim + albums RLS + birthdays signed-in list |
 | #151 | Notifications mark-read + comm prefs + wallet daily claim |
 | #152 | Stage crown winner RPC + admin desk access gate |
+| #153 | Clinic booking staff schedule + trader desk SSR |
 
 ## Release readiness
 

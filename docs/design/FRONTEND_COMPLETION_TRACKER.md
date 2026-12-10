@@ -69,7 +69,7 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/birthdays` | Members | Verified (local runtime) | Day/month PATCH + signed-in celebrant list; anon hidden (2026-12-10) |
 | `/albums` | Members | Verified (local runtime) | Gifter/Mumcy create 201; member RLS deny; gallery SSR (2026-12-10) |
 | `/referrals` | Members | Verified (local runtime) | Share link SSR + `claim_referral_code` applied/already_referred (2026-12-10) |
-| `/clinic` | Members | Verified (local SSR) | Clinic/Creator page **200** |
+| `/clinic` | Members | Verified (local runtime) | Booking create + staff schedule; member status update denied (2026-12-10) |
 
 ### Team D — Games & Competitions (5)
 | Route | Audience | Status | Baseline / Notes |
@@ -92,19 +92,19 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 ### Team F — Coins & Trader Marketplace (16)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
-| `/coins` | Members | Queued | Coin overview |
-| `/wallet` | Members | Queued | Depends on WS-B PR #33 ledger repair |
+| `/coins` | Members | Verified (local SSR) | Coin overview **200** |
+| `/wallet` | Members | Verified (local SSR) | Wallet desk **200** |
 | `/wallet/claim` | Members | Verified (local runtime) | Page **200** + `claim_daily_checkin` streak/points (2026-12-10) |
 | `/wallet/campaigns` | Members / Sponsors | Queued | Rewarded campaigns |
 | `/cashout` | Members | Queued | Depends on WS-B PR #34 security gate |
 | `/marketplace/buy` | Members | Queued | Baseline screenshot captured; elevate empty-offer state |
 | `/marketplace/sell` | Members | Queued | P2P sell flow |
-| `/traders/apply` | Members | Queued | Trader onboarding |
-| `/trader` | Traders | Queued | Trader entry |
-| `/trader/dashboard` | Traders | Queued | Trader desk |
-| `/trader/orders` | Traders | Queued | Escrow orders |
-| `/trader/offers` | Traders | Queued | Offer management |
-| `/trader/wholesale` | Traders | Queued | Wholesale checkout |
+| `/traders/apply` | Members | Verified (local SSR) | Apply desk **200** |
+| `/trader` | Traders | Verified (local SSR) | Trader entry **200** |
+| `/trader/dashboard` | Traders | Verified (local SSR) | Trader desk **200** |
+| `/trader/orders` | Traders | Verified (local SSR) | Orders desk **200** |
+| `/trader/offers` | Traders | Verified (local SSR) | Offers desk **200** |
+| `/trader/wholesale` | Traders | Verified (local SSR) | Wholesale desk **200** |
 | `/trader/buyback` | Traders | Queued | Buyback |
 | `/trader/payments` | Traders | Queued | Payment methods |
 | `/trader/history` | Traders | Queued | Trader ledger history |
