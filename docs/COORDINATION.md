@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (username reset cycle; live apply still blocked)
+Last updated: 2026-12-10 (auth reset toggle note; live apply still blocked)
 
 ## Mission
 
@@ -83,6 +83,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #160 | Coordination note for #159 |
 | #161 | Admin communications settings RPC authz evidence |
 | #162 | Staff username reset approve/complete cycle + scheduler authz |
+| #163 | Auth login SSR includes staff password-reset toggle |
 
 ## Release readiness
 
