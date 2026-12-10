@@ -108,6 +108,43 @@ export interface PrizeFundingRecord {
  * Only events whose actual received & reconciled revenue backs the full prize reserve
  * may be advertised or guaranteed as prize-funded.
  */
+/**
+ * A lobby badge is allowed only when the reserve row and its settlement both satisfy
+ * `canAdvertisePrizePool`. A funded status without a reconciled cash receipt stays hidden.
+ */
+export function reserveBacksAdvertisedPrize(input: {
+  fundingStatus: string;
+  reservedTrc: number;
+  requiredPrizeTrc: number;
+  settlementStatus: string | null;
+  reconciledNgn: number;
+  externalReference: string | null;
+}): boolean {
+  if (input.settlementStatus !== "reconciled") return false;
+  const statuses: readonly PrizeFundingStatus[] = [
+    "projected",
+    "earned_unreconciled",
+    "reconciled",
+    "reserved",
+    "prize_funded",
+    "winners_verified",
+    "payout_posted",
+    "cancelled_refunded",
+  ];
+  if (!statuses.includes(input.fundingStatus as PrizeFundingStatus)) return false;
+  return canAdvertisePrizePool({
+    eventId: "reserve",
+    sponsorId: null,
+    status: input.fundingStatus as PrizeFundingStatus,
+    projectedRevenueNgn: 0,
+    earnedRevenueNgn: 0,
+    reconciledReceiptNgn: input.reconciledNgn,
+    requiredPrizePoolTrc: input.requiredPrizeTrc,
+    reservedTrc: input.reservedTrc,
+    reconciliationRef: input.externalReference,
+  });
+}
+
 export function canAdvertisePrizePool(record: PrizeFundingRecord): boolean {
   const fundedStatuses = new Set<PrizeFundingStatus>([
     "prize_funded",

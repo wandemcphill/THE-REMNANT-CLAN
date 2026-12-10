@@ -13,7 +13,10 @@ import type {
   ArenaMatchSummary,
   ArenaStoreAdapter,
 } from "@/lib/arena/server-service";
-import type { PrizeFundingRecord } from "@/lib/monetization/prize-funding";
+import {
+  reserveBacksAdvertisedPrize,
+  type PrizeFundingRecord,
+} from "@/lib/monetization/prize-funding";
 
 /**
  * Minimal query builder surface required from a Postgres/Supabase client (`createServiceRoleClient`)
@@ -30,6 +33,7 @@ export interface SupabaseArenaQueryBuilder {
 export interface SupabaseArenaFilterBuilder
   extends PromiseLike<{ data: unknown; error: { message: string } | null }> {
   eq: (column: string, value: unknown) => SupabaseArenaFilterBuilder;
+  in?: (column: string, values: readonly unknown[]) => SupabaseArenaFilterBuilder;
   order: (
     column: string,
     options?: { ascending?: boolean }
@@ -181,7 +185,9 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
         }>)
       : [];
     const nowMs = Date.now();
-    return rows.slice(0, limit).map((row) => {
+    const visible = rows.slice(0, limit);
+    const verified = await this.verifiedPrizeMatchIds(visible.map((row) => row.id));
+    return visible.map((row) => {
       const delayMs = Number(row.broadcast_delay_ms ?? 0);
       const completedAtMs = row.completed_at ? Date.parse(row.completed_at) : Number.NaN;
       const held =
@@ -197,10 +203,76 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
         broadcastDelayMs: delayMs,
         currentSeq: held ? 0 : Number(row.current_seq ?? 0),
         round: held ? 0 : Number(row.round ?? 1),
-        // Reserve rows stay off this public list. Prize verification is on the match snapshot.
-        prizeVerified: false,
+        prizeVerified: verified.has(row.id),
       };
     });
+  }
+
+  /** Public list only. Returns match ids whose reserve and settlement both clear the prize gate. */
+  private async verifiedPrizeMatchIds(matchIds: string[]): Promise<Set<string>> {
+    const verified = new Set<string>();
+    if (matchIds.length === 0) return verified;
+    let reserveQuery = this.db
+      .from("trc_prize_funding_reserves")
+      .select("arena_match_id, funding_status, reserved_trc, required_prize_trc, settlement_id");
+    if (!reserveQuery.in) return verified;
+    reserveQuery = reserveQuery.in("arena_match_id", matchIds);
+    const reserves = await reserveQuery;
+    if (reserves.error) {
+      throw new Error(`Failed to read prize reserves: ${reserves.error.message}`);
+    }
+    const reserveRows = (Array.isArray(reserves.data) ? reserves.data : []) as Array<{
+      arena_match_id: string | null;
+      funding_status: string;
+      reserved_trc: number | string;
+      required_prize_trc: number | string;
+      settlement_id: string | null;
+    }>;
+    const settlementIds = [
+      ...new Set(reserveRows.map((row) => row.settlement_id).filter((id): id is string => Boolean(id))),
+    ];
+    const settlements = new Map<
+      string,
+      { status: string; reconciled_ngn: number | string; external_reference: string | null }
+    >();
+    if (settlementIds.length > 0) {
+      let settlementQuery = this.db
+        .from("trc_ad_revenue_settlements")
+        .select("id, status, reconciled_ngn, external_reference");
+      if (!settlementQuery.in) return verified;
+      settlementQuery = settlementQuery.in("id", settlementIds);
+      const loaded = await settlementQuery;
+      if (loaded.error) {
+        throw new Error(`Failed to read prize settlements: ${loaded.error.message}`);
+      }
+      for (const row of Array.isArray(loaded.data) ? loaded.data : []) {
+        const settlement = row as {
+          id: string;
+          status: string;
+          reconciled_ngn: number | string;
+          external_reference: string | null;
+        };
+        settlements.set(settlement.id, settlement);
+      }
+    }
+    for (const row of reserveRows) {
+      if (!row.arena_match_id || !row.settlement_id) continue;
+      const settlement = settlements.get(row.settlement_id);
+      if (!settlement) continue;
+      if (
+        reserveBacksAdvertisedPrize({
+          fundingStatus: row.funding_status,
+          reservedTrc: Number(row.reserved_trc),
+          requiredPrizeTrc: Number(row.required_prize_trc),
+          settlementStatus: settlement.status,
+          reconciledNgn: Number(settlement.reconciled_ngn),
+          externalReference: settlement.external_reference,
+        })
+      ) {
+        verified.add(row.arena_match_id);
+      }
+    }
+    return verified;
   }
 
   async getMatch(matchId: string): Promise<ArenaMatchRecord | null> {

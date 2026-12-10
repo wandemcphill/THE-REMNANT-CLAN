@@ -204,6 +204,98 @@ describe("SupabaseArenaStore schema conformance", () => {
     expect(ordered).toEqual(["created_at"]);
   });
 
+  it("marks prizeVerified only when the reserve is backed by a reconciled settlement", async () => {
+    const tables: Record<string, Array<Record<string, unknown>>> = {
+      trc_arena_matches: [
+        {
+          id: "match-funded",
+          tournament_id: null,
+          game_type: "quiz_arena",
+          status: "live",
+          broadcast_delay_ms: 0,
+          current_seq: 1,
+          round: 1,
+          completed_at: null,
+          created_at: "2026-12-11T00:00:00.000Z",
+        },
+        {
+          id: "match-open",
+          tournament_id: null,
+          game_type: "quiz_arena",
+          status: "live",
+          broadcast_delay_ms: 0,
+          current_seq: 1,
+          round: 1,
+          completed_at: null,
+          created_at: "2026-12-11T00:00:01.000Z",
+        },
+      ],
+      trc_prize_funding_reserves: [
+        {
+          arena_match_id: "match-funded",
+          funding_status: "prize_funded",
+          reserved_trc: 1000,
+          required_prize_trc: 1000,
+          settlement_id: "set-1",
+        },
+        {
+          arena_match_id: "match-open",
+          funding_status: "projected",
+          reserved_trc: 0,
+          required_prize_trc: 1000,
+          settlement_id: "set-2",
+        },
+      ],
+      trc_ad_revenue_settlements: [
+        { id: "set-1", status: "reconciled", reconciled_ngn: 8000, external_reference: "BANK-1" },
+        { id: "set-2", status: "received", reconciled_ngn: 0, external_reference: "BANK-2" },
+      ],
+    };
+    const client = {
+      async rpc() {
+        return { error: { message: "unused" } };
+      },
+      from(table: string) {
+        return {
+          select() {
+            const filters: Array<[string, unknown[]]> = [];
+            const builder: SupabaseArenaFilterBuilder = {
+              eq() {
+                return builder;
+              },
+              in(col, values) {
+                filters.push([col, [...values]]);
+                return builder;
+              },
+              order() {
+                return builder;
+              },
+              maybeSingle() {
+                return Promise.resolve({ data: null, error: null });
+              },
+              then(onFulfilled, onRejected) {
+                let rows = tables[table] ?? [];
+                for (const [col, values] of filters) {
+                  rows = rows.filter((row) => values.includes(row[col] as never));
+                }
+                return Promise.resolve({ data: rows, error: null }).then(onFulfilled, onRejected);
+              },
+            };
+            return builder;
+          },
+          upsert() {
+            return Promise.resolve({ data: null, error: null });
+          },
+        };
+      },
+    } as unknown as SupabaseArenaDbClient;
+
+    const listed = await new SupabaseArenaStore(client).listMatches({ limit: 10 });
+    const byId = new Map(listed.map((row) => [row.matchId, row.prizeVerified]));
+    expect(byId.get("match-funded")).toBe(true);
+    expect(byId.get("match-open")).toBe(false);
+  });
+
   it("pages event reads past the PostgREST row cap", async () => {
     const ranges: Array<[number, number]> = [];
     const row = (seq: number) => ({

@@ -4,7 +4,18 @@
 **Active Branch:** `feat/arena-persistent-realtime` (PR #239)  
 **Primary Branch:** `main` (`3faa6b886039e74b23c6148c77ba2b7b21a677e2`)  
 **Target Supabase Project Ref:** `jjpuqygbteoqeutgvuab`  
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-11
+**`main` at this correction:** `07aab16`
+
+## Correction (2026-12-11)
+
+The table below was written before PR #252 and PR #253 and marks several phases VERIFIED without the evidence those words require. Use this correction where they conflict.
+
+- Phase 3 is **IMPLEMENTED**, not complete. `/arena` and `/arena/[matchId]` exist and are tested. Durable matchmaking is still an in-memory class with no member API. Production stays dark until `TRC_ARENA_DB_ENABLED=1` and `TRC_ARENA_RNG_SALT` are set.
+- Phase 5 prize badges now read `trc_prize_funding_reserves` plus a reconciled `trc_ad_revenue_settlements` row. Ad telemetry remains **fail-closed (503)** until campaigns are loaded from the database.
+- Phase 8 has not had a browser pass. Do not treat it as verified.
+- Phase 10 had one Arena code review. The findings that were still open were fixed in PR #253 (`20261277` is applied on `jjpuqygbteoqeutgvuab`). A full-product audit has not been done.
+- Owner actions still open: rotate the database password, set `TRC_ARENA_RNG_SALT`, and set `TRC_ARENA_DB_ENABLED=1` only when ready to serve live matches.
 
 ---
 
