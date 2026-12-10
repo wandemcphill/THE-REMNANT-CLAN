@@ -275,3 +275,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_coin_approve_opening_inventory` — Mumcy `ok:true,status:committed` (qty 1, treasury/opening_contra entries); plain member `only the platform owner can approve opening inventory`.
 - Stack recheck after disk recovery: Kong `:54321` + Next `:3200` **200**.
 
+### Wholesale create + settle gates (local, 2026-12-10)
+
+- `trc_coin_create_wholesale_purchase_order` — approved trader manual qty 10 ? `inventory_reserved` (?8 @ 0.80).
+- `trc_coin_settle_purchase_order` — trader/member `settlement restricted`; Mumcy `staff can only settle an order after payment is verified`; service JWT with `p_provider_reference` ? `settled`.
+
