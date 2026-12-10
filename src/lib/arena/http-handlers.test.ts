@@ -238,5 +238,4 @@ describe("createArenaHttpHandlers", () => {
     expect(roll.status).toBe(503);
     expect((await roll.json()).error).toContain("server RNG secret is not configured");
   });
-  });
 });
