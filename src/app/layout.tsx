@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 import { getSiteUrl, organizationJsonLd } from "@/lib/seo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
@@ -89,13 +89,11 @@ export default async function RootLayout({
   const supabase = await createClient();
 
   const [
-    {
-      data: { user },
-    },
+    user,
     { data: settingsRow },
     { count: registeredMemberCount, error: registeredCountError },
   ] = await Promise.all([
-    supabase.auth.getUser(),
+    getServerAuthUser(),
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
   ]);

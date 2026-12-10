@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -60,6 +60,34 @@ export function BirthdayCelebrationSection({
   );
   const [savingBirthday, setSavingBirthday] = useState(false);
 
+  const senderCacheRef = useRef<Map<string, BirthdayWish["sender"]>>(new Map());
+  const celebrantCacheRef = useRef<Map<string, BirthdayWish["celebrant"]>>(new Map());
+
+  useEffect(() => {
+    const senders = senderCacheRef.current;
+    const celebrants = celebrantCacheRef.current;
+    const seedProfile = (p: Profile) => {
+      senders.set(p.id, {
+        username: p.username,
+        display_name: p.display_name,
+        avatar_url: p.avatar_url,
+        role: p.role,
+      } as BirthdayWish["sender"]);
+      celebrants.set(p.id, {
+        username: p.username,
+        display_name: p.display_name,
+        tiktok_handle: p.tiktok_handle,
+      } as BirthdayWish["celebrant"]);
+    };
+    if (currentUser) seedProfile(currentUser);
+    for (const c of todaysCelebrants) seedProfile(c);
+    for (const c of upcomingCelebrants) seedProfile(c);
+    for (const w of initialWishes) {
+      if (w.sender) senders.set(w.sender_id, w.sender);
+      if (w.celebrant) celebrants.set(w.celebrant_id, w.celebrant);
+    }
+  }, [currentUser, todaysCelebrants, upcomingCelebrants, initialWishes]);
+
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
@@ -69,18 +97,36 @@ export function BirthdayCelebrationSection({
         { event: "INSERT", schema: "public", table: "birthday_wishes" },
         async (payload) => {
           const row = payload.new as BirthdayWish;
-          const [{ data: sender }, { data: celebrant }] = await Promise.all([
-            supabase
-              .from("profiles")
-              .select("username, display_name, avatar_url, role")
-              .eq("id", row.sender_id)
-              .maybeSingle(),
-            supabase
-              .from("profiles")
-              .select("username, display_name, tiktok_handle")
-              .eq("id", row.celebrant_id)
-              .maybeSingle(),
+          let sender = senderCacheRef.current.get(row.sender_id);
+          let celebrant = celebrantCacheRef.current.get(row.celebrant_id);
+
+          const [fetchedSender, fetchedCelebrant] = await Promise.all([
+            sender
+              ? Promise.resolve(null)
+              : supabase
+                  .from("profiles")
+                  .select("username, display_name, avatar_url, role")
+                  .eq("id", row.sender_id)
+                  .maybeSingle()
+                  .then((r) => r.data),
+            celebrant
+              ? Promise.resolve(null)
+              : supabase
+                  .from("profiles")
+                  .select("username, display_name, tiktok_handle")
+                  .eq("id", row.celebrant_id)
+                  .maybeSingle()
+                  .then((r) => r.data),
           ]);
+
+          if (fetchedSender) {
+            sender = fetchedSender as BirthdayWish["sender"];
+            senderCacheRef.current.set(row.sender_id, sender);
+          }
+          if (fetchedCelebrant) {
+            celebrant = fetchedCelebrant as BirthdayWish["celebrant"];
+            celebrantCacheRef.current.set(row.celebrant_id, celebrant);
+          }
 
           setWishes((prev) => {
             if (prev.some((w) => w.id === row.id)) return prev;

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Wrench,
   PauseCircle,
-  PlayCircle,
   Trash2,
   BarChart3,
   ShoppingBag,
@@ -65,7 +64,11 @@ export function RoleToolsWorkbench({
   const [toast, setToast] = useState<string | null>(null);
 
   async function toggleListingStatus(item: CoinListing) {
-    const nextStatus = item.status === "active" ? "paused" : "active";
+    if (item.status !== "active") {
+      setToast("Legacy coin listings are retired. Create active offers in Trader Desk (/trader/offers).");
+      return;
+    }
+    const nextStatus = "paused";
     const supabase = createClient();
     const { error } = await supabase
       .from("coin_listings")
@@ -82,7 +85,7 @@ export function RoleToolsWorkbench({
           : l
       )
     );
-    setToast(`Listing ${nextStatus === "active" ? "resumed" : "paused"}.`);
+    setToast("Legacy listing paused.");
     router.refresh();
   }
 
@@ -278,23 +281,23 @@ export function RoleToolsWorkbench({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleListingStatus(item)}
-                    className="trc-btn-quiet cursor-pointer text-[11px]"
-                  >
-                    {item.status === "active" ? (
-                      <>
-                        <PauseCircle className="h-3.5 w-3.5 text-amber-300" />
-                        <span>Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <PlayCircle className="h-3.5 w-3.5 text-emerald-400" />
-                        <span>Resume</span>
-                      </>
-                    )}
-                  </button>
+                  {item.status === "active" ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleListingStatus(item)}
+                      className="trc-btn-quiet cursor-pointer text-[11px]"
+                    >
+                      <PauseCircle className="h-3.5 w-3.5 text-amber-300" />
+                      <span>Pause</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href="/trader/offers"
+                      className="trc-btn-quiet text-[11px] text-amber-200"
+                    >
+                      Trader Desk →
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => deleteListing(item.id)}

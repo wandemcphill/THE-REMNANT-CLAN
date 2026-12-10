@@ -45,6 +45,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           NEXT_PUBLIC_APP_URL: http://localhost:3000
         run: npm run build
 
@@ -198,7 +199,7 @@ jobs:
   fresh-database-replay:
     name: Fresh database replay (baseline + all migrations)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -232,6 +233,23 @@ jobs:
         env:
           TRC_REPLAY_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
         run: node scripts/db/replay-migrations.mjs
+
+      - name: Clone clean replayed databases for Phase 0 and Expansion Draft harnesses
+        run: |
+          docker exec trc-postgres-replay createdb -U trc -T trc_replay trc_p0
+          docker exec trc-postgres-replay createdb -U trc -T trc_replay trc_exp
+
+      - name: Verify Phase 0 P0/P1 integrity and tail hardening (20261270 & 20261271)
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_p0
+        run: |
+          node scripts/db/p0-integrity-fixes.test.mjs
+          node scripts/db/phase0-tail.test.mjs
+
+      - name: Validate isolated Expansion SQL draft and RLS invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_exp
+        run: node scripts/db/validate-expansion-draft.mjs
 
       - name: Concurrent raffle purchase races on the replayed database
         env:

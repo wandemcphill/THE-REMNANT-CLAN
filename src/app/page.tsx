@@ -9,7 +9,7 @@ import {
   ArrowRight,
   Sparkles,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import type {
   AdCampaign,
@@ -43,9 +43,7 @@ export const metadata = pageMetadata("/");
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getServerAuthUser();
 
   const [
     { data: settings },

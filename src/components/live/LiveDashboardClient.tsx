@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -78,6 +78,31 @@ export function LiveDashboardClient({
   const [manualCoinsDelta, setManualCoinsDelta] = useState("25000");
   const [updatingGifter, setUpdatingGifter] = useState(false);
 
+  const authorCacheRef = useRef<
+    Map<string, Pick<Profile, "username" | "display_name" | "role">>
+  >(new Map());
+
+  useEffect(() => {
+    const cache = authorCacheRef.current;
+    if (currentUser) {
+      cache.set(currentUser.id, {
+        username: currentUser.username,
+        display_name: currentUser.display_name,
+        role: currentUser.role,
+      });
+    }
+    for (const g of initialGifters) {
+      cache.set(g.id, {
+        username: g.username,
+        display_name: g.display_name,
+        role: g.role,
+      });
+    }
+    for (const m of initialChat) {
+      if (m.user) cache.set(m.user_id, m.user);
+    }
+  }, [currentUser, initialGifters, initialChat]);
+
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
@@ -87,11 +112,18 @@ export function LiveDashboardClient({
         { event: "INSERT", schema: "public", table: "live_chat_messages" },
         async (payload) => {
           const row = payload.new as ChatMsg;
-          const { data: author } = await supabase
-            .from("profiles")
-            .select("username, display_name, role")
-            .eq("id", row.user_id)
-            .maybeSingle();
+          let author = authorCacheRef.current.get(row.user_id);
+          if (!author) {
+            const { data: fetched } = await supabase
+              .from("profiles")
+              .select("username, display_name, role")
+              .eq("id", row.user_id)
+              .maybeSingle();
+            if (fetched) {
+              author = fetched as Pick<Profile, "username" | "display_name" | "role">;
+              authorCacheRef.current.set(row.user_id, author);
+            }
+          }
 
           setChatMessages((prev) => {
             if (prev.some((m) => m.id === row.id)) return prev;
