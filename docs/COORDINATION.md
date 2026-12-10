@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (ad/home dead-UI mounts #131–#136; live apply still blocked)
+Last updated: 2026-12-10 (ad/home mounts #131–#136; craft cleanup #138–#141; live apply still blocked)
 
 ## Mission
 
@@ -60,6 +60,8 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #123–#130 | Readiness docs; Cloudinary upload fix; dashboard PIN + OG; raffle audience; `trc-media`; PWA helpers; EmptyState sweep |
 | #131–#133 | Ad stage/feed/arena/giveaway mounts + click RPC thenable fix |
 | #134–#136 | Home trailer spotlight; LIVE Bell header; gifters/sponsors swiper |
+| #137 | Coordination status refresh |
+| #138–#141 | Dead-client removal; battles pills overflow; emoji craft cleanup; LIVE bell notification title |
 
 ## Release readiness
 
