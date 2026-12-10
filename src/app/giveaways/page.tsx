@@ -1,7 +1,8 @@
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { GiveawaysClient } from "@/components/giveaways/GiveawaysClient";
-import type { Giveaway, Profile, RechargePin } from "@/types/database";
+import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
+import type { AdCampaign, Giveaway, Profile, RechargePin } from "@/types/database";
 
 export default async function GiveawaysPage() {
   const supabase = await createClient();
@@ -12,6 +13,7 @@ export default async function GiveawaysPage() {
     },
     { data: giveaways },
     { data: winners },
+    { data: giveawayAds },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -25,6 +27,13 @@ export default async function GiveawaysPage() {
       .eq("is_winner", true)
       .order("created_at", { ascending: false })
       .limit(9),
+    supabase
+      .from("ad_campaigns")
+      .select("*")
+      .eq("is_active", true)
+      .eq("placement", "giveaway_sponsor")
+      .order("impressions_count", { ascending: false })
+      .limit(2),
   ]);
 
   let currentUser: Profile | null = null;
@@ -48,16 +57,24 @@ export default async function GiveawaysPage() {
     myWonPins = (pins || []) as RechargePin[];
   }
 
+  const sponsorAds = (giveawayAds || []) as AdCampaign[];
+
   return (
-    
     <PageFrame>
-    <GiveawaysClient
-      currentUser={currentUser}
-      giveaways={(giveaways || []) as Giveaway[]}
-      myEnteredIds={myEnteredIds}
-      myWonPins={myWonPins}
-      recentWinners={(winners || []) as never[]}
-    />
+      {sponsorAds.length > 0 && (
+        <div className="mb-5 space-y-4">
+          {sponsorAds.map((campaign) => (
+            <SponsoredBannerCard key={campaign.id} campaign={campaign} />
+          ))}
+        </div>
+      )}
+      <GiveawaysClient
+        currentUser={currentUser}
+        giveaways={(giveaways || []) as Giveaway[]}
+        myEnteredIds={myEnteredIds}
+        myWonPins={myWonPins}
+        recentWinners={(winners || []) as never[]}
+      />
     </PageFrame>
   );
 }

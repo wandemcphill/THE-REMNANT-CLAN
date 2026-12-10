@@ -2,7 +2,8 @@ import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { BattlesArenaClient } from "@/components/battles/BattlesArenaClient";
-import type { BoxCategory, BoxEvent, Profile } from "@/types/database";
+import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
+import type { AdCampaign, BoxCategory, BoxEvent, Profile } from "@/types/database";
 
 export const metadata = pageMetadata("/battles");
 
@@ -15,6 +16,7 @@ export default async function BattlesPage() {
     },
     { data: categories },
     { data: events },
+    { data: arenaAds },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -27,6 +29,13 @@ export default async function BattlesPage() {
       .select("*, category:box_categories(*), applications:box_applications(*)")
       .is("affiliate_id", null)
       .order("starts_at", { ascending: true }),
+    supabase
+      .from("ad_campaigns")
+      .select("*")
+      .eq("is_active", true)
+      .eq("placement", "arena_sponsor")
+      .order("impressions_count", { ascending: false })
+      .limit(2),
   ]);
 
   let currentUser: Profile | null = null;
@@ -60,17 +69,25 @@ export default async function BattlesPage() {
     }
   }
 
+  const sponsorAds = (arenaAds || []) as AdCampaign[];
+
   return (
-    
     <PageFrame>
-    <BattlesArenaClient
-      currentUser={currentUser}
-      categories={(categories || []) as BoxCategory[]}
-      events={(events || []) as BoxEvent[]}
-      myAppliedEventIds={myAppliedEventIds}
-      myVotesByEvent={myVotesByEvent}
-      operatorSponsors={operatorSponsors}
-    />
+      {sponsorAds.length > 0 && (
+        <div className="mb-5 space-y-4">
+          {sponsorAds.map((campaign) => (
+            <SponsoredBannerCard key={campaign.id} campaign={campaign} />
+          ))}
+        </div>
+      )}
+      <BattlesArenaClient
+        currentUser={currentUser}
+        categories={(categories || []) as BoxCategory[]}
+        events={(events || []) as BoxEvent[]}
+        myAppliedEventIds={myAppliedEventIds}
+        myVotesByEvent={myVotesByEvent}
+        operatorSponsors={operatorSponsors}
+      />
     </PageFrame>
   );
 }
