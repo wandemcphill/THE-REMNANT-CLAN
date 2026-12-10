@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Download, Smartphone, CheckCircle2, Share, PlusSquare, X, ShieldCheck } from "lucide-react";
+import {
+  detectInstallPlatform,
+  isStandaloneDisplayMode,
+  resolveInstallAction,
+  type InstallPlatform,
+} from "@/lib/pwa/install";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,7 +18,7 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [openGuide, setOpenGuide] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [platform, setPlatform] = useState<"android" | "ios" | "desktop">("desktop");
+  const [platform, setPlatform] = useState<InstallPlatform>("desktop");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -22,14 +28,13 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    const ua = window.navigator.userAgent.toLowerCase();
-    if (/iphone|ipad|ipod/.test(ua)) {
-      setPlatform("ios");
-    } else if (/android/.test(ua)) {
-      setPlatform("android");
-    }
+    setPlatform(detectInstallPlatform(window.navigator.userAgent));
 
-    if (window.matchMedia("(display-mode: standalone)").matches) {
+    if (
+      isStandaloneDisplayMode(
+        window.matchMedia("(display-mode: standalone)").matches
+      )
+    ) {
       setInstalled(true);
     }
 
@@ -48,7 +53,7 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
   }, []);
 
   async function handleInstallClick() {
-    if (deferredPrompt) {
+    if (resolveInstallAction(Boolean(deferredPrompt)) === "native_prompt" && deferredPrompt) {
       await deferredPrompt.prompt();
       const choice = await deferredPrompt.userChoice;
       if (choice.outcome === "accepted") {
