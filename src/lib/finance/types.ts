@@ -155,6 +155,7 @@ export interface TrcCoinPurchaseOrder {
   status: TrcPurchaseOrderStatus;
   expires_at: string | null;
   evidence_path: string | null;
+  transfer_reference?: string | null;
   created_at: string;
   settled_at: string | null;
 }

@@ -1,9 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { formatTrcCoin } from "@/lib/finance/money";
-import type { TrcFinanceSettings } from "@/lib/finance/types";
+import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
+import type {
+  TrcCoinBuybackOrder,
+  TrcCoinPurchaseOrder,
+  TrcCoinTreasuryPermission,
+  TrcFinanceSettings,
+} from "@/lib/finance/types";
 
 type Trader = {
   id: string;
@@ -66,6 +72,9 @@ type Props = {
   traders: Trader[];
   opening: { quantity: number | string; created_at: string } | null;
   pendingApprovals?: PendingApproval[];
+  buybackOrders?: TrcCoinBuybackOrder[];
+  manualPurchaseOrders?: TrcCoinPurchaseOrder[];
+  treasuryPermissions?: TrcCoinTreasuryPermission[];
 };
 
 export function TreasuryAdminClient({
@@ -77,7 +86,11 @@ export function TreasuryAdminClient({
   traders,
   opening,
   pendingApprovals = [],
+  buybackOrders = [],
+  manualPurchaseOrders = [],
+  treasuryPermissions = [],
 }: Props) {
+  const router = useRouter();
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
   const [searchQ, setSearchQ] = useState("");
@@ -94,6 +107,18 @@ export function TreasuryAdminClient({
     String(settings?.wholesale_buyback_rate_ngn ?? "")
   );
   const [paymentMode, setPaymentMode] = useState(settings?.payment_mode ?? "paused");
+  const [promoTopUpAmt, setPromoTopUpAmt] = useState("");
+  const [promoTopUpNote, setPromoTopUpNote] = useState("");
+  const [promoTopUpKey, setPromoTopUpKey] = useState(() => `promo-topup-${crypto.randomUUID()}`);
+  const [permGrantee, setPermGrantee] = useState("");
+  const [permTransfer, setPermTransfer] = useState(true);
+  const [permViewTreasury, setPermViewTreasury] = useState(true);
+  const [permViewHistory, setPermViewHistory] = useState(true);
+  const [permMaxTx, setPermMaxTx] = useState("");
+  const [permDailyLimit, setPermDailyLimit] = useState("");
+  const [permApprovalThreshold, setPermApprovalThreshold] = useState("");
+  const [buybackRefs, setBuybackRefs] = useState<Record<string, string>>({});
+  const [manualConfirmRefs, setManualConfirmRefs] = useState<Record<string, string>>({});
 
   async function approveOpening() {
     const res = await fetch("/api/finance/opening-inventory", {
@@ -196,6 +221,114 @@ export function TreasuryAdminClient({
       p_reason: decision === "reject" ? "Rejected by owner" : null,
     });
     setMsg(error ? error.message : `Trader ${decision}d.`);
+    if (!error) router.refresh();
+  }
+
+  async function fundPromotionalAllocation() {
+    if (!promoTopUpAmt.trim()) {
+      setMsg("Enter promotional allocation amount.");
+      return;
+    }
+    setBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_fund_promotional_allocation", {
+      p_amount: promoTopUpAmt.trim(),
+      p_idempotency_key: promoTopUpKey,
+      p_note: promoTopUpNote.trim() || "Owner promotional pool top-up",
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setPromoTopUpAmt("");
+    setPromoTopUpKey(`promo-topup-${crypto.randomUUID()}`);
+    setMsg("Promotional allocation funded.");
+    router.refresh();
+  }
+
+  async function grantTreasuryPermission() {
+    if (!permGrantee.trim()) {
+      setMsg("Enter grantee user UUID.");
+      return;
+    }
+    setBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_grant_treasury_permission", {
+      p_grantee: permGrantee.trim(),
+      p_can_transfer: permTransfer,
+      p_can_view_treasury: permViewTreasury,
+      p_can_view_history: permViewHistory,
+      p_max_transaction_amount: permMaxTx.trim() ? Number(permMaxTx) : null,
+      p_daily_transfer_limit: permDailyLimit.trim() ? Number(permDailyLimit) : null,
+      p_approval_threshold: permApprovalThreshold.trim() ? Number(permApprovalThreshold) : null,
+      p_expires_at: null,
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setPermGrantee("");
+    setMsg("Treasury permission granted/updated.");
+    router.refresh();
+  }
+
+  async function revokeTreasuryPermission(granteeUserId: string) {
+    setBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_revoke_treasury_permission", {
+      p_grantee: granteeUserId,
+    });
+    setBusy(false);
+    setMsg(error ? error.message : "Treasury permission revoked.");
+    if (!error) router.refresh();
+  }
+
+  async function confirmBuyback(orderId: string) {
+    const ref = (buybackRefs[orderId] || "").trim();
+    if (!ref) {
+      setMsg("Enter bank payment reference before confirming buyback.");
+      return;
+    }
+    setBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_confirm_buyback_payment", {
+      p_order_id: orderId,
+      p_bank_payment_ref: ref,
+    });
+    setBusy(false);
+    setMsg(error ? error.message : "Buyback settled.");
+    if (!error) router.refresh();
+  }
+
+  async function cancelBuyback(orderId: string) {
+    setBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_cancel_buyback_order", {
+      p_order_id: orderId,
+      p_reason: "Cancelled from treasury desk",
+    });
+    setBusy(false);
+    setMsg(error ? error.message : "Buyback cancelled and escrow returned.");
+    if (!error) router.refresh();
+  }
+
+  async function approveManualWholesale(orderId: string) {
+    const ref = (manualConfirmRefs[orderId] || "").trim();
+    if (!ref) {
+      setMsg("Enter bank confirmation reference before approving manual purchase.");
+      return;
+    }
+    setBusy(true);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_approve_manual_purchase", {
+      p_order_id: orderId,
+      p_bank_confirmation_ref: ref,
+    });
+    setBusy(false);
+    setMsg(error ? error.message : "Manual wholesale order settled.");
+    if (!error) router.refresh();
   }
 
   const inventoryPrimary = isOwner && !canTransfer;
@@ -543,6 +676,258 @@ export function TreasuryAdminClient({
                       Suspend
                     </button>
                   </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
+
+      {isOwner && (
+        <details className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <summary className="cursor-pointer">
+            <span className="trc-eyebrow">Promotional Pool</span>
+            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+              Fund promotional allocation
+            </span>
+          </summary>
+          <p className="mt-2 text-xs text-zinc-400">
+            Moves TRC Coin from treasury into platform:trc_coin:promotional_allocation for daily 5 TRC claims and promotional campaigns.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              className="trc-field max-w-[10rem] font-mono"
+              placeholder="Amount"
+              value={promoTopUpAmt}
+              onChange={(e) => setPromoTopUpAmt(e.target.value)}
+            />
+            <input
+              className="trc-field max-w-xs"
+              placeholder="Allocation note"
+              value={promoTopUpNote}
+              onChange={(e) => setPromoTopUpNote(e.target.value)}
+            />
+            <button
+              type="button"
+              disabled={busy}
+              className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
+              onClick={() => void fundPromotionalAllocation()}
+            >
+              Fund promo pool
+            </button>
+          </div>
+        </details>
+      )}
+
+      {isOwner && (
+        <details className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <summary className="cursor-pointer">
+            <span className="trc-eyebrow">Delegation</span>
+            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+              Treasury permissions manager
+            </span>
+          </summary>
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <input
+                className="trc-field max-w-xs font-mono text-xs"
+                placeholder="Grantee user UUID"
+                value={permGrantee}
+                onChange={(e) => setPermGrantee(e.target.value)}
+              />
+              <input
+                className="trc-field max-w-[9rem] font-mono text-xs"
+                placeholder="Max tx"
+                value={permMaxTx}
+                onChange={(e) => setPermMaxTx(e.target.value)}
+              />
+              <input
+                className="trc-field max-w-[9rem] font-mono text-xs"
+                placeholder="Daily limit"
+                value={permDailyLimit}
+                onChange={(e) => setPermDailyLimit(e.target.value)}
+              />
+              <input
+                className="trc-field max-w-[9rem] font-mono text-xs"
+                placeholder="Approval threshold"
+                value={permApprovalThreshold}
+                onChange={(e) => setPermApprovalThreshold(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
+              <label className="inline-flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={permTransfer}
+                  onChange={(e) => setPermTransfer(e.target.checked)}
+                />
+                Transfer
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={permViewTreasury}
+                  onChange={(e) => setPermViewTreasury(e.target.checked)}
+                />
+                View treasury
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={permViewHistory}
+                  onChange={(e) => setPermViewHistory(e.target.checked)}
+                />
+                View history
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                className="trc-btn-quiet text-xs disabled:opacity-50"
+                onClick={() => void grantTreasuryPermission()}
+              >
+                Grant / Update permission
+              </button>
+            </div>
+            {treasuryPermissions.length > 0 ? (
+              <ul className="space-y-2 pt-2">
+                {treasuryPermissions.map((p) => (
+                  <li key={p.id} className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span className="font-mono text-zinc-100">{p.grantee_user_id}</span>
+                      <span className="ml-2 text-zinc-400">
+                        {p.active && !p.revoked_at ? "active" : "revoked"} · transfer={String(p.can_transfer)}
+                        {p.max_transaction_amount != null ? ` · max ${p.max_transaction_amount}` : ""}
+                      </span>
+                    </div>
+                    {p.active && !p.revoked_at ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="trc-btn-quiet text-xs disabled:opacity-50"
+                        onClick={() => void revokeTreasuryPermission(p.grantee_user_id)}
+                      >
+                        Revoke
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </details>
+      )}
+
+      {(isOwner || canTransfer) && (
+        <details className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <summary className="cursor-pointer">
+            <span className="trc-eyebrow">Buybacks</span>
+            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+              Trader buyback desk ({buybackOrders.length})
+            </span>
+          </summary>
+          {buybackOrders.length === 0 ? (
+            <p className="mt-3 text-sm text-zinc-400">No trader buyback orders recorded.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {buybackOrders.map((b) => {
+                const canConfirm = ["reserved", "awaiting_bank_payment", "paid"].includes(b.status);
+                const canCancel = ["reserved", "awaiting_bank_payment"].includes(b.status);
+                return (
+                  <li key={b.id} className="trc-row space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-zinc-100">
+                        {formatTrcCoin(b.coin_qty)} · {formatNgn(b.fiat_amount)}
+                      </span>
+                      <span className="trc-eyebrow">{b.status}</span>
+                    </div>
+                    <p className="text-zinc-400">
+                      Trader {b.trader_user_id.slice(0, 8)}… · ref {b.bank_payment_ref || "pending"}
+                    </p>
+                    {(canConfirm || canCancel) && (
+                      <div className="flex flex-wrap gap-2">
+                        {canConfirm ? (
+                          <>
+                            <input
+                              className="trc-field max-w-xs text-xs"
+                              placeholder="Bank payment reference"
+                              value={buybackRefs[b.id] ?? ""}
+                              onChange={(e) =>
+                                setBuybackRefs((prev) => ({ ...prev, [b.id]: e.target.value }))
+                              }
+                            />
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs disabled:opacity-50"
+                              onClick={() => void confirmBuyback(b.id)}
+                            >
+                              Confirm payment
+                            </button>
+                          </>
+                        ) : null}
+                        {canCancel ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="trc-btn-quiet text-xs disabled:opacity-50"
+                            onClick={() => void cancelBuyback(b.id)}
+                          >
+                            Cancel &amp; refund escrow
+                          </button>
+                        ) : null}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </details>
+      )}
+
+      {isOwner && (
+        <details className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <summary className="cursor-pointer">
+            <span className="trc-eyebrow">Manual Wholesale</span>
+            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+              Manual purchase review ({manualPurchaseOrders.length})
+            </span>
+          </summary>
+          {manualPurchaseOrders.length === 0 ? (
+            <p className="mt-3 text-sm text-zinc-400">No manual wholesale purchase orders.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {manualPurchaseOrders.map((po) => (
+                <li key={po.id} className="trc-row space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-amber-200">{po.internal_reference}</span>
+                    <span className="trc-eyebrow">{po.status}</span>
+                  </div>
+                  <p className="text-zinc-200">
+                    {formatTrcCoin(po.coin_qty)} · {formatNgn(po.fiat_amount)}
+                    {po.transfer_reference ? ` · transfer ${po.transfer_reference}` : ""}
+                    {po.evidence_path ? ` · evidence ${po.evidence_path}` : ""}
+                  </p>
+                  {po.status === "manual_review" ? (
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        className="trc-field max-w-xs text-xs"
+                        placeholder="Bank confirmation reference"
+                        value={manualConfirmRefs[po.id] ?? ""}
+                        onChange={(e) =>
+                          setManualConfirmRefs((prev) => ({ ...prev, [po.id]: e.target.value }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs disabled:opacity-50"
+                        onClick={() => void approveManualWholesale(po.id)}
+                      >
+                        Approve &amp; settle
+                      </button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>

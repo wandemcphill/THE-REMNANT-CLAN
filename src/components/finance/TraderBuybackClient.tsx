@@ -60,6 +60,23 @@ export function TraderBuybackClient({
     router.refresh();
   }
 
+  async function cancelOrder(orderId: string) {
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_cancel_buyback_order", {
+      p_order_id: orderId,
+      p_reason: "Cancelled by trader",
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg("Buyback order cancelled and escrowed TRC returned to your trader wallet.");
+    router.refresh();
+  }
+
   return (
     <div className="space-y-6">
       {loadError ? (
@@ -119,15 +136,27 @@ export function TraderBuybackClient({
         ) : (
           <ul>
             {orders.map((order) => (
-              <li key={order.id} className="trc-row">
-                <p className="text-zinc-100">
-                  {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)}
-                </p>
-                <div className="trc-eyebrow mt-1">{order.status}</div>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Rate {formatNgn(order.rate_snapshot)} · {stamp(order.created_at)}
-                  {order.bank_payment_ref ? ` · Bank ${order.bank_payment_ref}` : ""}
-                </p>
+              <li key={order.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-zinc-100">
+                    {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)}
+                  </p>
+                  <div className="trc-eyebrow mt-1">{order.status}</div>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Rate {formatNgn(order.rate_snapshot)} · {stamp(order.created_at)}
+                    {order.bank_payment_ref ? ` · Bank ${order.bank_payment_ref}` : ""}
+                  </p>
+                </div>
+                {order.status === "reserved" || order.status === "awaiting_bank_payment" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void cancelOrder(order.id)}
+                    className="trc-btn-quiet text-xs disabled:opacity-50"
+                  >
+                    Cancel order
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

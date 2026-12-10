@@ -55,6 +55,9 @@ export default async function AdminTreasuryPage() {
     { data: traders },
     { data: opening },
     { data: pendingApprovals },
+    { data: buybackOrders },
+    { data: manualPurchaseOrders },
+    { data: treasuryPermissions },
   ] = await Promise.all([
     supabase.rpc("trc_coin_reconcile_supply"),
     supabase.from("trc_coin_finance_settings").select("*").eq("id", "trc").maybeSingle(),
@@ -70,6 +73,24 @@ export default async function AdminTreasuryPage() {
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("trc_coin_buyback_orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("trc_coin_purchase_orders")
+      .select("*")
+      .eq("provider", "manual")
+      .order("created_at", { ascending: false })
+      .limit(30),
+    isOwner
+      ? supabase
+          .from("trc_coin_treasury_permissions")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50)
+      : Promise.resolve({ data: [] }),
   ]);
 
   return (
@@ -85,6 +106,9 @@ export default async function AdminTreasuryPage() {
       traders={(traders as never[]) || []}
       opening={(opening as never) || null}
       pendingApprovals={(pendingApprovals as never[]) || []}
+      buybackOrders={(buybackOrders as never[]) || []}
+      manualPurchaseOrders={(manualPurchaseOrders as never[]) || []}
+      treasuryPermissions={(treasuryPermissions as never[]) || []}
     />
     </PageFrame>
   );

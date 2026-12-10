@@ -1,9 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/StatePrimitives";
-import { formatNgn } from "@/lib/finance/money";
+import { createClient } from "@/lib/supabase/client";
+import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import { decideWholesaleCheckout } from "@/lib/finance/wholesale-attempt";
+
+type ManualOrderRow = {
+  id: string;
+  coin_qty: string | number;
+  fiat_amount: string | number;
+  internal_reference: string;
+  status: string;
+  evidence_path: string | null;
+  transfer_reference: string | null;
+  created_at: string;
+};
 
 const WHOLESALE_ATTEMPT_KEY = "trc.wholesale.checkout.idempotency";
 
@@ -42,6 +55,7 @@ export function TraderWholesaleClient({
   manualAccountNumber,
   manualAccountName,
   manualInstructions,
+  manualOrders = [],
 }: {
   sellRate: string | number | null;
   paymentMode: string | null;
@@ -53,7 +67,9 @@ export function TraderWholesaleClient({
   manualAccountNumber: string | null;
   manualAccountName: string | null;
   manualInstructions: string | null;
+  manualOrders?: ManualOrderRow[];
 }) {
+  const router = useRouter();
   const providers: Provider[] = [];
   if (paymentMode === "automatic" && paystackEnabled) providers.push("paystack");
   if (paymentMode === "automatic" && korapayEnabled) providers.push("korapay");
@@ -62,6 +78,9 @@ export function TraderWholesaleClient({
   const [provider, setProvider] = useState<Provider>(providers[0] || "paystack");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [manualQty, setManualQty] = useState("");
+  const [manualKey, setManualKey] = useState(() => `manual-ws-${crypto.randomUUID()}`);
+  const [evidenceByOrder, setEvidenceByOrder] = useState<Record<string, { path: string; ref: string }>>({});
 
   async function checkout(e: React.FormEvent) {
     e.preventDefault();
@@ -105,6 +124,55 @@ export function TraderWholesaleClient({
       return;
     }
     window.location.assign(body.checkoutUrl);
+  }
+
+  async function createManualOrder(e: React.FormEvent) {
+    e.preventDefault();
+    if (!manualQty.trim()) {
+      setMsg("Enter a coin quantity for the manual wholesale order.");
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("trc_coin_create_wholesale_purchase_order", {
+      p_coin_qty: manualQty.trim(),
+      p_provider: "manual",
+      p_idempotency_key: manualKey,
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    const order = data as { internal_reference?: string } | null;
+    setMsg(`Manual wholesale order ${order?.internal_reference || ""} opened. Pay and upload your private evidence path below.`);
+    setManualKey(`manual-ws-${crypto.randomUUID()}`);
+    setManualQty("");
+    router.refresh();
+  }
+
+  async function submitManualEvidence(orderId: string) {
+    const draft = evidenceByOrder[orderId];
+    if (!draft?.path?.trim() || !draft?.ref?.trim()) {
+      setMsg("Provide both the private storage evidence path and your bank transfer reference.");
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("trc_coin_submit_manual_purchase_evidence", {
+      p_order_id: orderId,
+      p_evidence_path: draft.path.trim(),
+      p_transfer_reference: draft.ref.trim(),
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setMsg("Manual wholesale evidence submitted for finance review.");
+    router.refresh();
   }
 
   return (
@@ -186,9 +254,9 @@ export function TraderWholesaleClient({
       </section>
 
       {paymentMode === "manual" ? (
-        <section className="trc-card max-w-lg space-y-4 rounded-3xl p-5 text-zinc-300 sm:p-6">
+        <section className="trc-card max-w-2xl space-y-4 rounded-3xl p-5 text-zinc-300 sm:p-6">
           <div className="trc-eyebrow">Manual settlement</div>
-          <p>Automatic checkout is off. Pay the treasury account, then wait for staff confirmation.</p>
+          <p>Automatic checkout is off. Open a manual wholesale order, transfer to treasury, and submit your transfer proof for review.</p>
           <div className="trc-row">
             <p className="text-zinc-100">
               {manualBankName || "Bank not published"} · {manualAccountName || "Account name not published"}
@@ -196,6 +264,85 @@ export function TraderWholesaleClient({
             <p className="mt-1 font-mono text-amber-200">{manualAccountNumber || "—"}</p>
           </div>
           {manualInstructions ? <p className="text-zinc-400">{manualInstructions}</p> : null}
+
+          <form onSubmit={createManualOrder} className="max-w-md space-y-3 pt-2">
+            <label className="block text-xs text-zinc-400">
+              Manual TRC Coin quantity
+              <input
+                required
+                inputMode="decimal"
+                className="mt-1 trc-field"
+                value={manualQty}
+                onChange={(e) => setManualQty(e.target.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={busy}
+              className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+            >
+              {busy ? "Creating…" : "Create manual wholesale order"}
+            </button>
+          </form>
+
+          {manualOrders.length > 0 ? (
+            <ul className="space-y-3 pt-2">
+              {manualOrders.map((order) => {
+                const canUploadEvidence = ["inventory_reserved", "payment_pending", "manual_review"].includes(
+                  order.status
+                );
+                const draft = evidenceByOrder[order.id] ?? {
+                  path: order.evidence_path || "",
+                  ref: order.transfer_reference || "",
+                };
+                return (
+                  <li key={order.id} className="trc-row space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-amber-200">{order.internal_reference}</span>
+                      <span className="trc-eyebrow">{order.status}</span>
+                    </div>
+                    <p className="text-sm text-zinc-100">
+                      {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)}
+                    </p>
+                    {canUploadEvidence ? (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <input
+                          className="trc-field max-w-xs text-xs"
+                          placeholder="Private storage path (e.g. proof/...)"
+                          value={draft.path}
+                          onChange={(e) =>
+                            setEvidenceByOrder((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, path: e.target.value },
+                            }))
+                          }
+                        />
+                        <input
+                          className="trc-field max-w-xs text-xs"
+                          placeholder="Bank transfer reference"
+                          value={draft.ref}
+                          onChange={(e) =>
+                            setEvidenceByOrder((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, ref: e.target.value },
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void submitManualEvidence(order.id)}
+                          className="trc-btn-quiet text-xs disabled:opacity-50"
+                        >
+                          Submit evidence
+                        </button>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </section>
       ) : null}
     </div>
