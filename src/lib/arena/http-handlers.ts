@@ -289,25 +289,37 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
 }
 
 let rehearsalServiceSingleton: ArenaServerService | null = null;
+let persistentServiceSingleton: ArenaServerService | null = null;
 
 /**
- * Resolves the ArenaServerService for Next.js Route Handlers:
- * - Uses `SupabaseArenaStore` when `TRC_ARENA_DB_ENABLED=1` (once Phase 1–5 expansion tables are applied).
- * - Otherwise uses a process-scoped `InMemoryArenaStore` rehearsal store so staff can exercise endpoints safely.
+ * Production must never silently fall back to process memory: serverless instances do not
+ * share memory, so doing so would create divergent match histories and lost actions.
+ * Rehearsal mode is explicitly opt-in and is forbidden in production.
  */
 export function getRuntimeArenaService(): ArenaServerService {
   if (process.env.TRC_ARENA_DB_ENABLED === "1") {
     const svcClient = createServiceRoleClient();
-    if (svcClient) {
-      return new ArenaServerService(
+    if (!svcClient) {
+      throw new Error("Arena persistence is enabled but Supabase service-role configuration is missing.");
+    }
+    if (!persistentServiceSingleton) {
+      persistentServiceSingleton = new ArenaServerService(
         new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient)
       );
     }
+    return persistentServiceSingleton;
   }
-  if (!rehearsalServiceSingleton) {
-    rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore());
+
+  if (process.env.TRC_ARENA_REHEARSAL_MODE === "1" && process.env.NODE_ENV !== "production") {
+    if (!rehearsalServiceSingleton) {
+      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore());
+    }
+    return rehearsalServiceSingleton;
   }
-  return rehearsalServiceSingleton;
+
+  throw new Error(
+    "Arena storage is not configured. Apply the reviewed Arena schema and set TRC_ARENA_DB_ENABLED=1, or explicitly enable local-only TRC_ARENA_REHEARSAL_MODE=1."
+  );
 }
 
 export async function resolveNextRequestArenaAuth(): Promise<ArenaRequestAuth> {
