@@ -309,3 +309,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - After member proof on `user_buys` order: Mumcy and customer `trc_p2p_confirm_release` ? `only the fiat receiver may confirm release`.
 - Trader (fiat receiver) ? `released`.
 
+### Ensure accounts + post_transaction EXECUTE (local, 2026-12-10)
+
+- `trc_coin_ensure_user_accounts` / `trc_coin_ensure_member_classifications` — any authenticated caller can ensure ledger rows for self **or another** user_id (idempotent account bootstrap; returns wallet/classification ids).
+- `trc_coin_post_transaction` — member `permission denied for function` (EXECUTE revoked for authenticated; internal/service path).
+
