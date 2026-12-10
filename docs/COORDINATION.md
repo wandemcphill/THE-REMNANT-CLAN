@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (sponsor follow notify fix 20261267; live apply still blocked)
+Last updated: 2026-12-10 (treasury search role labels 20261268; live apply still blocked)
 
 ## Mission
 
@@ -17,20 +17,20 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 - Home HQ dead UI: trailer spotlight, gifters/sponsors swiper, header LIVE Bell (#134–#136).
 - Quizzes: SSR seeded arenas; Mumcy create-pack + member `submit_quiz_answer` scoreboard; answer-key column secrecy + reveal feedback.
 - Referrals `claim_referral_code`; albums gifter/Mumcy create vs member deny; birthdays day/month + signed-in list.
-- Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket), `20261267` (sponsor follow notify owner resolve; local only until live URL).
+- Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket), `20261267` (sponsor follow notify), `20261268` (treasury search role labels; local until live URL).
 - Authz/RPC matrix extended (#175–#192): sponsor operator search/remove; campaign upsert→evidence→grant/reject/reopen; comm fanout test_mode + claim_due service gate; prize convert; raffle freeze/cancel/settle + audience freeze; box crown + chief/mod/affiliate/roster scopes; treasury balance operator view; PIN winner redeem; trader buyback create/confirm; trader apply/reject; finance settings owner patch.
 
 ### Critical live blocker
 
 | Item | Status |
 |------|--------|
-| Migrations `20261264`–`20261267` | **On main after #194; applied on local.** Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply-pending-live.mjs` (extend for 67). |
+| Migrations `20261264`–`20261268` | **On main after #194/#195; applied on local.** Live apply blocked: no `TRC_DATABASE_URL` after password rotation. Apply helper: `%TEMP%\trc-replay\apply-pending-live.mjs` (covers 64–68). |
 | Live QA accounts | Deleted; anonymous profile count still **20** (rechecked 2026-12-10; live REST **200**) |
 | Production web host | Earlier: apex **502**, `www` **500**. Later recheck: DNS name could not be resolved from this environment. SEO/social-card validator blocked until host recovers. |
 
 ### Still open (need secrets / production / device)
 
-- Live apply of `20261264`, `20261265`, `20261266`, `20261267` (P0)
+- Live apply of `20261264`–`20261268` (P0)
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`
 - Authenticated R2 upload path; `trc-media` bucket migration landed (`20261266`) — Storage API E2E still needs a stack with Storage enabled
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
@@ -116,6 +116,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #192 | Finance settings owner-only patch authz |
 | #193 | Coordination: local authz matrix sweep summary |
 | #194 | Fix sponsor follow notify recipient FK |
+| #195 | Fix treasury search clan_role labels |
 
 ## Release readiness
 
