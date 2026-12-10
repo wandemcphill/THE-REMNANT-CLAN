@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (treasury search role labels 20261268; live apply still blocked)
+Last updated: 2026-12-10 (comm dry_run + admin overview; live apply still blocked)
 
 ## Mission
 
@@ -117,6 +117,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #193 | Coordination: local authz matrix sweep summary |
 | #194 | Fix sponsor follow notify recipient FK |
 | #195 | Fix treasury search clan_role labels |
+| #196 | Communications dry_run + admin overview authz |
 
 ## Release readiness
 
