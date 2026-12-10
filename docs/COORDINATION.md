@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (trader apply/review reject; live apply still blocked)
+Last updated: 2026-12-10 (finance settings owner patch; live apply still blocked)
 
 ## Mission
 
@@ -112,6 +112,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #189 | Trader buyback order create + idempotency |
 | #190 | Buyback confirm settle owner authz |
 | #191 | Trader apply submit + staff reject review |
+| #192 | Finance settings owner-only patch authz |
 
 ## Release readiness
 

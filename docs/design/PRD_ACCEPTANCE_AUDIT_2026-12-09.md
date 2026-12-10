@@ -112,7 +112,7 @@ Browser MCP was unavailable for the local sweep; UI coverage for that pass was H
 
 ## Wholesale / payment providers (local note)
 
-Local `trc_coin_finance_settings` row: `payment_mode=manual`, `paystack_enabled=false`, `korapay_enabled=false`, wholesale sell rate `0.80` NGN. Unit tests for wholesale attempt helpers pass (`src/lib/finance/wholesale-attempt.test.ts`, 5/5).
+Local `trc_coin_finance_settings` row: `payment_mode=manual`, `paystack_enabled=false`, `korapay_enabled=false`, wholesale sell rate `0.80` NGN. Unit tests for wholesale attempt helpers pass (`src/lib/finance/wholesale-attempt.test.ts`, 5/5). Mumcy `trc_coin_update_finance_settings` can patch `wholesale_buyback_rate_ngn` (0.70↔0.71); member/trader → **400** `only the platform owner can change finance settings`.
 
 Local Auth+RPC (2026-12-09):
 - Approved trader `trc_coin_create_wholesale_purchase_order` with `provider=manual` → order `inventory_reserved` (100 coins @ 0.80 = ₦80).
