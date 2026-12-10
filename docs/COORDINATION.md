@@ -252,3 +252,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_profile_search_members` — Mumcy `qa_` ? 5 rows; member `not authorised`.
 - `trc_official_platform_profile_id` — member returns Mumcy platform UUID.
 
+### Disk recovery (local host, 2026-12-10)
+
+- C: hit **0 bytes free** mid-sweep; cleared aged `~/.grok/agent-host-daemon/sessions` (kept current chat session) ? ~**4.5 GB** recovered (`FreeMB˜4537`).
+- npm cache cleaned earlier; local stack + apply helper `20261264`–`69` retained.
+
