@@ -238,6 +238,7 @@ describe("createArenaHttpHandlers", () => {
     );
     expect(roll.status).toBe(503);
     expect((await roll.json()).error).toContain("server RNG secret is not configured");
+  });
 
   it("does not let spectators disable tournament replay spoiler protection via query parameters", async () => {
     const service = new ArenaServerService(new InMemoryArenaStore());
@@ -283,6 +284,5 @@ describe("createArenaHttpHandlers", () => {
     const replay = await response.json();
     expect(replay.events[0]?.payload.nextRoundBracket).toBeUndefined();
     expect(replay.events[0]?.payload.futureMatchups).toBeUndefined();
-  });
   });
 });
