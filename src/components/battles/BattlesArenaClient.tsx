@@ -684,15 +684,15 @@ export function BattlesArenaClient({
       )}
 
       {/* All Box Categories Filter Pills */}
-      <section>
-        <div className="flex flex-wrap gap-2">
+      <section className="max-w-full overflow-x-clip">
+        <div className="flex max-w-full flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setSelectedCatSlug("all")}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
+            className={`rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
               selectedCatSlug === "all"
                 ? "bg-amber-400 text-black border-amber-400"
-                : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2 shrink-0"
+                : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2"
             }`}
           >
             All Box Battles ({activeOnlyEvents.length})
@@ -702,10 +702,10 @@ export function BattlesArenaClient({
               key={cat.id}
               type="button"
               onClick={() => setSelectedCatSlug(cat.slug)}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
+              className={`rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
                 selectedCatSlug === cat.slug
                   ? "bg-amber-400 text-black border-amber-400"
-                  : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2 shrink-0"
+                  : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2"
               }`}
             >
               {cat.name}
