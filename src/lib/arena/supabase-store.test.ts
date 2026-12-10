@@ -172,6 +172,11 @@ describe("SupabaseArenaStore", () => {
     expect(persistedEvents).toHaveLength(events.length);
 
     // Re-instantiate service cleanly to simulate cold serverless request reload
+    const currentRecord = await store.getMatch("m-sb-1");
+    expect(currentRecord).not.toBeNull();
+    await expect(store.commitMatch(currentRecord!, [], -1)).rejects.toThrow(/changed concurrently/i);
+
+    // A fresh service instance simulates a cold serverless request reload.
     const freshService = new ArenaServerService(store);
     const ansRes = await freshService.dispatchCommand({
       matchId: "m-sb-1",
