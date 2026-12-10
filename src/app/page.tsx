@@ -29,6 +29,7 @@ import { PublicClanPeople } from "@/components/home/PublicClanPeople";
 import { MemberNextStep } from "@/components/home/MemberNextStep";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
+import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
 import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
@@ -162,6 +163,11 @@ export default async function HomePage() {
   const homeGiveaways = (activeGiveaways || []) as Giveaway[];
   const featuredBattle = battles[0];
   const otherBattles = battles.slice(1);
+  const campaigns = (adCampaigns || []) as AdCampaign[];
+  const stageCampaigns = campaigns.filter(
+    (c) => c.placement === "homepage_hero" || c.placement === "top_banner"
+  );
+  const feedCampaigns = campaigns.filter((c) => c.placement === "feed_card");
 
   return (
     
@@ -208,7 +214,7 @@ export default async function HomePage() {
 
       <LiveShowReminder />
 
-      <DynamicAdStage campaigns={(adCampaigns || []) as AdCampaign[]} />
+      <DynamicAdStage campaigns={stageCampaigns} />
 
       <PublicClanPeople
         profiles={(publicProfiles || []) as PublicHomeProfile[]}
@@ -360,6 +366,9 @@ export default async function HomePage() {
         </div>
         <MediaComposer currentUser={currentUser} />
         <div className="space-y-5">
+          {feedCampaigns.slice(0, 2).map((campaign) => (
+            <SponsoredBannerCard key={campaign.id} campaign={campaign} />
+          ))}
           {posts.length === 0 ? (
             <EmptyState title="Highlights will appear here when the clan posts them." />
           ) : (
