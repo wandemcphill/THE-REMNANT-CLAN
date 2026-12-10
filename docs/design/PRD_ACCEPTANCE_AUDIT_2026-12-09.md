@@ -163,3 +163,9 @@ Run in a headless browser against the local stack on `:3200` with a disposable m
 - **Raffle (defect fixed by migration `20261276`, PR #248):** `/raffle` showed "permission denied for table trc_raffle_draws" for every signed-in member. After the fix the page lists the weekly draws with no alert. Purchase was not exercised: the promotional balance is below the ticket price of every open draw.
 - **Box entry:** the member applied to the open event "QA hosted 1796870753698" through the form. The button read "Application Submitted" and a `box_applications` row exists with status `pending`. A second event in `voting` correctly showed "entries are closed".
 - **Cash-out (negative control):** `/cashout` with a bank form and zero coins returned "The Coin Cash Desk is temporarily closed." No `coin_cashout_requests` row was created. The positive path needs the owner to open the desk and credit coins, so it is not verified.
+
+## Column-grant sweep and legacy cash-out (2026-12-10)
+
+- **Column-grant sweep:** every explicit column list in `src/` (`.from(table).select(...)`, 76 tables, 275 table-column pairs) was checked against the local database for `authenticated` and `anon` SELECT privileges. No column is denied to `authenticated` outside the Arena event store. That store uses the service-role client, so user grants don't apply to it. The raffle gap (PR #248) was the only one of its kind.
+- **Anon-denied columns:** the remaining denials are for pages that require sign-in or staff. The one public page, `/verify/[serial]`, reads the seal serial through `trc_verify_clan_seal`. Its direct-read fallback runs only when that RPC errors. `/gifters` reads `tiktok_synced_at` only for staff viewers.
+- **Legacy TikTok cash-out desk:** `src/app/cashout/page.tsx` freezes the desk (`is_desk_open` forced to `false`) "for the TRC Coin rollout." The PRD does not require a cash-out desk. The positive cash-out path is therefore out of scope, not an open gap.
