@@ -99,6 +99,7 @@ describe("ArenaServerService", () => {
       action: { gameType: "penalty_clash", type: "lock_choice", userId: "u-shooter", zone: 2 },
     });
     expect(shotRes.deduplicated).toBe(false);
+    expect(shotRes.highestSeq).toBe(1);
 
     // Duplicate retry with identical clientActionId does not double-mutate
     const retryRes = await service.dispatchCommand({
@@ -121,12 +122,13 @@ describe("ArenaServerService", () => {
     expect(keeperView.snapshot.penaltyRound?.shooterZone).toBeUndefined();
     expect(keeperView.payloadBytes).toBeLessThan(5120);
 
-    await service.dispatchCommand({
+    const keeperLock = await service.dispatchCommand({
       matchId: "pc-srv-1",
       clientActionId: "act-keep-1",
       occurredAtMs: 2200,
       action: { gameType: "penalty_clash", type: "lock_choice", userId: "u-keeper", zone: 0 },
     });
+    expect(keeperLock.highestSeq).toBe(2);
     await service.dispatchCommand({
       matchId: "pc-srv-1",
       clientActionId: "act-resolve-1",
@@ -144,6 +146,10 @@ describe("ArenaServerService", () => {
       viewerRole: "spectator",
     });
     expect(delayed.deltaEvents).toHaveLength(0);
+    expect(delayed.snapshot.broadcastPending).toBe(true);
+    expect(delayed.snapshot.scores).toEqual({});
+    expect(delayed.snapshot.activeQuestion).toBeNull();
+    expect(delayed.snapshot.penaltyRound).toBeNull();
 
     const released = await service.getViewerSnapshot({
       matchId: "pc-srv-1",
@@ -153,6 +159,8 @@ describe("ArenaServerService", () => {
       viewerRole: "spectator",
     });
     expect(released.deltaEvents.length).toBeGreaterThan(0);
+    expect(released.snapshot.broadcastPending).toBeUndefined();
+    expect(released.snapshot.scores["u-shooter"]).toBe(1);
     expect(released.payloadBytes).toBeLessThan(5120);
   });
 
