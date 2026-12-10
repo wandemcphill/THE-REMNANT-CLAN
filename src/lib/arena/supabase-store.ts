@@ -159,7 +159,8 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
     if (opts?.status) {
       query = query.eq("status", opts.status);
     }
-    query = query.order("updated_at", { ascending: false });
+    // trc_arena_matches has no updated_at column; created_at is indexed with status/game_type.
+    query = query.order("created_at", { ascending: false });
     if (query.limit) {
       query = query.limit(limit);
     }

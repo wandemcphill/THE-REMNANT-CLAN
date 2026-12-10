@@ -145,6 +145,66 @@ const SAMPLE_QUESTIONS: QuestionRecord[] = [
   },
 ];
 
+/** Columns defined on public.trc_arena_matches in supabase/migrations/20261273. */
+const ARENA_MATCH_COLUMNS = new Set([
+  "id", "tournament_id", "stage_id", "game_type", "mode", "status",
+  "broadcast_delay_ms", "low_data_supported", "current_seq", "round",
+  "winner_user_id", "sponsor_id", "authoritative_state", "public_projection",
+  "started_at", "completed_at", "created_by", "created_at",
+]);
+
+describe("SupabaseArenaStore schema conformance", () => {
+  it("lists matches using only columns that exist on trc_arena_matches", async () => {
+    const selected: string[] = [];
+    const ordered: string[] = [];
+    const assertKnown = (col: string) => {
+      if (!ARENA_MATCH_COLUMNS.has(col)) {
+        throw new Error(`column ${col} does not exist on trc_arena_matches`);
+      }
+    };
+    const client = {
+      async rpc() {
+        return { error: { message: "unused" } };
+      },
+      from() {
+        return {
+          select(cols: string) {
+            for (const col of cols.split(",").map((c) => c.trim())) assertKnown(col);
+            selected.push(cols);
+            const builder: SupabaseArenaFilterBuilder = {
+              eq(col) {
+                assertKnown(col);
+                return builder;
+              },
+              order(col) {
+                assertKnown(col);
+                ordered.push(col);
+                return builder;
+              },
+              maybeSingle() {
+                return Promise.resolve({ data: null, error: null });
+              },
+              then(onFulfilled, onRejected) {
+                return Promise.resolve({ data: [], error: null }).then(onFulfilled, onRejected);
+              },
+            };
+            return builder;
+          },
+          upsert() {
+            return Promise.resolve({ data: null, error: null });
+          },
+        };
+      },
+    } as unknown as SupabaseArenaDbClient;
+
+    const store = new SupabaseArenaStore(client);
+    const rows = await store.listMatches({ status: "live", limit: 5 });
+    expect(rows).toEqual([]);
+    expect(selected).toHaveLength(1);
+    expect(ordered).toEqual(["created_at"]);
+  });
+});
+
 describe("SupabaseArenaStore", () => {
   it("persists matches, appends idempotent events, and resumes via ArenaServerService", async () => {
     const db = createFakeSupabaseDb();
