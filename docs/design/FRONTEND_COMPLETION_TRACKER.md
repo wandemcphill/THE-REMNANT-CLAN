@@ -66,10 +66,10 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/alerts` | Members / Guests | Queued | Alert opt-in / opt-out |
 | `/messages` | Privileged roles | Queued | Mumcy ↔ privileged roles only (RLS) |
 | `/help` | Members / Staff | Queued | Community Help Segment queue |
-| `/birthdays` | Members | Queued | Day/month birthdays |
-| `/albums` | Members | Queued | Photo albums |
-| `/referrals` | Members | Queued | Referral tracking |
-| `/clinic` | Members | Queued | Creator clinic |
+| `/birthdays` | Members | Verified (local runtime) | Day/month PATCH + signed-in celebrant list; anon hidden (2026-12-10) |
+| `/albums` | Members | Verified (local runtime) | Gifter/Mumcy create 201; member RLS deny; gallery SSR (2026-12-10) |
+| `/referrals` | Members | Verified (local runtime) | Share link SSR + `claim_referral_code` applied/already_referred (2026-12-10) |
+| `/clinic` | Members | Verified (local SSR) | Clinic/Creator page **200** |
 
 ### Team D — Games & Competitions (5)
 | Route | Audience | Status | Baseline / Notes |

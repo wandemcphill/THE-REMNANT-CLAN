@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (stage/contestant SSR proofs; live apply still blocked)
+Last updated: 2026-12-10 (referrals/albums/birthdays proofs; live apply still blocked)
 
 ## Mission
 
@@ -69,6 +69,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #147 | Coordination note for UI proofs / `dev:local` |
 | #148 | Quiz arena local runtime audit (`/quizzes` answer + staff pack) |
 | #149 | Live stage + contestant spotlight + supplemental route SSR |
+| #150 | Referrals claim + albums RLS + birthdays signed-in list |
 
 ## Release readiness
 
