@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (mandatory platform follow; live apply still blocked)
+Last updated: 2026-12-10 (comm test_deliver authz; live apply still blocked)
 
 ## Mission
 
@@ -122,6 +122,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #198 | Box contestant gift send + idempotency |
 | #199 | Admin trader offer pause/active authz |
 | #200 | Mandatory platform follow cannot unfollow |
+| #201 | Communications test_deliver staff authz |
 
 ## Release readiness
 
