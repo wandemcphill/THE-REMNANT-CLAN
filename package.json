@@ -5,6 +5,7 @@
   "description": "The Remnant Clan (TRC) — Official Digital Headquarters for Mumcy Imisi's Community",
   "scripts": {
     "dev": "next dev",
+    "dev:local": "node scripts/dev-local.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
