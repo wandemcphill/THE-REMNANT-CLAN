@@ -26,16 +26,16 @@ const env = {
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU",
 };
 
-const child = spawn(
-  process.platform === "win32" ? "npx.cmd" : "npx",
-  ["next", "dev", "-p", PORT],
-  {
-    env,
-    stdio: "inherit",
-    cwd: root,
-    shell: process.platform === "win32",
-  }
-);
+// Invoke Next through node + the package entrypoint so Windows does not need
+ // `shell: true` for `.cmd` shims (avoids DEP0190 / spawn EINVAL).
+const nextCli = path.join(root, "node_modules", "next", "dist", "bin", "next");
+
+const child = spawn(process.execPath, [nextCli, "dev", "-p", PORT], {
+  env,
+  stdio: "inherit",
+  cwd: root,
+  windowsHide: true,
+});
 
 child.on("exit", (code, signal) => {
   if (signal) process.kill(process.pid, signal);
