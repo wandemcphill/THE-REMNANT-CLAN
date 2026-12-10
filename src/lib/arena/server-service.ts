@@ -221,6 +221,40 @@ export class ArenaServerService {
       viewerUserId: input.viewerUserId,
     });
 
+    const spectatorView = input.viewerRole === "spectator" || input.viewerRole === "commentator";
+    const hasPendingPublicEvent =
+      spectatorView &&
+      events.some((event) =>
+        event.visibility === "public" &&
+        Math.max(event.visibleAtMs, event.occurredAtMs + record.broadcastDelayMs) > input.nowMs
+      );
+
+    if (hasPendingPublicEvent) {
+      // The event stream is delayed, but the stored engine is already authoritative/latest.
+      // Never return that newer engine projection to a spectator during the delay window.
+      const safeSnapshot = {
+        ...sync.snapshot,
+        status: "live" as const,
+        seq: sync.highestSeq,
+        round: 0,
+        scores: {},
+        eliminatedUserIds: [],
+        activeQuestion: null,
+        submissions: {},
+        penaltyRound: null,
+        winnerId: null,
+        upcomingQuestionCount: 0,
+        broadcastPending: true,
+        recentAnimationHistory: undefined,
+        tournamentBracketSpoiler: undefined,
+      };
+      const safeResponse = { ...sync, snapshot: safeSnapshot };
+      return {
+        ...safeResponse,
+        payloadBytes: measureSerializedBytes(safeResponse),
+      };
+    }
+
     return {
       ...sync,
       payloadBytes: measureSerializedBytes(sync),
