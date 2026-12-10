@@ -26,7 +26,7 @@ Local disposable Supabase + Next `:3200` remain up after the acceptance sweep (P
 
 - Live apply of `20261264` (P0)
 - PWA `beforeinstallprompt` in a real browser; Play-signed `.aab` / iOS `.ipa`
-- Authenticated R2 upload path (Cloudinary feed upload verified locally after metadata-match fix); local Storage still disabled
+- Authenticated R2 upload path; `trc-media` bucket migration landed (`20261266`) — Storage API E2E still needs a stack with Storage enabled
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
 - Deployed-domain social-card validator
 
