@@ -29,7 +29,7 @@ This document is not a sign-off. The goal stays active until every row is Runtim
 
 | Requirement | Status | Evidence / gap |
 | --- | --- | --- |
-| Username and password only; no email, phone, or OAuth | Code + local HTTP | `src/app/auth/page.tsx` states "Username and password only. No email or phone number." Local `/auth?mode=signup` HTML includes that copy plus username/password fields; no Google / OAuth / phone-OTP UI. `/auth` and `/auth?mode=login` returned 200. |
+| Username and password only; no email, phone, or OAuth | Code + local HTTP | `src/app/auth/page.tsx` states "Username and password only. No email or phone number." Local `/auth?mode=signup` HTML includes that copy plus username/password fields; no Google / OAuth / phone-OTP UI. `/auth` and `/auth?mode=login` returned 200. Login SSR also includes **Need a reset code?** toggle for the staff-approved password reset panel (clan addresses cannot receive email). |
 
 ## 5. Roles and permissions
 
