@@ -264,3 +264,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_comm_normalize_phone` — member `+2348012345678`.
 - `trc_comm_install_scheduler` — Mumcy `installed:false` (`pg_cron` unavailable locally); member `not authorised`.
 
+### HVT decide + company accounts + manual approve (local, 2026-12-10)
+
+- `trc_coin_decide_high_value_transfer` — member `only platform owner can decide high-value transfers`; Mumcy reaches `pending transfer not found` (auth passed).
+- `trc_coin_ensure_company_accounts` — member and Mumcy **200** with company wallet code for sponsor `8ae07d3e-…`.
+- `trc_coin_approve_manual_purchase` — member `only owner or finance reviewers can approve manual purchases`.
+
