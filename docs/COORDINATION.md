@@ -150,3 +150,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_comm_retry_transient(p_event_type)` — Mumcy `ok:true,requeued:0` for `sponsor_campaign_active` and `null` (all); plain member `not authorised`.
 - PRD: ops/comms worker gate for transient requeue.
 
+### Treasury permission grant/revoke (local, 2026-12-09)
+
+- `trc_coin_grant_treasury_permission` — Mumcy returns permission UUID; plain member `only the platform owner can grant treasury permissions`.
+- `trc_coin_revoke_treasury_permission` — Mumcy 204; member `only the platform owner can revoke treasury permissions`.
+- PRD: platform-owner-only treasury delegated permissions.
+
