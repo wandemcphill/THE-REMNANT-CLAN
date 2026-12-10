@@ -145,3 +145,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 2. **Owner/hosting:** restore `theremnantclan.com` DNS/host; then social-card validator.
 3. Optional: stop local Supabase + Next `:3200` when no longer needed.
 4. Optional: enable Storage/Cloudinary on a stack with cookie session to E2E upload.
+### Comm retry_transient authz (local, 2026-12-09)
+
+- `trc_comm_retry_transient(p_event_type)` — Mumcy `ok:true,requeued:0` for `sponsor_campaign_active` and `null` (all); plain member `not authorised`.
+- PRD: ops/comms worker gate for transient requeue.
+
