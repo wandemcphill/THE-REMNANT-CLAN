@@ -21,11 +21,11 @@ export function _assertServiceClientCompatible(
   return client as unknown as SupabaseArenaDbClient;
 }
 
-function createFakeSupabaseDb(): SupabaseArenaDbClient {
+function createFakeSupabaseDb() {
   const matches = new Map<string, Record<string, unknown>>();
   const events: Array<Record<string, unknown>> = [];
 
-  return {
+  const client: SupabaseArenaDbClient = {
     async rpc(fn: string, args: Record<string, unknown>) {
       if (fn !== "trc_arena_commit_match") return { error: { message: "unknown rpc" } };
       const matchId = String(args.p_match_id);
@@ -123,6 +123,7 @@ function createFakeSupabaseDb(): SupabaseArenaDbClient {
       };
     },
   };
+  return { client, matches };
 }
 
 const SAMPLE_QUESTIONS: QuestionRecord[] = [
@@ -147,7 +148,7 @@ const SAMPLE_QUESTIONS: QuestionRecord[] = [
 describe("SupabaseArenaStore", () => {
   it("persists matches, appends idempotent events, and resumes via ArenaServerService", async () => {
     const db = createFakeSupabaseDb();
-    const store = new SupabaseArenaStore(db);
+    const store = new SupabaseArenaStore(db.client);
     const service = new ArenaServerService(store);
 
     const { state, events } = createQuizArenaMatch({
@@ -228,5 +229,13 @@ describe("SupabaseArenaStore", () => {
     expect(spectatorSnap.snapshot.activeQuestion?.answerRevealed).toBe(false);
     expect(spectatorSnap.snapshot.activeQuestion?.correctIndex).toBeUndefined();
     expect(spectatorSnap.payloadBytes).toBeGreaterThan(0);
+
+    const persistedRow = db.matches.get("m-sb-1");
+    expect(persistedRow).toBeDefined();
+    db.matches.set("m-sb-1", {
+      ...persistedRow!,
+      current_seq: Number(persistedRow!.current_seq) + 1,
+    });
+    await expect(store.getMatch("m-sb-1")).rejects.toThrow(/changed concurrently while loading/i);
   });
 });
