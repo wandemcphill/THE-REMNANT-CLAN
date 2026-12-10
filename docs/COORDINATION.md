@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (affiliate hosted box authz; live apply still blocked)
+Last updated: 2026-12-10 (mod roster publish still allowed; live apply still blocked)
 
 ## Mission
 
@@ -105,6 +105,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #182 | Box Game crown winner staff-scope authz |
 | #183 | Chief vs ordinary mod box management authz |
 | #184 | Affiliate-hosted box manage + host binding |
+| #185 | Ordinary mod roster approve/publish still allowed |
 
 ## Release readiness
 
