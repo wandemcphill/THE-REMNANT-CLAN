@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (raffle fee/winner freeze gates; live apply still blocked)
+Last updated: 2026-12-10 (box contestant gift send; live apply still blocked)
 
 ## Mission
 
@@ -119,6 +119,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #195 | Fix treasury search clan_role labels |
 | #196 | Communications dry_run + admin overview authz |
 | #197 | Raffle fee/winner_count freeze gates |
+| #198 | Box contestant gift send + idempotency |
 
 ## Release readiness
 
