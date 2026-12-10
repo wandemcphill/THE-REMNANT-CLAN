@@ -45,7 +45,7 @@ begin
       nullif(p_match->>'tournament_id', '')::uuid,
       p_match->>'game_type',
       p_match->>'status',
-      greatest(0, coalesce((p_match->>'broadcast_delay_ms')::integer, 0)),
+      least(120000, greatest(0, coalesce((p_match->>'broadcast_delay_ms')::integer, 0))),
       v_next_seq,
       greatest(1, coalesce((p_match->>'round')::integer, 1)),
       nullif(p_match->>'winner_user_id', '')::uuid,
@@ -63,7 +63,7 @@ begin
       raise exception 'Arena match not found' using errcode = 'P0002';
     end if;
 
-    if v_current_seq <> p_expected_seq then
+    if p_expected_seq is null or v_current_seq <> p_expected_seq then
       raise exception 'TRC_ARENA_STALE_STATE: expected %, found %', p_expected_seq, v_current_seq
         using errcode = '40001';
     end if;
