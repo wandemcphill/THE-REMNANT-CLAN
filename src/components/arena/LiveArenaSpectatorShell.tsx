@@ -1,0 +1,371 @@
+"use client";
+
+import { useState } from "react";
+import { RefreshCw, Radio, ShieldCheck, Volume2, VolumeX, Wifi } from "lucide-react";
+import type { ArenaEventEnvelope } from "@/lib/arena/events";
+import type { SpectatorViewMode } from "@/lib/arena/projection";
+import {
+  deriveSpectatorShellState,
+  type SpectatorStagePayload,
+  type SponsorBreakCard,
+} from "@/lib/arena/spectator-shell-model";
+import { DiceRaceStage } from "@/components/games/DiceRaceStage";
+import { DropZoneStage } from "@/components/games/DropZoneStage";
+import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
+import { QuizGameShowStage } from "@/components/games/QuizGameShowStage";
+import { TournamentBracketView } from "@/components/tournaments/TournamentBracketView";
+import type { BracketMatchNode } from "@/lib/tournaments/brackets";
+import type { AnyUiSurface, PrizeFundingRecord } from "@/lib/monetization/prize-funding";
+
+export interface LiveArenaSpectatorShellProps {
+  title: string;
+  stage: SpectatorStagePayload;
+  events: readonly ArenaEventEnvelope[];
+  lastAckSeq?: number;
+  initialMode?: SpectatorViewMode;
+  viewerUserId?: string;
+  playerNames?: Record<string, string>;
+  audienceCount?: number;
+  broadcastDelayMs?: number;
+  adSurface?: AnyUiSurface;
+  sponsorBanner?: SponsorBreakCard | null;
+  prizeFunding?: PrizeFundingRecord | null;
+  bracketNodes?: BracketMatchNode[];
+  onModeChange?: (mode: SpectatorViewMode) => void;
+  onRequestResync?: () => void;
+}
+
+/**
+ * Shared Dual-Mode Live Arena & Spectator Shell (Sections 6.E & 6.F).
+ * Supports Full Broadcast + Low-Data View across all TRC games, safe reconnect catch-up,
+ * zero-spoiler reveal discipline, and non-intrusive verified-prize sponsor break slots.
+ */
+export function LiveArenaSpectatorShell({
+  title,
+  stage,
+  events,
+  lastAckSeq = 0,
+  initialMode = "full_broadcast",
+  viewerUserId,
+  playerNames = {},
+  audienceCount = 0,
+  broadcastDelayMs = 0,
+  adSurface = "round_break",
+  sponsorBanner = null,
+  prizeFunding = null,
+  bracketNodes,
+  onModeChange,
+  onRequestResync,
+}: LiveArenaSpectatorShellProps) {
+  const [mode, setMode] = useState<SpectatorViewMode>(initialMode);
+  const [effectsOptIn, setEffectsOptIn] = useState(initialMode === "full_broadcast");
+
+  const derived = deriveSpectatorShellState({
+    stage,
+    events,
+    lastAckSeq,
+    mode,
+    adSurface,
+    sponsorBanner,
+    prizeFunding,
+    effectsOptIn,
+  });
+
+  function switchMode(next: SpectatorViewMode) {
+    setMode(next);
+    if (next === "low_data") setEffectsOptIn(false);
+    onModeChange?.(next);
+  }
+
+  const nameOf = (id: string) => playerNames[id] || id.slice(0, 8);
+  const scores = Object.entries(stage.projection.scores).sort(([, a], [, b]) => b - a);
+
+  return (
+    <div
+      className="space-y-4"
+      data-spectator-mode={mode}
+      data-effects={derived.allowVisualEffects ? "on" : "reduced"}
+    >
+      {/* Broadcast Control Header */}
+      <header className="trc-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-400/40 px-2.5 py-0.5 font-bold uppercase tracking-wider text-rose-200">
+              <Radio className="h-3 w-3" /> {stage.projection.status}
+            </span>
+            <span className="font-mono text-zinc-400">
+              Seq #{stage.projection.seq} · {stage.gameType.replace(/_/g, " ")}
+            </span>
+            {broadcastDelayMs > 0 && (
+              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
+                {Math.round(broadcastDelayMs / 1000)}s fair delay
+              </span>
+            )}
+            {audienceCount > 0 && (
+              <span className="text-[11px] text-zinc-400 tabular-nums">
+                {audienceCount.toLocaleString()} watching
+              </span>
+            )}
+            {derived.canShowGuaranteedPrizeBadge && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                <ShieldCheck className="h-3 w-3" /> Prize Verified
+              </span>
+            )}
+          </div>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-white">{title}</h2>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Spectator stream mode"
+            className="inline-flex rounded-full border border-white/15 bg-black/30 p-0.5 text-xs"
+          >
+            <button
+              type="button"
+              onClick={() => switchMode("full_broadcast")}
+              className={`rounded-full px-3 py-1 font-semibold transition ${
+                mode === "full_broadcast"
+                  ? "bg-amber-400 text-black"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              Full Broadcast
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("low_data")}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
+                mode === "low_data"
+                  ? "bg-emerald-400 text-black"
+                  : "text-zinc-300 hover:text-white"
+              }`}
+            >
+              <Wifi className="h-3 w-3" /> Low-Data
+            </button>
+          </div>
+
+          {mode === "full_broadcast" && (
+            <button
+              type="button"
+              onClick={() => setEffectsOptIn((prev) => !prev)}
+              aria-pressed={effectsOptIn}
+              className="trc-btn-quiet inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              title="Toggle nonessential visual effects and sound cues"
+            >
+              {effectsOptIn ? (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 text-amber-300" /> Effects On
+                </>
+              ) : (
+                <>
+                  <VolumeX className="h-3.5 w-3.5 text-zinc-400" /> Effects Reduced
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Reconnect Sequence Gap Recovery Notice */}
+      {derived.requiresResync && (
+        <div
+          role="status"
+          className="rounded-2xl border border-amber-400/40 bg-amber-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-100"
+        >
+          <span>
+            Connection interrupted: missed updates{" "}
+            {derived.missingSeqRanges
+              .map((r) => (r.fromSeq === r.toSeq ? `#${r.fromSeq}` : `#${r.fromSeq}-${r.toSeq}`))
+              .join(", ")}
+            . State remains synchronized on authoritative server snapshot.
+          </span>
+          {onRequestResync && (
+            <button
+              type="button"
+              onClick={onRequestResync}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/50 bg-amber-400/20 px-3 py-1 font-semibold text-amber-100 hover:bg-amber-400/30"
+            >
+              <RefreshCw className="h-3 w-3" /> Pull snapshot
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Scoreboard Strip */}
+      {scores.length > 0 && (
+        <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {scores.map(([uid, score]) => {
+            const eliminated = stage.projection.eliminatedUserIds.includes(uid);
+            return (
+              <li
+                key={uid}
+                className={`rounded-2xl border px-3 py-2 text-xs flex items-center justify-between ${
+                  eliminated
+                    ? "border-rose-500/30 bg-rose-950/20 text-zinc-400 line-through"
+                    : "border-white/10 bg-white/[0.03] text-zinc-100"
+                }`}
+              >
+                <span className="truncate font-semibold">{nameOf(uid)}</span>
+                <span className="font-mono font-bold text-amber-300 tabular-nums">{score}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* Game-Specific Renderer */}
+      <section aria-label="Authoritative game stage">
+        {stage.gameType === "penalty_clash" && stage.projection.penaltyRound ? (
+          <PenaltyClashStage
+            projection={stage.projection.penaltyRound}
+            mode={mode}
+            viewerUserId={viewerUserId}
+            playerLabels={playerNames}
+          />
+        ) : stage.gameType === "dice_race" ? (
+          <DiceRaceStage
+            state={stage.state}
+            playerNames={playerNames}
+            mode={mode}
+            activeUserId={viewerUserId}
+            lastRollSummary={stage.lastRollSummary}
+          />
+        ) : stage.gameType === "drop_zone" ? (
+          <DropZoneStage
+            state={stage.state}
+            playerNames={playerNames}
+            mode={mode}
+            activeUserId={viewerUserId}
+          />
+        ) : stage.gameType === "roll_and_drop" ? (
+          <DropZoneStage
+            state={stage.state.deck}
+            hybridBanner={{
+              lastRoll: null,
+              activeMultiplier: stage.state.activeMultiplier,
+              dropsRemaining: stage.state.pendingDropsRemaining,
+            }}
+            playerNames={playerNames}
+            mode={mode}
+            activeUserId={viewerUserId}
+          />
+        ) : stage.gameType === "quiz_game_show" ? (
+          <QuizGameShowStage
+            view={stage.view}
+            contestantNames={playerNames}
+            mode={mode}
+            viewerUserId={viewerUserId}
+          />
+        ) : stage.projection.activeQuestion ? (
+          <div className="trc-card rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>Round {stage.projection.round}</span>
+              <span>
+                {stage.projection.activeQuestion.answerRevealed
+                  ? "Answer revealed"
+                  : "Submissions open"}
+              </span>
+            </div>
+            <p className="font-display text-base sm:text-lg font-bold text-white">
+              {stage.projection.activeQuestion.prompt}
+            </p>
+            <ol className="grid gap-2 sm:grid-cols-2">
+              {stage.projection.activeQuestion.options.map((opt, idx) => {
+                const isAnswer =
+                  stage.projection.activeQuestion?.answerRevealed &&
+                  stage.projection.activeQuestion.correctIndex === idx;
+                return (
+                  <li
+                    key={idx}
+                    className={`rounded-xl border px-3 py-2 text-sm ${
+                      isAnswer
+                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100 font-semibold"
+                        : "border-white/10 bg-white/[0.03] text-zinc-200"
+                    }`}
+                  >
+                    <span className="mr-2 font-mono text-xs text-zinc-400">
+                      {String.fromCharCode(65 + idx)}.
+                    </span>
+                    {opt}
+                  </li>
+                );
+              })}
+            </ol>
+            {stage.projection.activeQuestion.answerRevealed &&
+              stage.projection.activeQuestion.explanation && (
+                <p className="rounded-xl border border-emerald-400/25 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-100">
+                  {stage.projection.activeQuestion.explanation}
+                </p>
+              )}
+          </div>
+        ) : (
+          <div className="trc-empty text-sm text-zinc-400">
+            Waiting for the host to start the next round...
+          </div>
+        )}
+      </section>
+
+      {/* Safe Sponsor Break Slot (blocked automatically during active questions & hidden picks) */}
+      {derived.canShowSponsorSlot && sponsorBanner && (
+        <aside className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span className="font-bold uppercase tracking-wider text-amber-300">
+              {sponsorBanner.tier === "principal" ? "Presenting Sponsor" : "Supporting Sponsor"} ·{" "}
+              {sponsorBanner.sponsorName}
+            </span>
+            <p className="text-zinc-200 mt-0.5">{sponsorBanner.headline}</p>
+          </div>
+          {sponsorBanner.ctaHref && (
+            <a
+              href={sponsorBanner.ctaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-amber-200 font-semibold underline"
+            >
+              View sponsor
+            </a>
+          )}
+        </aside>
+      )}
+
+      {/* Optional Tournament Bracket Progress */}
+      {bracketNodes && bracketNodes.length > 0 && (
+        <TournamentBracketView
+          title="Tournament Bracket"
+          nodes={bracketNodes}
+          participantNames={playerNames}
+          mode={mode}
+        />
+      )}
+
+      {/* Compact Event Feed */}
+      {derived.orderedEvents.length > 0 && (
+        <section className="trc-card rounded-3xl p-4 space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            Verified Match Timeline ({derived.orderedEvents.length})
+          </h3>
+          <ul className="space-y-1 text-xs text-zinc-300 max-h-48 overflow-y-auto">
+            {derived.orderedEvents
+              .slice()
+              .reverse()
+              .slice(0, mode === "low_data" ? 8 : 20)
+              .map((evt) => (
+                <li
+                  key={evt.eventId}
+                  className="flex items-center justify-between gap-2 border-b border-white/5 py-1"
+                >
+                  <span className="font-mono text-zinc-200">
+                    #{evt.seq} · {evt.type}
+                  </span>
+                  <span className="text-[11px] text-zinc-500">
+                    {new Date(evt.occurredAtMs).toISOString().slice(11, 19)} UTC
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

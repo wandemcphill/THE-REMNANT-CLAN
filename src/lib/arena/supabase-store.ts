@@ -1,0 +1,266 @@
+import {
+  dedupeAndOrderEvents,
+  type ArenaEventEnvelope,
+  type ArenaEventType,
+  type CompetitionGameType,
+  type EventVisibility,
+  type VisualHints,
+} from "@/lib/arena/events";
+import type { OrchestratedEngineState } from "@/lib/arena/match-orchestrator";
+import type {
+  ArenaMatchLifecycleStatus,
+  ArenaMatchRecord,
+  ArenaStoreAdapter,
+} from "@/lib/arena/server-service";
+import type { PrizeFundingRecord } from "@/lib/monetization/prize-funding";
+
+/**
+ * Minimal query builder surface required from a Postgres/Supabase client (`createServiceRoleClient`)
+ * or an in-memory unit-test double. Keeping this structural prevents tight coupling to PostgREST generics.
+ */
+export interface SupabaseArenaQueryBuilder {
+  select: (columns: string) => SupabaseArenaFilterBuilder;
+  upsert: (
+    values: Record<string, unknown> | Array<Record<string, unknown>>,
+    options?: { onConflict?: string; ignoreDuplicates?: boolean }
+  ) => PromiseLike<{ data?: unknown; error: { message: string } | null }>;
+}
+
+export interface SupabaseArenaFilterBuilder
+  extends PromiseLike<{ data: unknown; error: { message: string } | null }> {
+  eq: (column: string, value: unknown) => SupabaseArenaFilterBuilder;
+  order: (
+    column: string,
+    options?: { ascending?: boolean }
+  ) => SupabaseArenaFilterBuilder;
+  maybeSingle: () => PromiseLike<{
+    data: unknown;
+    error: { message: string } | null;
+  }>;
+}
+
+export interface SupabaseArenaDbClient {
+  from: (table: string) => SupabaseArenaQueryBuilder;
+}
+
+interface StoredAuthoritativeEnvelope {
+  engine: OrchestratedEngineState;
+  processedActions: Record<
+    string,
+    { seq: number; nextEngine: OrchestratedEngineState }
+  >;
+  prizeFunding?: PrizeFundingRecord | null;
+}
+
+interface ArenaMatchRow {
+  id: string;
+  tournament_id: string | null;
+  game_type: CompetitionGameType;
+  status: ArenaMatchLifecycleStatus;
+  broadcast_delay_ms: number;
+  authoritative_state: StoredAuthoritativeEnvelope | null;
+}
+
+interface ArenaEventRow {
+  id?: string;
+  match_id: string;
+  tournament_id: string | null;
+  game_type: CompetitionGameType;
+  event_type: ArenaEventType;
+  seq: number;
+  occurred_at: string;
+  visible_at: string;
+  visibility: EventVisibility;
+  idempotency_key: string;
+  public_payload: Record<string, unknown> | null;
+  visual_hints: VisualHints | null;
+}
+
+function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
+  round: number;
+  winnerUserId: string | null;
+} {
+  switch (engine.gameType) {
+    case "quiz_arena":
+      return {
+        round: engine.state.roundIndex + 1,
+        winnerUserId: engine.state.winnerId,
+      };
+    case "quiz_game_show":
+      return {
+        round: engine.state.round,
+        winnerUserId: engine.state.winnerId,
+      };
+    case "penalty_clash":
+      return {
+        round: engine.state.round,
+        winnerUserId: null,
+      };
+    case "dice_race":
+      return {
+        round: engine.state.turnCount,
+        winnerUserId: engine.state.winnerId,
+      };
+    case "drop_zone":
+      return {
+        round: engine.state.dropCount,
+        winnerUserId: null,
+      };
+    case "roll_and_drop":
+      return {
+        round: engine.state.rollCount,
+        winnerUserId: null,
+      };
+  }
+}
+
+function rowToArenaEvent(row: ArenaEventRow): ArenaEventEnvelope {
+  const occurredAtMs = Date.parse(row.occurred_at);
+  const visibleAtMs = Date.parse(row.visible_at);
+  return {
+    eventId: row.id || `${row.match_id}:${row.seq}`,
+    matchId: row.match_id,
+    tournamentId: row.tournament_id ?? undefined,
+    gameType: row.game_type,
+    type: row.event_type,
+    seq: Number(row.seq),
+    occurredAtMs: Number.isFinite(occurredAtMs) ? occurredAtMs : 0,
+    visibleAtMs: Number.isFinite(visibleAtMs) ? visibleAtMs : 0,
+    visibility: row.visibility,
+    idempotencyKey: row.idempotency_key,
+    payload: row.public_payload ?? {},
+    visualHints: row.visual_hints ?? undefined,
+  };
+}
+
+/**
+ * Durable Supabase adapter implementing `ArenaStoreAdapter` against
+ * `public.trc_arena_matches` and `public.trc_arena_events`
+ * (`docs/expansion/001_trc_expansion_schema_draft.sql`).
+ *
+ * Must be instantiated with a trusted server/service-role client so
+ * `authoritative_state` never relies on public table read grants.
+ */
+export class SupabaseArenaStore implements ArenaStoreAdapter {
+  constructor(private readonly db: SupabaseArenaDbClient) {}
+
+  async getMatch(matchId: string): Promise<ArenaMatchRecord | null> {
+    if (!matchId.trim()) {
+      throw new Error("matchId is required");
+    }
+
+    const { data, error } = await this.db
+      .from("trc_arena_matches")
+      .select("id, tournament_id, game_type, status, broadcast_delay_ms, authoritative_state")
+      .eq("id", matchId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to load arena match ${matchId}: ${error.message}`);
+    }
+    if (!data) return null;
+
+    const row = data as ArenaMatchRow;
+    if (!row.authoritative_state?.engine) {
+      throw new Error(`Arena match ${matchId} is missing authoritative_state.engine`);
+    }
+
+    const events = await this.listEvents(matchId);
+    return {
+      matchId: row.id,
+      tournamentId: row.tournament_id ?? undefined,
+      gameType: row.game_type,
+      status: row.status,
+      broadcastDelayMs: Number(row.broadcast_delay_ms ?? 0),
+      engine: row.authoritative_state.engine,
+      events,
+      processedActions: row.authoritative_state.processedActions ?? {},
+      prizeFunding: row.authoritative_state.prizeFunding ?? null,
+    };
+  }
+
+  async saveMatch(record: ArenaMatchRecord): Promise<void> {
+    const meta = extractMatchSnapshotMeta(record.engine);
+    const highestSeq = record.events.reduce(
+      (max, evt) => (evt.seq > max ? evt.seq : max),
+      0
+    );
+
+    const authoritativeState: StoredAuthoritativeEnvelope = {
+      engine: record.engine,
+      processedActions: record.processedActions,
+      prizeFunding: record.prizeFunding ?? null,
+    };
+
+    const row = {
+      id: record.matchId,
+      tournament_id: record.tournamentId ?? null,
+      game_type: record.gameType,
+      status: record.status,
+      broadcast_delay_ms: Math.max(0, Math.round(record.broadcastDelayMs)),
+      low_data_supported: true,
+      current_seq: highestSeq,
+      round: meta.round,
+      winner_user_id: meta.winnerUserId,
+      authoritative_state: authoritativeState,
+      completed_at:
+        record.status === "completed" ? new Date().toISOString() : null,
+    };
+
+    const { error } = await this.db
+      .from("trc_arena_matches")
+      .upsert(row, { onConflict: "id" });
+
+    if (error) {
+      throw new Error(`Failed to save arena match ${record.matchId}: ${error.message}`);
+    }
+  }
+
+  async appendEvents(
+    matchId: string,
+    events: readonly ArenaEventEnvelope[]
+  ): Promise<void> {
+    if (events.length === 0) return;
+
+    const rows = events.map((evt) => ({
+      match_id: matchId,
+      tournament_id: evt.tournamentId ?? null,
+      game_type: evt.gameType,
+      event_type: evt.type,
+      seq: evt.seq,
+      occurred_at: new Date(evt.occurredAtMs).toISOString(),
+      visible_at: new Date(evt.visibleAtMs).toISOString(),
+      visibility: evt.visibility,
+      idempotency_key: evt.idempotencyKey,
+      public_payload: evt.payload ?? {},
+      visual_hints: evt.visualHints ?? null,
+    }));
+
+    const { error } = await this.db
+      .from("trc_arena_events")
+      .upsert(rows, { onConflict: "idempotency_key", ignoreDuplicates: true });
+
+    if (error) {
+      throw new Error(`Failed to append events for match ${matchId}: ${error.message}`);
+    }
+  }
+
+  async listEvents(matchId: string): Promise<ArenaEventEnvelope[]> {
+    const { data, error } = await this.db
+      .from("trc_arena_events")
+      .select(
+        "id, match_id, tournament_id, game_type, event_type, seq, occurred_at, visible_at, visibility, idempotency_key, public_payload, visual_hints"
+      )
+      .eq("match_id", matchId)
+      .order("seq", { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to list events for match ${matchId}: ${error.message}`);
+    }
+
+    const mapped = (Array.isArray(data) ? data : []).map((row) =>
+      rowToArenaEvent(row as ArenaEventRow)
+    );
+    return dedupeAndOrderEvents(mapped, 0).events;
+  }
+}

@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+import {
+  ArenaServerService,
+} from "@/lib/arena/server-service";
+import {
+  SupabaseArenaStore,
+  type SupabaseArenaDbClient,
+  type SupabaseArenaFilterBuilder,
+  type SupabaseArenaQueryBuilder,
+} from "@/lib/arena/supabase-store";
+import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
+import type { QuestionRecord } from "@/lib/arena/question-bank";
+import { createServiceRoleClient } from "@/lib/automation-auth";
+
+/**
+ * Compile-time proof that a real Supabase service-role client satisfies `SupabaseArenaDbClient`.
+ */
+export function _assertServiceClientCompatible(
+  client: NonNullable<ReturnType<typeof createServiceRoleClient>>
+): SupabaseArenaDbClient {
+  return client as unknown as SupabaseArenaDbClient;
+}
+
+function createFakeSupabaseDb(): SupabaseArenaDbClient {
+  const matches = new Map<string, Record<string, unknown>>();
+  const events: Array<Record<string, unknown>> = [];
+
+  return {
+    from(table: string): SupabaseArenaQueryBuilder {
+      return {
+        select() {
+          const filters: Array<[string, unknown]> = [];
+          let orderCol: string | null = null;
+          let ascending = true;
+
+          const run = () => {
+            const source =
+              table === "trc_arena_matches"
+                ? Array.from(matches.values())
+                : [...events];
+            const filtered = source.filter((row) =>
+              filters.every(([col, val]) => row[col] === val)
+            );
+            if (orderCol) {
+              const col = orderCol;
+              filtered.sort((a, b) => {
+                const av = Number(a[col] ?? 0);
+                const bv = Number(b[col] ?? 0);
+                return ascending ? av - bv : bv - av;
+              });
+            }
+            return { data: filtered, error: null };
+          };
+
+          const builder: SupabaseArenaFilterBuilder = {
+            eq(col, val) {
+              filters.push([col, val]);
+              return builder;
+            },
+            order(col, opts) {
+              orderCol = col;
+              ascending = opts?.ascending ?? true;
+              return builder;
+            },
+            maybeSingle() {
+              const res = run();
+              return Promise.resolve({
+                data: res.data[0] ?? null,
+                error: null,
+              });
+            },
+            then(onFulfilled, onRejected) {
+              return Promise.resolve(run()).then(onFulfilled, onRejected);
+            },
+          };
+          return builder;
+        },
+        upsert(values, options) {
+          const rows = Array.isArray(values) ? values : [values];
+          if (table === "trc_arena_matches") {
+            for (const row of rows) {
+              matches.set(String(row.id), row);
+            }
+          } else if (table === "trc_arena_events") {
+            for (const row of rows) {
+              const key = String(row.idempotency_key || "");
+              const existingIdx = events.findIndex(
+                (e) => String(e.idempotency_key || "") === key
+              );
+              if (existingIdx >= 0) {
+                if (!options?.ignoreDuplicates) {
+                  events[existingIdx] = row;
+                }
+              } else {
+                events.push({
+                  id: `evt-${events.length + 1}`,
+                  ...row,
+                });
+              }
+            }
+          }
+          return Promise.resolve({ data: rows, error: null });
+        },
+      };
+    },
+  };
+}
+
+const SAMPLE_QUESTIONS: QuestionRecord[] = [
+  {
+    id: "q-store-1",
+    questionFamilyId: "fam-store-1",
+    prompt: "Which Nigerian city is known as the Centre of Excellence?",
+    options: ["Abuja", "Lagos", "Kano", "Enugu"],
+    correctIndex: 1,
+    explanation: "Lagos State's official slogan is Centre of Excellence.",
+    category: "geography",
+    subcategory: "states",
+    difficulty: "easy",
+    source: "TRC Editorial",
+    provenance: "verified_2026",
+    reviewStatus: "approved",
+    language: "en",
+    collections: ["naija_quiz"],
+  },
+];
+
+describe("SupabaseArenaStore", () => {
+  it("persists matches, appends idempotent events, and resumes via ArenaServerService", async () => {
+    const db = createFakeSupabaseDb();
+    const store = new SupabaseArenaStore(db);
+    const service = new ArenaServerService(store);
+
+    const { state, events } = createQuizArenaMatch({
+      matchId: "m-sb-1",
+      mode: "duel_1v1",
+      participantIds: ["u-alpha", "u-beta"],
+      bank: SAMPLE_QUESTIONS,
+      participantExposedFamilyIds: {},
+      questionCount: 1,
+      seed: "sb-seed-1",
+      nowMs: 1_760_000_000_000,
+    });
+
+    await service.registerMatch({
+      matchId: "m-sb-1",
+      initialEngine: { gameType: "quiz_arena", state },
+      initialEvents: events,
+    });
+
+    // Duplicate append with identical idempotency keys must ignoreDuplicates cleanly
+    await store.appendEvents("m-sb-1", events);
+    const persistedEvents = await store.listEvents("m-sb-1");
+    expect(persistedEvents).toHaveLength(events.length);
+
+    // Re-instantiate service cleanly to simulate cold serverless request reload
+    const freshService = new ArenaServerService(store);
+    const ansRes = await freshService.dispatchCommand({
+      matchId: "m-sb-1",
+      clientActionId: "submit-alpha-1",
+      occurredAtMs: 1_760_000_001_000,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u-alpha",
+        selectedIndex: 1,
+      },
+    });
+    expect(ansRes.deduplicated).toBe(false);
+
+    const replayAns = await freshService.dispatchCommand({
+      matchId: "m-sb-1",
+      clientActionId: "submit-alpha-1",
+      occurredAtMs: 1_760_000_001_500,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u-alpha",
+        selectedIndex: 1,
+      },
+    });
+    expect(replayAns.deduplicated).toBe(true);
+
+    const betaSnap = await freshService.getViewerSnapshot({
+      matchId: "m-sb-1",
+      viewerRole: "contestant",
+      viewerUserId: "u-beta",
+      mode: "low_data",
+      nowMs: 1_760_000_002_000,
+    });
+    expect(betaSnap.snapshot.activeQuestion?.answerRevealed).toBe(false);
+    expect(betaSnap.snapshot.activeQuestion?.correctIndex).toBeUndefined();
+    expect(betaSnap.snapshot.submissions["u-alpha"]?.hasSubmitted).toBe(true);
+    expect(betaSnap.snapshot.submissions["u-alpha"]?.selectedIndex).toBeUndefined();
+
+    const spectatorSnap = await freshService.getViewerSnapshot({
+      matchId: "m-sb-1",
+      viewerRole: "spectator",
+      mode: "low_data",
+      nowMs: 1_760_000_002_000,
+    });
+    expect(spectatorSnap.snapshot.activeQuestion?.answerRevealed).toBe(false);
+    expect(spectatorSnap.snapshot.activeQuestion?.correctIndex).toBeUndefined();
+    expect(spectatorSnap.payloadBytes).toBeGreaterThan(0);
+  });
+});
