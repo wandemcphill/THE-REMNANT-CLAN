@@ -250,7 +250,9 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       const url = new URL(req.url);
       const mode: SpectatorViewMode =
         url.searchParams.get("mode") === "low_data" ? "low_data" : "full_broadcast";
-      const tournamentStillActive = url.searchParams.get("tournamentActive") !== "0";
+      // Never let a spectator declare a tournament complete via a query parameter.
+      // Until a trusted tournament-status lookup is wired here, fail closed and keep spoilers hidden.
+      const tournamentStillActive = true;
 
       try {
         const replay = await opts.service.getFairReplay({
