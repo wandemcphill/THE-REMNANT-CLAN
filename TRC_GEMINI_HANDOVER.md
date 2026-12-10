@@ -18,6 +18,8 @@
 - `06a1a37242fb647e834340d9f33676c2378037b6` — `feat(expansion): add dual-mode Dice Race, Drop Zone, Game Show, and Tournament Bracket stages`
 - `2a226afbc2fd54e94c8647787adef043ab7e6a20` — `feat(finance): add D11 UIs for promo top-up, treasury delegation, buyback cancel/review, and manual wholesale`
 - `1c7498a7e786a6192da17fedb4616061cda75cd6` — `feat(arena): add server-side ArenaServerService with prize-funding gate and low-data snapshot sync`
+- `bbf0395` — `chore(phase0): close wholesale recovery route, worker batching, raffle sponsor UI, clinic blast, directory counts & inbox badge`
+- `3c7f406` — `feat(arena): add SupabaseArenaStore, 13-category Naija Quiz seed/normalizer & LiveArenaSpectatorShell`
 
 ---
 
@@ -47,14 +49,17 @@
   - `src/app/api/finance/kyc/document-url/route.ts`, `src/app/api/upload/{route,verify-battle-video/route}.ts`
   - `src/app/messages/page.tsx`, `src/components/messages/DirectMessagesClient.tsx`, `src/app/profile/[username]/page.tsx`
   - `src/app/dashboard/page.tsx`, `src/app/directory/page.tsx`, `src/app/gifters/page.tsx`
-  - `src/components/live/{LiveAlertBell,ModeratorDesk}.tsx`, `src/components/layout/{AppShell,CommandPaletteModal}.tsx`
+  - `src/components/live/{LiveAlertBell,ModeratorDesk}.tsx`, `src/components/layout/{AppShell,CommandPaletteModal,PageChrome,TopAdvertiserBar}.tsx`, `src/components/theme/ThemeProvider.tsx`
+  - `src/components/clinic/CreatorClinicClient.tsx`, `src/components/directory/CommunityDirectoryClient.tsx`, `src/components/recap/NightlyRecap.tsx`
+  - `src/components/finance/RaffleSponsorContributeCard.tsx`, `src/app/api/finance/wholesale/recover/route.ts`, `src/app/api/automation/go-live-blast/route.ts`
+  - `src/components/notifications/{NotificationInboxBadge,NotificationsClient}.tsx`
   - `src/components/affiliates/AffiliateDetailClient.tsx`, `src/components/trailers/{HomeTrailerSpotlight,MovieTrailersClient}.tsx`, `src/components/ads/DynamicAdStage.tsx`
   - `src/app/globals.css`, `public/sw.js`
   - `src/lib/communications/{run-worker,worker-http,communications.test}.ts`
-- **Isolated Expansion Foundations & Dual-Mode Visual Stages (`b723b1b`, `6a8be55`, `d5c0c36`, `595ab2a`, `06a1a37`, `1c7498a`)**:
-  - `src/lib/arena/{events,projection,question-bank,match-orchestrator,server-service}.ts` + `*.test.ts`
+- **Isolated Expansion Foundations & Dual-Mode Visual Stages (`b723b1b`, `6a8be55`, `d5c0c36`, `595ab2a`, `06a1a37`, `1c7498a`, `3c7f406`)**:
+  - `src/lib/arena/{events,projection,question-bank,question-bank-naija-seed,match-orchestrator,server-service,supabase-store,spectator-shell-model}.ts` + `*.test.ts`
   - `src/lib/games/{rng,quiz-arena,penalty-clash,penalty-clash-stage,board-stage,dice-race,drop-zone,roll-and-drop,game-show}.ts` + `*.test.ts`
-  - `src/components/games/{PenaltyClashStage,DiceRaceStage,DropZoneStage,QuizGameShowStage}.tsx`, `src/components/tournaments/TournamentBracketView.tsx`
+  - `src/components/arena/LiveArenaSpectatorShell.tsx`, `src/components/games/{PenaltyClashStage,DiceRaceStage,DropZoneStage,QuizGameShowStage}.tsx`, `src/components/tournaments/TournamentBracketView.tsx`
   - `src/lib/tournaments/brackets.ts` + `brackets.test.ts`
   - `src/lib/monetization/prize-funding.ts` + `prize-funding.test.ts`
   - `src/lib/ai/{guardrails,provider}.ts` + `*.test.ts`
@@ -67,11 +72,10 @@
 | Check / Command | Scope | Verified At | Result |
 |---|---|---|---|
 | **Live `20261264`–`20261269` + `supabase_mcp` read-only audit** | Live Supabase `jjpuqygbteoqeutgvuab` | Live `main` | **APPLIED & VERIFIED** |
-| `npm run lint` (`tsc --noEmit`) | Entire TS codebase (incl. all D10/D11 UIs, dual-mode stages, `ArenaServerService`) | Latest code (`1c7498a`) | **PASS** (exit `0`) |
-| `npx vitest run --testTimeout=15000` | All **51 test files** | Latest code (`1c7498a`) | **PASS** (`51/51` files, `271/271` tests, exit `0`, 37.33s) |
-| `npm run build` (CI placeholder public env) | Production Next.js 16.4.6 build (**89 routes**) | Latest code (`1c7498a`) | **PASS** (exit `0`, all 89 routes built) |
-| `replay-migrations.mjs` + `p0-integrity-fixes.test.mjs` + `phase0-tail.test.mjs` (Postgres 16 `task-914`) | Baseline + **100/100 migrations** (`20261130`–`20261271`, `114` public base tables) | `603bb5b` (`20261271`) | **PASS** (`100/100 applied, 0 failed`, `13/13` P0 + `3/3` Phase 0 tail `ALL PASSED`) |
-| `raffle-concurrency.test.mjs`, `p2p-oversell.test.mjs`, `raffle-freeze-race.test.mjs`, `validate-expansion-draft.mjs`, `media-tiktok-integrity-db.mjs`, `campaign-integrity-db.mjs` (Postgres 16 `task-792`) | Concurrency races, 23-table expansion draft + RLS, media & campaign DB suites (`99/99` replay DB) | `c6c7cb7` (`20261270`) | **PASS** (all 6 PASS; **Windows Docker caveat**: combined re-run `task-1000` aborted before running when Docker Desktop's Linux VM hit a host `fdatasync` I/O panic and stopped — restart Docker Desktop before re-running) |
+| `npm run lint` (`tsc --noEmit`) | Entire TS codebase (`bbf0395` + `3c7f406`, all UIs & Arena foundations) | Latest code (`3c7f406`) | **PASS** (exit `0`) |
+| `npx vitest run --testTimeout=15000` | All **54 test files** (`supabase-store`, `question-bank-naija-seed`, `spectator-shell-model`, etc.) | Latest code (`3c7f406`) | **PASS** (`54/54` files, `278/278` tests, exit `0`, 81.40s) |
+| `npm run build` (CI placeholder public env) | Production Next.js 16.4.6 build (**90 routes**, incl. `/api/finance/wholesale/recover`) | Latest code (`3c7f406`) | **PASS** (exit `0`, all 90 routes built cleanly) |
+| **All 9 Disposable Postgres 16 Harnesses** (`task-1380` on cached `postgres:16`) | Baseline + **100/100 migrations** (`20261130`–`20261271`, `114` public base tables) + `p0-integrity-fixes` (`13/13`) + `phase0-tail` (`3/3`) + `validate-expansion-draft` (`23/23` tables / `0` RLS violations) + `raffle-concurrency` (`4/4`) + `p2p-oversell` (`3/3`) + `raffle-freeze-race` (`5/5`) + `media-tiktok-integrity-db` + `campaign-integrity-db` | Latest code (`3c7f406`) | **PASS** (ALL `9/9` harnesses PASS, exit `0`, `"failed": []`; temp `trc-prep-pg5` torn down with `-f -v`) |
 | `scripts/communications/communications-integrity-db.mjs` | Communications outbox/consent/OTP DB suite | Baseline | **NOT VERIFIED ON WINDOWS** (requires Linux `--network host` because Windows Docker Desktop NAT exposes `172.17.*` instead of `127.*`) |
 | Secret Hygiene Audit (`git diff main..HEAD`) | Scan for DB passwords, connection strings, API keys, JWTs, private keys | Pre- & post-final docs commit | **PASS** (`0` hits) |
 
