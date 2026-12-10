@@ -30,6 +30,7 @@ export type ArenaEventType =
   | "buzzer.opened"
   | "buzzer.pressed"
   | "buzzer.locked"
+  | "penalty.choice_locked"
   | "penalty.choices_locked"
   | "drop.token_landed"
   | "commentary.posted"
