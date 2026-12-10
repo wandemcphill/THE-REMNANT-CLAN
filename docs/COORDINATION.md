@@ -245,3 +245,10 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - Also: `trc_daily_claim_status` member `available:true`; `trc_lagos_today` anon/member `2026-12-10`; `trc_profile_search_members` Mumcy 5 rows, member `not authorised`.
 - Live apply helper now includes `20261269` (P0 range `20261264`?`69` when `TRC_DATABASE_URL` set).
 
+### Daily claim + profile search (local, 2026-12-10)
+
+- `trc_daily_claim_status` / `trc_claim_daily_promotional` — member before `available:true`; claim ? `amount:5` promotional; repeat ? `already taken`; status `claimed:true`. Mumcy claim also **200**.
+- `trc_lagos_today` — anon/member `2026-12-10`.
+- `trc_profile_search_members` — Mumcy `qa_` ? 5 rows; member `not authorised`.
+- `trc_official_platform_profile_id` — member returns Mumcy platform UUID.
+
