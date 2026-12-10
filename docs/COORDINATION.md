@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (gifter page follow; live apply still blocked)
+Last updated: 2026-12-10 (affiliate follow membership sync; live apply still blocked)
 
 ## Mission
 
@@ -124,6 +124,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #200 | Mandatory platform follow cannot unfollow |
 | #201 | Communications test_deliver staff authz |
 | #202 | Gifter page follow/notify/unfollow |
+| #203 | Affiliate follow syncs community membership |
 
 ## Release readiness
 
