@@ -407,6 +407,17 @@ let persistentServiceSingleton: ArenaServerService | null = null;
  * share memory, so doing so would create divergent match histories and lost actions.
  * Rehearsal mode is explicitly opt-in and is forbidden in production.
  */
+export function arenaStorageUnavailableResponse(err: unknown): Response {
+  return NextResponse.json(
+    {
+      ok: false,
+      storageConfigured: false,
+      error: err instanceof Error ? err.message : "Arena storage is not configured",
+    },
+    { status: 503 }
+  );
+}
+
 export function getRuntimeArenaService(): ArenaServerService {
   if (process.env.TRC_ARENA_DB_ENABLED === "1") {
     const svcClient = createServiceRoleClient();

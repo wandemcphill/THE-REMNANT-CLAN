@@ -1,4 +1,5 @@
 import {
+  arenaStorageUnavailableResponse,
   createArenaHttpHandlers,
   getRuntimeArenaService,
   resolveNextRequestArenaAuth,
@@ -11,8 +12,14 @@ export async function POST(
   context: { params: Promise<{ matchId: string }> }
 ) {
   const { matchId } = await context.params;
+  let service;
+  try {
+    service = getRuntimeArenaService();
+  } catch (err) {
+    return arenaStorageUnavailableResponse(err);
+  }
   const handlers = createArenaHttpHandlers({
-    service: getRuntimeArenaService(),
+    service,
     resolveAuth: () => resolveNextRequestArenaAuth(),
   });
   return handlers.dispatchAction(request, matchId);

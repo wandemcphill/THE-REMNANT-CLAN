@@ -237,14 +237,28 @@ export function LiveArenaSpectatorShell({
       <>
       {/* Game-Specific Renderer */}
       <section aria-label="Authoritative game stage">
-        {stage.gameType === "penalty_clash" && stage.projection.penaltyRound ? (
+        {"board" in stage && stage.board === "projection_only" ? (
+          <div className="trc-card rounded-3xl p-5 space-y-2">
+            <p className="text-sm font-semibold text-white">
+              {stage.gameType.replace(/_/g, " ")} · round {stage.projection.round}
+            </p>
+            <p className="text-xs text-zinc-400">
+              {stage.projection.winnerId
+                ? `Winner recorded on the public scoreboard.`
+                : "The public scoreboard is live. The full board stays on the server so hidden choices are not sent to this browser."}
+            </p>
+            {stage.projection.activeQuestion && (
+              <p className="text-sm text-zinc-100">{stage.projection.activeQuestion.prompt}</p>
+            )}
+          </div>
+        ) : stage.gameType === "penalty_clash" && !("board" in stage) && stage.projection.penaltyRound ? (
           <PenaltyClashStage
             projection={stage.projection.penaltyRound}
             mode={mode}
             viewerUserId={viewerUserId}
             playerLabels={playerNames}
           />
-        ) : stage.gameType === "dice_race" ? (
+        ) : stage.gameType === "dice_race" && !("board" in stage) ? (
           <DiceRaceStage
             state={stage.state}
             playerNames={playerNames}
@@ -252,14 +266,14 @@ export function LiveArenaSpectatorShell({
             activeUserId={viewerUserId}
             lastRollSummary={stage.lastRollSummary}
           />
-        ) : stage.gameType === "drop_zone" ? (
+        ) : stage.gameType === "drop_zone" && !("board" in stage) ? (
           <DropZoneStage
             state={stage.state}
             playerNames={playerNames}
             mode={mode}
             activeUserId={viewerUserId}
           />
-        ) : stage.gameType === "roll_and_drop" ? (
+        ) : stage.gameType === "roll_and_drop" && !("board" in stage) ? (
           <DropZoneStage
             state={stage.state.deck}
             hybridBanner={{
@@ -271,7 +285,7 @@ export function LiveArenaSpectatorShell({
             mode={mode}
             activeUserId={viewerUserId}
           />
-        ) : stage.gameType === "quiz_game_show" ? (
+        ) : stage.gameType === "quiz_game_show" && !("board" in stage) ? (
           <QuizGameShowStage
             view={stage.view}
             contestantNames={playerNames}

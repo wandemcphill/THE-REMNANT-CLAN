@@ -203,6 +203,67 @@ describe("SupabaseArenaStore schema conformance", () => {
     expect(selected).toHaveLength(1);
     expect(ordered).toEqual(["created_at"]);
   });
+
+  it("pages event reads past the PostgREST row cap", async () => {
+    const ranges: Array<[number, number]> = [];
+    const row = (seq: number) => ({
+      id: `e-${seq}`,
+      match_id: "m-page",
+      tournament_id: null,
+      game_type: "quiz_arena",
+      event_type: "round.started",
+      seq,
+      occurred_at: "2026-12-10T00:00:00.000Z",
+      visible_at: "2026-12-10T00:00:00.000Z",
+      visibility: "public",
+      idempotency_key: `k-${seq}`,
+      public_payload: {},
+      visual_hints: null,
+    });
+    const client = {
+      async rpc() {
+        return { error: { message: "unused" } };
+      },
+      from() {
+        return {
+          select() {
+            let from = 0;
+            let to = 999;
+            const builder: SupabaseArenaFilterBuilder = {
+              eq() {
+                return builder;
+              },
+              order() {
+                return builder;
+              },
+              range(start, end) {
+                from = start;
+                to = end;
+                ranges.push([start, end]);
+                return builder;
+              },
+              maybeSingle() {
+                return Promise.resolve({ data: null, error: null });
+              },
+              then(onFulfilled, onRejected) {
+                const page = from === 0 ? [row(1), row(2)] : [];
+                void to;
+                return Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+              },
+            };
+            return builder;
+          },
+          upsert() {
+            return Promise.resolve({ data: null, error: null });
+          },
+        };
+      },
+    } as unknown as SupabaseArenaDbClient;
+
+    const events = await new SupabaseArenaStore(client).listEvents("m-page");
+    expect(ranges[0]).toEqual([0, 999]);
+    expect(events.map((event) => event.seq)).toEqual([1, 2]);
+  });
 });
 
 describe("SupabaseArenaStore", () => {
