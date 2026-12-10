@@ -42,14 +42,14 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 ### Team B — Public-Facing Experience (13)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
-| `/` | Public / All | Queued | Baseline screenshot captured; Obsidian Gold hero renders cleanly |
-| `/auth` | Guests | Queued | Username + password only (PRD rule) |
-| `/directory` | Public / All | Queued | Leadership & community directory |
-| `/partners` | Public / Sponsors | Queued | Partners hub |
-| `/gifters` | Public / All | Queued | Top gifters hub |
-| `/subscribers` | Public / All | Queued | Baseline verified PRD-compliant (Picture + `@username` only) |
-| `/advertise` | Advertisers | Queued | Self-serve media kit & placements |
-| `/download` | Public / Mobile | Queued | PWA / Capacitor download |
+| `/` | Public / All | Verified (local runtime) | Trailer/swiper/ads/LIVE Bell mounts proven |
+| `/auth` | Guests | Verified (local HTTP) | Username + password only; no OAuth/phone |
+| `/directory` | Public / All | Verified (local SSR) | Directory **200** |
+| `/partners` | Public / Sponsors | Verified (local SSR) | Partners hub + sponsor brand links |
+| `/gifters` | Public / All | Verified (local SSR) | Gifters hub **200** |
+| `/subscribers` | Public / All | Verified (local runtime) | Picture + `@username` only (PRD) |
+| `/advertise` | Advertisers | Verified (local runtime) | Placement mounts + click tracking |
+| `/download` | Public / Mobile | Verified (local HTTP) | PWA download page **200** |
 | `/tutorials` | Public / All | Verified (local SSR) | Guide/tutorial copy **200** |
 | `/trailers` | Public / All | Verified (local SSR) | Local QA Trailer + YouTube Watch |
 | `/recap` | Public / All | Verified (local SSR) | Recap/highlight copy **200** |
@@ -59,13 +59,13 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 ### Team C — Member Experience (11)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
-| `/dashboard` | Members | Queued | Member hub |
-| `/passport` | Members | Queued | Clan Passport + Anti-copy seal studio |
-| `/missions` | Members | Queued | Loyalty missions & streaks |
+| `/dashboard` | Members | Verified (local SSR) | Member hub **200**; won-PIN reveal fixed |
+| `/passport` | Members | Verified (local runtime) | Passport + seal verify RPC |
+| `/missions` | Members | Verified (local runtime) | Check-in + mission completion RPCs |
 | `/notifications` | Members | Verified (local runtime) | Vote notification + mark-read + comm prefs (2026-12-10) |
 | `/alerts` | Members / Guests | Verified (local SSR) | Opt-in shell **200** |
-| `/messages` | Privileged roles | Queued | Mumcy ↔ privileged roles only (RLS) |
-| `/help` | Members / Staff | Queued | Community Help Segment queue |
+| `/messages` | Privileged roles | Verified (local runtime) | Mumcy↔gifter allowed; member↔trader denied |
+| `/help` | Members / Staff | Verified (local runtime) | Pending→Queued→Helped transitions |
 | `/birthdays` | Members | Verified (local runtime) | Day/month PATCH + signed-in celebrant list; anon hidden (2026-12-10) |
 | `/albums` | Members | Verified (local runtime) | Gifter/Mumcy create 201; member RLS deny; gallery SSR (2026-12-10) |
 | `/referrals` | Members | Verified (local runtime) | Share link SSR + `claim_referral_code` applied/already_referred (2026-12-10) |
@@ -83,11 +83,11 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 ### Team E — Raffles & Sponsorship (5)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
-| `/raffle` | Members | Queued | Baseline verified; consent/age gates + empty state |
-| `/giveaways` | Members | Queued | Baseline verified; recharge card + subscriber-only + raffle |
-| `/sponsors/[slug]` | Public / Sponsors | Queued | Sponsor brand page |
-| `/affiliates` | Public / Affiliates | Queued | Baseline verified; fix duplicate handle (`Host: Kash (@kashboxarena) (@kashboxarena)`) |
-| `/affiliates/[slug]` | Public / Affiliates | Queued | Dedicated Affiliate Host page |
+| `/raffle` | Members | Verified (local runtime) | Audience gate + settle/win proven |
+| `/giveaways` | Members | Verified (local runtime) | PIN reveal + subscriber-only + stage crown |
+| `/sponsors/[slug]` | Public / Sponsors | Verified (local SSR) | Brand page **200** for seeded slug |
+| `/affiliates` | Public / Affiliates | Verified (local runtime) | Hub **200**; duplicate handle fixed |
+| `/affiliates/[slug]` | Public / Affiliates | Verified (local HTTP) | Seeded community page + TikTok link |
 
 ### Team F — Coins & Trader Marketplace (16)
 | Route | Audience | Status | Baseline / Notes |
@@ -95,10 +95,10 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/coins` | Members | Verified (local SSR) | Coin overview **200** |
 | `/wallet` | Members | Verified (local SSR) | Wallet desk **200** |
 | `/wallet/claim` | Members | Verified (local runtime) | Page **200** + `claim_daily_checkin` streak/points (2026-12-10) |
-| `/wallet/campaigns` | Members / Sponsors | Queued | Rewarded campaigns |
-| `/cashout` | Members | Queued | Depends on WS-B PR #34 security gate |
-| `/marketplace/buy` | Members | Queued | Baseline screenshot captured; elevate empty-offer state |
-| `/marketplace/sell` | Members | Queued | P2P sell flow |
+| `/wallet/campaigns` | Members / Sponsors | Verified (local SSR) | Campaigns desk **200** |
+| `/cashout` | Members | Verified (local runtime) | Submit + admin fulfill path proven |
+| `/marketplace/buy` | Members | Verified (local runtime) | Buy offers + empty state |
+| `/marketplace/sell` | Members | Verified (local runtime) | P2P sell/proof/release/dispute |
 | `/traders/apply` | Members | Verified (local SSR) | Apply desk **200** |
 | `/trader` | Traders | Verified (local SSR) | Trader entry **200** |
 | `/trader/dashboard` | Traders | Verified (local SSR) | Trader desk **200** |
