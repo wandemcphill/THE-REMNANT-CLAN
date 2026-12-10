@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (buyback confirm settle; live apply still blocked)
+Last updated: 2026-12-10 (trader apply/review reject; live apply still blocked)
 
 ## Mission
 
@@ -111,6 +111,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #188 | Recharge PIN winner redeem UPDATE path |
 | #189 | Trader buyback order create + idempotency |
 | #190 | Buyback confirm settle owner authz |
+| #191 | Trader apply submit + staff reject review |
 
 ## Release readiness
 
