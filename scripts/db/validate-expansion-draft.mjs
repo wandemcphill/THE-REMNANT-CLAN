@@ -41,7 +41,15 @@ const expectedTables = [
 ];
 
 try {
-  await c.query(sql);
+  // The draft is promoted byte-for-byte to supabase/migrations/20261273_trc_arena_expansion_schema.sql
+  // and is applied by the fresh-replay step before this validator runs. Re-applying it would fail
+  // on duplicate policies, so only apply the draft when the schema is not already present.
+  const alreadyApplied = (
+    await c.query("select to_regclass('public.trc_question_families') as t")
+  ).rows[0].t !== null;
+  if (!alreadyApplied) {
+    await c.query(sql);
+  }
 
   const tblCheck = (
     await c.query(
