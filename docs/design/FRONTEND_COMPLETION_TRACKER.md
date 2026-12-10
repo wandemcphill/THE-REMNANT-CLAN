@@ -130,7 +130,7 @@ Baseline defects below are **closed** on `main` (pills overflow, affiliate dupli
 
 ## Next implementation priorities
 
-1. **P0 live:** apply migrations `20261264`–`20261268` with rotated `TRC_DATABASE_URL`.
+1. **P0 live:** apply migrations `20261264`–`20261269` with rotated `TRC_DATABASE_URL`.
 2. **P0 host:** restore `theremnantclan.com` DNS/HTTP, then SEO/social-card validator.
 3. Storage/R2 E2E upload on a stack with Storage API enabled; Paystack/Korapay if required for go-live.
 4. Owner acceptance of remaining PWA/Capacitor signed-build gaps (`beforeinstallprompt` device proof, Play `.aab`, iOS `.ipa`).

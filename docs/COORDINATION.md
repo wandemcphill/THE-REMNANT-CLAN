@@ -236,3 +236,12 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - Logged-out SSR **200**: `/`, `/wallet`, `/battles`, `/giveaways`, `/partners`, `/directory`, `/messages`, `/marketplace/buy|sell|orders`, `/admin/treasury|communications|finance|traders|sponsors|campaigns|audience|cashouts|disputes`, `/cashout`, `/coins`, `/traders/apply`.
 - Note: bare `/marketplace` and `/admin/comms` are **404** (canonical paths above).
 
+
+### trc_notify EXECUTE lockdown (local, 2026-12-10)
+
+- Finding: `trc_notify` SECURITY DEFINER had no caller gate; `authenticated` EXECUTE let any member inject inbox rows for any recipient (kind `follow` returned UUID).
+- Fix migration `20261269_trc_notify_service_role_only.sql`: REVOKE from `authenticated`; GRANT `service_role` only. Nested DEFINER callers (e.g. `trc_follow_page`) still succeed.
+- Local proof (as `supabase_admin` apply): member/Mumcy REST ? `permission denied for function trc_notify`; service JWT ? UUID; gifter follow still `created:true`.
+- Also: `trc_daily_claim_status` member `available:true`; `trc_lagos_today` anon/member `2026-12-10`; `trc_profile_search_members` Mumcy 5 rows, member `not authorised`.
+- Live apply helper now includes `20261269` (P0 range `20261264`–`69` when `TRC_DATABASE_URL` set).
+
