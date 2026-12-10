@@ -87,6 +87,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #164 | Directory + admin audience SSR content markers |
 | #165 | Mumcy↔gifter DM message send/reply + member deny |
 | #166 | Skip Android APK workflow on docs-only main pushes |
+| #167 | Confirm docs-only merge no longer queues APK CI |
 
 ## Release readiness
 
