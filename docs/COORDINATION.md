@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (quiz oral-guest scorekeeper; live apply still blocked)
+Last updated: 2026-12-10 (sponsor upsert RPC; live apply still blocked)
 
 ## Mission
 
