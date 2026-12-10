@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (raffle audience_scope freeze recheck; live apply still blocked)
+Last updated: 2026-12-10 (PIN winner redeem; live apply still blocked)
 
 ## Mission
 
@@ -108,6 +108,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #185 | Ordinary mod roster approve/publish still allowed |
 | #186 | Company treasury balance operator vs member authz |
 | #187 | Raffle audience_scope owner + purchase freeze |
+| #188 | Recharge PIN winner redeem UPDATE path |
 
 ## Release readiness
 
