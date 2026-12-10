@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (campaign reopen + comm fanout; live apply still blocked)
+Last updated: 2026-12-10 (campaign approve grant + tracker teams; live apply still blocked)
 
 ## Mission
 
@@ -99,6 +99,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #176 | Campaign upsert/activate/evidence/review lifecycle |
 | #177 | Campaign 6.6f lifecycle evidence detail |
 | #178 | Campaign reopen + communications fanout authz |
+| #179 | Campaign approve grant + tracker team status |
 
 ## Release readiness
 
