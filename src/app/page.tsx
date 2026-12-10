@@ -27,6 +27,7 @@ import { MediaComposer } from "@/components/feed/MediaComposer";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
 import { PublicClanPeople } from "@/components/home/PublicClanPeople";
+import { GiftersSponsorsSwiper } from "@/components/home/GiftersSponsorsSwiper";
 import { MemberNextStep } from "@/components/home/MemberNextStep";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
@@ -65,7 +66,13 @@ export default async function HomePage() {
       .select(
         "id, username, display_name, tiktok_handle, role, avatar_url, bio, top_gifter_rank, gifter_coins_manual"
       )
-      .in("role", ["mumcy_imisi", "chief_moderator", "moderator", "gifter"]),
+      .in("role", [
+        "mumcy_imisi",
+        "chief_moderator",
+        "moderator",
+        "gifter",
+        "partner",
+      ]),
     supabase
       .from("broadcasts")
       .select("*")
@@ -181,6 +188,10 @@ export default async function HomePage() {
   const canUploadTrailers =
     !!currentUser &&
     ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
+  const clanPeople = (publicProfiles || []) as PublicHomeProfile[];
+  const swiperPillars = ((publicProfiles || []) as Profile[]).filter((p) =>
+    p.role === "gifter" || p.role === "partner"
+  );
 
   return (
     <PageFrame width="wide">
@@ -235,7 +246,7 @@ export default async function HomePage() {
       />
 
       <PublicClanPeople
-        profiles={(publicProfiles || []) as PublicHomeProfile[]}
+        profiles={clanPeople}
         founderName={clan.founder_name}
         founderHandle={
           (settings as ClanSettings | null)?.founder_tiktok_handle || "@mumcyimisiioluwa"
@@ -248,6 +259,10 @@ export default async function HomePage() {
             : null
         }
       />
+
+      {swiperPillars.length > 0 && (
+        <GiftersSponsorsSwiper pillars={swiperPillars} />
+      )}
 
       {currentUser && (
         <MemberNextStep
