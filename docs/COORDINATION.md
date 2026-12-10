@@ -225,3 +225,8 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_page_follower_count` — anonymous platform count **200**; member gifter count **200**.
 - `trc_ensure_official_platform_follow` — member self returns follow UUID; member targeting Mumcy returns `null` (no cross-user write); Mumcy targeting member returns same follow UUID (idempotent).
 
+### Media upload intent + trader attach document (local, 2026-12-09)
+
+- `trc_media_create_upload_intent` — Mumcy and member `permission denied for function` (EXECUTE authenticated=false; service_role only — Next/service upload path).
+- `trc_trader_attach_document` — rejected-profile member with `trader/<uid>/…` path ? document UUID; approved trader `documents cannot be changed in the current application status`; Mumcy `submit a trader application before uploading documents`.
+
