@@ -1,4 +1,4 @@
-﻿-- Restore authenticated read of the raffle draw columns that the member raffle page and the admin finance
+-- Restore authenticated read of the raffle draw columns that the member raffle page and the admin finance
 -- desk select. 20261207 granted column-level SELECT to authenticated, but audience_scope (20261265),
 -- platform_fee_bps and fee_frozen_at were added later with no grant. Any select that names one of them fails
 -- with "permission denied for table trc_raffle_draws" for every signed-in user.
