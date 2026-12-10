@@ -31,6 +31,7 @@ const ADMIN_TABS = [
   { href: "/marketplace/buy", label: "Marketplace", icon: Coins },
   { href: "/clinic", label: "Clinic Queue", icon: Stethoscope },
   { href: "/live/stage", label: "TV Stage", icon: Tv },
+  { href: "/admin/arena-preview", label: "Arena Preview", icon: Tv },
   { href: "/dashboard", label: "My Workspace", icon: LayoutDashboard },
 ];
 

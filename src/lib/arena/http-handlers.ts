@@ -1,0 +1,301 @@
+import { NextResponse } from "next/server";
+import type { ArenaEventEnvelope } from "@/lib/arena/events";
+import type {
+  ArenaCommandAction,
+  OrchestratedEngineState,
+} from "@/lib/arena/match-orchestrator";
+import type { SpectatorViewMode, ViewerRole } from "@/lib/arena/projection";
+import {
+  ArenaServerService,
+  InMemoryArenaStore,
+  type ArenaMatchLifecycleStatus,
+} from "@/lib/arena/server-service";
+import {
+  SupabaseArenaStore,
+  type SupabaseArenaDbClient,
+} from "@/lib/arena/supabase-store";
+import { createServiceRoleClient } from "@/lib/automation-auth";
+import { isClanAdmin } from "@/lib/clan-config";
+import type { PrizeFundingRecord } from "@/lib/monetization/prize-funding";
+import { createClient } from "@/lib/supabase/server";
+import type { Profile } from "@/types/database";
+
+export interface ArenaRequestAuth {
+  userId: string | null;
+  isStaff: boolean;
+}
+
+export interface CreateArenaHttpHandlersOptions {
+  service: ArenaServerService;
+  resolveAuth: (req: Request) => Promise<ArenaRequestAuth>;
+  /** Server-side entropy salt preventing clients from choosing their own RNG roll seeds. */
+  serverRngSalt?: string;
+  now?: () => number;
+}
+
+function extractActionSubjectUserId(action: ArenaCommandAction): string | null {
+  if ("userId" in action && typeof action.userId === "string") {
+    return action.userId;
+  }
+  if ("playerId" in action && typeof action.playerId === "string") {
+    return action.playerId;
+  }
+  return null;
+}
+
+function hardenActionRngSeed(
+  action: ArenaCommandAction,
+  matchId: string,
+  clientActionId: string,
+  salt: string
+): ArenaCommandAction {
+  if (
+    (action.gameType === "dice_race" || action.gameType === "roll_and_drop") &&
+    action.type === "roll"
+  ) {
+    return {
+      ...action,
+      seed: `${salt}:${matchId}:${action.playerId}:${clientActionId}`,
+    };
+  }
+  return action;
+}
+
+/**
+ * Pure Web Request -> Response handlers for the Universal Live Arena HTTP API.
+ * Enforces staff authorization on match registration & host resolution, contestant actor
+ * identity binding (preventing cross-player spoofing), server-hardened dice RNG seeds,
+ * prize-funding truth gates, and dual-mode (`full_broadcast` / `low_data`) snapshots.
+ */
+export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
+  const now = opts.now ?? (() => Date.now());
+  const salt =
+    opts.serverRngSalt ??
+    process.env.TRC_ARENA_RNG_SALT ??
+    "trc-arena-authoritative-rng-v1";
+
+  return {
+    async createMatch(req: Request): Promise<Response> {
+      const auth = await opts.resolveAuth(req);
+      if (!auth.userId) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      }
+      if (!auth.isStaff) {
+        return NextResponse.json({ error: "Staff permission required" }, { status: 403 });
+      }
+
+      let body: {
+        matchId?: string;
+        tournamentId?: string;
+        status?: ArenaMatchLifecycleStatus;
+        broadcastDelayMs?: number;
+        initialEngine?: OrchestratedEngineState;
+        initialEvents?: ArenaEventEnvelope[];
+        prizeFunding?: PrizeFundingRecord | null;
+      };
+      try {
+        body = (await req.json()) as typeof body;
+      } catch {
+        return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      }
+
+      if (!body.matchId?.trim() || !body.initialEngine) {
+        return NextResponse.json(
+          { error: "matchId and initialEngine are required" },
+          { status: 400 }
+        );
+      }
+
+      try {
+        const record = await opts.service.registerMatch({
+          matchId: body.matchId.trim(),
+          tournamentId: body.tournamentId,
+          status: body.status,
+          broadcastDelayMs: body.broadcastDelayMs,
+          initialEngine: body.initialEngine,
+          initialEvents: body.initialEvents,
+          prizeFunding: body.prizeFunding ?? null,
+        });
+        return NextResponse.json(
+          {
+            ok: true,
+            matchId: record.matchId,
+            gameType: record.gameType,
+            status: record.status,
+            broadcastDelayMs: record.broadcastDelayMs,
+          },
+          { status: 201 }
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to register match";
+        const status = /unreconciled|Prize pool/i.test(message) ? 409 : 400;
+        return NextResponse.json({ error: message }, { status });
+      }
+    },
+
+    async dispatchAction(req: Request, matchId: string): Promise<Response> {
+      const auth = await opts.resolveAuth(req);
+      if (!auth.userId) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      }
+
+      let body: {
+        clientActionId?: string;
+        lowDataMode?: boolean;
+        action?: ArenaCommandAction;
+      };
+      try {
+        body = (await req.json()) as typeof body;
+      } catch {
+        return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      }
+
+      if (!body.clientActionId?.trim() || !body.action) {
+        return NextResponse.json(
+          { error: "clientActionId and action are required" },
+          { status: 400 }
+        );
+      }
+
+      const subjectUserId = extractActionSubjectUserId(body.action);
+      if (subjectUserId === null) {
+        // Host/referee commands (e.g. penalty_clash resolve_round) require staff privilege
+        if (!auth.isStaff) {
+          return NextResponse.json(
+            { error: "Staff permission required for match resolution actions" },
+            { status: 403 }
+          );
+        }
+      } else if (subjectUserId !== auth.userId && !auth.isStaff) {
+        return NextResponse.json(
+          { error: "Cannot submit competitive actions on behalf of another participant" },
+          { status: 403 }
+        );
+      }
+
+      const safeAction = hardenActionRngSeed(
+        body.action,
+        matchId,
+        body.clientActionId.trim(),
+        salt
+      );
+
+      try {
+        const result = await opts.service.dispatchCommand({
+          matchId,
+          clientActionId: body.clientActionId.trim(),
+          occurredAtMs: now(),
+          action: safeAction,
+          lowDataMode: Boolean(body.lowDataMode),
+        });
+        return NextResponse.json({
+          ok: true,
+          deduplicated: result.deduplicated,
+          highestSeq: result.highestSeq,
+          status: result.status,
+          emittedEventCount: result.emittedEvents.length,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Action dispatch failed";
+        const status = /not found/i.test(message) ? 404 : 400;
+        return NextResponse.json({ error: message }, { status });
+      }
+    },
+
+    async getSnapshot(req: Request, matchId: string): Promise<Response> {
+      const auth = await opts.resolveAuth(req);
+      const url = new URL(req.url);
+      const mode: SpectatorViewMode =
+        url.searchParams.get("mode") === "low_data" ? "low_data" : "full_broadcast";
+      const lastAckRaw = Number(url.searchParams.get("lastAckSeq") ?? "0");
+      const lastAckSeq =
+        Number.isInteger(lastAckRaw) && lastAckRaw >= 0 ? lastAckRaw : 0;
+
+      const requestedRole = url.searchParams.get("role");
+      let viewerRole: ViewerRole = "spectator";
+      if (requestedRole === "host" && auth.isStaff) {
+        viewerRole = "host";
+      } else if (auth.userId && requestedRole === "contestant") {
+        viewerRole = "contestant";
+      }
+
+      try {
+        const sync = await opts.service.getViewerSnapshot({
+          matchId,
+          lastAckSeq,
+          nowMs: now(),
+          mode,
+          viewerRole,
+          viewerUserId: auth.userId ?? undefined,
+        });
+        return NextResponse.json({ ok: true, ...sync });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to load snapshot";
+        const status = /not found/i.test(message) ? 404 : 400;
+        return NextResponse.json({ error: message }, { status });
+      }
+    },
+
+    async getReplay(req: Request, matchId: string): Promise<Response> {
+      const url = new URL(req.url);
+      const mode: SpectatorViewMode =
+        url.searchParams.get("mode") === "low_data" ? "low_data" : "full_broadcast";
+      const tournamentStillActive = url.searchParams.get("tournamentActive") !== "0";
+
+      try {
+        const replay = await opts.service.getFairReplay({
+          matchId,
+          mode,
+          tournamentStillActive,
+          nowMs: now(),
+        });
+        return NextResponse.json({ ok: true, ...replay });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to load replay";
+        const status = /not found/i.test(message) ? 404 : 400;
+        return NextResponse.json({ error: message }, { status });
+      }
+    },
+  };
+}
+
+let rehearsalServiceSingleton: ArenaServerService | null = null;
+
+/**
+ * Resolves the ArenaServerService for Next.js Route Handlers:
+ * - Uses `SupabaseArenaStore` when `TRC_ARENA_DB_ENABLED=1` (once Phase 1–5 expansion tables are applied).
+ * - Otherwise uses a process-scoped `InMemoryArenaStore` rehearsal store so staff can exercise endpoints safely.
+ */
+export function getRuntimeArenaService(): ArenaServerService {
+  if (process.env.TRC_ARENA_DB_ENABLED === "1") {
+    const svcClient = createServiceRoleClient();
+    if (svcClient) {
+      return new ArenaServerService(
+        new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient)
+      );
+    }
+  }
+  if (!rehearsalServiceSingleton) {
+    rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore());
+  }
+  return rehearsalServiceSingleton;
+}
+
+export async function resolveNextRequestArenaAuth(): Promise<ArenaRequestAuth> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { userId: null, isStaff: false };
+  }
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  return {
+    userId: user.id,
+    isStaff: Boolean(me && isClanAdmin((me as Pick<Profile, "role">).role)),
+  };
+}

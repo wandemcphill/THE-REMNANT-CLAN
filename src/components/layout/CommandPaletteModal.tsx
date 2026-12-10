@@ -427,6 +427,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Target,
     adminOnly: true,
   },
+  {
+    href: "/admin/arena-preview",
+    title: "Live Arena & 6-Game Rehearsal Studio (Admin)",
+    subtitle: "Test dual-mode Broadcast & Low-Data views across all 6 Arena games",
+    section: "Staff Operations",
+    keywords: "admin arena preview rehearsalnaija quiz penalty clash dice race drop zone",
+    icon: Target,
+    adminOnly: true,
+  },
 ];
 
 export function CommandPaletteModal({
