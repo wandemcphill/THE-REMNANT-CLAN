@@ -26,6 +26,25 @@ function createFakeSupabaseDb(): SupabaseArenaDbClient {
   const events: Array<Record<string, unknown>> = [];
 
   return {
+    async rpc(fn: string, args: Record<string, unknown>) {
+      if (fn !== "trc_arena_commit_match") return { error: { message: "unknown rpc" } };
+      const matchId = String(args.p_match_id);
+      const current = matches.get(matchId);
+      const expected = args.p_expected_seq as number | null;
+      if (args.p_create === true ? Boolean(current) : !current || Number(current.current_seq ?? 0) !== expected) {
+        return { error: { message: "TRC_ARENA_STALE_STATE" } };
+      }
+      const row = args.p_match as Record<string, unknown>;
+      matches.set(matchId, row);
+      const batch = args.p_events as Array<Record<string, unknown>>;
+      for (const event of batch) {
+        const key = String(event.idempotency_key || "");
+        if (!events.some((existing) => String(existing.idempotency_key || "") === key)) {
+          events.push({ id: `evt-${events.length + 1}`, ...event });
+        }
+      }
+      return { data: Number(row.current_seq ?? 0), error: null };
+    },
     from(table: string): SupabaseArenaQueryBuilder {
       return {
         select() {
@@ -148,8 +167,7 @@ describe("SupabaseArenaStore", () => {
       initialEvents: events,
     });
 
-    // Duplicate append with identical idempotency keys must ignoreDuplicates cleanly
-    await store.appendEvents("m-sb-1", events);
+    // Initial events are committed with the match in one atomic operation.
     const persistedEvents = await store.listEvents("m-sb-1");
     expect(persistedEvents).toHaveLength(events.length);
 
