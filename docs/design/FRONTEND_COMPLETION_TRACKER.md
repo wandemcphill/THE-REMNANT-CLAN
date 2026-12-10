@@ -78,7 +78,7 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/live/stage` | Hosts / All | Queued | Full-screen TV spin wheel / scoreboard |
 | `/battles` | All | Queued | Baseline screenshot captured; fix horizontal scrollbar under category pills |
 | `/battles/contestant/[id]` | All | Queued | Contestant Q&A profile |
-| `/quizzes` | All | Queued | Quizzes |
+| `/quizzes` | All | Verified (local runtime) | SSR seeded arenas; Mumcy pack create + member answer/scoreboard; answer-key column secrecy (2026-12-10) |
 
 ### Team E — Raffles & Sponsorship (5)
 | Route | Audience | Status | Baseline / Notes |

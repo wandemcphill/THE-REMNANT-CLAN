@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (UI proofs #143–#145; `dev:local` #146; live apply still blocked)
+Last updated: 2026-12-10 (quiz runtime audit pending PR; live apply still blocked)
 
 ## Mission
 
@@ -8,13 +8,14 @@ Deliver THE REMNANT CLAN as a fully implemented, tested, secure, production-read
 
 ## Current posture (2026-12-10)
 
-Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112–#136). Live Supabase Auth/REST were healthy earlier this cycle (anonymous `profiles` count **20**). Production web host remains down; a later check from this environment could not resolve `theremnantclan.com` DNS. Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
+Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112–#147). Live Supabase Auth/REST were healthy earlier this cycle (anonymous `profiles` count **20**). Production web host remains down; a later check from this environment could not resolve `theremnantclan.com` DNS. Evidence: `docs/design/PRD_ACCEPTANCE_AUDIT_2026-12-09.md`.
 
 ### Done on local (not live ledger)
 
 - Raffles enter all + settle/win; box entry/vote/builder; giveaways incl. PIN reveal after RLS fix; missions; passport verify; P2P buy/sell/proof/release/dispute/admin refund; posts (gifter/affiliate); cashout submit + admin fulfill; wholesale manual create + service-role settle; ad/affiliate click counters; SEO robots/sitemap/OG; auth username-only; Capacitor APK CI artifact.
 - Ad placement mounts + click RPC fix: home kinetic stage + feed cards; `/battles` arena sponsor; `/giveaways` giveaway sponsor; lazy postgrest `.then` on CTA clicks (#131–#133).
 - Home HQ dead UI: trailer spotlight, gifters/sponsors swiper, header LIVE Bell (#134–#136).
+- Quizzes: SSR seeded arenas; Mumcy create-pack + member `submit_quiz_answer` scoreboard; answer-key column secrecy + reveal feedback.
 - Migrations ready on main and proven locally: `20261264` (PIN), `20261265` (raffle audience), `20261266` (`trc-media` bucket).
 
 ### Critical live blocker
@@ -33,6 +34,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
 - Deployed-domain social-card validator
 - ~~Box Game builder browser click-path~~ (proven 2026-12-10: Mumcy Edge toggle → Publish Battle Event → DB `open`)
+- ~~`/quizzes` auto-scoring + staff pack launcher~~ (proven 2026-12-10 Auth+REST + API)
 
 ## Workstreams
 
@@ -64,6 +66,8 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #138–#141 | Dead-client removal; battles pills overflow; emoji craft cleanup; LIVE bell notification title |
 | #143–#145 | Box-builder UI click-path; sponsor brand page SSR; Join TikTok LIVE click |
 | #146 | `npm run dev:local` forces disposable Supabase keys over live `.env.local` |
+| #147 | Coordination note for UI proofs / `dev:local` |
+| #148 | Quiz arena local runtime audit (`/quizzes` answer + staff pack) |
 
 ## Release readiness
 
