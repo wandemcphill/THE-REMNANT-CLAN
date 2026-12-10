@@ -32,7 +32,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 - Authenticated R2 upload path; `trc-media` bucket migration landed (`20261266`) — Storage API E2E still needs a stack with Storage enabled
 - Wholesale Paystack/Korapay live checkout (local providers disabled; mode `manual`)
 - Deployed-domain social-card validator
-- Box Game builder browser click-path (RPC path already proven)
+- ~~Box Game builder browser click-path~~ (proven 2026-12-10: Mumcy Edge toggle → Publish Battle Event → DB `open`)
 
 ## Workstreams
 
