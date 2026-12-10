@@ -230,3 +230,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_media_create_upload_intent` — Mumcy and member `permission denied for function` (EXECUTE authenticated=false; service_role only — Next/service upload path).
 - `trc_trader_attach_document` — rejected-profile member with `trader/<uid>/…` path ? document UUID; approved trader `documents cannot be changed in the current application status`; Mumcy `submit a trader application before uploading documents`.
 
+### SSR smoke + vitest recheck (local, 2026-12-09)
+
+- Vitest `src/lib/finance` + `src/lib/comms`: **15** files / **74** tests passed.
+- Logged-out SSR **200**: `/`, `/wallet`, `/battles`, `/giveaways`, `/partners`, `/directory`, `/messages`, `/marketplace/buy|sell|orders`, `/admin/treasury|communications|finance|traders|sponsors|campaigns|audience|cashouts|disputes`, `/cashout`, `/coins`, `/traders/apply`.
+- Note: bare `/marketplace` and `/admin/comms` are **404** (canonical paths above).
+
