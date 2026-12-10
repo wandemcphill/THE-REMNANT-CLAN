@@ -168,3 +168,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_raffle_generate_weekly_instances` — Mumcy and member `permission denied for function` (EXECUTE revoked; service-role scheduler).
 - `trc_comm_enqueue` — Mumcy `ok:true,status:suppressed`; member `not authorised`.
 
+### Raffle freeze_fee + process_due + treasury transfer EXECUTE (local, 2026-12-09)
+
+- `trc_raffle_freeze_fee` — Mumcy 204; plain member `not authorised to freeze raffle fee`.
+- `trc_raffle_process_due_draws` — Mumcy and member `permission denied for function` (EXECUTE revoked; worker/service).
+- `trc_coin_treasury_transfer` (both overloads) — Mumcy and member `permission denied for function` (EXECUTE revoked for `authenticated`; service/owner path).
+
