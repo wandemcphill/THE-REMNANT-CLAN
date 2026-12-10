@@ -116,6 +116,8 @@ export interface ProjectedMatchState {
   penaltyRound: ProjectedPenaltyRoundView | null;
   winnerId: string | null;
   upcomingQuestionCount: number;
+  /** True when current authoritative state is newer than the public broadcast release window. */
+  broadcastPending?: boolean;
   recentAnimationHistory?: Array<Record<string, unknown>>;
   tournamentBracketSpoiler?: {
     nextOpponentId?: string;
