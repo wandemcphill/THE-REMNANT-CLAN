@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (treasury balance operator view; live apply still blocked)
+Last updated: 2026-12-10 (raffle audience_scope freeze recheck; live apply still blocked)
 
 ## Mission
 
@@ -107,6 +107,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #184 | Affiliate-hosted box manage + host binding |
 | #185 | Ordinary mod roster approve/publish still allowed |
 | #186 | Company treasury balance operator vs member authz |
+| #187 | Raffle audience_scope owner + purchase freeze |
 
 ## Release readiness
 
