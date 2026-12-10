@@ -74,10 +74,10 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 ### Team D — Games & Competitions (5)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
-| `/live` | All | Queued | Baseline verified; remove emoji decoration (`🚀`), tighten section rhythm |
-| `/live/stage` | Hosts / All | Queued | Full-screen TV spin wheel / scoreboard |
-| `/battles` | All | Queued | Baseline screenshot captured; fix horizontal scrollbar under category pills |
-| `/battles/contestant/[id]` | All | Queued | Contestant Q&A profile |
+| `/live` | All | Verified (local runtime) | TikTok deep-link click + LIVE chat insert proven; emoji rocket removed earlier |
+| `/live/stage` | Hosts / All | Verified (local SSR) | Spin/Wheel/Scoreboard/TV stage copy present (2026-12-10) |
+| `/battles` | All | Verified (local runtime) | Category pills overflow fixed; builder UI click-path proven |
+| `/battles/contestant/[id]` | All | Verified (local runtime) | Published QA contestant SSR + gifter vote RPC (2026-12-10) |
 | `/quizzes` | All | Verified (local runtime) | SSR seeded arenas; Mumcy pack create + member answer/scoreboard; answer-key column secrecy (2026-12-10) |
 
 ### Team E — Raffles & Sponsorship (5)

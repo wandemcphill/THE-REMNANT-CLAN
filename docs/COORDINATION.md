@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (quiz runtime audit pending PR; live apply still blocked)
+Last updated: 2026-12-10 (stage/contestant SSR proofs; live apply still blocked)
 
 ## Mission
 
@@ -68,6 +68,7 @@ Local disposable Supabase + Next `:3200` remain useful for gap closure (PRs #112
 | #146 | `npm run dev:local` forces disposable Supabase keys over live `.env.local` |
 | #147 | Coordination note for UI proofs / `dev:local` |
 | #148 | Quiz arena local runtime audit (`/quizzes` answer + staff pack) |
+| #149 | Live stage + contestant spotlight + supplemental route SSR |
 
 ## Release readiness
 
