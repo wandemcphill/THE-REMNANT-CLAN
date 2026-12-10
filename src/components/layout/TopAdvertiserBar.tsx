@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Menu, Search } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+import { LiveAlertBell } from "@/components/live/LiveAlertBell";
 import type { Profile } from "@/types/database";
 import {
   formatRegisteredCount,
@@ -57,6 +58,8 @@ export function TopAdvertiserBar({
             Ctrl K
           </kbd>
         </button>
+
+        <LiveAlertBell currentUserId={currentUser?.id ?? null} />
 
         {currentUser ? (
           <Link
