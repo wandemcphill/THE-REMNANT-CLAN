@@ -140,5 +140,9 @@ Member privilege check: owner UPDATE attempting `status=paid` is accepted by RLS
 - Deployed-domain SEO / social-card validator — production web host returning **502** (apex) / **500** (`www`) as of 2026-12-10; live API project is up.
 - Authenticated R2 upload path; supabase-provider upload E2E once Storage API is enabled on a stack (`trc-media` bucket now in migrations).
 - Wholesale Paystack/Korapay end-to-end (providers disabled locally by design).
-- Live apply of migrations `20261264`, `20261265`, `20261266` (need rotated `TRC_DATABASE_URL`).
+- Live apply of migrations `20261264`–`20261268` (need rotated `TRC_DATABASE_URL`).
 - Production web host recovery (`theremnantclan.com` 5xx) before deployed SEO/social-card checks.
+
+## Extended local authz matrix (2026-12-10, PRs #206–#215)
+
+While live apply remained blocked: `trc_comm_retry_transient` / `cancel_pending` / `enqueue` Mumcy-only; `trc_coin_grant_treasury_permission` / `revoke` owner-only; raffle settle/seed Mumcy past auth vs member denied; weekly/process/cancel_refund/freeze_draw/treasury_transfer EXECUTE revoked for authenticated; box open/update/feature/review host-gated with member vote+submit; trader upsert approved-only; mandatory platform unfollow blocked; raffle buy tickets happy path; wallet summary self-only for members (Mumcy can view others).
