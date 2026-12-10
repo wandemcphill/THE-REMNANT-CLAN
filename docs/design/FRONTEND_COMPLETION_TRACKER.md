@@ -53,8 +53,8 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/tutorials` | Public / All | Verified (local SSR) | Guide/tutorial copy **200** |
 | `/trailers` | Public / All | Verified (local SSR) | Local QA Trailer + YouTube Watch |
 | `/recap` | Public / All | Verified (local SSR) | Recap/highlight copy **200** |
-| `/verify/[serial]` | Public | Queued | Anti-copy Clan Seal verification |
-| `/profile/[username]` | Public / Members | Queued | Public profile |
+| `/verify/[serial]` | Public | Verified (local runtime) | RPC verify + page SSR; anon column select denied (2026-12-10) |
+| `/profile/[username]` | Public / Members | Verified (local SSR) | `/profile/qa_member_local` **200** |
 
 ### Team C — Member Experience (11)
 | Route | Audience | Status | Baseline / Notes |
@@ -105,24 +105,24 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | `/trader/orders` | Traders | Verified (local SSR) | Orders desk **200** |
 | `/trader/offers` | Traders | Verified (local SSR) | Offers desk **200** |
 | `/trader/wholesale` | Traders | Verified (local SSR) | Wholesale desk **200** |
-| `/trader/buyback` | Traders | Queued | Buyback |
-| `/trader/payments` | Traders | Queued | Payment methods |
-| `/trader/history` | Traders | Queued | Trader ledger history |
+| `/trader/buyback` | Traders | Verified (local SSR) | Buyback desk **200** |
+| `/trader/payments` | Traders | Verified (local SSR) | Payments desk **200** |
+| `/trader/history` | Traders | Verified (local SSR) | History desk **200** |
 
 ### Team G — Admin & Moderation (11)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
 | `/admin` | Owner / Mods | Verified (local SSR gate) | Mumcy desk visible; member blocked (2026-12-10) |
 | `/admin/finance` | Owner | Verified (local SSR) | Finance desk **200** for Mumcy |
-| `/admin/treasury` | Owner | Queued | Treasury funding (depends on WS-B PR #33 repair) |
-| `/admin/traders` | Owner / Mods | Queued | Trader approval |
-| `/admin/cashouts` | Owner | Queued | Cashout review |
-| `/admin/disputes` | Owner / Mods | Queued | Escrow disputes |
-| `/admin/sponsors` | Owner | Queued | Sponsor management |
-| `/admin/campaigns` | Owner / Mods | Queued | Campaign evidence review |
-| `/admin/communications` | Owner / Mods | Queued | Communications hub |
-| `/admin/audience` | Owner / Mods | Queued | Audience management |
-| `/admin/resets` | Staff | Queued | Staff username resets |
+| `/admin/treasury` | Owner | Verified (local SSR) | Treasury desk **200** (Mumcy) |
+| `/admin/traders` | Owner / Mods | Verified (local SSR) | Traders desk **200** |
+| `/admin/cashouts` | Owner | Verified (local SSR) | Cashouts desk **200** |
+| `/admin/disputes` | Owner / Mods | Verified (local SSR) | Disputes desk **200** |
+| `/admin/sponsors` | Owner | Verified (local SSR) | Sponsors desk **200** |
+| `/admin/campaigns` | Owner / Mods | Verified (local SSR) | Campaigns desk **200** |
+| `/admin/communications` | Owner / Mods | Verified (local SSR) | Communications desk **200** |
+| `/admin/audience` | Owner / Mods | Verified (local SSR) | Audience desk **200** |
+| `/admin/resets` | Staff | Verified (local SSR) | Resets desk **200** |
 
 ## Open visual/functional defects (from baseline QA)
 
