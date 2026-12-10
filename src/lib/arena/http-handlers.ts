@@ -76,6 +76,31 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
   const salt = opts.serverRngSalt ?? process.env.TRC_ARENA_RNG_SALT;
 
   return {
+    async listMatches(req: Request): Promise<Response> {
+      const url = new URL(req.url);
+      const rawStatus = url.searchParams.get("status");
+      const allowedStatuses: ArenaMatchLifecycleStatus[] = [
+        "scheduled",
+        "live",
+        "completed",
+        "cancelled",
+      ];
+      const status =
+        rawStatus && allowedStatuses.includes(rawStatus as ArenaMatchLifecycleStatus)
+          ? (rawStatus as ArenaMatchLifecycleStatus)
+          : undefined;
+      const limitRaw = Number(url.searchParams.get("limit") ?? "20");
+      const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(50, limitRaw) : 20;
+
+      try {
+        const matches = await opts.service.listMatches({ status, limit });
+        return NextResponse.json({ ok: true, matches });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to list matches";
+        return NextResponse.json({ error: message }, { status: 500 });
+      }
+    },
+
     async createMatch(req: Request): Promise<Response> {
       const auth = await opts.resolveAuth(req);
       if (!auth.userId) {

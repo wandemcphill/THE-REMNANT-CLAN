@@ -385,4 +385,46 @@ describe("createArenaHttpHandlers", () => {
     expect(replay.events[0]?.payload.futureMatchups).toBeUndefined();
   });
 
+  it("lists public match summaries without exposing authoritative engine state", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaHttpHandlers({
+      service,
+      resolveAuth: async () => ({ userId: null, isStaff: false }),
+      now: () => 1_760_000_050_000,
+    });
+    const { state } = createQuizArenaMatch({
+      matchId: "lobby-live-1",
+      mode: "duel_1v1",
+      participantIds: ["u-1", "u-2"],
+      participantExposedFamilyIds: {},
+      bank: NAIJA_QUIZ_SEED_PACK,
+      questionCount: 1,
+      seed: "lobby-seed-1",
+      nowMs: 1_760_000_000_000,
+    });
+    await service.registerMatch({
+      matchId: "lobby-live-1",
+      status: "live",
+      broadcastDelayMs: 5_000,
+      initialEngine: { gameType: "quiz_arena", state },
+    });
+
+    const response = await handlers.listMatches(
+      new Request("https://trc.test/api/arena/matches?status=live&limit=10")
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.ok).toBe(true);
+    expect(body.matches).toHaveLength(1);
+    expect(body.matches[0]).toMatchObject({
+      matchId: "lobby-live-1",
+      gameType: "quiz_arena",
+      status: "live",
+      broadcastDelayMs: 5_000,
+    });
+    expect(body.matches[0].engine).toBeUndefined();
+    expect(body.matches[0].authoritative_state).toBeUndefined();
+    expect(body.matches[0].processedActions).toBeUndefined();
+  });
+
 });

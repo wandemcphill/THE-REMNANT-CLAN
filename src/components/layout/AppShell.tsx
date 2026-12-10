@@ -7,6 +7,7 @@ import {
   Home,
   Radio,
   Swords,
+  Gamepad2,
   Coins,
   LayoutDashboard,
   X,
@@ -49,6 +50,7 @@ export function AppShell({
   const primaryNav = [
     { href: "/", label: "Home", icon: Home },
     { href: "/live", label: "Live", icon: Radio },
+    { href: "/arena", label: "Arena", icon: Gamepad2 },
     { href: "/battles", label: "Battles", icon: Swords },
     { href: "/marketplace/buy", label: "Coins", icon: Coins },
     {

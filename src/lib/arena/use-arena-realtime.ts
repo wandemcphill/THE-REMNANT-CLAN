@@ -69,3 +69,62 @@ export function useArenaRealtime(
 
   return status;
 }
+
+/**
+ * Tracks anonymous or authenticated viewer presence on the public Arena channel
+ * (`arena:<matchId>:presence`) to display live audience counts without exposing
+ * any user PII or authoritative game state.
+ */
+export function useArenaPresence(
+  matchId: string | undefined,
+  viewerKey?: string
+): number {
+  const [audienceCount, setAudienceCount] = useState(0);
+
+  useEffect(() => {
+    if (!matchId) {
+      setAudienceCount(0);
+      return;
+    }
+
+    let active = true;
+    let removeChannel: (() => void) | null = null;
+    const key = viewerKey || `guest-${Math.random().toString(36).slice(2, 10)}`;
+
+    try {
+      const supabase = createClient();
+      const channel = supabase.channel(`arena:${matchId}:presence`, {
+        config: { presence: { key } },
+      });
+
+      const syncCount = () => {
+        if (!active) return;
+        const state = channel.presenceState();
+        setAudienceCount(Object.keys(state).length);
+      };
+
+      channel
+        .on("presence", { event: "sync" }, syncCount)
+        .on("presence", { event: "join" }, syncCount)
+        .on("presence", { event: "leave" }, syncCount)
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED" && active) {
+            void channel.track({ joinedAt: Date.now() });
+          }
+        });
+
+      removeChannel = () => {
+        void supabase.removeChannel(channel);
+      };
+    } catch {
+      setAudienceCount(0);
+    }
+
+    return () => {
+      active = false;
+      removeChannel?.();
+    };
+  }, [matchId, viewerKey]);
+
+  return audienceCount;
+}
