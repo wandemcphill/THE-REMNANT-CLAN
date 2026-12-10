@@ -1,6 +1,6 @@
 # TRC Dual-Workstream Coordination Record
 
-Last updated: 2026-12-10 (campaign lifecycle RPCs; live apply still blocked)
+Last updated: 2026-12-10 (campaign 6.6f evidence detail; live apply still blocked)
 
 ## Mission
 
@@ -97,6 +97,7 @@ Local disposable Supabase + Next `:3200` remain useful while live apply is block
 | #174 | Sponsor operator assignment authz |
 | #175 | Sponsor operator remove + staff member search |
 | #176 | Campaign upsert/activate/evidence/review lifecycle |
+| #177 | Campaign 6.6f lifecycle evidence detail |
 
 ## Release readiness
 
