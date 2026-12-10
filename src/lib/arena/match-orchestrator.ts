@@ -11,6 +11,7 @@
  */
 
 import {
+  createArenaEvent,
   dedupeAndOrderEvents,
   type ArenaEventEnvelope,
   type CompetitionGameType,
@@ -274,7 +275,28 @@ export class ArenaMatchCoordinator {
             input.action.userId,
             input.action.zone
           );
-          this.engine = { ...this.engine, state: nextRound };
+          const nextSeq = this.engine.seq + 1;
+          this.engine = { ...this.engine, state: nextRound, seq: nextSeq };
+          emittedEvents.push(
+            createArenaEvent({
+              matchId: nextRound.matchId,
+              tournamentId: nextRound.tournamentId,
+              gameType: "penalty_clash",
+              type: "penalty.choice_locked",
+              seq: nextSeq,
+              occurredAtMs: input.occurredAtMs,
+              broadcastDelayMs: this.broadcastDelayMs,
+              visibility: "public",
+              idempotencyKey: `${nextRound.matchId}:${input.clientActionId}`,
+              // Never include the selected zone. This event only marks progress and
+              // participates in sequence/CAS and spectator-delay enforcement.
+              payload: {
+                lockedUserId: input.action.userId,
+                shooterLocked: nextRound.shooterZone !== null,
+                keeperLocked: nextRound.keeperZone !== null,
+              },
+            })
+          );
         } else {
           const res = resolvePenaltyRound(this.engine.state, {
             seqStart: this.engine.seq + 1,

@@ -67,7 +67,9 @@ describe("ArenaMatchCoordinator & fair replay", () => {
       mode: "low_data",
       viewerRole: "spectator",
     });
-    expect(earlyReconnect.deltaEvents).toHaveLength(0);
+    expect(earlyReconnect.deltaEvents).toHaveLength(1);
+    expect(earlyReconnect.deltaEvents[0]?.type).toBe("penalty.choice_locked");
+    expect(earlyReconnect.deltaEvents[0]?.payload.shooterZone).toBeUndefined();
 
     const afterDelay = coordinator.reconnectFromSeq({
       lastAckSeq: 0,
@@ -75,7 +77,7 @@ describe("ArenaMatchCoordinator & fair replay", () => {
       mode: "low_data",
       viewerRole: "spectator",
     });
-    expect(afterDelay.deltaEvents).toHaveLength(2);
+    expect(afterDelay.deltaEvents).toHaveLength(4);
     expect(afterDelay.deltaEvents[1]?.visualHints).toBeUndefined();
   });
 

@@ -97,7 +97,8 @@ export function deriveSpectatorShellState(input: {
     Boolean(input.sponsorBanner) &&
     isAdPlacementAllowed(input.adSurface) &&
     !hasUnrevealedQuestion &&
-    !hasHiddenPenaltyPick;
+    !hasHiddenPenaltyPick &&
+    !input.stage.projection.broadcastPending;
 
   const canShowGuaranteedPrizeBadge = Boolean(
     input.prizeFunding && canAdvertisePrizePool(input.prizeFunding)

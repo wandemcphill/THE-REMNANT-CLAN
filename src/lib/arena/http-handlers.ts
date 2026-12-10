@@ -30,6 +30,8 @@ export interface CreateArenaHttpHandlersOptions {
   resolveAuth: (req: Request) => Promise<ArenaRequestAuth>;
   /** Server-side entropy salt preventing clients from choosing their own RNG roll seeds. */
   serverRngSalt?: string;
+  /** Trusted lookup; true means the tournament is not yet safely releasable for spoiler content. */
+  resolveTournamentStillActive?: (tournamentId: string) => Promise<boolean>;
   now?: () => number;
 }
 
@@ -69,10 +71,9 @@ function hardenActionRngSeed(
  */
 export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
   const now = opts.now ?? (() => Date.now());
-  const salt =
-    opts.serverRngSalt ??
-    process.env.TRC_ARENA_RNG_SALT ??
-    "trc-arena-authoritative-rng-v1";
+  // Competitive dice rolls must fail closed if the deployment has no private RNG secret.
+  // A public fallback would let contestants predict outcomes from client-controlled action IDs.
+  const salt = opts.serverRngSalt ?? process.env.TRC_ARENA_RNG_SALT;
 
   return {
     async createMatch(req: Request): Promise<Response> {
@@ -173,11 +174,22 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         );
       }
 
+      const needsServerSeed =
+        (body.action.gameType === "dice_race" ||
+          body.action.gameType === "roll_and_drop") &&
+        body.action.type === "roll";
+      if (needsServerSeed && !salt?.trim()) {
+        return NextResponse.json(
+          { error: "Competitive dice rolls are temporarily unavailable: server RNG secret is not configured." },
+          { status: 503 }
+        );
+      }
+
       const safeAction = hardenActionRngSeed(
         body.action,
         matchId,
         body.clientActionId.trim(),
-        salt
+        salt ?? ""
       );
 
       try {
@@ -197,7 +209,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Action dispatch failed";
-        const status = /not found/i.test(message) ? 404 : 400;
+        const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },
@@ -231,7 +243,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         return NextResponse.json({ ok: true, ...sync });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to load snapshot";
-        const status = /not found/i.test(message) ? 404 : 400;
+        const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },
@@ -240,9 +252,26 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       const url = new URL(req.url);
       const mode: SpectatorViewMode =
         url.searchParams.get("mode") === "low_data" ? "low_data" : "full_broadcast";
-      const tournamentStillActive = url.searchParams.get("tournamentActive") !== "0";
-
       try {
+        // The match record and tournament status are read server-side. The public query
+        // parameter is deliberately ignored; missing/erroring status lookups fail closed.
+        const match = await opts.service.getMatchRecord(matchId);
+        if (!match) {
+          return NextResponse.json({ error: `Arena match ${matchId} not found` }, { status: 404 });
+        }
+
+        let tournamentStillActive = false;
+        if (match.tournamentId) {
+          tournamentStillActive = true;
+          if (opts.resolveTournamentStillActive) {
+            try {
+              tournamentStillActive = await opts.resolveTournamentStillActive(match.tournamentId);
+            } catch {
+              tournamentStillActive = true;
+            }
+          }
+        }
+
         const replay = await opts.service.getFairReplay({
           matchId,
           mode,
@@ -252,7 +281,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         return NextResponse.json({ ok: true, ...replay });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to load replay";
-        const status = /not found/i.test(message) ? 404 : 400;
+        const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },
@@ -260,25 +289,37 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
 }
 
 let rehearsalServiceSingleton: ArenaServerService | null = null;
+let persistentServiceSingleton: ArenaServerService | null = null;
 
 /**
- * Resolves the ArenaServerService for Next.js Route Handlers:
- * - Uses `SupabaseArenaStore` when `TRC_ARENA_DB_ENABLED=1` (once Phase 1–5 expansion tables are applied).
- * - Otherwise uses a process-scoped `InMemoryArenaStore` rehearsal store so staff can exercise endpoints safely.
+ * Production must never silently fall back to process memory: serverless instances do not
+ * share memory, so doing so would create divergent match histories and lost actions.
+ * Rehearsal mode is explicitly opt-in and is forbidden in production.
  */
 export function getRuntimeArenaService(): ArenaServerService {
   if (process.env.TRC_ARENA_DB_ENABLED === "1") {
     const svcClient = createServiceRoleClient();
-    if (svcClient) {
-      return new ArenaServerService(
+    if (!svcClient) {
+      throw new Error("Arena persistence is enabled but Supabase service-role configuration is missing.");
+    }
+    if (!persistentServiceSingleton) {
+      persistentServiceSingleton = new ArenaServerService(
         new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient)
       );
     }
+    return persistentServiceSingleton;
   }
-  if (!rehearsalServiceSingleton) {
-    rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore());
+
+  if (process.env.TRC_ARENA_REHEARSAL_MODE === "1" && process.env.NODE_ENV !== "production") {
+    if (!rehearsalServiceSingleton) {
+      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore());
+    }
+    return rehearsalServiceSingleton;
   }
-  return rehearsalServiceSingleton;
+
+  throw new Error(
+    "Arena storage is not configured. Apply the reviewed Arena schema and set TRC_ARENA_DB_ENABLED=1, or explicitly enable local-only TRC_ARENA_REHEARSAL_MODE=1."
+  );
 }
 
 export async function resolveNextRequestArenaAuth(): Promise<ArenaRequestAuth> {

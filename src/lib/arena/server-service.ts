@@ -37,6 +37,8 @@ export interface ArenaStoreAdapter {
   getMatch(matchId: string): Promise<ArenaMatchRecord | null>;
   saveMatch(record: ArenaMatchRecord): Promise<void>;
   appendEvents(matchId: string, events: readonly ArenaEventEnvelope[]): Promise<void>;
+  /** Atomically persists authoritative state and its event batch when the adapter supports transactions. */
+  commitMatch?(record: ArenaMatchRecord, events: readonly ArenaEventEnvelope[], expectedCurrentSeq: number | null): Promise<void>;
   listEvents(matchId: string): Promise<ArenaEventEnvelope[]>;
 }
 
@@ -86,6 +88,11 @@ export function measureSerializedBytes(payload: unknown): number {
 export class ArenaServerService {
   constructor(private readonly store: ArenaStoreAdapter) {}
 
+  /** Read the authoritative match record for trusted server-side policy decisions. */
+  async getMatchRecord(matchId: string): Promise<ArenaMatchRecord | null> {
+    return this.store.getMatch(matchId);
+  }
+
   async registerMatch(input: {
     matchId: string;
     tournamentId?: string;
@@ -113,7 +120,12 @@ export class ArenaServerService {
       processedActions: {},
       prizeFunding: input.prizeFunding ?? null,
     };
-    await this.store.saveMatch(record);
+    if (this.store.commitMatch) {
+      await this.store.commitMatch(record, ordered.events, null);
+    } else {
+      await this.store.saveMatch(record);
+      await this.store.appendEvents(record.matchId, ordered.events);
+    }
     return record;
   }
 
@@ -171,8 +183,13 @@ export class ArenaServerService {
         },
       },
     };
-    await this.store.saveMatch(updated);
-    await this.store.appendEvents(input.matchId, result.emittedEvents);
+    const expectedCurrentSeq = record.events.reduce((max, event) => Math.max(max, event.seq), 0);
+    if (this.store.commitMatch) {
+      await this.store.commitMatch(updated, result.emittedEvents, expectedCurrentSeq);
+    } else {
+      await this.store.saveMatch(updated);
+      await this.store.appendEvents(input.matchId, result.emittedEvents);
+    }
 
     return {
       ...result,
@@ -203,6 +220,40 @@ export class ArenaServerService {
       viewerRole: input.viewerRole,
       viewerUserId: input.viewerUserId,
     });
+
+    const spectatorView = input.viewerRole === "spectator" || input.viewerRole === "commentator";
+    const hasPendingPublicEvent =
+      spectatorView &&
+      events.some((event) =>
+        event.visibility === "public" &&
+        Math.max(event.visibleAtMs, event.occurredAtMs + record.broadcastDelayMs) > input.nowMs
+      );
+
+    if (hasPendingPublicEvent) {
+      // The event stream is delayed, but the stored engine is already authoritative/latest.
+      // Never return that newer engine projection to a spectator during the delay window.
+      const safeSnapshot = {
+        ...sync.snapshot,
+        status: "live" as const,
+        seq: sync.highestSeq,
+        round: 0,
+        scores: {},
+        eliminatedUserIds: [],
+        activeQuestion: null,
+        submissions: {},
+        penaltyRound: null,
+        winnerId: null,
+        upcomingQuestionCount: 0,
+        broadcastPending: true,
+        recentAnimationHistory: undefined,
+        tournamentBracketSpoiler: undefined,
+      };
+      const safeResponse = { ...sync, snapshot: safeSnapshot };
+      return {
+        ...safeResponse,
+        payloadBytes: measureSerializedBytes(safeResponse),
+      };
+    }
 
     return {
       ...sync,
