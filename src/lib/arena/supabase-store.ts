@@ -41,6 +41,7 @@ export interface SupabaseArenaFilterBuilder
 
 export interface SupabaseArenaDbClient {
   from: (table: string) => SupabaseArenaQueryBuilder;
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data?: unknown; error: { message: string } | null }>;
 }
 
 interface StoredAuthoritativeEnvelope {
@@ -177,6 +178,58 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
       processedActions: row.authoritative_state.processedActions ?? {},
       prizeFunding: row.authoritative_state.prizeFunding ?? null,
     };
+  }
+
+  async commitMatch(
+    record: ArenaMatchRecord,
+    events: readonly ArenaEventEnvelope[],
+    expectedCurrentSeq: number | null
+  ): Promise<void> {
+    const meta = extractMatchSnapshotMeta(record.engine);
+    const currentSeq = record.events.reduce((max, evt) => Math.max(max, evt.seq), 0);
+    const authoritativeState: StoredAuthoritativeEnvelope = {
+      engine: record.engine,
+      processedActions: record.processedActions,
+      prizeFunding: record.prizeFunding ?? null,
+    };
+    const matchRow = {
+      id: record.matchId,
+      tournament_id: record.tournamentId ?? null,
+      game_type: record.gameType,
+      status: record.status,
+      broadcast_delay_ms: Math.max(0, Math.round(record.broadcastDelayMs)),
+      current_seq: currentSeq,
+      round: meta.round,
+      winner_user_id: meta.winnerUserId,
+      authoritative_state: authoritativeState,
+      completed_at: record.status === "completed" ? new Date().toISOString() : null,
+    };
+    const eventRows = events.map((evt) => ({
+      match_id: record.matchId,
+      tournament_id: evt.tournamentId ?? null,
+      game_type: evt.gameType,
+      event_type: evt.type,
+      seq: evt.seq,
+      occurred_at: new Date(evt.occurredAtMs).toISOString(),
+      visible_at: new Date(evt.visibleAtMs).toISOString(),
+      visibility: evt.visibility,
+      idempotency_key: evt.idempotencyKey,
+      public_payload: evt.payload ?? {},
+      visual_hints: evt.visualHints ?? null,
+    }));
+    const { error } = await this.db.rpc("trc_arena_commit_match", {
+      p_match_id: record.matchId,
+      p_expected_seq: expectedCurrentSeq,
+      p_match: matchRow,
+      p_events: eventRows,
+      p_create: expectedCurrentSeq === null,
+    });
+    if (error) {
+      if (error.message.includes("TRC_ARENA_STALE_STATE")) {
+        throw new Error("Arena match changed concurrently. Refresh the match snapshot and retry this action.");
+      }
+      throw new Error(`Failed to atomically commit arena match ${record.matchId}: ${error.message}`);
+    }
   }
 
   async saveMatch(record: ArenaMatchRecord): Promise<void> {
