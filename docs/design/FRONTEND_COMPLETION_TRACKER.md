@@ -75,7 +75,7 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
 | `/live` | All | Verified (local runtime) | TikTok deep-link click + LIVE chat insert proven; emoji rocket removed earlier |
-| `/live/stage` | Hosts / All | Verified (local SSR) | Spin/Wheel/Scoreboard/TV stage copy present (2026-12-10) |
+| `/live/stage` | Hosts / All | Verified (local runtime) | Spin/Wheel/Scoreboard/TV + Mumcy `crown_stage_giveaway_winner` (2026-12-10) |
 | `/battles` | All | Verified (local runtime) | Category pills overflow fixed; builder UI click-path proven |
 | `/battles/contestant/[id]` | All | Verified (local runtime) | Published QA contestant SSR + gifter vote RPC (2026-12-10) |
 | `/quizzes` | All | Verified (local runtime) | SSR seeded arenas; Mumcy pack create + member answer/scoreboard; answer-key column secrecy (2026-12-10) |
@@ -112,8 +112,8 @@ Legend: `Status`: `Foundation` | `Queued` | `In Progress` | `Awaiting QA` | `Com
 ### Team G — Admin & Moderation (11)
 | Route | Audience | Status | Baseline / Notes |
 |-------|----------|--------|------------------|
-| `/admin` | Owner / Mods | Queued | Admin overview |
-| `/admin/finance` | Owner | Queued | Finance oversight |
+| `/admin` | Owner / Mods | Verified (local SSR gate) | Mumcy desk visible; member blocked (2026-12-10) |
+| `/admin/finance` | Owner | Verified (local SSR) | Finance desk **200** for Mumcy |
 | `/admin/treasury` | Owner | Queued | Treasury funding (depends on WS-B PR #33 repair) |
 | `/admin/traders` | Owner / Mods | Queued | Trader approval |
 | `/admin/cashouts` | Owner | Queued | Cashout review |
