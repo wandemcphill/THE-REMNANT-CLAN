@@ -162,3 +162,9 @@ Local finance settings in the disposable stack: `payment_mode=manual`, Paystack/
 - `trc_raffle_cancel_refund_draw` — both Mumcy and member `permission denied for function` (EXECUTE revoked; service-role path).
 - `trc_comm_cancel_pending` — Mumcy `ok:true,cancelled:0`; member `not authorised`.
 
+### Raffle seed commit + weekly + enqueue (local, 2026-12-09)
+
+- `trc_raffle_publish_seed_commit` — Mumcy `ok:true,replayed:true` with seed hash; plain member `owner or service role required`.
+- `trc_raffle_generate_weekly_instances` — Mumcy and member `permission denied for function` (EXECUTE revoked; service-role scheduler).
+- `trc_comm_enqueue` — Mumcy `ok:true,status:suppressed`; member `not authorised`.
+
