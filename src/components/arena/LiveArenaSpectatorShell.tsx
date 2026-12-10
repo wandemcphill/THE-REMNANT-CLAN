@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useArenaRealtime } from "@/lib/arena/use-arena-realtime";
 import { RefreshCw, Radio, ShieldCheck, Volume2, VolumeX, Wifi } from "lucide-react";
 import type { ArenaEventEnvelope } from "@/lib/arena/events";
 import type { SpectatorViewMode } from "@/lib/arena/projection";
@@ -19,6 +20,7 @@ import type { AnyUiSurface, PrizeFundingRecord } from "@/lib/monetization/prize-
 
 export interface LiveArenaSpectatorShellProps {
   title: string;
+  matchId?: string;
   stage: SpectatorStagePayload;
   events: readonly ArenaEventEnvelope[];
   lastAckSeq?: number;
@@ -42,6 +44,7 @@ export interface LiveArenaSpectatorShellProps {
  */
 export function LiveArenaSpectatorShell({
   title,
+  matchId,
   stage,
   events,
   lastAckSeq = 0,
@@ -59,6 +62,7 @@ export function LiveArenaSpectatorShell({
 }: LiveArenaSpectatorShellProps) {
   const [mode, setMode] = useState<SpectatorViewMode>(initialMode);
   const [effectsOptIn, setEffectsOptIn] = useState(initialMode === "full_broadcast");
+  const realtimeStatus = useArenaRealtime(matchId, onRequestResync);
 
   const derived = deriveSpectatorShellState({
     stage,
@@ -96,6 +100,11 @@ export function LiveArenaSpectatorShell({
             <span className="font-mono text-zinc-400">
               Seq #{stage.projection.seq} · {stage.gameType.replace(/_/g, " ")}
             </span>
+            {matchId && (
+              <span className={realtimeStatus === "SUBSCRIBED" ? "text-emerald-300" : "text-amber-300"}>
+                {realtimeStatus === "SUBSCRIBED" ? "Live sync" : "Reconnecting"}
+              </span>
+            )}
             {broadcastDelayMs > 0 && (
               <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
                 {Math.round(broadcastDelayMs / 1000)}s fair delay
