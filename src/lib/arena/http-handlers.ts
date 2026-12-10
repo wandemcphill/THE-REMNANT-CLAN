@@ -35,14 +35,83 @@ export interface CreateArenaHttpHandlersOptions {
   now?: () => number;
 }
 
-function extractActionSubjectUserId(action: ArenaCommandAction): string | null {
-  if ("userId" in action && typeof action.userId === "string") {
-    return action.userId;
+const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string[]> = {
+  quiz_arena: ["submit_answer"],
+  quiz_game_show: ["submit_turn_answer", "press_buzzer", "submit_buzz_answer"],
+  penalty_clash: ["lock_choice", "resolve_round"],
+  dice_race: ["roll"],
+  drop_zone: ["drop"],
+  roll_and_drop: ["roll", "drop"],
+};
+
+/** Actor field the engine reads for each contestant command. */
+const ACTOR_FIELD: Record<ArenaCommandAction["gameType"], "userId" | "playerId"> = {
+  quiz_arena: "userId",
+  quiz_game_show: "userId",
+  penalty_clash: "userId",
+  dice_race: "playerId",
+  drop_zone: "playerId",
+  roll_and_drop: "playerId",
+};
+
+const ARENA_GAME_TYPES = Object.keys(ARENA_ACTION_TYPES) as ArenaCommandAction["gameType"][];
+
+/** Only own (gameType, type) pairs the engines understand are dispatchable. */
+function isKnownArenaAction(action: unknown): action is ArenaCommandAction {
+  if (typeof action !== "object" || action === null || Array.isArray(action)) return false;
+  const { gameType, type } = action as { gameType?: unknown; type?: unknown };
+  if (typeof gameType !== "string" || typeof type !== "string") return false;
+  if (!ARENA_GAME_TYPES.includes(gameType as ArenaCommandAction["gameType"])) return false;
+  return ARENA_ACTION_TYPES[gameType as ArenaCommandAction["gameType"]].includes(type);
+}
+
+/** Penalty referee resolution has no contestant actor and is host-only. */
+function isHostOnlyArenaAction(action: ArenaCommandAction): boolean {
+  return action.gameType === "penalty_clash" && action.type === "resolve_round";
+}
+
+/**
+ * Returns the single actor id a contestant command acts as. The other actor field must be absent,
+ * so the engine can only ever read the field the caller was authorised against.
+ */
+function resolveContestantActor(
+  action: ArenaCommandAction
+): { ok: true; actorId: string } | { ok: false; error: string } {
+  const field = ACTOR_FIELD[action.gameType];
+  const other = field === "userId" ? "playerId" : "userId";
+  if (Object.prototype.hasOwnProperty.call(action, other)) {
+    return { ok: false, error: "Conflicting actor identifiers on action" };
   }
-  if ("playerId" in action && typeof action.playerId === "string") {
-    return action.playerId;
+  const value = (action as unknown as Record<string, unknown>)[field];
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return { ok: false, error: "Contestant action requires an actor" };
   }
-  return null;
+  return { ok: true, actorId: value };
+}
+
+/** Explicit participant lookup per engine. Used only to decide contestant-view eligibility. */
+function participantIdsForEngine(engine: OrchestratedEngineState): Set<string> {
+  const ids = new Set<string>();
+  switch (engine.gameType) {
+    case "quiz_arena":
+      engine.state.participantIds.forEach((id) => ids.add(id));
+      break;
+    case "quiz_game_show":
+      engine.state.contestants.forEach((c) => ids.add(c.userId));
+      break;
+    case "penalty_clash":
+      ids.add(engine.state.shooterId);
+      ids.add(engine.state.keeperId);
+      break;
+    case "dice_race":
+    case "roll_and_drop":
+      engine.state.playerIds.forEach((id) => ids.add(id));
+      break;
+    case "drop_zone":
+      Object.keys(engine.state.scores).forEach((id) => ids.add(id));
+      break;
+  }
+  return ids;
 }
 
 function hardenActionRngSeed(
@@ -183,20 +252,32 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         );
       }
 
-      const subjectUserId = extractActionSubjectUserId(body.action);
-      if (subjectUserId === null) {
-        // Host/referee commands (e.g. penalty_clash resolve_round) require staff privilege
+      if (!isKnownArenaAction(body.action)) {
+        return NextResponse.json(
+          { error: "Unsupported action for this game" },
+          { status: 400 }
+        );
+      }
+
+      // Host/referee commands require staff privilege regardless of any actor fields supplied.
+      if (isHostOnlyArenaAction(body.action)) {
         if (!auth.isStaff) {
           return NextResponse.json(
             { error: "Staff permission required for match resolution actions" },
             { status: 403 }
           );
         }
-      } else if (subjectUserId !== auth.userId && !auth.isStaff) {
-        return NextResponse.json(
-          { error: "Cannot submit competitive actions on behalf of another participant" },
-          { status: 403 }
-        );
+      } else {
+        const actor = resolveContestantActor(body.action);
+        if (!actor.ok) {
+          return NextResponse.json({ error: actor.error }, { status: 400 });
+        }
+        if (actor.actorId !== auth.userId && !auth.isStaff) {
+          return NextResponse.json(
+            { error: "Cannot submit competitive actions on behalf of another participant" },
+            { status: 403 }
+          );
+        }
       }
 
       const needsServerSeed =
@@ -252,11 +333,16 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       let viewerRole: ViewerRole = "spectator";
       if (requestedRole === "host" && auth.isStaff) {
         viewerRole = "host";
-      } else if (auth.userId && requestedRole === "contestant") {
-        viewerRole = "contestant";
       }
 
       try {
+        // Contestant view (player_only events, undelayed own state) only for actual participants.
+        if (requestedRole === "contestant" && auth.userId) {
+          const record = await opts.service.getMatchRecord(matchId);
+          if (record) {
+            if (participantIdsForEngine(record.engine).has(auth.userId)) viewerRole = "contestant";
+          }
+        }
         const sync = await opts.service.getViewerSnapshot({
           matchId,
           lastAckSeq,
