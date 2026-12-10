@@ -128,12 +128,18 @@ begin
   -- Deliberately broadcast only an opaque invalidation signal. Clients must call the
   -- authenticated snapshot endpoint, which applies spectator/contestant/host projections.
   -- No answers, private choices, event payloads or future bracket data leave this function.
-  perform realtime.send(
-    jsonb_build_object('match_id', p_match_id::text),
-    'arena_state_changed',
-    'arena:' || p_match_id::text || ':public',
-    false
-  );
+  begin
+    perform realtime.send(
+      jsonb_build_object('match_id', p_match_id::text),
+      'arena_state_changed',
+      'arena:' || p_match_id::text || ':public',
+      false
+    );
+  exception when others then
+    -- Broadcast is best-effort: a missing daily Realtime partition or transient
+    -- Realtime failure must never roll back the durable authoritative match commit.
+    null;
+  end;
 
   return v_next_seq;
 end;
