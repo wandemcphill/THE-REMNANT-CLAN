@@ -153,3 +153,13 @@ While live apply remained blocked: `trc_comm_retry_transient` / `cancel_pending`
 - Daily claim + Lagos day; profile search Mumcy-only; owner/reconcile/scheduler; HVT decide; opening inventory; wholesale create/evidence/approve/settle/release + Paystack/Korapay disabled; stamp EXECUTE; P2P proof/dispute/resolve/release party gates.
 - Live P0 apply `20261264``20261269`: applied and recorded in the ledger (verified 2026-12-10).
 
+## Browser journeys (local dev stack, 2026-12-10)
+
+Run in a headless browser against the local stack on `:3200` with a disposable member, `qa_jr_1210a`. No live data was written.
+
+- **Sign-up:** `/auth?mode=signup` created the account and redirected to home signed in. The header count went from 7 to 8.
+- **Daily claim:** `/wallet/claim` claimed 5 Promotional TRC. The page then read "Already claimed for today." A `trc_daily_promotional_claims` row exists for 2026-12-10 with a linked ledger transaction.
+- **Admin gating:** a member opening `/admin/cashouts` sees only the public footer, with no desk markup.
+- **Raffle (defect fixed by migration `20261276`, PR #248):** `/raffle` showed "permission denied for table trc_raffle_draws" for every signed-in member. After the fix the page lists the weekly draws with no alert. Purchase was not exercised: the promotional balance is below the ticket price of every open draw.
+- **Box entry:** the member applied to the open event "QA hosted 1796870753698" through the form. The button read "Application Submitted" and a `box_applications` row exists with status `pending`. A second event in `voting` correctly showed "entries are closed".
+- **Cash-out (negative control):** `/cashout` with a bank form and zero coins returned "The Coin Cash Desk is temporarily closed." No `coin_cashout_requests` row was created. The positive path needs the owner to open the desk and credit coins, so it is not verified.
