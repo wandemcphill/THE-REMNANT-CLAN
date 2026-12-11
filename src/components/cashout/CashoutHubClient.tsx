@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
@@ -28,6 +29,8 @@ import type {
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { memberCashoutLabel } from "@/lib/clan-desk";
 import { CASHOUT_PROOF_PURPOSE } from "@/lib/cashout/proof";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { PageHeader } from "@/components/layout/PageChrome";
 
 type Currency = "NGN" | "USD" | "GBP";
 
@@ -221,6 +224,70 @@ export function CashoutHubClient({
     }
   }
 
+  if (!settings.is_desk_open) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Legacy TikTok cash desk"
+          title="Cash desk frozen"
+          description="TikTok coin-to-bank payouts are paused during the TRC Coin economy rollout. Use the ledger wallet and marketplace to fund, enter, and cash out TRC."
+        />
+        <StatusBanner
+          tone="info"
+          title="Desk closed"
+          message="New TikTok cash-out requests are not accepted. Existing request history below stays visible for tracking."
+        />
+        <EmptyState
+          eyebrow="TRC Coin path"
+          title="Cash out through the marketplace"
+          description="Convert Withdrawable Prize to Ordinary in your wallet, then sell to a verified trader. Daily promotional claim and raffle entry also live on the wallet path."
+          actionLabel="Open TRC Coin wallet"
+          actionHref="/wallet"
+        />
+        <div className="flex flex-wrap gap-2">
+          <Link href="/marketplace/sell" className="trc-gold-btn rounded-xl px-4 text-sm">
+            Sell TRC / cash out
+          </Link>
+          <Link href="/marketplace/buy" className="trc-btn-quiet">
+            Buy TRC
+          </Link>
+          <Link href="/wallet/claim" className="trc-btn-quiet">
+            Daily claim
+          </Link>
+          <Link href="/raffle" className="trc-btn-quiet">
+            Raffle
+          </Link>
+        </div>
+        {currentUser ? (
+          <section className="space-y-3" aria-label="Legacy cash-out request history">
+            <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
+              <Clock className="h-4 w-4 text-amber-300" /> Prior cash-out requests (
+              {requests.length})
+            </h2>
+            {requests.length === 0 ? (
+              <EmptyState
+                title="No prior TikTok cash-out requests"
+                description="When the legacy desk reopens, new requests will appear here."
+                className="!p-4"
+              />
+            ) : (
+              <ul className="space-y-2">
+                {requests.map((r) => (
+                  <li key={r.id} className="trc-row flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                    <span className="font-mono font-bold text-amber-300">{r.reference_code}</span>
+                    <span className="text-zinc-300">
+                      {memberCashoutLabel(r.status)} · {r.coins_amount.toLocaleString()} coins
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-7">
       {/* Hero */}
@@ -228,7 +295,7 @@ export function CashoutHubClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
             <div className="trc-eyebrow inline-flex items-center gap-1.5">
-              <Banknote className="h-3.5 w-3.5" /> TRC Coin Cash Desk
+              <Banknote className="h-3.5 w-3.5" /> Legacy TikTok Cash Desk
             </div>
             <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-4xl">
               Turn Your TikTok Coins Into <span className="trc-gold-text">Real Cash</span>

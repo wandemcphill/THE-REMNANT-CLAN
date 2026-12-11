@@ -17,6 +17,7 @@ import type {
 } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 import { DashboardWorkspaceClient } from "@/components/dashboard/DashboardWorkspaceClient";
+import { getWalletSummary } from "@/lib/finance/ledger";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 
 export default async function DashboardPage() {
@@ -225,6 +226,19 @@ export default async function DashboardPage() {
     })
   );
 
+  const { summary: walletSummary, error: walletSummaryError } =
+    await getWalletSummary(user.id);
+  const walletSnapshot = {
+    ordinary: Number(
+      walletSummary?.classifications?.ordinary ?? walletSummary?.available ?? 0
+    ),
+    promotional: Number(walletSummary?.classifications?.promotional ?? 0),
+    withdrawablePrize: Number(
+      walletSummary?.classifications?.withdrawable_prize ?? 0
+    ),
+    error: walletSummaryError,
+  };
+
   return (
     
     <PageFrame>
@@ -258,6 +272,7 @@ export default async function DashboardPage() {
       postsCount={postsCount ?? 0}
       unreadDms={unreadDms ?? 0}
       checkedInToday={profile.last_checkin_date === today}
+      walletSnapshot={walletSnapshot}
       openAdminCounts={
         isClanAdmin(profile.role)
           ? {
