@@ -65,6 +65,8 @@ export const viewport: Viewport = {
   themeColor: "#070709",
   width: "device-width",
   initialScale: 1,
+  // Required for env(safe-area-inset-*) on notched iOS / Android PWAs.
+  viewportFit: "cover",
 };
 
 const DEFAULT_SETTINGS: ClanSettings = {

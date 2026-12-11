@@ -29,8 +29,10 @@ describe("PWA install helpers", () => {
     expect(resolveInstallAction(false)).toBe("manual_guide");
   });
 
-  it("treats standalone display-mode as already installed", () => {
+  it("treats Chromium standalone or iOS navigator.standalone as installed", () => {
     expect(isStandaloneDisplayMode(true)).toBe(true);
     expect(isStandaloneDisplayMode(false)).toBe(false);
+    expect(isStandaloneDisplayMode(false, true)).toBe(true);
+    expect(isStandaloneDisplayMode(true, true)).toBe(true);
   });
 });
