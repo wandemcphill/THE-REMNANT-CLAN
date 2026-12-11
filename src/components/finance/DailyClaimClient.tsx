@@ -8,8 +8,10 @@ import { PageHeader } from "@/components/layout/PageChrome";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import {
   DAILY_CLAIM_CLASSIFICATION,
+  DAILY_CLAIM_POOL_EMPTY_COPY,
   DAILY_PROMOTIONAL_CLAIM_AMOUNT,
   assertDailyClaimGrant,
+  isDailyClaimPoolExhausted,
 } from "@/lib/finance/wallet-integrity";
 import type { Profile } from "@/types/database";
 
@@ -31,6 +33,7 @@ export function DailyClaimClient({
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [error, setError] = useState<string | null>(null);
+  const [poolEmpty, setPoolEmpty] = useState(false);
   const [pending, startTransition] = useTransition();
 
   if (!currentUser) {
@@ -55,9 +58,15 @@ export function DailyClaimClient({
   function claim() {
     startTransition(async () => {
       setError(null);
+      setPoolEmpty(false);
       const supabase = createClient();
       const { data, error: err } = await supabase.rpc("trc_claim_daily_promotional");
       if (err) {
+        if (isDailyClaimPoolExhausted(err.message)) {
+          setPoolEmpty(true);
+          setError(null);
+          return;
+        }
         setError(err.message);
         return;
       }
@@ -107,14 +116,24 @@ export function DailyClaimClient({
                 message="You already claimed 5 Promotional TRC for this Lagos day. Come back tomorrow."
               />
             ) : null}
-            <button
-              type="button"
-              disabled={pending || !status.available}
-              onClick={claim}
-              className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
-            >
-              {pending ? "Claiming…" : "Claim 5 Promotional TRC"}
-            </button>
+            {poolEmpty ? (
+              <EmptyState
+                eyebrow="Promotional pool"
+                title="Pool empty for now"
+                description={DAILY_CLAIM_POOL_EMPTY_COPY}
+                actionLabel="Back to wallet"
+                actionHref="/wallet"
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={pending || !status.available}
+                onClick={claim}
+                className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
+              >
+                {pending ? "Claiming…" : "Claim 5 Promotional TRC"}
+              </button>
+            )}
           </>
         ) : (
           <EmptyState

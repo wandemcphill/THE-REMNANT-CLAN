@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WalletClient } from "@/components/finance/WalletClient";
 import type { Profile } from "@/types/database";
-import type { TrcCoinWalletSummary } from "@/lib/finance/types";
+import type { TrcCoinPurchaseOrder, TrcCoinWalletSummary } from "@/lib/finance/types";
 
 const refresh = vi.fn();
 const rpc = vi.fn();
@@ -98,6 +98,39 @@ describe("WalletClient", () => {
 
     expect(screen.getByText("Wallet unavailable")).toBeInTheDocument();
     expect(screen.getByText(/ledger offline/i)).toBeInTheDocument();
+  });
+
+  it("surfaces wholesale ?purchase= return status for matching orders", () => {
+    const po: TrcCoinPurchaseOrder = {
+      id: "po-settled",
+      trader_user_id: member.id,
+      asset_unit: "trc_coin",
+      coin_qty: 40,
+      fiat_amount: 32,
+      wholesale_rate_snapshot: 0.8,
+      provider: "paystack",
+      internal_reference: "WH-RETURN-1",
+      provider_reference: "psk_1",
+      status: "settled",
+      expires_at: null,
+      evidence_path: null,
+      created_at: "2026-12-11T00:00:00Z",
+      settled_at: "2026-12-11T00:01:00Z",
+    };
+    render(
+      <WalletClient
+        currentUser={member}
+        summary={summary}
+        summaryError={null}
+        transactions={[]}
+        transactionsError={null}
+        purchaseOrders={[po]}
+        purchaseOrdersError={null}
+        purchaseReturnRef="WH-RETURN-1"
+      />
+    );
+    expect(screen.getByText("Wholesale settled")).toBeInTheDocument();
+    expect(document.querySelector('[data-purchase-highlight="true"]')).toBeTruthy();
   });
 
   it("converts prize to ordinary via RPC with idempotency", async () => {

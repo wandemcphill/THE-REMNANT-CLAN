@@ -27,6 +27,7 @@ import {
   type PrizeFundingRecord,
 } from "@/lib/monetization/prize-funding";
 import {
+  extractArenaWinnerUserId,
   settleArenaPrizeOnComplete,
   unwindArenaPrizeOnCancel,
   type ArenaPrizeLedgerPort,
@@ -66,6 +67,8 @@ export interface ArenaMatchSummary {
   currentSeq: number;
   round: number;
   prizeVerified: boolean;
+  /** Public lobby scoreboard hint; null while live / delayed / unknown. */
+  winnerId: string | null;
 }
 
 export interface ArenaStoreAdapter {
@@ -120,6 +123,8 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
                 ? rec.engine.state.dropCount
                 : rec.engine.state.rollCount,
       prizeVerified: Boolean(rec.prizeFunding && canAdvertisePrizePool(rec.prizeFunding)),
+      winnerId:
+        rec.status === "completed" ? extractArenaWinnerUserId(rec.engine) : null,
     }));
   }
 

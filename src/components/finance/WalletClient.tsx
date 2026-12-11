@@ -21,6 +21,7 @@ import {
   type LedgerAttempt,
 } from "@/lib/finance/ledger-attempt";
 import { ORDINARY_AVAILABLE_LABEL } from "@/lib/finance/wallet-integrity";
+import { wholesalePurchaseReturnNotice } from "@/lib/finance/wholesale-purchase-return";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -31,6 +32,8 @@ type Props = {
   transactionsError: string | null;
   purchaseOrders: TrcCoinPurchaseOrder[];
   purchaseOrdersError: string | null;
+  /** FUND-06: `?purchase=` internal_reference from wholesale gateway callback. */
+  purchaseReturnRef?: string | null;
 };
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -50,6 +53,7 @@ export function WalletClient({
   transactionsError,
   purchaseOrders,
   purchaseOrdersError,
+  purchaseReturnRef = null,
 }: Props) {
   const router = useRouter();
   const [convertAmount, setConvertAmount] = useState("");
@@ -60,6 +64,7 @@ export function WalletClient({
   const convertAttemptRef = useRef<LedgerAttempt | null>(null);
   const convertStorageKey = `trc:prize-convert:${currentUser.id}`;
   const classifications = summary?.classifications;
+  const purchaseReturn = wholesalePurchaseReturnNotice(purchaseReturnRef, purchaseOrders);
 
   function convertPrize() {
     if (convertingRef.current) return;
@@ -132,6 +137,14 @@ export function WalletClient({
           </Link>
         }
       />
+
+      {purchaseReturn ? (
+        <StatusBanner
+          tone={purchaseReturn.tone}
+          title={purchaseReturn.title}
+          message={purchaseReturn.message}
+        />
+      ) : null}
 
       <section className="trc-card-glow trc-fade-in rounded-3xl p-5 sm:p-6">
         {summaryError || !summary ? (
@@ -341,17 +354,26 @@ export function WalletClient({
           />
         ) : (
           <ul>
-            {purchaseOrders.map((order) => (
-              <li key={order.id} className="trc-row">
-                <p className="font-mono text-sm text-zinc-200">
-                  {order.internal_reference}
-                </p>
-                <p className="text-xs text-zinc-500">
-                  {formatTrcCoin(order.coin_qty)} coins · {order.provider} ·{" "}
-                  {order.status}
-                </p>
-              </li>
-            ))}
+            {purchaseOrders.map((order) => {
+              const highlighted =
+                purchaseReturn?.order?.id === order.id ||
+                order.internal_reference === purchaseReturnRef;
+              return (
+                <li
+                  key={order.id}
+                  className={`trc-row${highlighted ? " rounded-xl bg-amber-500/10 px-2" : ""}`}
+                  data-purchase-highlight={highlighted ? "true" : undefined}
+                >
+                  <p className="font-mono text-sm text-zinc-200">
+                    {order.internal_reference}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    {formatTrcCoin(order.coin_qty)} coins · {order.provider} ·{" "}
+                    {order.status}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
