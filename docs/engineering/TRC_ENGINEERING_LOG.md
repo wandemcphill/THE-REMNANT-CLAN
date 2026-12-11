@@ -4,6 +4,21 @@ Append-only session log. Newest entries at the top.
 
 ---
 
+## 2026-12-11 — Africa/Lagos — #258 green; ownership rebalance; TQ-09
+
+### VERIFICATION
+- PR #257 CI SUCCESS @ `8159aa8`.
+- PR #258 CI SUCCESS @ `ae3b699` (all 5 checks). Do not merge either without owner auth.
+
+### OWNERSHIP
+- TQ-04 → `bc-711df974`; TQ-08 → `bc-1f41f0b7`; wallet/ledger → `bc-44315332`.
+- This agent: #257/#258 review fixes + TQ-09 orphan raffle seed cleanup.
+
+### NEXT
+- TQ-09: cancel null-schedule `20261205` raffle seed rows via `20261280` on #256 base.
+
+---
+
 ## 2026-12-11 — Africa/Lagos — Discovery + first implementation
 
 ### PLANNING

@@ -15,7 +15,7 @@
 | FP-RAFFLE | 7 weekday draws + buy/settle | C | Templates + RPCs + harnesses in CI; member list filter (`raffle-listing`) | Journey retest; optional orphan DB cleanup TQ-09 |
 | FP-GIVEAWAY | Recharge PIN / lucky draws | C | `/giveaways`, enter/draw RPCs | Separate from raffle — keep separate |
 | FP-P2P | Trader marketplace escrow | B | marketplace pages, p2p RPCs, oversell harness | — |
-| FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route | Cron for recover; sandbox/ops owner |
+| FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route + Actions workflow (#258) | Owner secrets for live cron; sandbox/ops |
 | FP-KYC | Trader KYC private storage | B | dedicated upload routes, server-only | — |
 | FP-TREASURY | Owner + delegated permissions | C | treasury UI + RPCs | Confirm live permission rows |
 | FP-BOX | Box Games / battles | C | `/battles`, box-games lib | Not Arena |

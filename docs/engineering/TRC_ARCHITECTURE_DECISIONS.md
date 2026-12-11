@@ -41,3 +41,19 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 **Context:** Competitive RNG and persistent store require `TRC_ARENA_RNG_SALT` and `TRC_ARENA_DB_ENABLED=1`.  
 **Decision:** Keep defaults off; 503 storage/RNG errors are correct until owner configures host. Do not enable via code default.  
 **Consequences:** Member queue “doesn’t work” in misconfigured envs by design.
+
+---
+
+## ADR-006 — Wholesale recover via GitHub Actions, not pg_cron
+
+**Context:** `recoverStaleWholesaleOrders` needs the Next.js service-role client; there is no Postgres-only recover RPC.  
+**Decision:** Schedule `POST /api/finance/wholesale/recover` from `.github/workflows/trc-wholesale-recover.yml` using `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET`. Skip scheduled runs when secrets are unset.  
+**Consequences:** Code can ship without live secrets; owner must configure Actions + host env before recovery runs in production.
+
+---
+
+## ADR-007 — Parallel agent ownership
+
+**Context:** Coordinator assigned TQ-08, wallet/ledger, and TQ-04 Arena abandonment to other agents.  
+**Decision:** Mark those tasks `owned_elsewhere`; do not duplicate. This agent keeps #257/#258 for review fixes and takes READY non-conflicting work (e.g. TQ-09 raffle orphan cleanup).  
+**Consequences:** Clear non-overlap; update the queue whenever ownership changes.
