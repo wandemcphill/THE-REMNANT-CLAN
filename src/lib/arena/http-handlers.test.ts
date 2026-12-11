@@ -427,4 +427,87 @@ describe("createArenaHttpHandlers", () => {
     expect(body.matches[0].processedActions).toBeUndefined();
   });
 
+  it("lets a participant abandon a live match and refuses a second cancel release", async () => {
+    let currentAuth: ArenaRequestAuth = { userId: "u-alpha", isStaff: false };
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaHttpHandlers({
+      service,
+      resolveAuth: async () => currentAuth,
+      serverRngSalt: "test-salt",
+      now: () => 1_760_000_100_000,
+    });
+    const { state } = createQuizArenaMatch({
+      matchId: "http-abandon-1",
+      mode: "duel_1v1",
+      participantIds: ["u-alpha", "u-beta"],
+      participantExposedFamilyIds: {},
+      bank: NAIJA_QUIZ_SEED_PACK,
+      questionCount: 1,
+      seed: "abandon-http",
+      nowMs: 1_760_000_000_000,
+    });
+    await service.registerMatch({
+      matchId: "http-abandon-1",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state },
+    });
+
+    currentAuth = { userId: "u-stranger", isStaff: false };
+    const forbidden = await handlers.cancelMatch(
+      new Request("http://localhost/api/arena/matches/http-abandon-1/cancel", {
+        method: "POST",
+        body: JSON.stringify({ reason: "leave" }),
+      }),
+      "http-abandon-1"
+    );
+    expect(forbidden.status).toBe(403);
+
+    currentAuth = { userId: "u-alpha", isStaff: false };
+    const abandoned = await handlers.cancelMatch(
+      new Request("http://localhost/api/arena/matches/http-abandon-1/cancel", {
+        method: "POST",
+        body: JSON.stringify({
+          reason: "stuck_live",
+          clientActionId: "abandon-http-abandon-1",
+        }),
+      }),
+      "http-abandon-1"
+    );
+    expect(abandoned.status).toBe(200);
+    const abandonedBody = await abandoned.json();
+    expect(abandonedBody).toMatchObject({
+      ok: true,
+      status: "cancelled",
+      cancelledNow: true,
+      alreadyTerminal: false,
+    });
+
+    const again = await handlers.cancelMatch(
+      new Request("http://localhost/api/arena/matches/http-abandon-1/cancel", {
+        method: "POST",
+        body: JSON.stringify({
+          reason: "stuck_live",
+          clientActionId: "abandon-http-abandon-1",
+        }),
+      }),
+      "http-abandon-1"
+    );
+    expect(again.status).toBe(200);
+    const againBody = await again.json();
+    expect(againBody.alreadyTerminal).toBe(true);
+    expect(againBody.cancelledNow).toBe(false);
+    expect(againBody.status).toBe("cancelled");
+
+    currentAuth = { userId: "staff-1", isStaff: true };
+    const staffRetry = await handlers.cancelMatch(
+      new Request("http://localhost/api/arena/matches/http-abandon-1/cancel", {
+        method: "POST",
+        body: JSON.stringify({ reason: "staff_cleanup" }),
+      }),
+      "http-abandon-1"
+    );
+    expect(staffRetry.status).toBe(200);
+    expect((await staffRetry.json()).alreadyTerminal).toBe(true);
+  });
+
 });

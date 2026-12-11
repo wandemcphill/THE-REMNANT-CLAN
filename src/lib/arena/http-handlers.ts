@@ -359,6 +359,75 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       }
     },
 
+    async cancelMatch(req: Request, matchId: string): Promise<Response> {
+      const auth = await opts.resolveAuth(req);
+      if (!auth.userId) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      }
+
+      let body: { reason?: string; clientActionId?: string } = {};
+      const raw = await req.text();
+      if (raw.trim()) {
+        try {
+          body = JSON.parse(raw) as typeof body;
+        } catch {
+          return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
+      }
+
+      try {
+        const record = await opts.service.getMatchRecord(matchId);
+        if (!record) {
+          return NextResponse.json({ error: `Arena match ${matchId} not found` }, { status: 404 });
+        }
+
+        const isParticipant = participantIdsForEngine(record.engine).has(auth.userId);
+        if (!auth.isStaff && !isParticipant) {
+          return NextResponse.json(
+            { error: "Only staff or match participants can cancel this match" },
+            { status: 403 }
+          );
+        }
+
+        const reason =
+          typeof body.reason === "string" && body.reason.trim()
+            ? body.reason.trim()
+            : auth.isStaff
+              ? "staff_cancelled"
+              : "participant_abandoned";
+        const clientActionId =
+          typeof body.clientActionId === "string" && body.clientActionId.trim()
+            ? body.clientActionId.trim()
+            : `cancel:${matchId}:${auth.userId}`;
+
+        const result = await opts.service.cancelMatch({
+          matchId,
+          reason,
+          clientActionId,
+          occurredAtMs: now(),
+        });
+
+        return NextResponse.json({
+          ok: true,
+          matchId: result.matchId,
+          status: result.status,
+          alreadyTerminal: result.alreadyTerminal,
+          cancelledNow: result.cancelledNow,
+          highestSeq: result.highestSeq,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to cancel match";
+        const status = /not found/i.test(message)
+          ? 404
+          : /changed concurrently|stale state/i.test(message)
+            ? 409
+            : /payout has been posted/i.test(message)
+              ? 409
+              : 400;
+        return NextResponse.json({ error: message }, { status });
+      }
+    },
+
     async getReplay(req: Request, matchId: string): Promise<Response> {
       const url = new URL(req.url);
       const mode: SpectatorViewMode =

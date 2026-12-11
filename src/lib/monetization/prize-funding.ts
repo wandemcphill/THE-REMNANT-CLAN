@@ -168,6 +168,7 @@ export function transitionPrizeFunding(
     | { type: "mark_prize_funded" }
     | { type: "verify_winners" }
     | { type: "mark_payout_posted" }
+    | { type: "cancel_refund" }
 ): PrizeFundingRecord {
   switch (action.type) {
     case "reconcile_receipt": {
@@ -214,6 +215,15 @@ export function transitionPrizeFunding(
         throw new Error("Winners must be verified before payout posting");
       }
       return { ...record, status: "payout_posted" };
+    }
+    case "cancel_refund": {
+      if (record.status === "cancelled_refunded") {
+        return record;
+      }
+      if (record.status === "payout_posted") {
+        throw new Error("Cannot cancel prize funding after payout has been posted");
+      }
+      return { ...record, status: "cancelled_refunded" };
     }
   }
 }

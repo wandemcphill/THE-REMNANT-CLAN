@@ -16,6 +16,7 @@ export type CompetitionGameType =
 /** Canonical verified event types consumed by the universal Live Arena & replay log. */
 export type ArenaEventType =
   | "match.started"
+  | "match.cancelled"
   | "contestant.joined"
   | "question.presented"
   | "answer.submitted"

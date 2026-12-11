@@ -226,4 +226,126 @@ describe("ArenaServerService", () => {
     const completedRoundEvent = completedReplay.events.find((e) => e.type === "round.completed");
     expect(completedRoundEvent?.payload.nextRoundBracket).toEqual(["SF-1"]);
   });
+
+  it("cancels a stuck live match, voids prize funding, and is idempotent on repeat cancel", async () => {
+    const store = new InMemoryArenaStore();
+    const service = new ArenaServerService(store);
+    const { state: quiz } = createQuizArenaMatch({
+      matchId: "qa-abandon-1",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-abandon",
+      nowMs: 1000,
+    });
+
+    let funding: PrizeFundingRecord = {
+      eventId: "qa-abandon-1",
+      sponsorId: "sp-1",
+      status: "projected",
+      projectedRevenueNgn: 50_000,
+      earnedRevenueNgn: 0,
+      reconciledReceiptNgn: 0,
+      requiredPrizePoolTrc: 1000,
+      reservedTrc: 0,
+      reconciliationRef: null,
+    };
+    funding = transitionPrizeFunding(funding, {
+      type: "reconcile_receipt",
+      amountNgn: 50_000,
+      ref: "RCPT-ABANDON",
+    });
+    funding = transitionPrizeFunding(funding, { type: "reserve_trc", trcAmount: 1000 });
+    funding = transitionPrizeFunding(funding, { type: "mark_prize_funded" });
+
+    await service.registerMatch({
+      matchId: "qa-abandon-1",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      prizeFunding: funding,
+    });
+
+    const first = await service.cancelMatch({
+      matchId: "qa-abandon-1",
+      reason: "stuck_live",
+      clientActionId: "cancel-qa-abandon-1",
+      occurredAtMs: 5000,
+    });
+    expect(first.cancelledNow).toBe(true);
+    expect(first.alreadyTerminal).toBe(false);
+    expect(first.status).toBe("cancelled");
+
+    const after = await service.getMatchRecord("qa-abandon-1");
+    expect(after?.status).toBe("cancelled");
+    expect(after?.prizeFunding?.status).toBe("cancelled_refunded");
+    expect(after?.events.filter((e) => e.type === "match.cancelled")).toHaveLength(1);
+
+    const second = await service.cancelMatch({
+      matchId: "qa-abandon-1",
+      reason: "stuck_live_again",
+      clientActionId: "cancel-qa-abandon-1",
+      occurredAtMs: 6000,
+    });
+    expect(second.alreadyTerminal).toBe(true);
+    expect(second.cancelledNow).toBe(false);
+    expect(second.status).toBe("cancelled");
+
+    const afterRetry = await service.getMatchRecord("qa-abandon-1");
+    expect(afterRetry?.events.filter((e) => e.type === "match.cancelled")).toHaveLength(1);
+
+    const third = await service.cancelMatch({
+      matchId: "qa-abandon-1",
+      reason: "other-key",
+      clientActionId: "cancel-qa-abandon-1-other",
+      occurredAtMs: 7000,
+    });
+    expect(third.alreadyTerminal).toBe(true);
+    expect(third.cancelledNow).toBe(false);
+    expect((await service.getMatchRecord("qa-abandon-1"))?.events.filter((e) => e.type === "match.cancelled")).toHaveLength(1);
+
+    await expect(
+      service.dispatchCommand({
+        matchId: "qa-abandon-1",
+        clientActionId: "post-cancel",
+        occurredAtMs: 8000,
+        action: {
+          gameType: "quiz_arena",
+          type: "submit_answer",
+          userId: "u1",
+          selectedIndex: 0,
+        },
+      })
+    ).rejects.toThrow(/cancelled/i);
+  });
+
+  it("leaves a completed match untouched when cancel is requested", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const { state: quiz } = createQuizArenaMatch({
+      matchId: "qa-done-1",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-done",
+      nowMs: 1000,
+    });
+    await service.registerMatch({
+      matchId: "qa-done-1",
+      status: "completed",
+      initialEngine: { gameType: "quiz_arena", state: { ...quiz, phase: "completed" } },
+    });
+
+    const result = await service.cancelMatch({
+      matchId: "qa-done-1",
+      reason: "too_late",
+      clientActionId: "cancel-done",
+    });
+    expect(result.alreadyTerminal).toBe(true);
+    expect(result.cancelledNow).toBe(false);
+    expect(result.status).toBe("completed");
+    expect((await service.getMatchRecord("qa-done-1"))?.status).toBe("completed");
+  });
 });

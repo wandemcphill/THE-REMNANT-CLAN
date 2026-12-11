@@ -12,7 +12,8 @@ The phase table below is a historical log. It is not the current completion reco
 - `main` is `bbdc218`, not PR #239.
 - Live `schema_migrations` contains `20261270` through `20261279`. Arena match, ticket, and assignment tables exist. At inspection, before and after `20261279`, they held no rows.
 - `trc_arena_queue_assignments.user_id` is the primary key. Before migration `20261279`, a claim row was removed only when match creation failed. A completed or cancelled match left the row in place, and the queue API treated that row as a permanent active match.
-- `20261279` releases assignments when a match becomes `completed` or `cancelled`, and `trc_arena_active_queue_match` releases a missing match row after 30 seconds. A `scheduled` or `live` match, and a claim still inside that 30-second window, keeps the assignment. There is still no timeout that marks a stuck `live` match abandoned.
+- `20261279` releases assignments when a match becomes `completed` or `cancelled`, and `trc_arena_active_queue_match` releases a missing match row after 30 seconds. A `scheduled` or `live` match, and a claim still inside that 30-second window, keeps the assignment.
+- Stuck-`live` abandon/cancel (D-QUEUE-02): `ArenaServerService.cancelMatch` and `POST /api/arena/matches/[matchId]/cancel` move non-terminal matches to `cancelled` (idempotent), void unsettled prize funding, and rely on the release trigger. No automatic age-based sweeper yet.
 - Member matchmaking creates Naija Quiz Arena only. Penalty Clash, Dice Race, Drop Zone, Roll & Drop, and Quiz Game Show are not member-queue modes.
 - The public subscribers list no longer substitutes the TRC username when a TikTok handle is missing.
 
