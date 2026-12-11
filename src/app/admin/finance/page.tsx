@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
+import { ArenaPrizeReconcileDesk } from "@/components/finance/ArenaPrizeReconcileDesk";
 import { FinanceControlTowerClient } from "@/components/finance/FinanceControlTowerClient";
 import { RaffleCommitRevealAuditor } from "@/components/finance/RaffleCommitRevealAuditor";
 import { RaffleSponsorContributeCard } from "@/components/finance/RaffleSponsorContributeCard";
@@ -191,6 +192,7 @@ export default async function AdminFinancePage() {
         orphanSeeds={orphanSeeds}
       />
       <div className="mt-6 space-y-6">
+        <ArenaPrizeReconcileDesk />
         <RaffleCommitRevealAuditor reports={auditReports} />
         <RaffleSponsorContributeCard
           draws={(draws as never[]) || []}
