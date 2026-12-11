@@ -103,6 +103,42 @@ describe("ArenaLobbyClient", () => {
     expect(screen.getByRole("button", { name: /leave queue/i })).toBeInTheDocument();
   });
 
+  it("shows winnerId chip on completed lobby matches", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/arena/matches")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              matches: [
+                {
+                  matchId: "m-winner-1",
+                  gameType: "quiz_arena",
+                  status: "completed",
+                  broadcastDelayMs: 0,
+                  currentSeq: 4,
+                  round: 2,
+                  prizeVerified: false,
+                  winnerId: "winner-user-99",
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      })
+    );
+
+    render(<ArenaLobbyClient isAuthenticated isStaff={false} username="fan" />);
+    await waitFor(() => {
+      expect(screen.getByText(/Winner · winner-u/i)).toBeInTheDocument();
+    });
+  });
+
   it("surfaces matchmaking errors with StatusBanner", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

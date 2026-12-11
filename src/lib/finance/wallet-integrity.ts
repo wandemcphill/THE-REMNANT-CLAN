@@ -62,6 +62,15 @@ export function assertDailyClaimGrant(input: {
   return { ok: true };
 }
 
+/** FUND-05: map exhausted platform pool to a member-facing empty state. */
+export function isDailyClaimPoolExhausted(message: string | null | undefined): boolean {
+  if (!message) return false;
+  return /promotional allocation exhausted/i.test(message);
+}
+
+export const DAILY_CLAIM_POOL_EMPTY_COPY =
+  "Today’s promotional pool is empty. Come back later — no TRC was credited.";
+
 /**
  * Raffle buy idempotency treats promotional_amount as material.
  * Mirrors server check in trc_raffle_buy_tickets.

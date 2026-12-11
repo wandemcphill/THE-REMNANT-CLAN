@@ -121,4 +121,34 @@ describe("DailyClaimClient", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("Already claimed today");
     });
   });
+
+  it("shows pool-empty empty state when promotional allocation is exhausted", async () => {
+    const user = userEvent.setup();
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: "promotional allocation exhausted" },
+    });
+
+    render(
+      <DailyClaimClient
+        currentUser={member}
+        initialStatus={{
+          claim_day: "2026-12-11",
+          timezone: "Africa/Lagos",
+          available: true,
+          claimed: false,
+          amount: 5,
+        }}
+      />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Claim 5 Promotional TRC" })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Pool empty for now")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /Claim 5/i })).toBeNull();
+  });
 });

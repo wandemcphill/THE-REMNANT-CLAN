@@ -9,7 +9,12 @@ import {
 } from "@/lib/finance/ledger";
 import type { Profile } from "@/types/database";
 
-export default async function WalletPage() {
+export default async function WalletPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ purchase?: string }>;
+}) {
+  const { purchase: purchaseReturnRef } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -50,6 +55,7 @@ export default async function WalletPage() {
       transactionsError={txError}
       purchaseOrders={purchaseOrders}
       purchaseOrdersError={poError}
+      purchaseReturnRef={purchaseReturnRef ?? null}
     />
     </PageFrame>
   );

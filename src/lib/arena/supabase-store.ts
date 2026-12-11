@@ -158,7 +158,7 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
     let query = this.db
       .from("trc_arena_matches")
       .select(
-        "id, tournament_id, game_type, status, broadcast_delay_ms, current_seq, round, completed_at"
+        "id, tournament_id, game_type, status, broadcast_delay_ms, current_seq, round, completed_at, winner_user_id"
       );
     if (opts?.status) {
       query = query.eq("status", opts.status);
@@ -182,6 +182,7 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
           current_seq: number;
           round: number;
           completed_at: string | null;
+          winner_user_id: string | null;
         }>)
       : [];
     const nowMs = Date.now();
@@ -204,6 +205,8 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
         currentSeq: held ? 0 : Number(row.current_seq ?? 0),
         round: held ? 0 : Number(row.round ?? 1),
         prizeVerified: verified.has(row.id),
+        // Hide winner during broadcast delay (held as live) and before completion.
+        winnerId: held || row.status !== "completed" ? null : row.winner_user_id ?? null,
       };
     });
   }

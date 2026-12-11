@@ -516,7 +516,9 @@ export function ArenaLobbyClient({
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {match.status === "completed" ? (
                       <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
-                        Result ready · open for scoreboard &amp; replay
+                        {match.winnerId
+                          ? `Winner · ${match.winnerId.slice(0, 8)}…`
+                          : "Result ready · open for scoreboard & replay"}
                       </span>
                     ) : null}
                     {match.broadcastDelayMs > 0 ? (
