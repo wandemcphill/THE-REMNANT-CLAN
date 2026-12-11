@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 
 export type TraderP2pOrder = {
@@ -19,7 +20,7 @@ export type TraderP2pOrder = {
   customer?: { username: string; display_name: string } | { username: string; display_name: string }[] | null;
 };
 
-const fieldClass = "mt-1 trc-field";
+const fieldClass = "mt-1 trc-field min-h-11";
 
 const OPEN = new Set(["created", "payment_pending", "proof_submitted", "disputed"]);
 
@@ -43,8 +44,19 @@ export function TraderOrdersClient({
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [msgTone, setMsgTone] = useState<"success" | "error">("success");
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [proofs, setProofs] = useState<Record<string, string>>({});
+
+  function fail(message: string) {
+    setMsgTone("error");
+    setMsg(message);
+  }
+
+  function ok(message: string) {
+    setMsgTone("success");
+    setMsg(message);
+  }
 
   async function confirmRelease(orderId: string) {
     setBusy(orderId);
@@ -55,17 +67,17 @@ export function TraderOrdersClient({
     });
     setBusy(null);
     if (error) {
-      setMsg(error.message);
+      fail(error.message);
       return;
     }
-    setMsg("Escrow released.");
+    ok("Escrow released.");
     router.refresh();
   }
 
   async function submitProof(order: TraderP2pOrder) {
     const note = (proofs[order.id] || "").trim();
     if (!note) {
-      setMsg("Payment proof note is required.");
+      fail("Payment proof note is required.");
       return;
     }
     setBusy(order.id);
@@ -77,17 +89,17 @@ export function TraderOrdersClient({
     });
     setBusy(null);
     if (error) {
-      setMsg(error.message);
+      fail(error.message);
       return;
     }
-    setMsg("Payment proof submitted.");
+    ok("Payment proof submitted.");
     router.refresh();
   }
 
   async function openDispute(orderId: string) {
     const reason = (reasons[orderId] || "").trim();
     if (!reason) {
-      setMsg("Dispute reason is required.");
+      fail("Dispute reason is required.");
       return;
     }
     setBusy(orderId);
@@ -100,37 +112,44 @@ export function TraderOrdersClient({
     });
     setBusy(null);
     if (error) {
-      setMsg(error.message);
+      fail(error.message);
       return;
     }
-    setMsg("Dispute opened.");
+    ok("Dispute opened.");
     router.refresh();
   }
 
   if (loadError) {
     return (
-      <p className="text-sm text-rose-300" role="alert">
-        {loadError}
-      </p>
+      <StatusBanner
+        tone="error"
+        title="Orders unavailable"
+        message={loadError}
+      />
     );
   }
 
   if (orders.length === 0) {
     return (
-      <div className="trc-empty trc-fade-in">
-        <p className="font-semibold text-zinc-100">No marketplace orders yet.</p>
-      </div>
+      <EmptyState
+        eyebrow="Trader desk"
+        title="No marketplace orders yet"
+        description="When members open buy or sell orders against your offers, they appear here for proof and release."
+        actionLabel="Manage offers"
+        actionHref="/trader/offers"
+      />
     );
   }
 
   return (
     <section className="trc-card trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
-      <p className="trc-eyebrow">Open book</p>
-      {msg ? (
-        <p className="text-amber-200" role="status">
-          {msg}
+      <div>
+        <p className="trc-eyebrow">Open book</p>
+        <p className="mt-1 text-sm text-zinc-400">
+          Confirm release only after fiat arrives on a customer buy. Submit proof when you pay a customer sell.
         </p>
-      ) : null}
+      </div>
+      {msg ? <StatusBanner tone={msgTone} message={msg} /> : null}
       <ul>
         {orders.map((order) => {
           const traderReceivesFiat = order.direction === "user_buys";
@@ -166,15 +185,15 @@ export function TraderOrdersClient({
                   type="button"
                   disabled={busy === order.id}
                   onClick={() => void confirmRelease(order.id)}
-                  className="trc-gold-btn mt-3 inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+                  className="trc-gold-btn mt-3 inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
                 >
                   {busy === order.id ? "Releasing…" : "Confirm release"}
                 </button>
               ) : null}
 
               {canProve ? (
-                <div className="mt-3 max-w-md">
-                  <label className="text-xs text-zinc-400">
+                <div className="mt-3 max-w-md space-y-2">
+                  <label className="block text-xs text-zinc-400">
                     Payment proof
                     <input
                       className={fieldClass}
@@ -189,7 +208,7 @@ export function TraderOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void submitProof(order)}
-                    className="trc-gold-btn mt-2 inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+                    className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
                   >
                     Submit proof
                   </button>
@@ -197,19 +216,23 @@ export function TraderOrdersClient({
               ) : null}
 
               {!traderReceivesFiat && order.status === "proof_submitted" ? (
-                <p className="mt-3 text-xs text-zinc-500">
-                  Waiting for the customer to confirm release.
-                </p>
+                <StatusBanner
+                  className="mt-3"
+                  tone="info"
+                  message="Waiting for the customer to confirm release."
+                />
               ) : null}
               {traderReceivesFiat && order.status === "payment_pending" ? (
-                <p className="mt-3 text-xs text-zinc-500">
-                  Waiting for the customer to submit payment proof.
-                </p>
+                <StatusBanner
+                  className="mt-3"
+                  tone="info"
+                  message="Waiting for the customer to submit payment proof."
+                />
               ) : null}
 
               {canDispute ? (
-                <div className="mt-3 max-w-md">
-                  <label className="text-xs text-zinc-400">
+                <div className="mt-3 max-w-md space-y-2">
+                  <label className="block text-xs text-zinc-400">
                     Dispute reason
                     <input
                       className={fieldClass}
@@ -223,14 +246,18 @@ export function TraderOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void openDispute(order.id)}
-                    className="trc-btn-quiet mt-2 disabled:opacity-50"
+                    className="trc-btn-quiet w-full sm:w-auto disabled:opacity-50"
                   >
                     Open dispute
                   </button>
                 </div>
               ) : null}
               {order.status === "disputed" ? (
-                <p className="mt-3 text-xs text-amber-200/80">Dispute is with the admin desk.</p>
+                <StatusBanner
+                  className="mt-3"
+                  tone="warning"
+                  message="Dispute is with the admin desk."
+                />
               ) : null}
             </li>
           );

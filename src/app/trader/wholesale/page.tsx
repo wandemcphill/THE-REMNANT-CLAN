@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/PageChrome";
+import { StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/server";
 import { TraderWholesaleClient } from "@/components/finance/TraderWholesaleClient";
 
@@ -37,9 +38,11 @@ export default async function TraderWholesalePage() {
         description="Approved traders buy inventory from treasury. Coins land in the trader wallet after payment settles."
       />
       {error ? (
-        <p className="text-sm text-rose-300" role="alert">
-          {error.message}
-        </p>
+        <StatusBanner
+          tone="error"
+          title="Wholesale unavailable"
+          message={error.message}
+        />
       ) : (
         <TraderWholesaleClient
           sellRate={(settings?.wholesale_sell_rate_ngn as string | number | null) ?? null}

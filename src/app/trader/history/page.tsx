@@ -1,4 +1,5 @@
-import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/server";
 import { listWalletTransactions } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -59,9 +60,12 @@ export default async function TraderHistoryPage() {
         description="Ledger movements, offer rate changes, and closed marketplace orders. Figures come from the live tables."
       />
       {loadError ? (
-        <p className="mt-4 text-sm text-rose-300" role="alert">
-          {loadError}
-        </p>
+        <StatusBanner
+          className="mb-6"
+          tone="error"
+          title="History unavailable"
+          message={loadError}
+        />
       ) : null}
 
       <div className="trc-card trc-fade-in space-y-6 rounded-3xl p-5 sm:p-6">
@@ -71,7 +75,10 @@ export default async function TraderHistoryPage() {
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Ledger</h2>
           </div>
           {transactions.rows.length === 0 ? (
-            <EmptyState title="No ledger transactions yet." />
+            <EmptyState
+              title="No ledger transactions yet"
+              description="Wholesale fills, escrow moves, and buybacks will list here as they settle."
+            />
           ) : (
             <ul>
               {transactions.rows.map((txn) => (
@@ -96,7 +103,12 @@ export default async function TraderHistoryPage() {
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Rate changes</h2>
           </div>
           {(audits || []).length === 0 ? (
-            <EmptyState title="No rate changes recorded." />
+            <EmptyState
+              title="No rate changes recorded"
+              description="Saving a new offer rate appends an audit row here."
+              actionLabel="Manage offers"
+              actionHref="/trader/offers"
+            />
           ) : (
             <ul>
               {((audits || []) as RateAudit[]).map((row) => (
@@ -119,7 +131,12 @@ export default async function TraderHistoryPage() {
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Closed orders</h2>
           </div>
           {(closed || []).length === 0 ? (
-            <EmptyState title="No closed marketplace orders." />
+            <EmptyState
+              title="No closed marketplace orders"
+              description="Released, expired, cancelled, and admin-resolved orders land in this history."
+              actionLabel="Open orders"
+              actionHref="/trader/orders"
+            />
           ) : (
             <ul>
               {((closed || []) as ClosedOrder[]).map((order) => (

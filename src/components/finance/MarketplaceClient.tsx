@@ -60,6 +60,8 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       : `${Math.random().toString(36).slice(2)}${Date.now()}`;
   }
 
+  const filtersActive = Boolean(nationality || country || payment || asset !== "trc_coin");
+
   const filtered = useMemo(() => {
     return offers.filter((o) => {
       if (asset !== "all" && o.asset_unit !== asset) return false;
@@ -77,8 +79,16 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
     });
   }, [offers, asset, nationality, country, payment]);
 
+  function clearFilters() {
+    setNationality("");
+    setCountry("");
+    setAsset("trc_coin");
+    setPayment("");
+  }
+
   async function openOrder(offer: OfferRow) {
     if (!currentUserId) {
+      setOrderOpened(false);
       setMessage("Sign in to open an order.");
       return;
     }
@@ -136,48 +146,68 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
 
   return (
     <div className="space-y-6">
+      {!currentUserId ? (
+        <StatusBanner
+          tone="info"
+          title="Sign in required to order"
+          message="Browse freely. Opening a buy or sell order needs a signed-in clan account."
+        />
+      ) : null}
+
       <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
-        <p className="trc-eyebrow">Find an offer</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="text-xs text-zinc-400">
-          Nationality
-          <input
-            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
-            value={nationality}
-            onChange={(e) => setNationality(e.target.value)}
-            placeholder="Separate from country of operation"
-          />
-        </label>
-        <label className="text-xs text-zinc-400">
-          Country of operation
-          <input
-            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-          />
-        </label>
-        <label className="text-xs text-zinc-400">
-          Asset
-          <select
-            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
-            value={asset}
-            onChange={(e) => setAsset(e.target.value as typeof asset)}
-          >
-            <option value="trc_coin">TRC Coin</option>
-            <option value="tiktok_coin">TikTok Coin (advertised)</option>
-            <option value="all">All</option>
-          </select>
-        </label>
-        <label className="text-xs text-zinc-400">
-          Filter by payment method
-          <input
-            className="mt-1 trc-field px-3 py-2 text-sm text-zinc-100"
-            value={payment}
-            onChange={(e) => setPayment(e.target.value)}
-            placeholder="bank / crypto"
-          />
-        </label>
-      </div>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="trc-eyebrow">Find an offer</p>
+            <p className="mt-1 text-sm text-zinc-400">
+              Filter the live book, then set quantity and payment method on a TRC Coin offer.
+            </p>
+          </div>
+          {filtersActive ? (
+            <button type="button" onClick={clearFilters} className="trc-btn-quiet text-xs">
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-xs text-zinc-400">
+            Nationality
+            <input
+              className="mt-1 trc-field min-h-11 px-3 py-2 text-sm text-zinc-100"
+              value={nationality}
+              onChange={(e) => setNationality(e.target.value)}
+              placeholder="Separate from country of operation"
+            />
+          </label>
+          <label className="text-xs text-zinc-400">
+            Country of operation
+            <input
+              className="mt-1 trc-field min-h-11 px-3 py-2 text-sm text-zinc-100"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+            />
+          </label>
+          <label className="text-xs text-zinc-400">
+            Asset
+            <select
+              className="mt-1 trc-field min-h-11 px-3 py-2 text-sm text-zinc-100"
+              value={asset}
+              onChange={(e) => setAsset(e.target.value as typeof asset)}
+            >
+              <option value="trc_coin">TRC Coin</option>
+              <option value="tiktok_coin">TikTok Coin (advertised)</option>
+              <option value="all">All</option>
+            </select>
+          </label>
+          <label className="text-xs text-zinc-400">
+            Filter by payment method
+            <input
+              className="mt-1 trc-field min-h-11 px-3 py-2 text-sm text-zinc-100"
+              value={payment}
+              onChange={(e) => setPayment(e.target.value)}
+              placeholder="bank / crypto"
+            />
+          </label>
+        </div>
       </section>
 
       {message ? (
@@ -189,9 +219,17 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
           {orderOpened ? (
             <Link
               href="/marketplace/orders"
-              className="inline-flex text-sm text-amber-200 underline underline-offset-2"
+              className="inline-flex min-h-11 items-center text-sm text-amber-200 underline underline-offset-2"
             >
               Open your orders
+            </Link>
+          ) : null}
+          {!orderOpened && message.includes("Sign in") ? (
+            <Link
+              href={`/auth?mode=login&next=/marketplace/${mode}`}
+              className="inline-flex min-h-11 items-center text-sm text-amber-200 underline underline-offset-2"
+            >
+              Sign in to continue
             </Link>
           ) : null}
         </div>
@@ -200,103 +238,130 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       {filtered.length === 0 ? (
         <EmptyState
           eyebrow="Marketplace"
-          title="No live offers match these filters"
-          description="Try broadening your nationality, country, or payment method filters, or check the opposite side of the book."
+          title={
+            offers.length === 0
+              ? "No live offers on this side"
+              : "No live offers match these filters"
+          }
+          description={
+            offers.length === 0
+              ? mode === "buy"
+                ? "Traders have not published active sell offers yet. Check sell, or try again later."
+                : "Traders have not published active buy offers yet. Check buy, or try again later."
+              : "Try broadening nationality, country, asset, or payment method, or switch sides of the book."
+          }
           actionLabel={mode === "buy" ? "View sell offers" : "View buy offers"}
           actionHref={mode === "buy" ? "/marketplace/sell" : "/marketplace/buy"}
         />
       ) : (
         <ul className="trc-card rounded-3xl p-5 sm:p-6">
-          {filtered.map((offer) => (
-            <li key={offer.id} className="trc-row grid gap-3 md:grid-cols-[1fr_auto]">
-              <div>
-                <p className="text-zinc-100">
-                  {offer.trader?.display_name || offer.profile?.username || "Trader"}
-                  {offer.profile?.status === "approved" ? (
-                    <span className="ml-2 text-[10px] uppercase tracking-wide text-emerald-300">
-                      Verified
-                    </span>
-                  ) : null}
-                </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Nationality {offer.profile?.nationality || "—"} · Operates in{" "}
-                  {offer.profile?.country_of_operation || "—"}
-                </p>
-                <p className="mt-2 font-mono text-amber-200">
-                  {formatNgn(offer.rate_ngn)} / coin
-                </p>
-                <p className="mt-1 text-sm text-zinc-400">
-                  {mode === "buy"
-                    ? `Available ${formatTrcCoin(offer.available_qty || 0)}`
-                    : `Can buy ${formatTrcCoin(offer.buy_capacity || 0)}`}
-                  {offer.asset_unit === "tiktok_coin"
-                    ? ` · TikTok (${offer.tiktok_inventory_status || "trader_reported"})`
-                    : ""}
-                </p>
-                <p className="text-xs text-zinc-500">
-                  Min {formatTrcCoin(offer.min_qty)}
-                  {offer.max_qty ? ` · Max ${formatTrcCoin(offer.max_qty)}` : ""} ·{" "}
-                  {(offer.payment_methods || []).join(", ") || "Payment methods on request"} ·{" "}
-                  {offer.completed_orders} completed · {offer.completion_percent}% · rating{" "}
-                  {offer.rating_avg ?? "—"}
-                </p>
-              </div>
-              <div className="flex flex-col gap-2">
-                {offer.asset_unit === "trc_coin" ? (
-                  <>
-                    <input
-                      className="trc-field font-mono"
-                      placeholder="Qty"
-                      value={qty[offer.id] || ""}
-                      onChange={(e) =>
-                        setQty((prev) => ({ ...prev, [offer.id]: e.target.value }))
-                      }
-                    />
-                    {offerPaymentMethods(offer.payment_methods).length > 0 ? (
-                      <select
-                        className="trc-field px-3 py-2 text-sm text-zinc-100"
-                        value={methodByOffer[offer.id] || ""}
-                        onChange={(e) =>
-                          setMethodByOffer((prev) => ({
-                            ...prev,
-                            [offer.id]: e.target.value,
-                          }))
-                        }
-                        aria-label={`Payment method for ${offer.trader?.display_name || "offer"}`}
-                      >
-                        <option value="">Choose payment method</option>
-                        {offerPaymentMethods(offer.payment_methods).map((method) => (
-                          <option key={method} value={method}>
-                            {method}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <p className="max-w-[14rem] text-xs text-zinc-500">
-                        This offer has no payment method.
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      disabled={
-                        busy === offer.id ||
-                        offerPaymentMethods(offer.payment_methods).length === 0
-                      }
-                      onClick={() => void openOrder(offer)}
-                      className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
-                    >
-                      {busy === offer.id ? "Opening…" : mode === "buy" ? "Buy" : "Sell"}
-                    </button>
-                  </>
-                ) : (
-                  <p className="max-w-[14rem] text-xs text-zinc-500">
-                    TikTok Coin ads are not ledger inventory. Arrange settlement with the
-                    trader outside the TRC Coin wallet.
+          <li className="mb-3 text-xs text-zinc-500">
+            {filtered.length} offer{filtered.length === 1 ? "" : "s"} · set qty and payment, then{" "}
+            {mode === "buy" ? "Buy" : "Sell"}
+          </li>
+          {filtered.map((offer) => {
+            const traderLabel =
+              offer.trader?.display_name || offer.profile?.username || "Trader";
+            const methods = offerPaymentMethods(offer.payment_methods);
+            return (
+              <li
+                key={offer.id}
+                className="trc-row grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)] md:items-start"
+              >
+                <div className="min-w-0">
+                  <p className="text-zinc-100">
+                    {traderLabel}
+                    {offer.profile?.status === "approved" ? (
+                      <span className="ml-2 text-[10px] uppercase tracking-wide text-emerald-300">
+                        Verified
+                      </span>
+                    ) : null}
                   </p>
-                )}
-              </div>
-            </li>
-          ))}
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Nationality {offer.profile?.nationality || "—"} · Operates in{" "}
+                    {offer.profile?.country_of_operation || "—"}
+                  </p>
+                  <p className="mt-2 font-mono text-amber-200">
+                    {formatNgn(offer.rate_ngn)} / coin
+                  </p>
+                  <p className="mt-1 text-sm text-zinc-400">
+                    {mode === "buy"
+                      ? `Available ${formatTrcCoin(offer.available_qty || 0)}`
+                      : `Can buy ${formatTrcCoin(offer.buy_capacity || 0)}`}
+                    {offer.asset_unit === "tiktok_coin"
+                      ? ` · TikTok (${offer.tiktok_inventory_status || "trader_reported"})`
+                      : ""}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    Min {formatTrcCoin(offer.min_qty)}
+                    {offer.max_qty ? ` · Max ${formatTrcCoin(offer.max_qty)}` : ""} ·{" "}
+                    {(offer.payment_methods || []).join(", ") || "Payment methods on request"} ·{" "}
+                    {offer.completed_orders} completed · {offer.completion_percent}% · rating{" "}
+                    {offer.rating_avg ?? "—"}
+                  </p>
+                </div>
+                <div className="flex w-full flex-col gap-2">
+                  {offer.asset_unit === "trc_coin" ? (
+                    <>
+                      <label className="text-xs text-zinc-400">
+                        Quantity
+                        <input
+                          className="mt-1 trc-field min-h-11 w-full font-mono"
+                          placeholder={String(offer.min_qty)}
+                          inputMode="decimal"
+                          value={qty[offer.id] || ""}
+                          onChange={(e) =>
+                            setQty((prev) => ({ ...prev, [offer.id]: e.target.value }))
+                          }
+                          aria-label={`Quantity for ${traderLabel}`}
+                        />
+                      </label>
+                      {methods.length > 0 ? (
+                        <label className="text-xs text-zinc-400">
+                          Payment method
+                          <select
+                            className="mt-1 trc-field min-h-11 w-full px-3 py-2 text-sm text-zinc-100"
+                            value={methodByOffer[offer.id] || ""}
+                            onChange={(e) =>
+                              setMethodByOffer((prev) => ({
+                                ...prev,
+                                [offer.id]: e.target.value,
+                              }))
+                            }
+                            aria-label={`Payment method for ${traderLabel}`}
+                          >
+                            <option value="">Choose payment method</option>
+                            {methods.map((method) => (
+                              <option key={method} value={method}>
+                                {method}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <p className="text-xs text-zinc-500">
+                          This offer has no payment method.
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy === offer.id || methods.length === 0}
+                        onClick={() => void openOrder(offer)}
+                        className="trc-gold-btn w-full rounded-xl px-4 text-sm disabled:opacity-50"
+                      >
+                        {busy === offer.id ? "Opening…" : mode === "buy" ? "Buy" : "Sell"}
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-xs text-zinc-500">
+                      TikTok Coin ads are not ledger inventory. Arrange settlement with the
+                      trader outside the TRC Coin wallet.
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

@@ -6,6 +6,7 @@ import {
   MemberOrdersClient,
   type MemberP2pOrder,
 } from "@/components/finance/MemberOrdersClient";
+import { MarketplaceSubNav } from "@/components/finance/MarketplaceSubNav";
 
 export default async function MarketplaceOrdersPage() {
   const supabase = await createClient();
@@ -30,19 +31,12 @@ export default async function MarketplaceOrdersPage() {
         title="Your orders"
         description="Submit payment proof when you are buying. Confirm release when you are selling and the trader has paid you."
         action={
-          <>
-            <Link href="/marketplace/buy" className="trc-btn-quiet">
-              Buy coins
-            </Link>
-            <Link href="/marketplace/sell" className="trc-btn-quiet">
-              Sell coins
-            </Link>
-            <Link href="/wallet" className="trc-btn-quiet">
-              Wallet
-            </Link>
-          </>
+          <Link href="/wallet" className="trc-btn-quiet">
+            Wallet
+          </Link>
         }
       />
+      <MarketplaceSubNav />
       <MemberOrdersClient
         orders={(data || []) as MemberP2pOrder[]}
         loadError={error?.message ?? null}

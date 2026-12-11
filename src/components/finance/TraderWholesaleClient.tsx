@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import { decideWholesaleCheckout } from "@/lib/finance/wholesale-attempt";
@@ -192,9 +192,10 @@ export function TraderWholesaleClient({
         </p>
 
         {paymentMode === "paused" ? (
-          <p className="text-amber-200" role="status">
-            Wholesale purchases are paused.
-          </p>
+          <StatusBanner
+            tone="warning"
+            message="Wholesale purchases are paused."
+          />
         ) : null}
 
         {paymentMode === "automatic" && providers.length === 0 ? (
@@ -212,7 +213,7 @@ export function TraderWholesaleClient({
               <input
                 required
                 inputMode="decimal"
-                className="mt-1 trc-field"
+                className="mt-1 trc-field min-h-11"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
               />
@@ -220,7 +221,7 @@ export function TraderWholesaleClient({
             <label className="block text-xs text-zinc-400">
               Provider
               <select
-                className="mt-1 trc-field"
+                className="mt-1 trc-field min-h-11"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as Provider)}
               >
@@ -239,7 +240,7 @@ export function TraderWholesaleClient({
             <button
               type="submit"
               disabled={busy}
-              className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+              className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
             >
               {busy ? "Opening checkout…" : "Continue to checkout"}
             </button>
@@ -247,9 +248,16 @@ export function TraderWholesaleClient({
         ) : null}
 
         {msg ? (
-          <p className="text-amber-200" role="status">
-            {msg}
-          </p>
+          <StatusBanner
+            tone={
+              msg.toLowerCase().includes("enter") ||
+              msg.toLowerCase().includes("failed") ||
+              msg.toLowerCase().includes("error")
+                ? "error"
+                : "info"
+            }
+            message={msg}
+          />
         ) : null}
       </section>
 
