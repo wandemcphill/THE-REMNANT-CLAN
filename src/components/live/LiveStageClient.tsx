@@ -516,7 +516,7 @@ export function LiveStageClient({
       <div className="trc-chip-row">
         {(
           [
-            { id: "wheel", label: "Spin-the-Wheel Draw", icon: Gift },
+            { id: "wheel", label: "TV Spin Wheel", icon: Gift },
             { id: "scoreboard", label: "Live Battle Scoreboard", icon: Swords },
             { id: "soundboard", label: "Studio Soundboard & Ticker", icon: Radio },
           ] as const

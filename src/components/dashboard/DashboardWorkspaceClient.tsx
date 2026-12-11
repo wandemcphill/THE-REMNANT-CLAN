@@ -313,7 +313,7 @@ export function DashboardWorkspaceClient({
       onClick: () => setTab("wallet"),
     },
     {
-      label: "Raffle Tickets",
+      label: "Loyalty tickets",
       value: String(tickets),
       icon: Ticket,
       tone: "text-emerald-300",
@@ -433,7 +433,9 @@ export function DashboardWorkspaceClient({
       setTickets((t) => t + (mission.raffle_reward || 0));
       setCheckinToast(
         `✓ Mission completed! +${mission.points_reward} Points${
-          mission.raffle_reward ? ` & +${mission.raffle_reward} Raffle Ticket` : ""
+          mission.raffle_reward
+            ? ` & +${mission.raffle_reward} loyalty ticket`
+            : ""
         }!`
       );
       router.refresh();
@@ -749,10 +751,10 @@ export function DashboardWorkspaceClient({
                   </h2>
                   <p className="text-xs text-zinc-400">
                     {daysToNextTicket === 0
-                      ? "Bonus Raffle Ticket milestone reached. Keep your streak alive tomorrow."
+                      ? "Bonus loyalty ticket milestone reached. Keep your streak alive tomorrow."
                       : `Complete missions in 1 tap right here — ${daysToNextTicket} streak day${
                           daysToNextTicket === 1 ? "" : "s"
-                        } until your next +1 Bonus Raffle Ticket.`}
+                        } until your next +1 bonus loyalty ticket.`}
                   </p>
                 </div>
                 <div className="w-40">

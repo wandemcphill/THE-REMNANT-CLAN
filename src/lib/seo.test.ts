@@ -78,7 +78,21 @@ describe("per-page SEO copy", () => {
   it("raffle copy never calls the draws free, and states the 18+ rule", () => {
     const raffle = PAGE_SEO["/raffle"];
     expect(raffle.description).toMatch(/18\+/);
-    expect(`${raffle.title} ${raffle.description}`).not.toMatch(/\bfree\b/i);
+    // "Not the free giveaways board" is allowed; the raffle itself must not be free.
+    expect(`${raffle.title} ${raffle.description}`).not.toMatch(
+      /\bfree (tickets|entry|draws?|raffles?)\b/i
+    );
+  });
+
+  it("keeps giveaways SEO separate from the paid TRC Coin raffle", () => {
+    const giveaways = PAGE_SEO["/giveaways"];
+    const raffle = PAGE_SEO["/raffle"];
+    expect(giveaways.title).toMatch(/Giveaways/i);
+    expect(giveaways.description).toMatch(/\/raffle/);
+    expect(giveaways.description.toLowerCase()).not.toMatch(/18\+/);
+    expect(raffle.description.toLowerCase()).toMatch(/paid/);
+    expect(raffle.description).toMatch(/giveaways/i);
+    expect(PUBLIC_SEO_ROUTES.some((r) => r.path === "/giveaways")).toBe(true);
   });
 
   it("does not advertise TikTok coin resale or thrift until the owner approves that copy", () => {
