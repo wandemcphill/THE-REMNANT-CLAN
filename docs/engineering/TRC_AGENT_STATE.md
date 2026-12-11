@@ -8,7 +8,7 @@
 
 ## Phase
 
-`VERIFICATION` — discovery workspace written; TQ-02 raffle listing filter implemented; preparing PR.
+`VERIFICATION` — PR [#257](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257) open; watching CI on `cursor/engineering-workspace-baseline-4c9f`.
 
 ## Baseline snapshot (verified this session)
 

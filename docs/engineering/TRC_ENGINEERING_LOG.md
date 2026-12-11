@@ -34,7 +34,9 @@ Append-only session log. Newest entries at the top.
 
 ### VERIFICATION
 - Unit/lint baseline: 310 tests before change.
-- Post-change: raffle-listing tests + full suite + `tsc --noEmit` (see commit notes).
+- Post-change: raffle-listing tests + full suite **319/319** + `tsc --noEmit`.
+- PR: https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257 (branch `cursor/engineering-workspace-baseline-4c9f`).
+- Related open P0: https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/256 (queue release; CI green).
 
 ---
 
