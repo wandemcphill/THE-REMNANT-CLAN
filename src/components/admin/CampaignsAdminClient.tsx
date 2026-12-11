@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { interpretCampaignRewardResult } from "@/lib/campaigns/evidence-review";
 
 type Campaign = {
   id: string;
@@ -356,11 +357,12 @@ export function CampaignsAdminClient({
         setMsg(error.message);
         return;
       }
-      setMsg(
-        decision === "approve"
-          ? `Approved and rewarded${data?.grant ? "" : ""}`
-          : "Submission rejected"
-      );
+      if (decision === "reject") {
+        setMsg("Submission rejected");
+      } else {
+        const interpreted = interpretCampaignRewardResult(data);
+        setMsg(interpreted.message);
+      }
       await reloadSubmissions(reviewFilter);
       await reload();
       router.refresh();

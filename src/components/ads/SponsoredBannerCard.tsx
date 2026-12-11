@@ -3,10 +3,18 @@
 import { useEffect } from "react";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { buildSponsorLabel, isRenderableAdCreative } from "@/lib/monetization/ad-inventory";
 import type { AdCampaign } from "@/types/database";
 
 export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
+  const renderable = isRenderableAdCreative(campaign);
+  const label = buildSponsorLabel({
+    brandName: campaign.brand_name,
+    tier: campaign.tier,
+  });
+
   useEffect(() => {
+    if (!renderable) return;
     const supabase = createClient();
     supabase
       .rpc("track_ad_interaction", {
@@ -14,7 +22,9 @@ export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
         p_event_type: "impression",
       })
       .then(() => {});
-  }, [campaign.id]);
+  }, [campaign.id, renderable]);
+
+  if (!renderable) return null;
 
   function handleAdClick() {
     const supabase = createClient();
@@ -43,10 +53,10 @@ export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
         <div className={`${campaign.media_url ? "md:col-span-7" : "md:col-span-12"} p-4 sm:p-5`}>
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-              <Megaphone className="h-3 w-3" /> Sponsored · {campaign.tier.toUpperCase()} PARTNER
+              <Megaphone className="h-3 w-3" /> {label.badge}
             </span>
             <span className="text-[11px] font-semibold text-zinc-400">
-              {campaign.brand_name}
+              {label.brand}
             </span>
           </div>
 

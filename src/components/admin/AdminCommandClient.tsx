@@ -28,6 +28,12 @@ import {
   TIKTOK_LIVE_FORMATS,
   getFormatSpec,
 } from "@/lib/tiktok-formats";
+import {
+  canTransitionAdInquiryStatus,
+  surfacesForPlacement,
+  type AdCampaignPlacement,
+  type AdInquiryStatus,
+} from "@/lib/monetization/ad-inventory";
 
 interface AdInquiryRow {
   id: string;
@@ -38,6 +44,13 @@ interface AdInquiryRow {
   campaign_goals: string;
   status: string;
   created_at: string;
+}
+
+interface SponsorOption {
+  id: string;
+  company_name: string;
+  slug: string;
+  is_active: boolean;
 }
 
 interface VerificationReqRow {
@@ -58,9 +71,10 @@ export function AdminCommandClient({
   currentUser,
   settings,
   members: initialMembers,
-  inquiries,
+  inquiries: initialInquiries,
   pendingVerifications = [],
   campaigns: initialCampaigns = [],
+  sponsors = [],
 }: {
   currentUser: Profile;
   settings: ClanSettings;
@@ -68,11 +82,13 @@ export function AdminCommandClient({
   inquiries: AdInquiryRow[];
   pendingVerifications?: VerificationReqRow[];
   campaigns?: AdCampaign[];
+  sponsors?: SponsorOption[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>("studio");
   const [members, setMembers] = useState<Profile[]>(initialMembers);
   const [campaigns, setCampaigns] = useState<AdCampaign[]>(initialCampaigns);
+  const [inquiries, setInquiries] = useState<AdInquiryRow[]>(initialInquiries);
   const [memberSearch, setMemberSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [syncingTikTok, setSyncingTikTok] = useState(false);
@@ -114,6 +130,14 @@ export function AdminCommandClient({
     useState<AdCampaign["social_platform"]>("whatsapp");
   const [adMediaUrl, setAdMediaUrl] = useState<string | null>(null);
   const [uploadingAdFile, setUploadingAdFile] = useState(false);
+  const [adSponsorId, setAdSponsorId] = useState("");
+  const [adEntitlementDays, setAdEntitlementDays] = useState("30");
+  const [adApproveEntitlement, setAdApproveEntitlement] = useState(true);
+  const [billingCampaignId, setBillingCampaignId] = useState("");
+  const [billingSponsorId, setBillingSponsorId] = useState("");
+  const [billingRef, setBillingRef] = useState("");
+  const [billingProjected, setBillingProjected] = useState("");
+  const [billingBusy, setBillingBusy] = useState(false);
 
   async function handleAdBannerFileChange(
     e: React.ChangeEvent<HTMLInputElement>
@@ -130,9 +154,36 @@ export function AdminCommandClient({
     }
   }
 
+  async function setInquiryStatus(inquiry: AdInquiryRow, next: AdInquiryStatus) {
+    const from = inquiry.status as AdInquiryStatus;
+    if (!canTransitionAdInquiryStatus(from, next)) {
+      setToast(`Cannot move inquiry from ${from} to ${next}`);
+      return;
+    }
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("trc_ad_inquiry_set_status", {
+      p_inquiry_id: inquiry.id,
+      p_status: next,
+    });
+    if (error) {
+      setToast(error.message);
+      return;
+    }
+    const status = (data?.status as string) || next;
+    setInquiries((prev) =>
+      prev.map((row) => (row.id === inquiry.id ? { ...row, status } : row))
+    );
+    setToast(`✓ Inquiry marked ${status}`);
+    router.refresh();
+  }
+
   async function handleCreateAdCampaign(e: React.FormEvent) {
     e.preventDefault();
     if (!adBrand.trim() || !adHeadline.trim() || !adTargetUrl.trim()) return;
+    if (!/^https?:\/\//i.test(adTargetUrl.trim())) {
+      setToast("Target URL must start with http:// or https://");
+      return;
+    }
     const supabase = createClient();
     const { data, error } = await supabase
       .from("ad_campaigns")
@@ -152,16 +203,77 @@ export function AdminCommandClient({
       .select("*")
       .single();
 
-    if (!error && data) {
-      setCampaigns((prev) => [data as AdCampaign, ...prev]);
-      setAdBrand("");
-      setAdHeadline("");
-      setAdBody("");
-      setAdTargetUrl("");
-      setAdMediaUrl(null);
-      setToast("✓ Exclusive TRC Sponsor Ad Campaign published live!");
-      router.refresh();
+    if (error || !data) {
+      setToast(error?.message || "Could not publish ad campaign");
+      return;
     }
+
+    const created = data as AdCampaign;
+    setCampaigns((prev) => [created, ...prev]);
+
+    let entitlementNote = "";
+    if (adSponsorId) {
+      const days = Math.max(1, Number(adEntitlementDays) || 30);
+      const starts = new Date();
+      const ends = new Date(starts.getTime() + days * 24 * 60 * 60 * 1000);
+      const surfaces = surfacesForPlacement(adPlacement as AdCampaignPlacement);
+      const { error: entError } = await supabase.rpc(
+        "trc_sponsorship_entitlement_upsert",
+        {
+          p_payload: {
+            sponsor_id: adSponsorId,
+            ad_campaign_id: created.id,
+            tier: adTier === "platinum" || adTier === "gold" ? "principal" : "supporting",
+            category_key: adPlacement,
+            exclusive_category: false,
+            allowed_surfaces: [...surfaces],
+            starts_at: starts.toISOString(),
+            ends_at: ends.toISOString(),
+            approve_now: adApproveEntitlement,
+          },
+        }
+      );
+      entitlementNote = entError
+        ? ` (entitlement failed: ${entError.message})`
+        : adApproveEntitlement
+          ? " · entitlement approved"
+          : " · entitlement drafted";
+    }
+
+    setAdBrand("");
+    setAdHeadline("");
+    setAdBody("");
+    setAdTargetUrl("");
+    setAdMediaUrl(null);
+    setToast(`✓ Sponsor ad published${entitlementNote}`);
+    router.refresh();
+  }
+
+  async function submitBillingDraft(e: React.FormEvent) {
+    e.preventDefault();
+    setBillingBusy(true);
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("trc_ad_revenue_settlement_draft", {
+      p_payload: {
+        sponsor_id: billingSponsorId || null,
+        ad_campaign_id: billingCampaignId || null,
+        external_reference: billingRef.trim(),
+        projected_ngn: Number(billingProjected) || 0,
+        status: "projected",
+        notes: "Admin billing draft — not reconciled cash",
+      },
+    });
+    setBillingBusy(false);
+    if (error) {
+      setToast(error.message);
+      return;
+    }
+    setBillingRef("");
+    setBillingProjected("");
+    setToast(
+      `✓ Billing draft ${data?.external_reference || ""} saved (prize guarantee still false)`
+    );
+    router.refresh();
   }
 
   async function toggleCampaignActive(campaign: AdCampaign) {
@@ -791,25 +903,52 @@ export function AdminCommandClient({
               </p>
             ) : (
               <div className="space-y-2.5 max-h-96 overflow-y-auto">
-                {inquiries.map((inq) => (
-                  <div
-                    key={inq.id}
-                    className="trc-row text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-white">
-                        {inq.company_or_name}
-                      </span>
-                      <span className="uppercase text-[10px] font-extrabold text-amber-300">
-                        {inq.desired_tier}
-                      </span>
+                {inquiries.map((inq) => {
+                  const status = (inq.status || "new") as AdInquiryStatus;
+                  const actions: AdInquiryStatus[] = [
+                    "reviewing",
+                    "approved",
+                    "archived",
+                    "new",
+                  ].filter((next) =>
+                    canTransitionAdInquiryStatus(status, next as AdInquiryStatus)
+                  ) as AdInquiryStatus[];
+                  return (
+                    <div key={inq.id} className="trc-row text-xs space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-white">
+                          {inq.company_or_name}
+                        </span>
+                        <span className="uppercase text-[10px] font-extrabold text-amber-300">
+                          {inq.desired_tier} · {status}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-emerald-300">
+                        Contact: {inq.contact_method}
+                      </div>
+                      {inq.social_or_website ? (
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          {inq.social_or_website}
+                        </div>
+                      ) : null}
+                      <p className="text-zinc-300">{inq.campaign_goals}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {actions
+                          .filter((next) => next !== status)
+                          .map((next) => (
+                            <button
+                              key={next}
+                              type="button"
+                              onClick={() => void setInquiryStatus(inq, next)}
+                              className="rounded-lg border border-amber-400/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-100 hover:bg-amber-400/10 cursor-pointer"
+                            >
+                              Mark {next}
+                            </button>
+                          ))}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-emerald-300 mt-0.5">
-                      Contact: {inq.contact_method}
-                    </div>
-                    <p className="mt-1 text-zinc-300">{inq.campaign_goals}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -923,12 +1062,103 @@ export function AdminCommandClient({
                   </select>
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select
+                    value={adSponsorId}
+                    onChange={(e) => setAdSponsorId(e.target.value)}
+                    className="trc-field"
+                  >
+                    <option value="">Link sponsor company (optional)</option>
+                    {sponsors.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.company_name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    value={adEntitlementDays}
+                    onChange={(e) => setAdEntitlementDays(e.target.value)}
+                    placeholder="Flight days"
+                    className="trc-field"
+                    disabled={!adSponsorId}
+                  />
+                  <label className="trc-field flex items-center gap-2 text-xs text-zinc-200">
+                    <input
+                      type="checkbox"
+                      checked={adApproveEntitlement}
+                      onChange={(e) => setAdApproveEntitlement(e.target.checked)}
+                      disabled={!adSponsorId}
+                    />
+                    Approve placement entitlement now
+                  </label>
+                </div>
+
                 <button
                   type="submit"
                   disabled={uploadingAdFile}
                   className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer disabled:opacity-50"
                 >
                   Publish Sponsor Ad Campaign
+                </button>
+              </form>
+
+              <form onSubmit={submitBillingDraft} className="space-y-2.5 border-t border-white/5 pt-3">
+                <div className="font-display text-sm font-bold text-amber-300">
+                  Billing draft (projected only — no prize guarantee)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select
+                    value={billingSponsorId}
+                    onChange={(e) => setBillingSponsorId(e.target.value)}
+                    className="trc-field"
+                  >
+                    <option value="">Sponsor (optional)</option>
+                    {sponsors.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.company_name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={billingCampaignId}
+                    onChange={(e) => setBillingCampaignId(e.target.value)}
+                    className="trc-field"
+                  >
+                    <option value="">Ad campaign (optional)</option>
+                    {campaigns.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.brand_name} · {c.placement}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={billingRef}
+                    onChange={(e) => setBillingRef(e.target.value)}
+                    placeholder="Invoice / external ref *"
+                    className="trc-field"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={billingProjected}
+                    onChange={(e) => setBillingProjected(e.target.value)}
+                    placeholder="Projected ₦"
+                    className="trc-field"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={billingBusy || billingRef.trim().length < 4}
+                  className="trc-btn-quiet rounded-xl px-4 py-2 text-xs disabled:opacity-50 cursor-pointer"
+                >
+                  Save projected settlement draft
                 </button>
               </form>
 
