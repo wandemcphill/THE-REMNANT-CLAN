@@ -6,26 +6,35 @@ import Link from "next/link";
 export function LoadingSkeleton({
   rows = 3,
   className = "",
+  dense = false,
 }: {
   rows?: number;
   className?: string;
+  dense?: boolean;
 }) {
   return (
     <div
       role="status"
       aria-label="Loading"
-      className={`trc-card rounded-2xl p-5 space-y-3 ${className}`}
+      className={`trc-card rounded-2xl ${
+        dense ? "space-y-2.5 p-4" : "space-y-3 p-4 sm:p-5"
+      } ${className}`}
     >
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-4 rounded-lg bg-zinc-800/70 animate-pulse"
+          className={`rounded-lg bg-zinc-800/70 animate-pulse ${
+            dense ? "h-3" : "h-4"
+          }`}
           style={{ width: i === 0 ? "45%" : i === rows - 1 ? "70%" : "100%" }}
         />
       ))}
     </div>
   );
 }
+
+const EMPTY_ACTION_CLASS =
+  "trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm";
 
 export function EmptyState({
   eyebrow,
@@ -45,32 +54,27 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`trc-empty rounded-2xl p-6 sm:p-8 text-center ${className}`}>
+    <div
+      className={`trc-empty rounded-2xl p-5 text-center sm:p-7 ${className}`}
+    >
       {eyebrow ? <p className="trc-eyebrow">{eyebrow}</p> : null}
-      <h3 className="mt-1 font-display text-lg font-semibold text-zinc-100">
+      <h3 className="mt-1 font-display text-base font-semibold text-zinc-100 sm:text-lg">
         {title}
       </h3>
       {description ? (
-        <p className="mx-auto mt-2 max-w-md text-sm text-zinc-400">
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-zinc-400 sm:mt-2">
           {description}
         </p>
       ) : null}
       {actionLabel && actionHref ? (
-        <div className="mt-5">
-          <Link
-            href={actionHref}
-            className="inline-flex items-center justify-center rounded-xl bg-[#e6b953] px-4 py-2 text-sm font-semibold text-[#070709] transition hover:bg-[#f7d27a]"
-          >
+        <div className="mt-4 sm:mt-5">
+          <Link href={actionHref} className={EMPTY_ACTION_CLASS}>
             {actionLabel}
           </Link>
         </div>
       ) : actionLabel && onAction ? (
-        <div className="mt-5">
-          <button
-            type="button"
-            onClick={onAction}
-            className="inline-flex items-center justify-center rounded-xl bg-[#e6b953] px-4 py-2 text-sm font-semibold text-[#070709] transition hover:bg-[#f7d27a]"
-          >
+        <div className="mt-4 sm:mt-5">
+          <button type="button" onClick={onAction} className={EMPTY_ACTION_CLASS}>
             {actionLabel}
           </button>
         </div>

@@ -10,7 +10,6 @@ import {
   ChevronUp,
   Lock,
   User,
-  Gift,
   ImagePlus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -25,16 +24,16 @@ import { TrcLogo } from "@/components/brand/TrcLogo";
 import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
 import { destinationName, safeNextPath } from "@/lib/presentation";
 import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
-import { StatusBanner } from "@/components/ui/StatePrimitives";
+import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import { validateAuthCredentials } from "@/lib/auth/auth-credentials";
 
 export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-lg py-10 text-sm text-zinc-300">
-          Opening sign in…
-        </div>
+        <PageFrame width="auth">
+          <LoadingSkeleton rows={5} className="trc-fade-in" />
+        </PageFrame>
       }
     >
       <AuthCard />
@@ -213,15 +212,15 @@ function AuthCard() {
 
   return (
     <PageFrame width="auth">
-      <div className="trc-card-glow rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-col items-center text-center mb-6">
+      <div className="trc-card-glow rounded-3xl p-5 sm:p-8">
+        <div className="mb-5 flex flex-col items-center text-center sm:mb-6">
           <TrcLogo size="lg" showWordmark={false} />
-          <h1 className="mt-4 text-2xl font-display font-bold text-white">
+          <h1 className="mt-3 font-display text-xl font-bold text-white sm:mt-4 sm:text-2xl">
             {mode === "register"
               ? "Join The Remnant Clan (TRC)"
               : "Welcome Back to TRC HQ"}
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-300 max-w-sm">
+          <p className="mt-1.5 max-w-sm text-sm text-zinc-300">
             {mode === "login"
               ? `Sign in to open ${destinationName(nextPath) || "your account"}.`
               : nextPath
@@ -230,14 +229,14 @@ function AuthCard() {
           </p>
         </div>
 
-        <div className="trc-row !p-1 mb-6 grid grid-cols-2 gap-1">
+        <div className="trc-row mb-5 grid grid-cols-2 gap-1 !p-1 sm:mb-6">
           <button
             type="button"
             onClick={() => {
               setMode("register");
               setError(null);
             }}
-            className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+            className={`min-h-11 cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
               mode === "register"
                 ? "bg-amber-400 text-black"
                 : "text-zinc-400 hover:text-white"
@@ -251,7 +250,7 @@ function AuthCard() {
               setMode("login");
               setError(null);
             }}
-            className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+            className={`min-h-11 cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
               mode === "login"
                 ? "bg-amber-400 text-black"
                 : "text-zinc-400 hover:text-white"
@@ -270,18 +269,16 @@ function AuthCard() {
           />
         ) : null}
 
-        {mode === "register" && referralCode && (
-          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
-            <Gift className="h-4 w-4 text-emerald-300 shrink-0" />
-            <span>
-              Invited by <strong>@{referralCode.replace(/^@/, "")}</strong> —{" "}
-              <strong className="text-amber-300">+25 Bonus Clan Points</strong>{" "}
-              will be added to your account!
-            </span>
-          </div>
-        )}
+        {mode === "register" && referralCode ? (
+          <StatusBanner
+            tone="success"
+            title={`Invited by @${referralCode.replace(/^@/, "")}`}
+            message="+25 Bonus Clan Points will be added when you create your account."
+            className="mb-4"
+          />
+        ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
               Clan / TikTok Username *
@@ -347,8 +344,8 @@ function AuthCard() {
               </button>
 
               {showOptional && (
-                <div className="mt-3 trc-card rounded-3xl p-5 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="mt-3 space-y-3.5 rounded-2xl border border-amber-400/15 bg-black/25 p-4 sm:space-y-4 sm:p-5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-[11px] text-zinc-400 mb-1">
                         Display Name

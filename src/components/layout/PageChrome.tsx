@@ -18,7 +18,9 @@ export function PageFrame({
   className?: string;
 }) {
   return (
-    <div className={`trc-page mx-auto w-full ${WIDTH[width]} px-4 py-8 ${className}`}>
+    <div
+      className={`trc-page mx-auto w-full ${WIDTH[width]} px-4 py-5 sm:py-8 ${className}`}
+    >
       {children}
     </div>
   );
@@ -36,15 +38,21 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
+      <div className="max-w-2xl min-w-0">
         {eyebrow ? <p className="trc-eyebrow">{eyebrow}</p> : null}
-        <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">{title}</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold text-zinc-50 sm:text-4xl">
+          {title}
+        </h1>
         {description ? (
-          <p className="mt-2 text-sm leading-relaxed text-zinc-400">{description}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-zinc-400 sm:mt-2">
+            {description}
+          </p>
         ) : null}
       </div>
-      {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+      {action ? (
+        <div className="flex flex-wrap items-center gap-2">{action}</div>
+      ) : null}
     </header>
   );
 }

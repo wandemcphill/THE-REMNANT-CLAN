@@ -84,17 +84,19 @@ export function DailyClaimClient({
       <PageHeader
         eyebrow="Promotional TRC"
         title="Daily claim"
-        description="Manual claim only — logging in does not auto-credit. One claim of 5 Promotional TRC per Africa/Lagos calendar day. Missed days do not accumulate. Raffle entries only; cannot be gifted or withdrawn."
+        description={`Signed in as ${currentUser.display_name}. Manual claim only — logging in does not auto-credit. One claim of 5 Promotional TRC per Africa/Lagos calendar day. Missed days do not accumulate. Raffle entries only; cannot be gifted or withdrawn.`}
       />
-      <p className="mt-4 text-xs text-zinc-500">Signed in as {currentUser.display_name}</p>
 
-      <div className="trc-card trc-fade-in mt-6 rounded-3xl p-5 sm:p-6 space-y-4">
+      <div className="trc-card trc-fade-in mt-4 space-y-3 rounded-3xl p-4 sm:mt-5 sm:space-y-4 sm:p-5">
         {status ? (
           <>
+            <div>
+              <p className="trc-eyebrow">Lagos day</p>
+              <p className="mt-1 font-mono text-sm tabular-nums text-amber-200">
+                {status.claim_day}
+              </p>
+            </div>
             <p className="text-sm text-zinc-300">
-              Lagos day: <span className="font-mono text-amber-200">{status.claim_day}</span>
-            </p>
-            <p className="mt-2 text-sm">
               {status.available
                 ? "Today’s claim is available."
                 : "Already claimed for today."}
@@ -109,9 +111,9 @@ export function DailyClaimClient({
               type="button"
               disabled={pending || !status.available}
               onClick={claim}
-              className="trc-gold-btn mt-4 rounded-xl px-4 text-sm disabled:opacity-40"
+              className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
             >
-              Claim 5 Promotional TRC
+              {pending ? "Claiming…" : "Claim 5 Promotional TRC"}
             </button>
           </>
         ) : (
@@ -128,7 +130,7 @@ export function DailyClaimClient({
         ) : null}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-3">
         <Link href="/wallet/campaigns" className="trc-btn-quiet">
           Promotional campaigns
         </Link>
