@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
 import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
+import { ReactionBar } from "@/components/stickers/ReactionBar";
 import {
   EmptyState,
   LoadingSkeleton,
@@ -85,6 +87,7 @@ export function ArenaMatchRoomClient({
   const [hostTargetPlayerId, setHostTargetPlayerId] = useState("");
   const [profilesById, setProfilesById] = useState<Record<string, ChasePlayerIdentity>>({});
   const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
+  const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
 
   const lastAckRef = useRef(0);
   const hasSnapshotRef = useRef(false);
@@ -674,7 +677,38 @@ export function ArenaMatchRoomClient({
                         })
                     : undefined
                 }
+                chaseReactionSlot={
+                  <ReactionBar
+                    matchId={matchId}
+                    viewerUserId={viewerUserId}
+                    onOpenGiftModal={() => {
+                      const otherId = participantIds.find((id) => id !== viewerUserId);
+                      if (otherId) {
+                        setGiftTarget({
+                          userId: otherId,
+                          name: playerNames[otherId] || otherId.slice(0, 8),
+                        });
+                      }
+                    }}
+                  />
+                }
               />
+
+              {snapshot.gameType !== "chase" ? (
+                <ReactionBar
+                  matchId={matchId}
+                  viewerUserId={viewerUserId}
+                  onOpenGiftModal={() => {
+                    const otherId = participantIds.find((id) => id !== viewerUserId);
+                    if (otherId) {
+                      setGiftTarget({
+                        userId: otherId,
+                        name: playerNames[otherId] || otherId.slice(0, 8),
+                      });
+                    }
+                  }}
+                />
+              ) : null}
 
               {viewerUserId &&
               role === "contestant" &&
@@ -1079,7 +1113,26 @@ export function ArenaMatchRoomClient({
       <PlayerProfileDrawer
         userId={drawerUserId}
         onClose={() => setDrawerUserId(null)}
+        onOpenGift={(target) => {
+          setDrawerUserId(null);
+          setGiftTarget({
+            userId: target.id,
+            name: target.display_name || target.username,
+          });
+        }}
       />
+
+      {giftTarget ? (
+        <GiftPickerModal
+          open={Boolean(giftTarget)}
+          onClose={() => setGiftTarget(null)}
+          recipientUserId={giftTarget.userId}
+          recipientName={giftTarget.name}
+          contextType={snapshot?.gameType ?? "arena"}
+          contextId={matchId}
+          onSuccess={(msg) => setActionFeedback(msg)}
+        />
+      ) : null}
     </div>
   );
 }
