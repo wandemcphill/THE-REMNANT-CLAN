@@ -35,7 +35,7 @@ export function StaffResetDesk({
           Approve a username reset
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-          These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card.
+          These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card. Ordinary moderators can help members and traders; staff and owner resets need Mumcy Imisi or a Chief Moderator.
         </p>
       </header>
       <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
