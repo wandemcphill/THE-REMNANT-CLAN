@@ -9,6 +9,7 @@ import {
   Swords,
   Gamepad2,
   Coins,
+  Wallet,
   LayoutDashboard,
   X,
   LogOut,
@@ -24,6 +25,7 @@ import { ReferralTracker } from "@/components/referrals/ReferralTracker";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import type { ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
+import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
 import { createClient } from "@/lib/supabase/client";
 
 interface AppShellProps {
@@ -47,12 +49,17 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [unreadDmCount, setUnreadDmCount] = useState(initialUnreadDmCount);
 
+  const moneyNav = shellMoneyNavItem(currentUser);
   const primaryNav = [
     { href: "/", label: "Home", icon: Home },
     { href: "/live", label: "Live", icon: Radio },
     { href: "/arena", label: "Arena", icon: Gamepad2 },
     { href: "/battles", label: "Box Games", icon: Swords },
-    { href: "/marketplace/buy", label: "Coins", icon: Coins },
+    {
+      href: moneyNav.href,
+      label: moneyNav.label,
+      icon: moneyNav.href === "/wallet" ? Wallet : Coins,
+    },
     {
       href: currentUser ? "/dashboard" : "/auth?mode=login",
       label: "Account",
