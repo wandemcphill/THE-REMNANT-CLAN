@@ -146,7 +146,7 @@ export function AppShell({
         onOpenMenu={() => setDrawerOpen(true)}
       />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-3 sm:px-6 py-5 pb-36 lg:pb-12">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-3 sm:px-6 py-5 pb-[max(9rem,calc(5.5rem+env(safe-area-inset-bottom)))] lg:pb-12">
         <aside className="hidden lg:flex w-56 shrink-0 flex-col justify-between sticky top-16 h-[calc(100vh-5rem)] pb-3">
           <div className="space-y-4">
             <div className="px-1 pt-0.5">

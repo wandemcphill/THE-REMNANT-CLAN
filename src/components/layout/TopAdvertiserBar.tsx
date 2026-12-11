@@ -29,7 +29,7 @@ export function TopAdvertiserBar({
   const registeredLabel = formatRegisteredCount(registeredMemberCount);
   const registeredCompact = formatRegisteredCountCompact(registeredMemberCount);
   return (
-    <div className="sticky top-0 z-40 border-b border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl">
+    <div className="sticky top-0 z-40 border-b border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 sm:px-6 h-12">
         <Link href="/" className="lg:hidden shrink-0" aria-label="Home">
           <TrcLogo size="sm" />

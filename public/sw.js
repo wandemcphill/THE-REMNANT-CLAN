@@ -1,9 +1,12 @@
-const CACHE_NAME = "trc-pwa-v3";
+const CACHE_NAME = "trc-pwa-v4";
 const CORE_ASSETS = [
   "/",
+  "/download",
   "/manifest.webmanifest",
   "/brand/trc-emblem.png",
   "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -25,8 +28,8 @@ self.addEventListener("activate", (event) => {
           keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
         )
       )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -56,9 +59,32 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(event.request).catch(() =>
-      caches.match(event.request).then((res) => res || caches.match("/"))
-    )
+    fetch(event.request)
+      .then((response) => {
+        // Warm the offline shell for navigations so reconnects still open TRC.
+        if (
+          response &&
+          response.ok &&
+          event.request.mode === "navigate"
+        ) {
+          const copy = response.clone();
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, copy))
+            .catch(() => {});
+        }
+        return response;
+      })
+      .catch(() =>
+        caches
+          .match(event.request)
+          .then(
+            (res) =>
+              res ||
+              caches.match("/download") ||
+              caches.match("/")
+          )
+      )
   );
 });
 
@@ -76,7 +102,7 @@ self.addEventListener("message", (event) => {
     tag: payload.tag || "trc-live-now",
     renotify: true,
     data: {
-      url: payload.url || "https://www.tiktok.com/@mumcyimisiioluwa/live",
+      url: payload.url || "/live",
     },
   };
 
@@ -100,7 +126,7 @@ self.addEventListener("push", (event) => {
       badge: "/icons/icon-192.png",
       tag: "trc-web-push",
       data: {
-        url: data.url || "https://www.tiktok.com/@mumcyimisiioluwa/live",
+        url: data.url || "/live",
       },
     })
   );
@@ -108,18 +134,28 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl =
+  const rawTarget =
     (event.notification.data && event.notification.data.url) || "/live";
+  const targetUrl = (() => {
+    try {
+      return new URL(rawTarget, self.location.origin).href;
+    } catch {
+      return new URL("/live", self.location.origin).href;
+    }
+  })();
 
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
-        const isSameOrigin = targetUrl.startsWith("/") || targetUrl.startsWith(self.location.origin);
+        const isSameOrigin = targetUrl.startsWith(self.location.origin);
         for (const client of clientList) {
           if ("focus" in client && client.url.includes(self.location.origin)) {
             if (isSameOrigin && "navigate" in client) {
-              return client.navigate(targetUrl).then(() => client.focus()).catch(() => client.focus());
+              return client
+                .navigate(targetUrl)
+                .then(() => client.focus())
+                .catch(() => client.focus());
             }
             return client.focus();
           }

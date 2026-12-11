@@ -18,8 +18,13 @@ export function resolveInstallAction(
   return hasDeferredPrompt ? "native_prompt" : "manual_guide";
 }
 
+/**
+ * Chromium reports `(display-mode: standalone)`. iOS Safari Home Screen
+ * installs set `navigator.standalone` instead — treat either as installed.
+ */
 export function isStandaloneDisplayMode(
-  matchesStandalone: boolean
+  matchesStandalone: boolean,
+  iosNavigatorStandalone = false
 ): boolean {
-  return matchesStandalone;
+  return matchesStandalone || Boolean(iosNavigatorStandalone);
 }
