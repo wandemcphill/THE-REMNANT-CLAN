@@ -87,7 +87,7 @@ export default async function AdminPage() {
     
     <PageFrame>
     <div className="space-y-6">
-      <AdminSubNav />
+      <AdminSubNav viewerRole={currentUser.role} />
       <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Executive suite</p>

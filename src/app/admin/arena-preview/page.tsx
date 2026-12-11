@@ -23,7 +23,7 @@ export default async function AdminArenaPreviewPage() {
 
   return (
     <PageFrame width="wide">
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Pick<Profile, "role">).role} />
       <ArenaRehearsalBenchClient />
     </PageFrame>
   );

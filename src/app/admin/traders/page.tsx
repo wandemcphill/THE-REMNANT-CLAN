@@ -45,7 +45,7 @@ export default async function AdminTradersPage() {
 
   return (
     <PageFrame>
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Profile).role} />
       <PageHeader
         eyebrow="Admin"
         title="Trader KYC desk"

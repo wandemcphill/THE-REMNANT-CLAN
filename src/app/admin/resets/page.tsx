@@ -28,6 +28,7 @@ export default async function StaffResetPage() {
     <PageFrame>
     <StaffResetDesk
       requests={(requests || []) as { id: string; username: string; status: string; created_at: string }[]}
+      viewerRole={profile.role}
     />
     </PageFrame>
   );

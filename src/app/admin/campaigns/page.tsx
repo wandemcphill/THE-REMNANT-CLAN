@@ -30,7 +30,7 @@ export default async function AdminCampaignsPage() {
 
   return (
     <PageFrame>
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Profile).role} />
       <PageHeader
         eyebrow="Admin"
         title="Promotional campaigns"

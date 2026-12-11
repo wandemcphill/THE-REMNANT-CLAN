@@ -96,7 +96,7 @@ export default async function AdminTreasuryPage() {
   return (
     
     <PageFrame>
-    <AdminSubNav />
+    <AdminSubNav viewerRole={profile.role} />
     <TreasuryAdminClient
       isOwner={isOwner}
       canTransfer={canTransferTreasury(isOwner, permission)}
