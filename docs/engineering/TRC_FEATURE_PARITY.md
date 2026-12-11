@@ -21,7 +21,7 @@
 | FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route + Actions workflow (`#258`); host secrets blueprint (`#277`) | Owner: set live `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` |
 | FP-KYC | Trader KYC private storage | B | dedicated upload routes, server-only; `#271` document-url gate | — |
 | FP-TREASURY | Owner + delegated permissions | B | treasury UI + RPCs; `#265` sponsor grant audit; `#278` owner/delegated permission matrix (Vitest + DB harness) | Owner: confirm live permission rows |
-| FP-BOX | Box Games / battles | C | `/battles`, box-games lib; `#265` live-wheel prize isolation; `#276` terminology | Not Arena |
+| FP-BOX | Box Games / battles | B | `/battles`, box-games lib; `#265` live-wheel prize isolation; `#276` terminology; Vitest journey harness (`src/lib/box-games/journeys*`) for entry / denial / result (no live DB; not Arena) | Keep separate from Arena |
 | FP-ARENA-ENGINES | Six game engines + rehearsal | B | `/admin/arena-preview`, vitest | — |
 | FP-ARENA-PERSIST | DB store + atomic RPC | D | migrations `20261273+` on `main` + live through `20261286` verified; env gate off by default; blueprint `#277` | Owner: set live `TRC_ARENA_DB_ENABLED=1` + `TRC_ARENA_RNG_SALT` |
 | FP-ARENA-QUEUE | Matchmaking queue | D | `#256` release + `#266` stuck-live abandon + `#274` multi-question complete→requeue on `main` | Code landed; still D until live env + multi-account |
