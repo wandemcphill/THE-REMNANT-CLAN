@@ -291,6 +291,11 @@ jobs:
           TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
         run: node scripts/db/claim-raffle-p2p-journeys.test.mjs
 
+      - name: Raffle settle → prize wallet + convert journey
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/raffle-settle-prize.test.mjs
+
       - name: Giveaway recharge PIN + lucky-draw enter/draw/denial journeys
         env:
           TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
