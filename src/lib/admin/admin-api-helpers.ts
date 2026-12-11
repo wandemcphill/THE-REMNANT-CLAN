@@ -6,7 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import type { ClanRole } from "@/types/database";
 
 export async function requireClanAdminContext(): Promise<
-  | { ok: true; userId: string; role: ClanRole; svc: SupabaseClient }
+  | {
+      ok: true;
+      userId: string;
+      role: ClanRole;
+      supabase: Awaited<ReturnType<typeof createClient>>;
+      svc: SupabaseClient;
+    }
   | { ok: false; response: Response }
 > {
   const supabase = await createClient();
@@ -43,7 +49,7 @@ export async function requireClanAdminContext(): Promise<
     };
   }
 
-  return { ok: true, userId: user!.id, role: role!, svc };
+  return { ok: true, userId: user!.id, role: role!, supabase, svc };
 }
 
 export async function logAdminAudit(

@@ -70,14 +70,14 @@ set
   options_canonical = (
     select jsonb_agg(
       jsonb_build_object(
-        'id', 'opt_' || chr(97 + idx - 1),
+        'id', 'opt_' || chr((96 + idx)::integer),
         'label', elem.val
       )
       order by idx
     )
     from jsonb_array_elements_text(q.options) with ordinality as elem(val, idx)
   ),
-  correct_option_id = 'opt_' || chr(97 + q.correct_index)
+  correct_option_id = 'opt_' || chr((97 + q.correct_index)::integer)
 where q.options_canonical is null
   and jsonb_typeof(q.options) = 'array'
   and jsonb_array_length(q.options) between 2 and 6;
@@ -270,7 +270,7 @@ begin
       v_item.opts,
       v_canon,
       v_item.ci,
-      'opt_' || chr(97 + v_item.ci),
+      'opt_' || chr((97 + v_item.ci)::integer),
       v_item.exp,
       v_item.cat,
       'chase_core',

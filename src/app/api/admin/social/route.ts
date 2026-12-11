@@ -27,8 +27,8 @@ export async function GET() {
       .order("follower_count", { ascending: false })
       .limit(20),
     svc
-      .from("trc_activity_events")
-      .select("id, user_id, activity_type, title, visibility, created_at")
+      .from("trc_public_activity_events")
+      .select("id, actor_user_id, activity_type, title, visibility, created_at")
       .order("created_at", { ascending: false })
       .limit(25),
   ]);
@@ -64,23 +64,12 @@ export async function POST(request: Request) {
       .eq("id", reportId)
       .maybeSingle();
 
-    const { error } = await svc
-      .from("trc_profile_photo_reports")
-      .update({
-        status,
-        resolution_note: note,
-        reviewed_by: userId,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("id", reportId);
+    const { error } = await ctx.supabase.rpc("trc_moderate_profile_photo_report", {
+      p_report_id: reportId,
+      p_decision: status === "removed" ? "remove" : "dismiss",
+      p_note: note,
+    });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-    if (status === "removed" && report?.reported_user_id) {
-      await svc
-        .from("profiles")
-        .update({ profile_photo_flagged: true, avatar_url: null })
-        .eq("id", report.reported_user_id);
-    }
 
     await logAdminAudit(svc, {
       eventType: "profile_photo_moderated",
