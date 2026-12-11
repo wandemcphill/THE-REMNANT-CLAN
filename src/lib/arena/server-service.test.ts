@@ -24,6 +24,38 @@ function makeBank(): QuestionRecord[] {
       language: "en",
       collections: ["naija_quiz"],
     },
+    {
+      id: "q-nigeria-2",
+      questionFamilyId: "fam-nigeria-capital",
+      prompt: "Which city is Nigeria's federal capital?",
+      options: ["Lagos", "Ibadan", "Abuja", "Kano"],
+      correctIndex: 2,
+      explanation: "Abuja is the capital.",
+      category: "geography",
+      subcategory: "cities",
+      difficulty: "easy",
+      source: "TRC Editorial",
+      provenance: "verified_archive",
+      reviewStatus: "approved",
+      language: "en",
+      collections: ["naija_quiz"],
+    },
+    {
+      id: "q-nigeria-3",
+      questionFamilyId: "fam-nigeria-currency",
+      prompt: "What is Nigeria's currency?",
+      options: ["Cedi", "Naira", "Rand", "Shilling"],
+      correctIndex: 1,
+      explanation: "The naira is Nigeria's currency.",
+      category: "economy",
+      subcategory: "currency",
+      difficulty: "easy",
+      source: "TRC Editorial",
+      provenance: "verified_archive",
+      reviewStatus: "approved",
+      language: "en",
+      collections: ["naija_quiz"],
+    },
   ];
 }
 
@@ -347,5 +379,161 @@ describe("ArenaServerService", () => {
     expect(result.cancelledNow).toBe(false);
     expect(result.status).toBe("completed");
     expect((await service.getMatchRecord("qa-done-1"))?.status).toBe("completed");
+  });
+
+  it("plays a multi-question duel to completed without sticking in round_revealed", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const { state: quiz, events } = createQuizArenaMatch({
+      matchId: "qa-complete-requeue",
+      mode: "duel_1v1",
+      participantIds: ["u-a", "u-b"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 2,
+      seed: "seed-complete-requeue",
+      nowMs: 1_000,
+      config: { questionDurationMs: 10_000 },
+    });
+    await service.registerMatch({
+      matchId: "qa-complete-requeue",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      initialEvents: events,
+    });
+
+    let t = 2_000;
+    for (let round = 0; round < 2; round += 1) {
+      const before = await service.getMatchRecord("qa-complete-requeue");
+      expect(before?.status).toBe("live");
+      expect(before?.engine.gameType).toBe("quiz_arena");
+      if (before?.engine.gameType !== "quiz_arena") return;
+      expect(before.engine.state.phase).toBe("round_open");
+      expect(before.engine.state.roundIndex).toBe(round);
+      const correct = before.engine.state.questions[round].correctIndex;
+
+      await service.dispatchCommand({
+        matchId: "qa-complete-requeue",
+        clientActionId: `a-r${round}`,
+        occurredAtMs: t,
+        action: {
+          gameType: "quiz_arena",
+          type: "submit_answer",
+          userId: "u-a",
+          selectedIndex: correct,
+        },
+      });
+      t += 500;
+      const last = await service.dispatchCommand({
+        matchId: "qa-complete-requeue",
+        clientActionId: `b-r${round}`,
+        occurredAtMs: t,
+        action: {
+          gameType: "quiz_arena",
+          type: "submit_answer",
+          userId: "u-b",
+          selectedIndex: correct,
+        },
+      });
+      t += 1_000;
+
+      if (round === 0) {
+        expect(last.status).toBe("live");
+        const mid = await service.getMatchRecord("qa-complete-requeue");
+        expect(mid?.engine.gameType).toBe("quiz_arena");
+        if (mid?.engine.gameType === "quiz_arena") {
+          expect(mid.engine.state.phase).toBe("round_open");
+          expect(mid.engine.state.roundIndex).toBe(1);
+        }
+      } else {
+        expect(last.status).toBe("completed");
+      }
+    }
+
+    const done = await service.getMatchRecord("qa-complete-requeue");
+    expect(done?.status).toBe("completed");
+    expect(done?.engine.gameType).toBe("quiz_arena");
+    if (done?.engine.gameType === "quiz_arena") {
+      expect(done.engine.state.phase).toBe("completed");
+      expect(done.engine.state.winnerId).toBeTruthy();
+    }
+
+    await expect(
+      service.dispatchCommand({
+        matchId: "qa-complete-requeue",
+        clientActionId: "after-complete",
+        occurredAtMs: t,
+        action: {
+          gameType: "quiz_arena",
+          type: "submit_answer",
+          userId: "u-a",
+          selectedIndex: 0,
+        },
+      })
+    ).rejects.toThrow(/completed/i);
+
+    const cancel = await service.cancelMatch({
+      matchId: "qa-complete-requeue",
+      reason: "should_noop",
+      clientActionId: "cancel-after-complete",
+    });
+    expect(cancel.alreadyTerminal).toBe(true);
+    expect(cancel.status).toBe("completed");
+    expect((await service.getMatchRecord("qa-complete-requeue"))?.status).toBe("completed");
+  });
+
+  it("closes a timed-out quiz round on snapshot poll and can finish the match", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const { state: quiz, events } = createQuizArenaMatch({
+      matchId: "qa-timeout-finish",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-timeout",
+      nowMs: 1_000,
+      config: { questionDurationMs: 5_000 },
+    });
+    await service.registerMatch({
+      matchId: "qa-timeout-finish",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      initialEvents: events,
+    });
+
+    await service.dispatchCommand({
+      matchId: "qa-timeout-finish",
+      clientActionId: "u1-ans",
+      occurredAtMs: 2_000,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u1",
+        selectedIndex: quiz.questions[0].correctIndex,
+      },
+    });
+
+    const sync = await service.getViewerSnapshot({
+      matchId: "qa-timeout-finish",
+      nowMs: 7_000,
+      mode: "low_data",
+      viewerRole: "contestant",
+      viewerUserId: "u1",
+    });
+    expect(sync.snapshot.status).toBe("completed");
+
+    const again = await service.getViewerSnapshot({
+      matchId: "qa-timeout-finish",
+      nowMs: 8_000,
+      mode: "low_data",
+      viewerRole: "contestant",
+      viewerUserId: "u1",
+    });
+    expect(again.snapshot.status).toBe("completed");
+    const record = await service.getMatchRecord("qa-timeout-finish");
+    const timeoutKeys = Object.keys(record?.processedActions ?? {}).filter((key) =>
+      key.startsWith("quiz-timeout:")
+    );
+    expect(timeoutKeys).toHaveLength(1);
   });
 });

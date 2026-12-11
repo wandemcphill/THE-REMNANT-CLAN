@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createArenaEvent } from "./events";
 import { ArenaMatchCoordinator, buildFairReplayBundle } from "./match-orchestrator";
 import { createPenaltyRound } from "@/lib/games/penalty-clash";
+import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
+import type { QuestionRecord } from "@/lib/arena/question-bank";
 
 describe("ArenaMatchCoordinator & fair replay", () => {
   it("deduplicates duplicate Penalty Clash actions and conceals picks until reveal", () => {
@@ -79,6 +81,110 @@ describe("ArenaMatchCoordinator & fair replay", () => {
     });
     expect(afterDelay.deltaEvents).toHaveLength(4);
     expect(afterDelay.deltaEvents[1]?.visualHints).toBeUndefined();
+  });
+
+  it("auto-advances quiz rounds after both answers so multi-question matches can complete", () => {
+    const bank: QuestionRecord[] = [
+      {
+        id: "q1",
+        questionFamilyId: "fam-1",
+        prompt: "Q1?",
+        options: ["a", "b", "c", "d"],
+        correctIndex: 0,
+        explanation: "a",
+        category: "history",
+        subcategory: "x",
+        difficulty: "easy",
+        source: "TRC",
+        provenance: "verified",
+        reviewStatus: "approved",
+        language: "en",
+        collections: ["naija_quiz"],
+      },
+      {
+        id: "q2",
+        questionFamilyId: "fam-2",
+        prompt: "Q2?",
+        options: ["a", "b", "c", "d"],
+        correctIndex: 1,
+        explanation: "b",
+        category: "history",
+        subcategory: "x",
+        difficulty: "easy",
+        source: "TRC",
+        provenance: "verified",
+        reviewStatus: "approved",
+        language: "en",
+        collections: ["naija_quiz"],
+      },
+    ];
+    const { state, events } = createQuizArenaMatch({
+      matchId: "qa-orch-advance",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank,
+      questionCount: 2,
+      seed: "orch-advance",
+      nowMs: 1_000,
+      config: { questionDurationMs: 10_000 },
+    });
+    const coordinator = new ArenaMatchCoordinator(
+      { gameType: "quiz_arena", state },
+      events,
+      0
+    );
+
+    coordinator.dispatch({
+      clientActionId: "u1-r0",
+      occurredAtMs: 2_000,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u1",
+        selectedIndex: 0,
+      },
+    });
+    const afterBoth = coordinator.dispatch({
+      clientActionId: "u2-r0",
+      occurredAtMs: 2_500,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u2",
+        selectedIndex: 0,
+      },
+    });
+    expect(afterBoth.nextEngine.gameType).toBe("quiz_arena");
+    if (afterBoth.nextEngine.gameType !== "quiz_arena") return;
+    expect(afterBoth.nextEngine.state.phase).toBe("round_open");
+    expect(afterBoth.nextEngine.state.roundIndex).toBe(1);
+    expect(afterBoth.emittedEvents.some((e) => e.type === "round.completed")).toBe(true);
+    expect(afterBoth.emittedEvents.some((e) => e.type === "question.presented")).toBe(true);
+
+    coordinator.dispatch({
+      clientActionId: "u1-r1",
+      occurredAtMs: 3_000,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u1",
+        selectedIndex: 1,
+      },
+    });
+    const finished = coordinator.dispatch({
+      clientActionId: "u2-r1",
+      occurredAtMs: 3_500,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u2",
+        selectedIndex: 1,
+      },
+    });
+    expect(finished.nextEngine.gameType).toBe("quiz_arena");
+    if (finished.nextEngine.gameType !== "quiz_arena") return;
+    expect(finished.nextEngine.state.phase).toBe("completed");
   });
 
   it("blocks replays before match completion and scrubs active tournament spoilers", () => {

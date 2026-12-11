@@ -28,7 +28,9 @@ import {
   type ViewerRole,
 } from "./projection";
 import {
+  advanceQuizArenaQuestion,
   projectQuizArenaForViewer,
+  revealQuizArenaRound,
   submitQuizArenaAnswer,
   type QuizArenaState,
 } from "@/lib/games/quiz-arena";
@@ -117,6 +119,12 @@ export type ArenaCommandAction =
       type: "submit_answer";
       userId: string;
       selectedIndex: number;
+    }
+  | {
+      /** Close an open round after `roundClosesAtMs` when someone never answered. */
+      gameType: "quiz_arena";
+      type: "force_timeout";
+      userId: string;
     }
   | {
       gameType: "quiz_game_show";
@@ -230,13 +238,36 @@ export class ArenaMatchCoordinator {
       const emittedEvents: ArenaEventEnvelope[] = [];
 
       if (this.engine.gameType === "quiz_arena" && input.action.gameType === "quiz_arena") {
-        const res = submitQuizArenaAnswer(this.engine.state, {
-          userId: input.action.userId,
-          selectedIndex: input.action.selectedIndex,
-          occurredAtMs: input.occurredAtMs,
-        });
-        this.engine = { gameType: "quiz_arena", state: res.nextState };
-        emittedEvents.push(...res.events);
+        if (input.action.type === "submit_answer") {
+          const res = submitQuizArenaAnswer(this.engine.state, {
+            userId: input.action.userId,
+            selectedIndex: input.action.selectedIndex,
+            occurredAtMs: input.occurredAtMs,
+          });
+          this.engine = { gameType: "quiz_arena", state: res.nextState };
+          emittedEvents.push(...res.events);
+        } else {
+          const revealed = revealQuizArenaRound(this.engine.state, {
+            occurredAtMs: input.occurredAtMs,
+            forceTimeout: true,
+          });
+          this.engine = { gameType: "quiz_arena", state: revealed.nextState };
+          emittedEvents.push(...revealed.events);
+        }
+        // Competitive queue matches use multiple questions. Without an advance step the
+        // match stays in `round_revealed` forever, status never reaches `completed`, and
+        // queue assignments stay held. Auto-open the next question after a reveal.
+        if (
+          this.engine.gameType === "quiz_arena" &&
+          this.engine.state.phase === "round_revealed"
+        ) {
+          const advanced = advanceQuizArenaQuestion(
+            this.engine.state,
+            input.occurredAtMs + 1
+          );
+          this.engine = { gameType: "quiz_arena", state: advanced.nextState };
+          emittedEvents.push(...advanced.events);
+        }
       } else if (
         this.engine.gameType === "quiz_game_show" &&
         input.action.gameType === "quiz_game_show"
