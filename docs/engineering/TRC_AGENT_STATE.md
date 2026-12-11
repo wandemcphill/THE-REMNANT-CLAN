@@ -14,7 +14,7 @@
 |---|---|---|---|
 | [#257](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257) | `cursor/engineering-workspace-baseline-4c9f` | SUCCESS @ `8159aa8` | Review-only; may be forked later |
 | [#258](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/258) | `cursor/wholesale-recover-scheduler-4c9f` | SUCCESS @ `ae3b699` | Owner must set Actions secrets for live cron |
-| [#262](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/262) | `cursor/raffle-orphan-seed-cleanup-4c9f` | watching | Stacked on #256; `20261280` schedule lock |
+| [#262](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/262) | `cursor/raffle-orphan-seed-cleanup-4c9f` | watching | Stacked on #256; `20261281` schedule lock |
 
 ## Parallel ownership (do not duplicate)
 

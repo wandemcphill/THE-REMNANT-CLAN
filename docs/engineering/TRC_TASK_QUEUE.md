@@ -12,7 +12,7 @@ Statuses: `queued` · `in_progress` · `blocked` · `done` · `superseded` · `o
 | TQ-06 | P0 | blocked | Owner: rotate Supabase DB password | Security |
 | TQ-07 | P0 | blocked | Owner: set `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT` | After TQ-03 |
 | TQ-08 | P2 | owned_elsewhere | Deliberate npm audit remediation | Agent `bc-1f41f0b7` — do not duplicate |
-| TQ-09 | P2 | done | Orphan raffle seed cleanup migration | PR #262 stacked on #256; `20261280` + CI harness |
+| TQ-09 | P2 | done | Orphan raffle seed cleanup migration | PR #262 stacked on #256; `20261281` + CI harness |
 | TQ-10 | P1 | queued | Re-verify claim + raffle + P2P happy paths | Needs test accounts |
 | TQ-11 | P1 | owned_elsewhere | Wallet/ledger integrity mutation fixes | Agent `bc-44315332` — do not duplicate |
 
