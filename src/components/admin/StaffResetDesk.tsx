@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 import type { ClanRole } from "@/types/database";
 
 export function StaffResetDesk({
@@ -32,41 +34,63 @@ export function StaffResetDesk({
   return (
     <section className="space-y-6" data-staff-reset-desk="yes">
       <AdminSubNav viewerRole={viewerRole} />
-      <header className="trc-fade-in max-w-2xl">
-        <p className="trc-eyebrow">Password desk</p>
-        <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
-          Approve a username reset
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-          These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card. Ordinary moderators can help members and traders; staff and owner resets need Mumcy Imisi or a Chief Moderator.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Admin"
+        title="Password reset desk"
+        description="These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card. Ordinary moderators can help members and traders; staff and owner resets need Mumcy Imisi or a Chief Moderator."
+      />
+      {note ? <StatusBanner tone={feedbackTone(note)} message={note} /> : null}
       <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <p className="trc-eyebrow">Queue</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            Pending resets
+          </h2>
+        </div>
         {requests.length === 0 ? (
-          <EmptyState title="No reset requests are waiting." />
+          <EmptyState
+            title="No reset requests waiting"
+            description="New username reset requests appear here for staff approval."
+          />
         ) : (
-          <ul>
-            {requests.map((request) => (
-              <li key={request.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-white">@{request.username}</p>
-                  <p className="text-sm text-zinc-300">{request.status}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void approve(request.username)}
-                  className="trc-gold-btn rounded-xl px-3 text-sm"
-                >
-                  Approve code
-                </button>
-                {codes[request.username] && (
-                  <p className="w-full text-sm text-amber-200">Code: {codes[request.username]}</p>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto -mx-1 px-1">
+            <table className="trc-data-table min-w-[480px]">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Status</th>
+                  <th>Requested</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requests.map((request) => (
+                  <tr key={request.id}>
+                    <td className="font-semibold text-white">@{request.username}</td>
+                    <td className="capitalize text-zinc-300">{request.status}</td>
+                    <td className="tabular text-zinc-400">
+                      {new Date(request.created_at).toLocaleString()}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => void approve(request.username)}
+                        className="trc-gold-btn rounded-xl px-3 text-sm"
+                      >
+                        Approve code
+                      </button>
+                      {codes[request.username] ? (
+                        <p className="mt-1 text-sm text-amber-200">
+                          Code: {codes[request.username]}
+                        </p>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-        {note && <p className="text-sm text-zinc-200">{note}</p>}
       </div>
     </section>
   );

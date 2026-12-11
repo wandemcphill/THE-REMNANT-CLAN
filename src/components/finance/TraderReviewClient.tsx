@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { TrcTraderProfile, TrcTraderStatus } from "@/lib/finance/types";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 export type TraderDocumentRow = {
   id: string;
@@ -96,27 +98,28 @@ export function TraderReviewClient({
 
   if (loadError) {
     return (
-      <p className="text-sm text-rose-300" role="alert">
-        {loadError}
-      </p>
+      <StatusBanner tone="error" title="Could not load trader KYC" message={loadError} />
     );
   }
 
   if (traders.length === 0) {
     return (
-      <section className="trc-card rounded-3xl p-5 sm:p-6">
-        <p className="trc-empty text-sm text-zinc-400">No trader applications.</p>
+      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+        <div>
+          <p className="trc-eyebrow">Queue</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Applications</h2>
+        </div>
+        <EmptyState
+          title="No trader applications"
+          description="New KYC submissions appear here for manual review."
+        />
       </section>
     );
   }
 
   return (
     <div className="space-y-4">
-      {msg ? (
-        <p className="text-sm text-amber-200" role="status">
-          {msg}
-        </p>
-      ) : null}
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Queue</p>

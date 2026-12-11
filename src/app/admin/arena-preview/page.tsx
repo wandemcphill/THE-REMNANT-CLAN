@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { ArenaRehearsalBenchClient } from "@/components/arena/ArenaRehearsalBenchClient";
-import { PageFrame } from "@/components/layout/PageChrome";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { isClanAdmin } from "@/lib/clan-config";
 import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
@@ -24,6 +24,11 @@ export default async function AdminArenaPreviewPage() {
   return (
     <PageFrame width="wide">
       <AdminSubNav viewerRole={(me as Pick<Profile, "role">).role} />
+      <PageHeader
+        eyebrow="Admin"
+        title="Arena preview"
+        description="Isolated rehearsal bench for arena engines and spectator projection. No production wallet or live-table writes."
+      />
       <ArenaRehearsalBenchClient />
     </PageFrame>
   );

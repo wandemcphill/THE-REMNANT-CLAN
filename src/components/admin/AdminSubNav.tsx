@@ -84,7 +84,7 @@ export function AdminSubNav({
   return (
     <nav
       aria-label="Executive Suite Navigation"
-      className="trc-card trc-chip-row mb-6 rounded-2xl p-1.5"
+      className="trc-card trc-chip-row sticky top-2 z-20 mb-6 rounded-2xl p-1.5 backdrop-blur-sm"
     >
       {tabs.map((item) => {
         const Icon = item.icon;
@@ -96,13 +96,13 @@ export function AdminSubNav({
           <Link
             key={item.href}
             href={item.href}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition sm:min-h-11 sm:px-3.5 sm:text-xs ${
               active
                 ? "bg-amber-400 text-black shadow"
                 : "text-zinc-300 hover:bg-white/5 hover:text-white"
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>{item.label}</span>
           </Link>
         );

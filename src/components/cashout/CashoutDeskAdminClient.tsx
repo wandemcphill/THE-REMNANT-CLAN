@@ -17,6 +17,9 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 import type {
   CashoutSettings,
   CashoutStatus,
@@ -148,21 +151,13 @@ export function CashoutDeskAdminClient({
   return (
     <div className="space-y-6">
       <AdminSubNav viewerRole={viewerRole} />
-      <header className="trc-fade-in max-w-2xl">
-        <p className="trc-eyebrow inline-flex items-center gap-1.5">
-          <ShieldAlert className="h-3.5 w-3.5" /> Staff Only · Coin Cash Desk
-        </p>
-        <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">Coin-to-Cash Operations Desk</h1>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-          Verify received coins, process bank payouts, and control live rates. Bank details are visible to Mumcy Imisi &amp; Chief Moderators only.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Admin"
+        title="Coin cash-out desk"
+        description="Verify received coins, process bank payouts, and control live rates. Bank details stay limited to Mumcy Imisi and chief moderators."
+      />
 
-      {toast && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200">
-          {toast}
-        </div>
-      )}
+      {toast ? <StatusBanner tone={feedbackTone(toast)} message={toast} /> : null}
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
@@ -277,9 +272,10 @@ export function CashoutDeskAdminClient({
         </div>
 
         {shown.length === 0 ? (
-          <div className="trc-empty text-center text-xs text-zinc-400">
-            No requests in this view.
-          </div>
+          <EmptyState
+            title="No requests in this view"
+            description="Change the status filter or clear search to see the payout queue."
+          />
         ) : (
           shown.map((r) => (
             <div key={r.id} className="trc-row space-y-3">

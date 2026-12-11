@@ -3,7 +3,9 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { interpretCampaignRewardResult } from "@/lib/campaigns/evidence-review";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 type Campaign = {
   id: string;
@@ -370,7 +372,8 @@ export function CampaignsAdminClient({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
         <div>
           <p className="trc-eyebrow">Promotions</p>
@@ -513,7 +516,12 @@ export function CampaignsAdminClient({
         </p>
         <ul className="space-y-2">
           {submissions.length === 0 ? (
-            <li className="trc-empty text-sm text-zinc-400">No {reviewFilter} submissions.</li>
+            <li>
+              <EmptyState
+                title={`No ${reviewFilter} submissions`}
+                description="Evidence waiting for review shows up in this queue."
+              />
+            </li>
           ) : (
             submissions.map((s) => (
               <li key={s.id} className="trc-row space-y-2 text-sm">
@@ -587,6 +595,12 @@ export function CampaignsAdminClient({
           <p className="trc-eyebrow">Ledger</p>
           <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Campaigns</h2>
         </div>
+        {rows.length === 0 ? (
+          <EmptyState
+            title="No campaigns yet"
+            description="Create a draft above to start the promotional ledger."
+          />
+        ) : null}
         <ul className="space-y-2">
           {rows.map((c) => {
             const legacy = c.verification_method === "click_receipt_only";
@@ -803,7 +817,6 @@ export function CampaignsAdminClient({
         </ul>
       </section>
 
-      {msg ? <p className="text-sm text-amber-200">{msg}</p> : null}
     </div>
   );
 }

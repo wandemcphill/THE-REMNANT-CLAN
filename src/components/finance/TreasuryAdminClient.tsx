@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import type {
   TrcCoinBuybackOrder,
@@ -10,6 +12,7 @@ import type {
   TrcCoinTreasuryPermission,
   TrcFinanceSettings,
 } from "@/lib/finance/types";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 type Trader = {
   id: string;
@@ -365,19 +368,13 @@ export function TreasuryAdminClient({
 
   return (
     <div className="space-y-6">
-      <header className="trc-fade-in flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="trc-eyebrow">Treasury</p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
-            Treasury desk
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-            Ledger-backed inventory only. No sample balances.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="Admin"
+        title="Treasury desk"
+        description="Ledger-backed inventory only. No sample balances."
+      />
 
-      {msg && <p className="text-sm text-amber-200">{msg}</p>}
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
 
       {canTransfer && (
         <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
@@ -525,9 +522,11 @@ export function TreasuryAdminClient({
               ) : null}
             </>
           ) : (
-            <p className="trc-empty text-sm text-rose-300" role="alert">
-              Reconciliation unavailable
-            </p>
+            <StatusBanner
+              tone="error"
+              title="Ledger unavailable"
+              message="Reconciliation did not return supply figures."
+            />
           )}
         </section>
       )}
@@ -640,7 +639,10 @@ export function TreasuryAdminClient({
             </a>
           </p>
           {traders.length === 0 ? (
-            <p className="trc-empty text-sm text-zinc-400">No trader applications in this view.</p>
+            <EmptyState
+              title="No trader applications in this view"
+              description="KYC submissions appear here for review."
+            />
           ) : (
             <ul className="space-y-2">
               {traders.map((t) => (
@@ -826,7 +828,10 @@ export function TreasuryAdminClient({
             </span>
           </summary>
           {buybackOrders.length === 0 ? (
-            <p className="mt-3 text-sm text-zinc-400">No trader buyback orders recorded.</p>
+            <EmptyState
+              title="No buyback orders"
+              description="Trader buyback requests will list here when opened."
+            />
           ) : (
             <ul className="mt-3 space-y-2">
               {buybackOrders.map((b) => {
@@ -894,7 +899,10 @@ export function TreasuryAdminClient({
             </span>
           </summary>
           {manualPurchaseOrders.length === 0 ? (
-            <p className="mt-3 text-sm text-zinc-400">No manual wholesale purchase orders.</p>
+            <EmptyState
+              title="No manual wholesale orders"
+              description="Manual purchase orders awaiting confirmation appear here."
+            />
           ) : (
             <ul className="mt-3 space-y-2">
               {manualPurchaseOrders.map((po) => (
