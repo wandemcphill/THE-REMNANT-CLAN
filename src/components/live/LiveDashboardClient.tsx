@@ -278,7 +278,8 @@ export function LiveDashboardClient({
             {settings.live_title}
           </h1>
           <p className="mt-1 text-xs text-zinc-300 sm:text-sm">
-            Watch the live video on TikTok while using this dashboard to vote in Box Battles, enter Giveaways, track Missions, and chat in the moderated Arena lounge.
+            Watch on TikTok while you vote in Box Games, enter giveaways (not the paid raffle),
+            track missions, and chat in the moderated lounge.
           </p>
         </div>
 
@@ -287,7 +288,7 @@ export function LiveDashboardClient({
             href={settings.live_stream_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="trc-gold-btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:w-auto sm:text-sm"
+            className="trc-gold-btn inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:w-auto sm:text-sm"
           >
             <Radio className="h-4 w-4" />
             <span>Join TikTok LIVE</span>
@@ -295,10 +296,16 @@ export function LiveDashboardClient({
           </a>
           <Link
             href="/battles"
-            className="trc-btn-quiet w-full justify-center sm:w-auto"
+            className="trc-btn-quiet inline-flex w-full min-h-11 items-center justify-center gap-2 sm:w-auto"
           >
             <Swords className="h-4 w-4 text-amber-300" />
             <span>Register for Box Game</span>
+          </Link>
+          <Link
+            href="/arena"
+            className="trc-btn-quiet inline-flex w-full min-h-11 items-center justify-center gap-2 sm:w-auto"
+          >
+            <span>Live Arena</span>
           </Link>
         </div>
       </section>
@@ -432,7 +439,7 @@ export function LiveDashboardClient({
               <div className="flex items-center gap-2">
                 <Vote className="h-4 w-4 text-amber-300" />
                 <h2 className="font-display text-sm font-bold text-white">
-                  Live Arena Voting
+                  Live Box Game voting
                 </h2>
               </div>
             </div>
@@ -479,19 +486,19 @@ export function LiveDashboardClient({
                           type="button"
                           disabled={Boolean(votedAppId)}
                           onClick={() => handleVote(c.id)}
-                          className={`w-full cursor-pointer rounded-lg py-1.5 text-[11px] font-bold transition ${
+                          className={`w-full min-h-10 cursor-pointer rounded-lg py-2 text-[11px] font-bold transition ${
                             isMyVote
                               ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
                               : votedAppId
-                              ? "bg-zinc-900 text-zinc-500"
-                              : "border border-amber-400/35 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                                ? "bg-zinc-900 text-zinc-500"
+                                : "border border-amber-400/35 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
                           }`}
                         >
                           {isMyVote
-                            ? "✓ Vote Locked In"
+                            ? "✓ Vote locked in"
                             : votedAppId
-                            ? "Vote Recorded"
-                            : `Vote ${c.representing_group || c.tiktok_handle}`}
+                              ? "Vote recorded"
+                              : `Vote ${c.representing_group || c.tiktok_handle}`}
                         </button>
                       </div>
                     );
@@ -500,8 +507,9 @@ export function LiveDashboardClient({
               </>
             ) : (
               <EmptyState
-                title="No live bracket open"
-                description="The next voting round opens in the Box Arena when a battle goes live."
+                eyebrow="Box Games"
+                title="No live Box Game voting yet"
+                description="When a Box Game opens for votes, contestants appear here. Apply or browse schedules on /battles."
                 actionLabel="Open Box Games"
                 actionHref="/battles"
               />
@@ -513,20 +521,21 @@ export function LiveDashboardClient({
               <div className="flex items-center gap-2">
                 <Gift className="h-4 w-4 text-rose-400" />
                 <h2 className="font-display text-sm font-bold text-white">
-                  Active LIVE Giveaways
+                  Active giveaways
                 </h2>
               </div>
               <Link
                 href="/giveaways"
                 className="text-[11px] font-bold text-amber-300 hover:underline"
               >
-                Full Vault →
+                Full vault →
               </Link>
             </div>
             {activeGiveaways.length === 0 ? (
               <EmptyState
+                eyebrow="Giveaways"
                 title="No live giveaways open"
-                description="When Mumcy opens a giveaway, entries appear here and in the vault."
+                description="Recharge drops and lucky draws appear here. Paid TRC Coin raffles settle on /raffle."
                 actionLabel="Open giveaway vault"
                 actionHref="/giveaways"
               />
