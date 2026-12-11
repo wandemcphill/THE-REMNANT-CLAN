@@ -4,6 +4,21 @@ Append-only session log. Newest entries at the top.
 
 ---
 
+## 2026-12-11 — Africa/Lagos — Docs PR #270: #269 landed; live apply in progress
+
+### PLANNING
+- Absorb #269 (`20261286`) into registers; note TRC-13 live apply of `20261279`–`86` in progress.
+- Next free migration id: **`20261287+`**. Do not claim live-applied until apply worker confirms.
+
+### IMPLEMENTATION
+- Merged `origin/main` @ `24bdf1f` into docs branch.
+- Updated parity / queue / state / plan / map / gates / ADRs / log: #269 done; TQ-13 owned_elsewhere (TRC-13); open-PR table cleared.
+
+### VERIFICATION
+- Docs-only; CI expected to `paths-ignore`. PR #270.
+
+---
+
 ## 2026-12-11 — Africa/Lagos — Docs refresh after merge wave #256–#268
 
 ### PLANNING
@@ -23,6 +38,8 @@ Append-only session log. Newest entries at the top.
 ### VERIFICATION
 - Docs-only diff; no production claims.
 - PR branch: `cursor/engineering-docs-refresh-a51d`.
+
+**Postscript (same hour):** #269 merged (`20261286`). Live apply `20261279`–`86` started on TRC-13 — still unconfirmed. See newer log entry + PR #270 update.
 
 ---
 

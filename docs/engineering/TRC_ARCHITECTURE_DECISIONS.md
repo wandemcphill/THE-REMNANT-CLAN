@@ -34,7 +34,7 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** Prior docs assert live payment_mode and migration applies.  
 **Decision:** This agent never claims production DB/migration/payment/deploy success without direct evidence from this session. Cite prior docs as “reported,” not re-verified.  
-**Consequences:** Owner blockers remain explicit; CI + local unit tests are the default verification plane here. Live apply of `20261279`–`85` is **pending**, not claimed.
+**Consequences:** Owner blockers remain explicit; CI + local unit tests are the default verification plane here. Live apply of `20261279`–`86` is **in progress** (TRC-13) and not claimed until the apply worker confirms.
 
 ---
 
@@ -57,14 +57,14 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 ## ADR-007 — Parallel agent ownership
 
-**Context:** Coordinator assigns parallel streams (Arena, npm audit, wallet, admin extras).  
-**Decision:** Mark conflicting tasks `owned_elsewhere`; do not duplicate open PRs (currently #269).  
-**Consequences:** Clear non-overlap; update the queue whenever ownership changes.
+**Context:** Coordinator assigns parallel streams (live migrate, docs, product work).  
+**Decision:** Mark conflicting tasks `owned_elsewhere`; do not duplicate TRC-13 live apply or invent migrations while apply is in flight.  
+**Consequences:** Clear non-overlap; next free migration id after `20261286` is **`20261287+`**.
 
 ---
 
 ## ADR-008 — Post-merge docs refresh before new feature work
 
-**Context:** Merge wave #256–#268 left engineering registers describing open/blocked PRs that are now on `main`.  
-**Decision:** Refresh parity/queue/state/plan/log (and clearly stale map/ADRs/gates) before selecting new implementation work.  
-**Consequences:** Agents pick from current blockers (owner env/secrets/live migrate) instead of re-shipping merged code.
+**Context:** Merge wave #256–#269 left engineering registers describing open/blocked PRs that are now on `main`.  
+**Decision:** Refresh parity/queue/state/plan/log (and clearly stale map/ADRs/gates) via PR #270 before selecting new implementation work.  
+**Consequences:** Agents pick from current blockers (live-apply confirm, Arena env, finance/provider secrets) instead of re-shipping merged code.

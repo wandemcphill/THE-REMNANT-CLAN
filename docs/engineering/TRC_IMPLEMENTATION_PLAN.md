@@ -9,25 +9,24 @@ auth/roles → DB/RLS parity → wallets/ledger → raffle → marketplace/whole
 → giveaways/box → arena ops → ads/campaigns → notifications/comms → mobile/CI polish
 ```
 
-## Wave 0 — Workspace & truth (done)
+## Wave 0 — Workspace & truth (done / finishing)
 
 1. `docs/engineering/*` durable workspace — **merged** (#257).
 2. Arena queue release `#256` — **merged** on `main` (live env still owner-blocked).
-3. Post-merge docs refresh — **this PR** (TQ-16).
+3. Post-merge docs refresh — **PR #270** (TQ-16); updated for #269 land.
 
 ## Wave 1 — Highest-priority remaining gaps
 
 | Priority | Item | Why first | Dependency |
 |---|---|---|---|
-| P0 | Owner rotate DB password (TQ-06) | Credential exposure; blocks safe live migrate | Owner |
-| P0 | Owner live-apply `20261279`–`85` (TQ-13) | Repo ahead of live; do not claim applied | TQ-06 |
-| P0 | Owner Arena env flags (TQ-07) | Queue/RNG fail-closed until set | Live Arena schema |
+| P0 | Live-apply confirm `20261279`–`86` (TQ-13) | Repo through `20261286`; apply in progress on TRC-13 | Apply worker `bc-9568e36e` |
+| P0 | Rotate DB credentials after apply | Credentials were pasted/exposed for TRC-13 | After TQ-13 confirm |
+| P0 | Owner Arena env flags (TQ-07) | Queue/RNG fail-closed until set | Live Arena schema confirmed |
 | P0 | Owner finance worker secrets (TQ-12) | Wholesale recover Actions no-ops without secrets | Owner |
 | P1 | Journey retests claim/raffle/P2P (TQ-10) | Parity confidence after integrity wave | Test accounts |
 | P1 | Provider secrets go-live checklist (TQ-14) | Comms + payments | Owner |
-| P2 | Open #269 admin extras | RLS/nav/P2P expire polish | CI; do not duplicate |
 
-## Wave 1 — Completed in merge wave (#256–#268)
+## Wave 1 — Completed in merge wave (#256–#269)
 
 | Item | PR |
 |---|---|
@@ -43,13 +42,14 @@ auth/roles → DB/RLS parity → wallets/ledger → raffle → marketplace/whole
 | Arena stuck-live abandon | #266 |
 | Ads inventory + inquiry review | #267 |
 | Admin auth + raffle owner controls | #268 |
+| Admin extras — RLS align, owner nav, P2P expire (`20261286`) | #269 |
 
 ## Wave 2 — Integrity deepening
 
 - Forbidden-role API matrix tests for finance + Arena staff create.
 - Confirm `payment_mode` / provider toggles with owner (do not flip in code).
 - Multi-account Quiz Arena through complete → requeue (after TQ-07).
-- Fold open `#269` findings into parity once merged.
+- New migrations start at **`20261287+`**.
 
 ## Wave 3 — Product completion
 

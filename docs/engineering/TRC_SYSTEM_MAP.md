@@ -1,6 +1,6 @@
 # TRC System Map
 
-**Verified against code on:** `main` @ `2d87658` (2026-12-11, post-merge #256–#268)  
+**Verified against code on:** `main` @ `24bdf1f` (2026-12-11, post-merge #256–#269)  
 **Hints only (do not treat as current truth):** root `TRC_*.md`, older `docs/AUTONOMOUS_*`.  
 **Companion:** `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` (merged via #256 wave) — deeper journey detail; this file remains the engineering workspace map.
 
@@ -56,9 +56,9 @@ Browser / PWA / Capacitor WebView
 | Layer | Notes |
 |---|---|
 | Baseline | `supabase/baseline` + ordered migrations |
-| On `main` | Through `20261285` (arena release, wallet integrity, raffle orphan, auth harden, stage/sponsor, ads inventory, comm admin) |
-| Open #269 | May add `20261286` RLS align — **not on `main` yet** |
-| Live apply | `20261279`–`20261285` **pending** owner DB credentials — do not claim applied |
+| On `main` | Through `20261286` (… + `#269` admin RLS align / owner nav / P2P expire) |
+| Next free id | **`20261287+`** |
+| Live apply | `20261279`–`20261286` **in progress** on TRC-13 (credentials supplied) — await apply-worker confirmation; do not claim applied |
 | Draft (not migrations) | `docs/expansion/*.sql` still present; Arena schema already promoted as `20261273+` on `main` |
 | Ledger | Double-entry `trc_coin_*`; wallet classifications ordinary / promotional / withdrawable_prize; `#260` integrity guards |
 | Raffles | Templates Mon–Sun prices `100…10000` TRC (₦ face values); generator + commit-reveal settle; orphan schedule lock `#262` |

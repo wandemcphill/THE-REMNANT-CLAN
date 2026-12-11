@@ -23,8 +23,8 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 
 - [ ] New migrations are ordered, idempotent where intended, and replayable from baseline
 - [ ] Do **not** apply unverified migrations to production from this agent
-- [ ] Repo `main` is through `20261285`; live apply of `20261279`–`85` is **owner-pending** (rotated credentials) — never claim applied without evidence
-- [ ] If open PR adds `20261286` (#269), wait for merge before planning that live apply
+- [ ] Repo `main` is through `20261286`; next free migration id is **`20261287+`**
+- [ ] Live apply of `20261279`–`86` is **in progress** (TRC-13) — never claim applied without apply-worker confirmation
 
 ## Gate D — Finance / payments
 
@@ -44,5 +44,5 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 
 - [ ] Password rotation complete if credentials were exposed
 - [ ] Host env secrets set (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, provider keys)
-- [ ] Deploy matches migrated schema (`20261279`–`85` applied with evidence)
+- [ ] Deploy matches migrated schema (`20261279`–`86` applied with evidence)
 - [ ] Smoke: auth, claim, raffle list, marketplace read, Arena lobby storage behavior

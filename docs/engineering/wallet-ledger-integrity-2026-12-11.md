@@ -29,6 +29,6 @@ Daily claim RPC posts **only** to promotional and never to withdrawable prize.
 ## Remaining risks (not fixed here)
 
 - `trc_coin_post_transaction` still returns a committed replay without comparing posting payloads; RPC-level binding covers convert/claim/buy.
-- Live apply of `20261280` remains an owner step (pending rotated DB credentials with `20261279`–`85`).
+- Live apply of `20261280` (with `20261279`–`86`) is in progress on TRC-13 — await apply-worker confirmation; rotate credentials after.
 - Disposable Postgres harnesses are CI-only on this VM (no Docker).
 
