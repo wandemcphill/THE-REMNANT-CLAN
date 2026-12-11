@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { renderTemplate, templateForEvent, TEMPLATES } from "@/lib/communications/templates";
+import { deliveryTruthFromCounts } from "@/lib/communications/write-result";
 
 const EVENTS = [
   "competition_published",
@@ -240,6 +241,7 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
   }
 
   const counts = Object.entries(overview.counts || {});
+  const truth = deliveryTruthFromCounts(overview.counts);
 
   return (
     <div className="space-y-6">
@@ -252,19 +254,39 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
           <EmptyState
             eyebrow="Queue"
             title="No messages in this filter"
-            description="Queued, sent, or failed deliveries matching your filter will appear here."
+            description="Queued, accepted, delivered, or failed rows matching your filter will appear here."
           />
         ) : (
           <ul>
             {counts.map(([status, total]) => (
               <li key={status} className="trc-row flex items-center justify-between gap-3">
-                <p className="trc-eyebrow">{status}</p>
-                <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{total}</p>
+                <p className="trc-eyebrow">{status === "sent" ? "accepted (provider)" : status}</p>
+                <p
+                  className={`font-display text-2xl font-bold tabular-nums ${
+                    status === "failed" || status === "suppressed" ? "text-rose-200" : "text-zinc-50"
+                  }`}
+                >
+                  {total}
+                </p>
               </li>
             ))}
           </ul>
         )}
         <ul>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Provider accepted</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.accepted}</p>
+          </li>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Delivered (callback)</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.delivered}</p>
+          </li>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Failed / suppressed</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-rose-200">
+              {truth.failed + truth.suppressed}
+            </p>
+          </li>
           <li className="trc-row flex items-center justify-between gap-3">
             <p className="trc-eyebrow">Test mode</p>
             <p className="font-display text-2xl font-bold text-zinc-50">{overview.test_mode === false ? "Off" : "On"}</p>
@@ -282,10 +304,11 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
         </ul>
         <p className="text-xs text-zinc-500">
           Quiet hours {String(overview.quiet_start || "").slice(0, 5)}–{String(overview.quiet_end || "").slice(0, 5)}{" "}
-          {overview.quiet_timezone || "Africa/Lagos"}. Allowlist size {overview.allowlist_count ?? 0}. Campaign deliveries{" "}
-          {overview.campaign_delivery ?? 0}. Accepted means the provider took the message. Delivered and read come from callbacks.
-          Contact details are not loaded here. Test mode stays on until an administrator turns it off here.
-          Paid channels stay queued until this screen has a rate and a daily budget. No price is assumed.
+          {overview.quiet_timezone || "Africa/Lagos"}. Allowlist size {overview.allowlist_count ?? 0}. Legacy
+          campaign-delivery count {overview.campaign_delivery ?? 0} mixes accepted with delivered and is not a
+          delivery receipt. Status sent means provider acceptance only. Delivered and read come from verified
+          callbacks. Contact details are not loaded here. Test mode stays on until an administrator turns it off
+          here. Paid channels stay queued until this screen has a rate and a daily budget. No price is assumed.
         </p>
       </section>
 

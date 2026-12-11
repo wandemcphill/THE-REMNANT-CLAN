@@ -1,8 +1,9 @@
 import { sendEmail, emailHtml } from "@/lib/communications/email";
 import { sendSms } from "@/lib/communications/sms";
 import { renderTemplate } from "@/lib/communications/templates";
-import { sendWebPush, type PushSubscriptionRecord } from "@/lib/communications/push";
+import { sendWebPush, subscriptionIsComplete, type PushSubscriptionRecord } from "@/lib/communications/push";
 import { sendWhatsAppTemplate, type SendResult } from "@/lib/communications/whatsapp-cloud";
+import { providerAcceptanceOk } from "@/lib/communications/write-result";
 
 export type Preflight = {
   ok?: boolean;
@@ -60,15 +61,24 @@ async function processSingleClaimedMessage(
   }
   if (row.channel === "in_app") {
     const committed = await input.commitInApp(id);
-    if (!committed.ok) {
-      await input.mark({
+    if (committed.ok) {
+      return { id, status: "accepted" };
+    }
+    let marked: { ok?: boolean; error?: string } | void;
+    try {
+      marked = await input.mark({
         id,
         status: "failed",
         error: committed.reason || "in-app notification was not stored",
         permanent: false,
       });
+    } catch {
+      return { id, status: "mark_failed" };
     }
-    return { id, status: committed.ok ? "accepted" : committed.reason || "failed" };
+    if (marked && marked.ok === false) {
+      return { id, status: "mark_failed" };
+    }
+    return { id, status: committed.reason || "failed" };
   }
 
   let outcome: SendResult = {
@@ -80,28 +90,42 @@ async function processSingleClaimedMessage(
   try {
     const variables = variablesOf(row);
     const text = renderTemplate(String(row.template_key), variables);
-    if (row.channel === "whatsapp" && row.destination) {
-      outcome = await (input.sendWhatsApp || sendWhatsAppTemplate)({
-        to: row.destination,
-        templateKey: String(row.template_key),
-        variables,
-        marketing: row.category === "sponsor_marketing",
-      });
-    } else if (row.channel === "sms" && row.destination) {
-      outcome = await (input.sendSms || sendSms)({
-        to: row.destination,
-        body: text,
-        channel: row.category === "sponsor_marketing" ? "generic" : "dnd",
-      });
-    } else if (row.channel === "email" && row.destination) {
-      outcome = await (input.sendEmail || sendEmail)({
-        to: row.destination,
-        subject: variables.title || String(row.event_type),
-        html: emailHtml(text, row.link_url || variables.url || null),
-      });
+    if (row.channel === "whatsapp") {
+      if (!row.destination) {
+        outcome = { ok: false, status: "failed", permanent: true, error: "missing destination" };
+      } else {
+        outcome = await (input.sendWhatsApp || sendWhatsAppTemplate)({
+          to: row.destination,
+          templateKey: String(row.template_key),
+          variables,
+          marketing: row.category === "sponsor_marketing",
+        });
+      }
+    } else if (row.channel === "sms") {
+      if (!row.destination) {
+        outcome = { ok: false, status: "failed", permanent: true, error: "missing destination" };
+      } else {
+        outcome = await (input.sendSms || sendSms)({
+          to: row.destination,
+          body: text,
+          channel: row.category === "sponsor_marketing" ? "generic" : "dnd",
+        });
+      }
+    } else if (row.channel === "email") {
+      if (!row.destination) {
+        outcome = { ok: false, status: "failed", permanent: true, error: "missing destination" };
+      } else {
+        outcome = await (input.sendEmail || sendEmail)({
+          to: row.destination,
+          subject: variables.title || String(row.event_type),
+          html: emailHtml(text, row.link_url || variables.url || null),
+        });
+      }
     } else if (row.channel === "push" && row.recipient_user_id) {
       const loaded = await input.loadPush(row.recipient_user_id);
-      const subscriptions = (Array.isArray(loaded) ? loaded : loaded ? [loaded] : []).filter(Boolean);
+      const subscriptions = (Array.isArray(loaded) ? loaded : loaded ? [loaded] : []).filter(
+        subscriptionIsComplete
+      );
       if (subscriptions.length === 0) {
         outcome = { ok: false, status: "failed", permanent: true, error: "no push subscription" };
       } else {
@@ -139,6 +163,25 @@ async function processSingleClaimedMessage(
       status: "failed",
       permanent: true,
       error: error instanceof Error ? error.message : "template rejected",
+    };
+  }
+
+  if (
+    !providerAcceptanceOk({
+      channel: row.channel,
+      ok: outcome.ok,
+      providerMessageId: outcome.providerMessageId,
+    })
+  ) {
+    outcome = {
+      ok: false,
+      status: "failed",
+      permanent: outcome.ok ? false : Boolean(outcome.permanent),
+      error: outcome.ok
+        ? "provider did not accept the message"
+        : outcome.error || "provider did not accept the message",
+      providerMessageId: outcome.providerMessageId,
+      costMinor: outcome.costMinor,
     };
   }
 

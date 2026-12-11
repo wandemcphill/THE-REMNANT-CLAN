@@ -53,7 +53,21 @@ export async function sendWebPush(
       },
       JSON.stringify({ title: input.title, body: input.body, url: input.url })
     );
-    return { ok: true, status: "sent", providerMessageId: String(response.statusCode || "") };
+    const statusCode = Number(response.statusCode);
+    if (!Number.isFinite(statusCode) || statusCode < 200 || statusCode >= 300) {
+      return {
+        ok: false,
+        status: "failed",
+        permanent: false,
+        error: statusCode ? `push endpoint ${statusCode}` : "push provider did not accept the message",
+      };
+    }
+    return {
+      ok: true,
+      status: "sent",
+      providerStatus: "accepted",
+      providerMessageId: String(statusCode),
+    };
   } catch (error) {
     const statusCode = (error as { statusCode?: number }).statusCode;
     return {

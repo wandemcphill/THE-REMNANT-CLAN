@@ -82,7 +82,21 @@ async function sendTermii(
       error: "SMS provider rejected the message",
     };
   }
-  return { ok: true, status: "sent", providerMessageId: payload.message_id };
+  const providerMessageId = payload.message_id?.trim();
+  if (!providerMessageId) {
+    return {
+      ok: false,
+      status: "failed",
+      permanent: false,
+      error: "SMS provider did not accept the message",
+    };
+  }
+  return {
+    ok: true,
+    status: "sent",
+    providerStatus: "accepted",
+    providerMessageId,
+  };
 }
 
 async function sendAfricasTalking(
@@ -129,10 +143,20 @@ async function sendAfricasTalking(
       error: "SMS provider rejected the message",
     };
   }
+  const providerMessageId = recipient.messageId?.trim();
+  if (!providerMessageId) {
+    return {
+      ok: false,
+      status: "failed",
+      permanent: false,
+      error: "SMS provider did not accept the message",
+    };
+  }
   return {
     ok: true,
     status: "sent",
-    providerMessageId: recipient.messageId,
+    providerStatus: "accepted",
+    providerMessageId,
     costMinor: providerCostMinor(recipient.cost),
   };
 }

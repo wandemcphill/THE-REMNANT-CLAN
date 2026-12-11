@@ -136,3 +136,23 @@ TRC_HARNESS_ENV=local TRC_LOCAL_DATABASE_URL=postgresql://trc:trc@127.0.0.1:5432
 The apply script runs `20261230` through `20261239` twice. The harness uses a mocked provider path and does not call Meta, Termii, Africa's Talking, or Resend.
 
 In the admin Communications Hub, use Dry run before any real queue. Send to allowlist only after `test_allowlist` contains administrator user ids. Queue eligible members stays refused while test mode is on.
+
+## Delivery status truth (code vs live providers)
+
+| Stage | What the row means |
+| --- | --- |
+| `pending` / `processing` | Queued or claimed. No provider acceptance. |
+| `sent` | Provider accepted the send (message id required for WhatsApp, SMS, email). Not a handset receipt. |
+| `delivered` / `read` | Verified provider webhook only. |
+| `failed` / `suppressed` | Visible in Communications Hub counts; transient failures requeue with backoff. |
+
+### Residual items that need live credentials
+
+These cannot be verified in CI without provider accounts and dashboard webhooks:
+
+- Meta WhatsApp template approval and real Graph acceptance / status callbacks (`sent` → `delivered` → `read` / `failed`).
+- Termii or Africa's Talking acceptance ids and delivery / STOP callbacks against a real number.
+- Resend acceptance id plus `email.delivered` / bounce / complaint webhooks with Svix signing.
+- Web Push VAPID send to a real browser endpoint (2xx acceptance path is unit-tested with mocks).
+- End-to-end worker tick with Vault `trc_comm_worker_secret`, `worker_url`, and `pg_cron` / `pg_net` on the hosted database.
+- That administrators see live failure rows after a real provider reject (Hub UI labels and counts are covered in unit tests; live overview RPC needs a configured service role and admin session).

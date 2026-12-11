@@ -5,7 +5,7 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { isClanAdmin } from "@/lib/clan-config";
 import type { Profile } from "@/types/database";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
-import type { PushSubscriptionRecord } from "@/lib/communications/push";
+import { subscriptionIsComplete } from "@/lib/communications/push";
 
 function secretMatches(presented: string | null, expected: string | undefined): boolean {
   if (!presented || !expected) return false;
@@ -91,10 +91,7 @@ export async function handleWorkerPost(req: NextRequest) {
         .eq("user_id", userId)
         .is("disabled_at", null)
         .order("updated_at", { ascending: false });
-      const valid = (subs || []).filter(
-        (sub): sub is PushSubscriptionRecord =>
-          Boolean(sub?.endpoint && sub.p256dh && sub.auth)
-      );
+      const valid = (subs || []).filter(subscriptionIsComplete);
       return valid.length > 0 ? valid : null;
     },
     disablePush: async (endpoint) => {
