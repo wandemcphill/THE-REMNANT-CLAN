@@ -7,6 +7,9 @@ import type { Profile } from "@/types/database";
 
 export const metadata = pageMetadata("/raffle");
 
+const DRAW_COLUMNS =
+  "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen, audience_scope";
+
 export default async function RafflePage() {
   const supabase = await createClient();
   const {
@@ -36,13 +39,6 @@ export default async function RafflePage() {
     }
   }
 
-  const { data: draws, error } = await supabase
-    .from("trc_raffle_draws")
-    .select(
-      "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen, audience_scope"
-    )
-    .order("weekday", { ascending: true });
-
   let myTickets: Array<{ draw_id: string; count: number }> = [];
   if (user) {
     const { data: tickets } = await supabase
@@ -55,9 +51,34 @@ export default async function RafflePage() {
     }
     myTickets = [...map.entries()].map(([draw_id, count]) => ({ draw_id, count }));
   }
-
   const heldTicketDrawIds = new Set(myTickets.map((t) => t.draw_id));
-  const visibleDraws = filterMemberRaffleDraws((draws as never[]) || [], {
+
+  // Incomplete 20261205 seed rows have null draw_at / sales_close_at. Prefer
+  // complete schedules from PostgREST, then pull any held draws that were
+  // excluded so ticket history still renders.
+  const { data: scheduledDraws, error } = await supabase
+    .from("trc_raffle_draws")
+    .select(DRAW_COLUMNS)
+    .not("draw_at", "is", null)
+    .not("sales_close_at", "is", null)
+    .order("weekday", { ascending: true });
+
+  const drawRows = [...((scheduledDraws as never[]) || [])];
+  const presentIds = new Set(
+    drawRows.map((d) => (d as { id: string }).id).filter(Boolean)
+  );
+  const missingHeld = [...heldTicketDrawIds].filter((id) => !presentIds.has(id));
+  if (missingHeld.length > 0) {
+    const { data: heldDraws } = await supabase
+      .from("trc_raffle_draws")
+      .select(DRAW_COLUMNS)
+      .in("id", missingHeld);
+    for (const row of (heldDraws as never[]) || []) {
+      drawRows.push(row);
+    }
+  }
+
+  const visibleDraws = filterMemberRaffleDraws(drawRows, {
     heldTicketDrawIds,
   });
 
