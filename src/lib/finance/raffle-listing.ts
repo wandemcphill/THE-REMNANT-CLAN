@@ -2,7 +2,7 @@
  * Member-facing raffle list rules.
  *
  * The 20261205 seed inserted seven `trc_raffle_draws` rows without `draw_at` /
- * `sales_close_at`. Weekly generators create real scheduled instances later.
+ * `sales_close_at`. The weekday generator creates real scheduled instances later.
  * The member `/raffle` page must not treat incomplete seeds (or old settled
  * history) as the current board.
  */
