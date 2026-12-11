@@ -1,0 +1,306 @@
+import { NextResponse } from "next/server";
+import {
+  arenaStorageUnavailableResponse,
+  getRuntimeArenaService,
+} from "@/lib/arena/http-handlers";
+import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
+import { buildQueuedMatch } from "@/lib/arena/queue-match";
+import { createServiceRoleClient } from "@/lib/automation-auth";
+import { buildChallengePath } from "@/lib/challenges/challenge-service";
+import { createClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ token: string }> },
+) {
+  const { token } = await context.params;
+  const cleanToken = typeof token === "string" ? token.trim() : "";
+
+  if (!cleanToken) {
+    return NextResponse.json({ error: "Challenge token is required" }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Authentication required to accept challenge" },
+      { status: 401 },
+    );
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const confirmedEntryFee = body?.confirmedEntryFee === true;
+
+  const svc = createServiceRoleClient();
+  if (!svc) {
+    return NextResponse.json(
+      { error: "Challenge service is unavailable" },
+      { status: 503 },
+    );
+  }
+
+  const { data: challenge, error: chErr } = await svc
+    .from("trc_challenges")
+    .select("*")
+    .eq("token", cleanToken)
+    .maybeSingle();
+
+  if (chErr) {
+    return NextResponse.json({ error: chErr.message }, { status: 500 });
+  }
+  if (!challenge) {
+    return NextResponse.json({ error: "Challenge invitation not found" }, { status: 404 });
+  }
+
+  const { data: creatorProfile } = await svc
+    .from("profiles")
+    .select("id")
+    .eq("id", challenge.creator_user_id)
+    .maybeSingle();
+  if (!creatorProfile) {
+    return NextResponse.json(
+      { error: "The challenger account is no longer available", reason: "deleted_challenger" },
+      { status: 410 },
+    );
+  }
+
+  if (challenge.status === "open" && new Date(challenge.expires_at).getTime() < Date.now()) {
+    await svc
+      .from("trc_challenges")
+      .update({ status: "expired" })
+      .eq("id", challenge.id)
+      .eq("status", "open");
+    return NextResponse.json(
+      { error: "This challenge invitation has expired", reason: "expired" },
+      { status: 409 },
+    );
+  }
+
+  if (challenge.status === "cancelled" || challenge.status === "expired" || challenge.status === "completed") {
+    return NextResponse.json(
+      { error: `Challenge is ${challenge.status}`, reason: challenge.status },
+      { status: 409 },
+    );
+  }
+
+  // Bidirectional block enforcement
+  const { data: blocks } = await svc
+    .from("trc_dm_blocks")
+    .select("blocker_user_id")
+    .or(
+      `and(blocker_user_id.eq.${challenge.creator_user_id},blocked_user_id.eq.${user.id}),and(blocker_user_id.eq.${user.id},blocked_user_id.eq.${challenge.creator_user_id})`,
+    )
+    .limit(1);
+
+  if (blocks && blocks.length > 0) {
+    return NextResponse.json(
+      { error: "You cannot join this challenge due to an account block", reason: "blocked" },
+      { status: 403 },
+    );
+  }
+
+  const { data: existingParticipants } = await svc
+    .from("trc_challenge_participants")
+    .select("user_id, joined_at")
+    .eq("challenge_id", challenge.id)
+    .order("joined_at", { ascending: true });
+
+  const participantsBefore = existingParticipants ?? [];
+  const alreadyJoined = participantsBefore.some((p) => p.user_id === user.id);
+
+  if (alreadyJoined) {
+    return NextResponse.json({
+      ok: true,
+      rejoin: true,
+      status: challenge.status,
+      joinedCount: participantsBefore.length,
+      maxPlayers: challenge.max_players,
+      matchId: challenge.arena_match_id,
+      redirectTo: challenge.arena_match_id
+        ? `/arena/match/${challenge.arena_match_id}`
+        : buildChallengePath(cleanToken),
+    });
+  }
+
+  if (challenge.status !== "open" || participantsBefore.length >= challenge.max_players) {
+    return NextResponse.json(
+      { error: "This challenge already has a full lobby", reason: "full" },
+      { status: 409 },
+    );
+  }
+
+  if (challenge.challenge_type === "direct" && challenge.target_user_id !== user.id) {
+    return NextResponse.json(
+      {
+        error: "This direct challenge is reserved for the specifically invited player",
+        reason: "direct_mismatch",
+      },
+      { status: 403 },
+    );
+  }
+
+  if (Number(challenge.entry_fee_trc ?? 0) > 0 && !confirmedEntryFee) {
+    return NextResponse.json(
+      {
+        error: "Explicit confirmation of the displayed entry terms is required",
+        requiresConfirmation: true,
+        entryFeeTrc: Number(challenge.entry_fee_trc),
+      },
+      { status: 400 },
+    );
+  }
+
+  // If this acceptance fills the final seat, verify Arena service + salt BEFORE adding participant
+  const willFillLobby = participantsBefore.length + 1 >= challenge.max_players;
+  const rngSalt =
+    (process.env.TRC_ARENA_RNG_SALT ?? "").trim() ||
+    (process.env.NODE_ENV !== "production" ? "trc-local-challenge-rng-salt" : "");
+
+  if (willFillLobby) {
+    if (!rngSalt) {
+      return NextResponse.json(
+        { error: "Arena RNG configuration is missing", storageConfigured: false },
+        { status: 503 },
+      );
+    }
+    try {
+      getRuntimeArenaService();
+    } catch (err) {
+      return arenaStorageUnavailableResponse(err);
+    }
+  }
+
+  const { error: insertPartErr } = await svc.from("trc_challenge_participants").insert({
+    challenge_id: challenge.id,
+    user_id: user.id,
+  });
+
+  if (insertPartErr) {
+    if (insertPartErr.code === "23505") {
+      return NextResponse.json({
+        ok: true,
+        rejoin: true,
+        status: challenge.status,
+        joinedCount: participantsBefore.length,
+        maxPlayers: challenge.max_players,
+        matchId: challenge.arena_match_id,
+      });
+    }
+    return NextResponse.json({ error: insertPartErr.message }, { status: 500 });
+  }
+
+  const { data: updatedParticipants } = await svc
+    .from("trc_challenge_participants")
+    .select("user_id, joined_at")
+    .eq("challenge_id", challenge.id)
+    .order("joined_at", { ascending: true });
+
+  const participantIds = (updatedParticipants ?? []).map((p) => p.user_id);
+
+  if (participantIds.length >= challenge.max_players) {
+    // Claim lock to start match atomically across concurrent joiners
+    const { data: claimedRow } = await svc
+      .from("trc_challenges")
+      .update({ status: "full" })
+      .eq("id", challenge.id)
+      .eq("status", "open")
+      .select("id")
+      .maybeSingle();
+
+    if (!claimedRow) {
+      // Another concurrent acceptor already filled & started it
+      const { data: latest } = await svc
+        .from("trc_challenges")
+        .select("status, arena_match_id")
+        .eq("id", challenge.id)
+        .maybeSingle();
+      return NextResponse.json({
+        ok: true,
+        status: latest?.status ?? "started",
+        joinedCount: participantIds.length,
+        maxPlayers: challenge.max_players,
+        matchId: latest?.arena_match_id ?? null,
+        redirectTo: latest?.arena_match_id
+          ? `/arena/match/${latest.arena_match_id}`
+          : buildChallengePath(cleanToken),
+      });
+    }
+
+    try {
+      const arenaService = getRuntimeArenaService();
+      const built = buildQueuedMatch({
+        mode: challenge.mode as MatchmakingQueueMode,
+        participantIds: participantIds.slice(0, challenge.max_players),
+        serverRngSalt: rngSalt,
+        nowMs: Date.now(),
+      });
+      await arenaService.registerMatch({
+        matchId: built.matchId,
+        status: "live",
+        broadcastDelayMs: 0,
+        initialEngine: built.initialEngine,
+        initialEvents: built.initialEvents,
+      });
+
+      await svc
+        .from("trc_challenges")
+        .update({ status: "started", arena_match_id: built.matchId })
+        .eq("id", challenge.id);
+
+      // Notify participants other than caller
+      await Promise.all(
+        participantIds
+          .filter((pid) => pid !== user.id)
+          .map((pid) =>
+            svc.rpc("trc_notify", {
+              p_recipient: pid,
+              p_actor: user.id,
+              p_kind: "challenge_invite",
+              p_title: "Challenge match ready!",
+              p_body: "Your challenge lobby is full and live. Jump into the arena.",
+              p_context_type: "arena_match",
+              p_context_id: built.matchId,
+              p_payload: { url: `/arena/match/${built.matchId}`, matchId: built.matchId },
+            }),
+          ),
+      );
+
+      return NextResponse.json({
+        ok: true,
+        status: "started",
+        joinedCount: participantIds.length,
+        maxPlayers: challenge.max_players,
+        matchId: built.matchId,
+        redirectTo: `/arena/match/${built.matchId}`,
+      });
+    } catch (err) {
+      // Revert clean state so another player can join once service recovers
+      await svc
+        .from("trc_challenge_participants")
+        .delete()
+        .eq("challenge_id", challenge.id)
+        .eq("user_id", user.id);
+      await svc
+        .from("trc_challenges")
+        .update({ status: "open" })
+        .eq("id", challenge.id)
+        .eq("status", "full");
+      return arenaStorageUnavailableResponse(err);
+    }
+  }
+
+  return NextResponse.json({
+    ok: true,
+    status: "open",
+    joinedCount: participantIds.length,
+    maxPlayers: challenge.max_players,
+    matchId: null,
+    redirectTo: buildChallengePath(cleanToken),
+  });
+}

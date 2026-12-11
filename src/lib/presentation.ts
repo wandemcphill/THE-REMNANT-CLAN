@@ -82,5 +82,8 @@ export function destinationName(path: string | null): string | null {
   if (path.startsWith("/trailers")) return "the trailer";
   if (path.startsWith("/alerts")) return "your alerts";
   if (path.startsWith("/albums")) return "the albums";
+  if (path.startsWith("/challenge")) return "your game challenge";
+  if (path.startsWith("/chase")) return "CHASE";
+  if (path.startsWith("/arena")) return "TRC Arena";
   return "the page you opened";
 }
