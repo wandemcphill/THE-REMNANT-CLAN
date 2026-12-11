@@ -6,7 +6,7 @@
 
 ## Phase
 
-`IMPLEMENTATION` — TQ-09 orphan raffle seed cleanup. Holding #257/#258 for review fixes (both CI green; no merge without owner).
+`VERIFICATION` — TQ-09 shipped as PR #262 (stacked on #256). Holding #257/#258/#262 for CI/review; no merge without owner.
 
 ## Owned PRs
 
@@ -14,6 +14,7 @@
 |---|---|---|---|
 | [#257](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257) | `cursor/engineering-workspace-baseline-4c9f` | SUCCESS @ `8159aa8` | Review-only; may be forked later |
 | [#258](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/258) | `cursor/wholesale-recover-scheduler-4c9f` | SUCCESS @ `ae3b699` | Owner must set Actions secrets for live cron |
+| [#262](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/262) | `cursor/raffle-orphan-seed-cleanup-4c9f` | watching | Stacked on #256; `20261280` schedule lock |
 
 ## Parallel ownership (do not duplicate)
 
