@@ -4,6 +4,7 @@ import { GiftersDestinyHubClient } from "@/components/gifters/GiftersDestinyHubC
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
+import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 
 export const metadata = pageMetadata("/gifters");
@@ -97,6 +98,7 @@ export default async function GiftersPage() {
   return (
     
     <PageFrame>
+      <DirectoryHubNav activeTab="gifters" />
     <GiftersDestinyHubClient
       currentUser={currentUser}
       profiles={profiles}

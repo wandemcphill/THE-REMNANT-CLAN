@@ -1,3 +1,4 @@
+import { MediaHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -43,6 +44,7 @@ export default async function AlbumsPage() {
   return (
     
     <PageFrame>
+      <MediaHubNav activeTab="albums" />
     <AlbumsGalleryClient
       albums={(albumsRaw || []) as AlbumWithMedia[]}
       standaloneClips={clips}

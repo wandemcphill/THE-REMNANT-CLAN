@@ -61,15 +61,15 @@ export function HomeTrailerSpotlight({
   }
 
   return (
-    <section className="trc-card-glow rounded-3xl overflow-hidden border border-amber-400/40">
-      <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+    <section className="trc-card-glow rounded-3xl overflow-hidden">
+      <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)]">
         <div className="trc-eyebrow flex items-center gap-2">
-          <Film className="h-4 w-4 text-rose-400" />
+          <Film className="h-4 w-4 text-[var(--trc-flame)]" />
           <span>Official Movie Trailer Spotlight</span>
         </div>
         <Link
           href="/trailers"
-          className="text-xs font-bold text-amber-200 hover:underline"
+          className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
         >
           All Trailers {canUpload ? "& Upload Studio " : ""}→
         </Link>
@@ -93,22 +93,22 @@ export function HomeTrailerSpotlight({
         <div className="lg:col-span-5 p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
+              <span className="rounded-full bg-[var(--trc-flame)] px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
                 {current.release_badge}
               </span>
-              <span className="text-[11px] font-bold text-amber-300">
+              <span className="text-[11px] font-bold text-[var(--trc-blue)]">
                 {current.genre}
               </span>
             </div>
-            <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+            <h2 className="trc-editorial-title text-lg font-bold text-[var(--trc-ink)] sm:text-xl">
               {current.title}
             </h2>
             {current.starring_or_director && (
-              <div className="text-xs text-amber-200 font-semibold">
+              <div className="text-xs text-[var(--trc-blue)] font-semibold">
                 {current.starring_or_director}
               </div>
             )}
-            <p className="text-xs text-zinc-300 leading-relaxed line-clamp-3">
+            <p className="text-xs text-[var(--trc-ink-soft)] leading-relaxed line-clamp-3">
               {current.synopsis}
             </p>
           </div>
@@ -119,7 +119,7 @@ export function HomeTrailerSpotlight({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackYoutubeClick(current.id)}
-              className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-xs font-black"
+              className="w-full trc-btn-primary inline-flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-xs font-black"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>{current.cta_label}</span>
@@ -135,7 +135,7 @@ export function HomeTrailerSpotlight({
                     onClick={() => setActiveIdx(idx)}
                     className={`shrink-0 cursor-pointer text-[11px] font-bold ${
                       idx === activeIdx
-                        ? "rounded-xl border border-amber-400 bg-amber-400/20 px-2.5 py-1 text-amber-200"
+                        ? "rounded-xl border border-[var(--trc-border-strong)] bg-[var(--trc-blue-soft)] px-2.5 py-1 text-[var(--trc-blue)]"
                         : "trc-btn-quiet"
                     }`}
                   >

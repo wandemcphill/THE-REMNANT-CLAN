@@ -1,17 +1,17 @@
-# DESIGN.md — The Remnant Clan (Obsidian Gold)
+# DESIGN.md — The Remnant Clan (Tri-World Hybrid)
 
 ## Visual Identity
-- **World**: **Obsidian Gold** (`data-theme="sovereign-obsidian"`). Sovereign, high-contrast dark luxury tuned for creator community headquarters, live competitions, and financial operations.
-- **Anti-references (forbidden)**: generic purple SaaS gradients, warm cream/terracotta editorial defaults, emoji-laden badges, flat unstyled zinc boxes, and ungrounded neon glow spam.
+- **Architecture**: **One Skeleton, Three Adaptive Worlds + Staff Ops** (`data-world="clan|stage|vault|ops"` resolved automatically from the active route), with **Tri-World Auto** (`auto`, default), **Studio Dark** (`dark`), and **Obsidian Gold** (`obsidian` opt-in skin) selectable via `ThemeSwitcher`.
+  - **Clan (`clan`) — Lagos Editorial**: Warm Chalk (`#F4F3EF`) ground, Porcelain (`#FFFFFF`) elevated cards, Adire Indigo (`#1B2A6B`) anchor accents, Flame (`#E84C2B`) LIVE sparks, Teal (`#0F766E`) highlights, editorial Newsreader display typography, two-tier top masthead (zero desktop left sidebar), 12-column Bento HQ & tabbed hubs.
+  - **Stage (`stage`) — Signal Studio**: Broadcast Matte Carbon (`#121417`) ground, Dark Slate (`#1B1F24`) panels, Vermilion (`#FF4D2E`) live telemetry, Acid Mint (`#2CEAA3`) competition wins, 64px icon-only rail.
+  - **Vault (`vault`) — Pulse Super-App**: Frosted Mist (`#EFF3F8`) ground, Porcelain ledgers, Cobalt (`#2454FF`) actions, Emerald Mint (`#0EA571`) settled yields, contextual fintech sub-rail, 3-bucket wallet drawer, P2P inspection drawer.
+  - **Ops (`ops`) — Staff Console**: Frosted Mist ground with a 4-group collapsible Ops sidebar on desktop (`ops-nav-config.ts`) and role-gated inspector desks.
+- **Anti-references (forbidden)**: generic purple SaaS gradients, emoji-laden badges, flat unstyled boxes, and ungrounded neon glow spam.
 
 ## Color Tokens (`src/app/globals.css`)
-- **Ground**: `--trc-obsidian` / `--trc-bg`: `#070709`
-- **Surfaces**: `--trc-surface`: `#101016`, `--trc-surface-elevated` / `--trc-surface-2`: `#171721`
-- **Card Gradient**: `--trc-card-from`: `rgba(22, 22, 31, 0.92)` → `--trc-card-to`: `rgba(13, 13, 19, 0.96)`
-- **Gold Accent**: `--trc-gold`: `#e6b953`, `--trc-gold-bright`: `#f7d27a`
-- **Crimson Signal**: `--trc-crimson`: `#b81d3a` (live indicator, high-signal alerts)
-- **Borders**: `--trc-border`: `rgba(230, 185, 83, 0.16)`, `--trc-card-border`: `rgba(230, 185, 83, 0.14)`
-- **Body Ink**: `--trc-body-text`: `#f6f3ec`
+- **Semantic World Tokens**: `--trc-bg`, `--trc-surface`, `--trc-surface-elevated`, `--trc-ink`, `--trc-ink-soft`, `--trc-ink-muted`, `--trc-blue`, `--trc-flame`, `--trc-mint`, `--trc-cta-bg`, `--trc-cta-ink`, `--trc-border`, `--trc-border-strong`, `--trc-ring`.
+- **Legacy Aliases Kept Compatible**: `--trc-obsidian`, `--trc-gold`, `--trc-crimson`, `.trc-gold-btn` (mapped onto `.trc-btn-primary` semantic tokens).
+- **Isolated Dark Escape Hatch**: `[data-surface="dark"]` renders Broadcast Studio cards inside light Clan pages (such as the homepage Stage Now portal and LIVE continuity bar).
 
 ## Typography
 - **Display**: `font-display` for page headings (`h1`, `h2`) and key metric callouts.

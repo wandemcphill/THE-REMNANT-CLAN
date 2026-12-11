@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { DetailDrawer } from "@/components/ui/DetailDrawer";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -52,6 +53,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
   const [message, setMessage] = useState<string | null>(null);
   const [orderOpened, setOrderOpened] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [inspectedOffer, setInspectedOffer] = useState<OfferRow | null>(null);
   const pendingOrderKeys = useRef<Record<string, string>>({});
 
   function mintOrderNonce(): string {
@@ -269,22 +271,31 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                 className="trc-row grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)] md:items-start"
               >
                 <div className="min-w-0">
-                  <p className="text-zinc-100">
-                    {traderLabel}
-                    {offer.profile?.status === "approved" ? (
-                      <span className="ml-2 text-[10px] uppercase tracking-wide text-emerald-300">
-                        Verified
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-[var(--trc-ink)]">
+                      {traderLabel}
+                      {offer.profile?.status === "approved" ? (
+                        <span className="ml-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-mint-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--trc-mint)]">
+                          Verified
+                        </span>
+                      ) : null}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setInspectedOffer(offer)}
+                      className="text-xs font-bold text-[var(--trc-blue)] hover:underline cursor-pointer"
+                    >
+                      Inspect terms →
+                    </button>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
                     Nationality {offer.profile?.nationality || "—"} · Operates in{" "}
                     {offer.profile?.country_of_operation || "—"}
                   </p>
-                  <p className="mt-2 font-mono text-amber-200">
+                  <p className="mt-2 font-mono text-base font-bold tabular-nums text-[var(--trc-blue)]">
                     {formatNgn(offer.rate_ngn)} / coin
                   </p>
-                  <p className="mt-1 text-sm text-zinc-400">
+                  <p className="mt-1 text-sm text-[var(--trc-ink-soft)] tabular-nums">
                     {mode === "buy"
                       ? `Available ${formatTrcCoin(offer.available_qty || 0)}`
                       : `Can buy ${formatTrcCoin(offer.buy_capacity || 0)}`}
@@ -292,7 +303,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                       ? ` · TikTok (${offer.tiktok_inventory_status || "trader_reported"})`
                       : ""}
                   </p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[var(--trc-ink-muted)] tabular-nums">
                     Min {formatTrcCoin(offer.min_qty)}
                     {offer.max_qty ? ` · Max ${formatTrcCoin(offer.max_qty)}` : ""} ·{" "}
                     {(offer.payment_methods || []).join(", ") || "Payment methods on request"} ·{" "}
@@ -303,7 +314,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                 <div className="flex w-full flex-col gap-2">
                   {offer.asset_unit === "trc_coin" ? (
                     <>
-                      <label className="text-xs text-zinc-400">
+                      <label className="text-xs text-[var(--trc-ink-muted)]">
                         Quantity
                         <input
                           className="mt-1 trc-field min-h-11 w-full font-mono"
@@ -317,10 +328,10 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                         />
                       </label>
                       {methods.length > 0 ? (
-                        <label className="text-xs text-zinc-400">
+                        <label className="text-xs text-[var(--trc-ink-muted)]">
                           Payment method
                           <select
-                            className="mt-1 trc-field min-h-11 w-full px-3 py-2 text-sm text-zinc-100"
+                            className="mt-1 trc-field min-h-11 w-full px-3 py-2 text-sm text-[var(--trc-ink)]"
                             value={methodByOffer[offer.id] || ""}
                             onChange={(e) =>
                               setMethodByOffer((prev) => ({
@@ -339,7 +350,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                           </select>
                         </label>
                       ) : (
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-[var(--trc-ink-muted)]">
                           This offer has no payment method.
                         </p>
                       )}
@@ -347,13 +358,13 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                         type="button"
                         disabled={busy === offer.id || methods.length === 0}
                         onClick={() => void openOrder(offer)}
-                        className="trc-gold-btn w-full rounded-xl px-4 text-sm disabled:opacity-50"
+                        className="trc-btn-primary w-full rounded-xl px-4 text-sm font-extrabold disabled:opacity-50"
                       >
                         {busy === offer.id ? "Opening…" : mode === "buy" ? "Buy" : "Sell"}
                       </button>
                     </>
                   ) : (
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-[var(--trc-ink-muted)]">
                       TikTok Coin ads are not ledger inventory. Arrange settlement with the
                       trader outside the TRC Coin wallet.
                     </p>
@@ -364,6 +375,97 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
           })}
         </ul>
       )}
+
+      <DetailDrawer
+        open={Boolean(inspectedOffer)}
+        onClose={() => setInspectedOffer(null)}
+        eyebrow="P2P Offer Inspection"
+        title={
+          inspectedOffer
+            ? inspectedOffer.trader?.display_name ||
+              inspectedOffer.profile?.username ||
+              "Verified Trader"
+            : ""
+        }
+        subtitle={
+          inspectedOffer
+            ? `${mode === "buy" ? "Buy TRC Coins from" : "Sell TRC Coins to"} @${
+                inspectedOffer.profile?.username || "trader"
+              }`
+            : undefined
+        }
+        footer={
+          <button
+            type="button"
+            onClick={() => setInspectedOffer(null)}
+            className="trc-btn-quiet w-full justify-center"
+          >
+            Done inspecting
+          </button>
+        }
+      >
+        {inspectedOffer ? (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-blue-soft)] p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
+                Quoted Rate
+              </div>
+              <div className="mt-1 font-mono text-2xl font-black text-[var(--trc-blue)] tabular-nums">
+                {formatNgn(inspectedOffer.rate_ngn)} / coin
+              </div>
+              <div className="mt-1 text-xs text-[var(--trc-ink-soft)] tabular-nums">
+                Limits: {formatTrcCoin(inspectedOffer.min_qty)} –{" "}
+                {inspectedOffer.max_qty
+                  ? formatTrcCoin(inspectedOffer.max_qty)
+                  : "Available book"}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3">
+                <div className="text-[11px] text-[var(--trc-ink-muted)]">Completed orders</div>
+                <div className="mt-1 text-lg font-extrabold text-[var(--trc-ink)] tabular-nums">
+                  {inspectedOffer.completed_orders}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3">
+                <div className="text-[11px] text-[var(--trc-ink-muted)]">Completion rate</div>
+                <div className="mt-1 text-lg font-extrabold text-[var(--trc-mint)] tabular-nums">
+                  {inspectedOffer.completion_percent}% · {inspectedOffer.rating_avg ?? "—"}★
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3.5 space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
+                Trader jurisdiction &amp; rails
+              </div>
+              <p className="text-xs text-[var(--trc-ink-soft)]">
+                Nationality:{" "}
+                <strong className="text-[var(--trc-ink)]">
+                  {inspectedOffer.profile?.nationality || "—"}
+                </strong>
+              </p>
+              <p className="text-xs text-[var(--trc-ink-soft)]">
+                Operates in:{" "}
+                <strong className="text-[var(--trc-ink)]">
+                  {inspectedOffer.profile?.country_of_operation || "—"}
+                </strong>
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {offerPaymentMethods(inspectedOffer.payment_methods).map((pm) => (
+                  <span
+                    key={pm}
+                    className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--trc-ink)]"
+                  >
+                    {pm}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </DetailDrawer>
     </div>
   );
 }

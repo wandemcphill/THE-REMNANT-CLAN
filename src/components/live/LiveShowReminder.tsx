@@ -59,56 +59,72 @@ export function LiveShowReminder() {
   }
 
   return (
-    <section className="trc-card rounded-3xl p-5 sm:p-6" data-live-reminder="shows">
-      <p className="trc-eyebrow">Live reminder</p>
-      <h2 className="mt-1 font-display text-xl font-bold text-white">
-        2:00 PM and 8:00 PM WAT
-      </h2>
-      <p className="mt-2 text-sm text-zinc-300">
-        Mumcy Imisi goes live at those two hours, West Africa Time. Opt in if you want a nudge.
-      </p>
-      <div className="trc-chip-row mt-4" role="group" aria-label="Reminder channel">
-        <button
-          type="button"
-          onClick={() => setChannel("push")}
-          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
-            channel === "push" ? "bg-amber-400 text-black" : "trc-btn-quiet"
-          }`}
-        >
-          <Bell className="h-4 w-4" /> Push
-        </button>
-        <button
-          type="button"
-          onClick={() => setChannel("whatsapp")}
-          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
-            channel === "whatsapp" ? "bg-amber-400 text-black" : "trc-btn-quiet"
-          }`}
-        >
-          <MessageCircle className="h-4 w-4" /> WhatsApp
-        </button>
-      </div>
-      {channel === "whatsapp" && (
-        <input
-          type="tel"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          placeholder="WhatsApp number"
-          className="trc-field mt-3 max-w-xs"
-        />
-      )}
-      <button
-        type="button"
-        onClick={() => void optIn()}
-        className="mt-4 trc-gold-btn rounded-xl px-4 py-2.5 text-sm"
-      >
-        {saved ? "Update reminder" : "Remind me"}
-      </button>
-      {note && <p className="mt-3 text-sm text-emerald-200">{note}</p>}
-      {saved && !note && (
-        <p className="mt-3 text-sm text-zinc-300">
-          Reminder saved for {saved.channel === "push" ? "push" : "WhatsApp"}.
+    <section
+      className="trc-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between"
+      data-live-reminder="shows"
+    >
+      <div>
+        <p className="trc-eyebrow">Live reminder</p>
+        <h2 className="trc-editorial-title mt-1 font-display text-xl font-bold text-[var(--trc-ink)]">
+          2:00 PM and 8:00 PM WAT
+        </h2>
+        <p className="mt-2 text-sm text-[var(--trc-ink-muted)]">
+          Mumcy Imisi goes live at those two hours, West Africa Time. Opt in if you want a nudge.
         </p>
-      )}
+        <div className="trc-chip-row mt-4" role="group" aria-label="Reminder channel">
+          <button
+            type="button"
+            onClick={() => setChannel("push")}
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold cursor-pointer ${
+              channel === "push"
+                ? "bg-[var(--trc-blue)] text-white"
+                : "trc-btn-quiet"
+            }`}
+          >
+            <Bell className="h-4 w-4" /> Push
+          </button>
+          <button
+            type="button"
+            onClick={() => setChannel("whatsapp")}
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold cursor-pointer ${
+              channel === "whatsapp"
+                ? "bg-[var(--trc-blue)] text-white"
+                : "trc-btn-quiet"
+            }`}
+          >
+            <MessageCircle className="h-4 w-4" /> WhatsApp
+          </button>
+        </div>
+        {channel === "whatsapp" && (
+          <input
+            type="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="WhatsApp number"
+            className="trc-field mt-3 max-w-xs"
+          />
+        )}
+      </div>
+
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={() => void optIn()}
+          className="trc-btn-primary rounded-xl px-4 py-2.5 text-sm cursor-pointer"
+        >
+          {saved ? "Update reminder" : "Remind me"}
+        </button>
+        {note && (
+          <p className="mt-3 text-sm font-semibold text-[var(--trc-mint)]">
+            {note}
+          </p>
+        )}
+        {saved && !note && (
+          <p className="mt-3 text-sm text-[var(--trc-ink-muted)]">
+            Reminder saved for {saved.channel === "push" ? "push" : "WhatsApp"}.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

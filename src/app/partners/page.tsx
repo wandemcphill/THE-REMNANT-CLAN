@@ -1,4 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
+import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -31,6 +32,7 @@ export default async function PartnersPage() {
   return (
     
     <PageFrame>
+      <DirectoryHubNav activeTab="partners" />
     <div className="space-y-6">
       <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">

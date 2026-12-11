@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { MovieTrailersClient } from "@/components/trailers/MovieTrailersClient";
 import type { MovieTrailer, Profile } from "@/types/database";
+import { MediaHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 
 export const metadata = pageMetadata("/trailers");
@@ -43,6 +44,7 @@ export default async function MovieTrailersPage() {
   return (
     
     <PageFrame>
+      <MediaHubNav activeTab="trailers" />
     <MovieTrailersClient
       currentUser={currentUser}
       initialTrailers={(trailersRaw || []) as MovieTrailer[]}

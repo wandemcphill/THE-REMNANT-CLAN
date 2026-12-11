@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CreatorClinicClient } from "@/components/clinic/CreatorClinicClient";
 import type { CoachingBooking, LiveAlert, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
+import { SupportHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 
 export default async function CreatorClinicPage() {
@@ -55,6 +56,7 @@ export default async function CreatorClinicPage() {
   return (
     
     <PageFrame>
+      <SupportHubNav activeTab="clinic" />
     <CreatorClinicClient
       currentUser={currentUser}
       myBookings={myBookings}

@@ -312,22 +312,24 @@ export function LiveDashboardClient({
 
       {/* LIVE Announcements Strip */}
       {liveBroadcasts.length > 0 && (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-black text-black uppercase">
+        <div className="rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)] px-4 py-3 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="self-start shrink-0 rounded bg-[var(--trc-flame)] px-2 py-0.5 text-[10px] font-black text-white uppercase">
               LIVE ANNOUNCEMENT
             </span>
-            <span className="font-bold text-amber-100">
-              {liveBroadcasts[0].title}:
+            <span className="font-bold text-[var(--trc-ink)]">
+              {liveBroadcasts[0].title.replace(/:+$/, "")}
             </span>
-            <span className="text-zinc-200">{liveBroadcasts[0].body}</span>
+            <span className="text-[var(--trc-ink-soft)]">
+              {liveBroadcasts[0].body}
+            </span>
           </div>
         </div>
       )}
 
       {/* Chat is the stage. Voting, giveaways, and the clan rail sit quieter beside it. */}
       <div className="grid grid-cols-1 items-start gap-6 trc-fade-in lg:grid-cols-12">
-        <div className="trc-card order-1 flex h-[min(70dvh,640px)] min-h-[420px] flex-col rounded-3xl lg:order-2 lg:col-span-8 lg:h-[720px] lg:min-h-0">
+        <div className="trc-card order-1 flex h-[min(56dvh,480px)] min-h-[340px] flex-col rounded-3xl lg:order-2 lg:col-span-8 lg:h-[620px] lg:min-h-0">
           <div className="flex items-center justify-between border-b border-white/10 p-4">
             <div>
               <h2 className="font-display text-base font-bold text-white">
@@ -340,7 +342,7 @@ export function LiveDashboardClient({
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden />
           </div>
 
-          <div className="flex flex-1 flex-col-reverse gap-2.5 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-4">
             {chatMessages.length === 0 ? (
               <EmptyState
                 title="Lounge is quiet"
@@ -356,14 +358,14 @@ export function LiveDashboardClient({
                   key={msg.id}
                   className={`rounded-xl px-3 py-2 text-xs ${
                     msg.is_pinned
-                      ? "border border-amber-400/40 bg-amber-400/10"
+                      ? "border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)]"
                       : "trc-row"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      {msg.is_pinned && <Pin className="h-3 w-3 text-amber-300" />}
-                      <span className="font-bold text-amber-200">
+                      {msg.is_pinned && <Pin className="h-3 w-3 text-[var(--trc-flame)]" />}
+                      <span className="font-bold text-[var(--trc-mint)]">
                         @{msg.user?.username || "member"}
                       </span>
                       {msg.user?.role && msg.user.role !== "member" && (
@@ -380,13 +382,13 @@ export function LiveDashboardClient({
                       <button
                         type="button"
                         onClick={() => deleteChatMessage(msg.id)}
-                        className="cursor-pointer text-zinc-500 hover:text-rose-400"
+                        className="cursor-pointer text-[var(--trc-ink-muted)] hover:text-[var(--trc-flame)]"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
                     )}
                   </div>
-                  <p className="mt-1 leading-relaxed text-zinc-200">{msg.body}</p>
+                  <p className="mt-1 leading-relaxed text-[var(--trc-ink-soft)]">{msg.body}</p>
                 </div>
               );
             })}
@@ -479,7 +481,7 @@ export function LiveDashboardClient({
                         <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
                           <div
                             style={{ width: `${pct}%` }}
-                            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500"
+                            className="h-full rounded-full bg-gradient-to-r from-[var(--trc-flame)] to-[var(--trc-mint)]"
                           />
                         </div>
                         <button
@@ -488,10 +490,10 @@ export function LiveDashboardClient({
                           onClick={() => handleVote(c.id)}
                           className={`w-full min-h-10 cursor-pointer rounded-lg py-2 text-[11px] font-bold transition ${
                             isMyVote
-                              ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                              ? "border border-[var(--trc-border-strong)] bg-[var(--trc-mint-soft)] text-[var(--trc-mint)]"
                               : votedAppId
-                                ? "bg-zinc-900 text-zinc-500"
-                                : "border border-amber-400/35 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                                ? "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
+                                : "border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)] text-[var(--trc-flame)] hover:bg-[var(--trc-flame)] hover:text-white"
                           }`}
                         >
                           {isMyVote
@@ -519,14 +521,14 @@ export function LiveDashboardClient({
           <div className="trc-card rounded-3xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Gift className="h-4 w-4 text-rose-400" />
-                <h2 className="font-display text-sm font-bold text-white">
+                <Gift className="h-4 w-4 text-[var(--trc-flame)]" />
+                <h2 className="font-display text-sm font-bold text-[var(--trc-ink)]">
                   Active giveaways
                 </h2>
               </div>
               <Link
                 href="/giveaways"
-                className="text-[11px] font-bold text-amber-300 hover:underline"
+                className="text-[11px] font-bold text-[var(--trc-mint)] hover:underline"
               >
                 Full vault →
               </Link>
@@ -545,14 +547,14 @@ export function LiveDashboardClient({
                   <Link
                     key={g.id}
                     href="/giveaways"
-                    className="trc-row block transition hover:border-amber-400/40"
+                    className="trc-row block transition hover:border-[var(--trc-border-strong)]"
                   >
-                    <div className="text-xs font-bold text-white">{g.title}</div>
+                    <div className="text-xs font-bold text-[var(--trc-ink)]">{g.title}</div>
                     <div className="mt-1 flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-amber-300">
+                      <span className="font-semibold text-[var(--trc-flame)]">
                         {g.prize_summary}
                       </span>
-                      <span className="font-bold text-emerald-300">Join →</span>
+                      <span className="font-bold text-[var(--trc-mint)]">Join →</span>
                     </div>
                   </Link>
                 ))}
@@ -562,11 +564,11 @@ export function LiveDashboardClient({
 
           <div className="trc-card rounded-3xl p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-white">
-                <Crown className="h-4 w-4 text-amber-300" />
+              <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-[var(--trc-ink)]">
+                <Crown className="h-4 w-4 text-[var(--trc-mint)]" />
                 Gifters and missions
               </h2>
-              <Link href="/gifters" className="text-[10px] font-bold text-amber-300">
+              <Link href="/gifters" className="text-[10px] font-bold text-[var(--trc-mint)] hover:underline">
                 Hall →
               </Link>
             </div>

@@ -1,4 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
+import { MediaHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +48,7 @@ export default async function RecapPage() {
   return (
     
     <PageFrame>
+      <MediaHubNav activeTab="recap" />
     <div className="space-y-4">
       <NightlyRecap
         isRegistered={Boolean(user)}

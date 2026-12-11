@@ -3,29 +3,27 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Home,
-  Radio,
-  Swords,
-  Gamepad2,
-  Coins,
-  Wallet,
-  LayoutDashboard,
-  X,
-  LogOut,
-  LogIn,
-  ShieldAlert,
-  Search,
-} from "lucide-react";
+import { X, LogOut, LogIn, Search, ShieldAlert } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
 import { CommandPaletteModal } from "@/components/layout/CommandPaletteModal";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { ReferralTracker } from "@/components/referrals/ReferralTracker";
-import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import {
+  ThemeSwitcher,
+  useTrcWorld,
+} from "@/components/theme/ThemeProvider";
+import { StageIconRail } from "@/components/layout/StageIconRail";
+import { VaultSubRail } from "@/components/layout/VaultSubRail";
+import { OpsSidebar } from "@/components/layout/OpsSidebar";
+import { MobilePillDock } from "@/components/layout/MobilePillDock";
+import { LivePipBar } from "@/components/layout/LivePipBar";
+import {
+  QuickWalletDrawer,
+  type WalletDrawerSnapshot,
+} from "@/components/finance/QuickWalletDrawer";
 import type { ClanSettings, Profile } from "@/types/database";
-import { isClanAdmin } from "@/lib/clan-config";
-import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
+import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { createClient } from "@/lib/supabase/client";
 
 interface AppShellProps {
@@ -34,6 +32,9 @@ interface AppShellProps {
   settings: ClanSettings;
   initialUnreadDmCount?: number;
   registeredMemberCount?: number | null;
+  walletSnapshot?: WalletDrawerSnapshot | null;
+  isApprovedTrader?: boolean;
+  hasTreasuryAccess?: boolean;
 }
 
 export function AppShell({
@@ -42,30 +43,26 @@ export function AppShell({
   settings,
   initialUnreadDmCount = 0,
   registeredMemberCount = null,
+  walletSnapshot = null,
+  isApprovedTrader = false,
+  hasTreasuryAccess = false,
 }: AppShellProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const router = useRouter();
+  const { world } = useTrcWorld();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [walletDrawerOpen, setWalletDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [unreadDmCount, setUnreadDmCount] = useState(initialUnreadDmCount);
 
-  const moneyNav = shellMoneyNavItem(currentUser);
-  const primaryNav = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/live", label: "Live", icon: Radio },
-    { href: "/arena", label: "Arena", icon: Gamepad2 },
-    { href: "/battles", label: "Box Games", icon: Swords },
-    {
-      href: moneyNav.href,
-      label: moneyNav.label,
-      icon: moneyNav.href === "/wallet" ? Wallet : Coins,
-    },
-    {
-      href: currentUser ? "/dashboard" : "/auth?mode=login",
-      label: "Account",
-      icon: currentUser ? LayoutDashboard : LogIn,
-    },
-  ];
+  const showOps =
+    isClanAdmin(currentUser?.role) || isClanStaff(currentUser?.role);
+
+  const walletTotal = walletSnapshot
+    ? walletSnapshot.ordinary +
+      walletSnapshot.promotional +
+      walletSnapshot.withdrawablePrize
+    : null;
 
   useEffect(() => {
     setUnreadDmCount(initialUnreadDmCount);
@@ -84,7 +81,8 @@ export function AppShell({
       }
     }
     window.addEventListener("trc:dm-unread-sync", onDmUnreadSync);
-    return () => window.removeEventListener("trc:dm-unread-sync", onDmUnreadSync);
+    return () =>
+      window.removeEventListener("trc:dm-unread-sync", onDmUnreadSync);
   }, []);
 
   useEffect(() => {
@@ -135,105 +133,56 @@ export function AppShell({
     router.refresh();
   }
 
-  function isRouteActive(href: string) {
-    const path = href.split("?")[0];
-    if (path === "/" || path === "/live") return pathname === path;
-    return pathname.startsWith(path);
-  }
-
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--trc-bg)] text-[var(--trc-body-text)]">
+    <div className="min-h-screen flex flex-col bg-[var(--trc-bg)] text-[var(--trc-ink)]">
       <ReferralTracker />
 
       <TopAdvertiserBar
         currentUser={currentUser}
         unreadCount={unreadDmCount}
         registeredMemberCount={registeredMemberCount}
+        showOps={showOps}
+        isLiveNow={settings.is_live_now}
+        walletTotal={walletTotal}
+        onOpenWalletDrawer={() => setWalletDrawerOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenMenu={() => setDrawerOpen(true)}
       />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-3 sm:px-6 py-5 pb-[max(9rem,calc(5.5rem+env(safe-area-inset-bottom)))] lg:pb-12">
-        <aside className="hidden lg:flex w-56 shrink-0 flex-col justify-between sticky top-16 h-[calc(100vh-5rem)] pb-3">
-          <div className="space-y-4">
-            <div className="px-1 pt-0.5">
-              <Link href="/">
-                <TrcLogo size="md" />
-              </Link>
-            </div>
+      <LivePipBar
+        isLiveNow={settings.is_live_now}
+        liveTitle={settings.live_title}
+        founderName={settings.founder_name}
+      />
 
-            {isClanAdmin(currentUser?.role) && (
-              <Link
-                href="/admin"
-                className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition ${
-                  pathname.startsWith("/admin")
-                    ? "bg-rose-500/20 text-rose-200 border border-rose-400/45"
-                    : "text-rose-200 hover:bg-rose-500/15 border border-rose-500/25 bg-rose-500/[0.06]"
-                }`}
-              >
-                <ShieldAlert className="h-4 w-4 text-rose-400" />
-                <span>Command Center</span>
-              </Link>
-            )}
+      <div className="flex flex-1 w-full">
+        {/* Adaptive Left Rail by World (Clan uses Top Two-Tier Nav, zero sidebar) */}
+        {world === "stage" ? (
+          <StageIconRail
+            isLiveNow={settings.is_live_now}
+            onOpenSearch={() => setSearchOpen(true)}
+          />
+        ) : null}
+        {world === "vault" ? (
+          <VaultSubRail
+            isApprovedTrader={isApprovedTrader}
+            onOpenSearch={() => setSearchOpen(true)}
+          />
+        ) : null}
+        {world === "ops" ? (
+          <OpsSidebar
+            viewerRole={currentUser?.role ?? null}
+            hasTreasuryAccess={hasTreasuryAccess}
+            onOpenSearch={() => setSearchOpen(true)}
+          />
+        ) : null}
 
-            <nav className="space-y-1">
-              {primaryNav.map((item) => {
-                const Icon = item.icon;
-                const active = isRouteActive(item.href);
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                      active
-                        ? "bg-gradient-to-r from-amber-400/20 via-amber-400/10 to-transparent text-amber-200 border border-amber-400/35"
-                        : "text-zinc-300 hover:bg-white/[0.04] hover:text-zinc-100 border border-transparent"
-                    }`}
-                  >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? "text-amber-300" : "text-zinc-400"
-                      }`}
-                    />
-                    <span>{item.label}</span>
-                    {item.href === "/live" && settings.is_live_now && (
-                      <span className="ml-auto h-2 w-2 rounded-full bg-rose-500" />
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100 cursor-pointer"
-            >
-              <Search className="h-4 w-4 text-amber-300" />
-              Everything else
-            </button>
-          </div>
-
-          <div className="pt-3 border-t border-white/10 space-y-3">
-            <ThemeSwitcher placement="top" align="left" />
-            {currentUser && (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="trc-btn-quiet w-full cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" /> Sign out
-              </button>
-            )}
-          </div>
-        </aside>
-
-        <div className="min-w-0 flex-1 flex flex-col justify-between">
+        <div className="min-w-0 flex-1 flex flex-col justify-between pb-[max(7rem,calc(5.5rem+env(safe-area-inset-bottom)))] lg:pb-10">
           <main className="min-w-0 flex-1">{children}</main>
 
-          <footer className="mt-12 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-sm text-zinc-400">
+          <footer className="mx-auto w-full max-w-7xl px-4 sm:px-6 mt-12 pt-6 border-t border-[var(--trc-border)] flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-extrabold text-amber-300">
+              <span className="font-black tracking-wide text-[var(--trc-ink)]">
                 THE REMNANT CLAN (TRC)
               </span>
               <span>· Official Digital HQ of {settings.founder_name}</span>
@@ -242,23 +191,23 @@ export function AppShell({
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-4">
-              <Link href="/passport" className="hover:text-amber-300 transition">
+              <Link href="/passport" className="hover:text-[var(--trc-blue)] transition">
                 Verify Clan Seal
               </Link>
-              <Link href="/notifications" className="hover:text-amber-300 transition">
+              <Link href="/notifications" className="hover:text-[var(--trc-blue)] transition">
                 Inbox &amp; Alerts
               </Link>
-              <Link href="/alerts" className="hover:text-amber-300 transition">
+              <Link href="/alerts" className="hover:text-[var(--trc-blue)] transition">
                 WhatsApp Opt-In
               </Link>
-              <Link href="/advertise" className="hover:text-amber-300 transition">
+              <Link href="/advertise" className="hover:text-[var(--trc-blue)] transition">
                 Sponsor &amp; Advertise
               </Link>
               <a
                 href={settings.founder_tiktok_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-amber-200 hover:underline"
+                className="font-bold text-[var(--trc-flame)] hover:underline"
               >
                 {settings.founder_tiktok_handle} ↗
               </a>
@@ -267,72 +216,98 @@ export function AppShell({
         </div>
       </div>
 
+      {/* Compact Mobile Secondary Utility Sheet (Appearance, Command Launcher, Staff Ops, Sign out) */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="trc-card relative ml-auto flex h-full w-80 max-w-[86vw] flex-col border-l border-amber-400/20 p-5 overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <TrcLogo size="sm" />
+          <div className="relative ml-auto flex h-full w-80 max-w-[86vw] flex-col justify-between border-l border-[var(--trc-border)] bg-[var(--trc-surface)] p-5 text-[var(--trc-ink)] overflow-y-auto shadow-2xl">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-4 border-b border-[var(--trc-border)]">
+                <TrcLogo size="sm" />
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] cursor-pointer"
+                  aria-label="Close menu"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {showOps && (
+                <Link
+                  href="/admin"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/10 px-3.5 py-2.5 text-sm font-bold text-[var(--trc-flame)]"
+                >
+                  <ShieldAlert className="h-4 w-4" />
+                  Executive Ops Console
+                </Link>
+              )}
+
+              <div className="space-y-1 text-sm font-bold">
+                <Link
+                  href="/battles"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Box Games &amp; Voting
+                </Link>
+                <Link
+                  href="/arena"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  6-Game Quiz Arena
+                </Link>
+                <Link
+                  href="/raffle"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Weekday TRC Raffle
+                </Link>
+                <Link
+                  href="/giveaways"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Giveaways &amp; Recharge PINs
+                </Link>
+                <Link
+                  href="/clinic"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Clinic, Academy &amp; Help
+                </Link>
+                <Link
+                  href="/passport"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Clan Passport &amp; Seal
+                </Link>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
-                aria-label="Close menu"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-3.5 py-2.5 text-sm font-bold cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <Search className="h-4 w-4 text-[var(--trc-blue)]" />
+                Jump anywhere in TRC...
               </button>
             </div>
 
-            {isClanAdmin(currentUser?.role) && (
-              <Link
-                href="/admin"
-                onClick={() => setDrawerOpen(false)}
-                className="mt-4 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold text-rose-200 bg-rose-500/15 border border-rose-500/35"
-              >
-                <ShieldAlert className="h-4 w-4 text-rose-400" />
-                Command Center
-              </Link>
-            )}
-
-            <nav className="mt-4 space-y-1">
-              {primaryNav.map((item) => {
-                const Icon = item.icon;
-                const active = isRouteActive(item.href);
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
-                      active
-                        ? "bg-amber-400/15 text-amber-200 border border-amber-400/35"
-                        : "text-zinc-200 hover:bg-white/5"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 text-amber-300 shrink-0" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerOpen(false);
-                setSearchOpen(true);
-              }}
-              className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/5 cursor-pointer"
-            >
-              <Search className="h-4 w-4 text-amber-300" />
-              Search the rest of the clan
-            </button>
-
-            <div className="pt-4 mt-4 border-t border-white/10 space-y-3">
-              <ThemeSwitcher />
+            <div className="pt-4 mt-4 border-t border-[var(--trc-border)] space-y-3">
+              <ThemeSwitcher placement="top" align="left" />
               {currentUser ? (
                 <button
                   type="button"
@@ -345,7 +320,7 @@ export function AppShell({
                 <Link
                   href="/auth"
                   onClick={() => setDrawerOpen(false)}
-                  className="w-full trc-gold-btn flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm"
+                  className="w-full trc-btn-primary flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm"
                 >
                   <LogIn className="h-4 w-4" /> Create an account
                 </Link>
@@ -355,41 +330,17 @@ export function AppShell({
         </div>
       )}
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 flex items-end justify-around border-t border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
-        {primaryNav.map((tab) => {
-          const Icon = tab.icon;
-          const active = isRouteActive(tab.href);
-          const center = tab.href === "/live";
-          if (center) {
-            return (
-              <Link
-                key={tab.label}
-                href={tab.href}
-                className="flex flex-col items-center -mt-4"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl trc-gold-btn shadow-lg">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="mt-0.5 text-xs font-extrabold text-amber-300">
-                  {tab.label}
-                </span>
-              </Link>
-            );
-          }
-          return (
-            <Link
-              key={tab.label}
-              href={tab.href}
-              className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-2 py-1 text-xs font-semibold transition ${
-                active ? "text-amber-300" : "text-zinc-400"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <MobilePillDock
+        currentUser={currentUser}
+        isLiveNow={settings.is_live_now}
+      />
+
+      <QuickWalletDrawer
+        open={walletDrawerOpen}
+        onClose={() => setWalletDrawerOpen(false)}
+        snapshot={walletSnapshot}
+        isAuthenticated={Boolean(currentUser)}
+      />
 
       <CommandPaletteModal
         open={searchOpen}

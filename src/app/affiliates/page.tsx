@@ -11,6 +11,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { AffiliateCommunity, Profile } from "@/types/database";
@@ -105,6 +106,7 @@ export default async function AffiliatesPage() {
 
   return (
     <PageFrame>
+      <DirectoryHubNav activeTab="affiliates" />
     <div className="space-y-6">
       <section className="trc-card-glow flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-8">
         <div className="max-w-2xl min-w-0">

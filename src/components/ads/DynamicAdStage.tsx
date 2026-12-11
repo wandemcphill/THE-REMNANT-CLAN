@@ -285,16 +285,17 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
         </div>
       </div>
 
-      {/* 2. Floating Self-Appearing & Self-Dismissing Broadcast Promo Card */}
+      {/* 2. Floating Self-Appearing & Self-Dismissing Broadcast Promo Card (Desktop only to prevent mobile viewport crowding) */}
       {!toastMuted && toastAd && (
         <div
-          className={`fixed bottom-20 lg:bottom-6 right-4 z-40 w-[calc(100vw-2rem)] max-w-sm transition-all duration-500 ease-out ${
+          data-surface="dark"
+          className={`hidden md:block fixed bottom-5 right-5 z-30 w-80 transition-all duration-500 ease-out ${
             toastVisible
               ? "translate-y-0 opacity-100 pointer-events-auto"
               : "translate-y-8 opacity-0 pointer-events-none"
           }`}
         >
-          <div className="trc-card-glow rounded-3xl p-4">
+          <div className="trc-card-glow rounded-2xl border border-white/15 bg-[#121417]/95 p-3.5 text-[#F4F6F8] shadow-2xl backdrop-blur-md">
             <div className="flex items-start gap-3">
               {toastAd.media_url && (
                 <div className="h-14 w-14 shrink-0 rounded-xl overflow-hidden border border-amber-400/30 bg-black">

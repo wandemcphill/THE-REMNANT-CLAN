@@ -23,7 +23,7 @@ export function LoadingSkeleton({
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className={`rounded-lg bg-zinc-800/70 animate-pulse ${
+          className={`rounded-lg bg-[var(--trc-surface-2)] animate-pulse ${
             dense ? "h-3" : "h-4"
           }`}
           style={{ width: i === 0 ? "45%" : i === rows - 1 ? "70%" : "100%" }}
@@ -58,11 +58,11 @@ export function EmptyState({
       className={`trc-empty rounded-2xl p-5 text-center sm:p-7 ${className}`}
     >
       {eyebrow ? <p className="trc-eyebrow">{eyebrow}</p> : null}
-      <h3 className="mt-1 font-display text-base font-semibold text-zinc-100 sm:text-lg">
+      <h3 className="mt-1 font-display text-base font-semibold text-[var(--trc-ink)] sm:text-lg">
         {title}
       </h3>
       {description ? (
-        <p className="mx-auto mt-1.5 max-w-md text-sm text-zinc-400 sm:mt-2">
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--trc-ink-muted)] sm:mt-2">
           {description}
         </p>
       ) : null}
@@ -86,10 +86,14 @@ export function EmptyState({
 export type StatusTone = "error" | "success" | "warning" | "info";
 
 const TONE_STYLES: Record<StatusTone, string> = {
-  error: "border-rose-500/40 bg-rose-950/40 text-rose-200",
-  success: "border-emerald-500/40 bg-emerald-950/35 text-emerald-200",
-  warning: "border-amber-400/40 bg-amber-950/35 text-amber-200",
-  info: "border-[#e6b953]/30 bg-[#171721]/80 text-zinc-200",
+  error:
+    "border-rose-500/40 bg-rose-500/10 text-[var(--trc-ink)]",
+  success:
+    "border-emerald-500/40 bg-emerald-500/10 text-[var(--trc-ink)]",
+  warning:
+    "border-amber-500/40 bg-amber-500/10 text-[var(--trc-ink)]",
+  info:
+    "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)]",
 };
 
 export function StatusBanner({

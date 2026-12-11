@@ -1,92 +1,141 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { Palette, Check, Sun, Moon, Gem, Sparkles, Compass } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Palette, Check, Sparkles, Moon, Crown } from "lucide-react";
+import {
+  resolveWorldForPath,
+  type TrcAppearance,
+  type TrcWorld,
+} from "@/lib/layout/world-config";
 
 export type TrcThemeId =
-  | "sovereign-obsidian"
-  | "ivory-daylight"
-  | "royal-emerald"
-  | "imperial-amethyst"
-  | "sapphire-executive";
+  | "triworld-auto"
+  | "studio-dark"
+  | "sovereign-obsidian";
 
 export interface ThemeOption {
   id: TrcThemeId;
+  appearance: TrcAppearance;
   name: string;
   subtitle: string;
   swatches: [string, string, string];
-  isLight?: boolean;
 }
 
 export const TRC_THEMES: ThemeOption[] = [
   {
+    id: "triworld-auto",
+    appearance: "auto",
+    name: "Tri-World Auto",
+    subtitle: "Chalk Clan · Carbon Stage · Mist Vault",
+    swatches: ["#F4F3EF", "#121417", "#2454FF"],
+  },
+  {
+    id: "studio-dark",
+    appearance: "dark",
+    name: "Studio Dark",
+    subtitle: "Matte Carbon Across All Worlds",
+    swatches: ["#121417", "#FF4D2E", "#2CEAA3"],
+  },
+  {
     id: "sovereign-obsidian",
+    appearance: "obsidian",
     name: "Obsidian Gold",
-    subtitle: "Signature Dark Luxury",
+    subtitle: "Classic TRC Dark Luxury",
     swatches: ["#070709", "#E6B953", "#B81D3A"],
-  },
-  {
-    id: "ivory-daylight",
-    name: "Ivory Daylight",
-    subtitle: "Crisp Light & Burnished Gold",
-    swatches: ["#FAF7F0", "#FFFFFF", "#B88014"],
-    isLight: true,
-  },
-  {
-    id: "royal-emerald",
-    name: "Royal Emerald",
-    subtitle: "Heritage Green & Gold",
-    swatches: ["#041711", "#0B291F", "#E6B953"],
-  },
-  {
-    id: "imperial-amethyst",
-    name: "Imperial Amethyst",
-    subtitle: "Velvet Plum & Rose Gold",
-    swatches: ["#120822", "#20103A", "#F4B950"],
-  },
-  {
-    id: "sapphire-executive",
-    name: "Sapphire Executive",
-    subtitle: "Midnight Navy & Platinum",
-    swatches: ["#060E1C", "#0F1E36", "#60A5FA"],
   },
 ];
 
 interface ThemeContextValue {
   theme: TrcThemeId;
   setTheme: (next: TrcThemeId) => void;
+  world: TrcWorld;
+  appearance: TrcAppearance;
+  setAppearance: (next: TrcAppearance) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "sovereign-obsidian",
+  theme: "triworld-auto",
   setTheme: () => {},
+  world: "clan",
+  appearance: "auto",
+  setAppearance: () => {},
 });
 
 export function useTrcTheme() {
   return useContext(ThemeContext);
 }
 
+export function useTrcWorld() {
+  const ctx = useContext(ThemeContext);
+  return {
+    world: ctx.world,
+    appearance: ctx.appearance,
+    setAppearance: ctx.setAppearance,
+  };
+}
+
+function appearanceToThemeId(appearance: TrcAppearance): TrcThemeId {
+  if (appearance === "dark") return "studio-dark";
+  if (appearance === "obsidian") return "sovereign-obsidian";
+  return "triworld-auto";
+}
+
+function themeIdToAppearance(id: TrcThemeId): TrcAppearance {
+  if (id === "studio-dark") return "dark";
+  if (id === "sovereign-obsidian") return "obsidian";
+  return "auto";
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<TrcThemeId>("sovereign-obsidian");
+  const pathname = usePathname() || "/";
+  const world = resolveWorldForPath(pathname);
+  const [appearance, setAppearanceState] = useState<TrcAppearance>("auto");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("trc-theme") as TrcThemeId | null;
-    if (saved && TRC_THEMES.some((t) => t.id === saved)) {
-      setThemeState(saved);
-      document.documentElement.setAttribute("data-theme", saved);
-    } else {
-      document.documentElement.setAttribute("data-theme", "sovereign-obsidian");
+    document.documentElement.setAttribute("data-world", world);
+  }, [world]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(
+        "trc-appearance"
+      ) as TrcAppearance | null;
+      if (saved === "auto" || saved === "dark" || saved === "obsidian") {
+        setAppearanceState(saved);
+        document.documentElement.setAttribute("data-appearance", saved);
+        return;
+      }
+      document.documentElement.setAttribute("data-appearance", "auto");
+    } catch {
+      document.documentElement.setAttribute("data-appearance", "auto");
     }
   }, []);
 
+  function setAppearance(next: TrcAppearance) {
+    setAppearanceState(next);
+    document.documentElement.setAttribute("data-appearance", next);
+    try {
+      window.localStorage.setItem("trc-appearance", next);
+    } catch {
+      // Ignore restricted storage
+    }
+  }
+
   function setTheme(next: TrcThemeId) {
-    setThemeState(next);
-    document.documentElement.setAttribute("data-theme", next);
-    window.localStorage.setItem("trc-theme", next);
+    setAppearance(themeIdToAppearance(next));
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider
+      value={{
+        theme: appearanceToThemeId(appearance),
+        setTheme,
+        world,
+        appearance,
+        setAppearance,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );
@@ -94,31 +143,28 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function ThemeSwitcher({
   compact = false,
+  iconOnly = false,
   placement = "bottom",
   align = "right",
 }: {
   compact?: boolean;
+  iconOnly?: boolean;
   placement?: "top" | "bottom";
   align?: "left" | "right";
 }) {
   const { theme, setTheme } = useTrcTheme();
   const [open, setOpen] = useState(false);
 
-  const activeMeta =
-    TRC_THEMES.find((t) => t.id === theme) || TRC_THEMES[0];
+  const activeMeta = TRC_THEMES.find((t) => t.id === theme) || TRC_THEMES[0];
 
   function getThemeIcon(id: TrcThemeId) {
     switch (id) {
-      case "ivory-daylight":
-        return <Sun className="h-3.5 w-3.5 text-amber-500" />;
-      case "royal-emerald":
-        return <Gem className="h-3.5 w-3.5 text-emerald-400" />;
-      case "imperial-amethyst":
-        return <Sparkles className="h-3.5 w-3.5 text-fuchsia-400" />;
-      case "sapphire-executive":
-        return <Compass className="h-3.5 w-3.5 text-sky-400" />;
+      case "studio-dark":
+        return <Moon className="h-3.5 w-3.5 text-[var(--trc-mint)]" />;
+      case "sovereign-obsidian":
+        return <Crown className="h-3.5 w-3.5 text-amber-400" />;
       default:
-        return <Moon className="h-3.5 w-3.5 text-amber-300" />;
+        return <Sparkles className="h-3.5 w-3.5 text-[var(--trc-flame)]" />;
     }
   }
 
@@ -131,27 +177,30 @@ export function ThemeSwitcher({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        title="Switch Platform Theme"
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 transition cursor-pointer ${
-          compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-1.5 text-xs"
-        } font-bold text-amber-200 theme-switcher-pill`}
+        title={`Switch Lighting & Appearance (${activeMeta.name})`}
+        aria-label={`Switch Lighting & Appearance (${activeMeta.name})`}
+        className={`inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] hover:border-[var(--trc-blue)] transition cursor-pointer ${
+          iconOnly
+            ? "h-10 w-10 p-0 text-xs"
+            : compact
+              ? "px-2.5 py-1 text-[11px]"
+              : "px-3.5 py-1.5 text-xs"
+        } font-bold text-[var(--trc-ink)]`}
       >
-        <Palette className="h-3.5 w-3.5 text-amber-400" />
-        <span>{activeMeta.name}</span>
+        <Palette className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
+        {!iconOnly ? <span className="truncate">{activeMeta.name}</span> : null}
       </button>
 
       {open && (
         <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="fixed inset-0 z-40"
-            onClick={() => setOpen(false)}
-          />
-          <div
-            className={`absolute ${popoverPosition} z-50 w-72 rounded-2xl border border-amber-400/35 bg-[#0e0e16] text-zinc-100 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.85)] theme-popover-panel`}
+            data-surface="dark"
+            className={`absolute ${popoverPosition} z-50 w-72 rounded-2xl border border-white/15 bg-[#121417] text-[#F4F6F8] p-3 shadow-2xl`}
           >
-            <div className="px-2 py-1 text-[10px] font-black uppercase tracking-widest text-amber-400 flex items-center justify-between">
-              <span>Choose Platform Theme</span>
-              <span>5 Styles</span>
+            <div className="px-2 py-1 text-[10px] font-black uppercase tracking-widest text-[#2CEAA3] flex items-center justify-between">
+              <span>Appearance Mode</span>
+              <span>3 Modes</span>
             </div>
 
             <div className="mt-1.5 space-y-1">
@@ -167,7 +216,7 @@ export function ThemeSwitcher({
                     }}
                     className={`w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-left transition cursor-pointer ${
                       selected
-                        ? "bg-amber-400/20 border border-amber-400/50"
+                        ? "bg-white/12 border border-white/25"
                         : "hover:bg-white/5 border border-transparent"
                     }`}
                   >
@@ -182,18 +231,18 @@ export function ThemeSwitcher({
                         ))}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-extrabold flex items-center gap-1.5">
+                        <div className="text-xs font-extrabold flex items-center gap-1.5 text-white">
                           {getThemeIcon(opt.id)}
                           <span className="truncate">{opt.name}</span>
                         </div>
-                        <div className="text-[10px] opacity-70 truncate">
+                        <div className="text-[10px] text-zinc-400 truncate">
                           {opt.subtitle}
                         </div>
                       </div>
                     </div>
 
                     {selected && (
-                      <Check className="h-4 w-4 text-amber-400 shrink-0" />
+                      <Check className="h-4 w-4 text-[#2CEAA3] shrink-0" />
                     )}
                   </button>
                 );

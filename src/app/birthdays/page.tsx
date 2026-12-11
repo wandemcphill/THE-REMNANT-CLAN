@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import type { BirthdayWish, Profile } from "@/types/database";
+import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 
 export const metadata = pageMetadata("/birthdays");
@@ -48,6 +49,7 @@ export default async function BirthdaysPage() {
   return (
     
     <PageFrame>
+      <DirectoryHubNav activeTab="birthdays" />
     <div className="space-y-6">
       <BirthdayCelebrationSection
         currentUser={currentUser}

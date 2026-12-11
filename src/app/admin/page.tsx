@@ -154,10 +154,10 @@ export default async function AdminPage({
       <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Pulse</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
             Open queues
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
             Counts at a glance. Dive into a desk for the full list.
           </p>
         </div>
@@ -165,8 +165,8 @@ export default async function AdminPage({
           {metrics.map((m) => {
             const row = (
               <div className="trc-row flex items-center justify-between gap-3">
-                <span className="text-sm text-zinc-300">{m.label}</span>
-                <span className="font-display text-lg font-bold tabular-nums text-white">
+                <span className="text-sm text-[var(--trc-ink-soft)]">{m.label}</span>
+                <span className="font-display text-lg font-bold tabular-nums text-[var(--trc-ink)]">
                   {m.value}
                 </span>
               </div>
@@ -175,7 +175,7 @@ export default async function AdminPage({
               <Link
                 key={m.label}
                 href={m.href}
-                className="block rounded-xl transition hover:ring-1 hover:ring-amber-400/35"
+                className="block rounded-xl transition hover:ring-1 hover:ring-[var(--trc-blue)]/40"
               >
                 {row}
               </Link>

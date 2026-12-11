@@ -28,7 +28,7 @@ Creator-owned clan HQ with privacy-minimal registration, TikTok deep-links for L
 
 - Platform name: **The Remnant Clan** / **TRC**; founder **Mumcy Imisi**.
 - Terminology: **affiliates** (not athletes); **box games** (not buzz games).
-- Visual art direction (binding): **Obsidian Gold** (`sovereign-obsidian`) — deep obsidian surfaces, metallic gold accents, crimson signal — distinctive clan/sovereign luxury, not generic purple SaaS or cream/serif AI defaults.
+- Visual art direction (binding): **Tri-World Hybrid** (`auto` default resolving `clan` Lagos Editorial, `stage` Signal Studio, `vault` Pulse Super-App, and `ops` Staff Console), with opt-in **Studio Dark** (`dark`) and legacy **Obsidian Gold** (`obsidian`) skins.
 - Anti-copy Clan Passport seal with unique serial verification.
 - Patron & Matron roles permanently removed.
 
@@ -50,9 +50,9 @@ Creator-owned clan HQ with privacy-minimal registration, TikTok deep-links for L
 
 ## Accessibility
 
-Target usable keyboard navigation, visible focus, and readable contrast on Obsidian Gold dark surfaces; admin/trader operate surfaces must remain scannable under task load.
+Target usable keyboard navigation, visible focus, and WCAG AA contrast across Warm Chalk (`clan`), Broadcast Carbon (`stage`), Frosted Mist (`vault`/`ops`), and opt-in dark skins; admin/trader operate surfaces must remain scannable under task load.
 
 ## Open decisions
 
 - Exact production payment activation date (sandbox gates still open).
-- Whether secondary theme packs remain first-class after Obsidian Gold redesign (currently selectable; primary ship target is Obsidian Gold).
+- Legacy `obsidian` opt-in skin remains available via ThemeSwitcher alongside the primary `auto` Tri-World Hybrid architecture and `dark` Studio mode.
