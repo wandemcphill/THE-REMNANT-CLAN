@@ -5,17 +5,15 @@
 **Primary Branch:** `main` (`3faa6b886039e74b23c6148c77ba2b7b21a677e2`)  
 **Target Supabase Project Ref:** `jjpuqygbteoqeutgvuab`  
 **Last Updated:** 2026-12-11
-**`main` at this correction:** `07aab16`
 
-## Correction (2026-12-11)
+## Correction (2026-12-11, queue and ads)
 
-The table below was written before PR #252 and PR #253 and marks several phases VERIFIED without the evidence those words require. Use this correction where they conflict.
-
-- Phase 3 is **IMPLEMENTED**, not complete. `/arena` and `/arena/[matchId]` exist and are tested. Durable matchmaking is still an in-memory class with no member API. Production stays dark until `TRC_ARENA_DB_ENABLED=1` and `TRC_ARENA_RNG_SALT` are set.
-- Phase 5 prize badges now read `trc_prize_funding_reserves` plus a reconciled `trc_ad_revenue_settlements` row. Ad telemetry remains **fail-closed (503)** until campaigns are loaded from the database.
-- Phase 8 has not had a browser pass. Do not treat it as verified.
-- Phase 10 had one Arena code review. The findings that were still open were fixed in PR #253 (`20261277` is applied on `jjpuqygbteoqeutgvuab`). A full-product audit has not been done.
-- Owner actions still open: rotate the database password, set `TRC_ARENA_RNG_SALT`, and set `TRC_ARENA_DB_ENABLED=1` only when ready to serve live matches.
+- Member matchmaking is a database queue (`trc_arena_queue_tickets`, `trc_arena_claim_queue_group`), not the in-memory `MatchmakingQueue` map. The class still decides who matches. Production does not keep tickets in process memory.
+- `POST /api/arena/ads/telemetry` classifies from stored signals and calls `track_ad_interaction` only for valid events. `eligibleForPrizePoolGuarantee` stays false. Forbidden gameplay surfaces return 400 and are not stored.
+- A public prize badge is shown only when `trc_prize_funding_reserves` and a reconciled `trc_ad_revenue_settlements` row both clear `canAdvertisePrizePool`.
+- Browser pass on the local dev server (logged out): `/arena` shows the lobby, storage-gated notice, six game modes, and Sign In to Compete. Refresh and the Live filter work. `/arena/missing-match-id` shows the storage error and Retry Sync. A 390px viewport does not overflow. `POST /api/arena/queue` without a session returns 401. A forbidden ad surface returns 400. A two-account live match was not played.
+- `TRC_ARENA_DB_ENABLED` and `TRC_ARENA_RNG_SALT` are still owner deployment settings. Queue match creation returns 503 until both are set.
+- The table below was written earlier and still marks some phases VERIFIED without a full-product audit. Use this correction where they conflict.
 
 ---
 
