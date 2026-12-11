@@ -448,7 +448,7 @@ export function BattlesArenaClient({
           <h2 className="mt-1 text-2xl sm:text-3xl font-display font-bold text-white">
             {affiliateScope
               ? `${affiliateScope.communityName} — Box Games & Voting`
-              : "The Remnant Clan Box Battles Arena"}
+              : "The Remnant Clan Box Games Arena"}
           </h2>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
             {affiliateScope

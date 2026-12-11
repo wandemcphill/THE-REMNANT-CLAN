@@ -130,7 +130,7 @@ export default async function LivePage() {
     founder_tiktok_handle: "@mumcyimisiioluwa",
     founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
     is_live_now: true,
-    live_title: "Mumcy Imisi LIVE — Box Battles Arena",
+    live_title: "Mumcy Imisi LIVE — Box Games Arena",
     live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
     baseline_community_reach: 81500,
     subscribed_formats: DEFAULT_HOST_FORMATS,

@@ -1095,7 +1095,7 @@ export function DashboardWorkspaceClient({
               <EmptyState
                 title="You haven't applied for a Box Battle yet."
                 description="Apply for a Box Battle to publish your Q&A Spotlight Profile."
-                actionLabel="Apply on Box Battles"
+                actionLabel="Apply on Box Games"
                 actionHref="/battles"
               />
             ) : (

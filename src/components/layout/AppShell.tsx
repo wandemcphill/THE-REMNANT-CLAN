@@ -51,7 +51,7 @@ export function AppShell({
     { href: "/", label: "Home", icon: Home },
     { href: "/live", label: "Live", icon: Radio },
     { href: "/arena", label: "Arena", icon: Gamepad2 },
-    { href: "/battles", label: "Battles", icon: Swords },
+    { href: "/battles", label: "Box Games", icon: Swords },
     { href: "/marketplace/buy", label: "Coins", icon: Coins },
     {
       href: currentUser ? "/dashboard" : "/auth?mode=login",

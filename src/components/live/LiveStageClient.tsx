@@ -792,8 +792,8 @@ export function LiveStageClient({
                 <EmptyState
                   eyebrow="Battle"
                   title="No approved finalists yet"
-                  description="Approve applicants in the Box Battles arena to display live vote bars on stage."
-                  actionLabel="Open Battles"
+                  description="Approve applicants in the Box Games arena to display live vote bars on stage."
+                  actionLabel="Open Box Games"
                   actionHref="/battles"
                 />
               ) : (

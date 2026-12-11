@@ -92,7 +92,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
       "Watch the TRC live stage: box battle nights, spin draws and recharge card drops. Register free on TRC HQ to vote and enter.",
   },
   "/battles": {
-    title: "Box Battles Arena — State, Church, Akewi & Bible Quiz Box Games | TRC",
+    title: "Box Games Arena — State, Church, Akewi & Bible Quiz Box Battles | TRC",
     description:
       "Apply for TRC box battles: State, Church hymn clashes (C&S, CAC, CCC), Country, Most Beautiful, Most Handsome, Football, Akewi and Bible Quiz. Vote finalists.",
   },

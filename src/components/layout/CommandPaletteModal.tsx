@@ -99,10 +99,10 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     href: "/battles",
-    title: "Box Battles Arena & Contestant Q&A",
+    title: "Box Games Arena & Contestant Q&A",
     subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting",
     section: "LIVE & Competitions",
-    keywords: "box battle vote state church contestant flyer",
+    keywords: "box games box battle vote state church contestant flyer",
     icon: Swords,
   },
   {
