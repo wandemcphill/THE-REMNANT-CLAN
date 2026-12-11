@@ -9,6 +9,25 @@ Installed via `pg_cron` on project `jjpuqygbteoqeutgvuab`.
 | `trc-p2p-expire-due` | `*/5 * * * *` | `trc_p2p_expire_due_orders` |
 | `trc-sweep-expired-coin-subscriptions` | `*/15 * * * *` | legacy coin subscriptions |
 
+## App-hosted wholesale recover (not pg_cron)
+
+Stale unpaid wholesale checkout reservations are released by the Next.js route
+`POST /api/finance/wholesale/recover` (`recoverStaleWholesaleOrders`). That path
+needs the service role inside the app process, so it is **not** a Postgres RPC
+cron. Wire it with one of:
+
+| Mechanism | Schedule | Auth |
+|---|---|---|
+| GitHub Actions `.github/workflows/trc-wholesale-recover.yml` | `17 * * * *` UTC + `workflow_dispatch` | Actions secrets `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` (header `x-trc-worker-secret`) |
+| Manual / ops | as needed | `node scripts/finance/call-wholesale-recover.mjs` with the same env vars, or an owner session |
+
+Owner setup (no production apply from agents):
+
+1. Set host env `TRC_FINANCE_WORKER_SECRET` on the deployed app.
+2. Set repository Actions secrets `TRC_APP_URL` and `TRC_FINANCE_WORKER_SECRET` to matching values.
+3. Confirm a `workflow_dispatch` run returns HTTP 200 with `{ ok: true, scanned, released }`.
+4. Scheduled runs skip cleanly until both secrets exist.
+
 ## Inspect
 
 ```sql

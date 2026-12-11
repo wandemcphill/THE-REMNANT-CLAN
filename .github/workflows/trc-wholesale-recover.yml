@@ -1,0 +1,79 @@
+name: TRC Wholesale Recover
+
+# Releases stale unpaid wholesale TRC Coin checkout reservations via
+# POST /api/finance/wholesale/recover. Does not charge gateways or apply DB migrations.
+#
+# Required GitHub Actions secrets (owner-configured; never commit values):
+#   TRC_APP_URL                 — origin of the deployed app, e.g. https://theremnantclan.com
+#   TRC_FINANCE_WORKER_SECRET   — same value as the host env TRC_FINANCE_WORKER_SECRET
+#
+# Schedule runs skip (exit 0) when secrets are missing so an unset repo stays green.
+# workflow_dispatch fails loudly when secrets are missing.
+
+on:
+  schedule:
+    # Hourly at :17 UTC — keep inventory recovery ahead of long unpaid holds.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_age_hours:
+        description: "Expire orders older than this many hours (1–720)"
+        required: false
+        default: "24"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-wholesale-recover
+  cancel-in-progress: false
+
+jobs:
+  recover-stale-orders:
+    name: Call wholesale recover endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/finance/wholesale/recover
+        env:
+          TRC_APP_URL: ${{ secrets.TRC_APP_URL }}
+          TRC_FINANCE_WORKER_SECRET: ${{ secrets.TRC_FINANCE_WORKER_SECRET }}
+          MAX_AGE_HOURS: ${{ github.event.inputs.max_age_hours || '24' }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TRC_APP_URL:-}" ] || [ -z "${TRC_FINANCE_WORKER_SECRET:-}" ]; then
+            echo "TRC_APP_URL and/or TRC_FINANCE_WORKER_SECRET are not configured in repository secrets."
+            if [ "$IS_DISPATCH" = "1" ]; then
+              echo "Failing workflow_dispatch so the operator notices."
+              exit 1
+            fi
+            echo "Skipping scheduled run until the owner configures both secrets."
+            exit 0
+          fi
+
+          case "$MAX_AGE_HOURS" in
+            ''|*[!0-9]*)
+              echo "max_age_hours must be an integer"; exit 1 ;;
+          esac
+          if [ "$MAX_AGE_HOURS" -lt 1 ] || [ "$MAX_AGE_HOURS" -gt 720 ]; then
+            echo "max_age_hours must be between 1 and 720"; exit 1
+          fi
+
+          BASE="${TRC_APP_URL%/}"
+          URL="${BASE}/api/finance/wholesale/recover"
+          echo "Calling ${URL} (maxAgeHours=${MAX_AGE_HOURS})"
+
+          HTTP_CODE=$(curl -sS -o /tmp/trc-wholesale-recover.json -w "%{http_code}" \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-trc-worker-secret: ${TRC_FINANCE_WORKER_SECRET}" \
+            --data "{\"maxAgeHours\":${MAX_AGE_HOURS}}" \
+            "$URL")
+
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/trc-wholesale-recover.json || true
+          echo
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi
