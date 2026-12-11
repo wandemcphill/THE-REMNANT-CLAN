@@ -1,7 +1,7 @@
 -- TRC competitions hardening:
 -- 1) Live Stage crowning cannot invent entrants or award prizes from client RNG authority.
 -- 2) Chief-moderator intermediary raffle sponsorship needs grant/revoke RPCs + audit trail.
--- Numbered 20261280 to avoid collision with open PR #256 (20261279 arena queue release).
+-- Numbered 20261283: 20261279–20261282 reserved by open PRs #256/#260/#262/#264.
 
 -- -----------------------------------------------------------------------------
 -- 1. Harden crown_stage_giveaway_winner
