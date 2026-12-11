@@ -1,16 +1,28 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { hasConsent, mayDispatch, defaultOptIn } from "@/lib/communications/consent";
+import {
+  hasConsent,
+  mayDispatch,
+  defaultOptIn,
+  dispatchBlockReason,
+} from "@/lib/communications/consent";
 import { normalizePhone } from "@/lib/communications/phone";
 import { followersOf, idempotencyKey } from "@/lib/communications/events";
 import { isQuietHour } from "@/lib/communications/quiet-hours";
 import { sendWhatsAppTemplate, graphApiVersion } from "@/lib/communications/whatsapp-cloud";
 import { describeBlast, resolveLiveRoute } from "@/lib/communications/go-live";
 import { sendSms, smsStopRequested, providerCostMinor } from "@/lib/communications/sms";
+import { sendEmail } from "@/lib/communications/email";
 import { orderedTemplateParams, escapeHtml } from "@/lib/communications/templates";
 import { requestPhoneVerification } from "@/lib/communications/phone-flow";
 import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
+import {
+  failureVisibilityNote,
+  retryBackoffMinutes,
+  retryTransientEligible,
+  transientFailureWillRequeue,
+} from "@/lib/communications/retry-policy";
 import {
   deliveryTruthFromCounts,
   fanoutQueueResult,
@@ -38,6 +50,12 @@ describe("communications consent", () => {
         phoneVerifiedAt: "2026-12-07T00:00:00Z",
       })
     ).toBe(false);
+    expect(
+      dispatchBlockReason(preferences, "sponsor_marketing", "whatsapp", {
+        phoneE164: "+2348012345678",
+        phoneVerifiedAt: "2026-12-07T00:00:00Z",
+      })
+    ).toBe("consent_missing");
   });
 
   it("requires a verified phone for WhatsApp and SMS", () => {
@@ -47,6 +65,88 @@ describe("communications consent", () => {
     expect(
       mayDispatch(preferences, "live_alerts", "sms", { phoneE164: "+2348012345678" })
     ).toBe(false);
+    expect(
+      dispatchBlockReason(preferences, "live_alerts", "sms", { phoneE164: "+2348012345678" })
+    ).toBe("contact_ineligible");
+  });
+
+  it("does not treat WhatsApp consent as SMS permission and requires email for email", () => {
+    const preferences = [
+      { category: "live_alerts" as const, channel: "whatsapp" as const, optedIn: true },
+      { category: "live_alerts" as const, channel: "email" as const, optedIn: true },
+      { category: "live_alerts" as const, channel: "push" as const, optedIn: true },
+    ];
+    expect(
+      dispatchBlockReason(preferences, "live_alerts", "sms", {
+        phoneE164: "+2348012345678",
+        phoneVerifiedAt: "2026-12-07T00:00:00Z",
+      })
+    ).toBe("consent_missing");
+    expect(dispatchBlockReason(preferences, "live_alerts", "email", {})).toBe("contact_ineligible");
+    expect(
+      dispatchBlockReason(preferences, "live_alerts", "email", { email: "a@example.com" })
+    ).toBeNull();
+    expect(dispatchBlockReason(preferences, "live_alerts", "push", {})).toBeNull();
+    expect(dispatchBlockReason(preferences, "live_alerts", "in_app", {})).toBe("consent_missing");
+  });
+});
+
+describe("communications retry policy", () => {
+  it("requeues while attempt_count is under 4, then the next failure is terminal", () => {
+    expect(transientFailureWillRequeue({ attemptCount: 0, permanent: false })).toBe(true);
+    expect(transientFailureWillRequeue({ attemptCount: 3, permanent: false })).toBe(true);
+    expect(transientFailureWillRequeue({ attemptCount: 4, permanent: false })).toBe(false);
+    expect(transientFailureWillRequeue({ attemptCount: 1, permanent: true })).toBe(false);
+    expect(transientFailureWillRequeue({ attemptCount: 1, alreadyPermanent: true })).toBe(false);
+    expect(retryBackoffMinutes(0)).toBe(1);
+    expect(retryBackoffMinutes(1)).toBe(2);
+    expect(retryBackoffMinutes(3)).toBe(8);
+  });
+
+  it("limits admin retry-transient to deferred non-quiet pending rows", () => {
+    const now = new Date("2026-12-11T10:00:00Z");
+    expect(
+      retryTransientEligible({
+        status: "pending",
+        permanentFailure: false,
+        nextAttemptAt: "2026-12-11T10:05:00Z",
+        lastError: "temporary",
+        now,
+      })
+    ).toBe(true);
+    expect(
+      retryTransientEligible({
+        status: "pending",
+        permanentFailure: false,
+        nextAttemptAt: "2026-12-11T10:05:00Z",
+        lastError: "deferred for quiet hours",
+        now,
+      })
+    ).toBe(false);
+    expect(
+      retryTransientEligible({
+        status: "failed",
+        permanentFailure: true,
+        nextAttemptAt: "2026-12-11T10:05:00Z",
+        lastError: "permanent",
+        now,
+      })
+    ).toBe(false);
+    expect(
+      retryTransientEligible({
+        status: "pending",
+        permanentFailure: false,
+        nextAttemptAt: "2026-12-11T09:59:00Z",
+        lastError: "temporary",
+        now,
+      })
+    ).toBe(false);
+  });
+
+  it("explains terminal failures separately from pending backoff queue", () => {
+    expect(failureVisibilityNote({ failed: 2, suppressed: 1, pending: 4 })).toMatch(/terminal/i);
+    expect(failureVisibilityNote({ failed: 2, suppressed: 1, pending: 4 })).toMatch(/backoff/i);
+    expect(failureVisibilityNote({})).toMatch(/No terminal failed/i);
   });
 });
 
@@ -210,7 +310,74 @@ describe("communications delivery guards", () => {
       read: 0,
       failed: 3,
       suppressed: 1,
+      terminalFailures: 4,
     });
+  });
+
+  it("marks provider transient failures as non-permanent and destination gaps as permanent", async () => {
+    const marksById = new Map<string, { status: string; permanent?: boolean; error?: string | null }>();
+    const results = await processClaimedMessages({
+      ids: ["m-transient", "m-missing"],
+      preflight: async (id) =>
+        id === "m-transient"
+          ? {
+              ok: true,
+              channel: "sms",
+              template_key: "trc_host_live",
+              template_variables: { title: "Live", url: "/live" },
+              destination: "+2348012345678",
+              link_url: "/live",
+              event_type: "host_live",
+            }
+          : {
+              ok: true,
+              channel: "email",
+              template_key: "trc_host_live",
+              template_variables: { title: "Live", url: "/live" },
+              destination: null,
+              link_url: "/live",
+              event_type: "host_live",
+            },
+      commitInApp: async () => ({ ok: true }),
+      mark: async (args) => {
+        marksById.set(args.id, { status: args.status, permanent: args.permanent, error: args.error });
+        return { ok: true };
+      },
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+      sendSms: async () => ({
+        ok: false,
+        status: "failed",
+        permanent: false,
+        error: "SMS provider unreachable",
+      }),
+    });
+    expect(results.map((r) => r.status)).toEqual(["failed", "failed"]);
+    expect(marksById.get("m-transient")).toEqual({
+      status: "failed",
+      permanent: false,
+      error: "SMS provider unreachable",
+    });
+    expect(marksById.get("m-missing")).toEqual({
+      status: "failed",
+      permanent: true,
+      error: "missing destination",
+    });
+  });
+
+  it("does not mark Resend email sent without a provider message id", async () => {
+    const result = await sendEmail(
+      { to: "member@example.com", subject: "Live", html: "<p>hi</p>" },
+      { apiKey: "re_test", from: "The Remnant Clan <live@theremnantclan.com>" },
+      async () =>
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+    );
+    expect(result.ok).toBe(false);
+    expect(result.permanent).toBe(false);
+    expect(result.error).toMatch(/did not accept/i);
   });
 
   it("does not mark Termii SMS sent without a provider message id", async () => {

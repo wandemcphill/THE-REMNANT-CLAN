@@ -61,16 +61,21 @@ export function deliveryTruthFromCounts(counts: Record<string, number> | undefin
   read: number;
   failed: number;
   suppressed: number;
+  /** Terminal failed + suppressed (not auto-retried). */
+  terminalFailures: number;
 } {
   const c = counts || {};
   const n = (key: string) => Number(c[key] || 0);
+  const failed = n("failed");
+  const suppressed = n("suppressed");
   return {
     pending: n("pending"),
     processing: n("processing"),
     accepted: n("sent"),
     delivered: n("delivered"),
     read: n("read"),
-    failed: n("failed"),
-    suppressed: n("suppressed"),
+    failed,
+    suppressed,
+    terminalFailures: failed + suppressed,
   };
 }

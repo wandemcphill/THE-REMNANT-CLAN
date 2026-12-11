@@ -141,10 +141,12 @@ In the admin Communications Hub, use Dry run before any real queue. Send to allo
 
 | Stage | What the row means |
 | --- | --- |
-| `pending` / `processing` | Queued or claimed. No provider acceptance. |
+| `pending` / `processing` | Queued or claimed. No provider acceptance. `pending` also holds transient failures waiting on exponential backoff (`1m * 2^attempt_count` while `attempt_count < 4`; the next failure is terminal). |
 | `sent` | Provider accepted the send (message id required for WhatsApp, SMS, email). Not a handset receipt. |
 | `delivered` / `read` | Verified provider webhook only. |
-| `failed` / `suppressed` | Visible in Communications Hub counts; transient failures requeue with backoff. |
+| `failed` / `suppressed` | Terminal in Hub counts (not auto-retried). Consent withdrawal and missing contact suppress permanently. Admin **Retry transient failures** only advances deferred non-quiet `pending` rows. |
+
+Automated evidence: Vitest covers acceptance guards, consent block reasons, retry eligibility, and worker permanent vs transient marks. The local communications harness covers attempt exhaustion, `trc_comm_retry_transient`, and consent withdrawn at both `claim_due` and `preflight` without provider secrets.
 
 ### Residual items that need live credentials
 

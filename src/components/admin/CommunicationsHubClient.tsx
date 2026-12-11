@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { renderTemplate, templateForEvent, TEMPLATES } from "@/lib/communications/templates";
+import { failureVisibilityNote } from "@/lib/communications/retry-policy";
 import { deliveryTruthFromCounts } from "@/lib/communications/write-result";
 
 const EVENTS = [
@@ -282,10 +283,14 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
             <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.delivered}</p>
           </li>
           <li className="trc-row flex items-center justify-between gap-3">
-            <p className="trc-eyebrow">Failed / suppressed</p>
+            <p className="trc-eyebrow">Terminal failed / suppressed</p>
             <p className="font-display text-2xl font-bold tabular-nums text-rose-200">
-              {truth.failed + truth.suppressed}
+              {truth.terminalFailures}
             </p>
+          </li>
+          <li className="trc-row flex items-center justify-between gap-3">
+            <p className="trc-eyebrow">Pending (incl. backoff)</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.pending}</p>
           </li>
           <li className="trc-row flex items-center justify-between gap-3">
             <p className="trc-eyebrow">Test mode</p>
@@ -302,6 +307,7 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
             <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{overview.max_per_user_per_day ?? 0}</p>
           </li>
         </ul>
+        <p className="text-xs text-zinc-500">{failureVisibilityNote(overview.counts)}</p>
         <p className="text-xs text-zinc-500">
           Quiet hours {String(overview.quiet_start || "").slice(0, 5)}–{String(overview.quiet_end || "").slice(0, 5)}{" "}
           {overview.quiet_timezone || "Africa/Lagos"}. Allowlist size {overview.allowlist_count ?? 0}. Legacy
