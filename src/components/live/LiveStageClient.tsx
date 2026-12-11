@@ -21,6 +21,13 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { BoxApplication, BoxEvent, Giveaway, Profile } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
+import { giveawayDrawMessage } from "@/lib/giveaways/result";
+import {
+  canOfferOfficialServerDraw,
+  canSpinEntertainmentWheel,
+  resolveStageWheelSlices,
+  stageWheelProductDisclaimer,
+} from "@/lib/live/stage-wheel";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 
@@ -97,33 +104,23 @@ export function LiveStageClient({
     "LIVE ON @mumcyimisiioluwa · REGISTER FREE ON TRC HQ TO ENTER SPIN DRAWS, VOTE IN BOX BATTLES & CLAIM RECHARGE PINS!"
   );
 
-  const activeSlices = useMemo(() => {
-    if (wheelSource === "__custom__") {
-      return customEntries.length > 0
-        ? customEntries
-        : [
-            { label: "Add @handles", handle: "@contestant1" },
-            { label: "Below to Spin", handle: "@contestant2" },
-          ];
-    }
-    if (wheelSource === "__subscribers__") {
-      return subscriberWheels.length > 0
-        ? subscriberWheels
-        : [{ label: "Verified Clan", handle: "@mumcyimisiioluwa" }];
-    }
-    const fromGa = entrants
-      .filter((e) => e.giveawayId === wheelSource && !e.isWinner)
-      .map((e) => ({ userId: e.userId, label: e.label, handle: e.handle }));
-    if (fromGa.length > 0) return fromGa;
-    return subscriberWheels.length > 0
-      ? subscriberWheels
-      : [
-          { label: "Eniola Glam", handle: "@eniola_glam" },
-          { label: "Segun Vibez", handle: "@segunvibez" },
-          { label: "Amaka Sings", handle: "@amaka_sings" },
-          { label: "Kola Trades", handle: "@kola_trades" },
-        ];
-  }, [wheelSource, customEntries, subscriberWheels, entrants]);
+  const wheelPool = useMemo(
+    () =>
+      resolveStageWheelSlices({
+        wheelSource,
+        entrants,
+        subscriberWheels,
+        customEntries,
+      }),
+    [wheelSource, customEntries, subscriberWheels, entrants]
+  );
+  const activeSlices = wheelPool.slices;
+  const isAdmin = isClanAdmin(currentUser?.role);
+  const offerServerDraw = canOfferOfficialServerDraw({
+    kind: wheelPool.kind,
+    isAdmin,
+    remainingEntrantCount: activeSlices.length,
+  });
 
   function getAudio(): AudioContext | null {
     if (!soundEnabled || typeof window === "undefined") return null;
@@ -257,6 +254,7 @@ export function LiveStageClient({
 
       const count = Math.max(1, activeSlices.length);
       const arc = (Math.PI * 2) / count;
+      const emptyWheel = activeSlices.length === 0;
 
       for (let i = 0; i < count; i++) {
         const start = angle + i * arc;
@@ -280,7 +278,9 @@ export function LiveStageClient({
         ctx.textAlign = "right";
         ctx.fillStyle = pal.text;
         ctx.font = count > 12 ? "800 17px system-ui" : "800 21px system-ui";
-        const text = activeSlices[i].handle || activeSlices[i].label;
+        const text = emptyWheel
+          ? "No entrants"
+          : activeSlices[i]?.handle || activeSlices[i]?.label || "";
         ctx.fillText(text.slice(0, 18), r - 24, 7);
         ctx.restore();
       }
@@ -365,7 +365,8 @@ export function LiveStageClient({
   }, []);
 
   function spinWheel() {
-    if (spinning || activeSlices.length === 0) return;
+    // Client Math.random() is entertainment-only — never prize authority.
+    if (spinning || !canSpinEntertainmentWheel(activeSlices.length)) return;
     setSpinning(true);
     setWinnerSlot(null);
     setAwardingStatus(null);
@@ -406,22 +407,21 @@ export function LiveStageClient({
     requestAnimationFrame(animate);
   }
 
-  async function handleConfirmOfficialWinner() {
-    if (!winnerSlot?.userId || !wheelSource || wheelSource.startsWith("__")) return;
-    setAwardingStatus("Recording official winner...");
+  async function handleOfficialServerDraw() {
+    if (!offerServerDraw || !wheelSource || wheelSource.startsWith("__")) return;
+    setAwardingStatus("Running official server draw (not the TV spin)...");
     const supabase = createClient();
-    const { data, error } = await supabase.rpc("crown_stage_giveaway_winner", {
+    const { data, error } = await supabase.rpc("draw_giveaway_winners", {
       p_giveaway_id: wheelSource,
-      p_winner_user_id: winnerSlot.userId,
     });
     if (error) {
       setAwardingStatus(`Error: ${error.message}`);
       return;
     }
     setAwardingStatus(
-      data?.pin_assigned
-        ? "✓ Winner officially crowned, +100 pts credited & Recharge PIN unlocked in their account!"
-        : "✓ Winner officially crowned & +100 Loyalty Points credited!"
+      giveawayDrawMessage(
+        data as { winners_selected?: number; replayed?: boolean } | null
+      )
     );
   }
 
@@ -554,12 +554,18 @@ export function LiveStageClient({
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                disabled={spinning}
+                disabled={spinning || !canSpinEntertainmentWheel(activeSlices.length)}
                 onClick={spinWheel}
                 className="trc-gold-btn inline-flex items-center gap-2 rounded-2xl px-8 py-4 text-sm sm:text-base font-black shadow-2xl disabled:opacity-60 cursor-pointer"
               >
                 <Sparkles className="h-5 w-5" />
-                <span>{spinning ? "SPINNING WHEEL..." : "SPIN CLAN WHEEL NOW!"}</span>
+                <span>
+                  {spinning
+                    ? "SPINNING WHEEL..."
+                    : activeSlices.length === 0
+                      ? "ADD REAL ENTRANTS TO SPIN"
+                      : "SPIN TV WHEEL (ENTERTAINMENT)"}
+                </span>
               </button>
               {winnerSlot && (
                 <button
@@ -574,13 +580,23 @@ export function LiveStageClient({
                 </button>
               )}
             </div>
+            <p className="mt-3 max-w-md text-center text-[11px] leading-relaxed text-zinc-400">
+              {stageWheelProductDisclaimer()}{" "}
+              <Link href="/raffle" className="text-amber-300 underline-offset-2 hover:underline">
+                Open paid TRC raffle
+              </Link>
+              {" · "}
+              <Link href="/giveaways" className="text-amber-300 underline-offset-2 hover:underline">
+                Legacy giveaways
+              </Link>
+            </p>
           </div>
 
           <div className="lg:col-span-5 space-y-4">
             {winnerSlot ? (
               <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-500/20 via-black to-rose-500/15 p-6 text-center space-y-3 shadow-2xl">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black uppercase text-black">
-                  <Crown className="h-4 w-4" /> WINNER SELECTED LIVE!
+                  <Crown className="h-4 w-4" /> TV SPIN RESULT (NOT PRIZE AUTHORITY)
                 </div>
                 <div className="text-3xl sm:text-4xl font-black text-white break-all">
                   {winnerSlot.handle}
@@ -588,26 +604,27 @@ export function LiveStageClient({
                 <div className="text-sm font-bold text-amber-200">
                   {winnerSlot.label}
                 </div>
-
-                {isClanAdmin(currentUser?.role) &&
-                  winnerSlot.userId &&
-                  !wheelSource.startsWith("__") && (
-                    <div className="pt-2 space-y-2">
-                      <button
-                        type="button"
-                        onClick={handleConfirmOfficialWinner}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400 bg-emerald-500/25 py-3 px-4 text-xs font-black text-emerald-200 hover:bg-emerald-500/35 cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Officially Record Winner &amp; Unlock Prize</span>
-                      </button>
-                      {awardingStatus && (
-                        <p className="text-xs font-bold text-emerald-300">
-                          {awardingStatus}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                <p className="text-[11px] text-zinc-300">
+                  This highlight comes from a client entertainment spin. Valuable prizes settle
+                  only through the official server draw below (or the paid raffle board).
+                </p>
+                {offerServerDraw && (
+                  <div className="pt-2 space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleOfficialServerDraw}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400 bg-emerald-500/25 py-3 px-4 text-xs font-black text-emerald-200 hover:bg-emerald-500/35 cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>Run Official Server Draw (ignores TV spin)</span>
+                    </button>
+                    {awardingStatus && (
+                      <p className="text-xs font-bold text-emerald-300">
+                        {awardingStatus}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
@@ -619,25 +636,46 @@ export function LiveStageClient({
                   onChange={(e) => {
                     setWheelSource(e.target.value);
                     setWinnerSlot(null);
+                    setAwardingStatus(null);
                   }}
                   className="trc-field font-bold"
                 >
                   {giveaways.map((g) => (
                     <option key={g.id} value={g.id}>
-                      Giveaway: {g.title} ({g.prize_summary})
+                      Legacy giveaway: {g.title} ({g.prize_summary})
                     </option>
                   ))}
                   <option value="__subscribers__">
-                    All Verified TRC Subscribers ({subscriberWheels.length})
+                    Entertainment: Verified subscribers ({subscriberWheels.length})
                   </option>
                   <option value="__custom__">
-                    Custom Live Chat @Handles ({customEntries.length})
+                    Entertainment: Custom live chat @handles ({customEntries.length})
                   </option>
                 </select>
 
+                {wheelPool.emptyReason && (
+                  <p className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
+                    {wheelPool.emptyReason}
+                  </p>
+                )}
+
+                {offerServerDraw && (
+                  <button
+                    type="button"
+                    onClick={handleOfficialServerDraw}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 py-2.5 px-3 text-xs font-black text-emerald-200 cursor-pointer"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Run Official Server Draw for this giveaway
+                  </button>
+                )}
+                {awardingStatus && !winnerSlot && (
+                  <p className="text-xs font-bold text-emerald-300">{awardingStatus}</p>
+                )}
+
                 <form onSubmit={addCustomSlice} className="pt-2 space-y-2">
                   <label className="block text-[11px] font-bold text-zinc-300">
-                    Quick-Add Live TikTok Viewer @Handle to Wheel
+                    Quick-Add Live TikTok Viewer @Handle (entertainment pool only)
                   </label>
                   <div className="flex gap-2">
                     <input
