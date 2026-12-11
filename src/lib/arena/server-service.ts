@@ -6,7 +6,12 @@
  * fair replay bundler, and <5 KB Low-Data spectator snapshots.
  */
 
-import { dedupeAndOrderEvents, type ArenaEventEnvelope, type CompetitionGameType } from "./events";
+import {
+  createArenaEvent,
+  dedupeAndOrderEvents,
+  type ArenaEventEnvelope,
+  type CompetitionGameType,
+} from "./events";
 import {
   ArenaMatchCoordinator,
   buildFairReplayBundle,
@@ -17,9 +22,23 @@ import {
   type ReconnectSyncResponse,
 } from "./match-orchestrator";
 import type { SpectatorViewMode, ViewerRole } from "./projection";
-import { canAdvertisePrizePool, type PrizeFundingRecord } from "@/lib/monetization/prize-funding";
+import {
+  canAdvertisePrizePool,
+  transitionPrizeFunding,
+  type PrizeFundingRecord,
+} from "@/lib/monetization/prize-funding";
 
 export type ArenaMatchLifecycleStatus = "scheduled" | "live" | "completed" | "cancelled";
+
+export interface ArenaCancelMatchResult {
+  matchId: string;
+  status: ArenaMatchLifecycleStatus;
+  /** True when the match was already completed or cancelled before this call. */
+  alreadyTerminal: boolean;
+  /** True when this call moved the match from scheduled/live to cancelled. */
+  cancelledNow: boolean;
+  highestSeq: number;
+}
 
 export interface ArenaMatchRecord {
   matchId: string;
@@ -179,6 +198,115 @@ export class ArenaServerService {
       await this.store.appendEvents(record.matchId, ordered.events);
     }
     return record;
+  }
+
+  /**
+   * Authoritative abandon/cancel for matches that will not finish.
+   * Moves scheduled/live → cancelled (idempotent if already terminal).
+   * Persisting cancelled fires `trc_arena_matches_release_queue` so queue assignments release once.
+   */
+  async cancelMatch(input: {
+    matchId: string;
+    reason: string;
+    clientActionId?: string;
+    occurredAtMs?: number;
+  }): Promise<ArenaCancelMatchResult> {
+    const record = await this.store.getMatch(input.matchId);
+    if (!record) {
+      throw new Error(`Arena match ${input.matchId} not found`);
+    }
+
+    const highestSeq = record.events.reduce((max, event) => Math.max(max, event.seq), 0);
+    const clientActionId = input.clientActionId?.trim() || `cancel:${input.matchId}`;
+
+    if (record.status === "completed" || record.status === "cancelled") {
+      return {
+        matchId: record.matchId,
+        status: record.status,
+        alreadyTerminal: true,
+        cancelledNow: false,
+        highestSeq,
+      };
+    }
+
+    const prior = record.processedActions[clientActionId];
+    if (prior) {
+      // Same cancel key already applied on a still-open match: finish the status flip
+      // without emitting a second cancel event (avoids double-release side effects).
+      let prizeFunding = record.prizeFunding ?? null;
+      if (prizeFunding && prizeFunding.status !== "cancelled_refunded") {
+        prizeFunding = transitionPrizeFunding(prizeFunding, { type: "cancel_refund" });
+      }
+      const repaired: ArenaMatchRecord = {
+        ...record,
+        status: "cancelled",
+        prizeFunding,
+      };
+      if (this.store.commitMatch) {
+        await this.store.commitMatch(repaired, [], highestSeq);
+      } else {
+        await this.store.saveMatch(repaired);
+      }
+      return {
+        matchId: record.matchId,
+        status: "cancelled",
+        alreadyTerminal: false,
+        cancelledNow: true,
+        highestSeq: prior.seq,
+      };
+    }
+
+    const reason = input.reason.trim() || "abandoned";
+    const occurredAtMs =
+      typeof input.occurredAtMs === "number" && Number.isFinite(input.occurredAtMs)
+        ? Math.max(0, input.occurredAtMs)
+        : Date.now();
+
+    let prizeFunding = record.prizeFunding ?? null;
+    if (prizeFunding) {
+      prizeFunding = transitionPrizeFunding(prizeFunding, { type: "cancel_refund" });
+    }
+
+    const nextSeq = highestSeq + 1;
+    const cancelEvent = createArenaEvent({
+      matchId: record.matchId,
+      tournamentId: record.tournamentId,
+      gameType: record.gameType,
+      type: "match.cancelled",
+      seq: nextSeq,
+      occurredAtMs,
+      broadcastDelayMs: record.broadcastDelayMs,
+      visibility: "public",
+      idempotencyKey: clientActionId,
+      payload: { reason, previousStatus: record.status },
+    });
+
+    const combinedEvents = dedupeAndOrderEvents([...record.events, cancelEvent], 0);
+    const updated: ArenaMatchRecord = {
+      ...record,
+      status: "cancelled",
+      events: combinedEvents.events,
+      prizeFunding,
+      processedActions: {
+        ...record.processedActions,
+        [clientActionId]: { seq: combinedEvents.highestSeq },
+      },
+    };
+
+    if (this.store.commitMatch) {
+      await this.store.commitMatch(updated, [cancelEvent], highestSeq);
+    } else {
+      await this.store.saveMatch(updated);
+      await this.store.appendEvents(input.matchId, [cancelEvent]);
+    }
+
+    return {
+      matchId: record.matchId,
+      status: "cancelled",
+      alreadyTerminal: false,
+      cancelledNow: true,
+      highestSeq: combinedEvents.highestSeq,
+    };
   }
 
   async dispatchCommand(input: {

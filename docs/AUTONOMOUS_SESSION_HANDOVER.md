@@ -19,7 +19,7 @@ This file replaces the 2026-12-10 handover that still described PR #239 as the a
 
 ## Still open
 
-1. A match that stays `live` forever still holds its queue assignment. There is no abandonment timeout.
+1. A match that stays `live` forever still holds its queue assignment until cancelled. Staff or a participant can call `POST /api/arena/matches/[matchId]/cancel` (`ArenaServerService.cancelMatch`); there is still no automatic age-based sweeper.
 2. Only Naija Quiz Arena is in the member queue. The lobby says so, and that copy was checked in the local browser, including a 390px width with no horizontal overflow. The other five modes have engines and staff rehearsal tools. They are not operational member-versus-member queues, and they have not been played with two independent accounts. Pressing Quiz Arena 1v1 on the local dev server returned the Arena storage error because `TRC_ARENA_DB_ENABLED` is not set there.
 3. `TRC_ARENA_DB_ENABLED` and `TRC_ARENA_RNG_SALT` are deployment settings. Queue match creation returns 503 until both are set. This session did not confirm the production host has them.
 4. Whole-product journeys (wallet, raffle, trading, Box Games, notifications, media) were not re-played end to end in this session. The integration map lists them as code-located, not journey-verified.
@@ -27,4 +27,4 @@ This file replaces the 2026-12-10 handover that still described PR #239 as the a
 
 ## Next implementation
 
-Continue from the defect register in `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`. The next functional gap after the queue release is an authoritative abandonment path for Arena matches that never reach `completed` or `cancelled`, then a real two-account Quiz Arena match once the Arena salt and database flag are present in the running app.
+Continue from the defect register in `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`. Queue assignment release (#256) plus the stuck-`live` cancel/abandon API are in place. Next: optional sweeper for aged `live` rows, then a real two-account Quiz Arena match once the Arena salt and database flag are present in the running app.

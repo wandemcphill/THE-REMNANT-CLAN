@@ -152,6 +152,34 @@ describe("monetization/prize-funding", () => {
     ).toEqual({ valid: false, reason: "duplicate_within_window" });
   });
 
+  it("voids unsettled prize funding with cancel_refund and refuses after payout", () => {
+    let rec = baseFunding();
+    rec = transitionPrizeFunding(rec, {
+      type: "reconcile_receipt",
+      amountNgn: 150_000,
+      ref: "PAYSTACK-REC-991",
+    });
+    rec = transitionPrizeFunding(rec, { type: "reserve_trc", trcAmount: 100_000 });
+    rec = transitionPrizeFunding(rec, { type: "mark_prize_funded" });
+    rec = transitionPrizeFunding(rec, { type: "cancel_refund" });
+    expect(rec.status).toBe("cancelled_refunded");
+    expect(transitionPrizeFunding(rec, { type: "cancel_refund" }).status).toBe(
+      "cancelled_refunded"
+    );
+
+    let paid = baseFunding();
+    paid = transitionPrizeFunding(paid, {
+      type: "reconcile_receipt",
+      amountNgn: 150_000,
+      ref: "PAYSTACK-REC-992",
+    });
+    paid = transitionPrizeFunding(paid, { type: "reserve_trc", trcAmount: 100_000 });
+    paid = transitionPrizeFunding(paid, { type: "mark_prize_funded" });
+    paid = transitionPrizeFunding(paid, { type: "verify_winners" });
+    paid = transitionPrizeFunding(paid, { type: "mark_payout_posted" });
+    expect(() => transitionPrizeFunding(paid, { type: "cancel_refund" })).toThrow(/payout/i);
+  });
+
   it("advertises a prize only when the reserve and the cash settlement both clear", () => {
     expect(
       reserveBacksAdvertisedPrize({
