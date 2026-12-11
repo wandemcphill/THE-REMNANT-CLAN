@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   Dices,
   Film,
   Radio,
@@ -162,6 +163,42 @@ export function ArenaLobbyClient({
     void loadMatches(statusFilter);
   }, [statusFilter, loadMatches]);
 
+  // Restore in-progress queue ticket (or redirect into an already-matched room).
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/arena/queue", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          status?: string;
+          matchId?: string;
+          mode?: "duel_1v1" | "three_player";
+        };
+        if (cancelled) return;
+        if (data.status === "matched" && data.matchId) {
+          router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+          return;
+        }
+        if (data.status === "queued") {
+          setQueueStatus("queued");
+          setQueueMode(data.mode === "three_player" ? "three_player" : "duel_1v1");
+          setQueueMessage(
+            data.mode === "three_player"
+              ? "Still queued for 3-player Quiz Arena — waiting for two more players."
+              : "Still queued for 1v1 Quiz Arena — waiting for an opponent."
+          );
+        }
+      } catch {
+        // Next join/poll surfaces the error.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, router]);
+
   const joinQueue = useCallback(
     async (mode: "duel_1v1" | "three_player") => {
       setQueueStatus("matching");
@@ -267,6 +304,13 @@ export function ArenaLobbyClient({
                 Rehearsal studio
               </Link>
             ) : null}
+            <Link
+              href="/quizzes"
+              className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-amber-300" />
+              LIVE quizzes
+            </Link>
             <Link href="/battles" className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs">
               <Swords className="h-3.5 w-3.5 text-amber-300" />
               Box Games
@@ -388,7 +432,7 @@ export function ArenaLobbyClient({
             aria-label="Filter matches by status"
             className="flex max-w-full flex-wrap items-center gap-1.5 overflow-x-auto"
           >
-            {(["all", "live", "scheduled", "completed"] as const).map((tab) => (
+            {(["all", "live", "scheduled", "completed", "cancelled"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"

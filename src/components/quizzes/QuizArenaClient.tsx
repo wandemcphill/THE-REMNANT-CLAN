@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -28,7 +29,10 @@ import type {
 import { isClanStaff } from "@/lib/clan-config";
 import { QUIZ_BANK_LABELS } from "@/lib/quiz-bank-labels";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import {
+  EmptyState,
+  StatusBanner,
+} from "@/components/ui/StatePrimitives";
 import { isDemoAccount } from "@/lib/presentation";
 
 interface QuizArenaClientProps {
@@ -68,6 +72,10 @@ export function QuizArenaClient({
     );
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedbackTone, setFeedbackTone] = useState<"success" | "error" | "info">(
+    "info"
+  );
+  const [answerBusy, setAnswerBusy] = useState(false);
   const [revealedIndex, setRevealedIndex] = useState<number | null>(null);
   const [revealedFact, setRevealedFact] = useState<string | null>(null);
 
@@ -211,33 +219,43 @@ export function QuizArenaClient({
       setRegModalOpen(true);
       return;
     }
-    if (!currentQuestion) return;
+    if (!currentQuestion || answerBusy) return;
     if (answered[currentQuestion.id]) return;
 
     setFeedback(null);
+    setAnswerBusy(true);
     const supabase = createClient();
-    const { data, error } = await supabase.rpc("submit_quiz_answer", {
-      p_question_id: currentQuestion.id,
-      p_selected_index: idx,
-    });
+    try {
+      const { data, error } = await supabase.rpc("submit_quiz_answer", {
+        p_question_id: currentQuestion.id,
+        p_selected_index: idx,
+      });
 
-    if (error) {
-      setFeedback(error.message);
-      return;
-    }
+      if (error) {
+        setFeedbackTone("error");
+        setFeedback(error.message);
+        return;
+      }
 
-    if (!data?.already_answered) {
-      const right = Boolean(data?.is_correct);
-      setAnswered((prev) => ({
-        ...prev,
-        [currentQuestion.id]: { selectedIndex: idx, isCorrect: right },
-      }));
-      setFeedback(
-        right
-          ? `Correct! +${data.points_awarded} Quiz Score & +5 Clan Loyalty Points.`
-          : "Answer locked in! Watch for the host reveal."
-      );
-      router.refresh();
+      if (!data?.already_answered) {
+        const right = Boolean(data?.is_correct);
+        setAnswered((prev) => ({
+          ...prev,
+          [currentQuestion.id]: { selectedIndex: idx, isCorrect: right },
+        }));
+        setFeedbackTone(right ? "success" : "info");
+        setFeedback(
+          right
+            ? `Correct! +${data.points_awarded} Quiz Score & +5 Clan Loyalty Points.`
+            : "Answer locked in! Watch for the host reveal."
+        );
+        router.refresh();
+      }
+    } catch {
+      setFeedbackTone("error");
+      setFeedback("Network error while submitting your answer.");
+    } finally {
+      setAnswerBusy(false);
     }
   }
 
@@ -266,10 +284,13 @@ export function QuizArenaClient({
     });
     const created = await res.json().catch(() => null);
     if (!res.ok || !created?.id) {
+      setFeedbackTone("error");
       setFeedback(created?.error || "Could not open that quiz pack.");
       return;
     }
 
+    setFeedbackTone("success");
+    setFeedback("Quiz pack launched for this LIVE session.");
     setNewQuizTitle("");
     setShowHostBuilder(false);
     setSelectedSessionId(created.id);
@@ -337,32 +358,53 @@ export function QuizArenaClient({
 
   return (
     <div className="space-y-7">
-      {/* Hero */}
+      {/* Hero — LIVE companion quiz (≠ competitive /arena matchmaking) */}
       <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
-            <BookOpen className="h-3.5 w-3.5" /> Automated Quiz &amp; Live Scorekeeper
+            <BookOpen className="h-3.5 w-3.5" /> LIVE companion quiz &amp; scorekeeper
           </div>
           <h1 className="mt-2 text-2xl sm:text-3xl font-display font-bold text-white leading-tight">
-            Mumcy Imisi <span className="trc-gold-text">Bible Quiz</span> &amp; Fun General Knowledge Arena
+            Mumcy Imisi <span className="trc-gold-text">Bible Quiz</span> &amp; Fun General Knowledge
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
             Play Bible Quiz, everyday General Knowledge, and Naija Trivia live alongside{" "}
-            <strong>@mumcyimisiioluwa</strong>! TRC automatically grades answers, tracks live Box Guest scores, and crowns top scorers.
+            <strong>@mumcyimisiioluwa</strong>. TRC grades answers, tracks TikTok Box Guest scores, and
+            crowns top scorers. Competitive 1v1 / 3-player Quiz Arena matchmaking lives on{" "}
+            <Link href="/arena" className="font-semibold text-amber-200 underline-offset-2 hover:underline">
+              /arena
+            </Link>
+            .
           </p>
         </div>
 
-        {staff && (
-          <button
-            type="button"
-            onClick={() => setShowHostBuilder(!showHostBuilder)}
-            className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs cursor-pointer"
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/arena"
+            className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-4 text-xs"
           >
-            <Plus className="h-4 w-4" />
-            <span>1-Click New Quiz Pack / Question</span>
-          </button>
-        )}
+            Quiz Arena queue
+          </Link>
+          {staff ? (
+            <button
+              type="button"
+              onClick={() => setShowHostBuilder(!showHostBuilder)}
+              className="trc-gold-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-xs cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New quiz pack / question</span>
+            </button>
+          ) : null}
+        </div>
       </section>
+
+      {feedback ? (
+        <StatusBanner
+          tone={feedbackTone}
+          title={feedbackTone === "error" ? "Quiz issue" : "Quiz update"}
+          message={feedback}
+        />
+      ) : null}
 
       {/* Host 1-Click Pack Launcher & Custom Question Studio */}
       {staff && showHostBuilder && (
@@ -401,9 +443,9 @@ export function QuizArenaClient({
             />
             <button
               type="submit"
-              className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer"
+              className="w-full trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl text-xs cursor-pointer"
             >
-              Launch Auto-Loaded Quiz Pack Live
+              Launch auto-loaded quiz pack live
             </button>
           </form>
 
@@ -412,7 +454,7 @@ export function QuizArenaClient({
             className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
           >
             <h3 className="text-sm font-display font-bold text-emerald-300 uppercase">
-              ➕ Add Custom Question to Current Session
+              Add custom question to current session
             </h3>
             <input
               type="text"
@@ -467,7 +509,7 @@ export function QuizArenaClient({
               </select>
               <button
                 type="submit"
-                className="trc-gold-btn shrink-0 rounded-xl px-4 text-xs cursor-pointer"
+                className="trc-gold-btn inline-flex min-h-11 shrink-0 items-center rounded-xl px-4 text-xs cursor-pointer"
               >
                 Add Question
               </button>
@@ -477,25 +519,35 @@ export function QuizArenaClient({
       )}
 
       {/* Session Tabs */}
-      <div className="trc-chip-row">
-        {sessions.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => {
-              setSelectedSessionId(s.id);
-              setFeedback(null);
-            }}
-            className={`rounded-2xl border px-4 py-2.5 text-xs font-extrabold transition cursor-pointer ${
-              activeSession?.id === s.id
-                ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                : "trc-btn-quiet"
-            }`}
-          >
-            {QUIZ_BANK_LABELS[s.theme]?.label.split(" ")[0]} {s.title}
-          </button>
-        ))}
-      </div>
+      {sessions.length > 0 ? (
+        <div className="trc-chip-row" role="tablist" aria-label="Quiz sessions">
+          {sessions.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => {
+                setSelectedSessionId(s.id);
+                setFeedback(null);
+              }}
+              className={`inline-flex min-h-11 items-center rounded-2xl border px-4 text-xs font-extrabold transition cursor-pointer ${
+                activeSession?.id === s.id
+                  ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                  : "trc-btn-quiet"
+              }`}
+            >
+              {QUIZ_BANK_LABELS[s.theme]?.label.split(" ")[0]} {s.title}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          eyebrow="LIVE quizzes"
+          title="No live quiz sessions right now"
+          description="When Mumcy or an affiliate host opens a Bible / GK pack, it appears here. For competitive 1v1 and 3-player Quiz Arena, use the Arena lobby."
+          actionLabel="Open Quiz Arena"
+          actionHref="/arena"
+        />
+      )}
 
       {/* Main Quiz Stage + Live Scoreboard */}
       {activeSession && (
@@ -551,10 +603,12 @@ export function QuizArenaClient({
                         key={idx}
                         type="button"
                         disabled={
-                          Boolean(myPick) || !activeSession.question_open
+                          Boolean(myPick) ||
+                          !activeSession.question_open ||
+                          answerBusy
                         }
-                        onClick={() => handleSelectOption(idx)}
-                        className={`flex items-center gap-3 text-left text-xs sm:text-sm font-bold transition cursor-pointer disabled:cursor-default ${style}`}
+                        onClick={() => void handleSelectOption(idx)}
+                        className={`flex min-h-11 items-center gap-3 text-left text-xs sm:text-sm font-bold transition cursor-pointer disabled:cursor-default disabled:opacity-60 ${style}`}
                       >
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400/20 border border-amber-400/40 text-xs font-black text-amber-200">
                           {letters[idx]}
@@ -575,16 +629,16 @@ export function QuizArenaClient({
                     </div>
                   )}
 
-                {feedback && (
-                  <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200">
-                    {feedback}
-                  </div>
-                )}
               </>
             ) : (
-              <p className="text-xs text-zinc-400">
-                No questions in this session yet.
-              </p>
+              <EmptyState
+                title="No questions in this session yet"
+                description={
+                  staff
+                    ? "Use New quiz pack / question above to load a bank or add a custom prompt."
+                    : "The host has not published questions for this round yet."
+                }
+              />
             )}
 
             {/* Host Live Control Deck */}
@@ -597,7 +651,7 @@ export function QuizArenaClient({
                   <button
                     type="button"
                     onClick={() =>
-                      updateHostSession({
+                      void updateHostSession({
                         current_question_index: Math.max(
                           0,
                           activeSession.current_question_index - 1
@@ -606,14 +660,14 @@ export function QuizArenaClient({
                         question_open: true,
                       })
                     }
-                    className="trc-btn-quiet cursor-pointer"
+                    className="trc-btn-quiet inline-flex min-h-11 items-center gap-1 cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" /> Prev
                   </button>
                   <button
                     type="button"
                     onClick={() =>
-                      updateHostSession({
+                      void updateHostSession({
                         current_question_index: Math.min(
                           Math.max(0, sessionQuestions.length - 1),
                           activeSession.current_question_index + 1
@@ -622,7 +676,7 @@ export function QuizArenaClient({
                         question_open: true,
                       })
                     }
-                    className="trc-gold-btn inline-flex items-center gap-1 rounded-xl px-4 py-2 text-xs cursor-pointer"
+                    className="trc-gold-btn inline-flex min-h-11 items-center gap-1 rounded-xl px-4 text-xs cursor-pointer"
                   >
                     <span>Next Question</span>
                     <ChevronRight className="h-4 w-4" />
@@ -630,11 +684,11 @@ export function QuizArenaClient({
                   <button
                     type="button"
                     onClick={() =>
-                      updateHostSession({
+                      void updateHostSession({
                         question_open: !activeSession.question_open,
                       })
                     }
-                    className="trc-btn-quiet cursor-pointer"
+                    className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 cursor-pointer"
                   >
                     {activeSession.question_open ? (
                       <>
@@ -649,11 +703,11 @@ export function QuizArenaClient({
                   <button
                     type="button"
                     onClick={() =>
-                      updateHostSession({
+                      void updateHostSession({
                         reveal_answer: !activeSession.reveal_answer,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-200 cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-xs font-extrabold text-emerald-200 cursor-pointer"
                   >
                     {activeSession.reveal_answer ? (
                       <>
@@ -698,8 +752,8 @@ export function QuizArenaClient({
                   />
                   <button
                     type="button"
-                    onClick={() => adjustOralGuestScore(oralGuestHandle, 10)}
-                    className="rounded-lg bg-emerald-500/25 border border-emerald-400/40 px-2.5 py-1.5 text-xs font-black text-emerald-200 cursor-pointer"
+                    onClick={() => void adjustOralGuestScore(oralGuestHandle, 10)}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-emerald-400/40 bg-emerald-500/25 px-3 text-xs font-black text-emerald-200 cursor-pointer"
                   >
                     +10
                   </button>
@@ -751,10 +805,10 @@ export function QuizArenaClient({
                         <button
                           type="button"
                           onClick={() =>
-                            adjustOralGuestScore(row.participant_label, 10)
+                            void adjustOralGuestScore(row.participant_label, 10)
                           }
                           title="Award +10 oral bonus"
-                          className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 cursor-pointer"
+                          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded bg-emerald-500/20 px-2 text-[10px] font-bold text-emerald-200 cursor-pointer"
                         >
                           +10
                         </button>

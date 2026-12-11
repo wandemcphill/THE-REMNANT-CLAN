@@ -33,6 +33,7 @@ import {
   ShieldAlert,
   Clapperboard,
   Compass,
+  Gamepad2,
 } from "lucide-react";
 import { isClanAdmin } from "@/lib/clan-config";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
@@ -102,18 +103,26 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     href: "/battles",
-    title: "Box Games Arena & Contestant Q&A",
-    subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting",
+    title: "Box Games & Contestant Q&A",
+    subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting — not competitive Arena",
     section: "LIVE & Competitions",
     keywords: "box games box battle vote state church contestant flyer",
     icon: Swords,
   },
   {
+    href: "/arena",
+    title: "Quiz Arena Matchmaking",
+    subtitle: "Queue 1v1 / 3-player competitive Quiz Arena (separate from LIVE quizzes)",
+    section: "LIVE & Competitions",
+    keywords: "arena quiz matchmaking queue duel naija competitive",
+    icon: Gamepad2,
+  },
+  {
     href: "/quizzes",
     title: "Bible Quiz & Fun General Knowledge",
-    subtitle: "Play live quizzes & view automatic TRC leaderboard",
+    subtitle: "LIVE companion quizzes & leaderboard — not the Arena queue",
     section: "LIVE & Competitions",
-    keywords: "quiz bible trivia general knowledge score",
+    keywords: "quiz bible trivia general knowledge score live companion",
     icon: BookOpen,
   },
   {
