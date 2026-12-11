@@ -2,7 +2,8 @@ name: TRC PR Validation
 
 on:
   pull_request:
-    branches: [main]
+    # Include non-main bases so stacked PRs (e.g. onto fix/* release branches) still
+    # get TRC PR Validation. Filtering to [main] alone left those PRs with no checks.
     types: [opened, synchronize, reopened, ready_for_review]
     # Docs/audit-only PRs do not need install/build/Postgres harnesses.
     paths-ignore:
