@@ -123,7 +123,7 @@ export async function POST(
       maxPlayers: challenge.max_players,
       matchId: challenge.arena_match_id,
       redirectTo: challenge.arena_match_id
-        ? `/arena/match/${challenge.arena_match_id}`
+        ? `/arena/${challenge.arena_match_id}`
         : buildChallengePath(cleanToken),
     });
   }
@@ -227,7 +227,7 @@ export async function POST(
         maxPlayers: challenge.max_players,
         matchId: latest?.arena_match_id ?? null,
         redirectTo: latest?.arena_match_id
-          ? `/arena/match/${latest.arena_match_id}`
+          ? `/arena/${latest.arena_match_id}`
           : buildChallengePath(cleanToken),
       });
     }
@@ -266,7 +266,7 @@ export async function POST(
               p_body: "Your challenge lobby is full and live. Jump into the arena.",
               p_context_type: "arena_match",
               p_context_id: built.matchId,
-              p_payload: { url: `/arena/match/${built.matchId}`, matchId: built.matchId },
+              p_payload: { url: `/arena/${built.matchId}`, matchId: built.matchId },
             }),
           ),
       );
@@ -277,7 +277,7 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId: built.matchId,
-        redirectTo: `/arena/match/${built.matchId}`,
+        redirectTo: `/arena/${built.matchId}`,
       });
     } catch (err) {
       // Revert clean state so another player can join once service recovers

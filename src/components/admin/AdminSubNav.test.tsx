@@ -49,6 +49,9 @@ describe("AdminSubNav gates", () => {
       <AdminSubNav viewerRole="chief_moderator" hasTreasuryAccess={true} />
     );
     expect(screen.getByRole("link", { name: /^Treasury$/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /CHASE Desk/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Stickers & Gifts/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /DM & Coin Burn/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Finance Tower/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /Raffle Draws/i })).toBeNull();
   });

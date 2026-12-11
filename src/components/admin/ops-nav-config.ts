@@ -12,6 +12,10 @@ import {
   Scale,
   BadgeCheck,
   Ticket,
+  Swords,
+  Sparkles,
+  Trophy,
+  MessageSquare,
 } from "lucide-react";
 import {
   isPlatformOwnerRole,
@@ -79,6 +83,24 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     group: "live_community",
   },
   {
+    href: "/admin/chase",
+    label: "CHASE Desk",
+    icon: Swords,
+    group: "live_community",
+  },
+  {
+    href: "/admin/social",
+    label: "Social & Photos",
+    icon: Users,
+    group: "live_community",
+  },
+  {
+    href: "/admin/progression",
+    label: "Levels & Tiers",
+    icon: Trophy,
+    group: "live_community",
+  },
+  {
     href: "/live/stage",
     label: "TV Stage",
     icon: Tv,
@@ -138,6 +160,18 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     label: "Legacy Cash-Out",
     icon: Banknote,
     group: "traders_safety",
+  },
+  {
+    href: "/admin/messaging",
+    label: "DM & Coin Burn",
+    icon: MessageSquare,
+    group: "traders_safety",
+  },
+  {
+    href: "/admin/stickers",
+    label: "Stickers & Gifts",
+    icon: Sparkles,
+    group: "revenue_growth",
   },
   {
     href: "/admin/sponsors",

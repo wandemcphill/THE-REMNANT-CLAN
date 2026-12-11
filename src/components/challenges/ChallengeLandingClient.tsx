@@ -152,7 +152,7 @@ export function ChallengeLandingClient({
         return;
       }
       if (json.matchId) {
-        router.push(`/arena/match/${json.matchId}`);
+        router.push(`/arena/${json.matchId}`);
       } else {
         router.refresh();
       }
@@ -340,7 +340,7 @@ export function ChallengeLandingClient({
         ) : challenge.viewer_joined && challenge.arena_match_id ? (
           <div className="mt-5">
             <Link
-              href={`/arena/match/${challenge.arena_match_id}`}
+              href={`/arena/${challenge.arena_match_id}`}
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-zinc-950 hover:bg-emerald-400"
             >
               <Play className="h-4 w-4" /> Enter Live Match Room

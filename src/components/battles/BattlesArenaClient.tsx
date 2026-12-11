@@ -26,6 +26,8 @@ import {
   type BattleFlyerPreset,
 } from "@/components/battles/BattleFlyerModal";
 import { BattleNightKit } from "@/components/battles/BattleNightKit";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type OperatorSponsor = {
@@ -83,6 +85,8 @@ export function BattlesArenaClient({
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
   const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
+  const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
   const [appliedIds, setAppliedIds] = useState<string[]>(initialApplied);
   const [votesByEvent, setVotesByEvent] = useState<Record<string, string>>(initialVotes);
 
@@ -865,9 +869,13 @@ export function BattlesArenaClient({
                           className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
-                            <span className="font-bold text-white">
+                            <button
+                              type="button"
+                              onClick={() => setDrawerUserId(app.user_id)}
+                              className="font-bold text-white hover:text-amber-300 cursor-pointer text-left"
+                            >
                               {app.representing_group || app.tiktok_handle}
-                            </span>
+                            </button>
                             <span className="text-zinc-400 ml-1.5 text-[11px]">
                               {app.tiktok_handle}
                             </span>
@@ -1289,6 +1297,30 @@ export function BattlesArenaClient({
           </form>
         </div>
       )}
+
+      <PlayerProfileDrawer
+        userId={drawerUserId}
+        onClose={() => setDrawerUserId(null)}
+        onOpenGift={(target) => {
+          setDrawerUserId(null);
+          setGiftTarget({
+            userId: target.id,
+            name: target.display_name || target.username,
+          });
+        }}
+      />
+
+      {giftTarget ? (
+        <GiftPickerModal
+          open={Boolean(giftTarget)}
+          onClose={() => setGiftTarget(null)}
+          recipientUserId={giftTarget.userId}
+          recipientName={giftTarget.name}
+          contextType="box_games"
+          contextId={giftTarget.userId}
+          onSuccess={() => undefined}
+        />
+      ) : null}
     </div>
   );
 }

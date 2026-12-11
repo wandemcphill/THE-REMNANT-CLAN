@@ -27,6 +27,8 @@ import type {
   QuizTheme,
 } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
 import { QUIZ_BANK_LABELS } from "@/lib/quiz-bank-labels";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import {
@@ -78,6 +80,8 @@ export function QuizArenaClient({
   const [answerBusy, setAnswerBusy] = useState(false);
   const [revealedIndex, setRevealedIndex] = useState<number | null>(null);
   const [revealedFact, setRevealedFact] = useState<string | null>(null);
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
+  const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
 
   // Host Tools: 1-Click Auto-Generate Quiz Pack or Add Custom Question or Score Box Guest
   const [showHostBuilder, setShowHostBuilder] = useState(false);
@@ -794,9 +798,19 @@ export function QuizArenaClient({
                         {idx === 0 ? <Crown className="h-3.5 w-3.5" /> : `#${idx + 1}`}
                       </span>
                       <div>
-                        <div className="font-extrabold text-white">
-                          {row.participant_label}
-                        </div>
+                        {row.user_id ? (
+                          <button
+                            type="button"
+                            onClick={() => setDrawerUserId(row.user_id)}
+                            className="font-extrabold text-white hover:text-amber-300 cursor-pointer text-left"
+                          >
+                            {row.participant_label}
+                          </button>
+                        ) : (
+                          <div className="font-extrabold text-white">
+                            {row.participant_label}
+                          </div>
+                        )}
                         <div className="text-[10px] text-zinc-400">
                           {row.correct_count} correct answers
                         </div>
@@ -833,6 +847,33 @@ export function QuizArenaClient({
         onClose={() => setRegModalOpen(false)}
         reason="play live Bible & General Knowledge Quizzes and record your score on the TRC Leaderboard"
       />
+
+      <PlayerProfileDrawer
+        userId={drawerUserId}
+        onClose={() => setDrawerUserId(null)}
+        onOpenGift={(target) => {
+          setDrawerUserId(null);
+          setGiftTarget({
+            userId: target.id,
+            name: target.display_name || target.username,
+          });
+        }}
+      />
+
+      {giftTarget ? (
+        <GiftPickerModal
+          open={Boolean(giftTarget)}
+          onClose={() => setGiftTarget(null)}
+          recipientUserId={giftTarget.userId}
+          recipientName={giftTarget.name}
+          contextType="quiz_arena"
+          contextId={selectedSessionId || "live-quiz"}
+          onSuccess={(msg) => {
+            setFeedback(msg);
+            setFeedbackTone("success");
+          }}
+        />
+      ) : null}
     </div>
   );
 }

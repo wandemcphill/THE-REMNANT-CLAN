@@ -330,6 +330,8 @@ export default async function ProfilePage({
               {currentUser?.id !== profile.id && (
                 <ProfilePageActions
                   targetUserId={profile.id}
+                  targetUsername={profile.username}
+                  targetDisplayName={profile.display_name || profile.username}
                   signedIn={Boolean(currentUser)}
                   initialIsFavourite={Boolean(favouriteRow)}
                   canMessage={canDmThisProfile}

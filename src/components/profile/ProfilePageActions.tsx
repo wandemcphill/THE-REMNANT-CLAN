@@ -2,16 +2,22 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Loader2, MessageSquare, Star } from "lucide-react";
+import { Gift, Loader2, MessageSquare, Star, Swords } from "lucide-react";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
 
 export function ProfilePageActions({
   targetUserId,
+  targetUsername,
+  targetDisplayName,
   signedIn,
   initialIsFavourite,
   canMessage,
   dmLinkHref,
 }: {
   targetUserId: string;
+  targetUsername?: string;
+  targetDisplayName?: string;
   signedIn: boolean;
   initialIsFavourite: boolean;
   canMessage: boolean;
@@ -20,6 +26,9 @@ export function ProfilePageActions({
   const [isFavourite, setIsFavourite] = useState(initialIsFavourite);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [challengeOpen, setChallengeOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   async function toggleFavourite() {
     if (!signedIn) {
@@ -66,6 +75,26 @@ export function ProfilePageActions({
           <span>{isFavourite ? "Favourited" : "Favourite"}</span>
         </button>
       ) : null}
+      {signedIn && targetUsername ? (
+        <button
+          type="button"
+          onClick={() => setChallengeOpen(true)}
+          className="trc-btn-quiet inline-flex items-center gap-1.5 text-xs cursor-pointer"
+        >
+          <Swords className="h-3.5 w-3.5 text-amber-300" />
+          <span>Challenge</span>
+        </button>
+      ) : null}
+      {signedIn ? (
+        <button
+          type="button"
+          onClick={() => setGiftOpen(true)}
+          className="trc-btn-quiet inline-flex items-center gap-1.5 text-xs cursor-pointer"
+        >
+          <Gift className="h-3.5 w-3.5 text-amber-300" />
+          <span>Send Gift</span>
+        </button>
+      ) : null}
       {canMessage && dmLinkHref ? (
         <Link href={dmLinkHref} className="trc-btn-quiet gap-1.5 text-xs">
           <MessageSquare className="h-4 w-4" />
@@ -73,6 +102,26 @@ export function ProfilePageActions({
         </Link>
       ) : null}
       {error ? <span className="text-xs text-rose-300">{error}</span> : null}
+      {feedback ? <span className="text-xs text-emerald-300">{feedback}</span> : null}
+
+      {giftOpen ? (
+        <GiftPickerModal
+          open={giftOpen}
+          onClose={() => setGiftOpen(false)}
+          recipientUserId={targetUserId}
+          recipientName={targetDisplayName || targetUsername || "Member"}
+          contextType="profile"
+          contextId={targetUserId}
+          onSuccess={(msg) => setFeedback(msg)}
+        />
+      ) : null}
+
+      <CreateChallengeModal
+        isOpen={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        defaultGameType="chase"
+        defaultTargetUsername={targetUsername ?? null}
+      />
     </div>
   );
 }

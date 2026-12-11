@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageChrome";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
 import type { ArenaMatchSummary } from "@/lib/arena/server-service";
 
@@ -59,6 +60,7 @@ export function ChaseHubClient({
   const [queueMode, setQueueMode] = useState<ChaseQueueMode | null>(null);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
   const [practiceBusy, setPracticeBusy] = useState(false);
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const pollRef = useRef<number | null>(null);
 
   const stopPolling = useCallback(() => {
@@ -181,6 +183,19 @@ export function ChaseHubClient({
         description="Read opponents, not just the answer key. Answer in the hot seat first — then chasers hunt your wrong predictions for triple points."
         action={
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) {
+                  router.push("/auth?mode=login&next=/chase");
+                  return;
+                }
+                setChallengeOpen(true);
+              }}
+              className="trc-gold-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold"
+            >
+              <Swords className="h-3.5 w-3.5" /> Challenge Friends
+            </button>
             <Link
               href="/leaderboards?game=chase"
               className="trc-btn-quiet inline-flex min-h-10 items-center gap-1.5 px-3 text-xs"
@@ -331,6 +346,12 @@ export function ChaseHubClient({
           </div>
         )}
       </section>
+
+      <CreateChallengeModal
+        isOpen={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        defaultGameType="chase"
+      />
     </div>
   );
 }

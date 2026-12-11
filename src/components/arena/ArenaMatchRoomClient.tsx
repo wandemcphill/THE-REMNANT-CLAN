@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Trophy } from "lucide-react";
+import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Share2, Swords, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import { ShareAccomplishmentModal } from "@/components/accomplishments/ShareAccomplishmentModal";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
 import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
 import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
@@ -88,6 +90,8 @@ export function ArenaMatchRoomClient({
   const [profilesById, setProfilesById] = useState<Record<string, ChasePlayerIdentity>>({});
   const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [challengeModalOpen, setChallengeModalOpen] = useState(false);
 
   const lastAckRef = useRef(0);
   const hasSnapshotRef = useRef(false);
@@ -570,9 +574,27 @@ export function ArenaMatchRoomClient({
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      {!matchCancelled && isParticipant ? (
+                        <button
+                          type="button"
+                          onClick={() => setShareModalOpen(true)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+                        >
+                          <Share2 className="h-3.5 w-3.5" /> Share Accomplishment
+                        </button>
+                      ) : null}
+                      {!matchCancelled && viewerUserId ? (
+                        <button
+                          type="button"
+                          onClick={() => setChallengeModalOpen(true)}
+                          className="trc-gold-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs"
+                        >
+                          <Swords className="h-3.5 w-3.5" /> Challenge Rematch
+                        </button>
+                      ) : null}
                       <Link
-                        href="/arena"
-                        className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
+                        href={snapshot?.gameType === "chase" ? "/chase" : "/arena"}
+                        className="trc-btn-quiet inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
                       >
                         Queue again
                       </Link>
@@ -1133,6 +1155,18 @@ export function ArenaMatchRoomClient({
           onSuccess={(msg) => setActionFeedback(msg)}
         />
       ) : null}
+
+      <ShareAccomplishmentModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        matchId={matchId}
+      />
+
+      <CreateChallengeModal
+        isOpen={challengeModalOpen}
+        onClose={() => setChallengeModalOpen(false)}
+        defaultGameType={snapshot?.gameType === "chase" ? "chase" : "quiz_arena"}
+      />
     </div>
   );
 }
