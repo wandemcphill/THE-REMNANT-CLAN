@@ -28,7 +28,7 @@
 | FP-ARENA-RT | Broadcast/Presence | C | `use-arena-realtime` | Needs enabled storage |
 | FP-ADS | Ad inventory + prize funding gate | B | telemetry, prize-funding tests, `#267` inventory/review (`20261284`); live schema verified | — |
 | FP-CAMPAIGNS | Campaigns + evidence | B | campaign harness in CI; evidence-review helpers | — |
-| FP-COMMS | Outbox + push/SMS/email/WA | C | worker routes + `#261` delivery truth + `#268` admin auth (`20261285`) + `#275` failure/retry/consent deepen | Owner: provider secrets |
+| FP-COMMS | Outbox + push/SMS/email/WA | C | worker routes + `#261` delivery truth + `#268` admin auth (`20261285`) + `#275` failure/retry/consent deepen; owner checklist `docs/communications/SETUP.md` | Owner: provider secrets + Hub worker_url / Vault / pg_cron |
 | FP-NOTIF | Notifications inbox/badge | C | Realtime badge + `#261`/`#275` truthful send + failure visibility | Provider acceptance before `sent` |
 | FP-MEDIA | Upload Cloudinary/R2/Supabase | B | `/api/upload`, media harness | — |
 | FP-TIKTOK | LIVE bridge / sync | B | automation routes + bridge script; fail-closed auth helpers + Vitest denials | Owner: set `TRC_LIVE_BRIDGE_TOKEN` + service role on host |

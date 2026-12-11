@@ -29,6 +29,10 @@ Owner setup (no production apply from agents):
 4. Confirm a `workflow_dispatch` run returns HTTP 200 with `{ ok: true, scanned, released }`.
 5. Scheduled runs skip cleanly until both secrets exist.
 
+## Communications scheduler (separate)
+
+`trc-comm-reminders` / `trc-comm-dispatch` are installed by communications migrations (`20261239`). Owner setup (Vault `trc_comm_worker_secret`, Hub `worker_url`, extensions): `docs/communications/SETUP.md`. Do not confuse with finance jobs above.
+
 ## Inspect
 
 ```sql

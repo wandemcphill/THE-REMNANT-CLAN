@@ -17,7 +17,7 @@ Statuses: `queued` · `in_progress` · `blocked` · `done` · `superseded` · `o
 | TQ-11 | P1 | done | Wallet/ledger integrity mutation fixes | PR #260 / `20261280` on `main` |
 | TQ-12 | P0 | blocked | Owner: set live `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` / cron | Blueprint `#277` landed; unlocks wholesale recover in prod |
 | TQ-13 | P0 | done | Live-apply migrations `20261279`–`20261286` | TRC-13 verified: already on live ledger; session-pooler spot-checks; no new SQL |
-| TQ-14 | P0 | blocked | Owner: communications / payment provider secrets | Push/SMS/email/WA + Paystack/Korapay go-live |
+| TQ-14 | P0 | blocked | Owner: communications / payment provider secrets | Push/SMS/email/WA checklist: `docs/communications/SETUP.md` + Paystack/Korapay go-live |
 | TQ-15 | P2 | done | Admin audit extras (`20261286`, owner nav, P2P expire) | PR #269 merged |
 | TQ-16 | P2 | done | Refresh engineering docs after #256–#269 | PR #270 merged |
 | TQ-17 | P1 | done | Forbidden-role API matrix | PR #271 merged |

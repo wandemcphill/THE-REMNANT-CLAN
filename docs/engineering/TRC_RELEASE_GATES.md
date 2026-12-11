@@ -46,7 +46,7 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 - [ ] Password rotation complete (credentials were exposed in chat for TRC-13)
 - [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, `TRC_LIVE_BRIDGE_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`) — blueprint `#277` (+ LIVE bridge placeholders); live values still pending
 - [ ] Actions secrets `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` set for wholesale recover cron
-- [ ] Provider secrets (comms + payments) configured for go-live
+- [ ] Provider secrets (comms + payments) configured for go-live — communications owner checklist: `docs/communications/SETUP.md` (Meta WA, Termii/AT, Resend+Svix, VAPID, Vault worker_url / pg_cron)
 - [ ] Store signing + release artifacts (Android Play AAB / iOS IPA) after `#279` shell polish
 - [x] Schema matches repo through `20261286` (TRC-13 verified; no new SQL needed)
 - [ ] Smoke: auth, claim, raffle list, marketplace read, Arena lobby storage behavior

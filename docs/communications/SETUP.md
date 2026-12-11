@@ -2,7 +2,123 @@
 
 The code can queue messages, claim them, and call a provider. A queued row is not a sent message. Provider acceptance is not delivery. Delivery and read states come only from a verified provider callback.
 
-Do not apply these migrations to production from this task. Do not commit real secrets.
+Do not apply these migrations to production from this task. Do not commit real secrets. Agents must not call live provider APIs or write live Vault/env values.
+
+**Wave 3 / FP-COMMS / TQ-14:** owner go-live checklist is below. Engineering pointers: `docs/engineering/TRC_FEATURE_PARITY.md` (FP-COMMS), `docs/engineering/TRC_RELEASE_GATES.md` (Gate F), `docs/engineering/TRC_TASK_QUEUE.md` (TQ-14). Host placeholders also live in `.github/host-secrets.blueprint.yml` and `.env.example`.
+
+## Owner go-live checklist (Wave 3 / FP-COMMS)
+
+Complete in order. Leave test mode on until every channel you intend to use has a verified accept → webhook path on allowlisted ids only. Do not flip production audience fanout until the safeguards form, rate card, and daily budget are set.
+
+### A. Prerequisites (shared)
+
+- [ ] Communications migrations `20261230`–`20261239` are present on the hosted database (apply only via the normal reviewed Supabase process — not from an agent session).
+- [ ] Host has `SUPABASE_SERVICE_ROLE_KEY` (webhooks and the worker use the service role).
+- [ ] Deployed app origin is known (no trailing slash required), e.g. `https://theremnantclan.com`.
+- [ ] Generate worker secret once: `openssl rand -hex 32`. Set the **same** value as host env `TRC_COMM_WORKER_SECRET` **and** Vault name `trc_comm_worker_secret` (see §E). Optional alias `TRC_COMM_DISPATCH_SECRET` is also accepted by the worker route; prefer one name and keep them identical if both are set.
+- [ ] OTP pepper set: `TRC_OTP_PEPPER` (`openssl rand -hex 32`). Required before phone verification SMS can store an HMAC.
+- [ ] Link allowlist: `TRC_ALLOWED_LINK_HOSTS=theremnantclan.com,www.theremnantclan.com` (comma-separated; used by email HTML link sanitiser).
+
+### B. Meta WhatsApp Cloud API
+
+- [ ] Meta Business / WhatsApp Cloud app created; phone number id known.
+- [ ] Host env: `META_WHATSAPP_TOKEN`, `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WEBHOOK_VERIFY_TOKEN`, `META_APP_SECRET`.
+- [ ] Optional: `META_GRAPH_API_VERSION` — unset defaults to **`v27.0`** in code (`src/lib/communications/whatsapp-cloud.ts`). Pin only if Meta requires a different version.
+- [ ] Webhook callback URL: `https://<your-app>/api/communications/webhooks/meta`.
+- [ ] Verify token in Meta dashboard matches `META_WEBHOOK_VERIFY_TOKEN` (GET challenge).
+- [ ] App secret matches `META_APP_SECRET` (`X-Hub-Signature-256` on POST).
+- [ ] Subscribe to **messages** and **message statuses** (delivery / read / failed).
+- [ ] Every template name in § Approved templates is submitted and **approved** in Meta with body parameters in the documented order. Unknown names are rejected before Graph is called.
+- [ ] Smoke (allowlist only, test mode on): enqueue one WhatsApp template → worker → row `sent` with provider message id → status webhook advances to `delivered` / `read` or `failed`.
+- [ ] Inbound STOP: send `STOP` from a verified number → WhatsApp channel opt-out only (not SMS).
+
+### C. SMS — Termii **or** Africa's Talking
+
+Pick one primary provider via `TRC_SMS_PROVIDER` (`termii` default, or `africastalking`).
+
+**Shared host env**
+
+- [ ] `TRC_SMS_PROVIDER=termii` or `africastalking`
+- [ ] `TRC_SMS_API_KEY`, `TRC_SMS_SENDER_ID` (required for either adapter)
+
+**Termii**
+
+- [ ] `TRC_TERMII_WEBHOOK_SECRET` matches the Termii dashboard webhook secret.
+- [ ] Delivery / inbound webhook URL: `https://<your-app>/api/communications/webhooks/termii`.
+- [ ] Signature header `X-Termii-Signature` is HMAC-SHA512 of the raw body (implemented in `provider-guards.mjs`).
+- [ ] Confirm OTP / non-marketing sends use Termii channel `dnd`; sponsor marketing uses `generic`.
+
+**Africa's Talking**
+
+- [ ] `TRC_AT_USERNAME` set (adapter stays unconfigured without both API key and username).
+- [ ] `TRC_AT_WEBHOOK_SECRET` — path segment secret (AT does not sign callbacks).
+- [ ] Incoming-message and delivery callbacks: `https://<your-app>/api/communications/webhooks/africastalking/<TRC_AT_WEBHOOK_SECRET>`.
+- [ ] Acceptance rule understood: HTTP 201 plus recipient status `100` / `101` / `102` only.
+
+**SMS smoke**
+
+- [ ] Allowlist OTP or transactional SMS → `sent` with provider message id → delivery webhook updates row.
+- [ ] Inbound STOP → SMS channel opt-out only (not WhatsApp).
+
+### D. Resend + Svix (email)
+
+- [ ] Host env: `RESEND_API_KEY`, `TRC_FROM_EMAIL` (verified domain/from in Resend; code falls back to `The Remnant Clan <live@theremnantclan.com>` only if `TRC_FROM_EMAIL` is empty — still configure a verified from for production).
+- [ ] Resend webhook endpoint: `https://<your-app>/api/communications/webhooks/resend`.
+- [ ] Copy the Svix signing secret into `RESEND_WEBHOOK_SECRET` (usually `whsec_…`). Headers used: `svix-id`, `svix-timestamp`, `svix-signature`.
+- [ ] Subscribe at least to `email.delivered`, `email.bounced`, `email.complained`.
+- [ ] Smoke: allowlist email → `sent` with Resend id → `email.delivered` marks `delivered`; bounce/complaint marks permanent `failed` (complaint also opts out email).
+
+### E. VAPID browser push
+
+- [ ] Generate a VAPID key pair once (e.g. `npx web-push generate-vapid-keys`). Do not commit private keys.
+- [ ] Host env (server): `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_VAPID_SUBJECT` (e.g. `mailto:live@theremnantclan.com`).
+- [ ] Host env (browser): `NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` — **identical** public key to `WEB_PUSH_VAPID_PUBLIC_KEY`. Redeploy after setting so the client bundle picks it up.
+- [ ] Member can subscribe from Communication Preferences; row lands in `trc_push_subscriptions`.
+- [ ] Smoke: allowlist push → worker 2xx acceptance (`sent`). Gone endpoints (404/410) disable the subscription.
+
+### F. Hosted Vault `worker_url` + `pg_cron` / `pg_net`
+
+Reminders enqueue without providers. Dispatch only POSTs the app when URL + Vault secret + `pg_net` are present.
+
+- [ ] Confirm extensions: `pg_cron` and `pg_net` installed on the hosted project. If a migration notice said an extension was unavailable, enable it in the Supabase dashboard, then run `select public.trc_comm_install_scheduler();` as an authorised role.
+- [ ] Jobs exist and are active:
+
+```sql
+select jobid, jobname, schedule, active
+from cron.job
+where jobname in ('trc-comm-reminders', 'trc-comm-dispatch');
+```
+
+  Expected: `trc-comm-reminders` every five minutes; `trc-comm-dispatch` every minute.
+
+- [ ] In Admin → Communications Hub → safeguards, set **worker URL** to `https://<your-app>/api/communications/worker` and save (also asks the scheduler to register jobs).
+- [ ] Store the worker secret in Vault (same value as host `TRC_COMM_WORKER_SECRET`):
+
+```sql
+select vault.create_secret('<TRC_COMM_WORKER_SECRET>', 'trc_comm_worker_secret');
+```
+
+  If the secret already exists, update via Vault UI / `vault.update_secret` — do not leave a mismatched name or value.
+
+- [ ] Confirm dispatch tick can read the secret (no empty `decrypted_secret` for `trc_comm_worker_secret`).
+- [ ] Observe one successful worker hit: host logs / Hub show claims; without credentials the worker still runs but provider calls fail closed and mark permanent configuration errors.
+
+### G. Safeguards before paid / broad fanout
+
+- [ ] `trc_comm_rate_card` rows for every paid channel/category you will use (or provider-returned cost). There is no built-in naira price.
+- [ ] `daily_budget_minor` > 0 for paid channels (`0` blocks paid sends).
+- [ ] `test_allowlist` contains administrator user ids used for dry runs.
+- [ ] Dry run exercised in Hub; allowlist send verified per channel above.
+- [ ] Only then turn **test mode off**. Audience fanout stays refused while test mode is on.
+
+### H. Residual live-only checks (cannot be CI)
+
+- [ ] Meta template approval + real Graph accept → status callbacks.
+- [ ] Termii or AT real-number delivery + STOP.
+- [ ] Resend + Svix delivered / bounce / complaint.
+- [ ] Real browser Web Push endpoint.
+- [ ] End-to-end `pg_cron` → `pg_net` → `/api/communications/worker` with Vault secret.
+- [ ] Hub overview shows live failure rows after a real provider reject.
 
 ## What the code does without provider accounts
 
@@ -18,10 +134,10 @@ Do not apply these migrations to production from this task. Do not commit real s
 
 ## What still needs human setup
 
-Provider accounts are still required before WhatsApp, SMS, email, or push can leave TRC. The migration enables `pg_cron` and `pg_net` when the database allows those extensions, then registers the jobs.
+Provider accounts are still required before WhatsApp, SMS, email, or push can leave TRC. The migration enables `pg_cron` and `pg_net` when the database allows those extensions, then registers the jobs. Use the owner checklist above; summary:
 
 - Meta template approval for every name in the template registry.
-- WhatsApp, Termii or Africa's Talking, Resend, and VAPID credentials.
+- WhatsApp, Termii or Africa's Talking, Resend, and VAPID credentials on the host (see `.env.example` / host-secrets blueprint).
 - Webhook URLs and signature secrets in each provider dashboard.
 - The worker URL in Communications Hub safeguards, plus Vault secret `trc_comm_worker_secret`, before the dispatch job can call the app.
 - An administrator turning test mode off, and entering a rate card plus daily budget, before a paid channel is eligible. Those controls are on the Communications Hub safeguards form. Test mode defaults to on.
@@ -48,8 +164,10 @@ Apply, in order, with the normal Supabase migration process after review:
 
 ## Environment variables
 
+Placeholders only — mirror also in `.env.example` and `.github/host-secrets.blueprint.yml`. Never commit live values.
+
 ```
-META_GRAPH_API_VERSION=v25.0
+META_GRAPH_API_VERSION=v27.0
 META_WHATSAPP_TOKEN=
 META_WHATSAPP_PHONE_NUMBER_ID=
 META_WEBHOOK_VERIFY_TOKEN=
@@ -73,11 +191,13 @@ NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-`META_GRAPH_API_VERSION` defaults to `v25.0` when it is unset. `v21.0` is not the default.
+`META_GRAPH_API_VERSION` defaults to **`v27.0`** when unset (`DEFAULT_GRAPH_VERSION` in `whatsapp-cloud.ts`). `v21.0` is not the default. An explicit `v25.0` still works if you pin it.
 
 `TRC_SMS_PROVIDER` is `termii` or `africastalking`. Termii sends JSON with `api_key`, `to`, `from`, `sms`, `type`, and `channel`. OTP and non-marketing messages use `dnd`. Sponsor marketing uses `generic`. Africa's Talking is not configured unless both `TRC_SMS_API_KEY` and `TRC_AT_USERNAME` are set. That adapter posts `application/x-www-form-urlencoded` with `username`, `to`, `message`, and `from`, and treats HTTP 201 plus recipient status 100, 101, or 102 as acceptance only.
 
 `NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` is the same public key as `WEB_PUSH_VAPID_PUBLIC_KEY`. The private key stays on the server.
+
+`TRC_COMM_WORKER_SECRET` must match Vault `trc_comm_worker_secret` and the `x-trc-comm-secret` header sent by `trc_comm_dispatch_tick()`. Optional `TRC_COMM_DISPATCH_SECRET` is an alternate accepted by the HTTP worker only; keep unused unless you intentionally dual-name the same value.
 
 There is no built-in naira price. Paid sends wait for a row in `trc_comm_rate_card` or a cost returned by the provider. `daily_budget_minor` of 0 blocks paid channels.
 
@@ -98,6 +218,15 @@ On the hosted database, after the migration:
 
 ```sql
 select vault.create_secret('<TRC_COMM_WORKER_SECRET>', 'trc_comm_worker_secret');
+```
+
+Inspect (same pattern as finance jobs in `docs/finance/SCHEDULED_JOBS.md`):
+
+```sql
+select jobid, jobname, schedule, active from cron.job where jobname like 'trc-comm-%';
+select * from cron.job_run_details where jobid in (
+  select jobid from cron.job where jobname like 'trc-comm-%'
+) order by start_time desc limit 20;
 ```
 
 The reminder job queues voting, raffle, and session reminders without calling a provider. The dispatch job sends only after the URL and Vault secret exist, and only for rows that pass consent, quiet hours, budget, and frequency checks. A provider call still fails closed when that provider's credentials are absent.
@@ -150,7 +279,7 @@ Automated evidence: Vitest covers acceptance guards, consent block reasons, retr
 
 ### Residual items that need live credentials
 
-These cannot be verified in CI without provider accounts and dashboard webhooks:
+These cannot be verified in CI without provider accounts and dashboard webhooks — tracked as checklist §H above:
 
 - Meta WhatsApp template approval and real Graph acceptance / status callbacks (`sent` → `delivered` → `read` / `failed`).
 - Termii or Africa's Talking acceptance ids and delivery / STOP callbacks against a real number.
