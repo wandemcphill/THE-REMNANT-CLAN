@@ -2,8 +2,13 @@
 
 import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageChrome";
 import { formatTrcCoin } from "@/lib/finance/money";
+import {
+  PRODUCT_ROUTES,
+  raffleBoardDisclaimer,
+} from "@/lib/giveaways/product-separation";
 import type { Profile } from "@/types/database";
 
 const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -211,6 +216,16 @@ export function RaffleClient({
         title="Weekly TRC Coin raffle"
         description="Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw fee setting. Africa/Lagos schedule. Max 10 tickets per draw."
       />
+      <p className="mt-3 text-xs text-zinc-400">
+        {raffleBoardDisclaimer()}{" "}
+        <Link
+          href={PRODUCT_ROUTES.giveaways}
+          className="text-amber-300 underline-offset-2 hover:underline"
+        >
+          Open legacy giveaways
+        </Link>
+        .
+      </p>
       <section className="trc-card trc-fade-in mt-6 space-y-4 rounded-3xl p-5 sm:p-6">
         <div>
           <p className="trc-eyebrow">Wallet</p>

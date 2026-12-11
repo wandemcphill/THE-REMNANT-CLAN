@@ -57,7 +57,9 @@ export function MissionsClient({
       setCompleted((prev) => [...prev, m.id]);
       setStatusMsg(
         `Mission completed! +${data.points_awarded} Points${
-          data.raffle_awarded > 0 ? ` & +${data.raffle_awarded} Raffle Ticket!` : "!"
+          data.raffle_awarded > 0
+            ? ` & +${data.raffle_awarded} loyalty ticket!`
+            : "!"
         }`
       );
       router.refresh();
@@ -75,7 +77,7 @@ export function MissionsClient({
             Clan Mission Center &amp; Loyalty Economy
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
-            Complete daily check-ins, join TikTok LIVE sessions, vote in Box Games, and support official TRC Partners to earn Loyalty Points and Raffle Tickets.
+            Complete daily check-ins, join TikTok LIVE sessions, vote in Box Games, and support official TRC Partners to earn Loyalty Points and loyalty tickets for giveaways (not the paid TRC Coin raffle).
           </p>
         </div>
 

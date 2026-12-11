@@ -90,8 +90,8 @@ export function ReferralsHubClient({
   }
 
   const milestones = [
-    { target: 3, title: "Clan Scout", reward: "150 Pts + 3 Raffle Tickets" },
-    { target: 10, title: "Clan Captain", reward: "500 Pts + 10 Raffle Tickets" },
+    { target: 3, title: "Clan Scout", reward: "150 Pts + 3 loyalty tickets" },
+    { target: 10, title: "Clan Captain", reward: "500 Pts + 10 loyalty tickets" },
     { target: 25, title: "Royal Ambassador", reward: "1,250 Pts + 25 Tickets + Shoutout" },
   ];
 
@@ -106,7 +106,7 @@ export function ReferralsHubClient({
             </div>
             <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
               Invite Friends to TRC &amp; Earn{" "}
-              <span className="trc-gold-text">+50 Points + 1 Raffle Ticket</span>{" "}
+              <span className="trc-gold-text">+50 Points + 1 loyalty ticket</span>{" "}
               Per Member
             </h1>
             <p className="text-sm text-zinc-300 leading-relaxed">
@@ -190,7 +190,7 @@ export function ReferralsHubClient({
                 +{myCount}
               </div>
               <div className="text-[11px] font-semibold text-zinc-400">
-                Bonus Raffle Tickets Earned
+                Bonus loyalty tickets earned
               </div>
             </div>
             <div className="trc-row col-span-2 flex items-center justify-between p-4">

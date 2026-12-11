@@ -92,9 +92,9 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/live/stage",
     title: "TV Stage Mode & Spin-the-Wheel",
-    subtitle: "Full-screen Raffle Wheel, Live Battle Scoreboard & SFX",
+    subtitle: "Full-screen TV entertainment wheel, Live Battle Scoreboard & SFX",
     section: "LIVE & Competitions",
-    keywords: "stage spin wheel scoreboard soundboard tv",
+    keywords: "stage spin wheel scoreboard soundboard tv entertainment",
     icon: Tv,
   },
   {
@@ -116,9 +116,9 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/giveaways",
     title: "Giveaways & Recharge Card PINs",
-    subtitle: "Enter draws & claim MTN/Airtel/Glo/9mobile PINs",
+    subtitle: "Lucky draws & MTN/Airtel/Glo/9mobile PINs (not the paid TRC raffle)",
     section: "LIVE & Competitions",
-    keywords: "giveaway raffle recharge card pin win",
+    keywords: "giveaway recharge card pin lucky draw loyalty ticket",
     icon: Gift,
   },
   {
@@ -156,9 +156,9 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/raffle",
     title: "Weekly TRC Coin Raffle",
-    subtitle: "Enter weekday draws with TRC Coins from your wallet",
+    subtitle: "Paid weekday draws with TRC Coins — separate from /giveaways",
     section: "Coins, Cash-Out & Coaching",
-    keywords: "raffle draw tickets weekly prize pool",
+    keywords: "raffle draw tickets weekly prize pool trc coin paid",
     icon: Gift,
   },
   {
@@ -188,7 +188,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/referrals",
     title: "Invite Friends & Top Recruiters (+50 Pts)",
-    subtitle: "Copy your ?ref= link & earn points + raffle tickets",
+    subtitle: "Copy your ?ref= link & earn points + loyalty tickets",
     section: "Community & Growth",
     keywords: "invite referral share link leaderboard",
     icon: UserPlus,

@@ -57,7 +57,7 @@ export function SubtleAudiencePrompt({
 
     setMsg(
       data?.bonus_awarded
-        ? "✓ Preferences saved! +50 Loyalty Points & +1 Raffle Ticket credited!"
+        ? "✓ Preferences saved! +50 Loyalty Points & +1 loyalty ticket credited!"
         : "✓ Profile details saved. Communication consent is managed on the notifications page."
     );
     if (!alwaysExpanded) {
@@ -119,7 +119,7 @@ export function SubtleAudiencePrompt({
         </span>
         {!existingCrm?.reward_claimed && (
           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-300">
-            <Sparkles className="h-3.5 w-3.5" /> +50 Points &amp; +1 Free Raffle Ticket
+            <Sparkles className="h-3.5 w-3.5" /> +50 Points &amp; +1 loyalty ticket
           </span>
         )}
       </div>

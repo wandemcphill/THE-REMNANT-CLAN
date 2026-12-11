@@ -42,6 +42,7 @@ export const PUBLIC_SEO_ROUTES: readonly SeoRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
   { path: "/live", changeFrequency: "daily", priority: 0.9 },
   { path: "/battles", changeFrequency: "daily", priority: 0.9 },
+  { path: "/giveaways", changeFrequency: "daily", priority: 0.8 },
   { path: "/raffle", changeFrequency: "weekly", priority: 0.8 },
   { path: "/directory", changeFrequency: "weekly", priority: 0.8 },
   { path: "/gifters", changeFrequency: "weekly", priority: 0.7 },
@@ -78,28 +79,34 @@ export type PageSeo = { title: string; description: string };
 /**
  * Titles and descriptions for public pages. Copy describes only features the
  * product actually runs today. Raffles are paid-ticket draws with an 18+
- * attestation, so the copy must not call them free.
+ * attestation, so the copy must not call them free. Keep giveaways, paid raffle,
+ * and Live Stage wheel as separate products in public copy.
  */
 export const PAGE_SEO: Record<string, PageSeo> = {
   "/": {
     title: "The Remnant Clan (TRC) — Box Battles, Raffles & Giveaways",
     description:
-      "Official digital HQ of Mumcy Imisi's TikTok community: box battles, recharge card giveaways, raffle draws, top gifters and affiliate hosts.",
+      "Official digital HQ of Mumcy Imisi's TikTok community: box battles, recharge card giveaways, paid TRC Coin raffles, top gifters and affiliate hosts.",
   },
   "/live": {
-    title: "Mumcy Imisi LIVE — Box Battles, Spin Draws & Recharge Drops | TRC",
+    title: "Mumcy Imisi LIVE — Box Battles, TV Wheel & Recharge Drops | TRC",
     description:
-      "Watch the TRC live stage: box battle nights, spin draws and recharge card drops. Register free on TRC HQ to vote and enter.",
+      "Watch the TRC live stage: box battle nights, TV entertainment wheel and recharge card drops. Register free on TRC HQ to vote and enter.",
   },
   "/battles": {
     title: "Box Battles Arena — State, Church, Akewi & Bible Quiz Box Games | TRC",
     description:
       "Apply for TRC box battles: State, Church hymn clashes (C&S, CAC, CCC), Country, Most Beautiful, Most Handsome, Football, Akewi and Bible Quiz. Vote finalists.",
   },
+  "/giveaways": {
+    title: "Giveaways & Recharge Card PINs | The Remnant Clan",
+    description:
+      "Enter legacy lucky draws and recharge card PIN drops on TRC. Separate from the paid weekday TRC Coin raffle on /raffle.",
+  },
   "/raffle": {
     title: "Raffle Draws — Paid Tickets, Published Draw Rules | TRC",
     description:
-      "Buy raffle tickets for scheduled TRC prize draws from your TRC Coin wallet. 18+ only, with seed commitments published before each draw.",
+      "Buy paid weekday TRC Coin raffle tickets from your wallet. 18+ only, seed commitments published before each draw. Not the free giveaways board.",
   },
   "/directory": {
     title: "Clan Directory — Leadership & Community Members | TRC",

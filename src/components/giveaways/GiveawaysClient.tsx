@@ -19,6 +19,16 @@ import { createClient } from "@/lib/supabase/client";
 import type { Giveaway, Profile, RechargePin } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
 import { giveawayDrawMessage, giveawayEnterMessage } from "@/lib/giveaways/result";
+import {
+  PRODUCT_ROUTES,
+  giveawayEmptyStateDescription,
+  giveawayEnterCta,
+  giveawayRegistrationReason,
+  giveawayTypeLabel,
+  giveawaysHeaderDisclaimer,
+  loyaltyTicketCounterLabel,
+  loyaltyTicketCostPlaceholder,
+} from "@/lib/giveaways/product-separation";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { winnerSentence } from "@/lib/clan-desk";
 
@@ -176,13 +186,14 @@ export function GiveawaysClient({
             Legacy Giveaways &amp; Recharge Card Vault
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
-            Recharge Card drops (hidden PINs revealed solely to winners), lucky draws, and exclusive{" "}
-            <strong className="text-amber-300">Mumcy Imisi Subscribers-Only</strong> appreciation grants.
-            Paid TRC Coin raffles settle on{" "}
-            <a href="/raffle" className="text-amber-300 underline-offset-2 hover:underline">
-              /raffle
+            {giveawaysHeaderDisclaimer()} on{" "}
+            <a
+              href={PRODUCT_ROUTES.raffle}
+              className="text-amber-300 underline-offset-2 hover:underline"
+            >
+              {PRODUCT_ROUTES.raffle}
             </a>
-            ; Live Stage TV wheel spins are entertainment only and are not prize authority.
+            .
           </p>
         </div>
 
@@ -192,7 +203,9 @@ export function GiveawaysClient({
               <div className="text-sm font-black text-amber-300 flex items-center justify-center gap-1">
                 <Ticket className="h-4 w-4" /> {currentUser.raffle_tickets}
               </div>
-              <div className="text-[10px] text-zinc-400 uppercase">My Raffle Tickets</div>
+              <div className="text-[10px] text-zinc-400 uppercase">
+                {loyaltyTicketCounterLabel()}
+              </div>
             </div>
           )}
 
@@ -308,7 +321,7 @@ export function GiveawaysClient({
             >
               <option value="recharge_card">Recharge Card PINs</option>
               <option value="cash">Cash / Bank Grant</option>
-              <option value="raffle">Legacy loyalty-ticket draw (not /raffle)</option>
+              <option value="raffle">Loyalty-ticket draw (not /raffle)</option>
               <option value="lucky_draw">Instant Lucky Draw</option>
             </select>
 
@@ -337,7 +350,7 @@ export function GiveawaysClient({
               min="0"
               value={ticketCost}
               onChange={(e) => setTicketCost(e.target.value)}
-              placeholder="Raffle Ticket Cost (0 = Free)"
+              placeholder={loyaltyTicketCostPlaceholder()}
               className="trc-field"
             />
           </div>
@@ -403,7 +416,7 @@ export function GiveawaysClient({
           <EmptyState
             eyebrow="Giveaways"
             title="No giveaways are open"
-            description="Daily recharge card drops, subscriber grants, and weekend raffles appear here as soon as they open."
+            description={giveawayEmptyStateDescription()}
             actionLabel="Check Missions"
             actionHref="/missions"
           />
@@ -433,7 +446,7 @@ export function GiveawaysClient({
                     {isSubsOnly ? "★ Subscribers Only" : "All Registered Members"}
                   </span>
                   <span className="text-[10px] font-bold uppercase text-amber-300">
-                    {ga.giveaway_type.replace("_", " ")}
+                    {giveawayTypeLabel(ga.giveaway_type)}
                   </span>
                 </div>
 
@@ -477,9 +490,7 @@ export function GiveawaysClient({
                     onClick={() => handleEnterGiveaway(ga.id)}
                     className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer"
                   >
-                    {ga.ticket_cost > 0
-                      ? `Enter Raffle (${ga.ticket_cost} Ticket)`
-                      : "Enter Giveaway Free"}
+                    {giveawayEnterCta(ga.ticket_cost)}
                   </button>
                 )}
 
@@ -527,7 +538,7 @@ export function GiveawaysClient({
       <RegistrationPromptModal
         open={regModalOpen}
         onClose={() => setRegModalOpen(false)}
-        reason="partake in Recharge Card Drops, Raffles, and Cash Giveaways"
+        reason={giveawayRegistrationReason()}
       />
     </div>
   );

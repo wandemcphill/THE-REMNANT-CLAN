@@ -3,7 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { GiveawaysClient } from "@/components/giveaways/GiveawaysClient";
 import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
 import { selectAdsForPlacement } from "@/lib/monetization/ad-inventory";
+import { pageMetadata } from "@/lib/seo";
 import type { AdCampaign, Giveaway, Profile, RechargePin } from "@/types/database";
+
+export const metadata = pageMetadata("/giveaways");
 
 export default async function GiveawaysPage() {
   const supabase = await createClient();
