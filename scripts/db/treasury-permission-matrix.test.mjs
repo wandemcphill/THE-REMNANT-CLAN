@@ -150,48 +150,43 @@ try {
     `permission_id=${grantId}`
   );
 
-  // --- Search recipients ---
-  const noGrantSearchErr = await errOf(() =>
-    runAsAuth(chiefNoGrant, (c) =>
-      c.query("select * from public.trc_treasury_search_recipients($1, 5)", ["treasury_rcpt"])
-    )
-  );
+  // --- Search recipients (RPC returns jsonb array, not a setof row) ---
+  async function searchRecipients(actorId, q) {
+    const row = (
+      await runAsAuth(actorId, (c) =>
+        c.query("select public.trc_treasury_search_recipients($1, 10) as hits", [q])
+      )
+    ).rows[0];
+    const hits = row?.hits;
+    return Array.isArray(hits) ? hits : JSON.parse(hits || "[]");
+  }
+
+  const noGrantSearchErr = await errOf(() => searchRecipients(chiefNoGrant, "treasury_rcpt"));
   pass(
     "chief without grant denied recipient search",
     noGrantSearchErr.toLowerCase().includes("treasury permission denied"),
     `err="${noGrantSearchErr}"`
   );
 
-  const memberSearchErr = await errOf(() =>
-    runAsAuth(plainMember, (c) =>
-      c.query("select * from public.trc_treasury_search_recipients($1, 5)", ["treasury_rcpt"])
-    )
-  );
+  const memberSearchErr = await errOf(() => searchRecipients(plainMember, "treasury_rcpt"));
   pass(
     "plain member denied recipient search",
     memberSearchErr.toLowerCase().includes("treasury permission denied"),
     `err="${memberSearchErr}"`
   );
 
-  const ownerHitsByName = (
-    await runAsAuth(ownerId, (c) =>
-      c.query("select user_id from public.trc_treasury_search_recipients($1, 10)", ["treasury_rcpt"])
-    )
-  ).rows;
+  const ownerHitsByName = await searchRecipients(ownerId, "treasury_rcpt");
   pass(
     "owner can search recipients",
     ownerHitsByName.some((r) => r.user_id === recipientId),
     `hits=${ownerHitsByName.length}`
   );
 
-  const delegateHits = (
-    await runAsAuth(chiefDelegate, (c) =>
-      c.query("select user_id from public.trc_treasury_search_recipients($1, 10)", ["treasury_rcpt"])
-    )
-  ).rows;
+  const delegateHits = await searchRecipients(chiefDelegate, "treasury_rcpt");
   pass(
     "delegated chief can search recipients",
-    Array.isArray(delegateHits),
+    Array.isArray(delegateHits) &&
+      (delegateHits.length === 0 || delegateHits.some((r) => r.user_id === recipientId)),
     `hits=${delegateHits.length}`
   );
 
