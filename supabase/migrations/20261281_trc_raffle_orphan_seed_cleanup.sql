@@ -2,6 +2,7 @@
 -- status scheduled/open with null draw_at and/or sales_close_at).
 -- 20261207 already cancelled ticket-less orphans once; this migration re-asserts
 -- that cleanup for any drifted rows and locks the invariant going forward.
+-- Numbered 20261281 because 20261280 is reserved by the wallet ledger integrity PR.
 -- Does not touch draws that have tickets or purchases.
 
 update public.trc_raffle_draws d

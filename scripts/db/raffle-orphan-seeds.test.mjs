@@ -1,4 +1,4 @@
-// Assert incomplete raffle seeds cannot stay open after 20261280.
+// Assert incomplete raffle seeds cannot stay open after 20261281.
 // Requires a fresh replayed database (baseline + all migrations).
 import pg from "pg";
 
