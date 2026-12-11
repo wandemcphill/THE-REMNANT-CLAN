@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/layout/PageChrome";
+import {
+  DAILY_CLAIM_CLASSIFICATION,
+  DAILY_PROMOTIONAL_CLAIM_AMOUNT,
+  assertDailyClaimGrant,
+} from "@/lib/finance/wallet-integrity";
 import type { Profile } from "@/types/database";
 
 type Status = {
@@ -36,12 +41,19 @@ export function DailyClaimClient({
         setError(err.message);
         return;
       }
+      const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
+      const classification = String(data?.classification ?? DAILY_CLAIM_CLASSIFICATION);
+      const grant = assertDailyClaimGrant({ amount, classification });
+      if (!grant.ok) {
+        setError(grant.error);
+        return;
+      }
       setStatus({
         claim_day: data.claim_day,
         timezone: "Africa/Lagos",
         available: false,
         claimed: true,
-        amount: Number(data.amount || 5),
+        amount,
       });
       router.refresh();
     });
