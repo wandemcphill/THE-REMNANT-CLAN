@@ -5,7 +5,7 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { isClanAdmin } from "@/lib/clan-config";
 import type { Profile } from "@/types/database";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
-import { subscriptionIsComplete } from "@/lib/communications/push";
+import { subscriptionIsComplete, type PushSubscriptionRecord } from "@/lib/communications/push";
 
 function secretMatches(presented: string | null, expected: string | undefined): boolean {
   if (!presented || !expected) return false;
@@ -15,28 +15,87 @@ function secretMatches(presented: string | null, expected: string | undefined): 
   return timingSafeEqual(left, right);
 }
 
-export async function handleWorkerPost(req: NextRequest) {
-  const presented = req.headers.get("x-trc-comm-secret");
+/** Minimal service-role surface the HTTP worker needs (claim → preflight → mark). */
+export type WorkerServiceClient = {
+  rpc: (
+    fn: string,
+    args?: Record<string, unknown>
+  ) => Promise<{ data?: unknown; error?: { message: string } | null }>;
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (
+        column: string,
+        value: string
+      ) => {
+        is: (
+          column: string,
+          value: null
+        ) => {
+          order: (
+            column: string,
+            options: { ascending: boolean }
+          ) => Promise<{ data?: unknown[] | null; error?: { message: string } | null }>;
+        };
+      };
+    };
+  };
+};
+
+export type WorkerHttpAuth =
+  | { ok: true; via: "secret" | "admin" }
+  | { ok: false; status: 401 | 403; error: string };
+
+export type WorkerHttpDeps = {
+  presentedSecret?: string | null;
+  workerSecret?: string | undefined;
+  dispatchSecret?: string | undefined;
+  /** When secrets do not match, resolve session admin (or unauthorized/forbidden). */
+  resolveSessionAuth?: () => Promise<WorkerHttpAuth>;
+  createService?: () => WorkerServiceClient | null;
+  processClaimed?: typeof processClaimedMessages;
+  parseBody?: () => Promise<{ limit?: unknown }>;
+};
+
+export type WorkerHttpResult = {
+  status: number;
+  body: {
+    ok: boolean;
+    error?: string;
+    claimed?: number;
+    results?: { id: string; status: string }[];
+  };
+};
+
+/**
+ * Core outbox worker dispatch used by `/api/communications/worker` and
+ * `/api/communications/dispatch`. Injectable for Vitest — never calls live SMS/email/WA.
+ */
+export async function runWorkerDispatch(deps: WorkerHttpDeps = {}): Promise<WorkerHttpResult> {
+  const presented = deps.presentedSecret ?? null;
+  const workerSecret = deps.workerSecret ?? process.env.TRC_COMM_WORKER_SECRET;
+  const dispatchSecret = deps.dispatchSecret ?? process.env.TRC_COMM_DISPATCH_SECRET;
   const secretOk =
-    secretMatches(presented, process.env.TRC_COMM_WORKER_SECRET) ||
-    secretMatches(presented, process.env.TRC_COMM_DISPATCH_SECRET);
-  if (!secretOk) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-    const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (!me || !isClanAdmin((me as Profile).role)) {
-      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
-    }
+    secretMatches(presented, workerSecret) || secretMatches(presented, dispatchSecret);
+
+  let auth: WorkerHttpAuth;
+  if (secretOk) {
+    auth = { ok: true, via: "secret" };
+  } else if (deps.resolveSessionAuth) {
+    auth = await deps.resolveSessionAuth();
+  } else {
+    auth = await defaultResolveSessionAuth();
+  }
+  if (!auth.ok) {
+    return { status: auth.status, body: { ok: false, error: auth.error } };
   }
 
-  const service = createServiceRoleClient();
+  const createService = deps.createService ?? (() => createServiceRoleClient() as WorkerServiceClient | null);
+  const service = createService();
   if (!service) {
-    return NextResponse.json({ ok: false, error: "service role is not configured" }, { status: 503 });
+    return { status: 503, body: { ok: false, error: "service role is not configured" } };
   }
-  const body = await req.json().catch(() => ({}));
+
+  const body = deps.parseBody ? await deps.parseBody() : {};
   const requested = Math.min(Math.max(Number(body.limit) || 50, 1), 100);
   const ids: string[] = [];
   let remaining = requested;
@@ -48,7 +107,7 @@ export async function handleWorkerPost(req: NextRequest) {
     });
     if (error) {
       if (ids.length === 0) {
-        return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+        return { status: 500, body: { ok: false, error: error.message } };
       }
       break;
     }
@@ -61,7 +120,8 @@ export async function handleWorkerPost(req: NextRequest) {
     if (batch.length < pageLimit) break;
   }
 
-  const results = await processClaimedMessages({
+  const processClaimed = deps.processClaimed ?? processClaimedMessages;
+  const results = await processClaimed({
     ids,
     preflight: async (id) => {
       const { data: row } = await service.rpc("trc_comm_preflight", { p_id: id });
@@ -91,7 +151,8 @@ export async function handleWorkerPost(req: NextRequest) {
         .eq("user_id", userId)
         .is("disabled_at", null)
         .order("updated_at", { ascending: false });
-      const valid = (subs || []).filter(subscriptionIsComplete);
+      const rows = (subs || []) as Partial<PushSubscriptionRecord>[];
+      const valid = rows.filter(subscriptionIsComplete);
       return valid.length > 0 ? valid : null;
     },
     disablePush: async (endpoint) => {
@@ -100,8 +161,32 @@ export async function handleWorkerPost(req: NextRequest) {
   });
 
   const markFailed = results.some((row) => row.status === "mark_failed");
-  return NextResponse.json(
-    { ok: !markFailed, claimed: ids.length, results },
-    { status: markFailed ? 500 : 200 }
-  );
+  return {
+    status: markFailed ? 500 : 200,
+    body: { ok: !markFailed, claimed: ids.length, results },
+  };
+}
+
+async function defaultResolveSessionAuth(): Promise<WorkerHttpAuth> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, status: 401, error: "Unauthorized" };
+  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (!me || !isClanAdmin((me as Profile).role)) {
+    return { ok: false, status: 403, error: "Forbidden" };
+  }
+  return { ok: true, via: "admin" };
+}
+
+export async function handleWorkerPost(req: NextRequest) {
+  const result = await runWorkerDispatch({
+    presentedSecret: req.headers.get("x-trc-comm-secret"),
+    parseBody: async () => {
+      const body = await req.json().catch(() => ({}));
+      return (body || {}) as { limit?: unknown };
+    },
+  });
+  return NextResponse.json(result.body, { status: result.status });
 }

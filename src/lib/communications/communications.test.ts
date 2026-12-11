@@ -147,6 +147,14 @@ describe("communications retry policy", () => {
     expect(failureVisibilityNote({ failed: 2, suppressed: 1, pending: 4 })).toMatch(/terminal/i);
     expect(failureVisibilityNote({ failed: 2, suppressed: 1, pending: 4 })).toMatch(/backoff/i);
     expect(failureVisibilityNote({})).toMatch(/No terminal failed/i);
+    expect(failureVisibilityNote({ failed: 0, suppressed: 0, pending: 3 })).toMatch(
+      /No terminal failed/
+    );
+    expect(failureVisibilityNote({ failed: 0, suppressed: 0, pending: 3 })).toMatch(/3 pending/);
+    expect(failureVisibilityNote({ failed: 5, suppressed: 0, pending: 0 })).not.toMatch(/pending/);
+    expect(deliveryTruthFromCounts({ failed: 2, suppressed: 3, pending: 1 }).terminalFailures).toBe(
+      5
+    );
   });
 });
 
