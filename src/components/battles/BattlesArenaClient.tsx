@@ -26,7 +26,7 @@ import {
   type BattleFlyerPreset,
 } from "@/components/battles/BattleFlyerModal";
 import { BattleNightKit } from "@/components/battles/BattleNightKit";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type OperatorSponsor = {
   id: string;
@@ -436,42 +436,56 @@ export function BattlesArenaClient({
 
   return (
     <div className="space-y-7">
-      {/* Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-card-glow flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 sm:p-8">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Swords className="h-3.5 w-3.5" />{" "}
-            {affiliateScope
-              ? "Affiliate Internal Box Arena"
-              : "Official Competition Engine"}
+            {affiliateScope ? "Affiliate box games" : "Box games"}
           </div>
-          <h2 className="mt-1 text-2xl sm:text-3xl font-display font-bold text-white">
+          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
             {affiliateScope
-              ? `${affiliateScope.communityName} — Box Games & Voting`
-              : "The Remnant Clan Box Games Arena"}
-          </h2>
-          <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
+              ? `${affiliateScope.communityName} — Box Games & voting`
+              : "Box Games Arena"}
+          </h1>
+          <p className="mt-1.5 text-xs text-zinc-300 sm:text-sm">
             {affiliateScope
-              ? `Apply to compete in ${affiliateScope.communityName}'s upcoming Box Battles, read Contestant Q&A Spotlights, and cast your live votes!`
-              : "Apply for State Box Game, Church Box Game (C&S, CAC, CCC & more), Country, Most Beautiful, Most Handsome, Football, Akewi & Bible Quiz Box Battles — or vote for finalists!"}
+              ? `Apply to compete in ${affiliateScope.communityName}'s upcoming Box Games, read contestant Q&A spotlights, and cast live votes. Multiplayer Arena matchmaking is on /arena.`
+              : "Apply for State, Church (C&S, CAC, CCC & more), Country, Most Beautiful, Most Handsome, Football, Akewi & Bible Quiz Box Games — or vote for finalists. Fair-play multiplayer Arena is separate on /arena."}
           </p>
+          <div className="mt-3">
+            <Link
+              href="/arena"
+              className="text-xs font-semibold text-amber-300 underline-offset-2 hover:underline"
+            >
+              Open Live Arena matchmaking →
+            </Link>
+          </div>
         </div>
 
-        {canSchedule && (
+        {canSchedule ? (
           <button
             type="button"
             onClick={() => setShowAdminCreator(!showAdminCreator)}
-            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+            className="trc-gold-btn inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs"
           >
             <Plus className="h-4 w-4" />
             <span>
-              {affiliateScope
-                ? "Host New Affiliate Box Game"
-                : "Add New Box Battle / Format"}
+              {affiliateScope ? "Host affiliate Box Game" : "Add Box Game / format"}
             </span>
           </button>
-        )}
+        ) : null}
       </section>
+
+      {feedback ? (
+        <StatusBanner
+          tone={
+            /could not|failed|error|denied|not authorised|authorised/i.test(feedback)
+              ? "error"
+              : "success"
+          }
+          message={feedback}
+        />
+      ) : null}
 
       <BattleNightKit
         isRegistered={Boolean(currentUser)}
@@ -717,7 +731,24 @@ export function BattlesArenaClient({
       {/* Scheduled & Live Box Events */}
       <section className="space-y-4 trc-fade-in">
         {filteredEvents.length === 0 ? (
-          <EmptyState title="No open battles match this filter." />
+          <EmptyState
+            eyebrow="Box Games"
+            title={
+              selectedCatSlug === "all"
+                ? "No open Box Games right now"
+                : "No open Box Games in this category"
+            }
+            description="When hosts schedule a Box Game, apply and vote from this list. Affiliates run their own community Box Games from affiliate hubs."
+            actionLabel={
+              selectedCatSlug === "all" ? "Open LIVE companion" : "Show all categories"
+            }
+            onAction={
+              selectedCatSlug !== "all"
+                ? () => setSelectedCatSlug("all")
+                : undefined
+            }
+            actionHref={selectedCatSlug === "all" ? "/live" : undefined}
+          />
         ) : (
           (() => {
             const cards = filteredEvents.map((ev) => {
@@ -857,12 +888,12 @@ export function BattlesArenaClient({
                               type="button"
                               disabled={Boolean(myVotedApp)}
                               onClick={() => castBattleVote(ev.id, app.id)}
-                              className={`rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                              className={`min-h-10 rounded-lg px-3 py-2 text-[11px] font-bold cursor-pointer ${
                                 myVotedApp === app.id
-                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                                  ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
                                   : myVotedApp
-                                  ? "bg-zinc-900 text-zinc-500"
-                                  : "bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
+                                    ? "bg-zinc-900 text-zinc-500"
+                                    : "bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
                               }`}
                             >
                               {myVotedApp === app.id ? "Voted ✓" : "Vote"}

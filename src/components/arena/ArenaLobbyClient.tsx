@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Dices,
   Film,
-  Gamepad2,
   Radio,
   RefreshCw,
   ShieldCheck,
@@ -15,6 +14,12 @@ import {
   Trophy,
   Wifi,
 } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageChrome";
+import {
+  EmptyState,
+  LoadingSkeleton,
+  StatusBanner,
+} from "@/components/ui/StatePrimitives";
 import type { ArenaMatchLifecycleStatus, ArenaMatchSummary } from "@/lib/arena/server-service";
 import type { CompetitionGameType } from "@/lib/arena/events";
 
@@ -86,6 +91,26 @@ function formatGameLabel(gameType: CompetitionGameType): string {
   return GAME_MODES.find((g) => g.gameType === gameType)?.title ?? gameType.replace(/_/g, " ");
 }
 
+function statusChipClass(status: ArenaMatchLifecycleStatus): string {
+  if (status === "live") {
+    return "bg-rose-500/20 text-rose-200 border border-rose-400/40";
+  }
+  if (status === "completed") {
+    return "bg-emerald-500/15 text-emerald-200 border border-emerald-400/30";
+  }
+  if (status === "cancelled") {
+    return "bg-zinc-500/20 text-zinc-300 border border-zinc-500/30";
+  }
+  return "bg-white/10 text-zinc-300 border border-white/10";
+}
+
+function matchPrimaryCta(status: ArenaMatchLifecycleStatus): string {
+  if (status === "live") return "Enter live room";
+  if (status === "completed") return "View result";
+  if (status === "cancelled") return "Open match";
+  return "Open match";
+}
+
 export function ArenaLobbyClient({
   isAuthenticated,
   isStaff,
@@ -99,6 +124,7 @@ export function ArenaLobbyClient({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [queueStatus, setQueueStatus] = useState<"idle" | "queued" | "matching">("idle");
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
+  const [queueMode, setQueueMode] = useState<"duel_1v1" | "three_player" | null>(null);
 
   const loadMatches = useCallback(async (filter: "all" | ArenaMatchLifecycleStatus) => {
     setLoading(true);
@@ -136,44 +162,50 @@ export function ArenaLobbyClient({
     void loadMatches(statusFilter);
   }, [statusFilter, loadMatches]);
 
-  const joinQueue = useCallback(async (mode: "duel_1v1" | "three_player") => {
-    setQueueStatus("matching");
-    setQueueMessage(null);
-    try {
-      const res = await fetch("/api/arena/queue", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
-      });
-      const data = (await res.json()) as {
-        status?: string;
-        matchId?: string;
-        error?: string;
-      };
-      if (res.status === 401) {
-        router.push("/auth?mode=login&next=/arena");
-        return;
-      }
-      if (data.status === "matched" && data.matchId) {
-        router.push(`/arena/${encodeURIComponent(data.matchId)}`);
-        return;
-      }
-      if (!res.ok) {
+  const joinQueue = useCallback(
+    async (mode: "duel_1v1" | "three_player") => {
+      setQueueStatus("matching");
+      setQueueMode(mode);
+      setQueueMessage(null);
+      try {
+        const res = await fetch("/api/arena/queue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode }),
+        });
+        const data = (await res.json()) as {
+          status?: string;
+          matchId?: string;
+          error?: string;
+        };
+        if (res.status === 401) {
+          router.push("/auth?mode=login&next=/arena");
+          return;
+        }
+        if (data.status === "matched" && data.matchId) {
+          router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+          return;
+        }
+        if (!res.ok) {
+          setQueueStatus("idle");
+          setQueueMode(null);
+          setQueueMessage(data.error || "Matchmaking is unavailable right now.");
+          return;
+        }
+        setQueueStatus("queued");
+        setQueueMessage(
+          mode === "three_player"
+            ? "Queued for 3-player Quiz Arena — waiting for two more players."
+            : "Queued for 1v1 Quiz Arena — waiting for an opponent."
+        );
+      } catch {
         setQueueStatus("idle");
-        setQueueMessage(data.error || "Matchmaking is unavailable right now.");
-        return;
+        setQueueMode(null);
+        setQueueMessage("Network error while joining the Arena queue.");
       }
-      setQueueStatus("queued");
-      setQueueMessage(
-        mode === "three_player"
-          ? "Waiting for two more players."
-          : "Waiting for an opponent."
-      );
-    } catch {
-      setQueueStatus("idle");
-      setQueueMessage("Network error while joining the Arena queue.");
-    }
-  }, [router]);
+    },
+    [router]
+  );
 
   useEffect(() => {
     if (!isAuthenticated || queueStatus !== "queued") return;
@@ -201,122 +233,167 @@ export function ArenaLobbyClient({
         return;
       }
       setQueueStatus("idle");
+      setQueueMode(null);
     } catch {
       setQueueMessage("Network error while leaving the queue.");
     }
   }, [router]);
 
+  const queueBusy = queueStatus === "matching" || queueStatus === "queued";
+
   return (
     <div className="space-y-8">
-      {/* Hero Header */}
-      <section className="trc-card rounded-3xl p-6 sm:p-8 border border-amber-400/20 bg-gradient-to-br from-zinc-950 via-zinc-900 to-amber-950/20">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-200">
-              <Swords className="h-3.5 w-3.5" /> TRC Live Arena
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-              Compete Live. Watch Fairly. Win Verified Prizes.
-            </h1>
-            <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
-              Server-authoritative multiplayer games with cryptographic RNG, fair spectator
-              broadcast delay, and Low-Data mode built for every TRC member.
-            </p>
-          </div>
-
+      <PageHeader
+        eyebrow="TRC Live Arena"
+        title="Compete live. Watch fairly."
+        description="Server-authoritative multiplayer with fair spectator delay and Low-Data mode. Box Games & voting live on /battles — this lobby is for Arena matchmaking only."
+        action={
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void loadMatches(statusFilter)}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-zinc-100 hover:bg-white/10 transition disabled:opacity-50"
+              className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Refresh Lobby
+              Refresh
             </button>
-            {isStaff && (
+            {isStaff ? (
               <Link
                 href="/admin/arena-preview"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/25 transition"
+                className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Staff Rehearsal Studio
+                Rehearsal studio
               </Link>
-            )}
-            {!isAuthenticated && (
-              <Link
-                href="/auth?mode=login&next=/arena"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 transition"
-              >
-                Sign In to Compete
-              </Link>
-            )}
-            {isAuthenticated && queueStatus !== "queued" && (
-              <>
-                <button
-                  type="button"
-                  disabled={queueStatus === "matching"}
-                  onClick={() => void joinQueue("duel_1v1")}
-                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-                >
-                  Quiz Arena 1v1
-                </button>
-                <button
-                  type="button"
-                  disabled={queueStatus === "matching"}
-                  onClick={() => void joinQueue("three_player")}
-                  className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20 disabled:opacity-50"
-                >
-                  Quiz Arena 3-player
-                </button>
-              </>
-            )}
-            {isAuthenticated && queueStatus === "queued" && (
-              <button
-                type="button"
-                onClick={() => void leaveQueue()}
-                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-100"
-              >
-                Leave queue
-              </button>
-            )}
+            ) : null}
+            <Link href="/battles" className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs">
+              <Swords className="h-3.5 w-3.5 text-amber-300" />
+              Box Games
+            </Link>
           </div>
+        }
+      />
+
+      {/* Queue / compete strip — primary Operate task */}
+      <section
+        className="trc-card rounded-3xl border border-[var(--trc-border)] p-4 sm:p-5 space-y-4"
+        aria-label="Arena matchmaking queue"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-200/90">
+              Matchmaking
+            </p>
+            <h2 className="font-display text-base font-bold text-white sm:text-lg">
+              Naija Quiz Arena queue
+            </h2>
+            <p className="text-xs text-zinc-400 leading-relaxed max-w-xl">
+              Join 1v1 or 3-player. When a match is found you enter the live room automatically.
+              Other game modes below are catalog-only until their queues open.
+            </p>
+          </div>
+          {isAuthenticated && username ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-200">
+              @{username}
+            </span>
+          ) : null}
         </div>
-        {queueMessage && (
-          <p className="mt-3 text-xs text-amber-100">{queueMessage}</p>
+
+        {!isAuthenticated ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-zinc-300">Sign in to join the competitive queue.</p>
+            <Link
+              href="/auth?mode=login&next=/arena"
+              className="trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs"
+            >
+              Sign in to compete
+            </Link>
+          </div>
+        ) : queueStatus === "queued" ? (
+          <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-400" />
+              </span>
+              <p className="text-sm font-semibold text-amber-100">
+                In queue
+                {queueMode === "three_player"
+                  ? " · 3-player"
+                  : queueMode === "duel_1v1"
+                    ? " · 1v1"
+                    : ""}
+              </p>
+            </div>
+            {queueMessage ? <p className="text-xs text-amber-100/90">{queueMessage}</p> : null}
+            <button
+              type="button"
+              onClick={() => void leaveQueue()}
+              className="trc-btn-quiet inline-flex min-h-11 w-full items-center justify-center px-4 text-xs sm:w-auto"
+            >
+              Leave queue
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={queueBusy}
+              onClick={() => void joinQueue("duel_1v1")}
+              className="trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-50"
+            >
+              {queueStatus === "matching" && queueMode === "duel_1v1"
+                ? "Finding opponent…"
+                : "Queue 1v1"}
+            </button>
+            <button
+              type="button"
+              disabled={queueBusy}
+              onClick={() => void joinQueue("three_player")}
+              className="trc-btn-quiet inline-flex min-h-11 items-center justify-center px-4 text-xs disabled:opacity-50"
+            >
+              {queueStatus === "matching" && queueMode === "three_player"
+                ? "Finding players…"
+                : "Queue 3-player"}
+            </button>
+          </div>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+        {queueMessage && queueStatus !== "queued" ? (
+          <StatusBanner tone="error" title="Queue issue" message={queueMessage} />
+        ) : null}
+
+        <div className="flex flex-wrap gap-2 text-[11px] text-zinc-400">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            Server-Authoritative State
+            Server-authoritative
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1">
             <Wifi className="h-3.5 w-3.5 text-sky-400" />
-            Full Broadcast &amp; &lt;5 KB Low-Data Mode
+            Full broadcast &amp; Low-Data
           </span>
-          {isAuthenticated && username && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 px-3 py-1 text-emerald-200">
-              Signed in as @{username}
-            </span>
-          )}
         </div>
       </section>
 
       {/* Live & Scheduled Matches */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white sm:text-xl">
             <Radio className="h-5 w-5 text-rose-400" />
-            Active &amp; Recent Matches
+            Active &amp; recent matches
           </h2>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="group"
+            aria-label="Filter matches by status"
+            className="flex max-w-full flex-wrap items-center gap-1.5 overflow-x-auto"
+          >
             {(["all", "live", "scheduled", "completed"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setStatusFilter(tab)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
+                className={`min-h-10 rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${
                   statusFilter === tab
                     ? "bg-amber-400 text-zinc-950"
                     : "bg-white/5 text-zinc-300 hover:bg-white/10"
@@ -328,166 +405,159 @@ export function ArenaLobbyClient({
           </div>
         </div>
 
-        {!storageConfigured && (
-          <div className="trc-card rounded-2xl p-5 border border-amber-400/30 bg-amber-500/10 text-amber-100 space-y-2">
-            <p className="text-sm font-semibold">
-              Live Arena match persistence is staged for database activation.
-            </p>
-            <p className="text-xs text-amber-200/80 leading-relaxed">
-              The member Arena interface, Realtime sync, and spectator protections are online, while
-              persistent match storage remains safely gated until the reviewed Arena migrations are
-              activated on the TRC database. Explore the game modes below or check back when the
-              next live tournament opens.
-            </p>
-          </div>
-        )}
+        {!storageConfigured ? (
+          <StatusBanner
+            tone="warning"
+            title="Match storage not active yet"
+            message="The Arena interface and spectator protections are online, but persistent match storage is gated until reviewed migrations are activated. Explore game modes below or check back when the next tournament opens."
+          />
+        ) : null}
 
-        {errorMessage && (
-          <div className="trc-card rounded-2xl p-4 border border-rose-400/30 bg-rose-500/10 text-sm text-rose-200">
-            {errorMessage}
-          </div>
-        )}
+        {errorMessage ? (
+          <StatusBanner tone="error" title="Could not load matches" message={errorMessage} />
+        ) : null}
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="trc-card rounded-2xl p-5 h-36 animate-pulse bg-white/5"
-              />
-            ))}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <LoadingSkeleton rows={4} />
+            <LoadingSkeleton rows={4} className="hidden md:block" />
+            <LoadingSkeleton rows={4} className="hidden lg:block" />
           </div>
         ) : matches.length === 0 && storageConfigured ? (
-          <div className="trc-card rounded-2xl p-8 text-center space-y-2">
-            <Gamepad2 className="h-8 w-8 text-zinc-500 mx-auto" />
-            <p className="text-sm font-semibold text-zinc-200">
-              No {statusFilter === "all" ? "" : `${statusFilter} `}matches right now
-            </p>
-            <p className="text-xs text-zinc-400">
-              When hosts schedule or start a live Arena competition, it will appear here
-              automatically.
-            </p>
-          </div>
+          <EmptyState
+            eyebrow="Matches"
+            title={
+              statusFilter === "all"
+                ? "No matches right now"
+                : `No ${statusFilter} matches`
+            }
+            description={
+              isAuthenticated
+                ? "Use the matchmaking strip above to queue for Quiz Arena, or wait for a host to schedule a competition."
+                : "Sign in to queue for Quiz Arena, or check back when a host schedules a match."
+            }
+            actionLabel={isAuthenticated ? undefined : "Sign in"}
+            actionHref={isAuthenticated ? undefined : "/auth?mode=login&next=/arena"}
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {matches.map((match) => (
-              <div
+              <li
                 key={match.matchId}
-                className="trc-card rounded-2xl p-5 flex flex-col justify-between gap-4 border border-white/10 hover:border-amber-400/40 transition"
+                className="trc-card flex flex-col justify-between gap-4 rounded-2xl border border-white/10 p-5 transition hover:border-amber-400/40"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
-                        match.status === "live"
-                          ? "bg-rose-500/20 text-rose-200 border border-rose-400/40"
-                          : match.status === "completed"
-                            ? "bg-emerald-500/15 text-emerald-200 border border-emerald-400/30"
-                            : "bg-white/10 text-zinc-300"
-                      }`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${statusChipClass(match.status)}`}
                     >
-                      {match.status}
+                      {match.status === "live" ? (
+                        <>
+                          <span className="h-1.5 w-1.5 rounded-full bg-rose-400" /> Live
+                        </>
+                      ) : (
+                        match.status
+                      )}
                     </span>
-                    <span className="font-mono text-[11px] text-zinc-400">
+                    <span className="font-mono text-[11px] tabular-nums text-zinc-400">
                       Round {match.round} · Seq #{match.currentSeq}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-white">
                     {formatGameLabel(match.gameType)}
                   </h3>
-                  <p className="font-mono text-[11px] text-zinc-400 truncate">
-                    Match ID: {match.matchId}
+                  <p className="truncate font-mono text-[11px] text-zinc-500" title={match.matchId}>
+                    {match.matchId}
                   </p>
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {match.broadcastDelayMs > 0 && (
+                    {match.status === "completed" ? (
+                      <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                        Result ready · open for scoreboard &amp; replay
+                      </span>
+                    ) : null}
+                    {match.broadcastDelayMs > 0 ? (
                       <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
                         {Math.round(match.broadcastDelayMs / 1000)}s fair delay
                       </span>
-                    )}
-                    {match.prizeVerified && (
+                    ) : null}
+                    {match.prizeVerified ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
-                        <ShieldCheck className="h-3 w-3" /> Prize Verified
+                        <ShieldCheck className="h-3 w-3" /> Prize verified
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-white/10">
+                <div className="flex items-center gap-2 border-t border-white/10 pt-3">
                   <Link
                     href={`/arena/${encodeURIComponent(match.matchId)}`}
-                    className="flex-1 text-center rounded-xl bg-amber-400 px-3 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 transition"
+                    className="trc-gold-btn flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-xs"
                   >
-                    {match.status === "live" ? "Enter Live Room" : "Open Match"}
+                    {matchPrimaryCta(match.status)}
                   </Link>
-                  {match.status === "completed" && (
+                  {match.status === "completed" ? (
                     <Link
                       href={`/arena/${encodeURIComponent(match.matchId)}?tab=replay`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10 transition"
+                      className="trc-btn-quiet inline-flex min-h-11 items-center gap-1 px-3 text-xs"
                     >
                       <Film className="h-3.5 w-3.5" /> Replay
                     </Link>
-                  )}
+                  ) : null}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
 
-      {/* TRC Arena Game Modes Catalog */}
       <section className="space-y-4">
         <div className="space-y-1">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white sm:text-xl">
             <Dices className="h-5 w-5 text-amber-400" />
-            TRC Arena Game Modes
+            Arena game modes
           </h2>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            The member queue starts Naija Quiz Arena. The other modes are not open as
-            competitive queues.
+          <p className="text-xs leading-relaxed text-zinc-400">
+            Member queue opens Naija Quiz Arena. Other modes stay catalog-only until their
+            competitive queues open.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {GAME_MODES.map((game) => (
-            <div
-              key={game.gameType}
-              className="trc-card rounded-2xl p-5 space-y-2.5 border border-white/10"
-            >
+            <li key={game.gameType} className="trc-list-row rounded-2xl border border-white/10 p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-white">{game.title}</h3>
-                {game.lowDataReady && (
-                  <span className="rounded-full bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
-                    Low-Data Ready
+                {game.lowDataReady ? (
+                  <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                    Low-Data
                   </span>
-                )}
+                ) : null}
               </div>
-              <p className="text-xs text-zinc-300 leading-relaxed">{game.tagline}</p>
+              <p className="text-xs leading-relaxed text-zinc-300">{game.tagline}</p>
               <p className="text-[11px] font-medium text-amber-300/90">{game.format}</p>
               <p className="text-[11px] font-semibold text-zinc-400">
                 {game.queueOpen ? "In the member queue" : "Not in the member queue"}
               </p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      {/* Verified Sponsor & Prize Funding Notice */}
-      <section className="trc-card rounded-2xl p-5 border border-white/10 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1 max-w-2xl">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+      <section className="trc-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 p-5">
+        <div className="max-w-2xl space-y-1">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-white">
             <Trophy className="h-4 w-4 text-amber-400" />
-            Sponsor-Backed &amp; Reconciled Prize Pools
+            Sponsor-backed prize pools
           </h3>
-          <p className="text-xs text-zinc-400 leading-relaxed">
-            TRC Arena only displays a &ldquo;Prize Verified&rdquo; badge when sponsor or platform
-            prize funding has been reconciled in the TRC ledger. Member wallet balances are never
-            used to fund platform prizes.
+          <p className="text-xs leading-relaxed text-zinc-400">
+            &ldquo;Prize verified&rdquo; appears only when sponsor or platform prize funding is
+            reconciled in the TRC ledger. Member wallets never fund platform prizes.
           </p>
         </div>
         <Link
           href="/advertise"
-          className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-400/20 transition"
+          className="trc-btn-quiet inline-flex min-h-11 items-center px-4 text-xs"
         >
-          Sponsor an Arena Round
+          Sponsor an Arena round
         </Link>
       </section>
     </div>

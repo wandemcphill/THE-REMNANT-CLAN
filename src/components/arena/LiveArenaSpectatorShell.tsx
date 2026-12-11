@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useArenaRealtime } from "@/lib/arena/use-arena-realtime";
-import { RefreshCw, Radio, ShieldCheck, Volume2, VolumeX, Wifi } from "lucide-react";
+import { RefreshCw, Radio, ShieldCheck, Trophy, Volume2, VolumeX, Wifi } from "lucide-react";
 import type { ArenaEventEnvelope } from "@/lib/arena/events";
 import type { SpectatorViewMode } from "@/lib/arena/projection";
 import {
@@ -15,6 +15,7 @@ import { DropZoneStage } from "@/components/games/DropZoneStage";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
 import { QuizGameShowStage } from "@/components/games/QuizGameShowStage";
 import { TournamentBracketView } from "@/components/tournaments/TournamentBracketView";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { BracketMatchNode } from "@/lib/tournaments/brackets";
 import type { AnyUiSurface, PrizeFundingRecord } from "@/lib/monetization/prize-funding";
 
@@ -83,19 +84,35 @@ export function LiveArenaSpectatorShell({
 
   const nameOf = (id: string) => playerNames[id] || id.slice(0, 8);
   const scores = Object.entries(stage.projection.scores).sort(([, a], [, b]) => b - a);
+  const isCompleted = stage.projection.status === "completed";
+  const winnerId = stage.projection.winnerId;
 
   return (
     <div
       className="space-y-4"
       data-spectator-mode={mode}
       data-effects={derived.allowVisualEffects ? "on" : "reduced"}
+      data-match-status={stage.projection.status}
     >
       {/* Broadcast Control Header */}
-      <header className="trc-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
+      <header className="trc-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4 sm:p-5">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-400/40 px-2.5 py-0.5 font-bold uppercase tracking-wider text-rose-200">
-              <Radio className="h-3 w-3" /> {stage.projection.status}
+            <span
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold uppercase tracking-wider ${
+                isCompleted
+                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                  : stage.projection.status === "live"
+                    ? "border-rose-400/40 bg-rose-500/20 text-rose-200"
+                    : "border-white/15 bg-white/5 text-zinc-300"
+              }`}
+            >
+              {isCompleted ? (
+                <Trophy className="h-3 w-3" />
+              ) : (
+                <Radio className="h-3 w-3" />
+              )}{" "}
+              {stage.projection.status}
             </span>
             <span className="font-mono text-zinc-400">
               Seq #{stage.projection.seq} · {stage.gameType.replace(/_/g, " ")}
@@ -176,52 +193,69 @@ export function LiveArenaSpectatorShell({
         </div>
       </header>
 
-      {/* Reconnect Sequence Gap Recovery Notice */}
-      {derived.requiresResync && (
-        <div
-          role="status"
-          className="rounded-2xl border border-amber-400/40 bg-amber-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-100"
-        >
-          <span>
-            Connection interrupted: missed updates{" "}
-            {derived.missingSeqRanges
+      {derived.requiresResync ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <StatusBanner
+            tone="warning"
+            title="Connection interrupted"
+            message={`Missed updates ${derived.missingSeqRanges
               .map((r) => (r.fromSeq === r.toSeq ? `#${r.fromSeq}` : `#${r.fromSeq}-${r.toSeq}`))
-              .join(", ")}
-            . State remains synchronized on authoritative server snapshot.
-          </span>
-          {onRequestResync && (
+              .join(", ")}. Pull a fresh authoritative snapshot.`}
+            className="flex-1"
+          />
+          {onRequestResync ? (
             <button
               type="button"
               onClick={onRequestResync}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/50 bg-amber-400/20 px-3 py-1 font-semibold text-amber-100 hover:bg-amber-400/30"
+              className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3 text-xs"
             >
               <RefreshCw className="h-3 w-3" /> Pull snapshot
             </button>
-          )}
+          ) : null}
         </div>
-      )}
+      ) : null}
+
+      {isCompleted ? (
+        <section
+          className="rounded-2xl border border-emerald-400/35 bg-emerald-950/20 px-4 py-3"
+          aria-label="Final result"
+        >
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">Result</p>
+          <p className="mt-1 text-sm font-semibold text-white">
+            {winnerId
+              ? `Winner · ${nameOf(winnerId)}`
+              : "Match complete — final scores below"}
+          </p>
+        </section>
+      ) : null}
 
       {/* Scoreboard Strip */}
-      {scores.length > 0 && (
-        <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {scores.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Scoreboard">
           {scores.map(([uid, score]) => {
             const eliminated = stage.projection.eliminatedUserIds.includes(uid);
+            const isWinner = Boolean(winnerId && uid === winnerId);
             return (
               <li
                 key={uid}
-                className={`rounded-2xl border px-3 py-2 text-xs flex items-center justify-between ${
-                  eliminated
-                    ? "border-rose-500/30 bg-rose-950/20 text-zinc-400 line-through"
-                    : "border-white/10 bg-white/[0.03] text-zinc-100"
+                className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-xs ${
+                  isWinner
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-50"
+                    : eliminated
+                      ? "border-rose-500/30 bg-rose-950/20 text-zinc-400 line-through"
+                      : "border-white/10 bg-white/[0.03] text-zinc-100"
                 }`}
               >
-                <span className="truncate font-semibold">{nameOf(uid)}</span>
-                <span className="font-mono font-bold text-amber-300 tabular-nums">{score}</span>
+                <span className="truncate font-semibold">
+                  {isWinner ? "★ " : ""}
+                  {nameOf(uid)}
+                </span>
+                <span className="font-mono font-bold tabular-nums text-amber-300">{score}</span>
               </li>
             );
           })}
         </ul>
-      )}
+      ) : null}
 
       {/* Hold all game renderers while a newer state is inside the spectator delay window. */}
       {stage.projection.broadcastPending ? (
@@ -335,9 +369,15 @@ export function LiveArenaSpectatorShell({
               )}
           </div>
         ) : (
-          <div className="trc-empty text-sm text-zinc-400">
-            Waiting for the host to start the next round...
-          </div>
+          <EmptyState
+            eyebrow="Stage"
+            title={isCompleted ? "No active round" : "Waiting for the next round"}
+            description={
+              isCompleted
+                ? "This match is finished. Use the scoreboard and verified timeline for the final record."
+                : "The host has not opened the next round yet. Scores stay visible while you wait."
+            }
+          />
         )}
       </section>
 

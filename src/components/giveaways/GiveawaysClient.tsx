@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import {
   Gift,
@@ -183,9 +183,9 @@ export function GiveawaysClient({
             <Gift className="h-3.5 w-3.5" /> Giveaways
           </div>
           <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
-            Legacy Giveaways &amp; Recharge Card Vault
+            Clan giveaways &amp; recharge vault
           </h1>
-          <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
+          <p className="mt-1.5 text-xs text-zinc-300 sm:text-sm">
             {giveawaysHeaderDisclaimer()} on{" "}
             <a
               href={PRODUCT_ROUTES.raffle}
@@ -193,45 +193,39 @@ export function GiveawaysClient({
             >
               {PRODUCT_ROUTES.raffle}
             </a>
-            .
+            . This page is not the paid TRC Coin raffle.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {currentUser && (
+        <div className="flex flex-wrap items-center gap-3">
+          {currentUser ? (
             <div className="trc-row px-4 py-2.5 text-center">
-              <div className="text-sm font-black text-amber-300 flex items-center justify-center gap-1">
+              <div className="flex items-center justify-center gap-1 text-sm font-black text-amber-300">
                 <Ticket className="h-4 w-4" /> {currentUser.raffle_tickets}
               </div>
-              <div className="text-[10px] text-zinc-400 uppercase">
+              <div className="text-[10px] uppercase text-zinc-400">
                 {loyaltyTicketCounterLabel()}
               </div>
             </div>
-          )}
+          ) : null}
 
-          {isClanAdmin(currentUser?.role) && (
+          {isClanAdmin(currentUser?.role) ? (
             <button
               type="button"
               onClick={() => setShowCreate(!showCreate)}
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+              className="trc-gold-btn inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs"
             >
               <Plus className="h-4 w-4" />
-              <span>Launch Giveaway</span>
+              <span>Launch giveaway</span>
             </button>
-          )}
+          ) : null}
         </div>
       </section>
 
-      {errorMsg && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
-          {successMsg}
-        </div>
-      )}
+      {errorMsg ? (
+        <StatusBanner tone="error" title="Giveaway action failed" message={errorMsg} />
+      ) : null}
+      {successMsg ? <StatusBanner tone="success" message={successMsg} /> : null}
 
       {/* Winner Private Recharge PIN Vault (Visible ONLY to Drawn Winners or Admin) */}
       {myWonPins.length > 0 && (
@@ -417,8 +411,8 @@ export function GiveawaysClient({
             eyebrow="Giveaways"
             title="No giveaways are open"
             description={giveawayEmptyStateDescription()}
-            actionLabel="Check Missions"
-            actionHref="/missions"
+            actionLabel="Open paid raffle board"
+            actionHref={PRODUCT_ROUTES.raffle}
           />
         ) : null}
         {giveaways.map((ga) => {
@@ -488,21 +482,21 @@ export function GiveawaysClient({
                   <button
                     type="button"
                     onClick={() => handleEnterGiveaway(ga.id)}
-                    className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer"
+                    className="trc-gold-btn w-full min-h-11 cursor-pointer rounded-xl text-xs"
                   >
                     {giveawayEnterCta(ga.ticket_cost)}
                   </button>
                 )}
 
-                {isClanAdmin(currentUser?.role) && ga.status === "active" && (
+                {isClanAdmin(currentUser?.role) && ga.status === "active" ? (
                   <button
                     type="button"
                     onClick={() => handleRunOfficialDraw(ga.id)}
-                    className="trc-btn-quiet w-full cursor-pointer text-[11px]"
+                    className="trc-btn-quiet w-full min-h-11 cursor-pointer text-[11px]"
                   >
                     Draw winners now
                   </button>
-                )}
+                ) : null}
               </div>
             </div>
           );
@@ -515,7 +509,11 @@ export function GiveawaysClient({
             <Trophy className="h-4 w-4 text-amber-300" /> Who won
           </div>
           {recentWinners.length === 0 ? (
-            <EmptyState title="No one has won a giveaway yet." />
+            <EmptyState
+              eyebrow="Results"
+              title="No giveaway winners yet"
+              description="Drawn winners appear here. Paid weekday TRC Coin raffle winners settle on /raffle, not on this vault."
+            />
           ) : (
           <div>
             {recentWinners.map((w) => (

@@ -2,8 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Film, Radio, RefreshCw, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Film, Radio, RefreshCw, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import {
+  EmptyState,
+  LoadingSkeleton,
+  StatusBanner,
+} from "@/components/ui/StatePrimitives";
 import type { ArenaEventEnvelope } from "@/lib/arena/events";
 import type { ProjectedMatchState, SpectatorViewMode, ViewerRole } from "@/lib/arena/projection";
 import type { SpectatorStagePayload } from "@/lib/arena/spectator-shell-model";
@@ -156,46 +161,58 @@ export function ArenaMatchRoomClient({
     [matchId, mode, fetchSnapshot]
   );
 
+  const matchCompleted = snapshot?.status === "completed";
+  const winnerLabel = snapshot?.winnerId
+    ? snapshot.winnerId.slice(0, 10)
+    : null;
+
   return (
     <div className="space-y-5">
-      {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/arena"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-white transition"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-zinc-300 transition hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Arena Lobby
+          Arena lobby
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-white/10 bg-white/5 p-0.5 text-xs">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Match view"
+            className="inline-flex rounded-xl border border-white/10 bg-white/5 p-0.5 text-xs"
+          >
             <button
               type="button"
               onClick={() => setTab("live")}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold transition ${
+              className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 font-semibold transition ${
                 tab === "live" ? "bg-amber-400 text-zinc-950" : "text-zinc-300 hover:text-white"
               }`}
             >
-              <Radio className="h-3.5 w-3.5" /> Live Stage
+              <Radio className="h-3.5 w-3.5" /> Live
             </button>
             <button
               type="button"
               onClick={() => setTab("replay")}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold transition ${
+              className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 font-semibold transition ${
                 tab === "replay" ? "bg-amber-400 text-zinc-950" : "text-zinc-300 hover:text-white"
               }`}
             >
-              <Film className="h-3.5 w-3.5" /> Fair Replay
+              <Film className="h-3.5 w-3.5" /> Replay
             </button>
           </div>
 
-          {viewerUserId && (
-            <div className="inline-flex rounded-xl border border-white/10 bg-white/5 p-0.5 text-xs">
+          {viewerUserId ? (
+            <div
+              role="group"
+              aria-label="Viewer role"
+              className="inline-flex max-w-full overflow-x-auto rounded-xl border border-white/10 bg-white/5 p-0.5 text-xs"
+            >
               <button
                 type="button"
                 onClick={() => setRole("spectator")}
-                className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                className={`min-h-10 rounded-lg px-2.5 py-2 font-semibold transition ${
                   role === "spectator" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
                 }`}
               >
@@ -204,52 +221,80 @@ export function ArenaMatchRoomClient({
               <button
                 type="button"
                 onClick={() => setRole("contestant")}
-                className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                className={`min-h-10 rounded-lg px-2.5 py-2 font-semibold transition ${
                   role === "contestant" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
                 }`}
               >
                 Contestant
               </button>
-              {isStaff && (
+              {isStaff ? (
                 <button
                   type="button"
                   onClick={() => setRole("host")}
-                  className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                  className={`min-h-10 rounded-lg px-2.5 py-2 font-semibold transition ${
                     role === "host" ? "bg-amber-400/20 text-amber-200" : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   Host
                 </button>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 
-      {/* Live Stage Tab */}
-      {tab === "live" && (
+      {tab === "live" ? (
         <>
           {loading && !snapshot ? (
-            <div className="trc-card rounded-3xl p-8 text-center space-y-2">
-              <RefreshCw className="h-6 w-6 animate-spin text-amber-400 mx-auto" />
-              <p className="text-sm text-zinc-300">Connecting to authoritative Arena match...</p>
-            </div>
+            <LoadingSkeleton rows={5} className="rounded-3xl" />
           ) : error && !snapshot ? (
-            <div className="trc-card rounded-3xl p-6 border border-rose-400/30 bg-rose-500/10 space-y-3">
-              <div className="flex items-center gap-2 text-rose-200 font-semibold text-sm">
-                <ShieldAlert className="h-4 w-4" />
-                {error}
-              </div>
+            <div className="space-y-3">
+              <StatusBanner tone="error" title="Match sync failed" message={error} />
               <button
                 type="button"
                 onClick={() => void fetchSnapshot({ forceFull: true })}
-                className="rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15 transition"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-4 text-xs"
               >
-                Retry Sync
+                Retry sync
               </button>
             </div>
           ) : snapshot ? (
             <div className="space-y-4">
+              {matchCompleted ? (
+                <section
+                  className="trc-card rounded-2xl border border-emerald-400/35 bg-emerald-950/25 p-4 sm:p-5"
+                  aria-label="Match result"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-200">
+                        <Trophy className="h-3.5 w-3.5" /> Match completed
+                      </p>
+                      <p className="font-display text-base font-bold text-white sm:text-lg">
+                        {winnerLabel
+                          ? `Winner recorded · ${winnerLabel}`
+                          : "Final scoreboard locked"}
+                      </p>
+                      <p className="text-xs text-zinc-400">
+                        Open Fair Replay for the released timeline. Unreleased spoilers stay hidden
+                        until the server clears them.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTab("replay")}
+                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
+                    >
+                      Open replay
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+
+              {error ? (
+                <StatusBanner tone="warning" title="Sync warning" message={error} />
+              ) : null}
+
               <LiveArenaSpectatorShell
                 title={`TRC Arena · ${snapshot.gameType.replace(/_/g, " ")}`}
                 matchId={matchId}
@@ -263,67 +308,69 @@ export function ArenaMatchRoomClient({
                 onRequestResync={() => void fetchSnapshot()}
               />
 
-              {/* Contestant / Host Quick Controls */}
-              {viewerUserId && role === "contestant" && (
-                <section className="trc-card rounded-2xl p-4 sm:p-5 border border-amber-400/20 space-y-3">
+              {viewerUserId && role === "contestant" && !matchCompleted ? (
+                <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
-                      Contestant Action Deck
+                      Contestant actions
                     </h3>
-                    {actionFeedback && (
-                      <span className="text-xs text-zinc-300">{actionFeedback}</span>
-                    )}
                   </div>
+                  {actionFeedback ? (
+                    <StatusBanner
+                      tone={actionFeedback.startsWith("Action accepted") ? "success" : "error"}
+                      message={actionFeedback}
+                    />
+                  ) : null}
                   {(snapshot.gameType === "quiz_arena" || snapshot.gameType === "quiz_game_show") &&
-                    snapshot.activeQuestion &&
-                    !snapshot.activeQuestion.answerRevealed && (
-                      <div className="flex flex-wrap gap-2">
-                        {snapshot.gameType === "quiz_game_show" && (
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() =>
-                              void handleDispatchAction({
-                                gameType: "quiz_game_show",
-                                type: "press_buzzer",
-                                userId: viewerUserId,
-                              })
-                            }
-                            className="rounded-xl border border-amber-400/40 px-3 py-2 text-xs font-bold text-amber-100"
-                          >
-                            Buzz
-                          </button>
-                        )}
-                        {snapshot.activeQuestion.options.map((option, index) => (
-                          <button
-                            key={`${index}-${option}`}
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() =>
-                              void handleDispatchAction(
-                                snapshot.gameType === "quiz_game_show"
-                                  ? {
-                                      gameType: "quiz_game_show",
-                                      type: "submit_turn_answer",
-                                      userId: viewerUserId,
-                                      selectedIndex: index,
-                                    }
-                                  : {
-                                      gameType: "quiz_arena",
-                                      type: "submit_answer",
-                                      userId: viewerUserId,
-                                      selectedIndex: index,
-                                    }
-                              )
-                            }
-                            className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white"
-                          >
-                            {option}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  {snapshot.gameType === "penalty_clash" && (
+                  snapshot.activeQuestion &&
+                  !snapshot.activeQuestion.answerRevealed ? (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {snapshot.gameType === "quiz_game_show" ? (
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() =>
+                            void handleDispatchAction({
+                              gameType: "quiz_game_show",
+                              type: "press_buzzer",
+                              userId: viewerUserId,
+                            })
+                          }
+                          className="trc-btn-quiet col-span-full inline-flex min-h-11 items-center justify-center px-3 text-xs font-bold disabled:opacity-50"
+                        >
+                          Press buzzer
+                        </button>
+                      ) : null}
+                      {snapshot.activeQuestion.options.map((option, index) => (
+                        <button
+                          key={`${index}-${option}`}
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() =>
+                            void handleDispatchAction(
+                              snapshot.gameType === "quiz_game_show"
+                                ? {
+                                    gameType: "quiz_game_show",
+                                    type: "submit_turn_answer",
+                                    userId: viewerUserId,
+                                    selectedIndex: index,
+                                  }
+                                : {
+                                    gameType: "quiz_arena",
+                                    type: "submit_answer",
+                                    userId: viewerUserId,
+                                    selectedIndex: index,
+                                  }
+                            )
+                          }
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-3 text-xs font-semibold text-white disabled:opacity-50"
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  {snapshot.gameType === "penalty_clash" ? (
                     <div className="grid grid-cols-3 gap-2">
                       {([0, 1, 2, 3, 4, 5, 6, 7, 8] as const).map((zone) => (
                         <button
@@ -338,14 +385,14 @@ export function ArenaMatchRoomClient({
                               zone,
                             })
                           }
-                          className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white"
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-3 text-xs font-semibold text-white disabled:opacity-50"
                         >
                           Zone {zone + 1}
                         </button>
                       ))}
                     </div>
-                  )}
-                  {(snapshot.gameType === "dice_race" || snapshot.gameType === "roll_and_drop") && (
+                  ) : null}
+                  {snapshot.gameType === "dice_race" || snapshot.gameType === "roll_and_drop" ? (
                     <button
                       type="button"
                       disabled={actionBusy}
@@ -357,12 +404,12 @@ export function ArenaMatchRoomClient({
                           seed: "server-assigned",
                         })
                       }
-                      className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50"
+                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
                     >
-                      {actionBusy ? "Rolling..." : "Roll (Server RNG)"}
+                      {actionBusy ? "Rolling…" : "Roll (server RNG)"}
                     </button>
-                  )}
-                  {(snapshot.gameType === "drop_zone" || snapshot.gameType === "roll_and_drop") && (
+                  ) : null}
+                  {snapshot.gameType === "drop_zone" || snapshot.gameType === "roll_and_drop" ? (
                     <div className="flex flex-wrap gap-2">
                       {[0, 1, 2, 3, 4].map((lane) => (
                         <button
@@ -372,88 +419,115 @@ export function ArenaMatchRoomClient({
                           onClick={() =>
                             void handleDispatchAction(
                               snapshot.gameType === "drop_zone"
-                                ? { gameType: "drop_zone", type: "drop", playerId: viewerUserId, laneIndex: lane }
-                                : { gameType: "roll_and_drop", type: "drop", playerId: viewerUserId, laneIndex: lane }
+                                ? {
+                                    gameType: "drop_zone",
+                                    type: "drop",
+                                    playerId: viewerUserId,
+                                    laneIndex: lane,
+                                  }
+                                : {
+                                    gameType: "roll_and_drop",
+                                    type: "drop",
+                                    playerId: viewerUserId,
+                                    laneIndex: lane,
+                                  }
                             )
                           }
-                          className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white"
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-3 text-xs font-semibold text-white disabled:opacity-50"
                         >
                           Lane {lane + 1}
                         </button>
                       ))}
                     </div>
-                  )}
+                  ) : null}
                 </section>
-              )}
-              {viewerUserId && role === "host" && isStaff && snapshot.gameType === "penalty_clash" && (
-                <section className="trc-card rounded-2xl p-4 sm:p-5 border border-amber-400/20 space-y-3">
+              ) : null}
+              {viewerUserId &&
+              role === "host" &&
+              isStaff &&
+              snapshot.gameType === "penalty_clash" &&
+              !matchCompleted ? (
+                <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
-                    Host / Referee Controls
+                    Host / referee
                   </h3>
-                  {actionFeedback && <span className="text-xs text-zinc-300">{actionFeedback}</span>}
+                  {actionFeedback ? (
+                    <StatusBanner
+                      tone={actionFeedback.startsWith("Action accepted") ? "success" : "error"}
+                      message={actionFeedback}
+                    />
+                  ) : null}
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() =>
-                      void handleDispatchAction({ gameType: "penalty_clash", type: "resolve_round" })
+                      void handleDispatchAction({
+                        gameType: "penalty_clash",
+                        type: "resolve_round",
+                      })
                     }
-                    className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50"
+                    className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
                   >
-                    {actionBusy ? "Resolving..." : "Resolve Penalty Round"}
+                    {actionBusy ? "Resolving…" : "Resolve penalty round"}
                   </button>
                 </section>
-              )}
+              ) : null}
             </div>
           ) : null}
         </>
-      )}
+      ) : null}
 
-      {/* Fair Replay Tab */}
-      {tab === "replay" && (
-        <section className="trc-card rounded-3xl p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-white">Fair Match Replay</h2>
+      {tab === "replay" ? (
+        <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-base font-bold text-white">Fair match replay</h2>
             <button
               type="button"
               onClick={() => void fetchReplay()}
               disabled={replayLoading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+              className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3 text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${replayLoading ? "animate-spin" : ""}`} />
-              Refresh Replay
+              Refresh
             </button>
           </div>
 
           {replayLoading ? (
-            <p className="text-sm text-zinc-400">Loading replay timeline...</p>
+            <LoadingSkeleton rows={4} />
           ) : replayData?.error ? (
-            <p className="text-sm text-rose-300">{replayData.error}</p>
+            <StatusBanner tone="error" title="Replay unavailable" message={replayData.error} />
           ) : replayData?.replayReady === false ? (
-            <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-              {replayData.blockedReason === "match_not_completed"
-                ? "Replay opens after the match is completed. Unfinished results stay hidden."
-                : "Replay spoilers stay hidden until the server releases them."}
-            </div>
+            <StatusBanner
+              tone="warning"
+              title="Replay not released"
+              message={
+                replayData.blockedReason === "match_not_completed"
+                  ? "Replay opens after the match is completed. Unfinished results stay hidden."
+                  : "Replay spoilers stay hidden until the server releases them."
+              }
+            />
+          ) : (replayData?.events ?? []).length === 0 ? (
+            <EmptyState
+              eyebrow="Replay"
+              title="No released replay events yet"
+              description="When the server releases the fair timeline, events appear here in sequence order."
+            />
           ) : (
             <ol className="space-y-2 text-xs">
-              {(replayData?.events ?? []).length === 0 ? (
-                <li className="text-zinc-400">No released replay events yet.</li>
-              ) : (
-                (replayData?.events ?? []).map((evt) => (
-                  <li
-                    key={evt.eventId}
-                    className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 flex items-center justify-between gap-3"
-                  >
-                    <span className="font-mono text-amber-300">#{evt.seq}</span>
-                    <span className="flex-1 text-zinc-200">{evt.type.replace(/_/g, " ")}</span>
-                    <span className="text-zinc-400">{evt.visibility}</span>
-                  </li>
-                ))
-              )}
+              {(replayData?.events ?? []).map((evt) => (
+                <li
+                  key={evt.eventId}
+                  className="trc-list-row flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                >
+                  <span className="font-mono text-amber-300 tabular-nums">#{evt.seq}</span>
+                  <span className="flex-1 text-zinc-200">{evt.type.replace(/_/g, " ")}</span>
+                  <span className="text-zinc-500">{evt.visibility}</span>
+                </li>
+              ))}
             </ol>
           )}
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
