@@ -39,11 +39,12 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 - [ ] Fail-closed without `TRC_ARENA_RNG_SALT` for competitive dice
 - [ ] Persistent store only when `TRC_ARENA_DB_ENABLED=1` and schema present
 - [ ] Prize badge only via reconciled funding (`canAdvertisePrizePool`)
-- [ ] Queue assignment release (#256) + stuck-live abandon (#266) + Quiz complete→requeue (#274) on `main` before declaring queue production-ready — still requires live env (#277 blueprint)
+- [ ] Queue assignment release (#256) + stuck-live abandon (#266) + Quiz complete→requeue (#274) + rehearsal multi-account (#288) on `main` before declaring queue production-ready — still requires live Render env (`TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT`; #277 blueprint / #284 deploy docs)
 
 ## Gate F — Production promote (owner)
 
 - [ ] Password rotation complete (credentials were exposed in chat for TRC-13)
+- [ ] Render first boot per `RENDER_DEPLOY.md` / `PLATFORM_STATUS.md` (`NEXT_PUBLIC_*` + health smoke)
 - [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, `TRC_LIVE_BRIDGE_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`) — blueprint `#277` (+ LIVE bridge placeholders); live values still pending
 - [ ] Actions secrets `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` set for wholesale recover cron
 - [ ] Provider secrets (comms + payments) configured for go-live — communications owner checklist: `docs/communications/SETUP.md` (Meta WA, Termii/AT, Resend+Svix, VAPID, Vault worker_url / pg_cron)
