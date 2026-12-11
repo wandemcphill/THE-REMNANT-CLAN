@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/layout/PageChrome";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
@@ -19,6 +20,9 @@ type Draw = {
   audience_scope?: "all" | "subscribers_only";
   platform_fee_bps?: number | null;
   fee_frozen_at?: string | null;
+  sales_close_at?: string | null;
+  draw_at?: string | null;
+  seed_commit?: string | null;
 };
 
 type Props = {
@@ -41,13 +45,35 @@ function supplyHeadline(record: Record<string, unknown> | null) {
   return null;
 }
 
+function formatSchedule(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(ms));
+}
+
+function shortCommit(commit: string | null | undefined) {
+  if (!commit) return "Pending";
+  return `${commit.slice(0, 8)}…`;
+}
+
 export function FinanceControlTowerClient({
   reconciliation,
   settings,
   metrics,
   draws,
 }: Props) {
+  const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [drawRows, setDrawRows] = useState(draws);
   const [winnerCounts, setWinnerCounts] = useState<Record<string, number>>(
     Object.fromEntries(draws.map((d) => [d.id, d.winner_count]))
   );
@@ -64,6 +90,22 @@ export function FinanceControlTowerClient({
   const [paystack, setPaystack] = useState(Boolean(settings?.paystack_enabled));
   const [korapay, setKorapay] = useState(Boolean(settings?.korapay_enabled));
   const [mode, setMode] = useState(settings?.payment_mode ?? "paused");
+
+  useEffect(() => {
+    setDrawRows(draws);
+    setWinnerCounts(Object.fromEntries(draws.map((d) => [d.id, d.winner_count])));
+    setAudienceScopes(
+      Object.fromEntries(
+        draws.map((d) => [
+          d.id,
+          d.audience_scope === "subscribers_only" ? "subscribers_only" : "all",
+        ])
+      )
+    );
+    setFeeBps(
+      Object.fromEntries(draws.map((d) => [d.id, d.platform_fee_bps ?? 1000]))
+    );
+  }, [draws]);
 
   async function saveProviders() {
     const supabase = createClient();
@@ -114,46 +156,76 @@ export function FinanceControlTowerClient({
 
   async function generateWeeklyDraws() {
     setMsg(null);
-    const res = await fetch("/api/finance/raffle/generate", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ days: 14 }),
-    });
-    const body = (await res.json().catch(() => null)) as {
-      error?: string;
-      result?: unknown;
-    } | null;
-    if (!res.ok) {
-      setMsg(body?.error || "Could not generate weekly raffle instances.");
-      return;
+    setBusyKey("generate");
+    try {
+      const res = await fetch("/api/finance/raffle/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ days: 14 }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        result?: unknown;
+      } | null;
+      if (!res.ok) {
+        setMsg(body?.error || "Could not generate weekly raffle instances.");
+        return;
+      }
+      setMsg("Weekly raffle instances generated (or already present).");
+      router.refresh();
+    } finally {
+      setBusyKey(null);
     }
-    setMsg("Weekly raffle instances generated (or already present). Refresh to see new draws.");
   }
 
   async function runDraw(drawId: string) {
     setMsg(null);
-    const res = await fetch("/api/finance/raffle/draw", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ drawId }),
-    });
-    const body = (await res.json().catch(() => null)) as {
-      error?: string;
-      status?: string;
-      reason?: string;
-      winners?: unknown[];
-    } | null;
-    if (!res.ok) {
-      setMsg(body?.error || "Draw failed.");
-      return;
+    setBusyKey(`draw:${drawId}`);
+    try {
+      const res = await fetch("/api/finance/raffle/draw", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ drawId }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        status?: string;
+        reason?: string;
+        winners?: unknown[];
+        seed_commit?: string;
+      } | null;
+      if (!res.ok) {
+        setMsg(body?.error || "Draw failed.");
+        return;
+      }
+      if (body?.status === "cancelled_refunded") {
+        setMsg(`Draw cancelled and refunded (${body.reason || "shortfall"}).`);
+        setDrawRows((prev) =>
+          prev.map((d) =>
+            d.id === drawId ? { ...d, status: "cancelled_refunded" } : d
+          )
+        );
+        router.refresh();
+        return;
+      }
+      setMsg(
+        `Draw settled with ${Array.isArray(body?.winners) ? body.winners.length : 0} winner(s).`
+      );
+      setDrawRows((prev) =>
+        prev.map((d) =>
+          d.id === drawId
+            ? {
+                ...d,
+                status: "settled",
+                seed_commit: body?.seed_commit ?? d.seed_commit,
+              }
+            : d
+        )
+      );
+      router.refresh();
+    } finally {
+      setBusyKey(null);
     }
-    if (body?.status === "cancelled_refunded") {
-      setMsg(`Draw cancelled and refunded (${body.reason || "shortfall"}).`);
-      return;
-    }
-    setMsg(
-      `Draw settled with ${Array.isArray(body?.winners) ? body.winners.length : 0} winner(s).`
-    );
   }
 
   async function cancelDraw(drawId: string) {
@@ -165,25 +237,36 @@ export function FinanceControlTowerClient({
       return;
     }
     setMsg(null);
-    const res = await fetch("/api/finance/raffle/cancel", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ drawId }),
-    });
-    const body = (await res.json().catch(() => null)) as {
-      error?: string;
-      status?: string;
-      replayed?: boolean;
-    } | null;
-    if (!res.ok) {
-      setMsg(body?.error || "Cancel failed.");
-      return;
+    setBusyKey(`cancel:${drawId}`);
+    try {
+      const res = await fetch("/api/finance/raffle/cancel", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ drawId }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        status?: string;
+        replayed?: boolean;
+      } | null;
+      if (!res.ok) {
+        setMsg(body?.error || "Cancel failed.");
+        return;
+      }
+      setMsg(
+        body?.replayed
+          ? "Draw was already cancelled and refunded."
+          : "Draw cancelled; purchases and sponsorships refunded."
+      );
+      setDrawRows((prev) =>
+        prev.map((d) =>
+          d.id === drawId ? { ...d, status: "cancelled_refunded" } : d
+        )
+      );
+      router.refresh();
+    } finally {
+      setBusyKey(null);
     }
-    setMsg(
-      body?.replayed
-        ? "Draw was already cancelled and refunded."
-        : "Draw cancelled; purchases and sponsorships refunded."
-    );
   }
 
   async function saveFeeBps(drawId: string) {
@@ -201,13 +284,14 @@ export function FinanceControlTowerClient({
     ? Object.entries(reconciliation).filter(([key]) => key !== headlineKey)
     : [];
   const deskRows = Object.entries(metrics).filter(([key]) => key !== "open_p2p");
+  const lifecycleBusy = busyKey !== null;
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Admin"
         title="Finance desk"
-        description="All figures come from the live ledger. Save applies gateway settings."
+        description="Ledger supply, payment gateways, and owner raffle draw controls. Generate, run, and cancel call owner-only routes."
         action={
           <button
             type="button"
@@ -318,136 +402,211 @@ export function FinanceControlTowerClient({
         </div>
       </section>
 
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section
+        id="raffle-draws"
+        className="trc-card scroll-mt-24 rounded-3xl p-5 sm:p-6 space-y-4"
+      >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="trc-eyebrow">Raffle</p>
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
-              Raffle winner counts, audience & lifecycle
+              Draw desk — generate, settle, cancel
             </h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              Generate, run, and cancel call owner-only server routes. Cancel refunds tickets and sponsorships.
+            <p className="mt-1 max-w-2xl text-xs text-zinc-500">
+              Owner-only routes. Run draw publishes the seed commit if needed, freezes, then
+              settles. Cancel refunds tickets and sponsorships. Times are Africa/Lagos.
             </p>
           </div>
           <button
             type="button"
-            className="trc-gold-btn rounded-xl px-4 text-sm"
+            disabled={lifecycleBusy}
+            className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
             onClick={() => void generateWeeklyDraws()}
           >
-            Generate next 14 days
+            {busyKey === "generate" ? "Generating…" : "Generate next 14 days"}
           </button>
         </div>
-        {draws.length === 0 ? (
+        {drawRows.length === 0 ? (
           <EmptyState
             title="No raffle draws on the ledger"
-            description="Generate the next window to create upcoming draw rows."
+            description="Generate the next window to create upcoming draw rows with schedule and seed commit."
+            actionLabel={busyKey === "generate" ? "Generating…" : "Generate next 14 days"}
+            onAction={() => {
+              if (!lifecycleBusy) void generateWeeklyDraws();
+            }}
           />
         ) : (
-          <ul className="space-y-2">
-            {draws.map((d) => {
-              const terminal =
-                d.status === "settled" || d.status === "cancelled_refunded";
-              return (
-              <li key={d.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-zinc-300">
-                  {WEEKDAYS[d.weekday]} · ticket {formatTrcCoin(d.ticket_price)} · {d.status}
-                  {d.config_frozen ? " · frozen" : ""}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    className="trc-field max-w-24"
-                    value={winnerCounts[d.id]}
-                    disabled={d.config_frozen}
-                    onChange={(e) =>
-                      setWinnerCounts((prev) => ({
-                        ...prev,
-                        [d.id]: Number(e.target.value),
-                      }))
-                    }
-                    aria-label={`Winner count for ${WEEKDAYS[d.weekday]}`}
-                  />
-                  <button
-                    type="button"
-                    disabled={d.config_frozen}
-                    className="trc-btn-quiet disabled:opacity-40"
-                    onClick={() => void saveWinnerCount(d.id)}
-                  >
-                    Set winners
-                  </button>
-                  <select
-                    className="trc-field"
-                    disabled={d.config_frozen}
-                    value={audienceScopes[d.id] ?? "all"}
-                    onChange={(e) =>
-                      setAudienceScopes((prev) => ({
-                        ...prev,
-                        [d.id]:
-                          e.target.value === "subscribers_only"
-                            ? "subscribers_only"
-                            : "all",
-                      }))
-                    }
-                    aria-label={`Audience for ${WEEKDAYS[d.weekday]}`}
-                  >
-                    <option value="all">All members</option>
-                    <option value="subscribers_only">Subscribers only</option>
-                  </select>
-                  <button
-                    type="button"
-                    disabled={d.config_frozen}
-                    className="trc-btn-quiet disabled:opacity-40"
-                    onClick={() => void saveAudienceScope(d.id)}
-                  >
-                    Set audience
-                  </button>
-                  <select
-                    className="trc-field"
-                    disabled={d.config_frozen || Boolean(d.fee_frozen_at)}
-                    value={feeBps[d.id] ?? 1000}
-                    onChange={(e) =>
-                      setFeeBps((prev) => ({
-                        ...prev,
-                        [d.id]: Number(e.target.value),
-                      }))
-                    }
-                    aria-label={`Platform fee for ${WEEKDAYS[d.weekday]}`}
-                  >
-                    <option value={500}>5% fee</option>
-                    <option value={1000}>10% fee</option>
-                    <option value={1500}>15% fee</option>
-                    <option value={2000}>20% fee</option>
-                  </select>
-                  <button
-                    type="button"
-                    disabled={d.config_frozen || Boolean(d.fee_frozen_at)}
-                    className="trc-btn-quiet disabled:opacity-40"
-                    onClick={() => void saveFeeBps(d.id)}
-                  >
-                    Set fee
-                  </button>
-                  <button
-                    type="button"
-                    disabled={terminal}
-                    className="trc-gold-btn rounded-lg px-3 text-xs disabled:opacity-40"
-                    onClick={() => void runDraw(d.id)}
-                  >
-                    Run draw
-                  </button>
-                  <button
-                    type="button"
-                    disabled={terminal}
-                    className="trc-btn-quiet text-rose-200 disabled:opacity-40"
-                    onClick={() => void cancelDraw(d.id)}
-                  >
-                    Cancel &amp; refund
-                  </button>
-                </div>
-              </li>
-              );
-            })}
-          </ul>
+          <div className="overflow-x-auto rounded-2xl border border-[var(--trc-card-border)]">
+            <table className="trc-data-table min-w-[960px]">
+              <thead>
+                <tr>
+                  <th scope="col">Draw</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Sales close</th>
+                  <th scope="col">Draw at</th>
+                  <th scope="col">Seed</th>
+                  <th scope="col">Config</th>
+                  <th scope="col">Lifecycle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {drawRows.map((d) => {
+                  const terminal =
+                    d.status === "settled" || d.status === "cancelled_refunded";
+                  const rowBusy =
+                    busyKey === `draw:${d.id}` || busyKey === `cancel:${d.id}`;
+                  return (
+                    <tr key={d.id}>
+                      <td>
+                        <p className="font-semibold text-zinc-100">
+                          {WEEKDAYS[d.weekday] || "Draw"} · {formatTrcCoin(d.ticket_price)} TRC
+                        </p>
+                        <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                          {d.id.slice(0, 8)}…
+                          {d.config_frozen ? " · frozen" : ""}
+                        </p>
+                      </td>
+                      <td className="tabular">
+                        <span className="font-mono text-xs text-zinc-200">{d.status}</span>
+                      </td>
+                      <td className="tabular whitespace-nowrap">
+                        {formatSchedule(d.sales_close_at)}
+                      </td>
+                      <td className="tabular whitespace-nowrap">
+                        {formatSchedule(d.draw_at)}
+                      </td>
+                      <td>
+                        <span
+                          className={`font-mono text-xs ${
+                            d.seed_commit ? "text-emerald-200" : "text-amber-200"
+                          }`}
+                          title={d.seed_commit || "Seed commit not published yet"}
+                        >
+                          {shortCommit(d.seed_commit)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="flex flex-col gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={1}
+                              className="trc-field max-w-20 !py-1.5 text-xs"
+                              value={winnerCounts[d.id]}
+                              disabled={d.config_frozen || lifecycleBusy}
+                              onChange={(e) =>
+                                setWinnerCounts((prev) => ({
+                                  ...prev,
+                                  [d.id]: Number(e.target.value),
+                                }))
+                              }
+                              aria-label={`Winner count for ${WEEKDAYS[d.weekday]}`}
+                            />
+                            <button
+                              type="button"
+                              disabled={d.config_frozen || lifecycleBusy}
+                              className="trc-btn-quiet !min-h-0 !px-2 !py-1 text-[10px] disabled:opacity-40"
+                              onClick={() => void saveWinnerCount(d.id)}
+                            >
+                              Winners
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <select
+                              className="trc-field !py-1.5 text-xs"
+                              disabled={d.config_frozen || lifecycleBusy}
+                              value={audienceScopes[d.id] ?? "all"}
+                              onChange={(e) =>
+                                setAudienceScopes((prev) => ({
+                                  ...prev,
+                                  [d.id]:
+                                    e.target.value === "subscribers_only"
+                                      ? "subscribers_only"
+                                      : "all",
+                                }))
+                              }
+                              aria-label={`Audience for ${WEEKDAYS[d.weekday]}`}
+                            >
+                              <option value="all">All members</option>
+                              <option value="subscribers_only">Subscribers only</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={d.config_frozen || lifecycleBusy}
+                              className="trc-btn-quiet !min-h-0 !px-2 !py-1 text-[10px] disabled:opacity-40"
+                              onClick={() => void saveAudienceScope(d.id)}
+                            >
+                              Audience
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <select
+                              className="trc-field !py-1.5 text-xs"
+                              disabled={
+                                d.config_frozen ||
+                                Boolean(d.fee_frozen_at) ||
+                                lifecycleBusy
+                              }
+                              value={feeBps[d.id] ?? 1000}
+                              onChange={(e) =>
+                                setFeeBps((prev) => ({
+                                  ...prev,
+                                  [d.id]: Number(e.target.value),
+                                }))
+                              }
+                              aria-label={`Platform fee for ${WEEKDAYS[d.weekday]}`}
+                            >
+                              <option value={500}>5% fee</option>
+                              <option value={1000}>10% fee</option>
+                              <option value={1500}>15% fee</option>
+                              <option value={2000}>20% fee</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={
+                                d.config_frozen ||
+                                Boolean(d.fee_frozen_at) ||
+                                lifecycleBusy
+                              }
+                              className="trc-btn-quiet !min-h-0 !px-2 !py-1 text-[10px] disabled:opacity-40"
+                              onClick={() => void saveFeeBps(d.id)}
+                            >
+                              Fee
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            disabled={terminal || lifecycleBusy}
+                            className="trc-gold-btn rounded-lg px-3 py-1.5 text-xs disabled:opacity-40"
+                            onClick={() => void runDraw(d.id)}
+                          >
+                            {busyKey === `draw:${d.id}` ? "Running…" : "Run draw"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={terminal || lifecycleBusy}
+                            className="trc-btn-quiet text-rose-200 disabled:opacity-40"
+                            onClick={() => void cancelDraw(d.id)}
+                          >
+                            {busyKey === `cancel:${d.id}`
+                              ? "Cancelling…"
+                              : "Cancel & refund"}
+                          </button>
+                          {rowBusy ? (
+                            <p className="text-[10px] text-zinc-500">Working…</p>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

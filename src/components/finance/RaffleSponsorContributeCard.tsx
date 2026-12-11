@@ -9,6 +9,8 @@ import {
   type LedgerAttempt,
 } from "@/lib/finance/ledger-attempt";
 import { formatTrcCoin } from "@/lib/finance/money";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 const WEEKDAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -121,24 +123,43 @@ export function RaffleSponsorContributeCard({
   }
 
   return (
-    <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+    <section
+      id="raffle-sponsorship"
+      className="trc-card scroll-mt-24 rounded-3xl p-5 sm:p-6 space-y-4"
+    >
       <div>
         <p className="trc-eyebrow">Sponsorship Ledger</p>
         <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
-          Post Raffle Draw Sponsorship
+          Post raffle draw sponsorship
         </h2>
         <p className="mt-1 text-xs text-zinc-400">
           Debits an authorised company treasury or member sponsor wallet into the selected draw&apos;s
-          prize pool via <code className="text-zinc-200">trc_raffle_sponsor_contribute</code>.
+          prize pool. Owner finance desk only.
         </p>
       </div>
 
+      {statusMsg ? (
+        <StatusBanner tone={feedbackTone(statusMsg)} message={statusMsg} />
+      ) : null}
+
       {eligibleDraws.length === 0 ? (
-        <p className="trc-empty text-sm text-zinc-400">
-          No draft, scheduled, or open raffle draws are currently eligible for sponsorship.
-        </p>
+        <EmptyState
+          title="No eligible draws for sponsorship"
+          description="Draft, scheduled, or open raffle draws appear here after you generate the next window on the draw desk above."
+          actionLabel="Jump to draw desk"
+          actionHref="/admin/finance#raffle-draws"
+        />
       ) : (
         <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {sponsors.length === 0 && sourceKind === "company" ? (
+            <div className="sm:col-span-2 lg:col-span-4">
+              <StatusBanner
+                tone="warning"
+                title="No company sponsors on file"
+                message="Add an active sponsor on the Sponsors desk, or switch source to a member wallet."
+              />
+            </div>
+          ) : null}
           <label className="space-y-1 text-xs text-zinc-300">
             <span className="block font-semibold">Target draw</span>
             <select
@@ -224,13 +245,11 @@ export function RaffleSponsorContributeCard({
               disabled={busy}
               className="trc-gold-btn rounded-xl px-4 py-2 text-sm disabled:opacity-50"
             >
-              {busy ? "Posting..." : "Post Sponsorship Contribution"}
+              {busy ? "Posting..." : "Post sponsorship"}
             </button>
           </div>
         </form>
       )}
-
-      {statusMsg ? <p className="text-sm text-amber-200">{statusMsg}</p> : null}
     </section>
   );
 }

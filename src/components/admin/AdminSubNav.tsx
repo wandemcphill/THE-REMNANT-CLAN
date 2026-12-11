@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,6 +16,7 @@ import {
   Megaphone,
   Scale,
   BadgeCheck,
+  Ticket,
 } from "lucide-react";
 import {
   isPlatformOwnerRole,
@@ -34,11 +36,20 @@ type AdminTab = {
    * Clan admin alone is not enough (isClanAdmin ≠ treasury authority).
    */
   treasuryAccess?: boolean;
+  /** Match active state against this path when href includes a hash (e.g. finance#raffle). */
+  activePath?: string;
 };
 
 const ADMIN_TABS: AdminTab[] = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/finance", label: "Finance Tower", icon: Banknote, ownerOnly: true },
+  {
+    href: "/admin/finance#raffle-draws",
+    label: "Raffle Draws",
+    icon: Ticket,
+    ownerOnly: true,
+    activePath: "/admin/finance",
+  },
   { href: "/admin/disputes", label: "Dispute desk", icon: Scale, ownerOnly: true },
   { href: "/admin/treasury", label: "Treasury", icon: Coins, treasuryAccess: true },
   { href: "/admin/traders", label: "Trader KYC", icon: BadgeCheck },
@@ -70,6 +81,7 @@ export function AdminSubNav({
   hasTreasuryAccess?: boolean | null;
 }) {
   const pathname = usePathname();
+  const [hash, setHash] = useState("");
   const isOwner = isPlatformOwnerRole(viewerRole);
   const tabs = ADMIN_TABS.filter((item) => {
     if (item.treasuryAccess) {
@@ -81,6 +93,13 @@ export function AdminSubNav({
     return isOwner;
   });
 
+  useEffect(() => {
+    const syncHash = () => setHash(window.location.hash.replace(/^#/, ""));
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [pathname]);
+
   return (
     <nav
       aria-label="Executive Suite Navigation"
@@ -88,13 +107,26 @@ export function AdminSubNav({
     >
       {tabs.map((item) => {
         const Icon = item.icon;
-        const active = item.exact
-          ? pathname === item.href
-          : pathname.startsWith(item.href);
+        const [pathOnly, itemHash] = item.href.split("#");
+        const matchPath = item.activePath ?? pathOnly;
+        const pathActive = item.exact
+          ? pathname === matchPath
+          : pathname === matchPath || pathname.startsWith(`${matchPath}/`);
+        const active = itemHash
+          ? pathActive && hash === itemHash
+          : pathActive &&
+            // Prefer the hash-specific sibling when present on this path.
+            !tabs.some(
+              (other) =>
+                other !== item &&
+                other.href.includes("#") &&
+                (other.activePath ?? other.href.split("#")[0]) === matchPath &&
+                hash === other.href.split("#")[1]
+            );
 
         return (
           <Link
-            key={item.href}
+            key={`${item.href}:${item.label}`}
             href={item.href}
             className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold transition sm:min-h-11 sm:px-3.5 sm:text-xs ${
               active

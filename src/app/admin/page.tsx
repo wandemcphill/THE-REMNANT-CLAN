@@ -7,6 +7,7 @@ import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
 import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
 import { resolveAdminPageGate } from "@/lib/auth/admin-page-gate";
+import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -54,6 +55,7 @@ export default async function AdminPage() {
     m4,
     m5,
     m6,
+    m7,
   ] = await Promise.all([
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
     supabase
@@ -85,8 +87,14 @@ export default async function AdminPage() {
       supabase.from("coin_listings").select("id", { count: "exact", head: true }).eq("status", "active"),
       supabase.from("giveaways").select("id", { count: "exact", head: true }).eq("status", "active"),
       supabase.from("posts").select("id", { count: "exact", head: true }),
+      supabase
+        .from("trc_raffle_draws")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["scheduled", "open", "closed"])
+        .not("draw_at", "is", null),
     ]);
 
+  const isOwner = isPlatformOwnerRole(currentUser.role);
   const metrics = [
     { label: "Registered Accounts", value: (members || []).length, href: null as string | null },
     { label: "Open Cash-Outs", value: m1.count ?? 0, href: "/admin/cashouts" },
@@ -94,6 +102,15 @@ export default async function AdminPage() {
     { label: "Box Applicants Pending", value: m3.count ?? 0, href: "/battles" },
     { label: "Active Coin Listings", value: m4.count ?? 0, href: "/marketplace/buy" },
     { label: "Active Giveaways", value: m5.count ?? 0, href: "/giveaways" },
+    ...(isOwner
+      ? [
+          {
+            label: "Raffle draws (open window)",
+            value: m7.count ?? 0,
+            href: "/admin/finance#raffle-draws" as string | null,
+          },
+        ]
+      : []),
     { label: "Feed Posts", value: m6.count ?? 0, href: "/" },
     { label: "Ad Proposals", value: (inquiries || []).length, href: "/advertise" },
   ];
@@ -144,6 +161,14 @@ export default async function AdminPage() {
           <Link href="/admin/cashouts" className="trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2">
             Cash-outs ({m1.count ?? 0})
           </Link>
+          {isOwner ? (
+            <Link
+              href="/admin/finance#raffle-draws"
+              className="trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2"
+            >
+              Raffle draws ({m7.count ?? 0})
+            </Link>
+          ) : null}
           <Link href="/admin/audience" className="trc-btn-quiet !min-h-0 !rounded-full !px-3.5 !py-2">
             Audience blast
           </Link>

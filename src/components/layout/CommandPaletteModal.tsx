@@ -370,11 +370,20 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/admin/finance",
     title: "Finance Control Tower (Admin)",
-    subtitle: "Raffle fee bps, draw settlement & finance operations",
+    subtitle: "Ledger supply, payment gateways & finance operations",
     section: "Staff Operations",
-    keywords: "admin finance raffle fee draw",
+    keywords: "admin finance ledger gateway providers",
     icon: Banknote,
     adminOnly: true,
+  },
+  {
+    href: "/admin/finance#raffle-draws",
+    title: "Raffle Draw Desk (Admin)",
+    subtitle: "Generate, settle, cancel & seed-aware owner draw controls",
+    section: "Staff Operations",
+    keywords: "admin raffle draw settle cancel seed fee generate",
+    icon: Banknote,
+    platformOwnerOnly: true,
   },
   {
     href: "/admin/treasury",

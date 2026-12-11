@@ -29,6 +29,7 @@ describe("AdminSubNav gates", () => {
       screen.getByRole("link", { name: /Command Center/i })
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Finance Tower/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Raffle Draws/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /Dispute desk/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Treasury$/i })).toBeNull();
   });
@@ -36,6 +37,9 @@ describe("AdminSubNav gates", () => {
   it("shows owner desks and treasury for Mumcy Imisi", () => {
     render(<AdminSubNav viewerRole="mumcy_imisi" />);
     expect(screen.getByRole("link", { name: /Finance Tower/i })).toBeInTheDocument();
+    const raffle = screen.getByRole("link", { name: /Raffle Draws/i });
+    expect(raffle).toBeInTheDocument();
+    expect(raffle).toHaveAttribute("href", "/admin/finance#raffle-draws");
     expect(screen.getByRole("link", { name: /Dispute desk/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Treasury$/i })).toBeInTheDocument();
   });
@@ -46,6 +50,7 @@ describe("AdminSubNav gates", () => {
     );
     expect(screen.getByRole("link", { name: /^Treasury$/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Finance Tower/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Raffle Draws/i })).toBeNull();
   });
 });
 
