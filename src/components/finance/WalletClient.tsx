@@ -19,6 +19,7 @@ import {
   saveStoredLedgerAttempt,
   type LedgerAttempt,
 } from "@/lib/finance/ledger-attempt";
+import { ORDINARY_AVAILABLE_LABEL } from "@/lib/finance/wallet-integrity";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -98,10 +99,13 @@ export function WalletClient({
         const replayed = Boolean(
           (data as { idempotent?: boolean } | null)?.idempotent
         );
+        const converted = String(
+          (data as { converted?: string | number } | null)?.converted ?? amount
+        );
         setConvertNotice(
           replayed
-            ? "This conversion was already posted. No second debit was made."
-            : `Converted ${amount} Withdrawable Prize TRC to Ordinary TRC.`
+            ? `This conversion was already posted (${converted} TRC). No second debit was made.`
+            : `Converted ${converted} Withdrawable Prize TRC to Ordinary TRC.`
         );
         setConvertAmount("");
         router.refresh();
@@ -146,9 +150,9 @@ export function WalletClient({
           </div>
         ) : (
           <div className="mt-8">
-            <p className="trc-eyebrow">Available balance</p>
+            <p className="trc-eyebrow">{ORDINARY_AVAILABLE_LABEL}</p>
             <div className="mt-1 font-display text-5xl font-bold tracking-tight text-amber-200 sm:text-6xl">
-              {formatTrcCoin(summary.available)}
+              {formatTrcCoin(classifications?.ordinary ?? summary.available)}
             </div>
             <div className="mt-6 grid gap-2 sm:grid-cols-3">
               <Metric
@@ -165,8 +169,9 @@ export function WalletClient({
               />
             </div>
             <p className="mt-3 text-sm text-zinc-400">
-              Ordinary: gifts & raffles. Promotional: raffles only. Withdrawable Prize:
-              marketplace sale or free 1:1 convert to Ordinary (not giftable directly).
+              Ordinary: gifts & raffles. Promotional: raffles only (includes the daily 5 TRC
+              claim). Withdrawable Prize: marketplace sale or free 1:1 convert to Ordinary —
+              never mixed with promotional claims.
             </p>
           </div>
         )}
