@@ -29,7 +29,7 @@ import {
   stageWheelProductDisclaimer,
 } from "@/lib/live/stage-wheel";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 export interface StageGiveawayEntrant {
   giveawayId: string;
@@ -618,11 +618,14 @@ export function LiveStageClient({
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Run Official Server Draw (ignores TV spin)</span>
                     </button>
-                    {awardingStatus && (
-                      <p className="text-xs font-bold text-emerald-300">
-                        {awardingStatus}
-                      </p>
-                    )}
+                    {awardingStatus ? (
+                      <StatusBanner
+                        tone={
+                          awardingStatus.startsWith("Error:") ? "error" : "success"
+                        }
+                        message={awardingStatus.replace(/^Error:\s*/, "")}
+                      />
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -653,11 +656,9 @@ export function LiveStageClient({
                   </option>
                 </select>
 
-                {wheelPool.emptyReason && (
-                  <p className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
-                    {wheelPool.emptyReason}
-                  </p>
-                )}
+                {wheelPool.emptyReason ? (
+                  <StatusBanner tone="warning" message={wheelPool.emptyReason} />
+                ) : null}
 
                 {offerServerDraw && (
                   <button
@@ -669,9 +670,14 @@ export function LiveStageClient({
                     Run Official Server Draw for this giveaway
                   </button>
                 )}
-                {awardingStatus && !winnerSlot && (
-                  <p className="text-xs font-bold text-emerald-300">{awardingStatus}</p>
-                )}
+                {awardingStatus && !winnerSlot ? (
+                  <StatusBanner
+                    tone={
+                      awardingStatus.startsWith("Error:") ? "error" : "info"
+                    }
+                    message={awardingStatus.replace(/^Error:\s*/, "")}
+                  />
+                ) : null}
 
                 <form onSubmit={addCustomSlice} className="pt-2 space-y-2">
                   <label className="block text-[11px] font-bold text-zinc-300">

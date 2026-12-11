@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { LiveInteractiveSession, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 interface DeskMessage {
   id: string;
@@ -32,7 +32,10 @@ export function ModeratorDesk({
 }) {
   const [log, setLog] = useState<DeskLog[]>([]);
   const [muted, setMuted] = useState<string[]>([]);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{
+    tone: "error" | "success" | "info";
+    message: string;
+  } | null>(null);
 
   if (!isClanStaff(currentUser?.role)) return null;
 
@@ -53,25 +56,25 @@ export function ModeratorDesk({
     const who = message.user?.username || "a member";
     if (muteErr) {
       pushLog(`Could not persist mute for @${who}: ${muteErr.message}`);
-      setNote(muteErr.message);
+      setNote({ tone: "error", message: muteErr.message });
       return;
     }
     await supabase.from("live_chat_messages").delete().eq("id", message.id);
     setMuted((prev) => (prev.includes(message.user_id) ? prev : [...prev, message.user_id]));
     pushLog(`Muted @${who} in DB and removed that line.`);
-    setNote(`Muted @${who}.`);
+    setNote({ tone: "success", message: `Muted @${who}.` });
   }
 
   async function unmute(userId: string) {
     const supabase = createClient();
     const { error } = await supabase.from("trc_live_chat_mutes").delete().eq("user_id", userId);
     if (error) {
-      setNote(error.message);
+      setNote({ tone: "error", message: error.message });
       return;
     }
     setMuted((prev) => prev.filter((id) => id !== userId));
     pushLog(`Unmuted user ${userId.slice(0, 8)}.`);
-    setNote("Member unmuted.");
+    setNote({ tone: "success", message: "Member unmuted." });
   }
 
   async function pin(message: DeskMessage) {
@@ -82,7 +85,11 @@ export function ModeratorDesk({
       .eq("id", message.id);
     const who = message.user?.username || "a member";
     pushLog(error ? `Pin failed for @${who}.` : `Pinned @${who}.`);
-    setNote(error ? error.message : `Pinned @${who}.`);
+    setNote(
+      error
+        ? { tone: "error", message: error.message }
+        : { tone: "success", message: `Pinned @${who}.` }
+    );
   }
 
   async function endVote(session: LiveInteractiveSession) {
@@ -92,7 +99,11 @@ export function ModeratorDesk({
       .update({ status: "closed" })
       .eq("id", session.id);
     pushLog(error ? `Could not end “${session.title}”.` : `Ended the vote “${session.title}”.`);
-    setNote(error ? error.message : `Ended “${session.title}”.`);
+    setNote(
+      error
+        ? { tone: "error", message: error.message }
+        : { tone: "success", message: `Ended “${session.title}”.` }
+    );
   }
 
   const visible = messages.filter((message) => !muted.includes(message.user_id)).slice(0, 6);
@@ -112,7 +123,10 @@ export function ModeratorDesk({
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-white">Lounge lines</h3>
           {visible.length === 0 ? (
-            <EmptyState title="No lounge lines yet." />
+            <EmptyState
+              title="No lounge lines yet"
+              description="Recent public chat lines appear here for mute and pin actions."
+            />
           ) : (
             visible.map((message) => (
               <div key={message.id} className="rounded-2xl border border-white/10 bg-black/40 p-3">
@@ -137,7 +151,10 @@ export function ModeratorDesk({
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-white">Open votes</h3>
           {openVotes.length === 0 ? (
-            <EmptyState title="No live vote is open." />
+            <EmptyState
+              title="No live vote is open"
+              description="Interactive rounds launched from the Box Game deck show up here to end."
+            />
           ) : (
             openVotes.map((session) => (
               <div key={session.id} className="rounded-2xl border border-white/10 bg-black/40 p-3">
@@ -157,7 +174,7 @@ export function ModeratorDesk({
           )}
         </div>
       </div>
-      {note && <p className="text-sm text-emerald-200">{note}</p>}
+      {note ? <StatusBanner tone={note.tone} message={note.message} /> : null}
       {muted.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-zinc-400">Session mutes:</span>
@@ -177,7 +194,10 @@ export function ModeratorDesk({
         <h3 className="text-sm font-bold text-white">Log</h3>
         {log.length === 0 ? (
           <div className="mt-2">
-            <EmptyState title="No actions yet this sitting." />
+            <EmptyState
+              title="No actions yet this sitting"
+              description="Mute, pin, and end-vote actions are listed here for this session."
+            />
           </div>
         ) : (
           <ul className="mt-2 space-y-1">

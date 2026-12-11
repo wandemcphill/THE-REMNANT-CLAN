@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type PublicCampaign = {
   id: string;
@@ -28,6 +30,8 @@ type Participation = {
   review_notes?: string | null;
 };
 
+type Feedback = { tone: "error" | "success" | "warning" | "info"; message: string };
+
 export function CampaignsMemberClient({
   signedIn,
   initialCampaigns,
@@ -36,7 +40,7 @@ export function CampaignsMemberClient({
   initialCampaigns: PublicCampaign[];
 }) {
   const [campaigns] = useState(initialCampaigns);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [evidenceById, setEvidenceById] = useState<Record<string, string>>({});
   const [urlById, setUrlById] = useState<Record<string, string>>({});
@@ -62,11 +66,14 @@ export function CampaignsMemberClient({
 
   function openTarget(campaign: PublicCampaign) {
     if (!signedIn) {
-      setMsg("Sign in to participate.");
+      setFeedback({
+        tone: "warning",
+        message: "Sign in to record participation and submit evidence.",
+      });
       return;
     }
     start(async () => {
-      setMsg(null);
+      setFeedback(null);
       setPendingId(campaign.id);
       const supabase = createClient();
       const { error } = await supabase.rpc("trc_campaign_record_action", {
@@ -76,16 +83,18 @@ export function CampaignsMemberClient({
       });
       setPendingId(null);
       if (error) {
-        setMsg(error.message);
+        setFeedback({ tone: "error", message: error.message });
         return;
       }
       setParticipation((prev) => ({
         ...prev,
         [campaign.id]: { ...prev[campaign.id], has_receipt: true },
       }));
-      setMsg(
-        "Click receipt recorded. A click is not proof of completion — submit evidence below."
-      );
+      setFeedback({
+        tone: "info",
+        message:
+          "Click receipt recorded. A click is not proof of completion — submit evidence below.",
+      });
       if (campaign.target_url) {
         window.open(campaign.target_url, "_blank", "noopener,noreferrer");
       }
@@ -94,11 +103,14 @@ export function CampaignsMemberClient({
 
   function submitEvidence(campaignId: string) {
     if (!signedIn) {
-      setMsg("Sign in to participate.");
+      setFeedback({
+        tone: "warning",
+        message: "Sign in to submit campaign evidence for review.",
+      });
       return;
     }
     start(async () => {
-      setMsg(null);
+      setFeedback(null);
       setPendingId(campaignId);
       const supabase = createClient();
       const { data, error } = await supabase.rpc("trc_campaign_submit_evidence", {
@@ -110,7 +122,7 @@ export function CampaignsMemberClient({
       });
       setPendingId(null);
       if (error) {
-        setMsg(error.message);
+        setFeedback({ tone: "error", message: error.message });
         return;
       }
       setParticipation((prev) => ({
@@ -123,7 +135,11 @@ export function CampaignsMemberClient({
           review_notes: null,
         },
       }));
-      setMsg("Evidence submitted for staff review. Reward is granted only after approval.");
+      setFeedback({
+        tone: "success",
+        message:
+          "Evidence submitted for staff review. Reward is granted only after approval.",
+      });
     });
   }
 
@@ -133,23 +149,56 @@ export function CampaignsMemberClient({
         eyebrow="Promotional TRC"
         title="Campaigns"
         description="Follow the instructions and submit evidence. A website click is only a participation receipt — not verified completion. Rewards are Promotional TRC granted once after staff approval."
+        action={
+          !signedIn ? (
+            <Link
+              href="/auth?mode=login&next=/wallet/campaigns"
+              className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm"
+            >
+              Sign in to participate
+            </Link>
+          ) : (
+            <Link href="/wallet" className="trc-btn-quiet">
+              Back to wallet
+            </Link>
+          )
+        }
       />
 
-      {msg ? <p className="mt-4 text-sm text-amber-200">{msg}</p> : null}
+      {!signedIn ? (
+        <StatusBanner
+          className="mt-4"
+          tone="warning"
+          title="Sign-in required"
+          message="Browse open campaigns below. Sign in to record a click receipt and submit evidence."
+        />
+      ) : null}
+
+      {feedback ? (
+        <StatusBanner className="mt-4" tone={feedback.tone} message={feedback.message} />
+      ) : null}
 
       {campaigns.length === 0 ? (
-        <EmptyState title="No active campaigns right now." detail="New promotional tasks appear here when staff publish them." />
+        <div className="mt-6">
+          <EmptyState
+            eyebrow="Campaigns"
+            title="No active campaigns right now"
+            description="New promotional tasks appear here when staff publish them. Check LIVE announcements or come back after the next clan push."
+            actionLabel="Open LIVE dashboard"
+            actionHref="/live"
+          />
+        </div>
       ) : (
-      <ul className="trc-card trc-fade-in mt-6 rounded-3xl p-5 sm:p-6 space-y-3">
+        <ul className="trc-card trc-fade-in mt-6 space-y-4 rounded-3xl p-4 sm:space-y-3 sm:p-6">
           {campaigns.map((c) => {
             const part = participation[c.id];
             const status = part?.submission_status;
             return (
               <li key={c.id} className="trc-row space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-zinc-100">{c.title}</p>
-                    <p className="text-xs text-zinc-500">
+                    <p className="mt-0.5 text-xs text-zinc-500">
                       {c.campaign_type} · up to {c.reward_amount} Promotional TRC
                       {c.status ? ` · ${c.status}` : ""}
                     </p>
@@ -192,7 +241,7 @@ export function CampaignsMemberClient({
                     type="button"
                     disabled={pending || !signedIn}
                     onClick={() => openTarget(c)}
-                    className="trc-btn-quiet shrink-0 disabled:opacity-50"
+                    className="trc-btn-quiet w-full shrink-0 disabled:opacity-50 sm:w-auto"
                   >
                     {pendingId === c.id
                       ? "Working…"
@@ -233,7 +282,7 @@ export function CampaignsMemberClient({
                           !(urlById[c.id] || "").trim())
                       }
                       onClick={() => submitEvidence(c.id)}
-                      className="trc-gold-btn justify-self-start rounded-xl px-4 text-sm disabled:opacity-50"
+                      className="trc-gold-btn w-full justify-self-stretch rounded-xl px-4 text-sm disabled:opacity-50 sm:w-auto sm:justify-self-start"
                     >
                       {status === "pending"
                         ? "Update evidence submission"
@@ -241,14 +290,15 @@ export function CampaignsMemberClient({
                     </button>
                   </div>
                 ) : (
-                  <p className="text-sm text-emerald-300">
-                    Approved{part?.rewarded ? " and rewarded" : ""}.
-                  </p>
+                  <StatusBanner
+                    tone="success"
+                    message={`Approved${part?.rewarded ? " and rewarded" : ""}.`}
+                  />
                 )}
               </li>
             );
           })}
-      </ul>
+        </ul>
       )}
     </div>
   );

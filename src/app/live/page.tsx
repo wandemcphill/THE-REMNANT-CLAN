@@ -184,7 +184,7 @@ export default async function LivePage() {
         initialChat={chatRows || []}
       />
 
-      <div className="trc-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="trc-card flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           <p className="trc-eyebrow inline-flex items-center gap-1.5">
             <Tv className="h-3.5 w-3.5" /> Host tools
@@ -193,13 +193,13 @@ export default async function LivePage() {
             Full-screen TV spin wheel and battle scoreboard
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/recap" className="trc-btn-quiet">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <Link href="/recap" className="trc-btn-quiet w-full justify-center sm:w-auto">
             Public recap
           </Link>
           <Link
             href="/live/stage"
-            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
+            className="trc-gold-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:w-auto"
           >
             <span>Open TV Stage</span>
             <ArrowRight className="h-3.5 w-3.5" />
