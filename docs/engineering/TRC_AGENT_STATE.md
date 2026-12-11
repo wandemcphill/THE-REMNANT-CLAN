@@ -1,29 +1,31 @@
 # TRC Agent State
 
-**Updated:** 2026-12-11 11:05 Africa/Lagos  
-**Agent:** Grok Build worker (`bc-f3582f17-52ab-5512-b4cc-d068da86a51d`) · Project TRC-15  
+**Updated:** 2026-12-11 11:20 Africa/Lagos  
+**Agent:** Grok Build worker (`bc-6bcf4b02-be16-5554-a4ae-75ec6cc7d696`) · Project TRC-27  
 **Repo:** `wandemcphill/THE-REMNANT-CLAN`  
-**Base:** `main` @ `24bdf1f` (includes #269)
+**Base:** `main` @ `0f6e584` (includes #256–#279)
 
 ## Phase
 
-`DOCUMENTATION` — Merge wave #256–#269 on `main`. PR #270 docs refresh. Live apply TRC-13 **verified**: `20261279`–`86` already on live ledger (session-pooler spot-checks; no new SQL).
+`DOCUMENTATION` — Merge wave #256–#279 on `main`. Live apply TRC-13 **verified**: `20261279`–`86` already on live ledger (session-pooler spot-checks; no new SQL). Host secrets **blueprint** landed (#277); live Arena/finance/provider/store secrets still owner.
 
 ## Owned PRs
 
 | PR | Branch | CI | Notes |
 |---|---|---|---|
-| [#270](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/270) | `cursor/engineering-docs-refresh-a51d` | docs `paths-ignore` | Docs refresh; coordinator merges when pushed |
+| (this) | `cursor/engineering-parity-refresh-d696` | docs `paths-ignore` | Parity refresh after #270–#279 |
 
 ## Parallel ownership (do not duplicate)
 
 | Work | Owner |
 |---|---|
-| Live migration apply TRC-13 | done (`bc-9568e36e`) — verified |
+| Live migration apply TRC-13 | done — verified |
+| Host secrets blueprint | done (#277) — placeholders only |
+| Live secret values + password rotate + store signing | **owner** |
 
-## Merged on `main` (wave complete)
+## Merged on `main` (wave complete through #279)
 
-#256 arena queue · #257 workspace docs · #258 wholesale recover · #259 npm audit · #260 wallet ledger · #261 notifications truth · #262 raffle orphan · #264 auth RLS · #265 box/stage · #266 arena abandon · #267 ads · #268 admin · **#269 admin extras + `20261286`**
+#256–#269 prior integrity/admin wave · **#270** docs · **#271** forbidden-role matrix · **#272** claim/raffle/P2P journeys · **#273** giveaway≠raffle · **#274** Quiz Arena requeue · **#275** notif deepen · **#276** terminology · **#277** host secrets blueprint · **#278** treasury evidence · **#279** mobile PWA shell
 
 ## Migrations
 
@@ -36,6 +38,6 @@
 ## Blockers (owner)
 
 1. **Rotate Supabase DB password** — credentials were exposed in chat for TRC-13.
-2. Set `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT`.
-3. Configure `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` (Actions + host) for wholesale recover cron.
-4. Provider secrets (comms + payments) for go-live.
+2. Set live Arena/finance host secrets per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_DB_ENABLED`, `TRC_ARENA_RNG_SALT`, `TRC_FINANCE_WORKER_SECRET`, Actions `TRC_APP_URL`).
+3. Provider secrets (comms + payments) for go-live.
+4. Store signing + release artifacts (Android Play AAB / iOS IPA) after `#279` shell polish.

@@ -65,6 +65,22 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 ## ADR-008 — Post-merge docs refresh before new feature work
 
-**Context:** Merge wave #256–#269 left engineering registers describing open/blocked PRs that are now on `main`.  
-**Decision:** Refresh parity/queue/state/plan/log (and clearly stale map/ADRs/gates) via PR #270 before selecting new implementation work.  
-**Consequences:** Agents pick from current blockers (live-apply confirm, Arena env, finance/provider secrets) instead of re-shipping merged code.
+**Context:** Merge waves leave engineering registers describing open/blocked PRs that are already on `main`.  
+**Decision:** Refresh parity/queue/state/plan/log (and clearly stale map/ADRs/gates) after each significant merge wave (#270 after #256–#269; this refresh after #270–#279) before selecting new implementation work.  
+**Consequences:** Agents pick from current blockers (owner password rotate, live Arena/finance secrets, provider secrets, store signing) instead of re-shipping merged code.
+
+---
+
+## ADR-009 — Host secrets blueprint without live values
+
+**Context:** Arena and wholesale recover remain fail-closed / skip-cron without host + Actions secrets; agents must not invent live credentials.  
+**Decision:** Ship `.github/host-secrets.blueprint.yml` (#277) with placeholders only; document owner checklist; keep defaults off.  
+**Consequences:** Code and docs can describe required keys; production enablement is explicitly owner-owned (TQ-07 / TQ-12).
+
+---
+
+## ADR-010 — Giveaways stay product-separate from paid raffle
+
+**Context:** UI/copy sometimes conflated free/PIN giveaways with paid weekday TRC Coin raffle.  
+**Decision:** Keep routes/RPCs separate; fix CTAs/labels (#273); preserve legacy schema column names where renaming is risky.  
+**Consequences:** FP-GIVEAWAY remains its own capability; raffle journeys (#272) do not cover giveaway enter/draw.

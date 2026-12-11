@@ -4,6 +4,28 @@ Append-only session log. Newest entries at the top.
 
 ---
 
+## 2026-12-11 — Africa/Lagos — Docs refresh after merge wave #270–#279
+
+### PLANNING
+- Objective: align engineering registers with `main` @ `0f6e584` after #270–#279.
+- Constraints: docs-only; no migrations; no live secrets; next free migration id remains **`20261287+`**.
+
+### INVESTIGATION
+- Live migrations `20261279`–`20261286` already **verified** (TRC-13); no new SQL.
+- Host secrets blueprint **landed** (#277) — placeholders only.
+- Code wave: forbidden-role matrix (#271), TQ-10 journeys (#272), giveaway≠raffle (#273), Quiz Arena requeue (#274), notif deepen (#275), terminology (#276), treasury evidence (#278), mobile PWA polish (#279).
+
+### IMPLEMENTATION
+- Updated `TRC_FEATURE_PARITY.md`, `TRC_TASK_QUEUE.md`, `TRC_AGENT_STATE.md`, `TRC_IMPLEMENTATION_PLAN.md`, `TRC_ENGINEERING_LOG.md`.
+- Touched `TRC_SYSTEM_MAP.md`, `TRC_ARCHITECTURE_DECISIONS.md`, `TRC_RELEASE_GATES.md` where stale.
+- Reclassified: FP-TREASURY → B (#278); FP-CLAIM/RAFFLE/P2P journey gaps closed (#272); Arena queue stays **D** until live env; mobile stays **C** until store signing.
+
+### VERIFICATION
+- Docs-only; CI expected to `paths-ignore`.
+- Remaining owner P0: password rotate + set live Arena/finance secrets + provider secrets + store signing.
+
+---
+
 ## 2026-12-11 — Africa/Lagos — Docs PR #270: live apply TRC-13 verified
 
 ### VERIFICATION (relayed)
