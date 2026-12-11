@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
+import { denyUnlessPrivilege } from "@/lib/auth/api-role-gates";
 import { createClient } from "@/lib/supabase/server";
-import { isClanStaff } from "@/lib/clan-config";
 import { quizPackTitle, READY_QUIZ_BANKS } from "@/lib/quiz-banks";
 import type { Profile, QuizTheme } from "@/types/database";
 
@@ -17,22 +17,21 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  }
-
-  // Match QuizArenaClient host builder (isClanStaff). RLS also enforces this;
+  // Match QuizArenaClient host builder (clan_staff). RLS also enforces this;
   // fail closed here so a broken policy cannot open packs for ordinary members.
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me || !isClanStaff((me as Profile).role)) {
-    return NextResponse.json(
-      { error: "Only TRC staff can open a quiz pack" },
-      { status: 403 }
-    );
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const denied = denyUnlessPrivilege(
+    { userId: user?.id ?? null, role: (me as Profile | null)?.role },
+    "clan_staff",
+    {
+      unauth: "Sign in required",
+      forbid: "Only TRC staff can open a quiz pack",
+    }
+  );
+  if (denied || !user) {
+    return denied ?? NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);

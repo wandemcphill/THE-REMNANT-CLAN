@@ -15,7 +15,7 @@ import {
   type SupabaseArenaDbClient,
 } from "@/lib/arena/supabase-store";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { isClanAdmin } from "@/lib/clan-config";
+import { roleMeetsPrivilege } from "@/lib/auth/api-role-gates";
 import type { PrizeFundingRecord } from "@/lib/monetization/prize-funding";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
@@ -528,6 +528,6 @@ export async function resolveNextRequestArenaAuth(): Promise<ArenaRequestAuth> {
     .maybeSingle();
   return {
     userId: user.id,
-    isStaff: Boolean(me && isClanAdmin((me as Pick<Profile, "role">).role)),
+    isStaff: roleMeetsPrivilege((me as Pick<Profile, "role"> | null)?.role, "clan_admin"),
   };
 }

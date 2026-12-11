@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
+import { denyUnlessPrivilege } from "@/lib/auth/api-role-gates";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import type { Profile } from "@/types/database";
 
 export const runtime = "nodejs";
@@ -16,24 +16,20 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  }
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  const role = (me as Profile | null)?.role;
-  const isFinanceReviewer =
-    isPlatformOwnerRole(role) || role === "chief_moderator" || role === "moderator";
-  if (!me || !isFinanceReviewer) {
-    return NextResponse.json(
-      { error: "KYC review restricted to finance reviewers" },
-      { status: 403 }
-    );
-  }
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+
+  const denied = denyUnlessPrivilege(
+    { userId: user?.id ?? null, role: (me as Profile | null)?.role },
+    "finance_reviewer",
+    {
+      unauth: "Sign in required",
+      forbid: "KYC review restricted to finance reviewers",
+    }
+  );
+  if (denied || !user) return denied ?? NextResponse.json({ error: "Sign in required" }, { status: 401 });
 
   const body = (await request.json()) as { documentId?: string };
   if (!body.documentId) {

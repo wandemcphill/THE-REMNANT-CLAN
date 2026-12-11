@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
+import { denyUnlessPrivilege } from "@/lib/auth/api-role-gates";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import type { Profile } from "@/types/database";
 
 export const runtime = "nodejs";
@@ -11,18 +11,17 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  }
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me || !isPlatformOwnerRole((me as Profile).role)) {
-    return NextResponse.json({ error: "Owner only" }, { status: 403 });
-  }
+  const { data: me } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+
+  const denied = denyUnlessPrivilege(
+    { userId: user?.id ?? null, role: (me as Profile | null)?.role },
+    "platform_owner",
+    { unauth: "Sign in required", forbid: "Owner only" }
+  );
+  if (denied) return denied;
 
   const service = createServiceRoleClient();
   if (!service) {
