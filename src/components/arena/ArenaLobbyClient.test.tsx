@@ -176,4 +176,109 @@ describe("ArenaLobbyClient", () => {
       );
     });
   });
+
+  it("shows a non-trapping Resume active match banner on initial GET matched instead of auto-redirecting", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/api/arena/matches")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, matches: [] }),
+          };
+        }
+        if (url.includes("/api/arena/queue") && !init?.method) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              status: "matched",
+              matchId: "m-active-77",
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      })
+    );
+
+    render(<ArenaLobbyClient isAuthenticated isStaff={false} username="fan" />);
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /resume active match/i })).toHaveAttribute(
+        "href",
+        "/arena/m-active-77"
+      );
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("disables queue buttons when storageConfigured is false", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/arena/matches")) {
+          return {
+            ok: false,
+            status: 503,
+            json: async () => ({
+              ok: false,
+              storageConfigured: false,
+              error: "Arena storage disabled",
+            }),
+          };
+        }
+        return {
+          ok: false,
+          status: 503,
+          json: async () => ({ ok: false, storageConfigured: false }),
+        };
+      })
+    );
+
+    render(<ArenaLobbyClient isAuthenticated isStaff={false} username="fan" />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /queue 1v1/i })).toBeDisabled();
+    });
+  });
+
+  it("shows staff Sweep stale and scheduled Start controls when storage is configured", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/arena/matches")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              storageConfigured: true,
+              matches: [
+                {
+                  matchId: "m-sched-9",
+                  gameType: "quiz_arena",
+                  status: "scheduled",
+                  broadcastDelayMs: 0,
+                  currentSeq: 0,
+                  round: 1,
+                  prizeVerified: false,
+                  winnerId: null,
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: "idle" }) };
+      })
+    );
+
+    render(<ArenaLobbyClient isAuthenticated isStaff username="chief" />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /sweep stale/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^start$/i })).toBeInTheDocument();
+    });
+  });
 });

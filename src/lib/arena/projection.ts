@@ -53,6 +53,11 @@ export interface AuthoritativeMatchState {
   submissionsByUser: Record<string, AuthoritativeSubmission>;
   penaltyRound: AuthoritativePenaltyRoundState | null;
   winnerId: string | null;
+  gameShowMeta?: {
+    phase: string;
+    activeTurnUserId: string | null;
+    activeBuzzerUserId: string | null;
+  };
   /** Full animation history; stripped in low-data mode. */
   recentAnimationHistory?: Array<Record<string, unknown>>;
   /** Optional tournament advancement hints suppressed during replays of active tournaments. */
@@ -116,6 +121,11 @@ export interface ProjectedMatchState {
   penaltyRound: ProjectedPenaltyRoundView | null;
   winnerId: string | null;
   upcomingQuestionCount: number;
+  gameShowMeta?: {
+    phase: string;
+    activeTurnUserId: string | null;
+    activeBuzzerUserId: string | null;
+  };
   /** True when current authoritative state is newer than the public broadcast release window. */
   broadcastPending?: boolean;
   recentAnimationHistory?: Array<Record<string, unknown>>;
@@ -217,6 +227,7 @@ export function projectMatchStateForViewer(
     penaltyRound,
     winnerId: state.winnerId,
     upcomingQuestionCount: state.upcomingQuestions.length,
+    ...(state.gameShowMeta ? { gameShowMeta: state.gameShowMeta } : {}),
   };
 
   if (!isLowData && state.recentAnimationHistory) {

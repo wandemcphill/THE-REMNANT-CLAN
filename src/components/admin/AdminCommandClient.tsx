@@ -53,6 +53,31 @@ interface SponsorOption {
   is_active: boolean;
 }
 
+interface SponsorshipEntitlementRow {
+  id: string;
+  sponsor_id: string;
+  ad_campaign_id: string | null;
+  tier: "principal" | "supporting";
+  category_key: string;
+  exclusive_category: boolean;
+  allowed_surfaces: string[];
+  starts_at: string;
+  ends_at: string;
+  approved_at: string | null;
+}
+
+interface AdSettlementRow {
+  id: string;
+  sponsor_id: string | null;
+  ad_campaign_id: string | null;
+  external_reference: string;
+  projected_ngn: number | string;
+  reconciled_ngn: number | string;
+  status: string;
+  reconciled_at: string | null;
+  created_at: string;
+}
+
 interface VerificationReqRow {
   id: string;
   request_type: string;
@@ -69,26 +94,36 @@ type AdminTab = "studio" | "members" | "approvals" | "affiliates";
 
 export function AdminCommandClient({
   currentUser,
+  initialTab = "studio",
   settings,
   members: initialMembers,
   inquiries: initialInquiries,
   pendingVerifications = [],
   campaigns: initialCampaigns = [],
   sponsors = [],
+  entitlements: initialEntitlements = [],
+  settlements: initialSettlements = [],
 }: {
   currentUser: Profile;
+  initialTab?: AdminTab;
   settings: ClanSettings;
   members: Profile[];
   inquiries: AdInquiryRow[];
   pendingVerifications?: VerificationReqRow[];
   campaigns?: AdCampaign[];
   sponsors?: SponsorOption[];
+  entitlements?: SponsorshipEntitlementRow[];
+  settlements?: AdSettlementRow[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<AdminTab>("studio");
+  const [tab, setTab] = useState<AdminTab>(initialTab);
   const [members, setMembers] = useState<Profile[]>(initialMembers);
   const [campaigns, setCampaigns] = useState<AdCampaign[]>(initialCampaigns);
   const [inquiries, setInquiries] = useState<AdInquiryRow[]>(initialInquiries);
+  const [entitlements, setEntitlements] =
+    useState<SponsorshipEntitlementRow[]>(initialEntitlements);
+  const [settlements, setSettlements] =
+    useState<AdSettlementRow[]>(initialSettlements);
   const [memberSearch, setMemberSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [syncingTikTok, setSyncingTikTok] = useState(false);
@@ -118,6 +153,8 @@ export function AdminCommandClient({
   const [affWhat, setAffWhat] = useState("");
 
   // Exclusive TRC HQ Commercial Sponsor Campaign Publisher (Actual File Upload)
+  const [editingAdId, setEditingAdId] = useState<string | null>(null);
+  const [adPartnerId, setAdPartnerId] = useState("");
   const [adBrand, setAdBrand] = useState("");
   const [adTier, setAdTier] = useState<AdCampaign["tier"]>("gold");
   const [adPlacement, setAdPlacement] =
@@ -138,6 +175,40 @@ export function AdminCommandClient({
   const [billingRef, setBillingRef] = useState("");
   const [billingProjected, setBillingProjected] = useState("");
   const [billingBusy, setBillingBusy] = useState(false);
+
+  const partnerMembers = useMemo(
+    () => members.filter((m) => m.role === "partner"),
+    [members]
+  );
+
+  function resetAdForm() {
+    setEditingAdId(null);
+    setAdPartnerId("");
+    setAdBrand("");
+    setAdTier("gold");
+    setAdPlacement("homepage_hero");
+    setAdHeadline("");
+    setAdBody("");
+    setAdCta("Explore Offer");
+    setAdTargetUrl("");
+    setAdPlatform("whatsapp");
+    setAdMediaUrl(null);
+  }
+
+  function startEditAdCampaign(c: AdCampaign) {
+    setEditingAdId(c.id);
+    setAdPartnerId(c.partner_id || "");
+    setAdBrand(c.brand_name);
+    setAdTier(c.tier);
+    setAdPlacement(c.placement);
+    setAdHeadline(c.headline);
+    setAdBody(c.body || "");
+    setAdCta(c.cta_label || "Explore Offer");
+    setAdTargetUrl(c.target_url);
+    setAdPlatform(c.social_platform);
+    setAdMediaUrl(c.media_url || null);
+    setToast(`Editing ad campaign "${c.brand_name}" — save changes below.`);
+  }
 
   async function handleAdBannerFileChange(
     e: React.ChangeEvent<HTMLInputElement>
@@ -185,10 +256,41 @@ export function AdminCommandClient({
       return;
     }
     const supabase = createClient();
+
+    if (editingAdId) {
+      const { data, error } = await supabase
+        .from("ad_campaigns")
+        .update({
+          partner_id: adPartnerId || null,
+          brand_name: adBrand.trim(),
+          tier: adTier,
+          placement: adPlacement,
+          headline: adHeadline.trim(),
+          body: adBody.trim() || "Official TRC Corporate Sponsor",
+          media_url: adMediaUrl,
+          cta_label: adCta.trim() || "Visit Sponsor",
+          target_url: adTargetUrl.trim(),
+          social_platform: adPlatform,
+        })
+        .eq("id", editingAdId)
+        .select("*")
+        .single();
+      if (error || !data) {
+        setToast(error?.message || "Could not update ad campaign");
+        return;
+      }
+      const updated = data as AdCampaign;
+      setCampaigns((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      resetAdForm();
+      setToast(`✓ Updated ad campaign "${updated.brand_name}"`);
+      router.refresh();
+      return;
+    }
+
     const { data, error } = await supabase
       .from("ad_campaigns")
       .insert({
-        partner_id: null,
+        partner_id: adPartnerId || null,
         brand_name: adBrand.trim(),
         tier: adTier,
         placement: adPlacement,
@@ -217,7 +319,7 @@ export function AdminCommandClient({
       const starts = new Date();
       const ends = new Date(starts.getTime() + days * 24 * 60 * 60 * 1000);
       const surfaces = surfacesForPlacement(adPlacement as AdCampaignPlacement);
-      const { error: entError } = await supabase.rpc(
+      const { data: entData, error: entError } = await supabase.rpc(
         "trc_sponsorship_entitlement_upsert",
         {
           p_payload: {
@@ -233,6 +335,25 @@ export function AdminCommandClient({
           },
         }
       );
+      if (entData && !entError) {
+        setEntitlements((prev) => [
+          {
+            id: String(entData.id),
+            sponsor_id: adSponsorId,
+            ad_campaign_id: created.id,
+            tier: (entData.tier as "principal" | "supporting") || "supporting",
+            category_key: String(entData.category_key || adPlacement),
+            exclusive_category: false,
+            allowed_surfaces: Array.isArray(entData.allowed_surfaces)
+              ? (entData.allowed_surfaces as string[])
+              : [...surfaces],
+            starts_at: String(entData.starts_at || starts.toISOString()),
+            ends_at: String(entData.ends_at || ends.toISOString()),
+            approved_at: entData.approved_at ? String(entData.approved_at) : null,
+          },
+          ...prev,
+        ]);
+      }
       entitlementNote = entError
         ? ` (entitlement failed: ${entError.message})`
         : adApproveEntitlement
@@ -240,12 +361,42 @@ export function AdminCommandClient({
           : " · entitlement drafted";
     }
 
-    setAdBrand("");
-    setAdHeadline("");
-    setAdBody("");
-    setAdTargetUrl("");
-    setAdMediaUrl(null);
+    resetAdForm();
     setToast(`✓ Sponsor ad published${entitlementNote}`);
+    router.refresh();
+  }
+
+  async function toggleEntitlementApproval(
+    ent: SponsorshipEntitlementRow,
+    approve: boolean
+  ) {
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("trc_sponsorship_entitlement_upsert", {
+      p_payload: {
+        id: ent.id,
+        sponsor_id: ent.sponsor_id,
+        ad_campaign_id: ent.ad_campaign_id,
+        tier: ent.tier,
+        category_key: ent.category_key,
+        exclusive_category: ent.exclusive_category,
+        allowed_surfaces: ent.allowed_surfaces,
+        starts_at: ent.starts_at,
+        ends_at: ent.ends_at,
+        approve_now: approve,
+        clear_approval: !approve,
+      },
+    });
+    if (error) {
+      setToast(error.message);
+      return;
+    }
+    const nextApprovedAt = data?.approved_at ? String(data.approved_at) : null;
+    setEntitlements((prev) =>
+      prev.map((row) =>
+        row.id === ent.id ? { ...row, approved_at: nextApprovedAt } : row
+      )
+    );
+    setToast(approve ? "✓ Placement entitlement approved" : "Placement entitlement paused");
     router.refresh();
   }
 
@@ -268,6 +419,22 @@ export function AdminCommandClient({
       setToast(error.message);
       return;
     }
+    if (data?.id) {
+      setSettlements((prev) => [
+        {
+          id: String(data.id),
+          sponsor_id: billingSponsorId || null,
+          ad_campaign_id: billingCampaignId || null,
+          external_reference: String(data.external_reference || billingRef.trim()),
+          projected_ngn: Number(data.projected_ngn ?? billingProjected) || 0,
+          reconciled_ngn: Number(data.reconciled_ngn ?? 0) || 0,
+          status: String(data.status || "projected"),
+          reconciled_at: null,
+          created_at: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+    }
     setBillingRef("");
     setBillingProjected("");
     setToast(
@@ -283,12 +450,15 @@ export function AdminCommandClient({
       .from("ad_campaigns")
       .update({ is_active: next })
       .eq("id", campaign.id);
-    if (!error) {
-      setCampaigns((prev) =>
-        prev.map((c) => (c.id === campaign.id ? { ...c, is_active: next } : c))
-      );
-      router.refresh();
+    if (error) {
+      setToast(error.message || "Could not update campaign status");
+      return;
     }
+    setCampaigns((prev) =>
+      prev.map((c) => (c.id === campaign.id ? { ...c, is_active: next } : c))
+    );
+    setToast(next ? `✓ Activated "${campaign.brand_name}"` : `Paused "${campaign.brand_name}"`);
+    router.refresh();
   }
 
   const filteredMembers = useMemo(() => {
@@ -947,9 +1117,22 @@ export function AdminCommandClient({
 
             {/* Exclusive TRC Commercial Ad Campaign Publisher (Actual Banner File Upload) */}
             <div className="space-y-3">
-              <div className="font-display text-sm font-bold text-amber-300 flex items-center gap-1.5">
-                <Megaphone className="h-4 w-4" /> Publish Official Sponsor Ad
-                Campaign (TRC Exclusive Monopoly)
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-display text-sm font-bold text-amber-300 flex items-center gap-1.5">
+                  <Megaphone className="h-4 w-4" />{" "}
+                  {editingAdId
+                    ? "Edit Official Sponsor Ad Campaign"
+                    : "Publish Official Sponsor Ad Campaign (TRC Exclusive Monopoly)"}
+                </div>
+                {editingAdId ? (
+                  <button
+                    type="button"
+                    onClick={resetAdForm}
+                    className="trc-btn-quiet !min-h-0 !px-2.5 !py-1 text-[11px]"
+                  >
+                    Cancel edit
+                  </button>
+                ) : null}
               </div>
 
               <form onSubmit={handleCreateAdCampaign} className="space-y-2.5">
@@ -988,6 +1171,22 @@ export function AdminCommandClient({
                     <option value="giveaway_sponsor">Giveaway Sponsor</option>
                   </select>
                 </div>
+
+                <select
+                  aria-label="Partner account analytics owner"
+                  value={adPartnerId}
+                  onChange={(e) => setAdPartnerId(e.target.value)}
+                  className="w-full trc-field"
+                >
+                  <option value="">
+                    Partner account for /dashboard analytics (optional)
+                  </option>
+                  {partnerMembers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      @{p.username} · {p.display_name}
+                    </option>
+                  ))}
+                </select>
 
                 <input
                   type="text"
@@ -1093,7 +1292,7 @@ export function AdminCommandClient({
                   disabled={uploadingAdFile}
                   className="w-full trc-gold-btn rounded-xl py-2.5 text-xs cursor-pointer disabled:opacity-50"
                 >
-                  Publish Sponsor Ad Campaign
+                  {editingAdId ? "Save Sponsor Ad Changes" : "Publish Sponsor Ad Campaign"}
                 </button>
               </form>
 
@@ -1157,36 +1356,127 @@ export function AdminCommandClient({
 
               {campaigns.length > 0 && (
                 <div className="space-y-1.5 pt-2 max-h-56 overflow-y-auto">
-                  {campaigns.map((c) => (
-                    <div
-                      key={c.id}
-                      className="trc-row flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-white truncate">
-                          {c.brand_name} — {c.headline}
+                  {campaigns.map((c) => {
+                    const ctr =
+                      c.impressions_count > 0
+                        ? ((c.clicks_count / c.impressions_count) * 100).toFixed(1)
+                        : "0.0";
+                    return (
+                      <div
+                        key={c.id}
+                        className="trc-row flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-white truncate">
+                            {c.brand_name} — {c.headline}
+                          </div>
+                          <div className="text-[10px] text-zinc-400">
+                            {c.placement} · {c.impressions_count.toLocaleString()} views ·{" "}
+                            {c.clicks_count.toLocaleString()} clicks ({ctr}% CTR) ·{" "}
+                            <span className="uppercase">{c.tier}</span>
+                          </div>
                         </div>
-                        <div className="text-[10px] text-zinc-400">
-                          {c.impressions_count.toLocaleString()} views ·{" "}
-                          {c.clicks_count.toLocaleString()} clicks ·{" "}
-                          <span className="uppercase">{c.tier}</span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEditAdCampaign(c)}
+                            className="rounded-lg border border-sky-400/35 px-2 py-1 text-[10px] font-bold text-sky-200 cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void toggleCampaignActive(c)}
+                            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                              c.is_active
+                                ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
+                                : "trc-btn-quiet !min-h-0 !px-2.5 !py-1 !text-[10px]"
+                            }`}
+                          >
+                            {c.is_active ? "Active ✓" : "Paused"}
+                          </button>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => void toggleCampaignActive(c)}
-                        className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
-                          c.is_active
-                            ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
-                            : "trc-btn-quiet !min-h-0 !px-2.5 !py-1 !text-[10px]"
-                        }`}
-                      >
-                        {c.is_active ? "Active ✓" : "Paused"}
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
+
+              {entitlements.length > 0 ? (
+                <div className="space-y-1.5 border-t border-white/5 pt-3">
+                  <p className="text-xs font-bold text-amber-200">
+                    Placement entitlements ({entitlements.length})
+                  </p>
+                  <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                    {entitlements.map((ent) => {
+                      const sp = sponsors.find((s) => s.id === ent.sponsor_id);
+                      const approved = Boolean(ent.approved_at);
+                      return (
+                        <div
+                          key={ent.id}
+                          className="trc-row flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-zinc-100">
+                              {sp?.company_name || ent.sponsor_id.slice(0, 8)} · {ent.tier} ·{" "}
+                              {ent.category_key}
+                            </p>
+                            <p className="text-[10px] text-zinc-400">
+                              {new Date(ent.starts_at).toLocaleDateString()} →{" "}
+                              {new Date(ent.ends_at).toLocaleDateString()} ·{" "}
+                              {approved ? "Approved" : "Pending approval"}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void toggleEntitlementApproval(ent, !approved)}
+                            className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                              approved
+                                ? "border border-rose-400/35 text-rose-200"
+                                : "border border-emerald-400/40 text-emerald-200"
+                            }`}
+                          >
+                            {approved ? "Revoke" : "Approve"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {settlements.length > 0 ? (
+                <div className="space-y-1.5 border-t border-white/5 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-amber-200">
+                      Ad revenue settlements ({settlements.length})
+                    </p>
+                    <Link
+                      href="/admin/finance#arena-prize-desk"
+                      className="text-[10px] font-semibold text-amber-300 hover:underline"
+                    >
+                      Reconcile in Finance Tower →
+                    </Link>
+                  </div>
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                    {settlements.map((st) => (
+                      <div
+                        key={st.id}
+                        className="trc-row flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <span className="truncate font-mono text-zinc-200">
+                          {st.external_reference}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-zinc-400">
+                          proj ₦{Number(st.projected_ngn).toLocaleString()} · rec ₦
+                          {Number(st.reconciled_ngn).toLocaleString()} ·{" "}
+                          <strong className="text-amber-200">{st.status}</strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           </section>
         </div>

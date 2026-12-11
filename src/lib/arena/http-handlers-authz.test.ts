@@ -223,4 +223,121 @@ it("rejects a non-string playerId alongside userId=self (actor smuggling)", asyn
     );
     expect(captured[0]).toBe("contestant");
   });
+
+  it("downgrades a staff participant from ?role=host to contestant so staff cannot peek at answers", async () => {
+    const captured: string[] = [];
+    const service = {
+      getMatchRecord: vi.fn(async () => ({
+        matchId: "m-1",
+        gameType: "quiz_arena",
+        status: "live",
+        broadcastDelayMs: 0,
+        engine: {
+          gameType: "quiz_arena",
+          state: { participantIds: ["staff-player", "u-beta"], eliminatedUserIds: [] },
+        },
+        events: [],
+        processedActions: {},
+      })),
+      getViewerSnapshot: vi.fn(async (input: { viewerRole: string }) => {
+        captured.push(input.viewerRole);
+        return { snapshot: { status: "live" }, deltaEvents: [], highestSeq: 1 };
+      }),
+    };
+    const handlers = createArenaHttpHandlers({
+      service: service as unknown as ArenaServerService,
+      resolveAuth: async () => ({ userId: "staff-player", isStaff: true }),
+      now: () => 1_760_000_005_000,
+    });
+    const res = await handlers.getSnapshot(
+      new Request("http://localhost/api/arena/matches/m-1/snapshot?role=host"),
+      "m-1"
+    );
+    expect(res.status).toBe(200);
+    expect(captured[0]).toBe("contestant");
+    const body = (await res.json()) as {
+      resolvedViewerRole?: string;
+      isParticipant?: boolean;
+    };
+    expect(body.resolvedViewerRole).toBe("contestant");
+    expect(body.isParticipant).toBe(true);
+  });
+
+  it("blocks non-participants from quiz_arena force_timeout while allowing participants", async () => {
+    const service = {
+      getMatchRecord: vi.fn(async () => ({
+        matchId: "m-1",
+        gameType: "quiz_arena",
+        status: "live",
+        broadcastDelayMs: 0,
+        engine: {
+          gameType: "quiz_arena",
+          state: { participantIds: ["u-alpha", "u-beta"], eliminatedUserIds: [] },
+        },
+        events: [],
+        processedActions: {},
+      })),
+      dispatchCommand: vi.fn(async () => ({
+        deduplicated: false,
+        highestSeq: 2,
+        status: "live",
+        emittedEvents: [],
+      })),
+    };
+
+    const outsiderHandlers = createArenaHttpHandlers({
+      service: service as unknown as ArenaServerService,
+      resolveAuth: async () => ({ userId: "u-outsider", isStaff: false }),
+      serverRngSalt: "test-salt",
+    });
+    const denied = await outsiderHandlers.dispatchAction(
+      jsonRequest({
+        clientActionId: "ft-1",
+        action: { gameType: "quiz_arena", type: "force_timeout", userId: "u-outsider" },
+      }),
+      "m-1"
+    );
+    expect(denied.status).toBe(403);
+    expect(service.dispatchCommand).not.toHaveBeenCalled();
+
+    const playerHandlers = createArenaHttpHandlers({
+      service: service as unknown as ArenaServerService,
+      resolveAuth: async () => ({ userId: "u-alpha", isStaff: false }),
+      serverRngSalt: "test-salt",
+    });
+    const allowed = await playerHandlers.dispatchAction(
+      jsonRequest({
+        clientActionId: "ft-2",
+        action: { gameType: "quiz_arena", type: "force_timeout", userId: "u-alpha" },
+      }),
+      "m-1"
+    );
+    expect(allowed.status).toBe(200);
+    expect(service.dispatchCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks non-staff from host-only lifecycle actions and startMatch", async () => {
+    const { handlers, dispatchSpy } = setup({ userId: "u-alpha", isStaff: false });
+    const hostActions = [
+      { gameType: "penalty_clash", type: "next_round" },
+      { gameType: "drop_zone", type: "complete_match" },
+      { gameType: "roll_and_drop", type: "complete_match" },
+      { gameType: "quiz_game_show", type: "eliminate_lowest" },
+      { gameType: "dice_race", type: "unlock_roll", playerId: "u-alpha" },
+    ];
+    for (const [idx, action] of hostActions.entries()) {
+      const res = await handlers.dispatchAction(
+        jsonRequest({ clientActionId: `host-deny-${idx}`, action }),
+        "m-1"
+      );
+      expect(res.status).toBe(403);
+    }
+    expect(dispatchSpy).not.toHaveBeenCalled();
+
+    const startRes = await handlers.startMatch(
+      new Request("http://localhost/api/arena/matches/m-1/start", { method: "POST" }),
+      "m-1"
+    );
+    expect(startRes.status).toBe(403);
+  });
 });

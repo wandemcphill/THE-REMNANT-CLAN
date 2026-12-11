@@ -63,7 +63,13 @@ export function LiveArenaSpectatorShell({
 }: LiveArenaSpectatorShellProps) {
   const [mode, setMode] = useState<SpectatorViewMode>(initialMode);
   const [effectsOptIn, setEffectsOptIn] = useState(initialMode === "full_broadcast");
-  const realtimeStatus = useArenaRealtime(matchId && onRequestResync ? matchId : undefined, onRequestResync);
+  const isTerminal =
+    stage.projection.status === "completed" || stage.projection.status === "cancelled";
+  const realtimeStatus = useArenaRealtime(
+    matchId && onRequestResync ? matchId : undefined,
+    onRequestResync,
+    !isTerminal
+  );
 
   const derived = deriveSpectatorShellState({
     stage,

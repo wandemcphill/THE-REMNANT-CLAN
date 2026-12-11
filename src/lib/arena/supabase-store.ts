@@ -11,6 +11,7 @@ import type {
   ArenaMatchLifecycleStatus,
   ArenaMatchRecord,
   ArenaMatchSummary,
+  ArenaStaleMatchCandidate,
   ArenaStoreAdapter,
 } from "@/lib/arena/server-service";
 import {
@@ -33,6 +34,8 @@ export interface SupabaseArenaQueryBuilder {
 export interface SupabaseArenaFilterBuilder
   extends PromiseLike<{ data: unknown; error: { message: string } | null }> {
   eq: (column: string, value: unknown) => SupabaseArenaFilterBuilder;
+  neq?: (column: string, value: unknown) => SupabaseArenaFilterBuilder;
+  lt?: (column: string, value: unknown) => SupabaseArenaFilterBuilder;
   in?: (column: string, values: readonly unknown[]) => SupabaseArenaFilterBuilder;
   order: (
     column: string,
@@ -100,7 +103,7 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
     case "penalty_clash":
       return {
         round: engine.state.round,
-        winnerUserId: null,
+        winnerUserId: engine.winnerId ?? null,
       };
     case "dice_race":
       return {
@@ -110,12 +113,12 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
     case "drop_zone":
       return {
         round: engine.state.dropCount,
-        winnerUserId: null,
+        winnerUserId: engine.state.winnerId ?? null,
       };
     case "roll_and_drop":
       return {
         round: engine.state.rollCount,
-        winnerUserId: null,
+        winnerUserId: engine.state.winnerId ?? null,
       };
   }
 }
@@ -209,6 +212,57 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
         winnerId: held || row.status !== "completed" ? null : row.winner_user_id ?? null,
       };
     });
+  }
+
+  async listStaleOpenMatches(opts: {
+    liveOlderThanIso: string;
+    scheduledOlderThanIso: string;
+    limit?: number;
+  }): Promise<ArenaStaleMatchCandidate[]> {
+    const limit = Math.max(1, Math.min(100, opts.limit ?? 50));
+    const candidates: ArenaStaleMatchCandidate[] = [];
+
+    const loadBucket = async (status: "live" | "scheduled", cutoffIso: string, maxRows: number) => {
+      if (maxRows <= 0) return;
+      let query = this.db
+        .from("trc_arena_matches")
+        .select("id, status, game_type, created_at, started_at")
+        .eq("status", status)
+        .order("created_at", { ascending: true });
+      if (query.lt) {
+        query = query.lt("created_at", cutoffIso);
+      }
+      if (query.limit) {
+        query = query.limit(maxRows);
+      }
+      const { data, error } = await query;
+      if (error) {
+        throw new Error(`Failed to list stale ${status} arena matches: ${error.message}`);
+      }
+      const rows = Array.isArray(data)
+        ? (data as Array<{
+            id: string;
+            status: ArenaMatchLifecycleStatus;
+            game_type: CompetitionGameType;
+            created_at?: string | null;
+            started_at?: string | null;
+          }>)
+        : [];
+      const cutoffMs = Date.parse(cutoffIso);
+      for (const row of rows) {
+        const refTime = Date.parse(row.started_at || row.created_at || "");
+        if (Number.isFinite(refTime) && refTime > cutoffMs) continue;
+        candidates.push({
+          matchId: row.id,
+          status: row.status,
+          gameType: row.game_type,
+        });
+      }
+    };
+
+    await loadBucket("live", opts.liveOlderThanIso, limit);
+    await loadBucket("scheduled", opts.scheduledOlderThanIso, limit - candidates.length);
+    return candidates.slice(0, limit);
   }
 
   /** Public list only. Returns match ids whose reserve and settlement both clear the prize gate. */

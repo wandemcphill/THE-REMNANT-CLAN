@@ -1,0 +1,89 @@
+name: TRC Arena Sweep
+
+# Completes timed-out Quiz Arena matches, cancels stuck open Arena matches
+# (releasing queue holds and unwinding unused prize reserves), and prunes stale
+# matchmaking queue tickets via POST /api/arena/sweep.
+#
+# Required GitHub Actions secrets (owner-configured; never commit values):
+#   TRC_APP_URL                 — origin of the deployed app, e.g. https://theremnantclan.com
+#   TRC_FINANCE_WORKER_SECRET   — same value as the host env TRC_FINANCE_WORKER_SECRET
+#
+# Schedule runs skip (exit 0) when secrets are missing or when Arena DB is gated (HTTP 503).
+# workflow_dispatch fails loudly when secrets are missing.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_live_minutes:
+        description: "Cancel stuck live matches older than N minutes (1-1440)"
+        required: false
+        default: "30"
+      ticket_max_age_seconds:
+        description: "Prune abandoned queue tickets older than N seconds (60-86400)"
+        required: false
+        default: "900"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-arena-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep-arena:
+    name: Call Arena sweeper endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/arena/sweep
+        env:
+          TRC_APP_URL: ${{ secrets.TRC_APP_URL }}
+          TRC_FINANCE_WORKER_SECRET: ${{ secrets.TRC_FINANCE_WORKER_SECRET }}
+          MAX_LIVE_MINUTES: ${{ github.event.inputs.max_live_minutes || '30' }}
+          TICKET_MAX_AGE_SECONDS: ${{ github.event.inputs.ticket_max_age_seconds || '900' }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TRC_APP_URL:-}" ] || [ -z "${TRC_FINANCE_WORKER_SECRET:-}" ]; then
+            echo "TRC_APP_URL and/or TRC_FINANCE_WORKER_SECRET are not configured in repository secrets."
+            if [ "$IS_DISPATCH" = "1" ]; then
+              echo "Failing workflow_dispatch so the operator notices."
+              exit 1
+            fi
+            echo "Skipping scheduled run until the owner configures both secrets."
+            exit 0
+          fi
+
+          case "$MAX_LIVE_MINUTES" in
+            ''|*[!0-9]*)
+              echo "max_live_minutes must be an integer"; exit 1 ;;
+          esac
+          case "$TICKET_MAX_AGE_SECONDS" in
+            ''|*[!0-9]*)
+              echo "ticket_max_age_seconds must be an integer"; exit 1 ;;
+          esac
+
+          BASE="${TRC_APP_URL%/}"
+          URL="${BASE}/api/arena/sweep"
+          echo "Calling ${URL} (maxLiveMinutes=${MAX_LIVE_MINUTES}, ticketMaxAgeSeconds=${TICKET_MAX_AGE_SECONDS})"
+
+          HTTP_CODE=$(curl -sS -o /tmp/trc-arena-sweep.json -w "%{http_code}" \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-trc-worker-secret: ${TRC_FINANCE_WORKER_SECRET}" \
+            --data "{\"maxLiveMinutes\":${MAX_LIVE_MINUTES},\"ticketMaxAgeSeconds\":${TICKET_MAX_AGE_SECONDS}}" \
+            "$URL")
+
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/trc-arena-sweep.json || true
+          echo
+          if [ "$HTTP_CODE" = "503" ] && [ "$IS_DISPATCH" = "0" ]; then
+            echo "Arena storage is currently gated (503); skipping scheduled sweep cleanly."
+            exit 0
+          fi
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

@@ -35,24 +35,38 @@ import {
   type QuizArenaState,
 } from "@/lib/games/quiz-arena";
 import {
+  eliminateLowestContestants,
   projectGameShowForViewer,
   pressShowBuzzer,
+  startTurnQuestion,
   submitBuzzAnswer,
   submitTurnAnswer,
   type GameShowState,
   type ProjectedGameShowView,
 } from "@/lib/games/game-show";
 import {
+  createPenaltyRound,
   lockPenaltyChoice,
   resolvePenaltyRound,
   type PenaltyRoundState,
   type PenaltyZone,
 } from "@/lib/games/penalty-clash";
-import { executeDiceRoll, type DiceRaceState } from "@/lib/games/dice-race";
-import { executeTokenDrop, type DropZoneState } from "@/lib/games/drop-zone";
 import {
+  executeDiceRoll,
+  unlockDiceRollFromQuiz,
+  type DiceRaceState,
+} from "@/lib/games/dice-race";
+import {
+  awardDropZoneTokens,
+  completeDropZoneMatch,
+  executeTokenDrop,
+  type DropZoneState,
+} from "@/lib/games/drop-zone";
+import {
+  completeRollAndDropMatch,
   executeHybridDrop,
   executeHybridRoll,
+  unlockHybridRollFromQuiz,
   type RollAndDropState,
 } from "@/lib/games/roll-and-drop";
 
@@ -67,14 +81,15 @@ export interface ReconnectSyncResponse {
 export interface FairReplayBundle {
   matchId: string;
   replayReady: boolean;
-  blockedReason?: "match_not_completed";
+  blockedReason?: "match_not_completed" | "broadcast_delay_active";
   isReplayFair: boolean;
   events: ArenaEventEnvelope[];
 }
 
 /**
  * Produce an archived replay event stream that preserves match chronology while
- * stripping spoilers if the overarching tournament is still in progress.
+ * stripping spoilers if the overarching tournament is still in progress or the
+ * match's fair broadcast delay window has not elapsed yet.
  */
 export function buildFairReplayBundle(input: {
   matchId: string;
@@ -95,10 +110,29 @@ export function buildFairReplayBundle(input: {
     };
   }
 
+  const delayMs = Math.max(0, input.broadcastDelayMs ?? 0);
   const ordered = dedupeAndOrderEvents(input.events, 0);
+
+  if (delayMs > 0) {
+    const stillDelayed = ordered.events.some(
+      (evt) =>
+        evt.visibility === "public" &&
+        Math.max(evt.visibleAtMs, evt.occurredAtMs + delayMs) > input.nowMs
+    );
+    if (stillDelayed) {
+      return {
+        matchId: input.matchId,
+        replayReady: false,
+        blockedReason: "broadcast_delay_active",
+        isReplayFair: false,
+        events: [],
+      };
+    }
+  }
+
   const filtered = filterEventsForSpectator(ordered.events, {
     nowMs: input.nowMs,
-    delayMs: input.broadcastDelayMs ?? 0,
+    delayMs,
     mode: input.mode,
     isReplay: true,
     tournamentStillActive: input.tournamentStillActive,
@@ -119,12 +153,23 @@ export type ArenaCommandAction =
       type: "submit_answer";
       userId: string;
       selectedIndex: number;
+      /** Optional round guard preventing a late click from applying to the next question. */
+      questionId?: string;
     }
   | {
       /** Close an open round after `roundClosesAtMs` when someone never answered. */
       gameType: "quiz_arena";
       type: "force_timeout";
       userId: string;
+    }
+  | {
+      gameType: "quiz_game_show";
+      type: "start_turn_question";
+      turnUserId?: string;
+    }
+  | {
+      gameType: "quiz_game_show";
+      type: "eliminate_lowest";
     }
   | {
       gameType: "quiz_game_show";
@@ -154,6 +199,18 @@ export type ArenaCommandAction =
       type: "resolve_round";
     }
   | {
+      gameType: "penalty_clash";
+      type: "next_round";
+      shooterId?: string;
+      keeperId?: string;
+    }
+  | {
+      gameType: "dice_race";
+      type: "unlock_roll";
+      targetPlayerId: string;
+      questionId: string;
+    }
+  | {
       gameType: "dice_race";
       type: "roll";
       playerId: string;
@@ -161,9 +218,30 @@ export type ArenaCommandAction =
     }
   | {
       gameType: "drop_zone";
+      type: "award_tokens";
+      targetPlayerId: string;
+      questionId: string;
+      tokens?: number;
+    }
+  | {
+      gameType: "drop_zone";
+      type: "complete_match";
+    }
+  | {
+      gameType: "drop_zone";
       type: "drop";
       playerId: string;
       laneIndex: number;
+    }
+  | {
+      gameType: "roll_and_drop";
+      type: "unlock_roll";
+      targetPlayerId: string;
+      questionId: string;
+    }
+  | {
+      gameType: "roll_and_drop";
+      type: "complete_match";
     }
   | {
       gameType: "roll_and_drop";
@@ -181,7 +259,15 @@ export type ArenaCommandAction =
 export type OrchestratedEngineState =
   | { gameType: "quiz_arena"; state: QuizArenaState }
   | { gameType: "quiz_game_show"; state: GameShowState }
-  | { gameType: "penalty_clash"; state: PenaltyRoundState; scores: Record<string, number>; seq: number }
+  | {
+      gameType: "penalty_clash";
+      state: PenaltyRoundState;
+      scores: Record<string, number>;
+      seq: number;
+      maxRounds?: number;
+      status?: "live" | "completed";
+      winnerId?: string | null;
+    }
   | { gameType: "dice_race"; state: DiceRaceState; seq: number }
   | { gameType: "drop_zone"; state: DropZoneState; seq: number }
   | { gameType: "roll_and_drop"; state: RollAndDropState; seq: number };
@@ -205,7 +291,8 @@ export class ArenaMatchCoordinator {
   constructor(
     initialEngine: OrchestratedEngineState,
     initialEvents: readonly ArenaEventEnvelope[] = [],
-    private readonly broadcastDelayMs = 0
+    private readonly broadcastDelayMs = 0,
+    private readonly lifecycleStatus?: "scheduled" | "live" | "completed" | "cancelled"
   ) {
     this.engine = initialEngine;
     if (initialEvents.length > 0) {
@@ -239,6 +326,14 @@ export class ArenaMatchCoordinator {
 
       if (this.engine.gameType === "quiz_arena" && input.action.gameType === "quiz_arena") {
         if (input.action.type === "submit_answer") {
+          const currentQuestion = this.engine.state.questions[this.engine.state.roundIndex];
+          if (
+            input.action.questionId &&
+            currentQuestion &&
+            currentQuestion.id !== input.action.questionId
+          ) {
+            throw new Error("Question window closed; answer was for a previous round.");
+          }
           const res = submitQuizArenaAnswer(this.engine.state, {
             userId: input.action.userId,
             selectedIndex: input.action.selectedIndex,
@@ -272,7 +367,22 @@ export class ArenaMatchCoordinator {
         this.engine.gameType === "quiz_game_show" &&
         input.action.gameType === "quiz_game_show"
       ) {
-        if (input.action.type === "submit_turn_answer") {
+        if (input.action.type === "start_turn_question") {
+          const targetTurn =
+            input.action.turnUserId?.trim() ||
+            this.engine.state.activeTurnUserId ||
+            this.engine.state.contestants.find((c) => !c.eliminated)?.userId;
+          if (!targetTurn) {
+            throw new Error("No active contestant available for turn question");
+          }
+          const res = startTurnQuestion(this.engine.state, targetTurn, input.occurredAtMs);
+          this.engine = { gameType: "quiz_game_show", state: res.nextState };
+          emittedEvents.push(...res.events);
+        } else if (input.action.type === "eliminate_lowest") {
+          const res = eliminateLowestContestants(this.engine.state, input.occurredAtMs);
+          this.engine = { gameType: "quiz_game_show", state: res.nextState };
+          emittedEvents.push(...res.events);
+        } else if (input.action.type === "submit_turn_answer") {
           const res = submitTurnAnswer(this.engine.state, {
             userId: input.action.userId,
             selectedIndex: input.action.selectedIndex,
@@ -300,6 +410,9 @@ export class ArenaMatchCoordinator {
         this.engine.gameType === "penalty_clash" &&
         input.action.gameType === "penalty_clash"
       ) {
+        if (this.engine.status === "completed") {
+          throw new Error("Penalty Clash match is already completed");
+        }
         if (input.action.type === "lock_choice") {
           const nextRound = lockPenaltyChoice(
             this.engine.state,
@@ -328,6 +441,48 @@ export class ArenaMatchCoordinator {
               },
             })
           );
+        } else if (input.action.type === "next_round") {
+          if (!this.engine.state.revealed) {
+            throw new Error("Resolve the current penalty round before starting the next round");
+          }
+          const nextShooter = input.action.shooterId?.trim() || this.engine.state.keeperId;
+          const nextKeeper = input.action.keeperId?.trim() || this.engine.state.shooterId;
+          const nextState = createPenaltyRound({
+            matchId: this.engine.state.matchId,
+            tournamentId: this.engine.state.tournamentId,
+            round: this.engine.state.round + 1,
+            shooterId: nextShooter,
+            keeperId: nextKeeper,
+          });
+          const nextSeq = this.engine.seq + 1;
+          this.engine = {
+            ...this.engine,
+            state: nextState,
+            scores: {
+              [nextShooter]: this.engine.scores[nextShooter] ?? 0,
+              [nextKeeper]: this.engine.scores[nextKeeper] ?? 0,
+              ...this.engine.scores,
+            },
+            seq: nextSeq,
+          };
+          emittedEvents.push(
+            createArenaEvent({
+              matchId: nextState.matchId,
+              tournamentId: nextState.tournamentId,
+              gameType: "penalty_clash",
+              type: "round.completed",
+              seq: nextSeq,
+              occurredAtMs: input.occurredAtMs,
+              broadcastDelayMs: this.broadcastDelayMs,
+              visibility: "public",
+              idempotencyKey: `${nextState.matchId}:penalty-round:${nextState.round}`,
+              payload: {
+                round: nextState.round,
+                shooterId: nextShooter,
+                keeperId: nextKeeper,
+              },
+            })
+          );
         } else {
           const res = resolvePenaltyRound(this.engine.state, {
             seqStart: this.engine.seq + 1,
@@ -335,52 +490,191 @@ export class ArenaMatchCoordinator {
             broadcastDelayMs: this.broadcastDelayMs,
             lowDataMode: input.lowDataMode,
           });
-          const nextScores = { ...this.engine.scores };
+          const nextScores: Record<string, number> = {
+            [res.nextState.shooterId]: this.engine.scores[res.nextState.shooterId] ?? 0,
+            [res.nextState.keeperId]: this.engine.scores[res.nextState.keeperId] ?? 0,
+            ...this.engine.scores,
+          };
           if (res.nextState.outcome === "goal") {
             nextScores[res.nextState.shooterId] =
               (nextScores[res.nextState.shooterId] ?? 0) + 1;
+          }
+          let nextSeq = this.engine.seq + res.events.length;
+          const roundEvents = [...res.events];
+          let nextStatus: "live" | "completed" = this.engine.status ?? "live";
+          let winnerId: string | null = this.engine.winnerId ?? null;
+          const maxRounds = this.engine.maxRounds;
+          if (typeof maxRounds === "number" && maxRounds > 0 && res.nextState.round >= maxRounds) {
+            const ranked = Object.entries(nextScores).sort((a, b) => b[1] - a[1]);
+            if (ranked.length >= 2 && ranked[0][1] > ranked[1][1]) {
+              nextStatus = "completed";
+              winnerId = ranked[0][0];
+              nextSeq += 1;
+              roundEvents.push(
+                createArenaEvent({
+                  matchId: res.nextState.matchId,
+                  tournamentId: res.nextState.tournamentId,
+                  gameType: "penalty_clash",
+                  type: "winner.confirmed",
+                  seq: nextSeq,
+                  occurredAtMs: input.occurredAtMs + 40,
+                  broadcastDelayMs: this.broadcastDelayMs,
+                  visibility: "public",
+                  idempotencyKey: `${res.nextState.matchId}:penalty-winner`,
+                  payload: { winnerId, scores: nextScores, round: res.nextState.round },
+                  visualHints: { confettiBurst: true, soundCue: "victory" },
+                })
+              );
+            }
           }
           this.engine = {
             gameType: "penalty_clash",
             state: res.nextState,
             scores: nextScores,
+            seq: nextSeq,
+            ...(maxRounds !== undefined ? { maxRounds } : {}),
+            status: nextStatus,
+            winnerId,
+          };
+          emittedEvents.push(...roundEvents);
+        }
+      } else if (this.engine.gameType === "dice_race" && input.action.gameType === "dice_race") {
+        if (input.action.type === "unlock_roll") {
+          const nextState = unlockDiceRollFromQuiz(
+            this.engine.state,
+            input.action.targetPlayerId,
+            input.action.questionId
+          );
+          const nextSeq = this.engine.seq + 1;
+          this.engine = { gameType: "dice_race", state: nextState, seq: nextSeq };
+          emittedEvents.push(
+            createArenaEvent({
+              matchId: nextState.matchId,
+              tournamentId: nextState.tournamentId,
+              gameType: "dice_race",
+              type: "score.updated",
+              seq: nextSeq,
+              occurredAtMs: input.occurredAtMs,
+              broadcastDelayMs: this.broadcastDelayMs,
+              visibility: "public",
+              idempotencyKey: `${nextState.matchId}:unlock:${input.clientActionId}`,
+              payload: {
+                playerId: input.action.targetPlayerId,
+                unlockedRolls: nextState.unlockedRolls[input.action.targetPlayerId] ?? 0,
+              },
+            })
+          );
+        } else {
+          const res = executeDiceRoll(this.engine.state, {
+            playerId: input.action.playerId,
+            seed: input.action.seed,
+            seqStart: this.engine.seq + 1,
+            occurredAtMs: input.occurredAtMs,
+            broadcastDelayMs: this.broadcastDelayMs,
+          });
+          this.engine = {
+            gameType: "dice_race",
+            state: res.nextState,
             seq: this.engine.seq + res.events.length,
           };
           emittedEvents.push(...res.events);
         }
-      } else if (this.engine.gameType === "dice_race" && input.action.gameType === "dice_race") {
-        const res = executeDiceRoll(this.engine.state, {
-          playerId: input.action.playerId,
-          seed: input.action.seed,
-          seqStart: this.engine.seq + 1,
-          occurredAtMs: input.occurredAtMs,
-          broadcastDelayMs: this.broadcastDelayMs,
-        });
-        this.engine = {
-          gameType: "dice_race",
-          state: res.nextState,
-          seq: this.engine.seq + res.events.length,
-        };
-        emittedEvents.push(...res.events);
       } else if (this.engine.gameType === "drop_zone" && input.action.gameType === "drop_zone") {
-        const res = executeTokenDrop(this.engine.state, {
-          playerId: input.action.playerId,
-          laneIndex: input.action.laneIndex,
-          seqStart: this.engine.seq + 1,
-          occurredAtMs: input.occurredAtMs,
-          broadcastDelayMs: this.broadcastDelayMs,
-        });
-        this.engine = {
-          gameType: "drop_zone",
-          state: res.nextState,
-          seq: this.engine.seq + res.events.length,
-        };
-        emittedEvents.push(...res.events);
+        if (input.action.type === "award_tokens") {
+          const nextState = awardDropZoneTokens(
+            this.engine.state,
+            input.action.targetPlayerId,
+            input.action.questionId,
+            input.action.tokens ?? 1
+          );
+          const nextSeq = this.engine.seq + 1;
+          this.engine = { gameType: "drop_zone", state: nextState, seq: nextSeq };
+          emittedEvents.push(
+            createArenaEvent({
+              matchId: nextState.matchId,
+              tournamentId: nextState.tournamentId,
+              gameType: "drop_zone",
+              type: "score.updated",
+              seq: nextSeq,
+              occurredAtMs: input.occurredAtMs,
+              broadcastDelayMs: this.broadcastDelayMs,
+              visibility: "public",
+              idempotencyKey: `${nextState.matchId}:award:${input.clientActionId}`,
+              payload: {
+                playerId: input.action.targetPlayerId,
+                tokens: nextState.tokensByPlayer[input.action.targetPlayerId] ?? 0,
+              },
+            })
+          );
+        } else if (input.action.type === "complete_match") {
+          const res = completeDropZoneMatch(this.engine.state, {
+            seqStart: this.engine.seq + 1,
+            occurredAtMs: input.occurredAtMs,
+            broadcastDelayMs: this.broadcastDelayMs,
+          });
+          this.engine = {
+            gameType: "drop_zone",
+            state: res.nextState,
+            seq: this.engine.seq + res.events.length,
+          };
+          emittedEvents.push(...res.events);
+        } else {
+          const res = executeTokenDrop(this.engine.state, {
+            playerId: input.action.playerId,
+            laneIndex: input.action.laneIndex,
+            seqStart: this.engine.seq + 1,
+            occurredAtMs: input.occurredAtMs,
+            broadcastDelayMs: this.broadcastDelayMs,
+          });
+          this.engine = {
+            gameType: "drop_zone",
+            state: res.nextState,
+            seq: this.engine.seq + res.events.length,
+          };
+          emittedEvents.push(...res.events);
+        }
       } else if (
         this.engine.gameType === "roll_and_drop" &&
         input.action.gameType === "roll_and_drop"
       ) {
-        if (input.action.type === "roll") {
+        if (input.action.type === "unlock_roll") {
+          const nextState = unlockHybridRollFromQuiz(
+            this.engine.state,
+            input.action.targetPlayerId,
+            input.action.questionId
+          );
+          const nextSeq = this.engine.seq + 1;
+          this.engine = { gameType: "roll_and_drop", state: nextState, seq: nextSeq };
+          emittedEvents.push(
+            createArenaEvent({
+              matchId: nextState.matchId,
+              tournamentId: nextState.tournamentId,
+              gameType: "roll_and_drop",
+              type: "score.updated",
+              seq: nextSeq,
+              occurredAtMs: input.occurredAtMs,
+              broadcastDelayMs: this.broadcastDelayMs,
+              visibility: "public",
+              idempotencyKey: `${nextState.matchId}:hybrid-unlock:${input.clientActionId}`,
+              payload: {
+                playerId: input.action.targetPlayerId,
+                unlockedRolls: nextState.unlockedRolls[input.action.targetPlayerId] ?? 0,
+              },
+            })
+          );
+        } else if (input.action.type === "complete_match") {
+          const res = completeRollAndDropMatch(this.engine.state, {
+            seqStart: this.engine.seq + 1,
+            occurredAtMs: input.occurredAtMs,
+            broadcastDelayMs: this.broadcastDelayMs,
+          });
+          this.engine = {
+            gameType: "roll_and_drop",
+            state: res.nextState,
+            seq: this.engine.seq + res.events.length,
+          };
+          emittedEvents.push(...res.events);
+        } else if (input.action.type === "roll") {
           const res = executeHybridRoll(this.engine.state, {
             playerId: input.action.playerId,
             seed: input.action.seed,
@@ -434,8 +728,26 @@ export class ArenaMatchCoordinator {
   }
 
   projectForViewer(opts: ProjectMatchViewOptions): ProjectedMatchState {
+    const applyLifecycleOverride = (projected: ProjectedMatchState): ProjectedMatchState => {
+      if (this.lifecycleStatus === "cancelled") {
+        return {
+          ...projected,
+          status: "cancelled",
+          activeQuestion: null,
+        };
+      }
+      if (this.lifecycleStatus === "scheduled") {
+        return {
+          ...projected,
+          status: "scheduled",
+          activeQuestion: opts.viewerRole === "host" ? projected.activeQuestion : null,
+        };
+      }
+      return projected;
+    };
+
     if (this.engine.gameType === "quiz_arena") {
-      return projectQuizArenaForViewer(this.engine.state, opts);
+      return applyLifecycleOverride(projectQuizArenaForViewer(this.engine.state, opts));
     }
 
     let authState: AuthoritativeMatchState;
@@ -445,10 +757,14 @@ export class ArenaMatchCoordinator {
         matchId: pr.matchId,
         tournamentId: pr.tournamentId,
         gameType: "penalty_clash",
-        status: "live",
+        status: this.engine.status === "completed" ? "completed" : "live",
         seq: this.engine.seq,
         round: pr.round,
-        scores: this.engine.scores,
+        scores: {
+          [pr.shooterId]: this.engine.scores[pr.shooterId] ?? 0,
+          [pr.keeperId]: this.engine.scores[pr.keeperId] ?? 0,
+          ...this.engine.scores,
+        },
         eliminatedUserIds: [],
         activeQuestion: null,
         upcomingQuestions: [],
@@ -464,7 +780,7 @@ export class ArenaMatchCoordinator {
           revealed: pr.revealed,
           outcome: pr.outcome,
         },
-        winnerId: null,
+        winnerId: this.engine.winnerId ?? null,
       };
     } else if (this.engine.gameType === "quiz_game_show") {
       const gs = this.engine.state;
@@ -505,6 +821,11 @@ export class ArenaMatchCoordinator {
         submissionsByUser: {},
         penaltyRound: null,
         winnerId: gs.winnerId,
+        gameShowMeta: {
+          phase: gs.phase,
+          activeTurnUserId: gs.activeTurnUserId,
+          activeBuzzerUserId: gs.activeBuzzerUserId,
+        },
       };
     } else if (this.engine.gameType === "dice_race") {
       const dr = this.engine.state;
@@ -538,7 +859,7 @@ export class ArenaMatchCoordinator {
         upcomingQuestions: [],
         submissionsByUser: {},
         penaltyRound: null,
-        winnerId: null,
+        winnerId: dz.winnerId ?? null,
       };
     } else {
       const rd = this.engine.state;
@@ -555,11 +876,11 @@ export class ArenaMatchCoordinator {
         upcomingQuestions: [],
         submissionsByUser: {},
         penaltyRound: null,
-        winnerId: null,
+        winnerId: rd.winnerId ?? null,
       };
     }
 
-    return projectMatchStateForViewer(authState, opts);
+    return applyLifecycleOverride(projectMatchStateForViewer(authState, opts));
   }
 
   reconnectFromSeq(input: {

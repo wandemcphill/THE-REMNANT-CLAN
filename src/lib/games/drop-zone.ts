@@ -34,6 +34,7 @@ export interface DropZoneState {
   tokensByPlayer: Record<string, number>;
   creditedQuestionIdsByPlayer: Record<string, string[]>;
   scores: Record<string, number>;
+  winnerId?: string | null;
 }
 
 export function createDropZoneState(input: {
@@ -306,4 +307,37 @@ export function executeTokenDrop(
     cascadeSteps,
     events: [landedEvt, scoreEvt],
   };
+}
+
+/** Finalize a Drop Zone match, setting the highest non-tied scorer as winnerId. */
+export function completeDropZoneMatch(
+  state: DropZoneState,
+  input: { seqStart: number; occurredAtMs: number; broadcastDelayMs?: number }
+): { nextState: DropZoneState; winnerId: string | null; events: ArenaEventEnvelope[] } {
+  if (state.status === "completed") {
+    return { nextState: state, winnerId: state.winnerId ?? null, events: [] };
+  }
+  const ranked = Object.entries(state.scores).sort((a, b) => b[1] - a[1]);
+  const top = ranked[0];
+  const second = ranked[1];
+  const winnerId =
+    top && (!second || top[1] > second[1]) && top[1] > 0 ? top[0] : null;
+  const nextState: DropZoneState = {
+    ...state,
+    status: "completed",
+    winnerId,
+  };
+  const evt = createArenaEvent({
+    matchId: state.matchId,
+    tournamentId: state.tournamentId,
+    gameType: state.gameType,
+    type: winnerId ? "winner.confirmed" : "round.completed",
+    seq: input.seqStart,
+    occurredAtMs: input.occurredAtMs,
+    broadcastDelayMs: input.broadcastDelayMs,
+    idempotencyKey: `${state.matchId}:drop-zone-complete`,
+    payload: { winnerId, scores: state.scores, completed: true },
+    visualHints: winnerId ? { confettiBurst: true, soundCue: "victory" } : undefined,
+  });
+  return { nextState, winnerId, events: [evt] };
 }

@@ -129,12 +129,20 @@ export function WalletClient({
         title={currentUser.display_name}
         description="Ordinary, promotional, and prize balances stay separate on the ledger. Cash out Withdrawable Prize via marketplace sell to a verified trader (or convert 1:1 to Ordinary below)."
         action={
-          <Link
-            href="/wallet/claim"
-            className="trc-gold-btn inline-flex items-center rounded-xl px-5 text-sm"
-          >
-            Daily claim
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/wallet/campaigns"
+              className="trc-btn-quiet inline-flex items-center rounded-xl px-4 text-sm"
+            >
+              Campaigns
+            </Link>
+            <Link
+              href="/wallet/claim"
+              className="trc-gold-btn inline-flex items-center rounded-xl px-5 text-sm"
+            >
+              Daily claim
+            </Link>
+          </div>
         }
       />
 

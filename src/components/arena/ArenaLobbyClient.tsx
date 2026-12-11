@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
+  Clock,
   Dices,
   Film,
   Radio,
@@ -112,6 +113,13 @@ function matchPrimaryCta(status: ArenaMatchLifecycleStatus): string {
   return "Open match";
 }
 
+function formatElapsedSeconds(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
 export function ArenaLobbyClient({
   isAuthenticated,
   isStaff,
@@ -123,9 +131,16 @@ export function ArenaLobbyClient({
   const [loading, setLoading] = useState(true);
   const [storageConfigured, setStorageConfigured] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [queueStatus, setQueueStatus] = useState<"idle" | "queued" | "matching">("idle");
+  const [queueStatus, setQueueStatus] = useState<"idle" | "queued" | "matching" | "leaving">("idle");
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
   const [queueMode, setQueueMode] = useState<"duel_1v1" | "three_player" | null>(null);
+  const [queueEnqueuedAt, setQueueEnqueuedAt] = useState<string | null>(null);
+  const [queueElapsedSeconds, setQueueElapsedSeconds] = useState(0);
+  const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
+  const [staffSweepBusy, setStaffSweepBusy] = useState(false);
+  const [staffStartBusyId, setStaffStartBusyId] = useState<string | null>(null);
+  const [staffMessage, setStaffMessage] = useState<string | null>(null);
+  const pollInFlightRef = useRef(false);
 
   const loadMatches = useCallback(async (filter: "all" | ArenaMatchLifecycleStatus) => {
     setLoading(true);
@@ -149,7 +164,7 @@ export function ArenaLobbyClient({
         setMatches([]);
         return;
       }
-      setStorageConfigured(true);
+      setStorageConfigured(data.storageConfigured !== false);
       setMatches(Array.isArray(data.matches) ? data.matches : []);
     } catch {
       setErrorMessage("Network error while contacting TRC Arena.");
@@ -163,27 +178,39 @@ export function ArenaLobbyClient({
     void loadMatches(statusFilter);
   }, [statusFilter, loadMatches]);
 
-  // Restore in-progress queue ticket (or redirect into an already-matched room).
+  // Restore in-progress queue ticket or show a non-trapping resume banner for an active match.
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch("/api/arena/queue", { cache: "no-store" });
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
         const data = (await res.json()) as {
           status?: string;
           matchId?: string;
           mode?: "duel_1v1" | "three_player";
+          enqueuedAt?: string | null;
+          storageConfigured?: boolean;
         };
         if (cancelled) return;
+        if (res.status === 503 && data.storageConfigured === false) {
+          setStorageConfigured(false);
+          return;
+        }
+        if (!res.ok) return;
         if (data.status === "matched" && data.matchId) {
-          router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+          setActiveMatchId(data.matchId);
+          setQueueStatus("idle");
+          setQueueMode(null);
+          setQueueEnqueuedAt(null);
           return;
         }
         if (data.status === "queued") {
+          setActiveMatchId(null);
           setQueueStatus("queued");
           setQueueMode(data.mode === "three_player" ? "three_player" : "duel_1v1");
+          setQueueEnqueuedAt(data.enqueuedAt ?? new Date().toISOString());
           setQueueMessage(
             data.mode === "three_player"
               ? "Still queued for 3-player Quiz Arena — waiting for two more players."
@@ -197,13 +224,14 @@ export function ArenaLobbyClient({
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated]);
 
   const joinQueue = useCallback(
     async (mode: "duel_1v1" | "three_player") => {
       setQueueStatus("matching");
       setQueueMode(mode);
       setQueueMessage(null);
+      setActiveMatchId(null);
       try {
         const res = await fetch("/api/arena/queue", {
           method: "POST",
@@ -213,11 +241,16 @@ export function ArenaLobbyClient({
         const data = (await res.json()) as {
           status?: string;
           matchId?: string;
+          enqueuedAt?: string | null;
+          storageConfigured?: boolean;
           error?: string;
         };
         if (res.status === 401) {
           router.push("/auth?mode=login&next=/arena");
           return;
+        }
+        if (res.status === 503 && data.storageConfigured === false) {
+          setStorageConfigured(false);
         }
         if (data.status === "matched" && data.matchId) {
           router.push(`/arena/${encodeURIComponent(data.matchId)}`);
@@ -226,10 +259,12 @@ export function ArenaLobbyClient({
         if (!res.ok) {
           setQueueStatus("idle");
           setQueueMode(null);
+          setQueueEnqueuedAt(null);
           setQueueMessage(data.error || "Matchmaking is unavailable right now.");
           return;
         }
         setQueueStatus("queued");
+        setQueueEnqueuedAt(data.enqueuedAt ?? new Date().toISOString());
         setQueueMessage(
           mode === "three_player"
             ? "Queued for 3-player Quiz Arena — waiting for two more players."
@@ -238,45 +273,190 @@ export function ArenaLobbyClient({
       } catch {
         setQueueStatus("idle");
         setQueueMode(null);
+        setQueueEnqueuedAt(null);
         setQueueMessage("Network error while joining the Arena queue.");
       }
     },
     [router]
   );
 
+  // Live elapsed wait clock while queued.
+  useEffect(() => {
+    if (queueStatus !== "queued" || !queueEnqueuedAt) {
+      setQueueElapsedSeconds(0);
+      return;
+    }
+    const startMs = Date.parse(queueEnqueuedAt);
+    if (!Number.isFinite(startMs)) {
+      setQueueElapsedSeconds(0);
+      return;
+    }
+    const tick = () => {
+      setQueueElapsedSeconds(Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [queueStatus, queueEnqueuedAt]);
+
+  // Poll queue while waiting (overlap-safe, visibility-aware, handles idle/401/errors).
   useEffect(() => {
     if (!isAuthenticated || queueStatus !== "queued") return;
-    const timer = window.setInterval(async () => {
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled || pollInFlightRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      pollInFlightRef.current = true;
       try {
         const res = await fetch("/api/arena/queue", { cache: "no-store" });
-        const data = (await res.json()) as { status?: string; matchId?: string };
+        if (cancelled) return;
+        if (res.status === 401) {
+          router.push("/auth?mode=login&next=/arena");
+          return;
+        }
+        const data = (await res.json()) as {
+          status?: string;
+          matchId?: string;
+          enqueuedAt?: string | null;
+          storageConfigured?: boolean;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (res.status === 503 && data.storageConfigured === false) {
+          setStorageConfigured(false);
+          setQueueStatus("idle");
+          setQueueMode(null);
+          setQueueEnqueuedAt(null);
+          setQueueMessage(data.error || "Arena matchmaking storage is currently paused.");
+          return;
+        }
+        if (!res.ok) {
+          setQueueMessage(data.error || "Temporary issue checking queue status — retrying…");
+          return;
+        }
         if (data.status === "matched" && data.matchId) {
           router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+          return;
+        }
+        if (data.status === "idle") {
+          setQueueStatus("idle");
+          setQueueMode(null);
+          setQueueEnqueuedAt(null);
+          setQueueMessage("Your queue ticket expired or was cleared. Re-queue anytime.");
+          return;
+        }
+        if (data.status === "queued" && data.enqueuedAt) {
+          setQueueEnqueuedAt(data.enqueuedAt);
         }
       } catch {
         // The next poll retries.
+      } finally {
+        pollInFlightRef.current = false;
       }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
     }, 3000);
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      pollInFlightRef.current = false;
+      window.clearInterval(timer);
+    };
   }, [isAuthenticated, queueStatus, router]);
 
   const leaveQueue = useCallback(async () => {
+    setQueueStatus("leaving");
     setQueueMessage(null);
     try {
       const res = await fetch("/api/arena/queue", { method: "DELETE" });
       const data = (await res.json()) as { status?: string; matchId?: string; error?: string };
+      if (res.status === 401) {
+        router.push("/auth?mode=login&next=/arena");
+        return;
+      }
       if (data.status === "matched" && data.matchId) {
         router.push(`/arena/${encodeURIComponent(data.matchId)}`);
         return;
       }
+      if (!res.ok) {
+        setQueueStatus("queued");
+        setQueueMessage(data.error || "Could not leave the queue right now.");
+        return;
+      }
       setQueueStatus("idle");
       setQueueMode(null);
+      setQueueEnqueuedAt(null);
     } catch {
+      setQueueStatus("queued");
       setQueueMessage("Network error while leaving the queue.");
     }
   }, [router]);
 
-  const queueBusy = queueStatus === "matching" || queueStatus === "queued";
+  const queueBusy =
+    queueStatus === "matching" || queueStatus === "queued" || queueStatus === "leaving";
+
+  const handleStaffSweep = useCallback(async () => {
+    if (!isStaff || staffSweepBusy) return;
+    setStaffSweepBusy(true);
+    setStaffMessage(null);
+    try {
+      const res = await fetch("/api/arena/sweep", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        prunedTickets?: number;
+        matches?: {
+          scanned: number;
+          completedByTimeout: number;
+          cancelled: number;
+        };
+        error?: string;
+      };
+      if (!res.ok) {
+        setStaffMessage(data.error || "Arena sweep failed.");
+        return;
+      }
+      const m = data.matches;
+      setStaffMessage(
+        `Sweep complete: pruned ${data.prunedTickets ?? 0} stale queue ticket(s), scanned ${m?.scanned ?? 0} stale match(es) (${m?.completedByTimeout ?? 0} completed, ${m?.cancelled ?? 0} cancelled).`
+      );
+      await loadMatches(statusFilter);
+    } catch {
+      setStaffMessage("Network error while running Arena sweep.");
+    } finally {
+      setStaffSweepBusy(false);
+    }
+  }, [isStaff, staffSweepBusy, loadMatches, statusFilter]);
+
+  const handleStaffStartMatch = useCallback(
+    async (matchId: string) => {
+      if (!isStaff || staffStartBusyId) return;
+      setStaffStartBusyId(matchId);
+      setStaffMessage(null);
+      try {
+        const res = await fetch(`/api/arena/matches/${encodeURIComponent(matchId)}/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const data = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok) {
+          setStaffMessage(data.error || "Could not start match.");
+          return;
+        }
+        setStaffMessage(`Started match ${matchId.slice(0, 8)}….`);
+        await loadMatches(statusFilter);
+      } catch {
+        setStaffMessage("Network error while starting match.");
+      } finally {
+        setStaffStartBusyId(null);
+      }
+    },
+    [isStaff, staffStartBusyId, loadMatches, statusFilter]
+  );
 
   return (
     <div className="space-y-8">
@@ -295,6 +475,16 @@ export function ArenaLobbyClient({
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </button>
+            {isStaff && storageConfigured ? (
+              <button
+                type="button"
+                disabled={staffSweepBusy}
+                onClick={() => void handleStaffSweep()}
+                className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs disabled:opacity-50"
+              >
+                {staffSweepBusy ? "Sweeping…" : "Sweep stale"}
+              </button>
+            ) : null}
             {isStaff ? (
               <Link
                 href="/admin/arena-preview"
@@ -354,36 +544,61 @@ export function ArenaLobbyClient({
               Sign in to compete
             </Link>
           </div>
-        ) : queueStatus === "queued" ? (
-          <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-60" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-400" />
-              </span>
-              <p className="text-sm font-semibold text-amber-100">
-                In queue
-                {queueMode === "three_player"
-                  ? " · 3-player"
-                  : queueMode === "duel_1v1"
-                    ? " · 1v1"
-                    : ""}
+        ) : activeMatchId ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-emerald-100">
+                You have an active Arena match
               </p>
+              <p className="text-xs text-emerald-100/80">
+                Finish or abandon your current match before entering a new queue.
+              </p>
+            </div>
+            <Link
+              href={`/arena/${encodeURIComponent(activeMatchId)}`}
+              className="trc-gold-btn inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 text-xs"
+            >
+              Resume active match
+            </Link>
+          </div>
+        ) : queueStatus === "queued" || queueStatus === "leaving" ? (
+          <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-60" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-400" />
+                </span>
+                <p className="text-sm font-semibold text-amber-100">
+                  In queue
+                  {queueMode === "three_player"
+                    ? " · 3-player"
+                    : queueMode === "duel_1v1"
+                      ? " · 1v1"
+                      : ""}
+                </p>
+              </div>
+              {queueEnqueuedAt ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-amber-100">
+                  <Clock className="h-3 w-3" /> Waiting {formatElapsedSeconds(queueElapsedSeconds)}
+                </span>
+              ) : null}
             </div>
             {queueMessage ? <p className="text-xs text-amber-100/90">{queueMessage}</p> : null}
             <button
               type="button"
+              disabled={queueStatus === "leaving"}
               onClick={() => void leaveQueue()}
-              className="trc-btn-quiet inline-flex min-h-11 w-full items-center justify-center px-4 text-xs sm:w-auto"
+              className="trc-btn-quiet inline-flex min-h-11 w-full items-center justify-center px-4 text-xs disabled:opacity-50 sm:w-auto"
             >
-              Leave queue
+              {queueStatus === "leaving" ? "Leaving queue…" : "Leave queue"}
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
-              disabled={queueBusy}
+              disabled={!storageConfigured || queueBusy}
               onClick={() => void joinQueue("duel_1v1")}
               className="trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-50"
             >
@@ -393,7 +608,7 @@ export function ArenaLobbyClient({
             </button>
             <button
               type="button"
-              disabled={queueBusy}
+              disabled={!storageConfigured || queueBusy}
               onClick={() => void joinQueue("three_player")}
               className="trc-btn-quiet inline-flex min-h-11 items-center justify-center px-4 text-xs disabled:opacity-50"
             >
@@ -404,7 +619,7 @@ export function ArenaLobbyClient({
           </div>
         )}
 
-        {queueMessage && queueStatus !== "queued" ? (
+        {queueMessage && queueStatus !== "queued" && queueStatus !== "leaving" ? (
           <StatusBanner tone="error" title="Queue issue" message={queueMessage} />
         ) : null}
 
@@ -454,6 +669,14 @@ export function ArenaLobbyClient({
             tone="warning"
             title="Match storage not active yet"
             message="The Arena interface and spectator protections are online, but persistent match storage is gated until reviewed migrations are activated. Explore game modes below or check back when the next tournament opens."
+          />
+        ) : null}
+
+        {staffMessage ? (
+          <StatusBanner
+            tone={staffMessage.startsWith("Sweep complete") || staffMessage.startsWith("Started") ? "success" : "error"}
+            title="Arena operations"
+            message={staffMessage}
           />
         ) : null}
 
@@ -541,6 +764,16 @@ export function ArenaLobbyClient({
                   >
                     {matchPrimaryCta(match.status)}
                   </Link>
+                  {isStaff && match.status === "scheduled" ? (
+                    <button
+                      type="button"
+                      disabled={staffStartBusyId === match.matchId}
+                      onClick={() => void handleStaffStartMatch(match.matchId)}
+                      className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs disabled:opacity-50"
+                    >
+                      {staffStartBusyId === match.matchId ? "Starting…" : "Start"}
+                    </button>
+                  ) : null}
                   {match.status === "completed" ? (
                     <Link
                       href={`/arena/${encodeURIComponent(match.matchId)}?tab=replay`}

@@ -89,7 +89,15 @@ export const TEMPLATES = {
 
 export type TemplateKey = keyof typeof TEMPLATES;
 
+const EVENT_TEMPLATE_ALIASES: Record<string, TemplateKey> = {
+  platform_live: "trc_host_live",
+  sponsor_offer: "trc_sponsor_offer",
+};
+
 export function templateForEvent(eventType: string): TemplateKey | null {
+  if (Object.prototype.hasOwnProperty.call(EVENT_TEMPLATE_ALIASES, eventType)) {
+    return EVENT_TEMPLATE_ALIASES[eventType];
+  }
   const found = (Object.entries(TEMPLATES) as [TemplateKey, TemplateSpec][]).find(
     ([, spec]) => spec.event === eventType
   );

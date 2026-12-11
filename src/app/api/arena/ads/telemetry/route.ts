@@ -182,23 +182,31 @@ export async function POST(request: Request) {
     );
   }
 
+  let counterWarning: string | null = null;
   if (classification.status === "valid") {
-    await db.rpc("track_ad_interaction", {
+    const tracked = await db.rpc("track_ad_interaction", {
       p_campaign_id: signal.campaignId,
       p_event_type: signal.kind,
     });
+    if (tracked.error) {
+      counterWarning = tracked.error.message;
+    }
   } else {
-    await db.from("trc_ad_invalid_traffic_events").insert({
+    const ivtInsert = await db.from("trc_ad_invalid_traffic_events").insert({
       campaign_id: signal.campaignId,
       viewer_key: actorFingerprint,
       event_type: signal.kind,
       rejection_reason: classification.reason,
     });
+    if (ivtInsert.error) {
+      counterWarning = ivtInsert.error.message;
+    }
   }
 
   return NextResponse.json({
     ok: true,
     classification,
+    ...(counterWarning ? { counterWarning } : {}),
     eligibleForPrizePoolGuarantee: false,
   });
 }

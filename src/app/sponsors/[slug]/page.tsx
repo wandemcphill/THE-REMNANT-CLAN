@@ -35,23 +35,20 @@ export default async function CompanySponsorPage({
 
   if (!sponsor) notFound();
 
-  const [{ data: events }, { data: ownerOp }] = await Promise.all([
-    supabase
-      .from("box_events")
-      .select("id, title, status, starts_at, host_page_type, host_page_id")
-      .eq("host_page_type", "sponsor")
-      .eq("host_page_id", sponsor.id)
-      .order("starts_at", { ascending: false })
-      .limit(12),
-    supabase
-      .from("trc_sponsor_operators")
-      .select("user_id, role")
-      .eq("sponsor_id", sponsor.id)
-      .eq("role", "owner")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  const [{ data: events }, { data: beneficiaryData }, { data: activeCampaignsData }] =
+    await Promise.all([
+      supabase
+        .from("box_events")
+        .select("id, title, status, starts_at, host_page_type, host_page_id")
+        .eq("host_page_type", "sponsor")
+        .eq("host_page_id", sponsor.id)
+        .order("starts_at", { ascending: false })
+        .limit(12),
+      supabase.rpc("trc_sponsor_public_gift_beneficiary", {
+        p_sponsor_id: sponsor.id,
+      }),
+      supabase.rpc("trc_campaign_list_active"),
+    ]);
 
   const products = Array.isArray(sponsor.products)
     ? (sponsor.products as SponsorProduct[])
@@ -65,20 +62,33 @@ export default async function CompanySponsorPage({
       ? (sponsor.business_details as Record<string, string>)
       : {};
 
-  // Gifts on sponsor pages credit an authorised operator (beneficiary), not the company treasury
-  const giftBeneficiary = ownerOp?.user_id || null;
-  let giftBeneficiaryLabel: string | null = null;
-  if (giftBeneficiary) {
-    const { data: ownerProfile } = await supabase
-      .from("profiles")
-      .select("username, display_name")
-      .eq("id", giftBeneficiary)
-      .maybeSingle();
-    const display =
-      (ownerProfile?.display_name || "").trim() ||
-      (ownerProfile?.username ? `@${ownerProfile.username}` : "");
-    giftBeneficiaryLabel = display || "sponsor operator";
-  }
+  // Gifts on sponsor pages credit an authorised owner operator (beneficiary), not the company treasury.
+  const beneficiary =
+    beneficiaryData && typeof beneficiaryData === "object"
+      ? (beneficiaryData as {
+          user_id?: string | null;
+          username?: string | null;
+          display_name?: string | null;
+        })
+      : null;
+  const giftBeneficiary = beneficiary?.user_id || null;
+  const giftBeneficiaryLabel = giftBeneficiary
+    ? (beneficiary?.display_name || "").trim() ||
+      (beneficiary?.username ? `@${beneficiary.username}` : "sponsor operator")
+    : null;
+
+  const sponsorCampaigns = Array.isArray(activeCampaignsData)
+    ? (
+        activeCampaignsData as Array<{
+          id: string;
+          title: string;
+          description?: string | null;
+          reward_amount: number | string;
+          sponsor_id?: string | null;
+          ends_at?: string | null;
+        }>
+      ).filter((c) => c.sponsor_id === sponsor.id)
+    : [];
 
   return (
     <PageFrame>
@@ -203,6 +213,43 @@ export default async function CompanySponsorPage({
             </ul>
           )}
         </section>
+
+        {sponsorCampaigns.length > 0 ? (
+          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-white">
+                Active promotional campaigns
+              </h2>
+              <Link
+                href="/wallet/campaigns"
+                className="text-xs font-semibold text-amber-200 hover:underline"
+              >
+                Open campaigns desk →
+              </Link>
+            </div>
+            <ul className="space-y-2">
+              {sponsorCampaigns.map((camp) => (
+                <li key={camp.id} className="trc-row space-y-1 text-sm">
+                  <Link
+                    href="/wallet/campaigns"
+                    className="font-display font-bold text-amber-200 hover:underline"
+                  >
+                    {camp.title}
+                  </Link>
+                  <p className="text-xs text-zinc-400">
+                    Up to {camp.reward_amount} Promotional TRC (manual evidence review)
+                    {camp.ends_at
+                      ? ` · ends ${new Date(camp.ends_at).toLocaleDateString()}`
+                      : ""}
+                  </p>
+                  {camp.description ? (
+                    <p className="text-xs text-zinc-300">{camp.description}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <h2 className="font-display text-lg font-bold text-white">Hosted Box Games</h2>

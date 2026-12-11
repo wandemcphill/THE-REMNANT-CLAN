@@ -21,6 +21,7 @@ export interface RollAndDropState {
   activeMultiplier: number;
   rollCount: number;
   deck: DropZoneState;
+  winnerId?: string | null;
 }
 
 export interface RollOutcomeMapping {
@@ -252,4 +253,43 @@ export function executeHybridDrop(
   };
 
   return { nextState, dropResult, events };
+}
+
+/** Finalize a Roll & Drop match, selecting the strict score leader (or null on tie). */
+export function completeRollAndDropMatch(
+  state: RollAndDropState,
+  input: { seqStart: number; occurredAtMs: number; broadcastDelayMs?: number }
+): { nextState: RollAndDropState; winnerId: string | null; events: ArenaEventEnvelope[] } {
+  if (state.status === "completed") {
+    return { nextState: state, winnerId: state.winnerId ?? null, events: [] };
+  }
+  const ranked = Object.entries(state.deck.scores).sort((a, b) => b[1] - a[1]);
+  const top = ranked[0];
+  const second = ranked[1];
+  const winnerId =
+    top && (!second || top[1] > second[1]) && top[1] > 0 ? top[0] : null;
+  const nextState: RollAndDropState = {
+    ...state,
+    status: "completed",
+    pendingDropsRemaining: 0,
+    winnerId,
+    deck: {
+      ...state.deck,
+      status: "completed",
+      winnerId,
+    },
+  };
+  const evt = createArenaEvent({
+    matchId: state.matchId,
+    tournamentId: state.tournamentId,
+    gameType: "roll_and_drop",
+    type: winnerId ? "winner.confirmed" : "round.completed",
+    seq: input.seqStart,
+    occurredAtMs: input.occurredAtMs,
+    broadcastDelayMs: input.broadcastDelayMs,
+    idempotencyKey: `${state.matchId}:roll-and-drop-complete`,
+    payload: { winnerId, scores: state.deck.scores, completed: true },
+    visualHints: winnerId ? { confettiBurst: true, soundCue: "victory" } : undefined,
+  });
+  return { nextState, winnerId, events: [evt] };
 }

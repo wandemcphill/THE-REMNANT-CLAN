@@ -129,6 +129,18 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     privilege: "platform_owner" as const,
   },
   {
+    id: "finance.arena.prize-reserves.list",
+    method: "GET",
+    path: "/api/finance/arena/prize-reserves",
+    privilege: "platform_owner" as const,
+  },
+  {
+    id: "finance.arena.prize-reserves.write",
+    method: "POST",
+    path: "/api/finance/arena/prize-reserves",
+    privilege: "platform_owner" as const,
+  },
+  {
     id: "finance.wholesale.recover",
     method: "POST",
     path: "/api/finance/wholesale/recover",
@@ -144,6 +156,36 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     id: "arena.matches.create",
     method: "POST",
     path: "/api/arena/matches",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "arena.matches.start",
+    method: "POST",
+    path: "/api/arena/matches/[matchId]/start",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "arena.sweep",
+    method: "POST",
+    path: "/api/arena/sweep",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "communications.worker.status",
+    method: "GET",
+    path: "/api/communications/worker",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "communications.worker.run",
+    method: "POST",
+    path: "/api/communications/worker",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "communications.reminders.enqueue",
+    method: "POST",
+    path: "/api/communications/reminders",
     privilege: "clan_admin" as const,
   },
   {

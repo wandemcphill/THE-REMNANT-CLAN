@@ -25,6 +25,14 @@ type Campaign = {
   verification_method?: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
+  sponsor_id?: string | null;
+};
+
+type SponsorOption = {
+  id: string;
+  company_name: string;
+  slug: string;
+  is_active: boolean;
 };
 
 type Submission = {
@@ -41,6 +49,7 @@ type Submission = {
   review_notes: string | null;
   reward_granted: boolean;
   created_at: string;
+  reviewed_at?: string | null;
 };
 
 const TYPES = [
@@ -69,18 +78,34 @@ function localInputToIso(value: string): string | null {
   return d.toISOString();
 }
 
+function buildScheduleDrafts(
+  campaigns: Campaign[]
+): Record<string, { start: string; end: string }> {
+  return Object.fromEntries(
+    campaigns.map((c) => [
+      c.id,
+      { start: toLocalInputValue(c.starts_at), end: toLocalInputValue(c.ends_at) },
+    ])
+  );
+}
+
 export function CampaignsAdminClient({
   initialCampaigns,
+  sponsors = [],
   canCloseCampaigns = false,
 }: {
   initialCampaigns: Campaign[];
+  sponsors?: SponsorOption[];
   canCloseCampaigns?: boolean;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(initialCampaigns);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingStatus, setEditingStatus] = useState<string>("draft");
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [type, setType] = useState<(typeof TYPES)[number]>("other");
+  const [sponsorId, setSponsorId] = useState("");
   const [reward, setReward] = useState("5");
   const [budget, setBudget] = useState("500");
   const [maxRecipients, setMaxRecipients] = useState("100");
@@ -90,10 +115,15 @@ export function CampaignsAdminClient({
   const [evidenceReq, setEvidenceReq] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
+  const [scheduleDrafts, setScheduleDrafts] = useState<
+    Record<string, { start: string; end: string }>
+  >(() => buildScheduleDrafts(initialCampaigns));
+
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [reviewFilter, setReviewFilter] = useState<"pending" | "approved" | "rejected">(
     "pending"
   );
+  const [campaignFilterId, setCampaignFilterId] = useState<string>("");
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [reopenReason, setReopenReason] = useState<Record<string, string>>({});
   const [convertDraft, setConvertDraft] = useState<
@@ -107,16 +137,23 @@ export function CampaignsAdminClient({
     const { data } = await supabase
       .from("trc_promotional_campaigns")
       .select(
-        "id, code, title, description, campaign_type, reward_amount, budget_total, budget_reserved, max_recipients, recipients_funded, status, instructions, target_url, evidence_requirements, verification_method, starts_at, ends_at"
+        "id, code, title, description, campaign_type, reward_amount, budget_total, budget_reserved, max_recipients, recipients_funded, status, instructions, target_url, evidence_requirements, verification_method, starts_at, ends_at, sponsor_id"
       )
       .order("created_at", { ascending: false });
-    if (data) setRows(data as Campaign[]);
+    if (data) {
+      const list = data as Campaign[];
+      setRows(list);
+      setScheduleDrafts(buildScheduleDrafts(list));
+    }
   }
 
-  async function reloadSubmissions(status = reviewFilter) {
+  async function reloadSubmissions(
+    status = reviewFilter,
+    selectedCampaignId = campaignFilterId
+  ) {
     const supabase = createClient();
     const { data, error } = await supabase.rpc("trc_campaign_list_submissions", {
-      p_campaign_id: null,
+      p_campaign_id: selectedCampaignId || null,
       p_status: status,
     });
     if (error) {
@@ -127,11 +164,52 @@ export function CampaignsAdminClient({
   }
 
   useEffect(() => {
-    void reloadSubmissions("pending");
+    void reloadSubmissions("pending", "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function createCampaign() {
+  function resetForm() {
+    setEditingId(null);
+    setEditingStatus("draft");
+    setCode("");
+    setTitle("");
+    setType("other");
+    setSponsorId("");
+    setReward("5");
+    setBudget("500");
+    setMaxRecipients("100");
+    setDescription("");
+    setInstructions("");
+    setTargetUrl("");
+    setEvidenceReq("");
+    setStartsAt("");
+    setEndsAt("");
+  }
+
+  function startEditCampaign(c: Campaign) {
+    setEditingId(c.id);
+    setEditingStatus(c.status);
+    setCode(c.code);
+    setTitle(c.title);
+    setType(
+      TYPES.includes(c.campaign_type as (typeof TYPES)[number])
+        ? (c.campaign_type as (typeof TYPES)[number])
+        : "other"
+    );
+    setSponsorId(c.sponsor_id || "");
+    setReward(String(c.reward_amount));
+    setBudget(String(c.budget_total));
+    setMaxRecipients(String(c.max_recipients));
+    setDescription(c.description || "");
+    setInstructions(c.instructions || "");
+    setTargetUrl(c.target_url || "");
+    setEvidenceReq(c.evidence_requirements || "");
+    setStartsAt(toLocalInputValue(c.starts_at));
+    setEndsAt(toLocalInputValue(c.ends_at));
+    setMsg(`Editing /${c.code} — save changes below or cancel.`);
+  }
+
+  function saveCampaign() {
     start(async () => {
       setMsg(null);
       const startIso = localInputToIso(startsAt);
@@ -149,37 +227,41 @@ export function CampaignsAdminClient({
         return;
       }
       const supabase = createClient();
+      const payload: Record<string, unknown> = {
+        code: code.trim().toLowerCase(),
+        title: title.trim(),
+        campaign_type: type,
+        sponsor_id: sponsorId || null,
+        reward_amount: Number(reward),
+        budget_total: Number(budget),
+        max_recipients: Number(maxRecipients),
+        status: editingId ? editingStatus : "draft",
+        description: description.trim() || null,
+        instructions: instructions.trim() || null,
+        target_url: targetUrl.trim() || null,
+        evidence_requirements: evidenceReq.trim() || null,
+        starts_at: startIso,
+        ends_at: endIso,
+      };
+      if (editingId) {
+        payload.id = editingId;
+      } else {
+        payload.verification_method = "manual_evidence";
+      }
+
       const { data, error } = await supabase.rpc("trc_campaign_upsert", {
-        p_payload: {
-          code: code.trim().toLowerCase(),
-          title: title.trim(),
-          campaign_type: type,
-          reward_amount: Number(reward),
-          budget_total: Number(budget),
-          max_recipients: Number(maxRecipients),
-          status: "draft",
-          description: description.trim() || null,
-          instructions: instructions.trim() || null,
-          target_url: targetUrl.trim() || null,
-          evidence_requirements: evidenceReq.trim() || null,
-          verification_method: "manual_evidence",
-          starts_at: startIso,
-          ends_at: endIso,
-        },
+        p_payload: payload,
       });
       if (error) {
         setMsg(error.message);
         return;
       }
-      setMsg(`Created ${data?.code || code}`);
-      setCode("");
-      setTitle("");
-      setDescription("");
-      setInstructions("");
-      setTargetUrl("");
-      setEvidenceReq("");
-      setStartsAt("");
-      setEndsAt("");
+      setMsg(
+        editingId
+          ? `Updated ${data?.code || code}`
+          : `Created ${data?.code || code}`
+      );
+      resetForm();
       await reload();
       router.refresh();
     });
@@ -188,6 +270,7 @@ export function CampaignsAdminClient({
   function setStatus(id: string, status: string) {
     start(async () => {
       setMsg(null);
+      const row = rows.find((c) => c.id === id);
       const supabase = createClient();
       const { error } = await supabase.rpc("trc_campaign_set_status", {
         p_campaign_id: id,
@@ -198,13 +281,38 @@ export function CampaignsAdminClient({
         return;
       }
       if (status === "active") {
-        const { error: fanoutError } = await supabase.rpc("trc_comm_fanout", {
-          p_event_type: "sponsor_campaign_active",
-          p_context_id: id,
-          p_title: "A sponsored campaign is open",
-          p_url: "/wallet/campaigns",
-        });
-        if (fanoutError) setMsg(fanoutError.message);
+        const announceTitle = row?.title
+          ? `Campaign open: ${row.title}`
+          : "A sponsored campaign is open";
+        const { data: fanoutData, error: fanoutError } = await supabase.rpc(
+          "trc_comm_fanout",
+          {
+            p_event_type: "sponsor_campaign_active",
+            p_context_id: id,
+            p_title: announceTitle,
+            p_url: "/wallet/campaigns",
+          }
+        );
+        if (fanoutError) {
+          setMsg(`Campaign activated, but announcement failed: ${fanoutError.message}`);
+        } else {
+          const result = (fanoutData ?? {}) as {
+            blocked?: boolean;
+            reason?: string;
+            pending?: number;
+          };
+          if (result.blocked) {
+            setMsg(
+              `Campaign activated. Broadcast announcement paused (${result.reason || "test_mode"} in Communications Hub).`
+            );
+          } else {
+            setMsg(
+              `Campaign activated (${result.pending ?? 0} member alert(s) queued).`
+            );
+          }
+        }
+      } else {
+        setMsg(`Campaign status updated to ${status}.`);
       }
       await reload();
       router.refresh();
@@ -256,24 +364,26 @@ export function CampaignsAdminClient({
         setMsg(error.message);
         return;
       }
+      setScheduleDrafts((prev) => ({ ...prev, [id]: { start: "", end: "" } }));
       setMsg("Schedule cleared");
       await reload();
       router.refresh();
     });
   }
 
-  function saveSchedule(id: string, startLocal: string, endLocal: string) {
+  function saveSchedule(id: string) {
     start(async () => {
       setMsg(null);
       const row = rows.find((c) => c.id === id);
       if (!row) return;
-      const startIso = localInputToIso(startLocal);
-      const endIso = localInputToIso(endLocal);
-      if (startLocal.trim() && !startIso) {
+      const draft = scheduleDrafts[id] || { start: "", end: "" };
+      const startIso = localInputToIso(draft.start);
+      const endIso = localInputToIso(draft.end);
+      if (draft.start.trim() && !startIso) {
         setMsg("Invalid starts_at");
         return;
       }
-      if (endLocal.trim() && !endIso) {
+      if (draft.end.trim() && !endIso) {
         setMsg("Invalid ends_at");
         return;
       }
@@ -333,10 +443,14 @@ export function CampaignsAdminClient({
     });
   }
 
-  function loadQueue(status: "pending" | "approved" | "rejected") {
+  function loadQueue(
+    status: "pending" | "approved" | "rejected",
+    selectedCampaignId = campaignFilterId
+  ) {
     setReviewFilter(status);
+    setCampaignFilterId(selectedCampaignId);
     start(async () => {
-      await reloadSubmissions(status);
+      await reloadSubmissions(status, selectedCampaignId);
     });
   }
 
@@ -365,21 +479,34 @@ export function CampaignsAdminClient({
         const interpreted = interpretCampaignRewardResult(data);
         setMsg(interpreted.message);
       }
-      await reloadSubmissions(reviewFilter);
+      await reloadSubmissions(reviewFilter, campaignFilterId);
       await reload();
       router.refresh();
     });
   }
 
+  const sponsorNameById = new Map(sponsors.map((s) => [s.id, s.company_name]));
+
   return (
     <div className="space-y-6">
       {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
-        <div>
-          <p className="trc-eyebrow">Promotions</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
-            Create promotional campaign
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="trc-eyebrow">Promotions</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+              {editingId ? "Edit promotional campaign" : "Create promotional campaign"}
+            </h2>
+          </div>
+          {editingId ? (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="trc-btn-quiet text-xs"
+            >
+              Cancel edit
+            </button>
+          ) : null}
         </div>
         <p className="mt-1 text-xs text-zinc-500">
           New campaigns require manual evidence review. Click receipts alone are
@@ -409,10 +536,20 @@ export function CampaignsAdminClient({
               </option>
             ))}
           </select>
-          <p className="trc-row text-xs text-zinc-400">
-            Verification: <span className="text-amber-200">manual_evidence</span>{" "}
-            (required for new campaigns)
-          </p>
+          <select
+            aria-label="Sponsor company"
+            className="trc-field px-3 py-2 text-sm"
+            value={sponsorId}
+            onChange={(e) => setSponsorId(e.target.value)}
+          >
+            <option value="">Sponsor company (optional)</option>
+            {sponsors.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.company_name}
+                {s.is_active ? "" : " (inactive)"}
+              </option>
+            ))}
+          </select>
           <input
             className="trc-field px-3 py-2 text-sm"
             placeholder="Reward amount"
@@ -480,10 +617,10 @@ export function CampaignsAdminClient({
         <button
           type="button"
           disabled={pending || !code.trim() || !title.trim()}
-          onClick={createCampaign}
+          onClick={saveCampaign}
           className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
         >
-          Create draft
+          {editingId ? "Save campaign changes" : "Create draft"}
         </button>
       </section>
 
@@ -493,21 +630,36 @@ export function CampaignsAdminClient({
             <p className="trc-eyebrow">Queue</p>
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Review desk</h2>
           </div>
-          <div className="trc-chip-row">
-            {(["pending", "approved", "rejected"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => loadQueue(s)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
-                  reviewFilter === s
-                    ? "bg-amber-400 text-black"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter submissions by campaign"
+              className="trc-field px-2.5 py-1.5 text-xs"
+              value={campaignFilterId}
+              onChange={(e) => loadQueue(reviewFilter, e.target.value)}
+            >
+              <option value="">All campaigns</option>
+              {rows.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} (/{c.code})
+                </option>
+              ))}
+            </select>
+            <div className="trc-chip-row">
+              {(["pending", "approved", "rejected"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => loadQueue(s, campaignFilterId)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                    reviewFilter === s
+                      ? "bg-amber-400 text-black"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <p className="mt-1 text-xs text-zinc-500">
@@ -535,6 +687,9 @@ export function CampaignsAdminClient({
                       @{s.username}
                       {s.display_name ? ` · ${s.display_name}` : ""} · {s.status}
                       {s.reward_granted ? " · rewarded" : ""}
+                      {s.reviewed_at
+                        ? ` · reviewed ${new Date(s.reviewed_at).toLocaleString()}`
+                        : ""}
                     </p>
                     {s.evidence_text ? (
                       <p className="mt-2 text-zinc-300">{s.evidence_text}</p>
@@ -549,9 +704,14 @@ export function CampaignsAdminClient({
                         Evidence link
                       </a>
                     ) : null}
+                    {s.status !== "pending" && s.review_notes ? (
+                      <p className="mt-1 text-xs text-amber-200/90">
+                        Reviewer note: {s.review_notes}
+                      </p>
+                    ) : null}
                   </div>
                   {s.status === "pending" ? (
-                    <div className="flex flex-col gap-2 min-w-[220px]">
+                    <div className="flex min-w-[220px] flex-col gap-2">
                       <input
                         className="trc-field px-3 py-2 text-xs"
                         placeholder="Review notes (required to reject)"
@@ -604,16 +764,23 @@ export function CampaignsAdminClient({
         <ul className="space-y-2">
           {rows.map((c) => {
             const legacy = c.verification_method === "click_receipt_only";
+            const sched = scheduleDrafts[c.id] || {
+              start: toLocalInputValue(c.starts_at),
+              end: toLocalInputValue(c.ends_at),
+            };
+            const linkedSponsor = c.sponsor_id ? sponsorNameById.get(c.sponsor_id) : null;
             return (
-              <li
-                key={c.id}
-                className="trc-row flex flex-col gap-3 text-sm"
-              >
+              <li key={c.id} className="trc-row flex flex-col gap-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-zinc-100">
                       {c.title}{" "}
                       <span className="font-normal text-zinc-500">/{c.code}</span>
+                      {linkedSponsor ? (
+                        <span className="ml-2 rounded border border-sky-400/35 px-1.5 py-0.5 text-[10px] text-sky-200">
+                          {linkedSponsor}
+                        </span>
+                      ) : null}
                       {legacy ? (
                         <span className="ml-2 rounded border border-amber-500/40 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-amber-200">
                           Legacy click-only
@@ -639,6 +806,15 @@ export function CampaignsAdminClient({
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {c.status !== "closed" ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-sky-500/40 px-3 py-1.5 text-xs text-sky-200"
+                        onClick={() => startEditCampaign(c)}
+                      >
+                        Edit
+                      </button>
+                    ) : null}
                     {c.status === "draft" ? (
                       <button
                         type="button"
@@ -685,8 +861,13 @@ export function CampaignsAdminClient({
                       <input
                         type="datetime-local"
                         className="mt-1 block trc-field px-2 py-1.5 text-xs"
-                        defaultValue={toLocalInputValue(c.starts_at)}
-                        id={`start-${c.id}`}
+                        value={sched.start}
+                        onChange={(e) =>
+                          setScheduleDrafts((prev) => ({
+                            ...prev,
+                            [c.id]: { ...sched, start: e.target.value },
+                          }))
+                        }
                       />
                     </label>
                     <label className="text-xs text-zinc-500">
@@ -694,22 +875,19 @@ export function CampaignsAdminClient({
                       <input
                         type="datetime-local"
                         className="mt-1 block trc-field px-2 py-1.5 text-xs"
-                        defaultValue={toLocalInputValue(c.ends_at)}
-                        id={`end-${c.id}`}
+                        value={sched.end}
+                        onChange={(e) =>
+                          setScheduleDrafts((prev) => ({
+                            ...prev,
+                            [c.id]: { ...sched, end: e.target.value },
+                          }))
+                        }
                       />
                     </label>
                     <button
                       type="button"
                       className="rounded-md border border-amber-500/40 px-3 py-1.5 text-xs text-amber-100"
-                      onClick={() => {
-                        const startEl = document.getElementById(
-                          `start-${c.id}`
-                        ) as HTMLInputElement | null;
-                        const endEl = document.getElementById(
-                          `end-${c.id}`
-                        ) as HTMLInputElement | null;
-                        saveSchedule(c.id, startEl?.value || "", endEl?.value || "");
-                      }}
+                      onClick={() => saveSchedule(c.id)}
                     >
                       Save schedule
                     </button>
@@ -816,7 +994,6 @@ export function CampaignsAdminClient({
           })}
         </ul>
       </section>
-
     </div>
   );
 }

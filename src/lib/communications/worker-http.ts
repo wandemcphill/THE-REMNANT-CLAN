@@ -6,6 +6,10 @@ import { isClanAdmin } from "@/lib/clan-config";
 import type { Profile } from "@/types/database";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
 import { subscriptionIsComplete, type PushSubscriptionRecord } from "@/lib/communications/push";
+import {
+  readCommsProviderReadiness,
+  type CommsProviderReadiness,
+} from "@/lib/communications/readiness";
 
 function secretMatches(presented: string | null, expected: string | undefined): boolean {
   if (!presented || !expected) return false;
@@ -145,12 +149,15 @@ export async function runWorkerDispatch(deps: WorkerHttpDeps = {}): Promise<Work
       return { ok: true as const };
     },
     loadPush: async (userId) => {
-      const { data: subs } = await service
+      const { data: subs, error: pushErr } = await service
         .from("trc_push_subscriptions")
         .select("endpoint, p256dh, auth")
         .eq("user_id", userId)
         .is("disabled_at", null)
-        .order("updated_at", { ascending: false });
+        .order("created_at", { ascending: false });
+      if (pushErr) {
+        throw new Error(pushErr.message);
+      }
       const rows = (subs || []) as Partial<PushSubscriptionRecord>[];
       const valid = rows.filter(subscriptionIsComplete);
       return valid.length > 0 ? valid : null;
@@ -187,6 +194,124 @@ export async function handleWorkerPost(req: NextRequest) {
       const body = await req.json().catch(() => ({}));
       return (body || {}) as { limit?: unknown };
     },
+  });
+  return NextResponse.json(result.body, { status: result.status });
+}
+
+export type WorkerStatusResult = {
+  status: number;
+  body: {
+    ok: boolean;
+    error?: string;
+    env?: CommsProviderReadiness;
+    scheduler?: Record<string, unknown> | null;
+    schedulerError?: string | null;
+  };
+};
+
+async function authoriseWorkerCaller(deps: {
+  presentedSecret?: string | null;
+  workerSecret?: string | undefined;
+  dispatchSecret?: string | undefined;
+  resolveSessionAuth?: () => Promise<WorkerHttpAuth>;
+}): Promise<WorkerHttpAuth> {
+  const presented = deps.presentedSecret ?? null;
+  const workerSecret = deps.workerSecret ?? process.env.TRC_COMM_WORKER_SECRET;
+  const dispatchSecret = deps.dispatchSecret ?? process.env.TRC_COMM_DISPATCH_SECRET;
+  const secretOk =
+    secretMatches(presented, workerSecret) || secretMatches(presented, dispatchSecret);
+  if (secretOk) return { ok: true, via: "secret" };
+  if (deps.resolveSessionAuth) return deps.resolveSessionAuth();
+  return defaultResolveSessionAuth();
+}
+
+export async function runWorkerStatus(
+  deps: Pick<
+    WorkerHttpDeps,
+    "presentedSecret" | "workerSecret" | "dispatchSecret" | "resolveSessionAuth" | "createService"
+  > & { readEnv?: () => CommsProviderReadiness } = {}
+): Promise<WorkerStatusResult> {
+  const auth = await authoriseWorkerCaller(deps);
+  if (!auth.ok) {
+    return { status: auth.status, body: { ok: false, error: auth.error } };
+  }
+
+  const env = (deps.readEnv ?? readCommsProviderReadiness)();
+  const createService =
+    deps.createService ?? (() => createServiceRoleClient() as WorkerServiceClient | null);
+  const service = createService();
+  if (!service) {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        env,
+        scheduler: null,
+        schedulerError: "service role is not configured",
+      },
+    };
+  }
+
+  const { data, error } = await service.rpc("trc_comm_scheduler_status", {});
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      env,
+      scheduler: error ? null : ((data || null) as Record<string, unknown> | null),
+      schedulerError: error ? error.message : null,
+    },
+  };
+}
+
+export async function handleWorkerGet(req: NextRequest) {
+  const result = await runWorkerStatus({
+    presentedSecret: req.headers.get("x-trc-comm-secret"),
+  });
+  return NextResponse.json(result.body, { status: result.status });
+}
+
+export type RemindersEnqueueResult = {
+  status: number;
+  body: {
+    ok: boolean;
+    error?: string;
+    result?: Record<string, unknown> | null;
+  };
+};
+
+export async function runRemindersEnqueue(
+  deps: Pick<
+    WorkerHttpDeps,
+    "presentedSecret" | "workerSecret" | "dispatchSecret" | "resolveSessionAuth" | "createService"
+  > = {}
+): Promise<RemindersEnqueueResult> {
+  const auth = await authoriseWorkerCaller(deps);
+  if (!auth.ok) {
+    return { status: auth.status, body: { ok: false, error: auth.error } };
+  }
+  const createService =
+    deps.createService ?? (() => createServiceRoleClient() as WorkerServiceClient | null);
+  const service = createService();
+  if (!service) {
+    return { status: 503, body: { ok: false, error: "service role is not configured" } };
+  }
+  const { data, error } = await service.rpc("trc_comm_enqueue_due_reminders", {});
+  if (error) {
+    return { status: 500, body: { ok: false, error: error.message } };
+  }
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      result: (data || null) as Record<string, unknown> | null,
+    },
+  };
+}
+
+export async function handleRemindersPost(req: NextRequest) {
+  const result = await runRemindersEnqueue({
+    presentedSecret: req.headers.get("x-trc-comm-secret"),
   });
   return NextResponse.json(result.body, { status: result.status });
 }

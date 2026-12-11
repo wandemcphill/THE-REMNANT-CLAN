@@ -26,6 +26,8 @@ export interface ArenaPrizeLedgerPort {
     eventId: string;
     arenaMatchId: string;
   }): Promise<{ ok: true; replayed: boolean }>;
+  /** Optional lookup for DB reserves attached after match registration. */
+  getActiveMatchReserve?(arenaMatchId: string): Promise<PrizeFundingRecord | null>;
 }
 
 export interface ArenaPrizeLedgerRpcClient {
@@ -33,6 +35,16 @@ export interface ArenaPrizeLedgerRpcClient {
     fn: string,
     args: Record<string, unknown>
   ) => PromiseLike<{ data?: unknown; error: { message: string } | null }>;
+  from?: (table: string) => {
+    select: (columns: string) => {
+      eq: (col: string, val: unknown) => {
+        neq?: (col: string, val: unknown) => {
+          maybeSingle: () => PromiseLike<{ data?: unknown; error: { message: string } | null }>;
+        };
+        maybeSingle: () => PromiseLike<{ data?: unknown; error: { message: string } | null }>;
+      };
+    };
+  };
 }
 
 export function extractArenaWinnerUserId(
@@ -44,9 +56,10 @@ export function extractArenaWinnerUserId(
     case "dice_race":
       return engine.state.winnerId ?? null;
     case "penalty_clash":
+      return engine.winnerId ?? null;
     case "drop_zone":
     case "roll_and_drop":
-      return null;
+      return engine.state.winnerId ?? null;
   }
 }
 
@@ -193,6 +206,44 @@ export function createSupabaseArenaPrizeLedger(
         throw new Error("trc_arena_unwind_prize_reserve returned ok=false");
       }
       return { ok: true as const, replayed: Boolean(row.replayed) };
+    },
+    async getActiveMatchReserve(arenaMatchId: string): Promise<PrizeFundingRecord | null> {
+      if (!client.from) return null;
+      const eqQuery = client
+        .from("trc_prize_funding_reserves")
+        .select(
+          "event_id, sponsor_id, funding_status, required_prize_trc, reserved_trc, settlement:trc_ad_revenue_settlements(external_reference, projected_ngn, earned_ngn, reconciled_ngn)"
+        )
+        .eq("arena_match_id", arenaMatchId);
+      const res = eqQuery.neq
+        ? await eqQuery.neq("funding_status", "cancelled_refunded").maybeSingle()
+        : await eqQuery.maybeSingle();
+      if (res.error || !res.data) return null;
+      const row = res.data as {
+        event_id?: string | null;
+        sponsor_id?: string | null;
+        funding_status?: string;
+        required_prize_trc?: number | string;
+        reserved_trc?: number | string;
+        settlement?: {
+          external_reference?: string | null;
+          projected_ngn?: number | string;
+          earned_ngn?: number | string;
+          reconciled_ngn?: number | string;
+        } | null;
+      };
+      if (!row.funding_status || row.funding_status === "cancelled_refunded") return null;
+      return {
+        eventId: row.event_id?.trim() || arenaMatchId,
+        sponsorId: row.sponsor_id ?? "sponsor",
+        status: row.funding_status as PrizeFundingRecord["status"],
+        projectedRevenueNgn: Number(row.settlement?.projected_ngn ?? 0),
+        earnedRevenueNgn: Number(row.settlement?.earned_ngn ?? 0),
+        reconciledReceiptNgn: Number(row.settlement?.reconciled_ngn ?? 0),
+        requiredPrizePoolTrc: Number(row.required_prize_trc ?? 0),
+        reservedTrc: Number(row.reserved_trc ?? 0),
+        reconciliationRef: row.settlement?.external_reference ?? null,
+      };
     },
   };
 }

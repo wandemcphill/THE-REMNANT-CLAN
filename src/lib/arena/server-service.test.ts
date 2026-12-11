@@ -4,6 +4,9 @@ import { ArenaServerService, InMemoryArenaStore } from "@/lib/arena/server-servi
 import type { QuestionRecord } from "@/lib/arena/question-bank";
 import { createPenaltyRound } from "@/lib/games/penalty-clash";
 import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
+import { createDropZoneState } from "@/lib/games/drop-zone";
+import { createRollAndDropState } from "@/lib/games/roll-and-drop";
+import { createGameShowState } from "@/lib/games/game-show";
 import type { ArenaPrizeLedgerPort } from "@/lib/monetization/arena-prize-ledger";
 import { transitionPrizeFunding, type PrizeFundingRecord } from "@/lib/monetization/prize-funding";
 
@@ -682,5 +685,387 @@ describe("ArenaServerService", () => {
     expect((await service.getMatchRecord("qa-prize-cancel"))?.prizeFunding?.status).toBe(
       "cancelled_refunded"
     );
+  });
+
+  it("projects scheduled and cancelled statuses truthfully, starts scheduled matches, and rejects actions before start", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const { state: quiz, events } = createQuizArenaMatch({
+      matchId: "qa-sched-1",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 2,
+      seed: "seed-sched",
+      nowMs: 1_000,
+      config: { questionDurationMs: 5_000 },
+    });
+
+    await service.registerMatch({
+      matchId: "qa-sched-1",
+      status: "scheduled",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      initialEvents: events,
+    });
+
+    // Even past the original question deadline, a scheduled match must NOT auto-timeout or expose activeQuestion to players.
+    const preStartView = await service.getViewerSnapshot({
+      matchId: "qa-sched-1",
+      nowMs: 20_000,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "u1",
+    });
+    expect(preStartView.snapshot.status).toBe("scheduled");
+    expect(preStartView.snapshot.activeQuestion).toBeNull();
+
+    await expect(
+      service.dispatchCommand({
+        matchId: "qa-sched-1",
+        clientActionId: "too-early",
+        occurredAtMs: 20_000,
+        action: { gameType: "quiz_arena", type: "submit_answer", userId: "u1", selectedIndex: 0 },
+      })
+    ).rejects.toThrow(/scheduled/i);
+
+    // Start the match at t=25_000 — deadline is refreshed so round 0 is playable instead of immediately expired.
+    const started = await service.startMatch({
+      matchId: "qa-sched-1",
+      occurredAtMs: 25_000,
+    });
+    expect(started.startedNow).toBe(true);
+    expect(started.status).toBe("live");
+
+    const liveView = await service.getViewerSnapshot({
+      matchId: "qa-sched-1",
+      nowMs: 26_000,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "u1",
+    });
+    expect(liveView.snapshot.status).toBe("live");
+    expect(liveView.snapshot.activeQuestion?.closesAtMs).toBe(30_000);
+
+    // Submitting with a stale/wrong questionId is rejected cleanly.
+    await expect(
+      service.dispatchCommand({
+        matchId: "qa-sched-1",
+        clientActionId: "stale-q",
+        occurredAtMs: 26_500,
+        action: {
+          gameType: "quiz_arena",
+          type: "submit_answer",
+          userId: "u1",
+          selectedIndex: 0,
+          questionId: "q-wrong-round",
+        },
+      })
+    ).rejects.toThrow(/window closed|previous round/i);
+
+    await service.cancelMatch({
+      matchId: "qa-sched-1",
+      reason: "host_cancelled",
+      clientActionId: "cancel-sched-1",
+      occurredAtMs: 27_000,
+    });
+    const cancelledView = await service.getViewerSnapshot({
+      matchId: "qa-sched-1",
+      nowMs: 28_000,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    expect(cancelledView.snapshot.status).toBe("cancelled");
+  });
+
+  it("blocks fair replay during broadcastDelayMs and releases it once delay elapses", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const { state: quiz } = createQuizArenaMatch({
+      matchId: "qa-delay-replay",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-delay",
+      nowMs: 1_000,
+    });
+    const doneEvent = createArenaEvent({
+      matchId: "qa-delay-replay",
+      gameType: "quiz_arena",
+      seq: 1,
+      occurredAtMs: 10_000,
+      broadcastDelayMs: 5_000,
+      idempotencyKey: "done-1",
+      type: "round.completed",
+      payload: { winnerId: "u1" },
+    });
+
+    await service.registerMatch({
+      matchId: "qa-delay-replay",
+      status: "completed",
+      broadcastDelayMs: 5_000,
+      initialEngine: { gameType: "quiz_arena", state: { ...quiz, phase: "completed" } },
+      initialEvents: [doneEvent],
+    });
+
+    const blocked = await service.getFairReplay({
+      matchId: "qa-delay-replay",
+      mode: "full_broadcast",
+      tournamentStillActive: false,
+      nowMs: 12_000,
+    });
+    expect(blocked.replayReady).toBe(false);
+    expect(blocked.blockedReason).toBe("broadcast_delay_active");
+
+    const open = await service.getFairReplay({
+      matchId: "qa-delay-replay",
+      mode: "full_broadcast",
+      tournamentStillActive: false,
+      nowMs: 15_001,
+    });
+    expect(open.replayReady).toBe(true);
+    expect(open.events).toHaveLength(1);
+  });
+
+  it("sweeps stale open matches by completing timed-out quizzes and cancelling stuck non-quiz matches with DB prize reserve lookup", async () => {
+    const reserve: PrizeFundingRecord = transitionPrizeFunding(
+      transitionPrizeFunding(
+        transitionPrizeFunding(
+          {
+            eventId: "ev-dz-1",
+            sponsorId: "sp-1",
+            status: "projected",
+            projectedRevenueNgn: 10_000,
+            earnedRevenueNgn: 0,
+            reconciledReceiptNgn: 0,
+            requiredPrizePoolTrc: 500,
+            reservedTrc: 0,
+            reconciliationRef: null,
+          },
+          { type: "reconcile_receipt", amountNgn: 10_000, ref: "RCPT-SWEEP" }
+        ),
+        { type: "reserve_trc", trcAmount: 500 }
+      ),
+      { type: "mark_prize_funded" }
+    );
+    const ledger: ArenaPrizeLedgerPort = {
+      postWinnerPayouts: vi.fn(async () => ({ ok: true as const, replayed: false, transactionId: null })),
+      unwindReserve: vi.fn(async () => ({ ok: true as const, replayed: false })),
+      getActiveMatchReserve: vi.fn(async (matchId: string) =>
+        matchId === "dz-stuck-1" ? reserve : null
+      ),
+    };
+    const service = new ArenaServerService(new InMemoryArenaStore(), ledger);
+
+    const { state: quiz, events } = createQuizArenaMatch({
+      matchId: "qa-sweep-1",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-sweep",
+      nowMs: 1_000,
+      config: { questionDurationMs: 5_000 },
+    });
+    await service.registerMatch({
+      matchId: "qa-sweep-1",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      initialEvents: events,
+    });
+
+    const dz = createDropZoneState({ matchId: "dz-stuck-1", playerIds: ["u1", "u2"] });
+    await service.registerMatch({
+      matchId: "dz-stuck-1",
+      status: "live",
+      initialEngine: { gameType: "drop_zone", state: dz, seq: 0 },
+    });
+
+    const swept = await service.sweepStaleMatches({
+      nowMs: Date.now() + 10_000_000,
+      maxLiveAgeMs: 60_000,
+      maxScheduledAgeMs: 60_000,
+    });
+
+    expect(swept.completedByTimeout).toBe(1);
+    expect(swept.cancelled).toBe(1);
+    expect((await service.getMatchRecord("qa-sweep-1"))?.status).toBe("completed");
+    expect((await service.getMatchRecord("dz-stuck-1"))?.status).toBe("cancelled");
+    expect(ledger.getActiveMatchReserve).toHaveBeenCalledWith("dz-stuck-1");
+    expect(ledger.unwindReserve).toHaveBeenCalledWith({
+      eventId: "ev-dz-1",
+      arenaMatchId: "dz-stuck-1",
+    });
+  });
+
+  it("completes penalty_clash, drop_zone, roll_and_drop, and quiz_game_show via host lifecycle controls", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+
+    // 1. Penalty Clash: 2-round shootout reaches completed with winnerId
+    const pen = createPenaltyRound({
+      matchId: "pc-life-1",
+      round: 1,
+      shooterId: "u1",
+      keeperId: "u2",
+    });
+    await service.registerMatch({
+      matchId: "pc-life-1",
+      status: "live",
+      initialEngine: {
+        gameType: "penalty_clash",
+        state: pen,
+        scores: { u1: 0, u2: 0 },
+        seq: 0,
+        maxRounds: 2,
+      },
+    });
+    await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p1-s",
+      occurredAtMs: 1_000,
+      action: { gameType: "penalty_clash", type: "lock_choice", userId: "u1", zone: 0 },
+    });
+    await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p1-k",
+      occurredAtMs: 1_100,
+      action: { gameType: "penalty_clash", type: "lock_choice", userId: "u2", zone: 4 },
+    });
+    await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p1-r",
+      occurredAtMs: 1_200,
+      action: { gameType: "penalty_clash", type: "resolve_round" },
+    });
+    await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p1-next",
+      occurredAtMs: 1_300,
+      action: { gameType: "penalty_clash", type: "next_round" },
+    });
+    // Round 2: shooter u2 misses (saved by keeper u1)
+    await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p2-s",
+      occurredAtMs: 2_000,
+      action: { gameType: "penalty_clash", type: "lock_choice", userId: "u2", zone: 2 },
+    });
+    await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p2-k",
+      occurredAtMs: 2_100,
+      action: { gameType: "penalty_clash", type: "lock_choice", userId: "u1", zone: 2 },
+    });
+    const pcEnd = await service.dispatchCommand({
+      matchId: "pc-life-1",
+      clientActionId: "p2-r",
+      occurredAtMs: 2_200,
+      action: { gameType: "penalty_clash", type: "resolve_round" },
+    });
+    expect(pcEnd.status).toBe("completed");
+    const pcRec = await service.getMatchRecord("pc-life-1");
+    expect(pcRec?.engine.gameType === "penalty_clash" ? pcRec.engine.winnerId : null).toBe("u1");
+
+    // 2. Drop Zone: host completes match and computes winnerId
+    const dz = createDropZoneState({ matchId: "dz-life-1", playerIds: ["u1", "u2"] });
+    dz.scores = { u1: 12, u2: 4 };
+    await service.registerMatch({
+      matchId: "dz-life-1",
+      status: "live",
+      initialEngine: { gameType: "drop_zone", state: dz, seq: 0 },
+    });
+    const dzEnd = await service.dispatchCommand({
+      matchId: "dz-life-1",
+      clientActionId: "dz-done",
+      occurredAtMs: 3_000,
+      action: { gameType: "drop_zone", type: "complete_match" },
+    });
+    expect(dzEnd.status).toBe("completed");
+    const dzSnap = await service.getViewerSnapshot({
+      matchId: "dz-life-1",
+      nowMs: 3_100,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    expect(dzSnap.snapshot.winnerId).toBe("u1");
+
+    // 3. Roll & Drop: host unlocks roll & completes match
+    const rad = createRollAndDropState({ matchId: "rad-life-1", playerIds: ["u1", "u2"] });
+    rad.deck.scores = { u1: 3, u2: 9 };
+    await service.registerMatch({
+      matchId: "rad-life-1",
+      status: "live",
+      initialEngine: { gameType: "roll_and_drop", state: rad, seq: 0 },
+    });
+    const radEnd = await service.dispatchCommand({
+      matchId: "rad-life-1",
+      clientActionId: "rad-done",
+      occurredAtMs: 4_000,
+      action: { gameType: "roll_and_drop", type: "complete_match" },
+    });
+    expect(radEnd.status).toBe("completed");
+    const radSnap = await service.getViewerSnapshot({
+      matchId: "rad-life-1",
+      nowMs: 4_100,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    expect(radSnap.snapshot.winnerId).toBe("u2");
+
+    // 4. Quiz Game Show: start_turn_question & eliminate_lowest
+    const gs = createGameShowState({
+      matchId: "gs-life-1",
+      contestantIds: ["u1", "u2", "u3"],
+      questions: [
+        {
+          questionId: "gq-1",
+          prompt: "Capital of Nigeria?",
+          options: ["Lagos", "Abuja"],
+          correctIndex: 1,
+          explanation: "Abuja",
+        },
+      ],
+    });
+    await service.registerMatch({
+      matchId: "gs-life-1",
+      status: "live",
+      initialEngine: { gameType: "quiz_game_show", state: gs },
+    });
+    await service.dispatchCommand({
+      matchId: "gs-life-1",
+      clientActionId: "gs-start-q",
+      occurredAtMs: 5_000,
+      action: { gameType: "quiz_game_show", type: "start_turn_question" },
+    });
+    const gsMid = await service.getViewerSnapshot({
+      matchId: "gs-life-1",
+      nowMs: 5_100,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "u1",
+    });
+    expect(gsMid.snapshot.gameShowMeta?.phase).toBe("turn_question");
+    expect(gsMid.snapshot.gameShowMeta?.activeTurnUserId).toBe("u1");
+
+    await service.dispatchCommand({
+      matchId: "gs-life-1",
+      clientActionId: "gs-ans-1",
+      occurredAtMs: 5_200,
+      action: { gameType: "quiz_game_show", type: "submit_turn_answer", userId: "u1", selectedIndex: 1 },
+    });
+    await service.dispatchCommand({
+      matchId: "gs-life-1",
+      clientActionId: "gs-elim-1",
+      occurredAtMs: 5_500,
+      action: { gameType: "quiz_game_show", type: "eliminate_lowest" },
+    });
+    const gsAfter = await service.getViewerSnapshot({
+      matchId: "gs-life-1",
+      nowMs: 5_600,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    expect(gsAfter.snapshot.eliminatedUserIds.length).toBe(1);
   });
 });

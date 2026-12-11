@@ -9,7 +9,12 @@ import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
 import { resolveAdminPageGate } from "@/lib/auth/admin-page-gate";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab: requestedTab } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,6 +54,8 @@ export default async function AdminPage() {
     { data: verifications },
     { data: campaigns },
     { data: sponsors },
+    { data: entitlements },
+    { data: settlements },
     m1,
     m2,
     m3,
@@ -79,8 +86,22 @@ export default async function AdminPage() {
     supabase
       .from("trc_sponsors")
       .select("id, company_name, slug, is_active")
-      .eq("is_active", true)
+      .order("is_active", { ascending: false })
       .order("company_name", { ascending: true }),
+    supabase
+      .from("trc_sponsorship_entitlements")
+      .select(
+        "id, sponsor_id, ad_campaign_id, tier, category_key, exclusive_category, allowed_surfaces, starts_at, ends_at, approved_at, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("trc_ad_revenue_settlements")
+      .select(
+        "id, sponsor_id, ad_campaign_id, external_reference, projected_ngn, reconciled_ngn, status, reconciled_at, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(30),
       supabase.from("coin_cashout_requests").select("id", { count: "exact", head: true }).in("status", ["pending_transfer", "verifying", "processing_payout"]),
       supabase.from("help_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
       supabase.from("box_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
@@ -95,6 +116,12 @@ export default async function AdminPage() {
     ]);
 
   const isOwner = isPlatformOwnerRole(currentUser.role);
+  const initialTab =
+    requestedTab === "members" ||
+    requestedTab === "approvals" ||
+    requestedTab === "affiliates"
+      ? requestedTab
+      : "studio";
   const metrics = [
     { label: "Registered Accounts", value: (members || []).length, href: null as string | null },
     { label: "Open Cash-Outs", value: m1.count ?? 0, href: "/admin/cashouts" },
@@ -112,7 +139,7 @@ export default async function AdminPage() {
         ]
       : []),
     { label: "Feed Posts", value: m6.count ?? 0, href: "/" },
-    { label: "Ad Proposals", value: (inquiries || []).length, href: "/advertise" },
+    { label: "Ad Proposals", value: (inquiries || []).length, href: "/admin?tab=approvals" },
   ];
 
   return (
@@ -179,6 +206,7 @@ export default async function AdminPage() {
       </section>
     <AdminCommandClient
       currentUser={currentUser}
+      initialTab={initialTab}
       settings={
         (settings as ClanSettings | null) ?? {
           id: "trc",
@@ -204,6 +232,8 @@ export default async function AdminPage() {
         slug: string;
         is_active: boolean;
       }>}
+      entitlements={(entitlements as never[]) || []}
+      settlements={(settlements as never[]) || []}
     />
     </div>
     </PageFrame>

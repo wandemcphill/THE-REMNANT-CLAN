@@ -12,7 +12,20 @@ describe("feedbackTone", () => {
     expect(feedbackTone("Provider settings saved.")).toBe("success");
   });
 
-  it("defaults to info", () => {
+  it("marks partial or scheduler warnings as warning", () => {
+    expect(
+      feedbackTone("Safeguards saved. The scheduler was not registered.")
+    ).toBe("warning");
+    expect(
+      feedbackTone(
+        "Safeguards saved and cron jobs registered, but pg_net is not enabled (http_ready is false)."
+      )
+    ).toBe("warning");
+    expect(feedbackTone("Did not queue any recipients.")).toBe("warning");
+  });
+
+  it("defaults to info for dry-run and zero-op copy", () => {
     expect(feedbackTone("Dry run only. Eligible 3.")).toBe("info");
+    expect(feedbackTone("Nothing was queued.")).toBe("info");
   });
 });

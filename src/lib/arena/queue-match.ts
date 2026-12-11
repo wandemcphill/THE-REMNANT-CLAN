@@ -11,17 +11,26 @@ import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
 
 export const SERVER_QUEUE_RATING = 1000;
 
+export function allReadyGroups(
+  tickets: readonly QueueTicket[],
+  nowMs: number
+): Array<{ participantIds: string[] }> {
+  const queue = new MatchmakingQueue();
+  for (const ticket of tickets) queue.enqueue(ticket);
+  return queue.matchReadyGroups(nowMs).map((ready) => ({
+    participantIds: ready.participantIds,
+  }));
+}
+
 export function groupForUser(
   tickets: readonly QueueTicket[],
   userId: string,
   nowMs: number
 ): { participantIds: string[] } | null {
-  const queue = new MatchmakingQueue();
-  for (const ticket of tickets) queue.enqueue(ticket);
-  const group = queue
-    .matchReadyGroups(nowMs)
-    .find((ready) => ready.participantIds.includes(userId));
-  return group ? { participantIds: group.participantIds } : null;
+  const group = allReadyGroups(tickets, nowMs).find((ready) =>
+    ready.participantIds.includes(userId)
+  );
+  return group ?? null;
 }
 
 /** True only when every claimed ticket is still waiting at the same timestamp. */

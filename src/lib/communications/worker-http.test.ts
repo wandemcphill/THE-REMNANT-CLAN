@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  runRemindersEnqueue,
   runWorkerDispatch,
+  runWorkerStatus,
   type WorkerServiceClient,
 } from "@/lib/communications/worker-http";
 import {
@@ -417,5 +419,130 @@ describe("outbox worker retry + admin visibility", () => {
     expect(result.body.results).toEqual([{ id: "m1", status: "mark_failed" }]);
     // mark_failed is not counted as provider-accepted sent.
     expect(deliveryTruthFromCounts({ sent: 0, failed: 0, pending: 1 }).accepted).toBe(0);
+  });
+});
+
+describe("web push subscription lookup + worker status/reminders routes", () => {
+  it("queries trc_push_subscriptions ordered by created_at (never updated_at) and handles lookup errors transiently", async () => {
+    const orderColumns: string[] = [];
+    const marks: Record<string, unknown>[] = [];
+    const service: WorkerServiceClient = {
+      rpc: async (fn, args) => {
+        if (fn === "trc_comm_claim_due") return { data: [{ message_id: "push-1" }] };
+        if (fn === "trc_comm_preflight") {
+          return {
+            data: {
+              ok: true,
+              channel: "push",
+              recipient_user_id: "u-push",
+              template_key: "trc_host_live",
+              template_variables: { title: "Live now", url: "/live" },
+              link_url: "/live",
+              event_type: "platform_live",
+            },
+          };
+        }
+        if (fn === "trc_comm_mark_result") {
+          marks.push(args || {});
+          return { data: { ok: true } };
+        }
+        return { data: null };
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            is: () => ({
+              order: async (col: string) => {
+                orderColumns.push(col);
+                return { data: null, error: { message: "transient pg error" } };
+              },
+            }),
+          }),
+        }),
+      }),
+    };
+
+    const res = await runWorkerDispatch({
+      presentedSecret: "worker-secret",
+      workerSecret: "worker-secret",
+      createService: () => service,
+    });
+    expect(res.status).toBe(200);
+    expect(orderColumns).toEqual(["created_at"]);
+    expect(marks[0]).toMatchObject({
+      p_id: "push-1",
+      p_status: "failed",
+      p_permanent: false,
+      p_error: "transient pg error",
+    });
+  });
+
+  it("runWorkerStatus enforces admin session, returns safe boolean env flags, and loads scheduler status", async () => {
+    const denied = await runWorkerStatus({
+      resolveSessionAuth: async () => ({ ok: false, status: 403, error: "Forbidden" }),
+    });
+    expect(denied.status).toBe(403);
+
+    const allowed = await runWorkerStatus({
+      resolveSessionAuth: async () => ({ ok: true, via: "admin" }),
+      readEnv: () => ({
+        serviceRoleConfigured: true,
+        workerSecretConfigured: true,
+        otpPepperConfigured: false,
+        whatsappConfigured: false,
+        smsTermiiConfigured: true,
+        smsAfricasTalkingConfigured: false,
+        emailResendConfigured: true,
+        webPushServerConfigured: false,
+        webPushClientKeyMatches: false,
+      }),
+      createService: () => ({
+        rpc: async (fn) => {
+          if (fn === "trc_comm_scheduler_status") {
+            return {
+              data: {
+                pg_cron: true,
+                pg_net: true,
+                vault_available: true,
+                vault_secret_present: true,
+                worker_url_set: true,
+                worker_url: "https://trc.example/api/communications/worker",
+                jobs: [{ jobname: "trc_comm_worker_tick", schedule: "*/2 * * * *", active: true }],
+              },
+            };
+          }
+          return { data: null };
+        },
+        from: () => ({
+          select: () => ({ eq: () => ({ is: () => ({ order: async () => ({ data: [] }) }) }) }),
+        }),
+      }),
+    });
+    expect(allowed.status).toBe(200);
+    expect(allowed.body.ok).toBe(true);
+    expect(allowed.body.env?.smsTermiiConfigured).toBe(true);
+    expect(allowed.body.scheduler?.pg_cron).toBe(true);
+    expect(JSON.stringify(allowed.body)).not.toMatch(/worker-secret/i);
+  });
+
+  it("runRemindersEnqueue enforces auth and calls trc_comm_enqueue_due_reminders", async () => {
+    const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
+    const res = await runRemindersEnqueue({
+      presentedSecret: null,
+      workerSecret: "w-sec",
+      resolveSessionAuth: async () => ({ ok: true, via: "admin" }),
+      createService: () => ({
+        rpc: async (fn, args) => {
+          calls.push({ fn, args });
+          return { data: { enqueued: 4 } };
+        },
+        from: () => ({
+          select: () => ({ eq: () => ({ is: () => ({ order: async () => ({ data: [] }) }) }) }),
+        }),
+      }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, result: { enqueued: 4 } });
+    expect(calls).toEqual([{ fn: "trc_comm_enqueue_due_reminders", args: {} }]);
   });
 });

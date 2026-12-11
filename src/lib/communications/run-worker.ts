@@ -122,39 +122,49 @@ async function processSingleClaimedMessage(
         });
       }
     } else if (row.channel === "push" && row.recipient_user_id) {
-      const loaded = await input.loadPush(row.recipient_user_id);
-      const subscriptions = (Array.isArray(loaded) ? loaded : loaded ? [loaded] : []).filter(
-        subscriptionIsComplete
-      );
-      if (subscriptions.length === 0) {
-        outcome = { ok: false, status: "failed", permanent: true, error: "no push subscription" };
+      let loaded: PushSubscriptionRecord | PushSubscriptionRecord[] | null = null;
+      let loadFailed: string | null = null;
+      try {
+        loaded = await input.loadPush(row.recipient_user_id);
+      } catch (err) {
+        loadFailed = err instanceof Error ? err.message : "push subscription lookup failed";
+      }
+      if (loadFailed) {
+        outcome = { ok: false, status: "failed", permanent: false, error: loadFailed };
       } else {
-        let firstOk: SendResult | null = null;
-        let lastError: SendResult | null = null;
-        let allPermanent = true;
-        for (const subscription of subscriptions) {
-          const pushed = await (input.sendWebPush || sendWebPush)({
-            subscription,
-            title: variables.title || String(row.event_type),
-            body: text,
-            url: row.link_url || "/notifications",
-          });
-          if (pushed.disableSubscription) {
-            await input.disablePush(subscription.endpoint);
+        const subscriptions = (Array.isArray(loaded) ? loaded : loaded ? [loaded] : []).filter(
+          subscriptionIsComplete
+        );
+        if (subscriptions.length === 0) {
+          outcome = { ok: false, status: "failed", permanent: true, error: "no push subscription" };
+        } else {
+          let firstOk: SendResult | null = null;
+          let lastError: SendResult | null = null;
+          let allPermanent = true;
+          for (const subscription of subscriptions) {
+            const pushed = await (input.sendWebPush || sendWebPush)({
+              subscription,
+              title: variables.title || String(row.event_type),
+              body: text,
+              url: row.link_url || "/notifications",
+            });
+            if (pushed.disableSubscription) {
+              await input.disablePush(subscription.endpoint);
+            }
+            if (pushed.ok) {
+              firstOk = firstOk ?? pushed;
+            } else {
+              lastError = pushed;
+              if (!pushed.permanent) allPermanent = false;
+            }
           }
-          if (pushed.ok) {
-            firstOk = firstOk ?? pushed;
-          } else {
-            lastError = pushed;
-            if (!pushed.permanent) allPermanent = false;
-          }
+          outcome = firstOk ?? {
+            ok: false,
+            status: "failed",
+            permanent: allPermanent,
+            error: lastError?.error || "push delivery failed",
+          };
         }
-        outcome = firstOk ?? {
-          ok: false,
-          status: "failed",
-          permanent: allPermanent,
-          error: lastError?.error || "push delivery failed",
-        };
       }
     }
   } catch (error) {

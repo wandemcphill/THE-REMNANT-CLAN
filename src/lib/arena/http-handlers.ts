@@ -38,11 +38,17 @@ export interface CreateArenaHttpHandlersOptions {
 
 const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string[]> = {
   quiz_arena: ["submit_answer", "force_timeout"],
-  quiz_game_show: ["submit_turn_answer", "press_buzzer", "submit_buzz_answer"],
-  penalty_clash: ["lock_choice", "resolve_round"],
-  dice_race: ["roll"],
-  drop_zone: ["drop"],
-  roll_and_drop: ["roll", "drop"],
+  quiz_game_show: [
+    "start_turn_question",
+    "eliminate_lowest",
+    "submit_turn_answer",
+    "press_buzzer",
+    "submit_buzz_answer",
+  ],
+  penalty_clash: ["lock_choice", "resolve_round", "next_round"],
+  dice_race: ["roll", "unlock_roll"],
+  drop_zone: ["drop", "award_tokens", "complete_match"],
+  roll_and_drop: ["roll", "drop", "unlock_roll", "complete_match"],
 };
 
 /** Actor field the engine reads for each contestant command. */
@@ -66,9 +72,24 @@ function isKnownArenaAction(action: unknown): action is ArenaCommandAction {
   return ARENA_ACTION_TYPES[gameType as ArenaCommandAction["gameType"]].includes(type);
 }
 
-/** Penalty referee resolution has no contestant actor and is host-only. */
+/** Host/referee progression & scoring commands are strictly staff-only. */
 function isHostOnlyArenaAction(action: ArenaCommandAction): boolean {
-  return action.gameType === "penalty_clash" && action.type === "resolve_round";
+  if (action.gameType === "penalty_clash") {
+    return action.type === "resolve_round" || action.type === "next_round";
+  }
+  if (action.gameType === "quiz_game_show") {
+    return action.type === "start_turn_question" || action.type === "eliminate_lowest";
+  }
+  if (action.gameType === "dice_race") {
+    return action.type === "unlock_roll";
+  }
+  if (action.gameType === "drop_zone") {
+    return action.type === "award_tokens" || action.type === "complete_match";
+  }
+  if (action.gameType === "roll_and_drop") {
+    return action.type === "unlock_roll" || action.type === "complete_match";
+  }
+  return false;
 }
 
 /**
@@ -91,7 +112,7 @@ function resolveContestantActor(
 }
 
 /** Explicit participant lookup per engine. Used only to decide contestant-view eligibility. */
-function participantIdsForEngine(engine: OrchestratedEngineState): Set<string> {
+export function participantIdsForEngine(engine: OrchestratedEngineState): Set<string> {
   const ids = new Set<string>();
   switch (engine.gameType) {
     case "quiz_arena":
@@ -279,6 +300,23 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
             { status: 403 }
           );
         }
+        // Restrict force_timeout strictly to staff or actual participants of this match.
+        if (
+          body.action.gameType === "quiz_arena" &&
+          body.action.type === "force_timeout" &&
+          !auth.isStaff
+        ) {
+          const matchRecord = await opts.service.getMatchRecord(matchId);
+          if (!matchRecord) {
+            return NextResponse.json({ error: `Arena match ${matchId} not found` }, { status: 404 });
+          }
+          if (!participantIdsForEngine(matchRecord.engine).has(auth.userId)) {
+            return NextResponse.json(
+              { error: "Only staff or match participants can force round timeout" },
+              { status: 403 }
+            );
+          }
+        }
       }
 
       const needsServerSeed =
@@ -332,17 +370,22 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
 
       const requestedRole = url.searchParams.get("role");
       let viewerRole: ViewerRole = "spectator";
-      if (requestedRole === "host" && auth.isStaff) {
-        viewerRole = "host";
-      }
+      let isParticipant = false;
 
       try {
-        // Contestant view (player_only events, undelayed own state) only for actual participants.
-        if (requestedRole === "contestant" && auth.userId) {
+        // Resolve participant membership server-side whenever a user is signed in.
+        // Crucially, even staff who are competing in a match are downgraded from `host`
+        // to `contestant` so they can never view unrevealed answers or upcoming questions.
+        if (auth.userId) {
           const record = await opts.service.getMatchRecord(matchId);
           if (record) {
-            if (participantIdsForEngine(record.engine).has(auth.userId)) viewerRole = "contestant";
+            isParticipant = participantIdsForEngine(record.engine).has(auth.userId);
           }
+        }
+        if (requestedRole === "host" && auth.isStaff) {
+          viewerRole = isParticipant ? "contestant" : "host";
+        } else if (requestedRole === "contestant" && isParticipant) {
+          viewerRole = "contestant";
         }
         const sync = await opts.service.getViewerSnapshot({
           matchId,
@@ -352,10 +395,62 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
           viewerRole,
           viewerUserId: auth.userId ?? undefined,
         });
-        return NextResponse.json({ ok: true, ...sync });
+        return NextResponse.json({
+          ok: true,
+          ...sync,
+          resolvedViewerRole: viewerRole,
+          isParticipant,
+        });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to load snapshot";
         const status = /not found/i.test(message) ? 404 : /changed concurrently|stale state/i.test(message) ? 409 : 400;
+        return NextResponse.json({ error: message }, { status });
+      }
+    },
+
+    async startMatch(req: Request, matchId: string): Promise<Response> {
+      const auth = await opts.resolveAuth(req);
+      if (!auth.userId) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      }
+      if (!auth.isStaff) {
+        return NextResponse.json(
+          { error: "Staff permission required to start scheduled matches" },
+          { status: 403 }
+        );
+      }
+
+      let body: { clientActionId?: string } = {};
+      const raw = await req.text();
+      if (raw.trim()) {
+        try {
+          body = JSON.parse(raw) as typeof body;
+        } catch {
+          return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
+      }
+
+      try {
+        const result = await opts.service.startMatch({
+          matchId,
+          clientActionId: body.clientActionId?.trim() || `start:${matchId}:${auth.userId}`,
+          occurredAtMs: now(),
+        });
+        return NextResponse.json({
+          ok: true,
+          matchId: result.matchId,
+          status: result.status,
+          alreadyLive: result.alreadyLive,
+          startedNow: result.startedNow,
+          highestSeq: result.highestSeq,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to start match";
+        const status = /not found/i.test(message)
+          ? 404
+          : /changed concurrently|stale state/i.test(message)
+            ? 409
+            : 400;
         return NextResponse.json({ error: message }, { status });
       }
     },

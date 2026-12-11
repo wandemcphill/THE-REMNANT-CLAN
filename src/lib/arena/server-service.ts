@@ -45,6 +45,28 @@ export interface ArenaCancelMatchResult {
   highestSeq: number;
 }
 
+export interface ArenaStartMatchResult {
+  matchId: string;
+  status: ArenaMatchLifecycleStatus;
+  alreadyLive: boolean;
+  startedNow: boolean;
+  highestSeq: number;
+}
+
+export interface ArenaStaleMatchCandidate {
+  matchId: string;
+  status: ArenaMatchLifecycleStatus;
+  gameType: CompetitionGameType;
+}
+
+export interface ArenaSweepResult {
+  scanned: number;
+  completedByTimeout: number;
+  cancelled: number;
+  skipped: number;
+  errors: Array<{ matchId: string; error: string }>;
+}
+
 export interface ArenaMatchRecord {
   matchId: string;
   tournamentId?: string;
@@ -56,6 +78,7 @@ export interface ArenaMatchRecord {
   /** Idempotency index only. The authoritative engine lives on `engine`, so retries do not copy it. */
   processedActions: Record<string, { seq: number }>;
   prizeFunding?: PrizeFundingRecord | null;
+  createdAtMs?: number;
 }
 
 export interface ArenaMatchSummary {
@@ -74,6 +97,11 @@ export interface ArenaMatchSummary {
 export interface ArenaStoreAdapter {
   getMatch(matchId: string): Promise<ArenaMatchRecord | null>;
   listMatches?(opts?: { status?: ArenaMatchLifecycleStatus; limit?: number }): Promise<ArenaMatchSummary[]>;
+  listStaleOpenMatches?(opts: {
+    liveOlderThanIso: string;
+    scheduledOlderThanIso: string;
+    limit?: number;
+  }): Promise<ArenaStaleMatchCandidate[]>;
   saveMatch(record: ArenaMatchRecord): Promise<void>;
   appendEvents(matchId: string, events: readonly ArenaEventEnvelope[]): Promise<void>;
   /** Atomically persists authoritative state and its event batch when the adapter supports transactions. */
@@ -85,6 +113,7 @@ export interface ArenaStoreAdapter {
 export class InMemoryArenaStore implements ArenaStoreAdapter {
   private readonly matches = new Map<string, ArenaMatchRecord>();
   private readonly eventStreams = new Map<string, ArenaEventEnvelope[]>();
+  private readonly createdAtByMatch = new Map<string, number>();
 
   async getMatch(matchId: string): Promise<ArenaMatchRecord | null> {
     const rec = this.matches.get(matchId);
@@ -93,6 +122,7 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
       ...rec,
       events: [...rec.events],
       processedActions: { ...rec.processedActions },
+      createdAtMs: this.createdAtByMatch.get(matchId) ?? rec.createdAtMs,
     };
   }
 
@@ -128,7 +158,41 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
     }));
   }
 
+  async listStaleOpenMatches(opts: {
+    liveOlderThanIso: string;
+    scheduledOlderThanIso: string;
+    limit?: number;
+  }): Promise<ArenaStaleMatchCandidate[]> {
+    const limit = Math.max(1, Math.min(100, opts.limit ?? 50));
+    const liveCutoff = Date.parse(opts.liveOlderThanIso);
+    const schedCutoff = Date.parse(opts.scheduledOlderThanIso);
+    const out: ArenaStaleMatchCandidate[] = [];
+    for (const rec of this.matches.values()) {
+      if (rec.status !== "live" && rec.status !== "scheduled") continue;
+      const lastActivity = rec.events.reduce(
+        (max, evt) => Math.max(max, evt.occurredAtMs),
+        this.createdAtByMatch.get(rec.matchId) ?? rec.createdAtMs ?? 0
+      );
+      const cutoff = rec.status === "live" ? liveCutoff : schedCutoff;
+      if (lastActivity <= cutoff) {
+        out.push({ matchId: rec.matchId, status: rec.status, gameType: rec.gameType });
+        if (out.length >= limit) break;
+      }
+    }
+    return out;
+  }
+
   async saveMatch(record: ArenaMatchRecord): Promise<void> {
+    if (!this.createdAtByMatch.has(record.matchId)) {
+      const eventMin = record.events.reduce(
+        (min, evt) => Math.min(min, evt.occurredAtMs),
+        Number.POSITIVE_INFINITY
+      );
+      this.createdAtByMatch.set(
+        record.matchId,
+        record.createdAtMs ?? (Number.isFinite(eventMin) ? eventMin : Date.now())
+      );
+    }
     this.matches.set(record.matchId, {
       ...record,
       events: [...record.events],
@@ -213,6 +277,178 @@ export class ArenaServerService {
   }
 
   /**
+   * Transition a scheduled match into `live`, refreshing any stale quiz timer window
+   * and emitting a public `match.started` event. Idempotent when already `live`.
+   */
+  async startMatch(input: {
+    matchId: string;
+    clientActionId?: string;
+    occurredAtMs?: number;
+  }): Promise<ArenaStartMatchResult> {
+    const record = await this.store.getMatch(input.matchId);
+    if (!record) {
+      throw new Error(`Arena match ${input.matchId} not found`);
+    }
+    const highestSeq = record.events.reduce((max, event) => Math.max(max, event.seq), 0);
+    if (record.status === "completed" || record.status === "cancelled") {
+      throw new Error(`Cannot start Arena match ${input.matchId}: already ${record.status}`);
+    }
+    if (record.status === "live") {
+      return {
+        matchId: record.matchId,
+        status: "live",
+        alreadyLive: true,
+        startedNow: false,
+        highestSeq,
+      };
+    }
+
+    const occurredAtMs =
+      typeof input.occurredAtMs === "number" && Number.isFinite(input.occurredAtMs)
+        ? Math.max(0, input.occurredAtMs)
+        : Date.now();
+    const clientActionId = input.clientActionId?.trim() || `start:${record.matchId}`;
+
+    let nextEngine = record.engine;
+    if (
+      nextEngine.gameType === "quiz_arena" &&
+      nextEngine.state.phase === "round_open"
+    ) {
+      const durationMs = Math.max(
+        1000,
+        nextEngine.state.roundClosesAtMs - nextEngine.state.roundOpenedAtMs ||
+          nextEngine.state.config.questionDurationMs
+      );
+      nextEngine = {
+        gameType: "quiz_arena",
+        state: {
+          ...nextEngine.state,
+          roundOpenedAtMs: occurredAtMs,
+          roundClosesAtMs: occurredAtMs + durationMs,
+        },
+      };
+    }
+
+    const nextSeq = highestSeq + 1;
+    const startEvent = createArenaEvent({
+      matchId: record.matchId,
+      tournamentId: record.tournamentId,
+      gameType: record.gameType,
+      type: "match.started",
+      seq: nextSeq,
+      occurredAtMs,
+      broadcastDelayMs: record.broadcastDelayMs,
+      visibility: "public",
+      idempotencyKey: clientActionId,
+      payload: { previousStatus: record.status, startedAtMs: occurredAtMs },
+    });
+
+    const combinedEvents = dedupeAndOrderEvents([...record.events, startEvent], 0);
+    const updated: ArenaMatchRecord = {
+      ...record,
+      status: "live",
+      engine: nextEngine,
+      events: combinedEvents.events,
+      processedActions: {
+        ...record.processedActions,
+        [clientActionId]: { seq: combinedEvents.highestSeq },
+      },
+    };
+
+    if (this.store.commitMatch) {
+      await this.store.commitMatch(updated, [startEvent], highestSeq);
+    } else {
+      await this.store.saveMatch(updated);
+      await this.store.appendEvents(record.matchId, [startEvent]);
+    }
+
+    return {
+      matchId: record.matchId,
+      status: "live",
+      alreadyLive: false,
+      startedNow: true,
+      highestSeq: combinedEvents.highestSeq,
+    };
+  }
+
+  /**
+   * Sweep stale `live` / `scheduled` matches: first attempts natural quiz timeout
+   * completion so overdue matches record truthful winners, then cancels remaining
+   * stuck matches so queue holds release and unused prize reserves unwind.
+   */
+  async sweepStaleMatches(input?: {
+    nowMs?: number;
+    maxLiveAgeMs?: number;
+    maxScheduledAgeMs?: number;
+    limit?: number;
+  }): Promise<ArenaSweepResult> {
+    if (!this.store.listStaleOpenMatches) {
+      return { scanned: 0, completedByTimeout: 0, cancelled: 0, skipped: 0, errors: [] };
+    }
+    const nowMs = input?.nowMs ?? Date.now();
+    const maxLiveAgeMs = Math.max(60_000, input?.maxLiveAgeMs ?? 30 * 60_000);
+    const maxScheduledAgeMs = Math.max(60_000, input?.maxScheduledAgeMs ?? 24 * 60 * 60_000);
+    const candidates = await this.store.listStaleOpenMatches({
+      liveOlderThanIso: new Date(nowMs - maxLiveAgeMs).toISOString(),
+      scheduledOlderThanIso: new Date(nowMs - maxScheduledAgeMs).toISOString(),
+      limit: input?.limit ?? 50,
+    });
+
+    let completedByTimeout = 0;
+    let cancelled = 0;
+    let skipped = 0;
+    const errors: Array<{ matchId: string; error: string }> = [];
+
+    for (const candidate of candidates) {
+      try {
+        let record = await this.store.getMatch(candidate.matchId);
+        if (!record || record.status === "completed" || record.status === "cancelled") {
+          skipped += 1;
+          continue;
+        }
+        if (record.status === "live" && record.engine.gameType === "quiz_arena") {
+          record = await this.applyDueQuizTimeout(record, nowMs);
+          if (record.status === "completed") {
+            completedByTimeout += 1;
+            continue;
+          }
+          if (record.status === "cancelled") {
+            skipped += 1;
+            continue;
+          }
+        }
+        const cancelRes = await this.cancelMatch({
+          matchId: candidate.matchId,
+          reason:
+            record.status === "scheduled"
+              ? "sweeper_scheduled_expired"
+              : "sweeper_stale_live_timeout",
+          clientActionId: `sweep:cancel:${candidate.matchId}`,
+          occurredAtMs: nowMs,
+        });
+        if (cancelRes.cancelledNow) {
+          cancelled += 1;
+        } else {
+          skipped += 1;
+        }
+      } catch (err) {
+        errors.push({
+          matchId: candidate.matchId,
+          error: err instanceof Error ? err.message : "Sweep failed",
+        });
+      }
+    }
+
+    return {
+      scanned: candidates.length,
+      completedByTimeout,
+      cancelled,
+      skipped,
+      errors,
+    };
+  }
+
+  /**
    * Authoritative abandon/cancel for matches that will not finish.
    * Moves scheduled/live → cancelled (idempotent if already terminal).
    * Persisting cancelled fires `trc_arena_matches_release_queue` so queue assignments release once.
@@ -279,6 +515,9 @@ export class ArenaServerService {
         : Date.now();
 
     let prizeFunding = record.prizeFunding ?? null;
+    if (!prizeFunding && this.prizeLedger?.getActiveMatchReserve) {
+      prizeFunding = await this.prizeLedger.getActiveMatchReserve(record.matchId);
+    }
     if (prizeFunding) {
       prizeFunding = await unwindArenaPrizeOnCancel({
         matchId: record.matchId,
@@ -343,6 +582,9 @@ export class ArenaServerService {
     if (record.status === "cancelled" || record.status === "completed") {
       throw new Error(`Arena match ${input.matchId} is ${record.status}`);
     }
+    if (record.status === "scheduled") {
+      throw new Error(`Arena match ${input.matchId} is scheduled and has not started yet`);
+    }
 
     // Expire open quiz rounds before applying a contestant action so a late
     // submit cannot keep the match `live` after the question window closed.
@@ -369,7 +611,8 @@ export class ArenaServerService {
     const coord = new ArenaMatchCoordinator(
       record.engine,
       record.events,
-      record.broadcastDelayMs
+      record.broadcastDelayMs,
+      record.status
     );
     const result = coord.dispatch({
       clientActionId: input.clientActionId,
@@ -382,6 +625,9 @@ export class ArenaServerService {
     const nextStatus = this.deriveMatchStatus(record.status, result.nextEngine);
 
     let prizeFunding = record.prizeFunding ?? null;
+    if (nextStatus === "completed" && !prizeFunding && this.prizeLedger?.getActiveMatchReserve) {
+      prizeFunding = await this.prizeLedger.getActiveMatchReserve(record.matchId);
+    }
     if (nextStatus === "completed" && prizeFunding) {
       // Ledger post runs before commit so a failed payout leaves the match live for retry.
       prizeFunding = await settleArenaPrizeOnComplete({
@@ -437,7 +683,12 @@ export class ArenaServerService {
     record = await this.applyDueQuizTimeout(record, input.nowMs);
 
     const events = record.events;
-    const coord = new ArenaMatchCoordinator(record.engine, events, record.broadcastDelayMs);
+    const coord = new ArenaMatchCoordinator(
+      record.engine,
+      events,
+      record.broadcastDelayMs,
+      record.status
+    );
     const sync = coord.reconnectFromSeq({
       lastAckSeq: input.lastAckSeq ?? 0,
       nowMs: input.nowMs,
@@ -517,6 +768,7 @@ export class ArenaServerService {
     if (engine.gameType === "quiz_game_show" && engine.state.phase === "completed") {
       return "completed";
     }
+    if (engine.gameType === "penalty_clash" && engine.status === "completed") return "completed";
     if (engine.gameType === "dice_race" && engine.state.status === "completed") return "completed";
     if (engine.gameType === "drop_zone" && engine.state.status === "completed") return "completed";
     if (engine.gameType === "roll_and_drop" && engine.state.status === "completed") {
@@ -526,40 +778,69 @@ export class ArenaServerService {
   }
 
   /**
-   * When a quiz round is still open past `roundClosesAtMs`, force the reveal (and
-   * auto-advance) once. Idempotent via a deterministic clientActionId so snapshot
-   * polls and late actions cannot double-apply the same timeout.
+   * When a live quiz round is still open past `roundClosesAtMs`, force the reveal (and
+   * auto-advance) once per overdue round. Idempotent via a deterministic clientActionId
+   * and resilient to concurrent snapshot CAS races.
    */
   private async applyDueQuizTimeout(
     record: ArenaMatchRecord,
     nowMs: number
   ): Promise<ArenaMatchRecord> {
-    if (record.status !== "live" && record.status !== "scheduled") return record;
-    if (record.engine.gameType !== "quiz_arena") return record;
-    const state = record.engine.state;
-    if (state.phase !== "round_open") return record;
-    if (nowMs < state.roundClosesAtMs) return record;
+    let current = record;
+    const maxSteps =
+      current.engine.gameType === "quiz_arena"
+        ? Math.max(1, current.engine.state.questions.length + 1)
+        : 1;
 
-    const actorId = state.participantIds[0];
-    if (!actorId) return record;
+    for (let step = 0; step < maxSteps; step += 1) {
+      if (current.status !== "live") return current;
+      if (current.engine.gameType !== "quiz_arena") return current;
+      const state = current.engine.state;
+      if (state.phase !== "round_open") return current;
+      if (nowMs < state.roundClosesAtMs) return current;
 
-    const clientActionId = `quiz-timeout:${record.matchId}:r${state.roundIndex}:${state.roundClosesAtMs}`;
-    if (record.processedActions[clientActionId]) {
-      const fresh = await this.store.getMatch(record.matchId);
-      return fresh ?? record;
+      const actorId = state.participantIds[0];
+      if (!actorId) return current;
+
+      const clientActionId = `quiz-timeout:${current.matchId}:r${state.roundIndex}:${state.roundClosesAtMs}`;
+      if (current.processedActions[clientActionId]) {
+        const fresh = await this.store.getMatch(current.matchId);
+        if (!fresh || fresh.engine.gameType !== "quiz_arena") return fresh ?? current;
+        if (fresh.engine.state.roundIndex === state.roundIndex) return fresh;
+        current = fresh;
+        continue;
+      }
+
+      try {
+        await this.dispatchCommand({
+          matchId: current.matchId,
+          clientActionId,
+          occurredAtMs: Math.max(nowMs, state.roundClosesAtMs),
+          action: {
+            gameType: "quiz_arena",
+            type: "force_timeout",
+            userId: actorId,
+          },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (!/TRC_ARENA_STALE_STATE|changed concurrently|stale state|is completed|is cancelled/i.test(message)) {
+          throw err;
+        }
+      }
+
+      const fresh = await this.store.getMatch(current.matchId);
+      if (!fresh) return current;
+      if (
+        fresh.engine.gameType === "quiz_arena" &&
+        fresh.engine.state.roundIndex === state.roundIndex &&
+        fresh.engine.state.phase === state.phase
+      ) {
+        return fresh;
+      }
+      current = fresh;
     }
 
-    await this.dispatchCommand({
-      matchId: record.matchId,
-      clientActionId,
-      occurredAtMs: Math.max(nowMs, state.roundClosesAtMs),
-      action: {
-        gameType: "quiz_arena",
-        type: "force_timeout",
-        userId: actorId,
-      },
-    });
-    const fresh = await this.store.getMatch(record.matchId);
-    return fresh ?? record;
+    return current;
   }
 }

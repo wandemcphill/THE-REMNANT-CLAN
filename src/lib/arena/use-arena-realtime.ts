@@ -19,7 +19,8 @@ export type ArenaRealtimeStatus =
  */
 export function useArenaRealtime(
   matchId: string | undefined,
-  onResync?: () => void
+  onResync?: () => void,
+  enabled = true
 ): ArenaRealtimeStatus {
   const [status, setStatus] = useState<ArenaRealtimeStatus>("IDLE");
   const resyncRef = useRef(onResync);
@@ -29,7 +30,7 @@ export function useArenaRealtime(
   }, [onResync]);
 
   useEffect(() => {
-    if (!matchId) {
+    if (!matchId || !enabled) {
       setStatus("IDLE");
       return;
     }
@@ -59,13 +60,13 @@ export function useArenaRealtime(
       active = false;
       removeChannel?.();
     };
-  }, [matchId]);
+  }, [matchId, enabled]);
 
   useEffect(() => {
-    if (!matchId) return;
+    if (!matchId || !enabled) return;
     const timer = window.setInterval(() => resyncRef.current?.(), 15_000);
     return () => window.clearInterval(timer);
-  }, [matchId]);
+  }, [matchId, enabled]);
 
   return status;
 }

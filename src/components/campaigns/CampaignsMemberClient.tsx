@@ -20,6 +20,9 @@ type PublicCampaign = {
   verification_method?: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
+  sponsor_id?: string | null;
+  sponsor_name?: string | null;
+  sponsor_slug?: string | null;
 };
 
 type Participation = {
@@ -28,6 +31,8 @@ type Participation = {
   submission_id?: string | null;
   submission_status?: string | null;
   review_notes?: string | null;
+  evidence_text?: string | null;
+  evidence_url?: string | null;
 };
 
 type Feedback = { tone: "error" | "success" | "warning" | "info"; message: string };
@@ -61,6 +66,20 @@ export function CampaignsMemberClient({
       })
     ).then((entries) => {
       setParticipation(Object.fromEntries(entries));
+      setEvidenceById((prev) => {
+        const next = { ...prev };
+        for (const [cid, part] of entries) {
+          if (!next[cid] && part.evidence_text) next[cid] = part.evidence_text;
+        }
+        return next;
+      });
+      setUrlById((prev) => {
+        const next = { ...prev };
+        for (const [cid, part] of entries) {
+          if (!next[cid] && part.evidence_url) next[cid] = part.evidence_url;
+        }
+        return next;
+      });
     });
   }, [signedIn, campaigns]);
 
@@ -197,7 +216,17 @@ export function CampaignsMemberClient({
               <li key={c.id} className="trc-row space-y-3">
                 <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-zinc-100">{c.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-zinc-100">{c.title}</p>
+                      {c.sponsor_name && c.sponsor_slug ? (
+                        <Link
+                          href={`/sponsors/${c.sponsor_slug}`}
+                          className="rounded-full border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-200 hover:underline"
+                        >
+                          Sponsored by {c.sponsor_name}
+                        </Link>
+                      ) : null}
+                    </div>
                     <p className="mt-0.5 text-xs text-zinc-500">
                       {c.campaign_type} · up to {c.reward_amount} Promotional TRC
                       {c.status ? ` · ${c.status}` : ""}
@@ -234,6 +263,10 @@ export function CampaignsMemberClient({
                         {status === "rejected" && part?.review_notes
                           ? ` · Rejection: ${part.review_notes}`
                           : ""}
+                      </p>
+                    ) : part?.has_receipt ? (
+                      <p className="mt-2 text-xs text-sky-300">
+                        Participation click recorded — submit your evidence below for staff review.
                       </p>
                     ) : null}
                   </div>

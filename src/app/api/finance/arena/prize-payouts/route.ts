@@ -5,6 +5,7 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import {
   buildArenaPrizePostPayload,
   canPostArenaPrizePayout,
+  canUnwindArenaPrizeReserve,
   type ArenaPrizeAwaitingRow,
 } from "@/lib/finance/arena-prize-desk";
 import type { Profile } from "@/types/database";
@@ -77,6 +78,7 @@ export async function POST(request: Request) {
   }
 
   let body: {
+    action?: "post" | "unwind";
     arenaMatchId?: string;
     winnerUserId?: string;
     eventId?: string | null;
@@ -94,7 +96,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "arenaMatchId required" }, { status: 400 });
   }
 
-  // Load live truth from DB (do not trust client amounts alone).
+  // Load live truth from DB (do not trust client amounts or winner overrides).
   const { data: reserve, error: reserveErr } = await service
     .from("trc_prize_funding_reserves")
     .select(
@@ -112,19 +114,50 @@ export async function POST(request: Request) {
   }
 
   const match = (reserve.match as {
+    status?: string | null;
     winner_user_id?: string | null;
   } | null) ?? null;
-  const winnerUserId =
-    body.winnerUserId?.trim() ||
-    (match?.winner_user_id ? String(match.winner_user_id) : null);
+  const matchStatus = match?.status != null ? String(match.status) : null;
+  const authoritativeWinner = match?.winner_user_id ? String(match.winner_user_id) : null;
+
+  if (body.action === "unwind") {
+    const unwindGate = canUnwindArenaPrizeReserve({
+      fundingStatus: String(reserve.funding_status),
+      matchStatus,
+      winnerUserId: authoritativeWinner,
+    });
+    if (!unwindGate.ok) {
+      return NextResponse.json({ error: unwindGate.reason }, { status: 400 });
+    }
+    const { data, error } = await service.rpc("trc_arena_unwind_prize_reserve", {
+      p_payload: {
+        arena_match_id: arenaMatchId,
+        event_id: reserve.event_id ? String(reserve.event_id) : arenaMatchId,
+      },
+    });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, action: "unwind", result: data });
+  }
+
+  const requestedWinner = body.winnerUserId?.trim() || null;
+  if (requestedWinner && authoritativeWinner && requestedWinner !== authoritativeWinner) {
+    return NextResponse.json(
+      { error: "winnerUserId cannot override the recorded authoritative match winner" },
+      { status: 400 }
+    );
+  }
+  const winnerUserId = authoritativeWinner;
   const gate = canPostArenaPrizePayout({
     fundingStatus: String(reserve.funding_status),
+    matchStatus,
     winnerUserId,
     requiredPrizeTrc: Number(reserve.required_prize_trc),
   });
   if (!gate.ok || !winnerUserId) {
     return NextResponse.json(
-      { error: !gate.ok ? gate.reason : "winnerUserId required" },
+      { error: !gate.ok ? gate.reason : "Match has no recorded winner_user_id" },
       { status: 400 }
     );
   }

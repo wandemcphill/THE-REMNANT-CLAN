@@ -165,11 +165,15 @@ export class RehearsalArenaQueue {
     }
 
     // Live assignment blocks a second claim for any member (durable PK semantics).
+    // Never redirect the caller into a different member's active match.
     for (const member of claimed) {
       const existing = this.activeMatch(member.userId, input.nowMs);
       if (existing) {
-        this.tickets.delete(input.userId);
-        return { status: "matched", matchId: existing };
+        this.tickets.delete(member.userId);
+        if (member.userId === input.userId) {
+          return { status: "matched", matchId: existing };
+        }
+        return this.statusFor(input.userId, input.nowMs);
       }
     }
 

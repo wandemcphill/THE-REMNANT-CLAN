@@ -64,15 +64,27 @@ type IntermediaryPermission = {
   role?: string | null;
 };
 
+type TreasuryEvent = {
+  id: string;
+  sponsor_id: string;
+  event_type: string;
+  amount: number | string;
+  actor_user_id: string | null;
+  reference: string;
+  created_at: string;
+};
+
 export function SponsorsAdminClient({
   initialSponsors,
   initialOperators,
   initialIntermediaryPermissions = [],
+  initialTreasuryEvents = [],
   isPlatformOwner = false,
 }: {
   initialSponsors: Sponsor[];
   initialOperators: Operator[];
   initialIntermediaryPermissions?: IntermediaryPermission[];
+  initialTreasuryEvents?: TreasuryEvent[];
   isPlatformOwner?: boolean;
 }) {
   const router = useRouter();
@@ -80,6 +92,9 @@ export function SponsorsAdminClient({
   const [operators, setOperators] = useState(initialOperators);
   const [intermediaryPerms, setIntermediaryPerms] = useState(
     initialIntermediaryPermissions
+  );
+  const [treasuryEvents, setTreasuryEvents] = useState<TreasuryEvent[]>(
+    initialTreasuryEvents
   );
   const [permSearch, setPermSearch] = useState("");
   const [permHits, setPermHits] = useState<MemberHit[]>([]);
@@ -114,7 +129,7 @@ export function SponsorsAdminClient({
 
   async function reload() {
     const supabase = createClient();
-    const [{ data: rows }, { data: ops }, { data: perms }] = await Promise.all([
+    const [{ data: rows }, { data: ops }, { data: perms }, { data: tEvents }] = await Promise.all([
       supabase
         .from("trc_sponsors")
         .select(
@@ -133,8 +148,14 @@ export function SponsorsAdminClient({
             .is("revoked_at", null)
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [] as IntermediaryPermission[] }),
+      supabase
+        .from("trc_company_treasury_events")
+        .select("id, sponsor_id, event_type, amount, actor_user_id, reference, created_at")
+        .order("created_at", { ascending: false })
+        .limit(30),
     ]);
     if (rows) setSponsors(rows as Sponsor[]);
+    if (tEvents) setTreasuryEvents(tEvents as TreasuryEvent[]);
     if (ops) {
       const ids = Array.from(new Set(ops.map((o) => o.user_id)));
       const { data: profiles } = ids.length
@@ -428,6 +449,7 @@ export function SponsorsAdminClient({
       );
       setFundAmount("");
       setFundNote("");
+      await reload();
       } finally {
         fundBusyRef.current = false;
       }
@@ -826,6 +848,38 @@ export function SponsorsAdminClient({
             Only the platform owner can fund company treasuries.
           </p>
         )}
+
+        <div className="border-t border-white/10 pt-4 space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Recent company treasury ledger events ({treasuryEvents.length})
+          </p>
+          {treasuryEvents.length === 0 ? (
+            <p className="text-xs text-zinc-500">No company treasury movements recorded yet.</p>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-zinc-300">
+              {treasuryEvents.map((ev) => {
+                const sp = sponsors.find((s) => s.id === ev.sponsor_id);
+                return (
+                  <li
+                    key={ev.id}
+                    className="trc-row flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span>
+                      <strong className="text-zinc-100">
+                        {sp?.company_name || ev.sponsor_id.slice(0, 8)}
+                      </strong>{" "}
+                      · {ev.event_type} ·{" "}
+                      <span className="font-mono text-amber-200">{ev.amount} TRC</span>
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-500">
+                      {ev.reference} · {new Date(ev.created_at).toLocaleString()}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
