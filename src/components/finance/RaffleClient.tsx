@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageChrome";
@@ -10,6 +10,7 @@ import {
   PRODUCT_ROUTES,
   raffleBoardDisclaimer,
 } from "@/lib/giveaways/product-separation";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 import type { Profile } from "@/types/database";
 
 const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -24,10 +25,19 @@ type Draw = {
   sales_close_at: string | null;
   draw_at?: string | null;
   seed_commit?: string | null;
+  seed_reveal?: string | null;
   gross_pool: number | string;
   prize_pool: number | string;
   config_frozen: boolean;
   audience_scope?: "all" | "subscribers_only";
+};
+
+export type RaffleWinnerRow = {
+  draw_id: string;
+  rank: number;
+  payout_amount: number | string;
+  winner_user_id: string;
+  winner_label?: string | null;
 };
 
 type Props = {
@@ -37,6 +47,7 @@ type Props = {
   myTickets: Array<{ draw_id: string; count: number }>;
   ordinaryBalance?: number;
   promotionalBalance?: number;
+  winners?: RaffleWinnerRow[];
 };
 
 function newPurchaseKey(drawId: string, userId: string, qty: number) {
@@ -47,6 +58,19 @@ function newPurchaseKey(drawId: string, userId: string, qty: number) {
   return `raffle:${drawId}:${userId}:${qty}:${rand}`;
 }
 
+function shortHash(value: string | null | undefined) {
+  if (!value) return null;
+  return value.length > 12 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+}
+
+function buyBannerTone(msg: string) {
+  if (msg === "Submitting entry…") return "info" as const;
+  if (msg.startsWith("Purchased") || msg.startsWith("Entry already")) {
+    return "success" as const;
+  }
+  return feedbackTone(msg);
+}
+
 export function RaffleClient({
   currentUser,
   draws,
@@ -54,6 +78,7 @@ export function RaffleClient({
   myTickets,
   ordinaryBalance = 0,
   promotionalBalance = 0,
+  winners = [],
 }: Props) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [promoSpend, setPromoSpend] = useState<Record<string, number>>({});
@@ -63,10 +88,23 @@ export function RaffleClient({
   const [submittingDrawId, setSubmittingDrawId] = useState<string | null>(null);
   const [ticketCounts, setTicketCounts] = useState(myTickets);
   const [drawState, setDrawState] = useState(draws);
+  const [winnerRows, setWinnerRows] = useState(winners);
   /** Stable key per in-flight / retryable purchase intent (drawId+qty). */
   const pendingKeys = useRef<Record<string, string>>({});
 
   const intentKey = useCallback((drawId: string, qty: number) => `${drawId}:${qty}`, []);
+
+  useEffect(() => {
+    setDrawState(draws);
+  }, [draws]);
+
+  useEffect(() => {
+    setTicketCounts(myTickets);
+  }, [myTickets]);
+
+  useEffect(() => {
+    setWinnerRows(winners);
+  }, [winners]);
 
   async function refreshAfterPurchase(drawId: string) {
     const supabase = createClient();
@@ -74,7 +112,7 @@ export function RaffleClient({
       supabase
         .from("trc_raffle_draws")
         .select(
-          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, gross_pool, prize_pool, config_frozen, audience_scope"
+          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, seed_reveal, gross_pool, prize_pool, config_frozen, audience_scope"
         )
         .eq("id", drawId)
         .maybeSingle(),
@@ -215,6 +253,11 @@ export function RaffleClient({
     );
   }
 
+  const winnersByDraw = winnerRows.reduce<Record<string, RaffleWinnerRow[]>>((acc, row) => {
+    (acc[row.draw_id] ??= []).push(row);
+    return acc;
+  }, {});
+
   return (
     <div>
       <PageHeader
@@ -261,16 +304,18 @@ export function RaffleClient({
           </p>
         </div>
         <div className="space-y-2.5 text-sm text-zinc-300 sm:space-y-3">
-          <label className="flex min-h-11 items-center gap-2">
+          <label htmlFor="raffle-consent" className="flex min-h-11 items-center gap-2">
             <input
+              id="raffle-consent"
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
             />
             I accept the raffle terms and consent to enter.
           </label>
-          <label className="flex min-h-11 items-center gap-2">
+          <label htmlFor="raffle-age" className="flex min-h-11 items-center gap-2">
             <input
+              id="raffle-age"
               type="checkbox"
               checked={ageOk}
               onChange={(e) => setAgeOk(e.target.checked)}
@@ -279,18 +324,7 @@ export function RaffleClient({
           </label>
         </div>
 
-        {msg ? (
-          <StatusBanner
-            tone={
-              msg.startsWith("Purchased") || msg.startsWith("Entry already")
-                ? "success"
-                : msg === "Submitting entry…"
-                  ? "info"
-                  : "error"
-            }
-            message={msg}
-          />
-        ) : null}
+        {msg ? <StatusBanner tone={buyBannerTone(msg)} message={msg} /> : null}
 
         <ul className="space-y-2">
           {drawState.length === 0 ? (
@@ -307,6 +341,8 @@ export function RaffleClient({
           {drawState.map((draw) => {
             const owned = ticketCounts.find((t) => t.draw_id === draw.id)?.count || 0;
             const busy = submittingDrawId === draw.id;
+            const terminal =
+              draw.status === "settled" || draw.status === "cancelled_refunded";
             const salesOpen =
               draw.status === "scheduled" || draw.status === "open"
                 ? Boolean(
@@ -316,6 +352,13 @@ export function RaffleClient({
                       new Date(draw.sales_close_at).getTime() > Date.now()
                   )
                 : false;
+            const drawWinners = (winnersByDraw[draw.id] || []).sort(
+              (a, b) => a.rank - b.rank
+            );
+            const youWon = currentUser
+              ? drawWinners.some((w) => w.winner_user_id === currentUser.id)
+              : false;
+            const reveal = shortHash(draw.seed_reveal);
             return (
               <li
                 key={draw.id}
@@ -329,6 +372,17 @@ export function RaffleClient({
                         Subscribers only
                       </span>
                     ) : null}
+                    {terminal ? (
+                      <span
+                        className={`ml-2 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                          draw.status === "settled"
+                            ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                            : "border-zinc-500/40 bg-zinc-500/10 text-zinc-300"
+                        }`}
+                      >
+                        {draw.status === "settled" ? "Settled" : "Cancelled"}
+                      </span>
+                    ) : null}
                   </p>
                   <p className="text-sm text-zinc-500">
                     {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count}{" "}
@@ -338,43 +392,79 @@ export function RaffleClient({
                     Pool {formatTrcCoin(draw.gross_pool)} · Prize{" "}
                     {formatTrcCoin(draw.prize_pool)} · You hold {owned}/10
                     {draw.seed_commit ? " · commit published" : " · awaiting commit"}
+                    {reveal ? ` · reveal ${reveal}` : ""}
                   </p>
+                  {drawWinners.length > 0 ? (
+                    <p
+                      className={`mt-1 text-xs ${
+                        youWon ? "text-amber-200" : "text-emerald-200/90"
+                      }`}
+                    >
+                      {youWon ? "You won · " : "Winners · "}
+                      {drawWinners
+                        .map(
+                          (w) =>
+                            `#${w.rank} ${w.winner_label || w.winner_user_id.slice(0, 8)} (${formatTrcCoin(w.payout_amount)})`
+                        )
+                        .join(" · ")}
+                    </p>
+                  ) : terminal && draw.status === "settled" && owned > 0 ? (
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Settled — winner details will appear when results are posted.
+                    </p>
+                  ) : null}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={Math.max(1, 10 - owned)}
-                    disabled={busy || !salesOpen || !currentUser}
-                    className="trc-field w-20 disabled:opacity-50"
-                    value={counts[draw.id] || 1}
-                    onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
-                    aria-label="Ticket count"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    disabled={busy || !salesOpen || !currentUser}
-                    className="trc-field w-28 disabled:opacity-50"
-                    value={promoSpend[draw.id] ?? 0}
-                    onChange={(e) =>
-                      setPromoSpend((prev) => ({
-                        ...prev,
-                        [draw.id]: Number(e.target.value),
-                      }))
-                    }
-                    aria-label="Promotional TRC to spend"
-                    title="Promotional TRC to apply"
-                  />
-                  <button
-                    type="button"
-                    disabled={busy || !salesOpen || !consent || !ageOk || !currentUser}
-                    className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
-                    onClick={() => void buy(draw)}
-                  >
-                    {busy ? "Submitting…" : "Enter"}
-                  </button>
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                  {!terminal ? (
+                    <>
+                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-zinc-500 sm:flex-none">
+                        <span className="sm:sr-only">Ticket count</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.max(1, 10 - owned)}
+                          disabled={busy || !salesOpen || !currentUser}
+                          className="trc-field w-full sm:w-20 disabled:opacity-50"
+                          value={counts[draw.id] || 1}
+                          onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
+                          aria-label="Ticket count"
+                        />
+                      </label>
+                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-zinc-500 sm:flex-none">
+                        <span>Promo TRC</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          disabled={busy || !salesOpen || !currentUser}
+                          className="trc-field w-full sm:w-28 disabled:opacity-50"
+                          value={promoSpend[draw.id] ?? 0}
+                          onChange={(e) =>
+                            setPromoSpend((prev) => ({
+                              ...prev,
+                              [draw.id]: Number(e.target.value),
+                            }))
+                          }
+                          aria-label="Promotional TRC to spend"
+                          title="Promotional TRC to apply"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busy || !salesOpen || !consent || !ageOk || !currentUser}
+                        className="trc-gold-btn min-h-11 rounded-xl px-4 text-sm disabled:opacity-50 sm:min-h-0"
+                        onClick={() => void buy(draw)}
+                      >
+                        {busy ? "Submitting…" : salesOpen ? "Enter" : "Sales closed"}
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-xs text-zinc-500 sm:text-right">
+                      {owned > 0
+                        ? "Your entries are on this settled draw."
+                        : "Draw closed — entry unavailable."}
+                    </p>
+                  )}
                 </div>
               </li>
             );

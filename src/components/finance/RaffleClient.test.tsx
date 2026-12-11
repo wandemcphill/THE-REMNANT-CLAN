@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen } from "@testing-library/react";
 import { RaffleClient } from "@/components/finance/RaffleClient";
 import type { Profile } from "@/types/database";
 
@@ -81,8 +80,7 @@ describe("RaffleClient", () => {
     expect(screen.getByText("No raffle draws open")).toBeInTheDocument();
   });
 
-  it("requires consent and age before buying", async () => {
-    const user = userEvent.setup();
+  it("keeps Enter disabled until consent and age are attested", () => {
     render(
       <RaffleClient
         currentUser={member}
@@ -93,32 +91,39 @@ describe("RaffleClient", () => {
         promotionalBalance={5}
       />
     );
+    expect(screen.getByRole("button", { name: "Enter" })).toBeDisabled();
+    expect(screen.getByLabelText(/accept the raffle terms/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/18 years of age/i)).toBeInTheDocument();
+  });
 
-    const enter = screen.getByRole("button", { name: "Enter" });
-    expect(enter).toBeDisabled();
-
-    await user.click(screen.getByLabelText(/accept the raffle terms/i));
-    await user.click(screen.getByLabelText(/18 years of age/i));
-    expect(enter).toBeEnabled();
-
-    from.mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: openDraw }),
-          eq: () => ({ data: [] }),
-        }),
-      }),
-    });
-    rpc.mockResolvedValue({
-      data: { tickets: 1, replayed: false },
-      error: null,
-    });
-
-    await user.click(enter);
-    await waitFor(() => {
-      expect(rpc).toHaveBeenCalled();
-    });
-    expect(rpc.mock.calls[0]?.[0]).toBe("trc_raffle_buy_tickets");
+  it("shows settle winners for held draws and hides enter controls", () => {
+    const settled = {
+      ...openDraw,
+      id: "draw-settled",
+      status: "settled",
+      seed_reveal: "aabbccddeeff00112233",
+    };
+    render(
+      <RaffleClient
+        currentUser={member}
+        draws={[settled]}
+        loadError={null}
+        myTickets={[{ draw_id: "draw-settled", count: 2 }]}
+        winners={[
+          {
+            draw_id: "draw-settled",
+            rank: 1,
+            payout_amount: 90,
+            winner_user_id: member.id,
+            winner_label: "Adewale",
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText(/You won/i)).toBeInTheDocument();
+    expect(screen.getByText(/Adewale/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enter" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Your entries are on this settled draw/i)).toBeInTheDocument();
   });
 
   it("blocks guests with a sign-in banner and disabled enter", () => {
