@@ -3,9 +3,16 @@ name: TRC Wholesale Recover
 # Releases stale unpaid wholesale TRC Coin checkout reservations via
 # POST /api/finance/wholesale/recover. Does not charge gateways or apply DB migrations.
 #
+# Host + Actions secret blueprint (placeholders only):
+#   .github/host-secrets.blueprint.yml
+#
 # Required GitHub Actions secrets (owner-configured; never commit values):
 #   TRC_APP_URL                 — origin of the deployed app, e.g. https://theremnantclan.com
 #   TRC_FINANCE_WORKER_SECRET   — same value as the host env TRC_FINANCE_WORKER_SECRET
+#
+# Related host-only Arena vars (not used by this workflow; see the blueprint):
+#   TRC_ARENA_DB_ENABLED        — "1" only when Arena schema/RPC is live
+#   TRC_ARENA_RNG_SALT          — required for competitive Arena RNG
 #
 # Schedule runs skip (exit 0) when secrets are missing so an unset repo stays green.
 # workflow_dispatch fails loudly when secrets are missing.

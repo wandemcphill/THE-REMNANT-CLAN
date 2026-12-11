@@ -44,6 +44,6 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 ## Gate F — Production promote (owner)
 
 - [ ] Password rotation complete (credentials were exposed in chat for TRC-13)
-- [ ] Host env secrets set (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, provider keys)
+- [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, provider keys)
 - [x] Schema matches repo through `20261286` (TRC-13 verified; no new SQL needed)
 - [ ] Smoke: auth, claim, raffle list, marketplace read, Arena lobby storage behavior

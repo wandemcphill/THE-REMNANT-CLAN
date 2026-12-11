@@ -23,10 +23,11 @@ cron. Wire it with one of:
 
 Owner setup (no production apply from agents):
 
-1. Set host env `TRC_FINANCE_WORKER_SECRET` on the deployed app.
-2. Set repository Actions secrets `TRC_APP_URL` and `TRC_FINANCE_WORKER_SECRET` to matching values.
-3. Confirm a `workflow_dispatch` run returns HTTP 200 with `{ ok: true, scanned, released }`.
-4. Scheduled runs skip cleanly until both secrets exist.
+1. Use `.github/host-secrets.blueprint.yml` for the placeholder map (also covers Arena `TRC_ARENA_*` host vars).
+2. Set host env `TRC_FINANCE_WORKER_SECRET` on the deployed app.
+3. Set repository Actions secrets `TRC_APP_URL` and `TRC_FINANCE_WORKER_SECRET` to matching values.
+4. Confirm a `workflow_dispatch` run returns HTTP 200 with `{ ok: true, scanned, released }`.
+5. Scheduled runs skip cleanly until both secrets exist.
 
 ## Inspect
 
