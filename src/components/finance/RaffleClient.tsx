@@ -236,7 +236,8 @@ export function RaffleClient({
           <li className="trc-empty list-none">
             <p className="text-sm font-semibold text-zinc-100">No raffle draws open</p>
             <p className="mt-1 text-xs text-zinc-400">
-              Weekly draws will show here when tickets go on sale.
+              Weekday draws (Mon–Sun entry amounts) appear here when a scheduled
+              instance is on sale.
             </p>
           </li>
         ) : null}

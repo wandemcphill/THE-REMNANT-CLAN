@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { RaffleClient } from "@/components/finance/RaffleClient";
+import { filterMemberRaffleDraws } from "@/lib/finance/raffle-listing";
 import type { Profile } from "@/types/database";
 
 export const metadata = pageMetadata("/raffle");
@@ -55,17 +56,21 @@ export default async function RafflePage() {
     myTickets = [...map.entries()].map(([draw_id, count]) => ({ draw_id, count }));
   }
 
+  const heldTicketDrawIds = new Set(myTickets.map((t) => t.draw_id));
+  const visibleDraws = filterMemberRaffleDraws((draws as never[]) || [], {
+    heldTicketDrawIds,
+  });
+
   return (
-    
     <PageFrame>
-    <RaffleClient
-      currentUser={currentUser}
-      draws={(draws as never[]) || []}
-      loadError={error?.message ?? null}
-      myTickets={myTickets}
-      ordinaryBalance={ordinaryBalance}
-      promotionalBalance={promotionalBalance}
-    />
+      <RaffleClient
+        currentUser={currentUser}
+        draws={visibleDraws}
+        loadError={error?.message ?? null}
+        myTickets={myTickets}
+        ordinaryBalance={ordinaryBalance}
+        promotionalBalance={promotionalBalance}
+      />
     </PageFrame>
   );
 }

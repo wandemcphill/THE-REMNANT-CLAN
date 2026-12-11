@@ -1,0 +1,42 @@
+# TRC Engineering Log
+
+Append-only session log. Newest entries at the top.
+
+---
+
+## 2026-12-11 — Africa/Lagos — Discovery + first implementation
+
+### PLANNING
+- Objective: durable engineering workspace + highest-priority verified discrepancy loop.
+- Constraints: no work on `main`; no production deploy/migrations/payments; preserve TRC product rules.
+
+### INVESTIGATION (baseline, no edits first)
+- `git status`: clean on `main` @ `bbdc218`.
+- Stack: Next 16.4.6 / React 19.3.1 / Supabase SSR / Capacitor 8.6.3 / Vitest.
+- Migrations on `main`: `20261130`–`20261278` (107 files). Live reported through `20261279` via open PR #256.
+- Routes: 66 pages; 33 API handlers; ~156 public RPCs.
+- CI: `trc-pr-validation.yml` (app + media/campaign/comms harnesses + fresh replay).
+- Root handover docs (`TRC_GROK_CURSOR_START_HERE.md`, ledgers) partially stale vs current `main` (Gemini branch already merged; PR #239 historical).
+- Verified local: `npm ci`; `npm test` 310/310; `npm run lint` pass; npm audit 5 vulns (dev-tooling heavy).
+- No Docker → cannot run `scripts/db/*.mjs` harnesses on this VM.
+
+### Critical discrepancies ranked
+1. **P0 — Live/app drift:** `20261279` + queue route fix open in [#256](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/256) (CI green). Live DB has migration; `main` app still treats every assignment row as active.
+2. **P0 — Arena env:** `TRC_ARENA_DB_ENABLED` default `0`; competitive dice fail closed without `TRC_ARENA_RNG_SALT`.
+3. **P1 — Raffle UI hygiene:** `/raffle` selects all `trc_raffle_draws` rows (includes 20261205 orphan seeds with null `draw_at` and settled history).
+4. **P1 — Wholesale recover:** HTTP recover exists; no pg_cron / host cron documented as wired.
+5. **P1 — Stuck live Arena:** no abandonment path (D-QUEUE-02).
+6. **P2 — Docs drift / npm audit / polish.**
+
+### IMPLEMENTATION (this branch)
+- Created `docs/engineering/*` workspace (system map, parity, ADRs, plan, queue, gates, state, log).
+- TQ-02: `src/lib/finance/raffle-listing.ts` + tests; `/raffle` uses `filterMemberRaffleDraws`; empty-state copy clarified.
+
+### VERIFICATION
+- Unit/lint baseline: 310 tests before change.
+- Post-change: raffle-listing tests + full suite + `tsc --noEmit` (see commit notes).
+
+---
+
+## Legend
+`PLANNING` → `INVESTIGATION` → `IMPLEMENTATION` → `INDEPENDENT REVIEW` → `VERIFICATION` → deliver (commit/PR) → update state → continue.
