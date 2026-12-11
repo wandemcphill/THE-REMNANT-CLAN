@@ -60,6 +60,11 @@ export const TEMPLATES = {
     params: ["title", "outcome", "url"],
     text: "{title}. {outcome}. {url}",
   },
+  trc_arena_winner: {
+    event: "arena_winner",
+    params: ["title", "payout", "url"],
+    text: "{title}. Prize {payout} TRC is in your withdrawable balance. {url}",
+  },
   trc_host_live: {
     event: "host_live",
     params: ["title", "url"],

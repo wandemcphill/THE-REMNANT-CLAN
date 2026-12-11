@@ -28,6 +28,8 @@ describe("forbidden-role API privilege matrix", () => {
       "finance.raffle.process-due",
       "finance.opening-inventory",
       "finance.p2p.expire",
+      "finance.arena.prize-payouts.list",
+      "finance.arena.prize-payouts.post",
       "finance.wholesale.recover",
       "finance.kyc.document-url",
       "arena.matches.create",

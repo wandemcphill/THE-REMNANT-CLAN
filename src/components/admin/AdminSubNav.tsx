@@ -50,6 +50,13 @@ const ADMIN_TABS: AdminTab[] = [
     ownerOnly: true,
     activePath: "/admin/finance",
   },
+  {
+    href: "/admin/finance#arena-prize-desk",
+    label: "Arena Prizes",
+    icon: Tv,
+    ownerOnly: true,
+    activePath: "/admin/finance",
+  },
   { href: "/admin/disputes", label: "Dispute desk", icon: Scale, ownerOnly: true },
   { href: "/admin/treasury", label: "Treasury", icon: Coins, treasuryAccess: true },
   { href: "/admin/traders", label: "Trader KYC", icon: BadgeCheck },

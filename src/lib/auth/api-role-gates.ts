@@ -117,6 +117,18 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     privilege: "platform_owner" as const,
   },
   {
+    id: "finance.arena.prize-payouts.list",
+    method: "GET",
+    path: "/api/finance/arena/prize-payouts",
+    privilege: "platform_owner" as const,
+  },
+  {
+    id: "finance.arena.prize-payouts.post",
+    method: "POST",
+    path: "/api/finance/arena/prize-payouts",
+    privilege: "platform_owner" as const,
+  },
+  {
     id: "finance.wholesale.recover",
     method: "POST",
     path: "/api/finance/wholesale/recover",
