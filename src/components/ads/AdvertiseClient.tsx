@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatCtrPercent } from "@/lib/monetization/ad-inventory";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { AdCampaign, Profile } from "@/types/database";
 
 const AD_TIERS = [
@@ -72,6 +72,7 @@ export function AdvertiseClient({
   const [goals, setGoals] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const totalImpressions = campaigns.reduce(
     (sum, c) => sum + Number(c.impressions_count || 0),
@@ -86,6 +87,7 @@ export function AdvertiseClient({
   async function submitInquiry(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError(null);
     const supabase = createClient();
     const { error } = await supabase.from("ad_inquiries").insert({
       submitted_by: currentUser?.id ?? null,
@@ -96,27 +98,29 @@ export function AdvertiseClient({
       campaign_goals: goals.trim(),
     });
     setSubmitting(false);
-    if (!error) {
-      setSubmitted(true);
+    if (error) {
+      setSubmitError(error.message);
+      return;
     }
+    setSubmitted(true);
   }
 
   return (
     <div className="space-y-8">
       {/* Pitch Header + Live Advertiser Metrics */}
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-10">
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-5 sm:p-10">
         <div className="trc-eyebrow inline-flex items-center gap-1.5">
           <Megaphone className="h-3.5 w-3.5" /> Official TRC Media Kit &amp; Brand Partnerships
         </div>
-        <h1 className="mt-1.5 font-display text-2xl font-bold text-white sm:text-4xl max-w-3xl">
+        <h1 className="mt-1.5 max-w-3xl font-display text-2xl font-bold text-white sm:text-4xl">
           Advertise to an Engaged, Action-Driven Community — With Measurable ROI
         </h1>
-        <p className="mt-2.5 text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
+        <p className="mt-2.5 max-w-2xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
           Corporations, SMEs, creators, and entrepreneurs partner with{" "}
           <strong className="text-amber-300">The Remnant Clan (TRC)</strong> to drive real product sales, WhatsApp inquiries, website traffic, and rapid follower growth across TikTok &amp; Instagram.
         </p>
 
-        <div className="mt-6 grid gap-2 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-2 gap-2">
           <div className="trc-row">
             <p className="trc-eyebrow inline-flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" /> Members
@@ -253,18 +257,21 @@ export function AdvertiseClient({
           </p>
 
           {submitted ? (
-            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center space-y-2">
-              <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-              <div className="font-display text-sm font-bold text-white">
-                Advertising Inquiry Received!
-              </div>
-              <p className="text-xs text-zinc-300">
-                Your request is now visible in Mumcy Imisi&apos;s Command Center for rapid onboarding.
-              </p>
-            </div>
+            <StatusBanner
+              tone="success"
+              title="Advertising inquiry received"
+              message="Your request is now visible in Mumcy Imisi’s Command Center for rapid onboarding."
+            />
           ) : (
             <form onSubmit={submitInquiry} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {submitError ? (
+                <StatusBanner
+                  tone="error"
+                  title="Could not send inquiry"
+                  message={submitError}
+                />
+              ) : null}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="text"
                   required

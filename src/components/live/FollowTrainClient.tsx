@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { FollowTrainEntry, Profile } from "@/types/database";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 const GOAL_OPTIONS = [
   "Road to 1K LIVE Unlock",
@@ -263,11 +263,9 @@ export function FollowTrainClient({
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
-          {error}
-        </div>
-      )}
+      {error ? (
+        <StatusBanner tone="error" title="Follow train error" message={error} />
+      ) : null}
 
       {showForm && currentUser && (
         <form

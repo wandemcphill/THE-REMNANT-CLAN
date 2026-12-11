@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { LiveInteractiveSession, Profile } from "@/types/database";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type InteractiveFormatId =
   | "pop_the_balloon"
@@ -270,11 +270,9 @@ export function InteractiveBoxToolsClient({
         </div>
       </div>
 
-      {feedback && (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-2 text-xs text-amber-200">
-          {feedback}
-        </div>
-      )}
+      {feedback ? (
+        <StatusBanner tone="error" title="Interactive stage" message={feedback} />
+      ) : null}
 
       {showBuilder && canManage && (
         <form

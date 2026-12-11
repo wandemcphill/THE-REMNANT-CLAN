@@ -28,7 +28,7 @@ import type {
   Profile,
 } from "@/types/database";
 import { isClanAdmin, isClanStaff, ROLE_META } from "@/lib/clan-config";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 interface ChatMsg {
   id: string;
@@ -70,7 +70,10 @@ export function LiveDashboardClient({
   const [contestants, setContestants] = useState<BoxApplication[]>(initialContestants);
   const [votedAppId, setVotedAppId] = useState<string | null>(initialVote);
   const [voteError, setVoteError] = useState<string | null>(null);
-  const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
+  const [checkinFeedback, setCheckinFeedback] = useState<{
+    tone: "error" | "success" | "info";
+    message: string;
+  } | null>(null);
   const [gifters, setGifters] = useState<Profile[]>(initialGifters);
 
   // Admin Manual Top Gifter Update State
@@ -208,17 +211,23 @@ export function LiveDashboardClient({
 
   async function handleDailyCheckin() {
     if (!currentUser) {
-      router.push("/auth");
+      router.push("/auth?mode=login&next=/live");
       return;
     }
     const supabase = createClient();
+    setCheckinFeedback(null);
     const { data, error } = await supabase.rpc("claim_daily_checkin");
-    if (!error && data) {
-      setCheckinMsg(
-        data.already_claimed
+    if (error) {
+      setCheckinFeedback({ tone: "error", message: error.message });
+      return;
+    }
+    if (data) {
+      setCheckinFeedback({
+        tone: data.already_claimed ? "info" : "success",
+        message: data.already_claimed
           ? `Already checked in today. ${data.streak}-day streak active.`
-          : `+20 Loyalty Points claimed. ${data.streak}-day streak!`
-      );
+          : `+20 Loyalty Points claimed. ${data.streak}-day streak!`,
+      });
       router.refresh();
     }
   }
@@ -259,26 +268,26 @@ export function LiveDashboardClient({
   return (
     <div className="space-y-6">
       {/* LIVE Header Banner */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-rose-600/20 border border-rose-500/50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-rose-200">
+      <section className="trc-card-glow flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-8">
+        <div className="max-w-2xl min-w-0">
+          <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/50 bg-rose-600/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-rose-200">
             <span className="relative h-2 w-2 rounded-full bg-rose-500 live-dot-ring" />
             LIVE COMPANION DASHBOARD
           </div>
-          <h1 className="mt-2.5 text-2xl sm:text-3xl font-display font-bold text-white">
+          <h1 className="mt-2.5 font-display text-2xl font-bold text-white sm:text-3xl">
             {settings.live_title}
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-300">
+          <p className="mt-1 text-xs text-zinc-300 sm:text-sm">
             Watch the live video on TikTok while using this dashboard to vote in Box Battles, enter Giveaways, track Missions, and chat in the moderated Arena lounge.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <a
             href={settings.live_stream_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm"
+            className="trc-gold-btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:w-auto sm:text-sm"
           >
             <Radio className="h-4 w-4" />
             <span>Join TikTok LIVE</span>
@@ -286,7 +295,7 @@ export function LiveDashboardClient({
           </a>
           <Link
             href="/battles"
-            className="trc-btn-quiet"
+            className="trc-btn-quiet w-full justify-center sm:w-auto"
           >
             <Swords className="h-4 w-4 text-amber-300" />
             <span>Register for Box Game</span>
@@ -311,7 +320,7 @@ export function LiveDashboardClient({
 
       {/* Chat is the stage. Voting, giveaways, and the clan rail sit quieter beside it. */}
       <div className="grid grid-cols-1 items-start gap-6 trc-fade-in lg:grid-cols-12">
-        <div className="trc-card order-1 flex h-[640px] flex-col rounded-3xl lg:order-2 lg:col-span-8 lg:h-[720px]">
+        <div className="trc-card order-1 flex h-[min(70dvh,640px)] min-h-[420px] flex-col rounded-3xl lg:order-2 lg:col-span-8 lg:h-[720px] lg:min-h-0">
           <div className="flex items-center justify-between border-b border-white/10 p-4">
             <div>
               <h2 className="font-display text-base font-bold text-white">
@@ -321,10 +330,16 @@ export function LiveDashboardClient({
                 Public event room · Moderated by TRC Staff (no private DMs)
               </p>
             </div>
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden />
           </div>
 
-          <div className="flex flex-1 flex-col-reverse space-y-2.5 overflow-y-auto p-4">
+          <div className="flex flex-1 flex-col-reverse gap-2.5 overflow-y-auto p-4">
+            {chatMessages.length === 0 ? (
+              <EmptyState
+                title="Lounge is quiet"
+                description="Be the first to cheer Mumcy, lock a vote, or welcome guests. Messages appear here for everyone in the session."
+              />
+            ) : null}
             {chatMessages.map((msg) => {
               const canRemove =
                 currentUser &&
@@ -423,9 +438,12 @@ export function LiveDashboardClient({
             </div>
 
             {voteError ? (
-              <p className="mb-3 text-xs text-rose-300" role="alert">
-                {voteError}
-              </p>
+              <StatusBanner
+                className="mb-3"
+                tone="error"
+                title="Vote failed"
+                message={voteError}
+              />
             ) : null}
             {featuredBattle && contestants.length > 0 ? (
               <>
@@ -481,7 +499,12 @@ export function LiveDashboardClient({
                 </div>
               </>
             ) : (
-              <EmptyState title="Next live voting bracket opens shortly in the Box Arena." />
+              <EmptyState
+                title="No live bracket open"
+                description="The next voting round opens in the Box Arena when a battle goes live."
+                actionLabel="Open Box Games"
+                actionHref="/battles"
+              />
             )}
           </div>
 
@@ -501,7 +524,12 @@ export function LiveDashboardClient({
               </Link>
             </div>
             {activeGiveaways.length === 0 ? (
-              <EmptyState title="No live giveaways are open right now." />
+              <EmptyState
+                title="No live giveaways open"
+                description="When Mumcy opens a giveaway, entries appear here and in the vault."
+                actionLabel="Open giveaway vault"
+                actionHref="/giveaways"
+              />
             ) : (
               <div>
                 {activeGiveaways.map((g) => (
@@ -536,7 +564,12 @@ export function LiveDashboardClient({
 
             <p className="trc-eyebrow mb-2">Top gifters</p>
             {gifters.length === 0 ? (
-              <EmptyState title="No gifters on the board yet." />
+              <EmptyState
+                title="No gifters on the board yet"
+                description="Top gifters appear here as LIVE support lands. Visit the hall for the full ranking."
+                actionLabel="Open gifters hall"
+                actionHref="/gifters"
+              />
             ) : (
               <div>
                 {gifters.map((g, i) => (
@@ -619,15 +652,17 @@ export function LiveDashboardClient({
               <button
                 type="button"
                 onClick={handleDailyCheckin}
-                className="trc-gold-btn w-full cursor-pointer rounded-xl py-2 text-xs"
+                className="trc-gold-btn w-full cursor-pointer rounded-xl py-2.5 text-xs"
               >
                 Claim Daily Check-In (+20 Pts)
               </button>
-              {checkinMsg && (
-                <p className="mt-2 text-[11px] font-medium text-emerald-300">
-                  {checkinMsg}
-                </p>
-              )}
+              {checkinFeedback ? (
+                <StatusBanner
+                  className="mt-2"
+                  tone={checkinFeedback.tone}
+                  message={checkinFeedback.message}
+                />
+              ) : null}
 
               <div className="mt-4 border-t border-white/10 pt-3">
                 <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-zinc-300">
@@ -639,7 +674,12 @@ export function LiveDashboardClient({
                   </Link>
                 </div>
                 {missions.length === 0 ? (
-                  <EmptyState title="No active missions right now." />
+                  <EmptyState
+                    title="No active missions right now"
+                    description="Daily loyalty missions post here and in Mission Center during LIVE."
+                    actionLabel="Open Mission Center"
+                    actionHref="/missions"
+                  />
                 ) : (
                   missions.slice(0, 3).map((m) => (
                     <Link
