@@ -24,12 +24,13 @@
 - **Inputs**: `.trc-field` (theme-safe border & focus ring).
 - **Buttons**: `.trc-btn-primary` (gold fill, obsidian ink — primary CTA), `.trc-btn-quiet` (subtle bordered secondary action).
 - **States** (`src/components/ui/StatePrimitives.tsx`):
-  - `LoadingSkeleton` — structured obsidian shimmer blocks.
-  - `EmptyState` — dashed gold-tinted frame with title, explanation, and optional CTA.
-  - `StatusBanner` — `error` (crimson/rose), `success` (emerald), `warning` (amber), `info` (gold-tinted) with `role="status"` / `role="alert"`.
+  - `LoadingSkeleton` — structured obsidian shimmer blocks (`dense` for compact operate panels).
+  - `EmptyState` — dashed gold-tinted frame with title, explanation, and optional `trc-gold-btn` CTA.
+  - `StatusBanner` — `error` (crimson/rose), `success` (emerald), `warning` (amber), `info` (gold-tinted) with `role="status"` / `role="alert"`. Prefer these over one-off alert boxes on member operate screens.
+- **Page shell density**: `PageFrame` uses tighter mobile vertical padding (`py-5` → `sm:py-8`); `PageHeader` title steps `text-2xl` → `sm:text-4xl`.
 - **Motion**: `.trc-fade-in` (`trc-fade-up`, `220ms ease-out`). Respect `prefers-reduced-motion`.
 
 ## Surface Modes
 - **Persuade / Discovery** (`/`, `/advertise`, `/partners`, `/affiliates`): bold hero hierarchy, real proof metrics, clear single primary CTA.
-- **Operate** (`/wallet`, `/marketplace/*`, `/trader/*`, `/admin/*`): dense scannable tables/rows, explicit confirmation & idempotency notices, zero decorative clutter.
+- **Operate** (`/wallet`, `/wallet/claim`, `/raffle`, `/notifications`, `/dashboard`, `/marketplace/*`, `/trader/*`, `/admin/*`): dense scannable tables/rows, shared empty/error/loading primitives, explicit confirmation & idempotency notices, zero decorative clutter.
 - **Live / Arena** (`/live`, `/battles`, `/raffle`, `/giveaways`): high-contrast status chips, immediate vote/entry feedback, crimson LIVE signal.

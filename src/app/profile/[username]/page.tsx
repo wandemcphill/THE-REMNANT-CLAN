@@ -183,10 +183,10 @@ export default async function ProfilePage({
 
   return (
     <PageFrame>
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Cover & Identity Card */}
-      <div className="trc-card-glow rounded-3xl overflow-hidden">
-        <div className="h-40 sm:h-52 relative bg-gradient-to-r from-[#1a0d12] via-[#13111c] to-[#191308]">
+      <div className="trc-card-glow overflow-hidden rounded-3xl">
+        <div className="relative h-32 bg-gradient-to-r from-[#1a0d12] via-[#13111c] to-[#191308] sm:h-52">
           {profile.cover_url && !isFillerMedia(profile.cover_url) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -198,10 +198,10 @@ export default async function ProfilePage({
           <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d14] via-transparent to-transparent" />
         </div>
 
-        <div className="px-5 sm:px-8 pb-6 -mt-14 relative z-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-end gap-4">
-              <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shadow-2xl flex items-center justify-center text-2xl font-black text-amber-300">
+        <div className="relative z-10 -mt-12 px-4 pb-5 sm:-mt-14 sm:px-8 sm:pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+            <div className="flex items-end gap-3 sm:gap-4">
+              <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl border-4 border-amber-400 bg-zinc-900 text-xl font-black text-amber-300 shadow-2xl sm:h-28 sm:w-28 sm:text-2xl">
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -424,7 +424,11 @@ export default async function ProfilePage({
           Published Posts &amp; Media ({posts.length})
         </h2>
         {posts.length === 0 ? (
-          <EmptyState title="No public media posts published yet." />
+          <EmptyState
+            eyebrow="Feed"
+            title="No public media posts yet"
+            description="When this member publishes photos or clips, they will appear here."
+          />
         ) : (
           posts.map((post) => (
             <FeedPostCard

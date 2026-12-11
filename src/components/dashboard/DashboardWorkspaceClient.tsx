@@ -37,6 +37,7 @@ import {
   ShieldCheck,
   Clapperboard,
   Compass,
+  Calendar,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
@@ -62,7 +63,7 @@ import {
   ROLE_META,
 } from "@/lib/clan-config";
 import { RoleToolsWorkbench } from "@/components/dashboard/RoleToolsWorkbench";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
@@ -330,7 +331,7 @@ export function DashboardWorkspaceClient({
       label: "Clan Recruits",
       value: String(profile.referrals_count ?? 0),
       icon: UserPlus,
-      tone: "text-purple-300",
+      tone: "text-sky-200",
       href: "/referrals",
     },
     {
@@ -443,14 +444,14 @@ export function DashboardWorkspaceClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* 1. Executive Identity, Streak & Invite Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
+      <section className="trc-card-glow space-y-4 rounded-3xl p-5 sm:space-y-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <label
               title="Click to upload a new profile picture"
-              className="group relative h-16 w-16 sm:h-20 sm:w-20 rounded-2xl overflow-hidden border-2 border-amber-400 bg-zinc-900 flex items-center justify-center text-xl font-black text-amber-300 cursor-pointer shrink-0 shadow-xl"
+              className="group relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-amber-400 bg-zinc-900 text-lg font-black text-amber-300 shadow-xl sm:h-20 sm:w-20 sm:text-xl"
             >
               {profile.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -477,7 +478,7 @@ export function DashboardWorkspaceClient({
               <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <LayoutDashboard className="h-3.5 w-3.5" /> Personal Command Workspace
               </div>
-              <h1 className="text-xl sm:text-3xl font-display font-bold text-white leading-tight">
+              <h1 className="font-display text-xl font-bold leading-tight text-white sm:text-3xl">
                 {profile.display_name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -521,9 +522,18 @@ export function DashboardWorkspaceClient({
           </div>
         </div>
 
-        {checkinToast && (
-          <p className="text-xs font-bold text-emerald-300">{checkinToast}</p>
-        )}
+        {checkinToast ? (
+          <StatusBanner
+            tone={
+              checkinToast.startsWith("Already") || checkinToast.toLowerCase().includes("error")
+                ? checkinToast.toLowerCase().includes("error")
+                  ? "error"
+                  : "info"
+                : "success"
+            }
+            message={checkinToast}
+          />
+        ) : null}
 
         <p className="text-sm text-zinc-300">
           <Crown className={`mr-1.5 inline h-4 w-4 align-text-bottom ${tierInfo.accent}`} />
@@ -860,8 +870,8 @@ export function DashboardWorkspaceClient({
 
       {/* TAB 2: WALLET, COINS & CASH-OUTS */}
       {tab === "wallet" && (
-        <div className="space-y-6 trc-fade-in">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-5 trc-fade-in sm:space-y-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             {/* Coin Cash-Out Tracker with Visual Progress */}
             <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -1080,8 +1090,8 @@ export function DashboardWorkspaceClient({
 
       {/* TAB 3: MY ACTIVITY (BATTLES, CLINIC, HELP & WISHES) */}
       {tab === "activity" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 trc-fade-in">
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="grid grid-cols-1 gap-4 trc-fade-in lg:grid-cols-2 lg:gap-5">
+          <section className="trc-card space-y-3 rounded-3xl p-4 sm:space-y-4 sm:p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
                 <Swords className="h-4 w-4 text-amber-300" /> My Box Battle Entries ({myBattleApps.length})
@@ -1163,8 +1173,9 @@ export function DashboardWorkspaceClient({
                     </span>
                   </div>
                   {b.scheduled_slot && (
-                    <div className="text-emerald-200 font-bold">
-                      📅 {b.scheduled_slot}
+                    <div className="inline-flex items-center gap-1.5 font-bold text-emerald-200">
+                      <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      {b.scheduled_slot}
                     </div>
                   )}
                   {b.coach_feedback && (
@@ -1188,7 +1199,13 @@ export function DashboardWorkspaceClient({
               </Link>
             </div>
             {myHelps.length === 0 ? (
-              <EmptyState title="No help requests submitted." />
+              <EmptyState
+                title="No help requests submitted"
+                description="Open the Help Segment when you need community welfare support."
+                actionLabel="Open Help Segment"
+                actionHref="/help"
+                className="!p-4"
+              />
             ) : (
               myHelps.map((h) => (
                 <div
@@ -1247,7 +1264,7 @@ export function DashboardWorkspaceClient({
         <div className="space-y-6 trc-fade-in">
           <form
             onSubmit={handleSaveProfile}
-            className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4"
+            className="trc-card-glow space-y-4 rounded-3xl p-5 sm:p-7"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1440,9 +1457,17 @@ export function DashboardWorkspaceClient({
               </button>
             </div>
 
-            {profileMsg && (
-              <p className="text-xs font-bold text-emerald-300">{profileMsg}</p>
-            )}
+            {profileMsg ? (
+              <StatusBanner
+                tone={
+                  profileMsg.startsWith("Error") ||
+                  profileMsg.toLowerCase().includes("failed")
+                    ? "error"
+                    : "success"
+                }
+                message={profileMsg.replace(/^[✓]\s*/, "")}
+              />
+            ) : null}
           </form>
 
           <SubtleAudiencePrompt existingCrm={existingCrm} alwaysExpanded />

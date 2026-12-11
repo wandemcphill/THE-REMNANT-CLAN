@@ -222,7 +222,7 @@ export function RaffleClient({
         title="Weekly TRC Coin raffle"
         description="Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw fee setting. Africa/Lagos schedule. Max 10 tickets per draw."
       />
-      <p className="mt-3 text-xs text-zinc-400">
+      <p className="mt-2 text-xs text-zinc-400 sm:mt-3">
         {raffleBoardDisclaimer()}{" "}
         <Link
           href={PRODUCT_ROUTES.giveaways}
@@ -232,20 +232,49 @@ export function RaffleClient({
         </Link>
         .
       </p>
-      <section className="trc-card trc-fade-in mt-6 space-y-4 rounded-3xl p-5 sm:p-6">
+
+      {!currentUser ? (
+        <StatusBanner
+          tone="info"
+          title="Sign in to enter"
+          message="Balances and ticket purchases require a member session."
+          className="mt-4"
+        />
+      ) : null}
+      {!currentUser ? (
+        <div className="mt-3">
+          <Link
+            href="/auth?mode=login&next=/raffle"
+            className="trc-gold-btn inline-flex items-center rounded-xl px-4 text-sm"
+          >
+            Sign in
+          </Link>
+        </div>
+      ) : null}
+
+      <section className="trc-card trc-fade-in mt-4 space-y-3 rounded-3xl p-4 sm:mt-5 sm:space-y-4 sm:p-5">
         <div>
           <p className="trc-eyebrow">Wallet</p>
-          <p className="trc-row mt-2 text-zinc-300">
-            Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional {formatTrcCoin(promotionalBalance)}
+          <p className="trc-row mt-2 text-sm tabular-nums text-zinc-300">
+            Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional{" "}
+            {formatTrcCoin(promotionalBalance)}
           </p>
         </div>
-        <div className="space-y-3 text-sm text-zinc-300">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <div className="space-y-2.5 text-sm text-zinc-300 sm:space-y-3">
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
             I accept the raffle terms and consent to enter.
           </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} />
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={ageOk}
+              onChange={(e) => setAgeOk(e.target.checked)}
+            />
             I am 18 years of age or older.
           </label>
         </div>
@@ -263,91 +292,94 @@ export function RaffleClient({
           />
         ) : null}
 
-      <ul className="space-y-2">
-        {drawState.length === 0 ? (
-          <li className="list-none">
-            <EmptyState
-              eyebrow="Raffle board"
-              title="No raffle draws open"
-              description="Weekday draws (Mon–Sun entry amounts) appear here when a scheduled instance is on sale."
-              actionLabel="Open legacy giveaways"
-              actionHref={PRODUCT_ROUTES.giveaways}
-            />
-          </li>
-        ) : null}
-        {drawState.map((draw) => {
-          const owned = ticketCounts.find((t) => t.draw_id === draw.id)?.count || 0;
-          const busy = submittingDrawId === draw.id;
-          const salesOpen =
-            draw.status === "scheduled" || draw.status === "open"
-              ? Boolean(
-                  draw.seed_commit &&
-                    draw.sales_close_at &&
-                    draw.draw_at &&
-                    new Date(draw.sales_close_at).getTime() > Date.now()
-                )
-              : false;
-          return (
-            <li key={draw.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-zinc-100">
-                  {WEEKDAYS[draw.weekday]}
-                  {draw.audience_scope === "subscribers_only" ? (
-                    <span className="ml-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200">
-                      Subscribers only
-                    </span>
-                  ) : null}
-                </p>
-                <p className="text-sm text-zinc-500">
-                  {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count} winner(s) ·{" "}
-                  {draw.draw_time_local} LAGOS · {draw.status}
-                </p>
-                <p className="text-xs text-zinc-500">
-                  Pool {formatTrcCoin(draw.gross_pool)} · Prize {formatTrcCoin(draw.prize_pool)} · You
-                  hold {owned}/10
-                  {draw.seed_commit ? " · commit published" : " · awaiting commit"}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  max={Math.max(1, 10 - owned)}
-                  disabled={busy || !salesOpen}
-                  className="trc-field w-20 disabled:opacity-50"
-                  value={counts[draw.id] || 1}
-                  onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
-                  aria-label="Ticket count"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  step={1}
-                  disabled={busy || !salesOpen}
-                  className="trc-field w-28 disabled:opacity-50"
-                  value={promoSpend[draw.id] ?? 0}
-                  onChange={(e) =>
-                    setPromoSpend((prev) => ({
-                      ...prev,
-                      [draw.id]: Number(e.target.value),
-                    }))
-                  }
-                  aria-label="Promotional TRC to spend"
-                  title="Promotional TRC to apply"
-                />
-                <button
-                  type="button"
-                  disabled={busy || !salesOpen || !consent || !ageOk}
-                  className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
-                  onClick={() => void buy(draw)}
-                >
-                  {busy ? "Submitting…" : "Enter"}
-                </button>
-              </div>
+        <ul className="space-y-2">
+          {drawState.length === 0 ? (
+            <li className="list-none">
+              <EmptyState
+                eyebrow="Raffle board"
+                title="No raffle draws open"
+                description="Weekday draws (Mon–Sun entry amounts) appear here when a scheduled instance is on sale."
+                actionLabel="Open legacy giveaways"
+                actionHref={PRODUCT_ROUTES.giveaways}
+              />
             </li>
-          );
-        })}
-      </ul>
+          ) : null}
+          {drawState.map((draw) => {
+            const owned = ticketCounts.find((t) => t.draw_id === draw.id)?.count || 0;
+            const busy = submittingDrawId === draw.id;
+            const salesOpen =
+              draw.status === "scheduled" || draw.status === "open"
+                ? Boolean(
+                    draw.seed_commit &&
+                      draw.sales_close_at &&
+                      draw.draw_at &&
+                      new Date(draw.sales_close_at).getTime() > Date.now()
+                  )
+                : false;
+            return (
+              <li
+                key={draw.id}
+                className="trc-row flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-zinc-100">
+                    {WEEKDAYS[draw.weekday]}
+                    {draw.audience_scope === "subscribers_only" ? (
+                      <span className="ml-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200">
+                        Subscribers only
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-sm text-zinc-500">
+                    {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count}{" "}
+                    winner(s) · {draw.draw_time_local} LAGOS · {draw.status}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    Pool {formatTrcCoin(draw.gross_pool)} · Prize{" "}
+                    {formatTrcCoin(draw.prize_pool)} · You hold {owned}/10
+                    {draw.seed_commit ? " · commit published" : " · awaiting commit"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, 10 - owned)}
+                    disabled={busy || !salesOpen || !currentUser}
+                    className="trc-field w-20 disabled:opacity-50"
+                    value={counts[draw.id] || 1}
+                    onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
+                    aria-label="Ticket count"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    disabled={busy || !salesOpen || !currentUser}
+                    className="trc-field w-28 disabled:opacity-50"
+                    value={promoSpend[draw.id] ?? 0}
+                    onChange={(e) =>
+                      setPromoSpend((prev) => ({
+                        ...prev,
+                        [draw.id]: Number(e.target.value),
+                      }))
+                    }
+                    aria-label="Promotional TRC to spend"
+                    title="Promotional TRC to apply"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !salesOpen || !consent || !ageOk || !currentUser}
+                    className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
+                    onClick={() => void buy(draw)}
+                  >
+                    {busy ? "Submitting…" : "Enter"}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </div>
   );

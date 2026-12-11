@@ -278,7 +278,7 @@ textarea {
   border-radius: 1rem;
   border: 1px dashed var(--trc-card-border);
   background: color-mix(in srgb, var(--trc-surface) 70%, transparent);
-  padding: 1.5rem;
+  padding: 1.25rem;
 }
 
 /* Nested list rows inside a single trc-card (theme-safe; prefer over zinc dividers) */
@@ -286,11 +286,25 @@ textarea {
   border-radius: 0.75rem;
   border: 1px solid var(--trc-card-border);
   background: color-mix(in srgb, var(--trc-bg) 55%, transparent);
-  padding: 0.65rem 0.9rem;
+  padding: 0.55rem 0.75rem;
 }
 
 .trc-row + .trc-row {
-  margin-top: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+@media (min-width: 640px) {
+  .trc-empty {
+    padding: 1.5rem;
+  }
+
+  .trc-row {
+    padding: 0.65rem 0.9rem;
+  }
+
+  .trc-row + .trc-row {
+    margin-top: 0.5rem;
+  }
 }
 
 @keyframes pulse-ring {

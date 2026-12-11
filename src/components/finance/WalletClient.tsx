@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { PageHeader } from "@/components/layout/PageChrome";
 import { useRouter } from "next/navigation";
 import type { Profile } from "@/types/database";
 import type {
@@ -36,7 +37,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="trc-row">
       <p className="trc-eyebrow">{label}</p>
-      <p className="mt-1 font-mono text-sm text-zinc-200">{value}</p>
+      <p className="mt-1 font-mono text-sm tabular-nums text-zinc-200">{value}</p>
     </div>
   );
 }
@@ -117,44 +118,38 @@ export function WalletClient({
   }
 
   return (
-    <div className="space-y-6">
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="trc-eyebrow">TRC Coin Wallet</p>
-            <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
-              {currentUser.display_name}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-              Ordinary, promotional, and prize balances stay separate on the ledger.
-            </p>
-          </div>
+    <div className="space-y-5 sm:space-y-6">
+      <PageHeader
+        eyebrow="TRC Coin Wallet"
+        title={currentUser.display_name}
+        description="Ordinary, promotional, and prize balances stay separate on the ledger."
+        action={
           <Link
             href="/wallet/claim"
             className="trc-gold-btn inline-flex items-center rounded-xl px-5 text-sm"
           >
             Daily claim
           </Link>
-        </div>
+        }
+      />
 
+      <section className="trc-card-glow trc-fade-in rounded-3xl p-5 sm:p-6">
         {summaryError || !summary ? (
-          <div
-            role="alert"
-            className="mt-6 rounded-md border border-rose-500/40 bg-rose-950/40 px-4 py-5 text-rose-100"
-          >
-            <p className="font-medium">Wallet unavailable</p>
-            <p className="mt-1 text-sm text-rose-200/80">
-              {summaryError ||
-                "Financial tables could not be loaded. No balance is shown."}
-            </p>
-          </div>
+          <StatusBanner
+            tone="error"
+            title="Wallet unavailable"
+            message={
+              summaryError ||
+              "Financial tables could not be loaded. No balance is shown."
+            }
+          />
         ) : (
-          <div className="mt-8">
+          <div>
             <p className="trc-eyebrow">{ORDINARY_AVAILABLE_LABEL}</p>
-            <div className="mt-1 font-display text-5xl font-bold tracking-tight text-amber-200 sm:text-6xl">
+            <div className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-200 tabular-nums sm:text-5xl">
               {formatTrcCoin(classifications?.ordinary ?? summary.available)}
             </div>
-            <div className="mt-6 grid gap-2 sm:grid-cols-3">
+            <div className="mt-4 grid gap-2 sm:mt-5 sm:grid-cols-3">
               <Metric
                 label="Ordinary TRC Coin"
                 value={formatTrcCoin(classifications?.ordinary ?? summary.available)}
@@ -176,7 +171,7 @@ export function WalletClient({
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
           <Link href="/marketplace/buy" className="trc-btn-quiet">
             Buy
           </Link>
@@ -194,7 +189,7 @@ export function WalletClient({
 
       {summary && !summaryError ? (
         <>
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <section className="trc-card space-y-3 rounded-3xl p-4 sm:space-y-4 sm:p-5">
             <div>
               <p className="trc-eyebrow">Prize</p>
               <h2 className="mt-1 font-display text-lg font-bold text-zinc-100">
@@ -220,18 +215,18 @@ export function WalletClient({
                 onClick={convertPrize}
                 className="trc-btn-quiet disabled:opacity-50"
               >
-                Convert
+                {converting ? "Converting…" : "Convert"}
               </button>
-              {convertError ? (
-                <p className="w-full text-sm text-rose-300">{convertError}</p>
-              ) : null}
-              {convertNotice ? (
-                <p className="w-full text-sm text-emerald-300">{convertNotice}</p>
-              ) : null}
             </div>
+            {convertError ? (
+              <StatusBanner tone="error" title="Convert failed" message={convertError} />
+            ) : null}
+            {convertNotice ? (
+              <StatusBanner tone="success" message={convertNotice} />
+            ) : null}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <section className="trc-card space-y-3 rounded-3xl p-4 sm:space-y-4 sm:p-5">
             <h2 className="font-display text-lg font-bold text-zinc-100">Ledger totals</h2>
             <div>
               <Metric
@@ -273,12 +268,14 @@ export function WalletClient({
         </>
       ) : null}
 
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="trc-card space-y-3 rounded-3xl p-4 sm:space-y-4 sm:p-5">
         <h2 className="font-display text-lg font-bold text-zinc-100">Transaction history</h2>
         {transactionsError ? (
-          <p className="text-sm text-rose-300" role="alert">
-            {transactionsError}
-          </p>
+          <StatusBanner
+            tone="error"
+            title="Transactions unavailable"
+            message={transactionsError}
+          />
         ) : transactions.length === 0 ? (
           <EmptyState
             eyebrow="Ledger"
@@ -290,15 +287,18 @@ export function WalletClient({
         ) : (
           <ul>
             {transactions.map((txn) => (
-              <li key={txn.id} className="trc-row flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <p className="font-mono text-sm text-zinc-200">{txn.reference}</p>
+              <li
+                key={txn.id}
+                className="trc-row flex flex-wrap items-baseline justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-sm text-zinc-200">{txn.reference}</p>
                   <p className="text-xs text-zinc-500">
                     {txn.reason}
                     {txn.source_tag ? ` · ${txn.source_tag}` : ""}
                   </p>
                 </div>
-                <p className="text-xs uppercase tracking-wide text-zinc-400">
+                <p className="shrink-0 text-xs uppercase tracking-wide text-zinc-400">
                   {txn.status}
                 </p>
               </li>
@@ -307,20 +307,24 @@ export function WalletClient({
         )}
       </section>
 
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="trc-card space-y-3 rounded-3xl p-4 sm:space-y-4 sm:p-5">
         <h2 className="font-display text-lg font-bold text-zinc-100">Purchase orders</h2>
         {purchaseOrdersError ? (
-          <p className="text-sm text-zinc-500">
-            Purchase orders will appear here for approved traders once wholesale
-            tables are live.
-            {purchaseOrdersError.includes("does not exist")
-              ? ""
-              : ` (${purchaseOrdersError})`}
-          </p>
+          <StatusBanner
+            tone="info"
+            title="Purchase orders unavailable"
+            message={
+              purchaseOrdersError.includes("does not exist")
+                ? "Purchase orders will appear here for approved traders once wholesale tables are live."
+                : purchaseOrdersError
+            }
+          />
         ) : purchaseOrders.length === 0 ? (
-          <div className="trc-empty">
-            <p className="text-sm text-zinc-400">No wholesale purchase orders.</p>
-          </div>
+          <EmptyState
+            eyebrow="Wholesale"
+            title="No wholesale purchase orders"
+            description="Approved trader wholesale orders will list here when posted."
+          />
         ) : (
           <ul>
             {purchaseOrders.map((order) => (

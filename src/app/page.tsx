@@ -195,8 +195,8 @@ export default async function HomePage() {
 
   return (
     <PageFrame width="wide">
-    <div className="space-y-8">
-      <section className="trc-card-glow trc-fade-in relative overflow-hidden rounded-3xl p-6 sm:p-8">
+    <div className="space-y-6 sm:space-y-8">
+      <section className="trc-card-glow trc-fade-in relative overflow-hidden rounded-3xl p-5 sm:p-8">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--trc-glow-a),transparent_42%)]" />
         <div className="relative z-10 max-w-2xl">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-rose-200">

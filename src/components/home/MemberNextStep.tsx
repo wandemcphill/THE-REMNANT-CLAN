@@ -12,20 +12,27 @@ export function MemberNextStep({
   nextHref: string;
 }) {
   return (
-    <section className="trc-card rounded-3xl p-5 sm:p-6" data-member-home="points">
-      <p className="text-sm font-semibold text-amber-200">Your place in the clan</p>
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <p className="text-sm text-zinc-300">Points</p>
-          <p className="text-2xl font-black text-white">{points.toLocaleString("en-GB")}</p>
+    <section className="trc-card rounded-3xl p-4 sm:p-5" data-member-home="points">
+      <p className="trc-eyebrow">Your place in the clan</p>
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-zinc-400 sm:text-sm">Points</p>
+          <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">
+            {points.toLocaleString("en-GB")}
+          </p>
         </div>
-        <div>
-          <p className="text-sm text-zinc-300">Raffle ticket</p>
-          <p className="text-2xl font-black text-white">{tickets.toLocaleString("en-GB")}</p>
+        <div className="min-w-0">
+          <p className="text-xs text-zinc-400 sm:text-sm">Tickets</p>
+          <p className="font-display text-xl font-bold tabular-nums text-white sm:text-2xl">
+            {tickets.toLocaleString("en-GB")}
+          </p>
         </div>
-        <div>
-          <p className="text-sm text-zinc-300">Next</p>
-          <Link href={nextHref} className="mt-1 inline-block text-sm font-semibold text-amber-200">
+        <div className="min-w-0">
+          <p className="text-xs text-zinc-400 sm:text-sm">Next</p>
+          <Link
+            href={nextHref}
+            className="mt-0.5 inline-block text-sm font-semibold leading-snug text-amber-200 hover:text-amber-100"
+          >
             {nextLabel}
           </Link>
         </div>

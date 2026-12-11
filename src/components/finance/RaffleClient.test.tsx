@@ -121,8 +121,7 @@ describe("RaffleClient", () => {
     expect(rpc.mock.calls[0]?.[0]).toBe("trc_raffle_buy_tickets");
   });
 
-  it("blocks guests with a sign-in message", async () => {
-    const user = userEvent.setup();
+  it("blocks guests with a sign-in banner and disabled enter", () => {
     render(
       <RaffleClient
         currentUser={null}
@@ -132,9 +131,11 @@ describe("RaffleClient", () => {
         ordinaryBalance={100}
       />
     );
-    await user.click(screen.getByLabelText(/accept the raffle terms/i));
-    await user.click(screen.getByLabelText(/18 years of age/i));
-    await user.click(screen.getByRole("button", { name: "Enter" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Sign in required.");
+    expect(screen.getByRole("status")).toHaveTextContent("Sign in to enter");
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/auth?mode=login&next=/raffle"
+    );
+    expect(screen.getByRole("button", { name: "Enter" })).toBeDisabled();
   });
 });
