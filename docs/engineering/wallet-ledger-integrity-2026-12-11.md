@@ -24,7 +24,7 @@ Daily claim RPC posts **only** to promotional and never to withdrawable prize.
 
 ## Docs note (post-merge)
 
-#257 and #260 are both on `main`. Findings here are folded into `TRC_FEATURE_PARITY.md` (FP-LEDGER / FP-CLAIM) and `TRC_TASK_QUEUE.md` (TQ-11 done). Keep this file as the focused change note for `20261280`.
+#257 and #260 are both on `main`. Findings here are folded into `TRC_FEATURE_PARITY.md` (FP-LEDGER / FP-CLAIM) and `TRC_TASK_QUEUE.md` (TQ-11 done). Claim/raffle/P2P journey retests landed in `#272` (TQ-10 done). Keep this file as the focused change note for `20261280`.
 
 ## Remaining risks (not fixed here)
 

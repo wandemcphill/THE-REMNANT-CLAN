@@ -39,11 +39,14 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 - [ ] Fail-closed without `TRC_ARENA_RNG_SALT` for competitive dice
 - [ ] Persistent store only when `TRC_ARENA_DB_ENABLED=1` and schema present
 - [ ] Prize badge only via reconciled funding (`canAdvertisePrizePool`)
-- [ ] Queue assignment release (#256) + stuck-live abandon (#266) on `main` before declaring queue production-ready — still requires live env
+- [ ] Queue assignment release (#256) + stuck-live abandon (#266) + Quiz complete→requeue (#274) on `main` before declaring queue production-ready — still requires live env (#277 blueprint)
 
 ## Gate F — Production promote (owner)
 
 - [ ] Password rotation complete (credentials were exposed in chat for TRC-13)
-- [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, provider keys)
+- [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`) — blueprint landed `#277`; live values still pending
+- [ ] Actions secrets `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` set for wholesale recover cron
+- [ ] Provider secrets (comms + payments) configured for go-live
+- [ ] Store signing + release artifacts (Android Play AAB / iOS IPA) after `#279` shell polish
 - [x] Schema matches repo through `20261286` (TRC-13 verified; no new SQL needed)
 - [ ] Smoke: auth, claim, raffle list, marketplace read, Arena lobby storage behavior
