@@ -122,7 +122,7 @@ export function WalletClient({
       <PageHeader
         eyebrow="TRC Coin Wallet"
         title={currentUser.display_name}
-        description="Ordinary, promotional, and prize balances stay separate on the ledger."
+        description="Ordinary, promotional, and prize balances stay separate on the ledger. Cash out Withdrawable Prize via marketplace sell to a verified trader (or convert 1:1 to Ordinary below)."
         action={
           <Link
             href="/wallet/claim"

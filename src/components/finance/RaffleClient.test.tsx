@@ -122,6 +122,9 @@ describe("RaffleClient", () => {
     );
     expect(screen.getByText(/You won/i)).toBeInTheDocument();
     expect(screen.getByText(/Adewale/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Open wallet to convert or sell/i })
+    ).toHaveAttribute("href", "/wallet");
     expect(screen.queryByRole("button", { name: "Enter" })).not.toBeInTheDocument();
     expect(screen.getByText(/Your entries are on this settled draw/i)).toBeInTheDocument();
   });

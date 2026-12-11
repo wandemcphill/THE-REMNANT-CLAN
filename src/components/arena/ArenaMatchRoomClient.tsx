@@ -57,7 +57,9 @@ export function ArenaMatchRoomClient({
 }: ArenaMatchRoomClientProps) {
   const [tab, setTab] = useState<"live" | "replay">(initialTab);
   const [mode, setMode] = useState<SpectatorViewMode>("full_broadcast");
-  const [role, setRole] = useState<ViewerRole>(isStaff ? "host" : "spectator");
+  const [role, setRole] = useState<ViewerRole>(
+    isStaff ? "host" : viewerUserId ? "contestant" : "spectator"
+  );
   const [snapshot, setSnapshot] = useState<ProjectedMatchState | null>(null);
   const [events, setEvents] = useState<ArenaEventEnvelope[]>([]);
   const [lastAckSeq, setLastAckSeq] = useState(0);

@@ -71,7 +71,7 @@ describe("ArenaMatchRoomClient", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
-  it("exposes abandon for participants and posts cancel", async () => {
+  it("defaults signed-in players to Contestant and exposes abandon", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.mocked(fetch);
     render(
@@ -85,6 +85,7 @@ describe("ArenaMatchRoomClient", () => {
     await waitFor(() => {
       expect(screen.getByTestId("spectator-shell")).toBeInTheDocument();
     });
+    expect(screen.getByText(/Contestant actions/i)).toBeInTheDocument();
 
     const abandon = await screen.findByRole("button", { name: /abandon match/i });
     await user.click(abandon);
