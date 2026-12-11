@@ -362,7 +362,7 @@ export function ContestantSpotlightClient({
           href="/battles"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Box Battles Arena
+          <ArrowLeft className="h-4 w-4" /> Back to Box Games Arena
         </Link>
 
         <button
