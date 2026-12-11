@@ -370,7 +370,8 @@ export function QuizArenaClient({
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
             Play Bible Quiz, everyday General Knowledge, and Naija Trivia live alongside{" "}
             <strong>@mumcyimisiioluwa</strong>. TRC grades answers, tracks TikTok Box Guest scores, and
-            crowns top scorers. Competitive 1v1 / 3-player Quiz Arena matchmaking lives on{" "}
+            crowns top scorers. Host prize notes are off-platform / manual — this board does not credit
+            TRC Coin wallets. Competitive 1v1 / 3-player Quiz Arena matchmaking lives on{" "}
             <Link href="/arena" className="font-semibold text-amber-200 underline-offset-2 hover:underline">
               /arena
             </Link>
@@ -438,9 +439,14 @@ export function QuizArenaClient({
               type="text"
               value={newQuizPrize}
               onChange={(e) => setNewQuizPrize(e.target.value)}
-              placeholder="Prize note (e.g. ₦10,000 / Recharge Card)"
+              placeholder="Manual prize note (not a TRC wallet credit)"
               className="trc-field"
+              aria-label="Manual prize note"
             />
+            <p className="text-[11px] text-zinc-500">
+              Prize notes are display-only. Fulfill off-platform — they never post to member TRC
+              wallets.
+            </p>
             <button
               type="submit"
               className="w-full trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl text-xs cursor-pointer"

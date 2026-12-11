@@ -395,19 +395,33 @@ export function RaffleClient({
                     {reveal ? ` · reveal ${reveal}` : ""}
                   </p>
                   {drawWinners.length > 0 ? (
-                    <p
-                      className={`mt-1 text-xs ${
-                        youWon ? "text-amber-200" : "text-emerald-200/90"
-                      }`}
-                    >
-                      {youWon ? "You won · " : "Winners · "}
-                      {drawWinners
-                        .map(
-                          (w) =>
-                            `#${w.rank} ${w.winner_label || w.winner_user_id.slice(0, 8)} (${formatTrcCoin(w.payout_amount)})`
-                        )
-                        .join(" · ")}
-                    </p>
+                    <div className="mt-1 space-y-1">
+                      <p
+                        className={`text-xs ${
+                          youWon ? "text-amber-200" : "text-emerald-200/90"
+                        }`}
+                      >
+                        {youWon ? "You won · " : "Winners · "}
+                        {drawWinners
+                          .map(
+                            (w) =>
+                              `#${w.rank} ${w.winner_label || w.winner_user_id.slice(0, 8)} (${formatTrcCoin(w.payout_amount)})`
+                          )
+                          .join(" · ")}
+                      </p>
+                      {youWon ? (
+                        <p className="text-xs text-zinc-400">
+                          Prize TRC is already in your withdrawable wallet.{" "}
+                          <Link
+                            href="/wallet"
+                            className="font-semibold text-amber-200 underline-offset-2 hover:underline"
+                          >
+                            Open wallet to convert or sell
+                          </Link>
+                          .
+                        </p>
+                      ) : null}
+                    </div>
                   ) : terminal && draw.status === "settled" && owned > 0 ? (
                     <p className="mt-1 text-xs text-zinc-500">
                       Settled — winner details will appear when results are posted.

@@ -27,7 +27,7 @@ export default async function MarketplaceSellPage() {
       <PageHeader
         eyebrow="Marketplace"
         title="Sell TRC Coins"
-        description="Sell to traders who publish buy offers. Your coins move into escrow when the order opens."
+        description="Cash out Withdrawable Prize TRC by selling to traders who publish buy offers. Prize balance locks into escrow when the order opens; fiat settles off-platform with the trader. Convert prize → Ordinary on your wallet if you need spendable TRC instead."
         action={
           <Link href="/wallet" className="trc-btn-quiet">
             Wallet
