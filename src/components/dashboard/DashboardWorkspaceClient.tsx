@@ -38,6 +38,7 @@ import {
   Clapperboard,
   Compass,
   Calendar,
+  Gamepad2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
@@ -351,14 +352,15 @@ export function DashboardWorkspaceClient({
   ];
 
   const quickTools = [
-    { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "Live auto-scoring", icon: BookOpen, show: true },
+    { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "LIVE companion auto-scoring", icon: BookOpen, show: true },
+    { href: "/arena", label: "Quiz Arena", sub: "1v1 / 3-player matchmaking", icon: Gamepad2, show: true },
     { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true },
     { href: "/cashout", label: "Cash Out Coins", sub: "Convert to NGN/USD/GBP", icon: Banknote, show: true },
     { href: "/marketplace/buy", label: "Coin Marketplace", sub: "Buy and sell with verified traders", icon: Coins, show: true },
     { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true },
     { href: "/clinic", label: "TikTok Coach Clinic", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },
     { href: "/live/stage", label: "TV Stage & Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true },
-    { href: "/battles", label: "Box Games Arena", sub: "Apply, Q&A & 9:16 flyers", icon: Swords, show: true },
+    { href: "/battles", label: "Box Games", sub: "Apply, Q&A & 9:16 flyers", icon: Swords, show: true },
     { href: "/passport", label: "Passport & Seal", sub: profile.seal_serial_code, icon: IdCard, show: true },
     { href: "/help", label: "Help Segment", sub: "Community welfare", icon: HeartHandshake, show: true },
     { href: "/", label: "Publish Feed Post", sub: "Photos & ≤2m clips", icon: Megaphone, show: canPublishControlledPosts(profile.role) },
@@ -1100,7 +1102,7 @@ export function DashboardWorkspaceClient({
                 href="/battles"
                 className="text-xs font-bold text-amber-300 hover:underline"
               >
-                Arena →
+                Box Games →
               </Link>
             </div>
             {myBattleApps.length === 0 ? (

@@ -59,9 +59,48 @@ describe("ArenaLobbyClient", () => {
       "href",
       "/battles"
     );
+    expect(screen.getByRole("link", { name: /live quizzes/i })).toHaveAttribute(
+      "href",
+      "/quizzes"
+    );
+    expect(screen.getByRole("button", { name: /^cancelled$/i })).toBeInTheDocument();
     const queueSection = screen.getByLabelText(/arena matchmaking queue/i);
     expect(queueSection).toHaveTextContent(/queue 1v1/i);
     expect(queueSection).toHaveTextContent(/queue 3-player/i);
+  });
+
+  it("restores an in-progress queue ticket from GET /api/arena/queue", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/api/arena/matches")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, matches: [] }),
+          };
+        }
+        if (url.includes("/api/arena/queue") && !init?.method) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              status: "queued",
+              mode: "duel_1v1",
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      })
+    );
+
+    render(<ArenaLobbyClient isAuthenticated isStaff={false} username="fan" />);
+    await waitFor(() => {
+      expect(screen.getByText(/in queue/i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /leave queue/i })).toBeInTheDocument();
   });
 
   it("surfaces matchmaking errors with StatusBanner", async () => {

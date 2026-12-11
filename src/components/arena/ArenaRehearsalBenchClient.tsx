@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
 import type { ArenaEventEnvelope, CompetitionGameType } from "@/lib/arena/events";
 import type { ProjectedMatchState, SpectatorViewMode } from "@/lib/arena/projection";
@@ -341,30 +342,39 @@ export function ArenaRehearsalBenchClient() {
               Dual-mode verification bench
             </h2>
             <p className="mt-1 text-xs text-zinc-400">
-              Exercises authoritative engines, spectator projection,{" "}
+              Isolated rehearsal — no production wallet or live-table writes. Exercises
+              authoritative engines, spectator projection,{" "}
               <code className="text-zinc-200">NAIJA_QUIZ_SEED_PACK</code>, and prize gating.
             </p>
           </div>
-          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 px-3.5 py-2 text-right">
-            <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
-              Projected Frame Size
-            </p>
-            <p className="font-mono text-sm font-bold text-white tabular-nums">
-              {snapshotBytes.toLocaleString()} bytes{" "}
-              <span className="text-xs text-emerald-300">
-                ({snapshotBytes < 5_000 ? "< 5 KB OK" : "within budget"})
-              </span>
-            </p>
+          <div className="flex flex-col items-end gap-2">
+            <Link
+              href="/arena"
+              className="trc-btn-quiet inline-flex min-h-11 items-center px-3.5 text-xs"
+            >
+              Live Arena lobby
+            </Link>
+            <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 px-3.5 py-2 text-right">
+              <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                Projected Frame Size
+              </p>
+              <p className="font-mono text-sm font-bold text-white tabular-nums">
+                {snapshotBytes.toLocaleString()} bytes{" "}
+                <span className="text-xs text-emerald-300">
+                  ({snapshotBytes < 5_000 ? "< 5 KB OK" : "within budget"})
+                </span>
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Rehearsal game engines">
           {TAB_LABELS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex min-h-11 items-center rounded-xl px-3.5 text-xs font-bold transition cursor-pointer ${
                 activeTab === tab.id
                   ? "bg-amber-400 text-black"
                   : "border border-white/10 bg-white/[0.04] text-zinc-200 hover:border-amber-400/40"
@@ -396,7 +406,7 @@ export function ArenaRehearsalBenchClient() {
           <button
             type="button"
             onClick={advanceNextReadyBracketMatch}
-            className="trc-btn-quiet px-3 py-1.5 text-xs"
+            className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs"
           >
             Advance next bracket match
           </button>
@@ -423,7 +433,7 @@ export function ArenaRehearsalBenchClient() {
                     events: [...prev.events, ...r1.events],
                   }));
                 }}
-                className="trc-btn-quiet px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs disabled:opacity-40"
               >
                 Ada submits answer (stays hidden)
               </button>
@@ -441,7 +451,7 @@ export function ArenaRehearsalBenchClient() {
                     events: [...prev.events, ...rev.events],
                   }));
                 }}
-                className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-3 text-xs disabled:opacity-40"
               >
                 Close timer &amp; reveal answer
               </button>
@@ -456,7 +466,7 @@ export function ArenaRehearsalBenchClient() {
                     events: [...prev.events, ...nxt.events],
                   }));
                 }}
-                className="trc-btn-quiet px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs disabled:opacity-40"
               >
                 Next Naija Quiz question →
               </button>
@@ -481,7 +491,7 @@ export function ArenaRehearsalBenchClient() {
                     events: [...prev.events, ...res.events],
                   }));
                 }}
-                className="trc-btn-quiet px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs disabled:opacity-40"
               >
                 Turn player misses (opens buzzer)
               </button>
@@ -506,7 +516,7 @@ export function ArenaRehearsalBenchClient() {
                     events: [...prev.events, ...buzz.events, ...steal.events],
                   }));
                 }}
-                className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-3 text-xs disabled:opacity-40"
               >
                 Amina buzzes &amp; steals (+points)
               </button>
@@ -526,7 +536,7 @@ export function ArenaRehearsalBenchClient() {
                     events: [...prev.events, ...elim.events, ...next.events],
                   }));
                 }}
-                className="trc-btn-quiet px-3 py-1.5 text-xs"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs"
               >
                 Eliminate lowest &amp; advance round
               </button>
@@ -562,7 +572,7 @@ export function ArenaRehearsalBenchClient() {
                   },
                 }));
               }}
-              className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs"
+              className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-3 text-xs"
             >
               Quiz correct → Roll Dice &amp; Move Token
             </button>
@@ -593,7 +603,7 @@ export function ArenaRehearsalBenchClient() {
                       seq: prev.seq + dropped.events.length,
                     }));
                   }}
-                  className="trc-btn-quiet px-3 py-1.5 text-xs"
+                  className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs"
                 >
                   Drop Lane {lane + 1}
                 </button>
@@ -624,7 +634,7 @@ export function ArenaRehearsalBenchClient() {
                     seq: prev.seq + rolled.events.length,
                   }));
                 }}
-                className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-3 text-xs disabled:opacity-40"
               >
                 Roll for Drop Multiplier
               </button>
@@ -644,7 +654,7 @@ export function ArenaRehearsalBenchClient() {
                     seq: prev.seq + dropped.events.length,
                   }));
                 }}
-                className="trc-btn-quiet px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs disabled:opacity-40"
               >
                 Drop center 5x lane ({rollAndDrop.state.pendingDropsRemaining} left)
               </button>
@@ -676,7 +686,7 @@ export function ArenaRehearsalBenchClient() {
                     seq: prev.seq + resolved.events.length,
                   }));
                 }}
-                className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-3 text-xs disabled:opacity-40"
               >
                 Lock simultaneous hidden zones &amp; reveal kick
               </button>
@@ -694,7 +704,7 @@ export function ArenaRehearsalBenchClient() {
                     }),
                   }))
                 }
-                className="trc-btn-quiet px-3 py-1.5 text-xs disabled:opacity-40"
+                className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs disabled:opacity-40"
               >
                 Next Penalty Kick (swap roles) →
               </button>

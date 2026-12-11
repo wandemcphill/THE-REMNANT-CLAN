@@ -68,6 +68,8 @@ export function ArenaMatchRoomClient({
   const [replayData, setReplayData] = useState<ReplayApiResponse | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
 
   const lastAckRef = useRef(0);
   const audienceCount = useArenaPresence(matchId, viewerUserId);
@@ -162,9 +164,60 @@ export function ArenaMatchRoomClient({
   );
 
   const matchCompleted = snapshot?.status === "completed";
+  const matchCancelled = snapshot?.status === "cancelled";
+  const matchTerminal = matchCompleted || matchCancelled;
+  const matchOpen =
+    snapshot?.status === "live" || snapshot?.status === "scheduled";
+  const isParticipant = Boolean(
+    viewerUserId && snapshot && Object.prototype.hasOwnProperty.call(snapshot.scores, viewerUserId)
+  );
+  const canCancelMatch = Boolean(viewerUserId && matchOpen && (isStaff || isParticipant));
   const winnerLabel = snapshot?.winnerId
     ? snapshot.winnerId.slice(0, 10)
     : null;
+
+  const handleCancelMatch = useCallback(async () => {
+    if (!canCancelMatch || cancelBusy) return;
+    const confirmed = window.confirm(
+      isStaff && !isParticipant
+        ? "Cancel this Arena match for all players? Queue holds will release."
+        : "Abandon this Arena match? You and opponents leave; queue holds release so you can requeue."
+    );
+    if (!confirmed) return;
+    setCancelBusy(true);
+    setCancelFeedback(null);
+    try {
+      const clientActionId = `cancel-ui-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const res = await fetch(`/api/arena/matches/${encodeURIComponent(matchId)}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientActionId,
+          reason: isStaff && !isParticipant ? "staff_cancelled" : "participant_abandoned",
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        status?: string;
+        cancelledNow?: boolean;
+      };
+      if (!res.ok) {
+        setCancelFeedback(data.error || "Could not cancel this match.");
+        return;
+      }
+      setCancelFeedback(
+        data.cancelledNow === false
+          ? `Match already ${data.status ?? "terminal"}.`
+          : "Match cancelled. Queue holds released — you can requeue from the lobby."
+      );
+      await fetchSnapshot({ forceFull: true });
+    } catch {
+      setCancelFeedback("Network error while cancelling the match.");
+    } finally {
+      setCancelBusy(false);
+    }
+  }, [canCancelMatch, cancelBusy, fetchSnapshot, isParticipant, isStaff, matchId]);
 
   return (
     <div className="space-y-5">
@@ -178,6 +231,14 @@ export function ArenaMatchRoomClient({
         </Link>
 
         <div className="flex max-w-full flex-wrap items-center gap-2">
+          {isStaff ? (
+            <Link
+              href="/admin/arena-preview"
+              className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs"
+            >
+              Rehearsal studio
+            </Link>
+          ) : null}
           <div
             role="group"
             aria-label="Match view"
@@ -260,35 +321,90 @@ export function ArenaMatchRoomClient({
             </div>
           ) : snapshot ? (
             <div className="space-y-4">
-              {matchCompleted ? (
+              {matchTerminal ? (
                 <section
-                  className="trc-card rounded-2xl border border-emerald-400/35 bg-emerald-950/25 p-4 sm:p-5"
+                  className={`trc-card rounded-2xl p-4 sm:p-5 ${
+                    matchCancelled
+                      ? "border border-zinc-500/40 bg-zinc-900/40"
+                      : "border border-emerald-400/35 bg-emerald-950/25"
+                  }`}
                   aria-label="Match result"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
-                      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-200">
-                        <Trophy className="h-3.5 w-3.5" /> Match completed
+                      <p
+                        className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${
+                          matchCancelled ? "text-zinc-300" : "text-emerald-200"
+                        }`}
+                      >
+                        <Trophy className="h-3.5 w-3.5" />{" "}
+                        {matchCancelled ? "Match cancelled" : "Match completed"}
                       </p>
                       <p className="font-display text-base font-bold text-white sm:text-lg">
-                        {winnerLabel
-                          ? `Winner recorded · ${winnerLabel}`
-                          : "Final scoreboard locked"}
+                        {matchCancelled
+                          ? "Queue holds released — requeue when ready"
+                          : winnerLabel
+                            ? `Winner recorded · ${winnerLabel}`
+                            : "Final scoreboard locked"}
                       </p>
                       <p className="text-xs text-zinc-400">
-                        Open Fair Replay for the released timeline. Unreleased spoilers stay hidden
-                        until the server clears them.
+                        {matchCancelled
+                          ? "This match will not finish. Open Fair Replay only if the server released any timeline events."
+                          : "Open Fair Replay for the released timeline. Unreleased spoilers stay hidden until the server clears them."}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setTab("replay")}
-                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
-                    >
-                      Open replay
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href="/arena"
+                        className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
+                      >
+                        Queue again
+                      </Link>
+                      {!matchCancelled ? (
+                        <button
+                          type="button"
+                          onClick={() => setTab("replay")}
+                          className="trc-btn-quiet inline-flex min-h-11 items-center px-4 text-xs"
+                        >
+                          Open replay
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </section>
+              ) : null}
+
+              {cancelFeedback ? (
+                <StatusBanner
+                  tone={cancelFeedback.startsWith("Match cancelled") || cancelFeedback.includes("already")
+                    ? "success"
+                    : "error"}
+                  title="Match cancel"
+                  message={cancelFeedback}
+                />
+              ) : null}
+
+              {canCancelMatch ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/25 bg-rose-950/20 p-3 sm:p-4">
+                  <p className="text-xs text-zinc-300 leading-relaxed max-w-xl">
+                    Stuck or leaving early?{" "}
+                    {isStaff && !isParticipant
+                      ? "Staff can cancel the match for everyone."
+                      : "Abandon releases your queue hold so you can join a new Quiz Arena match."}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={cancelBusy}
+                    onClick={() => void handleCancelMatch()}
+                    className="trc-btn-quiet inline-flex min-h-11 items-center border-rose-400/40 px-4 text-xs text-rose-100 disabled:opacity-50"
+                  >
+                    {cancelBusy
+                      ? "Cancelling…"
+                      : isStaff && !isParticipant
+                        ? "Cancel match"
+                        : "Abandon match"}
+                  </button>
+                </div>
               ) : null}
 
               {error ? (
@@ -308,7 +424,7 @@ export function ArenaMatchRoomClient({
                 onRequestResync={() => void fetchSnapshot()}
               />
 
-              {viewerUserId && role === "contestant" && !matchCompleted ? (
+              {viewerUserId && role === "contestant" && !matchTerminal ? (
                 <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
@@ -446,7 +562,7 @@ export function ArenaMatchRoomClient({
               role === "host" &&
               isStaff &&
               snapshot.gameType === "penalty_clash" &&
-              !matchCompleted ? (
+              !matchTerminal ? (
                 <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
                     Host / referee
