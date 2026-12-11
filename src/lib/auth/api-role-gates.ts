@@ -99,6 +99,12 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     privilege: "platform_owner" as const,
   },
   {
+    id: "finance.raffle.process-due",
+    method: "POST",
+    path: "/api/finance/raffle/process-due",
+    privilege: "platform_owner" as const,
+  },
+  {
     id: "finance.opening-inventory",
     method: "POST",
     path: "/api/finance/opening-inventory",

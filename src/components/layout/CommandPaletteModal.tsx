@@ -388,9 +388,19 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/admin/finance#raffle-draws",
     title: "Raffle Draw Desk (Admin)",
-    subtitle: "Generate, settle, cancel & seed-aware owner draw controls",
+    subtitle: "Generate, process due, settle, cancel & commit-reveal auditor",
     section: "Staff Operations",
-    keywords: "admin raffle draw settle cancel seed fee generate",
+    keywords:
+      "admin raffle draw settle cancel seed fee generate process due orphan auditor commit reveal",
+    icon: Banknote,
+    platformOwnerOnly: true,
+  },
+  {
+    href: "/admin/finance#raffle-auditor",
+    title: "Raffle Commit-Reveal Auditor (Admin)",
+    subtitle: "Verify seed commit, snapshot hash, and recomputed winners",
+    section: "Staff Operations",
+    keywords: "admin raffle auditor commit reveal snapshot winners verify",
     icon: Banknote,
     platformOwnerOnly: true,
   },
