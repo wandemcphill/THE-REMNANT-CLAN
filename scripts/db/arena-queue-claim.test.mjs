@@ -18,20 +18,24 @@ const d = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
 const matchOk = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1";
 const matchNo = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
 
-async function seedUser(id, name) {
+async function seedUser(id, name, role = "member") {
   await c.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [
     id,
     `${name}@queue-test.invalid`,
   ]);
   await c.query(
-    `insert into public.profiles (id, username, display_name)
-     values ($1, $2, $3)
+    `insert into public.profiles (id, username, display_name, role)
+     values ($1, $2, $3, $4)
      on conflict (id) do nothing`,
-    [id, name, name]
+    [id, name, name, role]
   );
 }
 
 try {
+  const platform = await c.query("select id from public.profiles where role = 'mumcy_imisi' limit 1");
+  if (platform.rowCount === 0) {
+    await seedUser("cccccccc-cccc-4ccc-8ccc-ccccccccccc1", "mumcyimisi", "mumcy_imisi");
+  }
   await seedUser(a, "queuea");
   await seedUser(b, "queueb");
   await seedUser(d, "queued");
