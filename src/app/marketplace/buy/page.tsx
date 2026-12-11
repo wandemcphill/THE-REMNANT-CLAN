@@ -27,7 +27,7 @@ export default async function MarketplaceBuyPage() {
       <PageHeader
         eyebrow="Marketplace"
         title="Buy TRC Coins"
-        description="Purchase from verified traders. Rates are locked when you open an order."
+        description="Browse the live trader book freely. Sign in to open an order — rates lock when you do."
         action={
           <Link href="/wallet" className="trc-btn-quiet">
             Wallet
