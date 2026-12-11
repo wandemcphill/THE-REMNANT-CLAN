@@ -93,7 +93,8 @@ set search_path = public, pg_temp
 as $$
 declare
   v_expected integer;
-  v_matched integer;
+  v_matched integer := 0;
+  v_row record;
 begin
   if p_match_id is null
      or jsonb_typeof(p_members) is distinct from 'array'
@@ -103,13 +104,17 @@ begin
 
   v_expected := jsonb_array_length(p_members);
 
-  select count(*)
-    into v_matched
-  from public.trc_arena_queue_tickets t
-  join jsonb_to_recordset(p_members) as m(user_id uuid, enqueued_at timestamptz)
-    on t.user_id = m.user_id
-   and t.enqueued_at = m.enqueued_at
-  for update of t;
+  -- Lock the matching rows first. FOR UPDATE cannot sit on a count(*) query.
+  for v_row in
+    select t.user_id
+    from public.trc_arena_queue_tickets t
+    join jsonb_to_recordset(p_members) as m(user_id uuid, enqueued_at timestamptz)
+      on t.user_id = m.user_id
+     and t.enqueued_at = m.enqueued_at
+    for update of t
+  loop
+    v_matched := v_matched + 1;
+  end loop;
 
   if v_matched is distinct from v_expected then
     return false;
