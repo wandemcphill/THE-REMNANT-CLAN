@@ -1,0 +1,408 @@
+// FP-TREASURY: owner + delegated treasury permission matrix on disposable replay DB.
+// Never production / remote. Does not flip payment_mode.
+// Usage: TRC_TEST_DATABASE_URL=postgresql://trc@127.0.0.1:5432/trc_replay \
+//   node scripts/db/treasury-permission-matrix.test.mjs
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.TRC_TEST_DATABASE_URL;
+if (!url) throw new Error("set TRC_TEST_DATABASE_URL");
+const host = new URL(url).hostname;
+if (!["localhost", "127.0.0.1", "::1"].includes(host)) {
+  throw new Error("refusing non-loopback database");
+}
+
+const admin = new pg.Client({ connectionString: url });
+await admin.connect();
+
+const results = [];
+function pass(name, ok, detail) {
+  results.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -- ${detail}`);
+}
+
+async function runAsAuth(userId, fn) {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("begin");
+    await c.query("set local role authenticated");
+    await c.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+    await c.query("select set_config('request.jwt.claim.role', 'authenticated', true)");
+    await c.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: userId, role: "authenticated" }),
+    ]);
+    const out = await fn(c);
+    await c.query("commit");
+    return out;
+  } catch (err) {
+    await c.query("rollback").catch(() => {});
+    throw err;
+  } finally {
+    await c.end();
+  }
+}
+
+async function makeUser(label, role = "member") {
+  const id = randomUUID();
+  await admin.query("insert into auth.users (id, email) values ($1, $2)", [
+    id,
+    `${label}-${id}@test.invalid`,
+  ]);
+  await admin.query(
+    "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
+    [id, `${label}_${id.slice(0, 8)}`, label, role]
+  );
+  await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [id]);
+  return id;
+}
+
+async function errOf(fn) {
+  try {
+    await fn();
+    return "";
+  } catch (e) {
+    return e?.message || String(e);
+  }
+}
+
+try {
+  let ownerId = (
+    await admin.query("select id from public.profiles where role = 'mumcy_imisi' limit 1")
+  ).rows[0]?.id;
+  if (!ownerId) {
+    ownerId = await makeUser("mumcy_owner", "mumcy_imisi");
+  }
+
+  const existingOpen = await admin.query(
+    "select quantity from public.trc_coin_opening_inventory where id = 'trc'"
+  );
+  if (existingOpen.rowCount === 0) {
+    await runAsAuth(ownerId, (c) =>
+      c.query("select public.trc_coin_approve_opening_inventory(1000000, 'Treasury matrix', $1)", [
+        `open-${randomUUID()}`,
+      ])
+    );
+  }
+
+  // Keep payment_mode paused for evidence harnesses (do not flip live gateways).
+  await admin.query(
+    "update public.trc_coin_finance_settings set payment_mode = 'paused', paystack_enabled = false, korapay_enabled = false where id = 'trc'"
+  );
+  const mode = (
+    await admin.query("select payment_mode from public.trc_coin_finance_settings where id = 'trc'")
+  ).rows[0]?.payment_mode;
+  pass("payment_mode remains paused", mode === "paused", `payment_mode=${mode}`);
+
+  const recipientId = await makeUser("treasury_rcpt");
+  await admin.query("select public.trc_coin_ensure_user_accounts($1::uuid, false)", [recipientId]);
+
+  const chiefNoGrant = await makeUser("chief_nogrant", "chief_moderator");
+  const chiefDelegate = await makeUser("chief_delegate", "chief_moderator");
+  const plainMember = await makeUser("treasury_member");
+
+  // --- Grant / revoke owner-only ---
+  const memberGrantErr = await errOf(() =>
+    runAsAuth(plainMember, (c) =>
+      c.query(
+        `select public.trc_coin_grant_treasury_permission(
+           $1::uuid, true, true, true, 100, 200, 50, null
+         )`,
+        [plainMember]
+      )
+    )
+  );
+  pass(
+    "member cannot grant treasury permission",
+    memberGrantErr.toLowerCase().includes("platform owner"),
+    `err="${memberGrantErr}"`
+  );
+
+  const chiefGrantErr = await errOf(() =>
+    runAsAuth(chiefNoGrant, (c) =>
+      c.query(
+        `select public.trc_coin_grant_treasury_permission(
+           $1::uuid, true, true, true, 100, 200, 50, null
+         )`,
+        [chiefNoGrant]
+      )
+    )
+  );
+  pass(
+    "chief_moderator without owner role cannot grant (isClanAdmin ≠ treasury)",
+    chiefGrantErr.toLowerCase().includes("platform owner"),
+    `err="${chiefGrantErr}"`
+  );
+
+  const grantId = (
+    await runAsAuth(ownerId, (c) =>
+      c.query(
+        `select public.trc_coin_grant_treasury_permission(
+           $1::uuid, true, true, true, 100, 200, 50, null
+         ) as id`,
+        [chiefDelegate]
+      )
+    )
+  ).rows[0].id;
+  pass(
+    "owner grants delegated treasury permission",
+    Boolean(grantId),
+    `permission_id=${grantId}`
+  );
+
+  // --- Search recipients ---
+  const noGrantSearchErr = await errOf(() =>
+    runAsAuth(chiefNoGrant, (c) =>
+      c.query("select * from public.trc_treasury_search_recipients($1, 5)", ["treasury_rcpt"])
+    )
+  );
+  pass(
+    "chief without grant denied recipient search",
+    noGrantSearchErr.toLowerCase().includes("treasury permission denied"),
+    `err="${noGrantSearchErr}"`
+  );
+
+  const memberSearchErr = await errOf(() =>
+    runAsAuth(plainMember, (c) =>
+      c.query("select * from public.trc_treasury_search_recipients($1, 5)", ["treasury_rcpt"])
+    )
+  );
+  pass(
+    "plain member denied recipient search",
+    memberSearchErr.toLowerCase().includes("treasury permission denied"),
+    `err="${memberSearchErr}"`
+  );
+
+  const ownerHitsByName = (
+    await runAsAuth(ownerId, (c) =>
+      c.query("select user_id from public.trc_treasury_search_recipients($1, 10)", ["treasury_rcpt"])
+    )
+  ).rows;
+  pass(
+    "owner can search recipients",
+    ownerHitsByName.some((r) => r.user_id === recipientId),
+    `hits=${ownerHitsByName.length}`
+  );
+
+  const delegateHits = (
+    await runAsAuth(chiefDelegate, (c) =>
+      c.query("select user_id from public.trc_treasury_search_recipients($1, 10)", ["treasury_rcpt"])
+    )
+  ).rows;
+  pass(
+    "delegated chief can search recipients",
+    Array.isArray(delegateHits),
+    `hits=${delegateHits.length}`
+  );
+
+  // View-only grant cannot transfer
+  const viewOnly = await makeUser("view_only", "moderator");
+  await runAsAuth(ownerId, (c) =>
+    c.query(
+      `select public.trc_coin_grant_treasury_permission(
+         $1::uuid, false, true, true, null, null, null, null
+       )`,
+      [viewOnly]
+    )
+  );
+  const viewOnlyXferErr = await errOf(() =>
+    runAsAuth(viewOnly, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 10, 'view-only attempt', $2, false
+         )`,
+        [recipientId, `xfer-view-${randomUUID()}`]
+      )
+    )
+  );
+  pass(
+    "view-only grant cannot transfer",
+    viewOnlyXferErr.toLowerCase().includes("treasury transfer permission denied"),
+    `err="${viewOnlyXferErr}"`
+  );
+
+  // --- Direct EXECUTE revoked for authenticated ---
+  const directXferErr = await errOf(() =>
+    runAsAuth(ownerId, (c) =>
+      c.query(
+        `select public.trc_coin_treasury_transfer(
+           $1::uuid, 5, 'direct', $2, false, null
+         )`,
+        [recipientId, `direct-${randomUUID()}`]
+      )
+    )
+  );
+  pass(
+    "authenticated EXECUTE denied on trc_coin_treasury_transfer",
+    /permission denied for function/i.test(directXferErr),
+    `err="${directXferErr}"`
+  );
+
+  // --- Transfer matrix via request_high_value ---
+  const chiefNoGrantXferErr = await errOf(() =>
+    runAsAuth(chiefNoGrant, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 10, 'no grant', $2, false
+         )`,
+        [recipientId, `xfer-nogrant-${randomUUID()}`]
+      )
+    )
+  );
+  pass(
+    "chief without grant denied transfer request",
+    chiefNoGrantXferErr.toLowerCase().includes("treasury transfer permission denied"),
+    `err="${chiefNoGrantXferErr}"`
+  );
+
+  const below = (
+    await runAsAuth(chiefDelegate, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 40, 'below threshold', $2, false
+         ) as r`,
+        [recipientId, `xfer-below-${randomUUID()}`]
+      )
+    )
+  ).rows[0].r;
+  pass(
+    "delegate posts immediately below approval_threshold",
+    below?.queued === false && Boolean(below?.transaction_id),
+    `r=${JSON.stringify(below)}`
+  );
+
+  const overMaxErr = await errOf(() =>
+    runAsAuth(chiefDelegate, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 150, 'over max', $2, false
+         )`,
+        [recipientId, `xfer-max-${randomUUID()}`]
+      )
+    )
+  );
+  pass(
+    "delegate denied when amount exceeds max_transaction_amount",
+    overMaxErr.toLowerCase().includes("max transaction"),
+    `err="${overMaxErr}"`
+  );
+
+  const queued = (
+    await runAsAuth(chiefDelegate, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 60, 'needs approval', $2, false
+         ) as r`,
+        [recipientId, `xfer-queue-${randomUUID()}`]
+      )
+    )
+  ).rows[0].r;
+  pass(
+    "delegate queues at/above approval_threshold",
+    queued?.queued === true && queued?.status === "pending",
+    `r=${JSON.stringify(queued)}`
+  );
+
+  const decideDenied = await errOf(() =>
+    runAsAuth(chiefDelegate, (c) =>
+      c.query(
+        `select public.trc_coin_decide_high_value_transfer($1::uuid, 'approve', 'self')`,
+        [queued.id]
+      )
+    )
+  );
+  pass(
+    "delegate cannot decide high-value queue (owner only)",
+    decideDenied.toLowerCase().includes("platform owner"),
+    `err="${decideDenied}"`
+  );
+
+  const decided = (
+    await runAsAuth(ownerId, (c) =>
+      c.query(
+        `select public.trc_coin_decide_high_value_transfer($1::uuid, 'approve', 'owner ok') as r`,
+        [queued.id]
+      )
+    )
+  ).rows[0].r;
+  pass(
+    "owner approves high-value pending transfer",
+    decided?.ok === true && decided?.status === "approved",
+    `r=${JSON.stringify(decided)}`
+  );
+
+  // Owner immediate path
+  const ownerPost = (
+    await runAsAuth(ownerId, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 25, 'owner path', $2, false
+         ) as r`,
+        [recipientId, `xfer-owner-${randomUUID()}`]
+      )
+    )
+  ).rows[0].r;
+  pass(
+    "owner posts immediately via request_high_value_transfer",
+    ownerPost?.queued === false,
+    `r=${JSON.stringify(ownerPost)}`
+  );
+
+  // Revoke → transfer denied
+  await runAsAuth(ownerId, (c) =>
+    c.query("select public.trc_coin_revoke_treasury_permission($1::uuid)", [chiefDelegate])
+  );
+  const afterRevokeErr = await errOf(() =>
+    runAsAuth(chiefDelegate, (c) =>
+      c.query(
+        `select public.trc_coin_request_high_value_transfer(
+           $1::uuid, 10, 'after revoke', $2, false
+         )`,
+        [recipientId, `xfer-revoked-${randomUUID()}`]
+      )
+    )
+  );
+  pass(
+    "revoked delegate denied transfer",
+    afterRevokeErr.toLowerCase().includes("treasury transfer permission denied"),
+    `err="${afterRevokeErr}"`
+  );
+
+  const memberRevokeErr = await errOf(() =>
+    runAsAuth(plainMember, (c) =>
+      c.query("select public.trc_coin_revoke_treasury_permission($1::uuid)", [viewOnly])
+    )
+  );
+  pass(
+    "member cannot revoke treasury permission",
+    memberRevokeErr.toLowerCase().includes("platform owner"),
+    `err="${memberRevokeErr}"`
+  );
+
+  // Settings stay owner-only (and we leave payment_mode paused)
+  const settingsErr = await errOf(() =>
+    runAsAuth(chiefNoGrant, (c) =>
+      c.query(`select public.trc_coin_update_finance_settings($1::jsonb)`, [
+        JSON.stringify({ wholesale_sell_rate_ngn: 0.81 }),
+      ])
+    )
+  );
+  pass(
+    "chief cannot update finance settings",
+    settingsErr.toLowerCase().includes("platform owner"),
+    `err="${settingsErr}"`
+  );
+
+  const modeAfter = (
+    await admin.query("select payment_mode from public.trc_coin_finance_settings where id = 'trc'")
+  ).rows[0]?.payment_mode;
+  pass("payment_mode still paused after matrix", modeAfter === "paused", `payment_mode=${modeAfter}`);
+} catch (err) {
+  pass("harness fatal", false, err?.message || String(err));
+} finally {
+  await admin.end();
+}
+
+const failed = results.filter((r) => !r.ok).length;
+console.log(failed === 0 ? "ALL PASSED" : `${failed} FAILED`);
+process.exit(failed === 0 ? 0 : 1);

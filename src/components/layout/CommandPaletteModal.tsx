@@ -35,6 +35,7 @@ import {
   Compass,
 } from "lucide-react";
 import { isClanAdmin } from "@/lib/clan-config";
+import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 import type { ClanRole } from "@/types/database";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 
@@ -46,6 +47,8 @@ interface CommandItem {
   keywords: string;
   icon: React.ComponentType<{ className?: string }>;
   adminOnly?: boolean;
+  /** Mumcy Imisi only — not isClanAdmin (treasury is not clan-admin authority). */
+  platformOwnerOnly?: boolean;
 }
 
 const COMMAND_ITEMS: CommandItem[] = [
@@ -380,7 +383,7 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Staff Operations",
     keywords: "admin treasury supply reconciliation settings",
     icon: Banknote,
-    adminOnly: true,
+    platformOwnerOnly: true,
   },
   {
     href: "/admin/traders",
@@ -453,8 +456,10 @@ export function CommandPaletteModal({
 
   const visibleItems = useMemo(() => {
     const canAdmin = isClanAdmin(userRole || undefined);
+    const isOwner = isPlatformOwnerRole(userRole);
     const q = query.trim().toLowerCase();
     return COMMAND_ITEMS.filter((item) => {
+      if (item.platformOwnerOnly && !isOwner) return false;
       if (item.adminOnly && !canAdmin) return false;
       if (!q) return true;
       return (

@@ -16,7 +16,10 @@ import {
   Scale,
   BadgeCheck,
 } from "lucide-react";
-import { isPlatformOwnerRole } from "@/lib/finance/permissions";
+import {
+  isPlatformOwnerRole,
+  shouldShowTreasuryNavLink,
+} from "@/lib/finance/permissions";
 import type { ClanRole } from "@/types/database";
 
 type AdminTab = {
@@ -26,13 +29,18 @@ type AdminTab = {
   exact?: boolean;
   /** When true, only Mumcy Imisi sees the tab (pages redirect others). */
   ownerOnly?: boolean;
+  /**
+   * Treasury desk: owner OR active delegated `can_view_treasury`.
+   * Clan admin alone is not enough (isClanAdmin ≠ treasury authority).
+   */
+  treasuryAccess?: boolean;
 };
 
 const ADMIN_TABS: AdminTab[] = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
   { href: "/admin/finance", label: "Finance Tower", icon: Banknote, ownerOnly: true },
   { href: "/admin/disputes", label: "Dispute desk", icon: Scale, ownerOnly: true },
-  { href: "/admin/treasury", label: "Treasury", icon: Coins },
+  { href: "/admin/treasury", label: "Treasury", icon: Coins, treasuryAccess: true },
   { href: "/admin/traders", label: "Trader KYC", icon: BadgeCheck },
   { href: "/admin/sponsors", label: "Sponsors", icon: Building2 },
   { href: "/admin/campaigns", label: "Promo Campaigns", icon: Megaphone },
@@ -50,13 +58,23 @@ const ADMIN_TABS: AdminTab[] = [
 
 export function AdminSubNav({
   viewerRole = null,
+  hasTreasuryAccess = null,
 }: {
   /** When provided, owner-only tabs are hidden for non-owners. */
   viewerRole?: ClanRole | null;
+  /**
+   * Pass true on `/admin/treasury` after `canViewTreasuryPage` succeeds so
+   * delegated grantees still see the Treasury tab. Other admin pages omit this
+   * so bare clan admins without a grant do not get a dead link.
+   */
+  hasTreasuryAccess?: boolean | null;
 }) {
   const pathname = usePathname();
   const isOwner = isPlatformOwnerRole(viewerRole);
   const tabs = ADMIN_TABS.filter((item) => {
+    if (item.treasuryAccess) {
+      return shouldShowTreasuryNavLink({ role: viewerRole, hasTreasuryAccess });
+    }
     if (!item.ownerOnly) return true;
     // Unknown role (legacy call sites): keep previous visibility.
     if (viewerRole == null) return true;
