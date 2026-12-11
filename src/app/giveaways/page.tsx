@@ -2,6 +2,7 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { GiveawaysClient } from "@/components/giveaways/GiveawaysClient";
 import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
+import { selectAdsForPlacement } from "@/lib/monetization/ad-inventory";
 import type { AdCampaign, Giveaway, Profile, RechargePin } from "@/types/database";
 
 export default async function GiveawaysPage() {
@@ -57,7 +58,11 @@ export default async function GiveawaysPage() {
     myWonPins = (pins || []) as RechargePin[];
   }
 
-  const sponsorAds = (giveawayAds || []) as AdCampaign[];
+  const sponsorAds = selectAdsForPlacement(
+    (giveawayAds || []) as AdCampaign[],
+    "giveaway_sponsor",
+    2
+  ) as AdCampaign[];
 
   return (
     <PageFrame>

@@ -32,6 +32,7 @@ export default async function AdminPage() {
     { data: inquiries },
     { data: verifications },
     { data: campaigns },
+    { data: sponsors },
     m1,
     m2,
     m3,
@@ -58,6 +59,11 @@ export default async function AdminPage() {
       .select("*")
       .order("is_active", { ascending: false })
       .order("impressions_count", { ascending: false }),
+    supabase
+      .from("trc_sponsors")
+      .select("id, company_name, slug, is_active")
+      .eq("is_active", true)
+      .order("company_name", { ascending: true }),
       supabase.from("coin_cashout_requests").select("id", { count: "exact", head: true }).in("status", ["pending_transfer", "verifying", "processing_payout"]),
       supabase.from("help_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
       supabase.from("box_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
@@ -148,6 +154,12 @@ export default async function AdminPage() {
       inquiries={inquiries || []}
       pendingVerifications={verifications || []}
       campaigns={(campaigns || []) as AdCampaign[]}
+      sponsors={(sponsors || []) as Array<{
+        id: string;
+        company_name: string;
+        slug: string;
+        is_active: boolean;
+      }>}
     />
     </div>
     </PageFrame>

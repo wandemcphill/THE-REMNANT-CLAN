@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ExternalLink,
@@ -11,12 +11,20 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  buildSponsorLabel,
+  isRenderableAdCreative,
+} from "@/lib/monetization/ad-inventory";
 import type { AdCampaign } from "@/types/database";
 
 const DISPLAY_DURATION_MS = 6800;
 const COLLAPSE_PAUSE_MS = 2400;
 
 export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
+  const inventory = useMemo(
+    () => campaigns.filter((c) => isRenderableAdCreative(c)),
+    [campaigns]
+  );
   const [activeIdx, setActiveIdx] = useState(0);
   const [visible, setVisible] = useState(true);
   const [hovered, setHovered] = useState(false);
@@ -28,7 +36,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMuted, setToastMuted] = useState(false);
 
-  const count = campaigns.length;
+  const count = inventory.length;
 
   useEffect(() => {
     if (typeof document === "undefined" || typeof window === "undefined") return;
@@ -69,7 +77,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
   // Track ad impressions whenever a new slide becomes visible in an active foreground tab
   useEffect(() => {
     if (!visible || !tabVisible || count === 0) return;
-    const current = campaigns[activeIdx % count];
+    const current = inventory[activeIdx % count];
     if (!current) return;
     const supabase = createClient();
     supabase
@@ -78,7 +86,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
         p_event_type: "impression",
       })
       .then(() => {});
-  }, [activeIdx, visible, tabVisible, campaigns, count]);
+  }, [activeIdx, visible, tabVisible, inventory, count]);
 
   // Secondary Floating Broadcast Ad Toast: Slides in on its own -> Goes away on its own -> Cycles continuously!
   useEffect(() => {
@@ -111,8 +119,17 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
 
   if (count === 0) return null;
 
-  const current = campaigns[activeIdx % count];
-  const toastAd = campaigns[toastIdx % count];
+  const current = inventory[activeIdx % count];
+  const toastAd = inventory[toastIdx % count];
+  const currentLabel = buildSponsorLabel({
+    brandName: current.brand_name,
+    tier: current.tier,
+  });
+  const toastLabel = buildSponsorLabel({
+    brandName: toastAd.brand_name,
+    tier: toastAd.tier,
+    variant: "flash",
+  });
 
   function recordClick(campaignId: string) {
     const supabase = createClient();
@@ -167,7 +184,8 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b12] via-transparent to-transparent md:hidden" />
 
                     <span className="trc-eyebrow absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1">
-                      <Sparkles className="h-3 w-3" /> {current.tier} SPOTLIGHT
+                      <Sparkles className="h-3 w-3" /> Sponsored ·{" "}
+                      {(current.tier || "partner").toUpperCase()} SPOTLIGHT
                     </span>
                   </div>
                 )}
@@ -181,7 +199,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <div className="inline-flex items-center gap-2">
                         <span className="trc-eyebrow inline-flex items-center gap-1">
-                          <Megaphone className="h-3 w-3" /> {current.brand_name}
+                          <Megaphone className="h-3 w-3" /> {currentLabel.badge}
                         </span>
                         <span className="text-[10px] text-zinc-400">
                           Auto-Rotating Billboard · {activeIdx + 1}/{count}
@@ -229,7 +247,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
 
                     {/* Sleek Campaign Indicator Dots */}
                     <div className="flex items-center gap-1.5">
-                      {campaigns.map((c, idx) => (
+                      {inventory.map((c, idx) => (
                         <button
                           key={c.id}
                           type="button"
@@ -290,9 +308,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="trc-eyebrow">
-                    Sponsored Flash · {toastAd.brand_name}
-                  </span>
+                  <span className="trc-eyebrow">{toastLabel.badge}</span>
                   <button
                     type="button"
                     onClick={() => setToastMuted(true)}

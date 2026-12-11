@@ -38,6 +38,10 @@ import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
 import type { PublicHomeProfile } from "@/lib/public-home";
+import {
+  selectAdsForPlacement,
+  selectStageAds,
+} from "@/lib/monetization/ad-inventory";
 
 export const metadata = pageMetadata("/");
 
@@ -178,10 +182,8 @@ export default async function HomePage() {
   const featuredBattle = battles[0];
   const otherBattles = battles.slice(1);
   const campaigns = (adCampaigns || []) as AdCampaign[];
-  const stageCampaigns = campaigns.filter(
-    (c) => c.placement === "homepage_hero" || c.placement === "top_banner"
-  );
-  const feedCampaigns = campaigns.filter((c) => c.placement === "feed_card");
+  const stageCampaigns = selectStageAds(campaigns) as AdCampaign[];
+  const feedCampaigns = selectAdsForPlacement(campaigns, "feed_card", 2) as AdCampaign[];
   const trailers = (homeTrailers || []) as MovieTrailer[];
   const canUploadTrailers =
     !!currentUser &&
@@ -397,7 +399,7 @@ export default async function HomePage() {
         </div>
         <MediaComposer currentUser={currentUser} />
         <div className="space-y-5">
-          {feedCampaigns.slice(0, 2).map((campaign) => (
+          {feedCampaigns.map((campaign) => (
             <SponsoredBannerCard key={campaign.id} campaign={campaign} />
           ))}
           {posts.length === 0 ? (

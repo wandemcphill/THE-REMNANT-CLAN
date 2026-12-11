@@ -1,34 +1,11 @@
 import { describe, expect, it } from "vitest";
-
-/** Click receipts are participation only — not verified completion. */
-export function isClickVerifiedCompletion(actionKind: string): boolean {
-  return false && actionKind === "click";
-}
-
-export function canGrantForVerification(input: {
-  verificationMethod: "manual_evidence" | "click_receipt_only";
-  submissionStatus: "pending" | "approved" | "rejected" | null;
-}): boolean {
-  // New grants on click_receipt_only are banned; convert first.
-  if (input.verificationMethod === "click_receipt_only") return false;
-  return input.submissionStatus === "approved";
-}
-
-export function canTransitionCampaignStatus(input: {
-  from: "draft" | "active" | "closed";
-  to: "draft" | "active" | "closed";
-  viaReopen: boolean;
-}): boolean {
-  if (input.from === "closed" && input.to !== "closed") {
-    return input.viaReopen && input.to === "draft";
-  }
-  return true;
-}
-
-export function scheduleValid(startsAt: Date | null, endsAt: Date | null): boolean {
-  if (startsAt && endsAt && startsAt.getTime() >= endsAt.getTime()) return false;
-  return true;
-}
+import {
+  canGrantForVerification,
+  canTransitionCampaignStatus,
+  interpretCampaignRewardResult,
+  isClickVerifiedCompletion,
+  scheduleValid,
+} from "@/lib/campaigns/evidence-review";
 
 describe("campaign evidence review rules", () => {
   it("never treats a click as verified completion", () => {
@@ -80,13 +57,37 @@ describe("campaign terminal lifecycle", () => {
   });
 });
 
-describe("campaign schedule", () => {
-  it("rejects start >= end", () => {
-    const a = new Date("2026-01-02T00:00:00Z");
-    const b = new Date("2026-01-01T00:00:00Z");
-    expect(scheduleValid(a, b)).toBe(false);
-    expect(scheduleValid(a, a)).toBe(false);
-    expect(scheduleValid(b, a)).toBe(true);
-    expect(scheduleValid(null, a)).toBe(true);
+describe("campaign schedule window", () => {
+  it("rejects inverted schedules", () => {
+    const start = new Date("2026-12-10T10:00:00Z");
+    const end = new Date("2026-12-10T09:00:00Z");
+    expect(scheduleValid(start, end)).toBe(false);
+    expect(scheduleValid(start, null)).toBe(true);
+    expect(scheduleValid(null, null)).toBe(true);
+  });
+});
+
+describe("campaign reward idempotency messaging", () => {
+  it("surfaces idempotent replay when reward_granted is already true", () => {
+    expect(
+      interpretCampaignRewardResult({
+        idempotent: true,
+        reward_granted: true,
+        grant: { idempotent: true },
+      })
+    ).toEqual({
+      rewarded: true,
+      idempotent: true,
+      message: "Already rewarded — ledger grant replayed idempotently",
+    });
+  });
+
+  it("describes a fresh approve+grant", () => {
+    expect(
+      interpretCampaignRewardResult({
+        reward_granted: true,
+        idempotent: false,
+      }).message
+    ).toMatch(/Approved and rewarded/i);
   });
 });

@@ -3,6 +3,7 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { BattlesArenaClient } from "@/components/battles/BattlesArenaClient";
 import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
+import { selectAdsForPlacement } from "@/lib/monetization/ad-inventory";
 import type { AdCampaign, BoxCategory, BoxEvent, Profile } from "@/types/database";
 
 export const metadata = pageMetadata("/battles");
@@ -69,7 +70,11 @@ export default async function BattlesPage() {
     }
   }
 
-  const sponsorAds = (arenaAds || []) as AdCampaign[];
+  const sponsorAds = selectAdsForPlacement(
+    (arenaAds || []) as AdCampaign[],
+    "arena_sponsor",
+    2
+  ) as AdCampaign[];
 
   return (
     <PageFrame>

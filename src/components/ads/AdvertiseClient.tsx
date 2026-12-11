@@ -11,6 +11,8 @@ import {
   BarChart3,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { formatCtrPercent } from "@/lib/monetization/ad-inventory";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 import type { AdCampaign, Profile } from "@/types/database";
 
 const AD_TIERS = [
@@ -79,10 +81,7 @@ export function AdvertiseClient({
     (sum, c) => sum + Number(c.clicks_count || 0),
     0
   );
-  const avgCtr =
-    totalImpressions > 0
-      ? ((totalClicks / totalImpressions) * 100).toFixed(1)
-      : "7.4";
+  const avgCtr = formatCtrPercent(totalImpressions, totalClicks);
 
   async function submitInquiry(e: React.FormEvent) {
     e.preventDefault();
@@ -147,8 +146,13 @@ export function AdvertiseClient({
               <BarChart3 className="h-3.5 w-3.5" /> Click-through
             </p>
             <div className="mt-1 font-display text-2xl font-bold text-amber-200 tabular-nums">
-              {avgCtr}%
+              {avgCtr !== null ? `${avgCtr}%` : "—"}
             </div>
+            {avgCtr === null ? (
+              <p className="mt-1 text-[11px] text-zinc-500">
+                CTR appears after tracked impressions land.
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
@@ -193,43 +197,49 @@ export function AdvertiseClient({
             Every active sponsor on TRC receives transparent impression &amp; outbound social click tracking:
           </p>
           <div className="space-y-3 pt-1">
-            {campaigns.map((c) => {
-              const ctr =
-                c.impressions_count > 0
-                  ? ((c.clicks_count / c.impressions_count) * 100).toFixed(1)
-                  : "0.0";
-              return (
-                <div
-                  key={c.id}
-                  className="trc-row"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-white">{c.brand_name}</span>
-                    <span className="text-[10px] font-bold uppercase text-amber-300">
-                      {c.tier}
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[11px]">
-                    <div className="rounded-lg bg-white/[0.03] py-1.5">
-                      <div className="font-extrabold text-white">
-                        {Number(c.impressions_count).toLocaleString()}
+            {campaigns.length === 0 ? (
+              <EmptyState
+                title="No live partner flights yet"
+                description="When staff publish an approved campaign, real impression and click totals appear here."
+              />
+            ) : (
+              campaigns.map((c) => {
+                const ctr = formatCtrPercent(
+                  Number(c.impressions_count || 0),
+                  Number(c.clicks_count || 0)
+                );
+                return (
+                  <div key={c.id} className="trc-row">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-white">{c.brand_name}</span>
+                      <span className="text-[10px] font-bold uppercase text-amber-300">
+                        {c.tier}
+                      </span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[11px]">
+                      <div className="rounded-lg bg-white/[0.03] py-1.5">
+                        <div className="font-extrabold text-white">
+                          {Number(c.impressions_count).toLocaleString()}
+                        </div>
+                        <div className="text-[9px] text-zinc-400">Views</div>
                       </div>
-                      <div className="text-[9px] text-zinc-400">Views</div>
-                    </div>
-                    <div className="rounded-lg bg-white/[0.03] py-1.5">
-                      <div className="font-extrabold text-emerald-300">
-                        {Number(c.clicks_count).toLocaleString()}
+                      <div className="rounded-lg bg-white/[0.03] py-1.5">
+                        <div className="font-extrabold text-emerald-300">
+                          {Number(c.clicks_count).toLocaleString()}
+                        </div>
+                        <div className="text-[9px] text-zinc-400">Clicks</div>
                       </div>
-                      <div className="text-[9px] text-zinc-400">Clicks</div>
-                    </div>
-                    <div className="rounded-lg bg-white/[0.03] py-1.5">
-                      <div className="font-extrabold text-amber-300">{ctr}%</div>
-                      <div className="text-[9px] text-zinc-400">CTR</div>
+                      <div className="rounded-lg bg-white/[0.03] py-1.5">
+                        <div className="font-extrabold text-amber-300">
+                          {ctr !== null ? `${ctr}%` : "—"}
+                        </div>
+                        <div className="text-[9px] text-zinc-400">CTR</div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
