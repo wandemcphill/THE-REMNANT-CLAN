@@ -26,6 +26,10 @@ npm install
 npm run dev
 ```
 
+## First production host (Render)
+
+TRC has not been production-deployed yet. For a first Render **Web Service**, use the root [`render.yaml`](./render.yaml) Blueprint (`npm ci && npm run build` / `npm start`, health `GET /api/health`, Node 22). Owner steps and env checklist: [`docs/engineering/RENDER_DEPLOY.md`](./docs/engineering/RENDER_DEPLOY.md). Secrets stay placeholders in [`.env.example`](./.env.example) and [`.github/host-secrets.blueprint.yml`](./.github/host-secrets.blueprint.yml).
+
 ## Multi-Platform Mobile Delivery
 
 1. **Browser-Direct Install (Android & iOS PWA)**: Built-in `manifest.webmanifest` + `/sw.js` + `InstallAppTrigger` enables 1-tap Android browser installation straight into the Android app drawer and guided iOS Home Screen installation.

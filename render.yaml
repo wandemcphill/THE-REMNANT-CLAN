@@ -1,0 +1,41 @@
+# TRC first-deploy Blueprint for Render (placeholders only — no live secrets).
+# Docs: docs/engineering/RENDER_DEPLOY.md
+# Owner sets sync:false values in the Render Dashboard after creating the service.
+
+services:
+  - type: web
+    name: the-remnant-clan
+    runtime: node
+    # Match CI (.github/workflows/trc-pr-validation.yml → Node 22).
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.24.0"
+      - key: NODE_ENV
+        value: production
+      # Inlined at build time — must be set before the first successful deploy build.
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_CLAN_FOUNDER_HANDLE
+        value: "@mumcyimisiioluwa"
+      - key: NEXT_PUBLIC_CLAN_TIKTOK_URL
+        value: "https://www.tiktok.com/@mumcyimisiioluwa"
+      # Server secrets — set in Dashboard (see .env.example + host-secrets.blueprint.yml).
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: TRC_ARENA_RNG_SALT
+        sync: false
+      - key: TRC_LIVE_BRIDGE_TOKEN
+        sync: false
+      - key: TRC_FINANCE_WORKER_SECRET
+        sync: false
+      - key: TRC_ARENA_DB_ENABLED
+        value: "0"
+      - key: TRC_ARENA_REHEARSAL_MODE
+        value: "0"
