@@ -1,0 +1,59 @@
+# TRC Engineering Log
+
+Append-only session log. Newest entries at the top.
+
+---
+
+## 2026-12-11 — Africa/Lagos — #258 green; ownership rebalance; TQ-09
+
+### VERIFICATION
+- PR #257 CI SUCCESS @ `8159aa8`.
+- PR #258 CI SUCCESS @ `ae3b699` (all 5 checks). Do not merge either without owner auth.
+
+### OWNERSHIP
+- TQ-04 → `bc-711df974`; TQ-08 → `bc-1f41f0b7`; wallet/ledger → `bc-44315332`.
+- This agent: #257/#258 review fixes + TQ-09 orphan raffle seed cleanup.
+
+### NEXT
+- TQ-09: cancel null-schedule `20261205` raffle seed rows via `20261280` on #256 base.
+
+---
+
+## 2026-12-11 — Africa/Lagos — Discovery + first implementation
+
+### PLANNING
+- Objective: durable engineering workspace + highest-priority verified discrepancy loop.
+- Constraints: no work on `main`; no production deploy/migrations/payments; preserve TRC product rules.
+
+### INVESTIGATION (baseline, no edits first)
+- `git status`: clean on `main` @ `bbdc218`.
+- Stack: Next 16.4.6 / React 19.3.1 / Supabase SSR / Capacitor 8.6.3 / Vitest.
+- Migrations on `main`: `20261130`–`20261278` (107 files). Live reported through `20261279` via open PR #256.
+- Routes: 66 pages; 33 API handlers; ~156 public RPCs.
+- CI: `trc-pr-validation.yml` (app + media/campaign/comms harnesses + fresh replay).
+- Root handover docs (`TRC_GROK_CURSOR_START_HERE.md`, ledgers) partially stale vs current `main` (Gemini branch already merged; PR #239 historical).
+- Verified local: `npm ci`; `npm test` 310/310; `npm run lint` pass; npm audit 5 vulns (dev-tooling heavy).
+- No Docker → cannot run `scripts/db/*.mjs` harnesses on this VM.
+
+### Critical discrepancies ranked
+1. **P0 — Live/app drift:** `20261279` + queue route fix open in [#256](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/256) (CI green). Live DB has migration; `main` app still treats every assignment row as active.
+2. **P0 — Arena env:** `TRC_ARENA_DB_ENABLED` default `0`; competitive dice fail closed without `TRC_ARENA_RNG_SALT`.
+3. **P1 — Raffle UI hygiene:** `/raffle` selects all `trc_raffle_draws` rows (includes 20261205 orphan seeds with null `draw_at` and settled history).
+4. **P1 — Wholesale recover:** HTTP recover exists; no pg_cron / host cron documented as wired.
+5. **P1 — Stuck live Arena:** no abandonment path (D-QUEUE-02).
+6. **P2 — Docs drift / npm audit / polish.**
+
+### IMPLEMENTATION (this branch)
+- Created `docs/engineering/*` workspace (system map, parity, ADRs, plan, queue, gates, state, log).
+- TQ-02: `src/lib/finance/raffle-listing.ts` + tests; `/raffle` uses `filterMemberRaffleDraws`; empty-state copy clarified.
+
+### VERIFICATION
+- Unit/lint baseline: 310 tests before change.
+- Post-change: raffle-listing tests + full suite **319/319** + `tsc --noEmit`.
+- PR: https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257 (branch `cursor/engineering-workspace-baseline-4c9f`).
+- Related open P0: https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/256 (queue release; CI green).
+
+---
+
+## Legend
+`PLANNING` → `INVESTIGATION` → `IMPLEMENTATION` → `INDEPENDENT REVIEW` → `VERIFICATION` → deliver (commit/PR) → update state → continue.

@@ -1,0 +1,97 @@
+# TRC System Map
+
+**Verified against code on:** `main` @ `bbdc218` (2026-12-11)  
+**Hints only (do not treat as current truth):** root `TRC_*.md`, older `docs/AUTONOMOUS_*`.  
+**Prior session map:** open PR #256 adds `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` — absorb after merge; this file is the engineering workspace map.
+
+## 1. Runtime topology
+
+```
+Browser / PWA / Capacitor WebView
+  → src/proxy.ts (Supabase cookie refresh; no auth redirects)
+  → Next.js App Router RSC pages + Route Handlers
+  → @supabase/ssr user client | service_role (server-only)
+  → Supabase Postgres (RLS + SECURITY DEFINER RPCs)
+  → External: Paystack, Korapay, Cloudinary, R2, Resend, Termii, Africa's Talking, Meta WA, Web Push
+```
+
+## 2. Auth & roles
+
+| Concern | Implementation |
+|---|---|
+| Sign-up / sign-in | Username + password → internal email `@members.theremnantclan.local` (`/auth`) |
+| Session | Supabase Auth cookies; `getServerAuthUser()` RSC memoization |
+| Roles | `profiles.role`: `mumcy_imisi`, `chief_moderator`, `moderator`, `gifter`, `partner`, `affiliate`, `member` |
+| Admin helper | `isClanAdmin()` = owner \|\| chief_moderator — **not** treasury authority |
+| Owner finance | `mumcy_imisi` / `isPlatformOwnerRole`; delegation via `trc_coin_treasury_permissions` |
+| DMs | DB `private.can_dm_pair` — Mumcy ↔ privileged roles only |
+| Public profiles | Column grants / `PUBLIC_PROFILE_FIELDS`; seal verify RPC |
+
+## 3. Route inventory (pages)
+
+66 App Router pages under `src/app/**/page.tsx`. Major surfaces:
+
+| Domain | Routes |
+|---|---|
+| Identity | `/auth`, `/profile/[username]`, `/directory`, `/passport`, `/verify/[serial]` |
+| Engagement | `/`, `/dashboard`, `/albums`, `/live`, `/live/stage`, `/followers` via API, `/subscribers`, `/gifters`, `/partners`, `/affiliates`, `/messages`, `/notifications`, `/alerts`, `/help`, `/birthdays`, `/clinic`, `/recap`, `/tutorials`, `/trailers`, `/download` |
+| Economy | `/wallet`, `/wallet/claim`, `/wallet/campaigns`, `/coins`, `/raffle`, `/giveaways`, `/cashout`, `/marketplace/*`, `/trader/*`, `/traders/apply` |
+| Competitions | `/battles`, `/battles/contestant/[id]`, `/arena`, `/arena/[matchId]`, `/quizzes` |
+| Ads / campaigns | `/advertise`, `/campaigns`, `/sponsors/[slug]` |
+| Admin | `/admin`, `/admin/{finance,treasury,traders,disputes,cashouts,campaigns,sponsors,audience,communications,resets,arena-preview}` |
+
+## 4. API inventory
+
+33 route handlers. Clusters:
+
+- **Arena:** `/api/arena/queue`, `/api/arena/matches`, `/api/arena/matches/[matchId]/{actions,snapshot,replay}`, `/api/arena/ads/telemetry`
+- **Finance:** wholesale checkout/recover, raffle draw/generate, p2p expire, opening inventory, KYC upload/document-url, Paystack/Korapay webhooks
+- **Communications:** dispatch, worker, push subscribe, phone, provider webhooks
+- **Automation:** go-live-blast, live-gift, sync-tiktok, tiktok-publish
+- **Media / misc:** `/api/upload`, verify-battle-video, follows, gifts/send, quizzes/create-pack
+
+## 5. Data & migrations
+
+| Layer | Notes |
+|---|---|
+| Baseline | `supabase/baseline` + ordered migrations |
+| On `main` | Through `20261278` (arena queue + ad signals) |
+| Open on PR #256 | `20261279` release terminal queue assignments (claimed applied live) |
+| Draft (not migrations) | `docs/expansion/*.sql` still present; Arena schema already promoted as `20261273+` on `main` |
+| Ledger | Double-entry `trc_coin_*`; wallet classifications ordinary / promotional / withdrawable_prize |
+| Raffles | Templates Mon–Sun prices `100…10000` TRC (₦ face values); generator + commit-reveal settle workers |
+| Arena | `trc_arena_*` tables + atomic commit RPC; queue tickets/assignments; gated by `TRC_ARENA_DB_ENABLED` |
+
+## 6. Major journeys (code-traced)
+
+| Journey | Entry → Authority | Status |
+|---|---|---|
+| Register / login | `/auth` → Supabase Auth | INTEGRATED (not multi-account retested here) |
+| Daily 5 TRC claim | `/wallet/claim` → `trc_claim_daily_promotional` | INTEGRATED |
+| Raffle enter | `/raffle` → `trc_raffle_buy_tickets` | INTEGRATED; listing hygiene gap (TQ-02) |
+| P2P sell prize | `/marketplace/sell` → p2p RPCs using withdrawable_prize | INTEGRATED (post-20261270) |
+| Wholesale buy | `/trader/wholesale` → checkout + webhooks | INTEGRATED; recover cron unwired |
+| Arena queue | `/arena` → `/api/arena/queue` → claim RPC | Broken on `main` until #256 deploy; live SQL ahead |
+| Box games | `/battles` → box RPCs | INTEGRATED (separate from Arena) |
+| Giveaways | `/giveaways` → enter/draw RPCs | INTEGRATED (separate from raffle) |
+| Ads / prize badge | telemetry + `canAdvertisePrizePool` | INTEGRATED; badge requires reconciled settlement |
+
+## 7. CI / what can be tested here
+
+| Check | This VM | CI |
+|---|---|---|
+| `npm test` / `npm run lint` / `npm run build` | Yes | Yes |
+| Disposable Postgres harnesses | No (no Docker) | Yes |
+| Live Supabase / production host | No (policy + no claim without evidence) | N/A |
+| Browser multi-account | Optional via automation; not claimed | N/A |
+
+## 8. Product rules (preserve)
+
+1. Seven weekday raffles: 100 / 500 / 700 / 1000 / 3000 / 5000 / 10000 TRC (₦ face), 20:00 Africa/Lagos, sales close T−1h, max 10 tickets, 18+ consent.
+2. Wholesale ₦0.80 to approved traders only; Paystack + Korapay + manual fallback.
+3. Members trade via authorised traders (P2P); no invented user↔platform buyback.
+4. Daily manual claim = 5 promotional TRC.
+5. Raffle winnings → `withdrawable_prize`.
+6. Default raffle fee 10% (1000 bps), owner-configurable {500,1000,1500,2000}, freeze on first ticket.
+7. Owner vs treasury delegation vs `isClanAdmin()` boundary.
+8. Username+password auth; affiliates ≠ athletes; box games ≠ buzz games; raffle ≠ giveaway ≠ live wheel.
