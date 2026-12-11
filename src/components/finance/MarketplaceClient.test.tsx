@@ -69,7 +69,7 @@ describe("MarketplaceClient", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("offers query failed");
   });
 
-  it("renders an empty state when filters match nothing", () => {
+  it("renders an empty state when the buy book has no live offers", () => {
     render(
       <MarketplaceClient
         mode="buy"
@@ -78,12 +78,22 @@ describe("MarketplaceClient", () => {
         loadError={null}
       />
     );
-    expect(
-      screen.getByText("No live offers match these filters")
-    ).toBeInTheDocument();
+    expect(screen.getByText("No live offers on this side")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "View sell offers" })
     ).toHaveAttribute("href", "/marketplace/sell");
+  });
+
+  it("points guests at sign-in before they can order", () => {
+    render(
+      <MarketplaceClient
+        mode="buy"
+        currentUserId={null}
+        offers={[offer]}
+        loadError={null}
+      />
+    );
+    expect(screen.getByText("Sign in required to order")).toBeInTheDocument();
   });
 
   it("requires a payment method before opening an order", async () => {

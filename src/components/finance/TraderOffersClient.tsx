@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -63,7 +63,7 @@ const emptyDraft: Draft = {
   status: "active",
 };
 
-const fieldClass = "mt-1 trc-field";
+const fieldClass = "mt-1 trc-field min-h-11";
 
 function methodsToText(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -191,19 +191,40 @@ export function TraderOffersClient({
     router.refresh();
   }
 
+  function feedbackTone(text: string): "success" | "error" | "info" {
+    if (text === "Offer saved." || text.startsWith("Offer loaded")) return "success";
+    const lower = text.toLowerCase();
+    if (
+      lower.includes("cannot") ||
+      lower.includes("required") ||
+      lower.includes("enter a") ||
+      lower.includes("closed") ||
+      lower.includes("paused")
+    ) {
+      return "error";
+    }
+    return "info";
+  }
+
   return (
-    <div>
+    <div className="space-y-6">
       {loadError ? (
-        <p className="mb-4 text-sm text-rose-300" role="alert">
-          {loadError}
-        </p>
+        <StatusBanner
+          tone="error"
+          title="Offers unavailable"
+          message={loadError}
+        />
       ) : null}
 
       <section className="trc-card-glow trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
       <div>
         <p className="trc-eyebrow">Offer desk</p>
         <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Publish or edit</h2>
+        <p className="mt-1 text-sm text-zinc-400">
+          One live offer per side, asset, and NGN. Saving locks the rate for new orders.
+        </p>
       </div>
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <label className="text-xs text-zinc-400">
           Side
@@ -337,7 +358,7 @@ export function TraderOffersClient({
           <button
             type="submit"
             disabled={busy}
-            className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+            className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
           >
             {busy ? "Saving…" : "Save offer"}
           </button>
@@ -349,18 +370,12 @@ export function TraderOffersClient({
           Buy {moneyOrDash(bounds.min_trader_buy_rate)}–{moneyOrDash(bounds.max_trader_buy_rate)} ·
           Sell {moneyOrDash(bounds.min_trader_sell_rate)}–{moneyOrDash(bounds.max_trader_sell_rate)} ·
           Max spread {moneyOrDash(bounds.max_spread)} · Rate cooldown{" "}
-          {bounds.rate_change_cooldown_seconds ?? "—"}s. One offer per side, asset, and NGN.
-        </p>
-      ) : null}
-
-      {msg ? (
-        <p className="text-amber-200" role="status">
-          {msg}
+          {bounds.rate_change_cooldown_seconds ?? "—"}s.
         </p>
       ) : null}
       </section>
 
-      <section className="trc-card mt-6 space-y-4 rounded-3xl p-5 sm:p-6">
+      <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
         <div>
           <p className="trc-eyebrow">Book</p>
           <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Your offers</h2>

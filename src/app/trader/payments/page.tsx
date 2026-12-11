@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { EmptyState, PageHeader } from "@/components/layout/PageChrome";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/server";
 import { listPurchaseOrdersForTrader } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
@@ -70,9 +71,12 @@ export default async function TraderPaymentsPage() {
       />
 
       {loadError ? (
-        <p className="mt-4 text-sm text-rose-300" role="alert">
-          {loadError}
-        </p>
+        <StatusBanner
+          className="mb-6"
+          tone="error"
+          title="Payments unavailable"
+          message={loadError}
+        />
       ) : null}
 
       <div className="trc-card trc-fade-in space-y-6 rounded-3xl p-5 sm:p-6">
@@ -82,12 +86,18 @@ export default async function TraderPaymentsPage() {
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Application methods</h2>
           </div>
           {methods.length === 0 ? (
-            <EmptyState title="No payment methods on the application." />
+            <EmptyState
+              title="No payment methods on the application"
+              description="Methods captured during trader KYC appear here after approval."
+            />
           ) : (
             <p className="trc-row text-zinc-300">{methods.join(", ")}</p>
           )}
           {settlement.length === 0 ? (
-            <EmptyState title="No settlement details on file." />
+            <EmptyState
+              title="No settlement details on file"
+              description="Bank or wallet settlement fields from your application will show here when present."
+            />
           ) : (
             <ul>
               {settlement.map((line) => (
@@ -105,7 +115,12 @@ export default async function TraderPaymentsPage() {
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Wholesale payments</h2>
           </div>
           {purchaseOrders.rows.length === 0 ? (
-            <EmptyState title="No wholesale purchase orders." />
+            <EmptyState
+              title="No wholesale purchase orders"
+              description="Treasury checkouts settle here after you buy inventory."
+              actionLabel="Buy wholesale"
+              actionHref="/trader/wholesale"
+            />
           ) : (
             <ul>
               {purchaseOrders.rows.map((order) => (
@@ -127,7 +142,12 @@ export default async function TraderPaymentsPage() {
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Marketplace fiat in flight</h2>
           </div>
           {(p2p || []).length === 0 ? (
-            <EmptyState title="No open marketplace payments." />
+            <EmptyState
+              title="No open marketplace payments"
+              description="Active P2P orders that still need fiat movement appear in this list."
+              actionLabel="Open orders"
+              actionHref="/trader/orders"
+            />
           ) : (
             <ul>
               {(p2p || []).map((order) => (

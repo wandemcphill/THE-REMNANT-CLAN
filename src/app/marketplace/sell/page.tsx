@@ -2,6 +2,7 @@ import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { MarketplaceClient } from "@/components/finance/MarketplaceClient";
+import { MarketplaceSubNav } from "@/components/finance/MarketplaceSubNav";
 import { attachApprovedTraderCards } from "@/lib/finance/marketplace-offers";
 
 export default async function MarketplaceSellPage() {
@@ -28,19 +29,12 @@ export default async function MarketplaceSellPage() {
         title="Sell TRC Coins"
         description="Sell to traders who publish buy offers. Your coins move into escrow when the order opens."
         action={
-          <>
-            <Link href="/marketplace/buy" className="trc-btn-quiet">
-              Buy coins
-            </Link>
-            <Link href="/marketplace/orders" className="trc-btn-quiet">
-              Your orders
-            </Link>
-            <Link href="/wallet" className="trc-btn-quiet">
-              Wallet
-            </Link>
-          </>
+          <Link href="/wallet" className="trc-btn-quiet">
+            Wallet
+          </Link>
         }
       />
+      <MarketplaceSubNav />
       <MarketplaceClient
         mode="sell"
         currentUserId={user?.id ?? null}

@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import type { TrcCoinBuybackOrder } from "@/lib/finance/types";
 
-const fieldClass = "mt-1 trc-field";
+const fieldClass = "mt-1 trc-field min-h-11";
 
 function stamp(value: string | null | undefined): string {
   if (!value) return "—";
@@ -77,12 +77,27 @@ export function TraderBuybackClient({
     router.refresh();
   }
 
+  function feedbackTone(text: string): "success" | "error" | "info" {
+    const lower = text.toLowerCase();
+    if (lower.includes("cancelled") || lower.includes("reserved")) return "success";
+    if (
+      lower.includes("required") ||
+      lower.includes("enter") ||
+      lower.includes("not configured")
+    ) {
+      return "error";
+    }
+    return "info";
+  }
+
   return (
     <div className="space-y-6">
       {loadError ? (
-        <p className="text-sm text-rose-300" role="alert">
-          {loadError}
-        </p>
+        <StatusBanner
+          tone="error"
+          title="Buyback unavailable"
+          message={loadError}
+        />
       ) : null}
 
       <section className="trc-card-glow trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
@@ -92,10 +107,17 @@ export function TraderBuybackClient({
             {rate == null ? "Not configured" : `${formatNgn(rate)} / coin`}
           </div>
         </div>
-        <p className="max-w-2xl text-zinc-400">
+        <p className="max-w-2xl text-sm text-zinc-400">
           Creating an order locks coins from the trader wallet into escrow. Treasury confirms
           the bank payment separately. This desk does not mark the payout as paid.
         </p>
+
+        {rate == null ? (
+          <StatusBanner
+            tone="warning"
+            message="Buyback is paused until finance publishes a treasury buyback rate."
+          />
+        ) : null}
 
         <form onSubmit={createOrder} className="max-w-md space-y-4">
           <label className="block text-xs text-zinc-400">
@@ -112,17 +134,13 @@ export function TraderBuybackClient({
           <button
             type="submit"
             disabled={busy || rate == null}
-            className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+            className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
           >
             {busy ? "Reserving…" : "Request buyback"}
           </button>
         </form>
 
-        {msg ? (
-          <p className="text-amber-200" role="status">
-            {msg}
-          </p>
-        ) : null}
+        {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       </section>
 
       <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">

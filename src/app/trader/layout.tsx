@@ -32,7 +32,7 @@ export default async function TraderLayout({
       <PageHeader
         eyebrow="Trader desk"
         title={trader.legal_name}
-        description={trader.country_of_operation}
+        description={`@${trader.username} · Nationality ${trader.nationality || "—"} · Operates in ${trader.country_of_operation || "—"}`}
       />
       <TraderDeskNav />
       {children}
