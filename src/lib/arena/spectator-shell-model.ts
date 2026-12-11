@@ -49,6 +49,10 @@ export type SpectatorStagePayload =
       state: RollAndDropState;
     }
   | {
+      gameType: "chase";
+      projection: ProjectedMatchState;
+    }
+  | {
       gameType: "dice_race" | "drop_zone" | "roll_and_drop" | "quiz_game_show" | "box_battle";
       projection: ProjectedMatchState;
       board: "projection_only";
@@ -89,8 +93,12 @@ export function deriveSpectatorShellState(input: {
 
   // Never show sponsor creatives while an active hidden pick or unanswered live question is open.
   const hasUnrevealedQuestion = Boolean(
-    input.stage.projection.activeQuestion &&
-      !input.stage.projection.activeQuestion.answerRevealed
+    (input.stage.projection.activeQuestion &&
+      !input.stage.projection.activeQuestion.answerRevealed) ||
+      (input.stage.gameType === "chase" &&
+        input.stage.projection.chaseView &&
+        (input.stage.projection.chaseView.phase === "hot_seat_turn" ||
+          input.stage.projection.chaseView.phase === "chasers_turn"))
   );
   const hasHiddenPenaltyPick = Boolean(
     input.stage.gameType === "penalty_clash" &&

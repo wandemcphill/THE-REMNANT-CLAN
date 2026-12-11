@@ -60,7 +60,7 @@ const REHEARSAL_PLAYERS: Record<string, string> = {
   "p-ngozi": "Ngozi (Toronto)",
 };
 
-type RehearsalTab = Exclude<CompetitionGameType, "box_battle">;
+type RehearsalTab = Exclude<CompetitionGameType, "box_battle" | "chase">;
 
 const TAB_LABELS: Array<{ id: RehearsalTab; label: string }> = [
   { id: "quiz_arena", label: "1. Quiz Arena (Naija)" },

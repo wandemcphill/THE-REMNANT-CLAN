@@ -40,6 +40,14 @@ const GAME_MODES: Array<{
   queueOpen: boolean;
 }> = [
   {
+    gameType: "chase",
+    title: "CHASE",
+    tagline: "Hot-seat & chaser strategy: predict opponent mistakes for +6 captures.",
+    format: "2P / 3P / 4P · Staged Elimination",
+    lowDataReady: true,
+    queueOpen: true,
+  },
+  {
     gameType: "quiz_arena",
     title: "Naija Quiz Arena",
     tagline: "Fast-paced 1v1 and 3-player trivia across 13 Nigerian & TRC categories.",
@@ -494,6 +502,13 @@ export function ArenaLobbyClient({
                 Rehearsal studio
               </Link>
             ) : null}
+            <Link
+              href="/chase"
+              className="trc-gold-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Play CHASE
+            </Link>
             <Link
               href="/quizzes"
               className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs"

@@ -69,6 +69,15 @@ import {
   unlockHybridRollFromQuiz,
   type RollAndDropState,
 } from "@/lib/games/roll-and-drop";
+import {
+  advanceChaseTurn,
+  forfeitChasePlayer,
+  forceChaseTimeout,
+  projectChaseForViewer,
+  submitChaserPrediction,
+  submitHotSeatAnswer,
+  type ChaseMatchState,
+} from "@/lib/games/chase";
 
 export interface ReconnectSyncResponse {
   snapshot: ProjectedMatchState;
@@ -254,6 +263,33 @@ export type ArenaCommandAction =
       type: "drop";
       playerId: string;
       laneIndex: number;
+    }
+  | {
+      gameType: "chase";
+      type: "submit_hot_seat";
+      userId: string;
+      optionId: string;
+    }
+  | {
+      gameType: "chase";
+      type: "submit_chaser";
+      userId: string;
+      optionId: string;
+    }
+  | {
+      gameType: "chase";
+      type: "advance_turn";
+      userId: string;
+    }
+  | {
+      gameType: "chase";
+      type: "force_timeout";
+      userId: string;
+    }
+  | {
+      gameType: "chase";
+      type: "forfeit";
+      userId: string;
     };
 
 export type OrchestratedEngineState =
@@ -270,7 +306,8 @@ export type OrchestratedEngineState =
     }
   | { gameType: "dice_race"; state: DiceRaceState; seq: number }
   | { gameType: "drop_zone"; state: DropZoneState; seq: number }
-  | { gameType: "roll_and_drop"; state: RollAndDropState; seq: number };
+  | { gameType: "roll_and_drop"; state: RollAndDropState; seq: number }
+  | { gameType: "chase"; state: ChaseMatchState; seq?: number };
 
 export interface ArenaDispatchResult {
   deduplicated: boolean;
@@ -703,6 +740,114 @@ export class ArenaMatchCoordinator {
           };
           emittedEvents.push(...res.events);
         }
+      } else if (this.engine.gameType === "chase" && input.action.gameType === "chase") {
+        const prev = this.engine.state;
+        const baseSeq =
+          this.engine.seq ??
+          this.eventLog.reduce((max, e) => Math.max(max, e.seq), 0);
+        let nextState: ChaseMatchState;
+        let eventType: ArenaEventEnvelope["type"];
+        let payload: Record<string, unknown> = {};
+
+        if (input.action.type === "submit_hot_seat") {
+          nextState = submitHotSeatAnswer({
+            state: prev,
+            userId: input.action.userId,
+            optionId: input.action.optionId,
+            nowMs: input.occurredAtMs,
+          });
+          eventType =
+            nextState.phase === "question_revealed"
+              ? "chase.question_revealed"
+              : "chase.hot_seat_locked";
+          payload = {
+            turnNumber: prev.currentTurn?.turnNumber ?? nextState.turnCounter,
+            hotSeatUserId: input.action.userId,
+            phase: nextState.phase,
+            revealed: nextState.phase === "question_revealed",
+          };
+        } else if (input.action.type === "submit_chaser") {
+          nextState = submitChaserPrediction({
+            state: prev,
+            userId: input.action.userId,
+            optionId: input.action.optionId,
+            nowMs: input.occurredAtMs,
+          });
+          eventType =
+            nextState.phase === "question_revealed"
+              ? "chase.question_revealed"
+              : "chase.chaser_locked";
+          payload = {
+            turnNumber: prev.currentTurn?.turnNumber ?? nextState.turnCounter,
+            chaserUserId: input.action.userId,
+            phase: nextState.phase,
+            revealed: nextState.phase === "question_revealed",
+          };
+        } else if (input.action.type === "advance_turn") {
+          nextState = advanceChaseTurn({
+            state: prev,
+            nowMs: input.occurredAtMs,
+          });
+          eventType =
+            nextState.phase === "completed"
+              ? "winner.confirmed"
+              : nextState.eliminatedUserIds.length > prev.eliminatedUserIds.length
+                ? "chase.stage_eliminated"
+                : nextState.isSuddenDeath && !prev.isSuddenDeath
+                  ? "chase.sudden_death_started"
+                  : "chase.turn_advanced";
+          payload = {
+            stageNumber: nextState.stageNumber,
+            turnCounter: nextState.turnCounter,
+            winnerId: nextState.winnerId,
+          };
+        } else if (input.action.type === "force_timeout") {
+          nextState = forceChaseTimeout({
+            state: prev,
+            nowMs: input.occurredAtMs,
+          });
+          eventType =
+            nextState.phase === "completed"
+              ? "winner.confirmed"
+              : nextState.phase === "question_revealed"
+                ? "chase.question_revealed"
+                : nextState.phase === "chasers_turn"
+                  ? "chase.hot_seat_locked"
+                  : "chase.turn_advanced";
+          payload = {
+            timedOut: true,
+            phase: nextState.phase,
+            winnerId: nextState.winnerId,
+          };
+        } else {
+          nextState = forfeitChasePlayer({
+            state: prev,
+            userId: input.action.userId,
+            nowMs: input.occurredAtMs,
+          });
+          eventType =
+            nextState.phase === "completed" ? "winner.confirmed" : "chase.forfeited";
+          payload = {
+            forfeitedUserId: input.action.userId,
+            winnerId: nextState.winnerId,
+          };
+        }
+
+        const nextSeq = baseSeq + 1;
+        this.engine = { gameType: "chase", state: nextState, seq: nextSeq };
+        emittedEvents.push(
+          createArenaEvent({
+            matchId: nextState.matchId,
+            gameType: "chase",
+            type: eventType,
+            seq: nextSeq,
+            occurredAtMs: input.occurredAtMs,
+            broadcastDelayMs: this.broadcastDelayMs,
+            visibility: "public",
+            idempotencyKey: `${nextState.matchId}:${input.clientActionId}`,
+            payload,
+          }),
+        );
       }
 
       if (emittedEvents.length > 0) {
@@ -860,6 +1005,26 @@ export class ArenaMatchCoordinator {
         submissionsByUser: {},
         penaltyRound: null,
         winnerId: dz.winnerId ?? null,
+      };
+    } else if (this.engine.gameType === "chase") {
+      const ch = this.engine.state;
+      const chaseView = projectChaseForViewer(ch, opts.viewerRole, opts.viewerUserId);
+      authState = {
+        matchId: ch.matchId,
+        gameType: "chase",
+        status: ch.phase === "completed" ? "completed" : "live",
+        seq:
+          this.engine.seq ??
+          this.eventLog.reduce((max, evt) => Math.max(max, evt.seq), 0),
+        round: ch.stageNumber,
+        scores: ch.cumulativeScores,
+        eliminatedUserIds: ch.eliminatedUserIds,
+        activeQuestion: null,
+        upcomingQuestions: [],
+        submissionsByUser: {},
+        penaltyRound: null,
+        winnerId: ch.winnerId,
+        chaseView,
       };
     } else {
       const rd = this.engine.state;

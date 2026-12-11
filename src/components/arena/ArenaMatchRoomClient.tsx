@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
+import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
 import {
   EmptyState,
   LoadingSkeleton,
@@ -42,6 +44,9 @@ interface ReplayApiResponse {
 }
 
 function buildStageFromSnapshot(snapshot: ProjectedMatchState): SpectatorStagePayload {
+  if (snapshot.gameType === "chase") {
+    return { gameType: "chase", projection: snapshot };
+  }
   if (snapshot.gameType === "penalty_clash") {
     return { gameType: "penalty_clash", projection: snapshot };
   }
@@ -78,6 +83,8 @@ export function ArenaMatchRoomClient({
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [hostTargetPlayerId, setHostTargetPlayerId] = useState("");
+  const [profilesById, setProfilesById] = useState<Record<string, ChasePlayerIdentity>>({});
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
 
   const lastAckRef = useRef(0);
   const hasSnapshotRef = useRef(false);
@@ -163,9 +170,17 @@ export function ArenaMatchRoomClient({
   }, [tab, fetchReplay]);
 
   // Live question countdown & automatic one-shot resync after the question deadline closes.
-  const activeClosesAt = snapshot?.activeQuestion?.closesAtMs ?? 0;
-  const activeQuestionId = snapshot?.activeQuestion?.questionId ?? null;
-  const activeAnswerRevealed = Boolean(snapshot?.activeQuestion?.answerRevealed);
+  const activeClosesAt = snapshot?.chaseView
+    ? snapshot.chaseView.phase === "question_revealed"
+      ? (snapshot.chaseView.activeTurn?.revealed?.revealAutoAdvanceAtMs ?? 0)
+      : (snapshot.chaseView.activeTurn?.turnClosesAtMs ?? 0)
+    : (snapshot?.activeQuestion?.closesAtMs ?? 0);
+  const activeQuestionId = snapshot?.chaseView?.activeTurn
+    ? `chase-t${snapshot.chaseView.activeTurn.turnNumber}-${snapshot.chaseView.phase}`
+    : (snapshot?.activeQuestion?.questionId ?? null);
+  const activeAnswerRevealed = snapshot?.chaseView
+    ? snapshot.chaseView.phase === "completed"
+    : Boolean(snapshot?.activeQuestion?.answerRevealed);
   const snapshotStatus = snapshot?.status;
 
   useEffect(() => {
@@ -269,16 +284,55 @@ export function ArenaMatchRoomClient({
   const isParticipant = serverIsParticipant ?? inferredParticipant;
 
   // Keep default host target player populated for staff unlock/award controls.
-  const participantIds = snapshot
-    ? Array.from(
-        new Set([
-          ...Object.keys(snapshot.scores),
-          ...(snapshot.penaltyRound
-            ? [snapshot.penaltyRound.shooterId, snapshot.penaltyRound.keeperId]
-            : []),
-        ])
-      )
-    : [];
+  const participantIds = useMemo(
+    () =>
+      snapshot
+        ? Array.from(
+            new Set([
+              ...Object.keys(snapshot.scores),
+              ...Object.keys(snapshot.chaseView?.cumulativeScores ?? {}),
+              ...(snapshot.penaltyRound
+                ? [snapshot.penaltyRound.shooterId, snapshot.penaltyRound.keeperId]
+                : []),
+            ]),
+          )
+        : [],
+    [snapshot],
+  );
+
+  const playerNames = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [id, prof] of Object.entries(profilesById)) {
+      out[id] = prof.display_name || prof.username;
+    }
+    return out;
+  }, [profilesById]);
+
+  const participantKey = participantIds.join(",");
+  useEffect(() => {
+    if (!participantKey) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/profiles/batch?ids=${encodeURIComponent(participantKey)}`,
+          { cache: "no-store" },
+        );
+        const json = (await res.json()) as { profiles?: ChasePlayerIdentity[] };
+        if (cancelled || !Array.isArray(json.profiles)) return;
+        const map: Record<string, ChasePlayerIdentity> = {};
+        for (const prof of json.profiles) {
+          map[prof.id] = prof;
+        }
+        setProfilesById(map);
+      } catch {
+        // Keep fallback short IDs on transient fetch errors
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [participantKey]);
 
   useEffect(() => {
     if (!hostTargetPlayerId && participantIds.length > 0) {
@@ -580,15 +634,53 @@ export function ArenaMatchRoomClient({
                 lastAckSeq={lastAckSeq}
                 initialMode={mode}
                 viewerUserId={viewerUserId}
+                playerNames={playerNames}
+                profilesById={profilesById}
                 audienceCount={audienceCount}
+                secondsLeft={secondsLeft}
+                actionBusy={actionBusy}
                 onModeChange={setMode}
                 onRequestResync={() => void fetchSnapshot()}
+                onOpenProfile={(uid) => setDrawerUserId(uid)}
+                onChaseHotSeat={
+                  viewerUserId && role === "contestant" && isParticipant
+                    ? (optionId) =>
+                        void handleDispatchAction({
+                          gameType: "chase",
+                          type: "submit_hot_seat",
+                          userId: viewerUserId,
+                          optionId,
+                        })
+                    : undefined
+                }
+                onChaseChaser={
+                  viewerUserId && role === "contestant" && isParticipant
+                    ? (optionId) =>
+                        void handleDispatchAction({
+                          gameType: "chase",
+                          type: "submit_chaser",
+                          userId: viewerUserId,
+                          optionId,
+                        })
+                    : undefined
+                }
+                onChaseAdvance={
+                  viewerUserId && role === "contestant" && isParticipant
+                    ? () =>
+                        void handleDispatchAction({
+                          gameType: "chase",
+                          type: "advance_turn",
+                          userId: viewerUserId,
+                        })
+                    : undefined
+                }
               />
 
               {viewerUserId &&
               role === "contestant" &&
               isParticipant &&
-              snapshot.status === "live" ? (
+              snapshot.status === "live" &&
+              snapshot.gameType !== "chase" ? (
                 <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
@@ -983,6 +1075,11 @@ export function ArenaMatchRoomClient({
           )}
         </section>
       ) : null}
+
+      <PlayerProfileDrawer
+        userId={drawerUserId}
+        onClose={() => setDrawerUserId(null)}
+      />
     </div>
   );
 }

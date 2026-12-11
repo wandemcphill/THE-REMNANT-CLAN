@@ -32,6 +32,7 @@ import {
   unwindArenaPrizeOnCancel,
   type ArenaPrizeLedgerPort,
 } from "@/lib/monetization/arena-prize-ledger";
+import { recordVerifiedMatchOutcome } from "@/lib/progression/progression-service";
 
 export type ArenaMatchLifecycleStatus = "scheduled" | "live" | "completed" | "cancelled";
 
@@ -151,7 +152,9 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
               ? rec.engine.state.turnCount
               : rec.engine.gameType === "drop_zone"
                 ? rec.engine.state.dropCount
-                : rec.engine.state.rollCount,
+                : rec.engine.gameType === "chase"
+                  ? rec.engine.state.stageNumber
+                  : rec.engine.state.rollCount,
       prizeVerified: Boolean(rec.prizeFunding && canAdvertisePrizePool(rec.prizeFunding)),
       winnerId:
         rec.status === "completed" ? extractArenaWinnerUserId(rec.engine) : null,
@@ -417,6 +420,17 @@ export class ArenaServerService {
             continue;
           }
         }
+        if (record.status === "live" && record.engine.gameType === "chase") {
+          record = await this.applyDueChaseTimeout(record, nowMs);
+          if (record.status === "completed") {
+            completedByTimeout += 1;
+            continue;
+          }
+          if (record.status === "cancelled") {
+            skipped += 1;
+            continue;
+          }
+        }
         const cancelRes = await this.cancelMatch({
           matchId: candidate.matchId,
           reason:
@@ -586,12 +600,20 @@ export class ArenaServerService {
       throw new Error(`Arena match ${input.matchId} is scheduled and has not started yet`);
     }
 
-    // Expire open quiz rounds before applying a contestant action so a late
+    // Expire open quiz or chase turns before applying a contestant action so a late
     // submit cannot keep the match `live` after the question window closed.
     const isQuizTimeout =
       input.action.gameType === "quiz_arena" && input.action.type === "force_timeout";
+    const isChaseTimeout =
+      input.action.gameType === "chase" && input.action.type === "force_timeout";
     if (!isQuizTimeout) {
       record = await this.applyDueQuizTimeout(record, input.occurredAtMs);
+      if (record.status === "cancelled" || record.status === "completed") {
+        throw new Error(`Arena match ${input.matchId} is ${record.status}`);
+      }
+    }
+    if (!isChaseTimeout) {
+      record = await this.applyDueChaseTimeout(record, input.occurredAtMs);
       if (record.status === "cancelled" || record.status === "completed") {
         throw new Error(`Arena match ${input.matchId} is ${record.status}`);
       }
@@ -672,6 +694,10 @@ export class ArenaServerService {
       }
     }
 
+    if (nextStatus === "completed") {
+      await this.recordCompletionProgression(updated, input.occurredAtMs);
+    }
+
     return {
       ...result,
       highestSeq: combinedEvents.highestSeq,
@@ -691,9 +717,10 @@ export class ArenaServerService {
     if (!record) {
       throw new Error(`Arena match ${input.matchId} not found`);
     }
-    // Snapshot polls are the regular heartbeat; use them to close timed-out quiz
+    // Snapshot polls are the regular heartbeat; use them to close timed-out quiz/chase
     // rounds so multi-account matches can reach `completed` and release the queue.
     record = await this.applyDueQuizTimeout(record, input.nowMs);
+    record = await this.applyDueChaseTimeout(record, input.nowMs);
 
     const events = record.events;
     const coord = new ArenaMatchCoordinator(
@@ -787,7 +814,147 @@ export class ArenaServerService {
     if (engine.gameType === "roll_and_drop" && engine.state.status === "completed") {
       return "completed";
     }
+    if (engine.gameType === "chase" && engine.state.phase === "completed") {
+      return "completed";
+    }
     return "live";
+  }
+
+  private async recordCompletionProgression(
+    record: ArenaMatchRecord,
+    completedAtMs: number
+  ): Promise<void> {
+    try {
+      const engine = record.engine;
+      let scoresMap: Record<string, number> = {};
+      let isRanked = true;
+
+      if (engine.gameType === "chase") {
+        isRanked = engine.state.isRanked;
+        scoresMap = engine.state.cumulativeScores;
+      } else if (engine.gameType === "quiz_arena") {
+        isRanked =
+          engine.state.config.mode !== "solo" &&
+          engine.state.participantIds.length >= 2;
+        scoresMap = engine.state.scores;
+      } else if (engine.gameType === "quiz_game_show") {
+        scoresMap = Object.fromEntries(
+          engine.state.contestants.map((c) => [c.userId, c.score])
+        );
+        isRanked = engine.state.contestants.length >= 2;
+      } else if (engine.gameType === "penalty_clash") {
+        scoresMap = engine.scores;
+        isRanked = Object.keys(engine.scores).length >= 2;
+      } else if (engine.gameType === "dice_race") {
+        scoresMap = engine.state.positions;
+        isRanked = engine.state.playerIds.length >= 2;
+      } else if (engine.gameType === "drop_zone") {
+        scoresMap = engine.state.scores;
+        isRanked = Object.keys(engine.state.scores).length >= 2;
+      } else {
+        scoresMap = engine.state.deck.scores;
+        isRanked = engine.state.playerIds.length >= 2;
+      }
+
+      if (!isRanked) return;
+      const winnerId = extractArenaWinnerUserId(engine);
+      const entries = Object.entries(scoresMap);
+      if (entries.length < 2) return;
+
+      entries.sort((a, b) => {
+        if (winnerId && a[0] === winnerId && b[0] !== winnerId) return -1;
+        if (winnerId && b[0] === winnerId && a[0] !== winnerId) return 1;
+        return b[1] - a[1] || a[0].localeCompare(b[0]);
+      });
+
+      const participants = entries.map(([userId, score], idx) => ({
+        userId,
+        placement: idx + 1,
+        performanceScore: Number(score) || 0,
+      }));
+
+      await recordVerifiedMatchOutcome({
+        matchId: record.matchId,
+        gameType: engine.gameType,
+        isRanked: true,
+        participants,
+        completedAtMs,
+      });
+    } catch {
+      // Progression updates are best-effort and never roll back committed match outcomes.
+    }
+  }
+
+  private async applyDueChaseTimeout(
+    record: ArenaMatchRecord,
+    nowMs: number
+  ): Promise<ArenaMatchRecord> {
+    let current = record;
+    for (let step = 0; step < 8; step += 1) {
+      if (current.status !== "live") return current;
+      if (current.engine.gameType !== "chase") return current;
+      const state = current.engine.state;
+      const turn = state.currentTurn;
+      if (!turn || state.phase === "completed") return current;
+
+      let dueAtMs: number | null = null;
+      let actionPrefix = "chase-timeout";
+      if (state.phase === "hot_seat_turn" || state.phase === "chasers_turn") {
+        dueAtMs = turn.turnClosesAtMs;
+      } else if (state.phase === "question_revealed") {
+        dueAtMs = turn.revealAutoAdvanceAtMs;
+        actionPrefix = "chase-advance";
+      }
+
+      if (dueAtMs === null || nowMs < dueAtMs) return current;
+
+      const actorId = turn.hotSeatUserId || state.participantIds[0];
+      if (!actorId) return current;
+
+      const clientActionId = `${actionPrefix}:${current.matchId}:t${turn.turnNumber}:${state.phase}:${dueAtMs}`;
+      if (current.processedActions[clientActionId]) {
+        const fresh = await this.store.getMatch(current.matchId);
+        if (!fresh || fresh.engine.gameType !== "chase") return fresh ?? current;
+        if (
+          fresh.engine.state.currentTurn?.turnNumber === turn.turnNumber &&
+          fresh.engine.state.phase === state.phase
+        ) {
+          return fresh;
+        }
+        current = fresh;
+        continue;
+      }
+
+      try {
+        await this.dispatchCommand({
+          matchId: current.matchId,
+          clientActionId,
+          occurredAtMs: Math.max(nowMs, dueAtMs),
+          action: {
+            gameType: "chase",
+            type: "force_timeout",
+            userId: actorId,
+          },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (!/TRC_ARENA_STALE_STATE|changed concurrently|stale state|is completed|is cancelled|not expired/i.test(message)) {
+          throw err;
+        }
+      }
+
+      const fresh = await this.store.getMatch(current.matchId);
+      if (!fresh) return current;
+      if (
+        fresh.engine.gameType === "chase" &&
+        fresh.engine.state.currentTurn?.turnNumber === turn.turnNumber &&
+        fresh.engine.state.phase === state.phase
+      ) {
+        return fresh;
+      }
+      current = fresh;
+    }
+    return current;
   }
 
   /**

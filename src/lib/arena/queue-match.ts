@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
+import { createArenaEvent, type ArenaEventEnvelope } from "@/lib/arena/events";
 import { NAIJA_QUIZ_SEED_PACK } from "@/lib/arena/question-bank-naija-seed";
 import {
   MatchmakingQueue,
   type MatchmakingQueueMode,
   type QueueTicket,
 } from "@/lib/arena/matchmaking-leaderboards";
-import type { ArenaEventEnvelope } from "@/lib/arena/events";
 import type { OrchestratedEngineState } from "@/lib/arena/match-orchestrator";
+import { CHASE_QUESTION_SEED_PACK, type ChaseQuestionItem } from "@/lib/games/chase-question-seed";
+import { createChaseMatch, type ChaseRulesConfig } from "@/lib/games/chase";
 import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
 
 export const SERVER_QUEUE_RATING = 1000;
@@ -62,9 +64,10 @@ export function buildQueuedQuizMatch(input: {
     throw new Error("Competitive Arena matches require TRC_ARENA_RNG_SALT.");
   }
   const matchId = input.matchId ?? randomUUID();
+  const quizMode = input.mode === "three_player" ? "three_player" : "duel_1v1";
   const { state, events } = createQuizArenaMatch({
     matchId,
-    mode: input.mode,
+    mode: quizMode,
     participantIds: [...input.participantIds],
     participantExposedFamilyIds: {},
     bank: NAIJA_QUIZ_SEED_PACK,
@@ -77,4 +80,65 @@ export function buildQueuedQuizMatch(input: {
     initialEngine: { gameType: "quiz_arena", state },
     initialEvents: events,
   };
+}
+
+export function buildQueuedMatch(input: {
+  mode: MatchmakingQueueMode;
+  participantIds: readonly string[];
+  serverRngSalt: string;
+  nowMs: number;
+  matchId?: string;
+  chaseBank?: ReadonlyArray<ChaseQuestionItem>;
+  chaseRules?: Partial<ChaseRulesConfig>;
+}): {
+  matchId: string;
+  initialEngine: OrchestratedEngineState;
+  initialEvents: ArenaEventEnvelope[];
+} {
+  if (
+    input.mode === "chase_2p" ||
+    input.mode === "chase_3p" ||
+    input.mode === "chase_4p"
+  ) {
+    const salt = input.serverRngSalt.trim();
+    if (!salt) {
+      throw new Error("Competitive Arena matches require TRC_ARENA_RNG_SALT.");
+    }
+    const matchId = input.matchId ?? randomUUID();
+    const state = createChaseMatch({
+      matchId,
+      mode: input.mode,
+      participantIds: [...input.participantIds],
+      bank:
+        input.chaseBank && input.chaseBank.length >= 63
+          ? input.chaseBank
+          : CHASE_QUESTION_SEED_PACK,
+      seed: `${salt}:${matchId}`,
+      nowMs: input.nowMs,
+      rules: input.chaseRules,
+      isRanked: true,
+    });
+    const startEvent = createArenaEvent({
+      matchId,
+      gameType: "chase",
+      type: "match.started",
+      seq: 1,
+      occurredAtMs: input.nowMs,
+      broadcastDelayMs: 0,
+      visibility: "public",
+      idempotencyKey: `${matchId}:start`,
+      payload: {
+        mode: input.mode,
+        stageNumber: 1,
+        hotSeatUserId: state.currentTurn?.hotSeatUserId ?? null,
+      },
+    });
+    return {
+      matchId,
+      initialEngine: { gameType: "chase", state, seq: 1 },
+      initialEvents: [startEvent],
+    };
+  }
+
+  return buildQueuedQuizMatch(input);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useArenaRealtime } from "@/lib/arena/use-arena-realtime";
 import { RefreshCw, Radio, ShieldCheck, Trophy, Volume2, VolumeX, Wifi } from "lucide-react";
@@ -10,6 +11,7 @@ import {
   type SpectatorStagePayload,
   type SponsorBreakCard,
 } from "@/lib/arena/spectator-shell-model";
+import { ChaseStage, type ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { DiceRaceStage } from "@/components/games/DiceRaceStage";
 import { DropZoneStage } from "@/components/games/DropZoneStage";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
@@ -28,14 +30,23 @@ export interface LiveArenaSpectatorShellProps {
   initialMode?: SpectatorViewMode;
   viewerUserId?: string;
   playerNames?: Record<string, string>;
+  profilesById?: Record<string, ChasePlayerIdentity>;
   audienceCount?: number;
   broadcastDelayMs?: number;
   adSurface?: AnyUiSurface;
   sponsorBanner?: SponsorBreakCard | null;
   prizeFunding?: PrizeFundingRecord | null;
   bracketNodes?: BracketMatchNode[];
+  secondsLeft?: number | null;
+  actionBusy?: boolean;
   onModeChange?: (mode: SpectatorViewMode) => void;
   onRequestResync?: () => void;
+  onChaseHotSeat?: (optionId: string) => void;
+  onChaseChaser?: (optionId: string) => void;
+  onChaseAdvance?: () => void;
+  onOpenProfile?: (userId: string) => void;
+  chaseReactionSlot?: ReactNode;
+  chasePostMatchSlot?: ReactNode;
 }
 
 /**
@@ -52,14 +63,23 @@ export function LiveArenaSpectatorShell({
   initialMode = "full_broadcast",
   viewerUserId,
   playerNames = {},
+  profilesById = {},
   audienceCount = 0,
   broadcastDelayMs = 0,
   adSurface = "round_break",
   sponsorBanner = null,
   prizeFunding = null,
   bracketNodes,
+  secondsLeft = null,
+  actionBusy = false,
   onModeChange,
   onRequestResync,
+  onChaseHotSeat,
+  onChaseChaser,
+  onChaseAdvance,
+  onOpenProfile,
+  chaseReactionSlot,
+  chasePostMatchSlot,
 }: LiveArenaSpectatorShellProps) {
   const [mode, setMode] = useState<SpectatorViewMode>(initialMode);
   const [effectsOptIn, setEffectsOptIn] = useState(initialMode === "full_broadcast");
@@ -252,10 +272,21 @@ export function LiveArenaSpectatorShell({
                       : "border-white/10 bg-white/[0.03] text-zinc-100"
                 }`}
               >
-                <span className="truncate font-semibold">
-                  {isWinner ? "★ " : ""}
-                  {nameOf(uid)}
-                </span>
+                {onOpenProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenProfile(uid)}
+                    className="truncate font-semibold text-left hover:text-amber-300 transition-colors cursor-pointer"
+                  >
+                    {isWinner ? "★ " : ""}
+                    {nameOf(uid)}
+                  </button>
+                ) : (
+                  <span className="truncate font-semibold">
+                    {isWinner ? "★ " : ""}
+                    {nameOf(uid)}
+                  </span>
+                )}
                 <span className="font-mono font-bold tabular-nums text-amber-300">{score}</span>
               </li>
             );
@@ -291,6 +322,22 @@ export function LiveArenaSpectatorShell({
               <p className="text-sm text-zinc-100">{stage.projection.activeQuestion.prompt}</p>
             )}
           </div>
+        ) : stage.gameType === "chase" && !("board" in stage) && stage.projection.chaseView ? (
+          <ChaseStage
+            view={stage.projection.chaseView}
+            mode={mode}
+            viewerUserId={viewerUserId}
+            playerNames={playerNames}
+            profilesById={profilesById}
+            secondsLeft={secondsLeft}
+            actionBusy={actionBusy}
+            onSubmitHotSeat={onChaseHotSeat}
+            onSubmitChaser={onChaseChaser}
+            onAdvanceTurn={onChaseAdvance}
+            onOpenProfile={onOpenProfile}
+            reactionSlot={chaseReactionSlot}
+            postMatchSlot={chasePostMatchSlot}
+          />
         ) : stage.gameType === "penalty_clash" && !("board" in stage) && stage.projection.penaltyRound ? (
           <PenaltyClashStage
             projection={stage.projection.penaltyRound}

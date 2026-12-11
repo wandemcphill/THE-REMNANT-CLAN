@@ -11,7 +11,8 @@ export type CompetitionGameType =
   | "drop_zone"
   | "roll_and_drop"
   | "penalty_clash"
-  | "box_battle";
+  | "box_battle"
+  | "chase";
 
 /** Canonical verified event types consumed by the universal Live Arena & replay log. */
 export type ArenaEventType =
@@ -34,6 +35,13 @@ export type ArenaEventType =
   | "penalty.choice_locked"
   | "penalty.choices_locked"
   | "drop.token_landed"
+  | "chase.hot_seat_locked"
+  | "chase.chaser_locked"
+  | "chase.question_revealed"
+  | "chase.turn_advanced"
+  | "chase.stage_eliminated"
+  | "chase.sudden_death_started"
+  | "chase.forfeited"
   | "commentary.posted"
   | "sponsor.break_started";
 

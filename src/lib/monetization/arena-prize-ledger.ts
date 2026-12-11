@@ -59,6 +59,7 @@ export function extractArenaWinnerUserId(
       return engine.winnerId ?? null;
     case "drop_zone":
     case "roll_and_drop":
+    case "chase":
       return engine.state.winnerId ?? null;
   }
 }

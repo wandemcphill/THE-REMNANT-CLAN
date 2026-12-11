@@ -9,13 +9,19 @@ import {
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import {
   allReadyGroups,
-  buildQueuedQuizMatch,
+  buildQueuedMatch,
   SERVER_QUEUE_RATING,
 } from "@/lib/arena/queue-match";
 import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
 import type { ArenaServerService } from "@/lib/arena/server-service";
 
-const MODES = new Set<MatchmakingQueueMode>(["duel_1v1", "three_player"]);
+const MODES = new Set<MatchmakingQueueMode>([
+  "duel_1v1",
+  "three_player",
+  "chase_2p",
+  "chase_3p",
+  "chase_4p",
+]);
 const QUEUE_LOAD_LIMIT = 200;
 const MAX_DRAIN_GROUPS_PER_REQUEST = 5;
 const DEFAULT_STALE_TICKET_SECONDS = 900;
@@ -295,7 +301,7 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       }
 
       try {
-        const built = buildQueuedQuizMatch({
+        const built = buildQueuedMatch({
           mode: input.mode,
           participantIds: group.participantIds,
           serverRngSalt: input.salt,
@@ -424,7 +430,7 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
     }
     if (!body.mode || !MODES.has(body.mode as MatchmakingQueueMode)) {
       return NextResponse.json(
-        { error: "mode must be duel_1v1 or three_player" },
+        { error: "mode must be duel_1v1, three_player, chase_2p, chase_3p, or chase_4p" },
         { status: 400 }
       );
     }

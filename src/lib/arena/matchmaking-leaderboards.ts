@@ -1,6 +1,17 @@
 import { createHash } from "node:crypto";
 
-export type MatchmakingQueueMode = "duel_1v1" | "three_player";
+export type MatchmakingQueueMode =
+  | "duel_1v1"
+  | "three_player"
+  | "chase_2p"
+  | "chase_3p"
+  | "chase_4p";
+
+export function requiredPlayersForQueueMode(mode: MatchmakingQueueMode): number {
+  if (mode === "chase_4p") return 4;
+  if (mode === "three_player" || mode === "chase_3p") return 3;
+  return 2;
+}
 
 export interface QueueTicket {
   userId: string;
@@ -72,7 +83,7 @@ export class MatchmakingQueue {
       const anchor = ordered[i];
       if (consumed.has(anchor.userId)) continue;
 
-      const requiredPlayers = anchor.mode === "three_player" ? 3 : 2;
+      const requiredPlayers = requiredPlayersForQueueMode(anchor.mode);
       const anchorSpread = allowedRatingSpread(nowMs - anchor.enqueuedAtMs);
       const group: QueueTicket[] = [anchor];
 

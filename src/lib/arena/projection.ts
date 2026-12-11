@@ -1,4 +1,5 @@
 import type { ArenaEventEnvelope, CompetitionGameType } from "./events";
+import type { ProjectedChaseView } from "@/lib/games/chase";
 
 export type SpectatorViewMode = "full_broadcast" | "low_data";
 export type ViewerRole = "spectator" | "contestant" | "host" | "commentator";
@@ -65,6 +66,7 @@ export interface AuthoritativeMatchState {
     nextOpponentId?: string;
     finalBracketResults?: Record<string, string>;
   };
+  chaseView?: ProjectedChaseView;
 }
 
 export interface ProjectMatchViewOptions {
@@ -133,6 +135,7 @@ export interface ProjectedMatchState {
     nextOpponentId?: string;
     finalBracketResults?: Record<string, string>;
   };
+  chaseView?: ProjectedChaseView;
 }
 
 /**
@@ -228,6 +231,7 @@ export function projectMatchStateForViewer(
     winnerId: state.winnerId,
     upcomingQuestionCount: state.upcomingQuestions.length,
     ...(state.gameShowMeta ? { gameShowMeta: state.gameShowMeta } : {}),
+    ...(state.chaseView ? { chaseView: state.chaseView } : {}),
   };
 
   if (!isLowData && state.recentAnimationHistory) {
