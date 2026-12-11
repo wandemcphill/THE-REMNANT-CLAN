@@ -2,35 +2,38 @@
 
 **Classification:** A = production-ready evidence · B = integrated + automated tests · C = integrated, weak tests · D = partial / gated · E = UI-only or stub · F = missing · G = contradicting product rules  
 
-**Scope date:** 2026-12-11 · Code base: `main` @ `bbdc218` (+ noted open PRs)
+**Scope date:** 2026-12-11 · Code base: `main` @ `2d87658` (merged #256–#268)  
+**Migrations on `main`:** through `20261285` · Open: #269 may add `20261286`  
+**Live DB:** apply of `20261279`–`20261285` still pending owner credentials — do **not** claim live-applied
 
 | ID | Capability | Class | Evidence | Gap / next |
 |---|---|---|---|---|
-| FP-AUTH | Username/password auth + staff resets | B | `/auth`, `clan-config`, `/admin/resets`, migrations | Role-matrix journey retest |
-| FP-ROLES | Role hierarchy + DM boundary | B | RLS `can_dm_pair`, UI gates | Full forbidden-API matrix |
+| FP-AUTH | Username/password auth + staff resets | B | `/auth`, `clan-config`, `/admin/resets`, `#264` role/reset hardening (`20261282`) | Role-matrix journey retest; live apply `20261282` |
+| FP-ROLES | Role hierarchy + DM boundary | B | RLS `can_dm_pair`, UI gates, `#264` ClanRole lock | Full forbidden-API matrix |
 | FP-PRIVACY | Anon profile column privacy | B | `20261249`, public-profile helpers | Continuous grant audits |
-| FP-LEDGER | Double-entry TRC Coin ledger | B | `trc_coin_post_transaction`, wallet summary RPC, unit tests | Live supply reconcile spot-check (owner) |
-| FP-WALLETS | Ordinary / promo / prize buckets | B | phase4 classifications, wallet-rules tests, 20261270 fixes | — |
-| FP-CLAIM | Daily 5 TRC manual claim | B | `/wallet/claim`, `trc_claim_daily_promotional` | Journey retest |
-| FP-RAFFLE | 7 weekday draws + buy/settle | C | Templates + RPCs + harnesses in CI; member list filter (`raffle-listing`) | Journey retest; optional orphan DB cleanup TQ-09 |
+| FP-LEDGER | Double-entry TRC Coin ledger | B | `trc_coin_post_transaction`, wallet summary RPC, `#260` integrity guards (`20261280`) | Live apply `20261280`; owner supply reconcile |
+| FP-WALLETS | Ordinary / promo / prize buckets | B | phase4 classifications, wallet-rules + integrity tests | — |
+| FP-CLAIM | Daily 5 TRC manual claim | B | `/wallet/claim`, `trc_claim_daily_promotional` (advisory lock via `#260`) | Journey retest |
+| FP-RAFFLE | 7 weekday draws + buy/settle | B | Templates + RPCs + harnesses; listing filter (`#257`); orphan lock (`#262` / `20261281`); owner cancel (`#268`) | Journey retest; live apply `20261281` |
 | FP-GIVEAWAY | Recharge PIN / lucky draws | C | `/giveaways`, enter/draw RPCs | Separate from raffle — keep separate |
-| FP-P2P | Trader marketplace escrow | B | marketplace pages, p2p RPCs, oversell harness | — |
-| FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route + Actions workflow (#258) | Owner secrets for live cron; sandbox/ops |
+| FP-P2P | Trader marketplace escrow | B | marketplace pages, p2p RPCs, oversell harness | Owner expire UI extras in open `#269` |
+| FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route + Actions workflow (`#258`) | Owner: `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` for live cron |
 | FP-KYC | Trader KYC private storage | B | dedicated upload routes, server-only | — |
-| FP-TREASURY | Owner + delegated permissions | C | treasury UI + RPCs | Confirm live permission rows |
-| FP-BOX | Box Games / battles | C | `/battles`, box-games lib | Not Arena |
+| FP-TREASURY | Owner + delegated permissions | C | treasury UI + RPCs; `#265` sponsor grant audit | Confirm live permission rows |
+| FP-BOX | Box Games / battles | C | `/battles`, box-games lib; `#265` live-wheel prize isolation | Not Arena |
 | FP-ARENA-ENGINES | Six game engines + rehearsal | B | `/admin/arena-preview`, vitest | — |
-| FP-ARENA-PERSIST | DB store + atomic RPC | D | migrations `20261273+`; env gate off by default | Owner env flags |
-| FP-ARENA-QUEUE | Matchmaking queue | D | tickets/claim on `main`; **release fix in #256** | Merge/deploy #256; multi-account |
+| FP-ARENA-PERSIST | DB store + atomic RPC | D | migrations `20261273+` on `main`; env gate off by default | Owner: `TRC_ARENA_DB_ENABLED=1` + schema live |
+| FP-ARENA-QUEUE | Matchmaking queue | D | `#256` release + `#266` stuck-live abandon on `main`; cancel route | Code landed; still D until live env + multi-account |
 | FP-ARENA-RT | Broadcast/Presence | C | `use-arena-realtime` | Needs enabled storage |
-| FP-ADS | Ad telemetry + prize funding gate | B | telemetry route, prize-funding tests, PR #254 badge rule | — |
-| FP-CAMPAIGNS | Campaigns + evidence | B | campaign harness in CI | — |
-| FP-COMMS | Outbox + push/SMS/email/WA | C | worker routes + comms harness | Provider secrets owner |
-| FP-NOTIF | Notifications inbox/badge | C | Realtime badge wiring | — |
+| FP-ADS | Ad inventory + prize funding gate | B | telemetry, prize-funding tests, `#267` inventory/review (`20261284`) | Live apply `20261284` |
+| FP-CAMPAIGNS | Campaigns + evidence | B | campaign harness in CI; evidence-review helpers | — |
+| FP-COMMS | Outbox + push/SMS/email/WA | C | worker routes + `#261` delivery truth + `#268` admin auth (`20261285`) | Provider secrets owner; live apply `20261285` |
+| FP-NOTIF | Notifications inbox/badge | C | Realtime badge + `#261` truthful send status | Provider acceptance before `sent` |
 | FP-MEDIA | Upload Cloudinary/R2/Supabase | B | `/api/upload`, media harness | — |
 | FP-TIKTOK | LIVE bridge / sync | C | automation routes + bridge script | Token secrets |
 | FP-MOBILE | PWA + Capacitor shells | C | `manifest`, `sw.js`, android/ios | Signed store builds |
-| FP-CI | PR validation | B | 5-job workflow; #256 green | Docker-less agents rely on CI |
+| FP-ADMIN | Admin command + auth gates | B | `#268` comm/quiz/raffle owner controls; `#269` open extras | Live RLS for admin surfaces |
+| FP-CI | PR validation | B | 5-job workflow; merge wave green | Docker-less agents rely on CI |
 
 ## Product-rule contradictions (G)
 
@@ -40,4 +43,21 @@ None newly verified this session. Preserve terminology: **affiliates** (not athl
 
 | PR | Effect |
 |---|---|
-| [#256](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/256) | Moves Arena queue from D→C/B once merged+deployed+multi-account tested; subscriber empty-handle copy |
+| [#269](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/269) | Admin extras: RLS align (`20261286` if lands), owner-nav hide, P2P expire UI — **open**, not on `main` yet |
+
+## Merged wave (code on `main`, live apply pending)
+
+| PR | Title (short) |
+|---|---|
+| #256 | Arena queue assignment release |
+| #257 | Engineering workspace + raffle listing filter |
+| #258 | Wholesale recover Actions scheduler |
+| #259 | npm audit remediation |
+| #260 | Wallet/ledger integrity guards |
+| #261 | Notification delivery truth |
+| #262 | Raffle orphan seed schedule lock |
+| #264 | Auth role + staff reset hardening |
+| #265 | Box/stage prize isolation + sponsor audit |
+| #266 | Arena stuck-live abandon |
+| #267 | Ads inventory + inquiry review |
+| #268 | Admin auth gaps + raffle owner controls |

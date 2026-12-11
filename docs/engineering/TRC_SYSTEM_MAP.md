@@ -1,8 +1,8 @@
 # TRC System Map
 
-**Verified against code on:** `main` @ `bbdc218` (2026-12-11)  
+**Verified against code on:** `main` @ `2d87658` (2026-12-11, post-merge #256–#268)  
 **Hints only (do not treat as current truth):** root `TRC_*.md`, older `docs/AUTONOMOUS_*`.  
-**Prior session map:** open PR #256 adds `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` — absorb after merge; this file is the engineering workspace map.
+**Companion:** `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` (merged via #256 wave) — deeper journey detail; this file remains the engineering workspace map.
 
 ## 1. Runtime topology
 
@@ -24,6 +24,7 @@ Browser / PWA / Capacitor WebView
 | Roles | `profiles.role`: `mumcy_imisi`, `chief_moderator`, `moderator`, `gifter`, `partner`, `affiliate`, `member` |
 | Admin helper | `isClanAdmin()` = owner \|\| chief_moderator — **not** treasury authority |
 | Owner finance | `mumcy_imisi` / `isPlatformOwnerRole`; delegation via `trc_coin_treasury_permissions` |
+| Role lock | `#264` / `20261282` — ClanRole changes + staff password resets hardened |
 | DMs | DB `private.can_dm_pair` — Mumcy ↔ privileged roles only |
 | Public profiles | Column grants / `PUBLIC_PROFILE_FIELDS`; seal verify RPC |
 
@@ -42,10 +43,10 @@ Browser / PWA / Capacitor WebView
 
 ## 4. API inventory
 
-33 route handlers. Clusters:
+35 route handlers. Clusters:
 
-- **Arena:** `/api/arena/queue`, `/api/arena/matches`, `/api/arena/matches/[matchId]/{actions,snapshot,replay}`, `/api/arena/ads/telemetry`
-- **Finance:** wholesale checkout/recover, raffle draw/generate, p2p expire, opening inventory, KYC upload/document-url, Paystack/Korapay webhooks
+- **Arena:** `/api/arena/queue`, `/api/arena/matches`, `/api/arena/matches/[matchId]/{actions,cancel,snapshot,replay}`, `/api/arena/ads/telemetry`
+- **Finance:** wholesale checkout/recover, raffle draw/generate/cancel, p2p expire, opening inventory, KYC upload/document-url, Paystack/Korapay webhooks
 - **Communications:** dispatch, worker, push subscribe, phone, provider webhooks
 - **Automation:** go-live-blast, live-gift, sync-tiktok, tiktok-publish
 - **Media / misc:** `/api/upload`, verify-battle-video, follows, gifts/send, quizzes/create-pack
@@ -55,26 +56,27 @@ Browser / PWA / Capacitor WebView
 | Layer | Notes |
 |---|---|
 | Baseline | `supabase/baseline` + ordered migrations |
-| On `main` | Through `20261278` (arena queue + ad signals) |
-| Open on PR #256 | `20261279` release terminal queue assignments (claimed applied live) |
+| On `main` | Through `20261285` (arena release, wallet integrity, raffle orphan, auth harden, stage/sponsor, ads inventory, comm admin) |
+| Open #269 | May add `20261286` RLS align — **not on `main` yet** |
+| Live apply | `20261279`–`20261285` **pending** owner DB credentials — do not claim applied |
 | Draft (not migrations) | `docs/expansion/*.sql` still present; Arena schema already promoted as `20261273+` on `main` |
-| Ledger | Double-entry `trc_coin_*`; wallet classifications ordinary / promotional / withdrawable_prize |
-| Raffles | Templates Mon–Sun prices `100…10000` TRC (₦ face values); generator + commit-reveal settle workers |
-| Arena | `trc_arena_*` tables + atomic commit RPC; queue tickets/assignments; gated by `TRC_ARENA_DB_ENABLED` |
+| Ledger | Double-entry `trc_coin_*`; wallet classifications ordinary / promotional / withdrawable_prize; `#260` integrity guards |
+| Raffles | Templates Mon–Sun prices `100…10000` TRC (₦ face values); generator + commit-reveal settle; orphan schedule lock `#262` |
+| Arena | `trc_arena_*` tables + atomic commit RPC; queue tickets/assignments + terminal release `#256` + stuck-live abandon `#266`; gated by `TRC_ARENA_DB_ENABLED` |
 
 ## 6. Major journeys (code-traced)
 
 | Journey | Entry → Authority | Status |
 |---|---|---|
 | Register / login | `/auth` → Supabase Auth | INTEGRATED (not multi-account retested here) |
-| Daily 5 TRC claim | `/wallet/claim` → `trc_claim_daily_promotional` | INTEGRATED |
-| Raffle enter | `/raffle` → `trc_raffle_buy_tickets` | INTEGRATED; listing hygiene gap (TQ-02) |
+| Daily 5 TRC claim | `/wallet/claim` → `trc_claim_daily_promotional` | INTEGRATED (+ advisory lock `#260`) |
+| Raffle enter | `/raffle` → `trc_raffle_buy_tickets` | INTEGRATED; member listing filtered (`#257`); orphan lock (`#262`) |
 | P2P sell prize | `/marketplace/sell` → p2p RPCs using withdrawable_prize | INTEGRATED (post-20261270) |
-| Wholesale buy | `/trader/wholesale` → checkout + webhooks | INTEGRATED; recover cron unwired |
-| Arena queue | `/arena` → `/api/arena/queue` → claim RPC | Broken on `main` until #256 deploy; live SQL ahead |
-| Box games | `/battles` → box RPCs | INTEGRATED (separate from Arena) |
+| Wholesale buy | `/trader/wholesale` → checkout + webhooks | INTEGRATED; recover Actions wired (`#258`); live cron needs secrets |
+| Arena queue | `/arena` → `/api/arena/queue` → claim RPC | Code on `main` (#256/#266); gated until owner env + live schema |
+| Box games | `/battles` → box RPCs | INTEGRATED (separate from Arena; `#265` wheel isolation) |
 | Giveaways | `/giveaways` → enter/draw RPCs | INTEGRATED (separate from raffle) |
-| Ads / prize badge | telemetry + `canAdvertisePrizePool` | INTEGRATED; badge requires reconciled settlement |
+| Ads / prize badge | telemetry + `canAdvertisePrizePool` + inventory (`#267`) | INTEGRATED; badge requires reconciled settlement |
 
 ## 7. CI / what can be tested here
 

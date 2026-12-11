@@ -22,13 +22,13 @@ Daily claim RPC posts **only** to promotional and never to withdrawable prize.
 3. **`trc_raffle_buy_tickets`** — `promotional_amount` is now a material idempotency argument (aligned with P2P order arg binding).
 4. **Wallet UI** — hero label is **Ordinary available** so promotional/prize are not mistaken for the giftable balance.
 
-## Docs note vs PR #257
+## Docs note (post-merge)
 
-Full `TRC_FEATURE_PARITY.md` / `TRC_TASK_QUEUE.md` / `TRC_ENGINEERING_LOG.md` / `TRC_AGENT_STATE.md` live on PR #257’s engineering workspace branch, not on `main`. This file is the focused addition on the wallet integrity branch to avoid fighting that PR. After #257 merges, fold this finding into those registers (suggested queue id: wallet idempotency / claim lock).
+#257 and #260 are both on `main`. Findings here are folded into `TRC_FEATURE_PARITY.md` (FP-LEDGER / FP-CLAIM) and `TRC_TASK_QUEUE.md` (TQ-11 done). Keep this file as the focused change note for `20261280`.
 
 ## Remaining risks (not fixed here)
 
 - `trc_coin_post_transaction` still returns a committed replay without comparing posting payloads; RPC-level binding covers convert/claim/buy.
-- Live apply of `20261280` is an owner step (no production migration in this PR).
+- Live apply of `20261280` remains an owner step (pending rotated DB credentials with `20261279`–`85`).
 - Disposable Postgres harnesses are CI-only on this VM (no Docker).
-- Do not conflate with raffle listing (#257) or arena queue (#256).
+

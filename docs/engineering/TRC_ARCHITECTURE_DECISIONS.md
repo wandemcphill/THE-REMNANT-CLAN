@@ -12,19 +12,21 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 ---
 
-## ADR-002 — Do not duplicate open PR #256
+## ADR-002 — Arena queue release lands via #256 (historical)
 
-**Context:** Live DB has `20261279`; `main` lacks migration + queue route calling `trc_arena_active_queue_match`. PR #256 is open with all CI green.  
-**Decision:** Do not re-implement queue release on a parallel branch. Document merge/deploy as P0 owner action; stack later Arena work after #256 lands or rebase onto it.  
-**Consequences:** App/live drift remains until merge+deploy; this loop works on independent gaps first.
+**Context:** Live DB was reported ahead of `main` on `20261279`; app lacked terminal assignment release.  
+**Decision (then):** Do not re-implement queue release on a parallel branch; wait for #256.  
+**Status now:** #256 **merged** on `main`. Remaining gap is owner live apply + `TRC_ARENA_*` env (fail-closed).  
+**Consequences:** Do not reopen duplicate queue-release branches; treat TQ-03 as code-done / env-blocked.
 
 ---
 
-## ADR-003 — Prefer app-side raffle listing filter before orphan-cancel migration
+## ADR-003 — App-side raffle listing filter before orphan-cancel migration (historical)
 
-**Context:** `20261205` seeded seven `trc_raffle_draws` without `draw_at`/`sales_close_at`. `/raffle` selects all rows. Next migration number `20261279` is claimed by PR #256.  
-**Decision:** First fix is a pure listing helper + page query filter (no new migration). Optional cancel/cleanup migration only after #256 merges (`20261280+`).  
-**Consequences:** UI hygiene ships without migration conflict; orphans may still exist in DB until a later cleanup.
+**Context:** `20261205` seeded seven `trc_raffle_draws` without `draw_at`/`sales_close_at`.  
+**Decision (then):** Ship listing helper first (#257); cleanup migration after #256 (`20261281` via #262).  
+**Status now:** Both merged. Member UI filters; active draws require schedule.  
+**Consequences:** Keep listing filter even after DB cleanup; orphans must not reappear without schedule.
 
 ---
 
@@ -32,7 +34,7 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** Prior docs assert live payment_mode and migration applies.  
 **Decision:** This agent never claims production DB/migration/payment/deploy success without direct evidence from this session. Cite prior docs as “reported,” not re-verified.  
-**Consequences:** Owner blockers remain explicit; CI + local unit tests are the default verification plane here.
+**Consequences:** Owner blockers remain explicit; CI + local unit tests are the default verification plane here. Live apply of `20261279`–`85` is **pending**, not claimed.
 
 ---
 
@@ -40,7 +42,7 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** Competitive RNG and persistent store require `TRC_ARENA_RNG_SALT` and `TRC_ARENA_DB_ENABLED=1`.  
 **Decision:** Keep defaults off; 503 storage/RNG errors are correct until owner configures host. Do not enable via code default.  
-**Consequences:** Member queue “doesn’t work” in misconfigured envs by design.
+**Consequences:** Member queue “doesn’t work” in misconfigured envs by design — FP-ARENA-QUEUE stays **D** until live env.
 
 ---
 
@@ -48,12 +50,21 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** `recoverStaleWholesaleOrders` needs the Next.js service-role client; there is no Postgres-only recover RPC.  
 **Decision:** Schedule `POST /api/finance/wholesale/recover` from `.github/workflows/trc-wholesale-recover.yml` using `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET`. Skip scheduled runs when secrets are unset.  
+**Status now:** Workflow **merged** (#258). Live cron still blocked on owner secrets.  
 **Consequences:** Code can ship without live secrets; owner must configure Actions + host env before recovery runs in production.
 
 ---
 
 ## ADR-007 — Parallel agent ownership
 
-**Context:** Coordinator assigned TQ-08, wallet/ledger, and TQ-04 Arena abandonment to other agents.  
-**Decision:** Mark those tasks `owned_elsewhere`; do not duplicate. This agent keeps #257/#258 for review fixes and takes READY non-conflicting work (e.g. TQ-09 raffle orphan cleanup).  
+**Context:** Coordinator assigns parallel streams (Arena, npm audit, wallet, admin extras).  
+**Decision:** Mark conflicting tasks `owned_elsewhere`; do not duplicate open PRs (currently #269).  
 **Consequences:** Clear non-overlap; update the queue whenever ownership changes.
+
+---
+
+## ADR-008 — Post-merge docs refresh before new feature work
+
+**Context:** Merge wave #256–#268 left engineering registers describing open/blocked PRs that are now on `main`.  
+**Decision:** Refresh parity/queue/state/plan/log (and clearly stale map/ADRs/gates) before selecting new implementation work.  
+**Consequences:** Agents pick from current blockers (owner env/secrets/live migrate) instead of re-shipping merged code.

@@ -9,35 +9,51 @@ auth/roles → DB/RLS parity → wallets/ledger → raffle → marketplace/whole
 → giveaways/box → arena ops → ads/campaigns → notifications/comms → mobile/CI polish
 ```
 
-## Wave 0 — Workspace & truth (this PR)
+## Wave 0 — Workspace & truth (done)
 
-1. Create `docs/engineering/*` durable workspace.
-2. Reconcile open PR #256 / live `20261279` as external P0 (do not duplicate).
-3. Record what is testable on this VM vs CI.
+1. `docs/engineering/*` durable workspace — **merged** (#257).
+2. Arena queue release `#256` — **merged** on `main` (live env still owner-blocked).
+3. Post-merge docs refresh — **this PR** (TQ-16).
 
-## Wave 1 — Highest-priority verified gaps
+## Wave 1 — Highest-priority remaining gaps
 
 | Priority | Item | Why first | Dependency |
 |---|---|---|---|
-| P0 | Owner merge/deploy #256 | Live SQL ahead of `main` app for Arena queue | Owner |
-| P0 | Owner rotate DB password | Credential exposure reported | Owner |
-| P0 | Owner Arena env flags | Queue/RNG fail-closed | Owner + #256 |
-| P1 | Raffle listing hygiene (TQ-02) | Member money surface shows orphan/history noise | None (app-only) |
-| P1 | Document/wire wholesale recover cron | Stale reservations hold inventory | Host secret + scheduler |
-| P1 | Stuck `live` Arena abandonment (TQ-04) | Assignments never release if match never ends | Prefer after #256 |
-| P2 | npm audit (vitest/tar) deliberate bumps | Supply-chain hygiene | Careful lockfile |
-| P2 | Journey retests (claim, raffle, P2P) | Parity classes C→B | Test accounts |
+| P0 | Owner rotate DB password (TQ-06) | Credential exposure; blocks safe live migrate | Owner |
+| P0 | Owner live-apply `20261279`–`85` (TQ-13) | Repo ahead of live; do not claim applied | TQ-06 |
+| P0 | Owner Arena env flags (TQ-07) | Queue/RNG fail-closed until set | Live Arena schema |
+| P0 | Owner finance worker secrets (TQ-12) | Wholesale recover Actions no-ops without secrets | Owner |
+| P1 | Journey retests claim/raffle/P2P (TQ-10) | Parity confidence after integrity wave | Test accounts |
+| P1 | Provider secrets go-live checklist (TQ-14) | Comms + payments | Owner |
+| P2 | Open #269 admin extras | RLS/nav/P2P expire polish | CI; do not duplicate |
+
+## Wave 1 — Completed in merge wave (#256–#268)
+
+| Item | PR |
+|---|---|
+| Arena queue assignment release | #256 |
+| Engineering workspace + raffle listing filter | #257 |
+| Wholesale recover Actions scheduler | #258 |
+| npm audit remediation | #259 |
+| Wallet/ledger integrity guards | #260 |
+| Notification delivery truth | #261 |
+| Raffle orphan seed schedule lock | #262 |
+| Auth role + staff reset hardening | #264 |
+| Box/stage prize isolation + sponsor audit | #265 |
+| Arena stuck-live abandon | #266 |
+| Ads inventory + inquiry review | #267 |
+| Admin auth + raffle owner controls | #268 |
 
 ## Wave 2 — Integrity deepening
 
-- Optional DB cancel of null-schedule raffle seed orphans (`20261280+` after #256).
 - Forbidden-role API matrix tests for finance + Arena staff create.
 - Confirm `payment_mode` / provider toggles with owner (do not flip in code).
+- Multi-account Quiz Arena through complete → requeue (after TQ-07).
+- Fold open `#269` findings into parity once merged.
 
 ## Wave 3 — Product completion
 
-- Multi-account Quiz Arena through complete → requeue.
-- Expand member queue only with explicit product approval (today: Quiz Arena only).
+- Expand member Arena queue only with explicit product approval (today: Quiz Arena only).
 - Communications provider go-live checklist.
 - Mobile signing / store artifacts.
 

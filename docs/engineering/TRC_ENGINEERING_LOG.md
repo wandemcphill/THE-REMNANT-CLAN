@@ -4,6 +4,28 @@ Append-only session log. Newest entries at the top.
 
 ---
 
+## 2026-12-11 — Africa/Lagos — Docs refresh after merge wave #256–#268
+
+### PLANNING
+- Objective: rewrite stale engineering registers so they match `main` @ `2d87658`.
+- Constraints: no live DB migrations; do not claim `20261279`–`85` applied; note open #269 / possible `20261286`.
+
+### INVESTIGATION
+- Merged on `main`: #256–#262, #264–#268 (no #263). Open: #269 admin extras.
+- Migrations on `main`: through `20261285`. Live apply of `20261279`–`85` still pending owner DB credentials.
+- Owner blockers unchanged: DB password rotation; `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT`; `TRC_FINANCE_WORKER_SECRET` / live cron; provider secrets.
+
+### IMPLEMENTATION
+- Updated `TRC_FEATURE_PARITY.md`, `TRC_TASK_QUEUE.md`, `TRC_AGENT_STATE.md`, `TRC_IMPLEMENTATION_PLAN.md`, `TRC_ENGINEERING_LOG.md`.
+- Touched `TRC_SYSTEM_MAP.md`, `TRC_ARCHITECTURE_DECISIONS.md`, `TRC_RELEASE_GATES.md` where clearly stale; noted fold for `wallet-ledger-integrity-2026-12-11.md`.
+- Reclassified: Arena queue code landed (#256/#266) but **FP-ARENA-QUEUE stays D** until live env; raffle/ledger/auth/ads/admin rows advanced on evidence.
+
+### VERIFICATION
+- Docs-only diff; no production claims.
+- PR branch: `cursor/engineering-docs-refresh-a51d`.
+
+---
+
 ## 2026-12-11 — Africa/Lagos — #258 green; ownership rebalance; TQ-09
 
 ### VERIFICATION
@@ -16,6 +38,8 @@ Append-only session log. Newest entries at the top.
 
 ### NEXT
 - TQ-09: cancel null-schedule `20261205` raffle seed rows via `20261280` on #256 base.
+
+**Postscript (same day):** #256–#268 merged to `main`. TQ-09 shipped as #262 / `20261281`. Historical “hold for merge” above is superseded.
 
 ---
 
@@ -52,6 +76,8 @@ Append-only session log. Newest entries at the top.
 - Post-change: raffle-listing tests + full suite **319/319** + `tsc --noEmit`.
 - PR: https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257 (branch `cursor/engineering-workspace-baseline-4c9f`).
 - Related open P0: https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/256 (queue release; CI green).
+
+**Postscript (same day):** Discrepancies 1/3/4/5 addressed in merge wave (#256/#257/#258/#266). Live env + credential apply remain owner P0.
 
 ---
 

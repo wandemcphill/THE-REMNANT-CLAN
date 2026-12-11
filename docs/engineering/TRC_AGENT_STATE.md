@@ -1,33 +1,42 @@
 # TRC Agent State
 
-**Updated:** 2026-12-11 10:45 Africa/Lagos  
-**Agent:** Grok Build principal engineer (`bc-06e12e55-e696-5bb3-93a2-8005182d4c9f`)  
-**Repo:** `wandemcphill/THE-REMNANT-CLAN`
+**Updated:** 2026-12-11 11:00 Africa/Lagos  
+**Agent:** Grok Build worker (`bc-f3582f17-52ab-5512-b4cc-d068da86a51d`) · Project TRC-15  
+**Repo:** `wandemcphill/THE-REMNANT-CLAN`  
+**Base:** `main` @ `2d87658`
 
 ## Phase
 
-`VERIFICATION` — TQ-09 shipped as PR #262 (stacked on #256). Holding #257/#258/#262 for CI/review; no merge without owner.
+`DOCUMENTATION` — Merge wave #256–#268 is on `main`. Refreshing `docs/engineering/*` so registers match reality. No live DB apply from this agent.
 
 ## Owned PRs
 
 | PR | Branch | CI | Notes |
 |---|---|---|---|
-| [#257](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/257) | `cursor/engineering-workspace-baseline-4c9f` | SUCCESS @ `8159aa8` | Review-only; may be forked later |
-| [#258](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/258) | `cursor/wholesale-recover-scheduler-4c9f` | SUCCESS @ `ae3b699` | Owner must set Actions secrets for live cron |
-| [#262](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/262) | `cursor/raffle-orphan-seed-cleanup-4c9f` | watching | Stacked on #256; `20261281` schedule lock |
+| (this) | `cursor/engineering-docs-refresh-a51d` | pending | Docs-only refresh after merge wave |
 
 ## Parallel ownership (do not duplicate)
 
 | Work | Owner |
 |---|---|
-| TQ-04 Arena abandonment | `bc-711df974` |
-| TQ-08 npm audit | `bc-1f41f0b7` |
-| Wallet/ledger integrity | `bc-44315332` |
-| Auth / notifications | other workers (skip) |
+| Open PR #269 admin extras (`20261286`) | other worker — skip |
+
+## Merged on `main` (wave complete)
+
+#256 arena queue · #257 workspace docs · #258 wholesale recover · #259 npm audit · #260 wallet ledger · #261 notifications truth · #262 raffle orphan · #264 auth RLS · #265 box/stage · #266 arena abandon · #267 ads · #268 admin
+
+## Migrations
+
+| Plane | Status |
+|---|---|
+| Repo `main` | Through `20261285` |
+| Open #269 | May add `20261286` — not merged |
+| Live apply `20261279`–`85` | **Pending** owner DB credentials — not claimed applied |
 
 ## Blockers (owner)
 
-1. Merge/deploy #256 / #257 / #258 when authorized.
-2. Rotate Supabase DB password.
-3. Configure `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` (Actions + host) for #258.
-4. Arena env flags after #256 deploy.
+1. Rotate Supabase DB password.
+2. Apply migrations `20261279`–`20261285` (and `20261286` if #269 lands) with rotated credentials.
+3. Set `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT` after Arena schema is live.
+4. Configure `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` (Actions + host) for wholesale recover cron.
+5. Provider secrets (comms + payments) for go-live.

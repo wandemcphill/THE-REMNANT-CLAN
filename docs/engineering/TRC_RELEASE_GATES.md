@@ -17,13 +17,14 @@ A change is **not** merge-ready until the applicable gates pass. Never claim pro
 - [ ] Disposable Postgres communications harness
 - [ ] Fresh database replay + Phase0/Arena/raffle/p2p harnesses
 
-Docs-only PRs may skip CI via `paths-ignore` — still require human skim for accuracy.
+Docs-only PRs may skip CI via `paths-ignore` — still require human skim for accuracy. Project preference: auto-merge when CI is fully green.
 
 ## Gate C — Database
 
 - [ ] New migrations are ordered, idempotent where intended, and replayable from baseline
 - [ ] Do **not** apply unverified migrations to production from this agent
-- [ ] If live already has a migration ahead of `main`, sync app code via PR before enabling related env flags
+- [ ] Repo `main` is through `20261285`; live apply of `20261279`–`85` is **owner-pending** (rotated credentials) — never claim applied without evidence
+- [ ] If open PR adds `20261286` (#269), wait for merge before planning that live apply
 
 ## Gate D — Finance / payments
 
@@ -37,11 +38,11 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 - [ ] Fail-closed without `TRC_ARENA_RNG_SALT` for competitive dice
 - [ ] Persistent store only when `TRC_ARENA_DB_ENABLED=1` and schema present
 - [ ] Prize badge only via reconciled funding (`canAdvertisePrizePool`)
-- [ ] Queue assignment release verified (PR #256 path) before declaring queue complete
+- [ ] Queue assignment release (#256) + stuck-live abandon (#266) on `main` before declaring queue production-ready — still requires live env
 
 ## Gate F — Production promote (owner)
 
 - [ ] Password rotation complete if credentials were exposed
-- [ ] Host env secrets set
-- [ ] Deploy matches migrated schema
+- [ ] Host env secrets set (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, provider keys)
+- [ ] Deploy matches migrated schema (`20261279`–`85` applied with evidence)
 - [ ] Smoke: auth, claim, raffle list, marketplace read, Arena lobby storage behavior
