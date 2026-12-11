@@ -36,7 +36,7 @@ export interface CreateArenaHttpHandlersOptions {
 }
 
 const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string[]> = {
-  quiz_arena: ["submit_answer"],
+  quiz_arena: ["submit_answer", "force_timeout"],
   quiz_game_show: ["submit_turn_answer", "press_buzzer", "submit_buzz_answer"],
   penalty_clash: ["lock_choice", "resolve_round"],
   dice_race: ["roll"],

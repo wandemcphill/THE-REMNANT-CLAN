@@ -316,12 +316,23 @@ export class ArenaServerService {
     action: ArenaCommandAction;
     lowDataMode?: boolean;
   }): Promise<ArenaDispatchResult & { highestSeq: number; status: ArenaMatchLifecycleStatus }> {
-    const record = await this.store.getMatch(input.matchId);
+    let record = await this.store.getMatch(input.matchId);
     if (!record) {
       throw new Error(`Arena match ${input.matchId} not found`);
     }
-    if (record.status === "cancelled") {
-      throw new Error(`Arena match ${input.matchId} is cancelled`);
+    if (record.status === "cancelled" || record.status === "completed") {
+      throw new Error(`Arena match ${input.matchId} is ${record.status}`);
+    }
+
+    // Expire open quiz rounds before applying a contestant action so a late
+    // submit cannot keep the match `live` after the question window closed.
+    const isQuizTimeout =
+      input.action.gameType === "quiz_arena" && input.action.type === "force_timeout";
+    if (!isQuizTimeout) {
+      record = await this.applyDueQuizTimeout(record, input.occurredAtMs);
+      if (record.status === "cancelled" || record.status === "completed") {
+        throw new Error(`Arena match ${input.matchId} is ${record.status}`);
+      }
     }
 
     const prior = record.processedActions[input.clientActionId];
@@ -385,10 +396,13 @@ export class ArenaServerService {
     viewerRole: ViewerRole;
     viewerUserId?: string;
   }): Promise<ReconnectSyncResponse & { payloadBytes: number }> {
-    const record = await this.store.getMatch(input.matchId);
+    let record = await this.store.getMatch(input.matchId);
     if (!record) {
       throw new Error(`Arena match ${input.matchId} not found`);
     }
+    // Snapshot polls are the regular heartbeat; use them to close timed-out quiz
+    // rounds so multi-account matches can reach `completed` and release the queue.
+    record = await this.applyDueQuizTimeout(record, input.nowMs);
 
     const events = record.events;
     const coord = new ArenaMatchCoordinator(record.engine, events, record.broadcastDelayMs);
@@ -477,5 +491,43 @@ export class ArenaServerService {
       return "completed";
     }
     return "live";
+  }
+
+  /**
+   * When a quiz round is still open past `roundClosesAtMs`, force the reveal (and
+   * auto-advance) once. Idempotent via a deterministic clientActionId so snapshot
+   * polls and late actions cannot double-apply the same timeout.
+   */
+  private async applyDueQuizTimeout(
+    record: ArenaMatchRecord,
+    nowMs: number
+  ): Promise<ArenaMatchRecord> {
+    if (record.status !== "live" && record.status !== "scheduled") return record;
+    if (record.engine.gameType !== "quiz_arena") return record;
+    const state = record.engine.state;
+    if (state.phase !== "round_open") return record;
+    if (nowMs < state.roundClosesAtMs) return record;
+
+    const actorId = state.participantIds[0];
+    if (!actorId) return record;
+
+    const clientActionId = `quiz-timeout:${record.matchId}:r${state.roundIndex}:${state.roundClosesAtMs}`;
+    if (record.processedActions[clientActionId]) {
+      const fresh = await this.store.getMatch(record.matchId);
+      return fresh ?? record;
+    }
+
+    await this.dispatchCommand({
+      matchId: record.matchId,
+      clientActionId,
+      occurredAtMs: Math.max(nowMs, state.roundClosesAtMs),
+      action: {
+        gameType: "quiz_arena",
+        type: "force_timeout",
+        userId: actorId,
+      },
+    });
+    const fresh = await this.store.getMatch(record.matchId);
+    return fresh ?? record;
   }
 }

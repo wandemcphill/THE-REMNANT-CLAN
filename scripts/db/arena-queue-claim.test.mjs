@@ -130,6 +130,16 @@ try {
   );
   if (released.rows.length !== 0) throw new Error("completing a match left queue assignments behind");
 
+  // Completing again must stay a no-op: no error, no resurrected assignments.
+  await c.query("update public.trc_arena_matches set status = 'completed' where id = $1", [matchOk]);
+  const releasedTwice = await c.query(
+    "select user_id from public.trc_arena_queue_assignments where match_id = $1",
+    [matchOk]
+  );
+  if (releasedTwice.rows.length !== 0) {
+    throw new Error("double-complete resurrected queue assignments");
+  }
+
   const again = await c.query("select public.trc_arena_claim_queue_group($1::jsonb, $2::uuid) as ok", [
     JSON.stringify([
       { user_id: a, enqueued_at: t3 },
