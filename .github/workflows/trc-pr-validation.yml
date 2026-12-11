@@ -246,6 +246,11 @@ jobs:
           node scripts/db/p0-integrity-fixes.test.mjs
           node scripts/db/phase0-tail.test.mjs
 
+      - name: Verify auth role / password-reset hardening (20261279)
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_p0
+        run: node scripts/db/auth-role-hardening.test.mjs
+
       - name: Validate isolated Expansion SQL draft and RLS invariants
         env:
           TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_exp

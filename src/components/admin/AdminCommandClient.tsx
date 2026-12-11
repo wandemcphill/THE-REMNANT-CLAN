@@ -21,6 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
 import type { AdCampaign, ClanRole, ClanSettings, Profile } from "@/types/database";
 import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
+import { canAssignClanRoles } from "@/lib/auth/profile-privilege";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
   DEFAULT_HOST_FORMATS,
@@ -226,6 +227,10 @@ export function AdminCommandClient({
       is_destiny_helper?: boolean;
     }
   ) {
+    if (updates.role !== undefined && !canAssignClanRoles(currentUser.role)) {
+      setToast("Only Mumcy Imisi can change assigned roles.");
+      return;
+    }
     const supabase = createClient();
     const { error } = await supabase
       .from("profiles")
@@ -237,6 +242,8 @@ export function AdminCommandClient({
       );
       setToast("✓ Member role / badge updated!");
       router.refresh();
+    } else if (updates.role !== undefined) {
+      setToast(error.message || "Role update was blocked by the server.");
     }
   }
 
@@ -620,25 +627,31 @@ export function AdminCommandClient({
                       {m.seal_serial_code}
                     </td>
                     <td className="py-2.5 px-3">
-                      <select
-                        value={m.role}
-                        disabled={
-                          m.role === "mumcy_imisi" && currentUser.id !== m.id
-                        }
-                        onChange={(e) =>
-                          updateMemberRoleOrSub(m.id, {
-                            role: e.target.value as ClanRole,
-                            is_verified: e.target.value !== "member",
-                          })
-                        }
-                        className="trc-field text-xs"
-                      >
-                        {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_META[r].label}
-                          </option>
-                        ))}
-                      </select>
+                      {canAssignClanRoles(currentUser.role) ? (
+                        <select
+                          value={m.role}
+                          disabled={
+                            m.role === "mumcy_imisi" && currentUser.id !== m.id
+                          }
+                          onChange={(e) =>
+                            updateMemberRoleOrSub(m.id, {
+                              role: e.target.value as ClanRole,
+                              is_verified: e.target.value !== "member",
+                            })
+                          }
+                          className="trc-field text-xs"
+                        >
+                          {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
+                            <option key={r} value={r}>
+                              {ROLE_META[r].label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs font-semibold text-zinc-200">
+                          {ROLE_META[m.role]?.label ?? m.role}
+                        </span>
+                      )}
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="flex flex-wrap gap-1.5">
