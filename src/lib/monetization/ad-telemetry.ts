@@ -55,6 +55,70 @@ const MIN_HUMAN_CLICK_LATENCY_MS = 400;
 const CLICK_FLOOD_WINDOW_MS = 60_000;
 const MAX_CLICKS_PER_MINUTE_PER_ACTOR = 5;
 
+export interface AdTrafficHistory {
+  interactionSeen: boolean;
+  lastImpressionAtMs: number | null;
+  recentClickAtMs: readonly number[];
+}
+
+/** IVT rules shared by the in-memory engine and the database-backed Arena route. */
+export function classifyAdTraffic(
+  signal: AdInteractionSignal,
+  history: AdTrafficHistory
+): AdSignalClassification {
+  if (!signal.interactionId.trim() || history.interactionSeen) {
+    return { status: "flagged_ivt", reason: "duplicate_interaction_id" };
+  }
+  if (!signal.tabVisible) {
+    return { status: "flagged_ivt", reason: "hidden_tab" };
+  }
+  const ua = signal.userAgent.trim();
+  if (ua.length < 12 || BOT_UA_PATTERN.test(ua)) {
+    return { status: "flagged_ivt", reason: "suspected_bot_ua" };
+  }
+  if (!signal.actorFingerprint.trim()) {
+    return { status: "flagged_ivt", reason: "missing_actor_fingerprint" };
+  }
+  if (signal.kind === "impression") {
+    if (
+      history.lastImpressionAtMs !== null &&
+      signal.occurredAtMs - history.lastImpressionAtMs < IMPRESSION_DEDUPE_WINDOW_MS
+    ) {
+      return { status: "flagged_ivt", reason: "rapid_duplicate_impression" };
+    }
+    return { status: "valid" };
+  }
+  if (
+    signal.renderedAtMs !== undefined &&
+    signal.occurredAtMs - signal.renderedAtMs < MIN_HUMAN_CLICK_LATENCY_MS
+  ) {
+    return { status: "flagged_ivt", reason: "subhuman_click_speed" };
+  }
+  const recent = history.recentClickAtMs.filter(
+    (ts) => signal.occurredAtMs - ts <= CLICK_FLOOD_WINDOW_MS
+  );
+  if (recent.length >= MAX_CLICKS_PER_MINUTE_PER_ACTOR) {
+    return { status: "flagged_ivt", reason: "click_flood" };
+  }
+  return { status: "valid" };
+}
+
+export function evaluateArenaAdRequest(input: {
+  surface: string;
+  campaignActive: boolean;
+  entitlementAllowsSurface: boolean;
+  signal: AdInteractionSignal;
+  history: AdTrafficHistory;
+}): AdSignalClassification {
+  if (!isAdPlacementAllowed(input.surface)) {
+    return { status: "rejected_policy", reason: "forbidden_gameplay_surface" };
+  }
+  if (!input.campaignActive || !input.entitlementAllowsSurface) {
+    return { status: "rejected_policy", reason: "campaign_not_approved_or_inactive" };
+  }
+  return classifyAdTraffic(input.signal, input.history);
+}
+
 /**
  * Central advertising inventory delivery & invalid-traffic (IVT) safeguard engine (Section 6.G).
  */
@@ -120,59 +184,36 @@ export class AdTelemetryEngine {
       return { status: "rejected_policy", reason: "daily_impression_cap_reached" };
     }
 
-    // 2. Invalid Traffic (IVT) Safeguards
-    const markIvt = (reason: string): AdSignalClassification => {
+    const actorKey = `${signal.campaignId}::${signal.actorFingerprint}`;
+    const verdict = classifyAdTraffic(signal, {
+      interactionSeen:
+        !signal.interactionId.trim() || this.seenInteractionIds.has(signal.interactionId),
+      lastImpressionAtMs: this.lastImpressionByActorCampaign.get(actorKey) ?? null,
+      recentClickAtMs: this.recentClicksByActor.get(signal.actorFingerprint) ?? [],
+    });
+    if (verdict.status === "flagged_ivt" && verdict.reason === "duplicate_interaction_id") {
       if (signal.kind === "impression") bucket.ivtImpressions += 1;
       else bucket.ivtClicks += 1;
-      return { status: "flagged_ivt", reason };
-    };
-
-    if (!signal.interactionId.trim() || this.seenInteractionIds.has(signal.interactionId)) {
-      return markIvt("duplicate_interaction_id");
+      return verdict;
     }
     this.seenInteractionIds.add(signal.interactionId);
-
-    if (!signal.tabVisible) {
-      return markIvt("hidden_tab");
+    if (verdict.status === "flagged_ivt") {
+      if (signal.kind === "impression") bucket.ivtImpressions += 1;
+      else bucket.ivtClicks += 1;
+      return verdict;
     }
-    const ua = signal.userAgent.trim();
-    if (ua.length < 12 || BOT_UA_PATTERN.test(ua)) {
-      return markIvt("suspected_bot_ua");
-    }
-    if (!signal.actorFingerprint.trim()) {
-      return markIvt("missing_actor_fingerprint");
-    }
-
     if (signal.kind === "impression") {
-      const actorKey = `${signal.campaignId}::${signal.actorFingerprint}`;
-      const prevTs = this.lastImpressionByActorCampaign.get(actorKey);
-      if (prevTs !== undefined && signal.occurredAtMs - prevTs < IMPRESSION_DEDUPE_WINDOW_MS) {
-        return markIvt("rapid_duplicate_impression");
-      }
       this.lastImpressionByActorCampaign.set(actorKey, signal.occurredAtMs);
       bucket.validImpressions += 1;
-      return { status: "valid" };
-    }
-
-    // Click-specific IVT checks
-    if (
-      signal.renderedAtMs !== undefined &&
-      signal.occurredAtMs - signal.renderedAtMs < MIN_HUMAN_CLICK_LATENCY_MS
-    ) {
-      return markIvt("subhuman_click_speed");
+      return verdict;
     }
     const recent = (this.recentClicksByActor.get(signal.actorFingerprint) ?? []).filter(
       (ts) => signal.occurredAtMs - ts <= CLICK_FLOOD_WINDOW_MS
     );
-    if (recent.length >= MAX_CLICKS_PER_MINUTE_PER_ACTOR) {
-      this.recentClicksByActor.set(signal.actorFingerprint, recent);
-      return markIvt("click_flood");
-    }
     recent.push(signal.occurredAtMs);
     this.recentClicksByActor.set(signal.actorFingerprint, recent);
-
     bucket.validClicks += 1;
-    return { status: "valid" };
+    return verdict;
   }
 
   getCampaignDeliveryReport(campaignId: string): CampaignDeliveryReport {
