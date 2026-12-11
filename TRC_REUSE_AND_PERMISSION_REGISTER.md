@@ -137,3 +137,13 @@ The mission directive stated that the user had obtained owner permission for **s
 |---|---|---|---|
 | **Spike 1: Penalty Clash + PaDi Shooter 89 Stage Bridge** | `CarlosSardo/padishooter89@a059b048843311b758cff2e732ec64b9f4b53e20` | `src/lib/games/penalty-clash.ts` | **PASS** (`src/lib/games/penalty-clash.test.ts` — 4/4 tests: all 81 zone pairs, center-hold save vs move-away goal, quiz speed/accuracy role assignment, both-wrong no-penalty, 800x600 coordinate cue parity, low-data stripping) |
 | **Spike 2: Tournament Brackets & Heats Engine** | `Hassan01-dev/league-circuit@e67570998e3edc5036367e3f47457f4fe6c801a1` | `src/lib/tournaments/brackets.ts` | **PASS** (`src/lib/tournaments/brackets.test.ts` — 2/2 tests: 8-slot bye propagation + 3rd place progression, double elim, round-robin, Swiss, 3-player/5-player snake-seeded TRC qualification heats) |
+
+---
+
+## 5. Social Gaming Expansion Reuse & License Audit (`2026-12-11`, `feat/trc-social-gaming-expansion`)
+
+| Component / Candidate | License & Compliance Verdict | TRC Implementation |
+|---|---|---|
+| **Emoji Picker (`frimousse@^0.3.x` + `emojibase-data`)** | **MIT** (React 19 + Next 16 compatible, lightweight, zero third-party CDN leaks) | Self-hosted `data.json`, `compact.json`, `messages.json` copied via `scripts/copy-emoji-data.mjs` (`postinstall`) to `public/emoji-data/en/` (`TrcEmojiStickerPicker.tsx`). Competing pickers (`emoji-picker-react`, `emoji-mart`) rejected to avoid duplicate bundles. |
+| **Glicko-2 Skill Rating** | **Rejected GPL-3.0 (`animafps/glicko2.ts`)** -> Clean-room TRC implementation | `src/lib/progression/glicko2.ts` (`trc_glicko2_v1`) implemented natively under TRC proprietary codebase; verified by `glicko2.test.ts` & `player-level.test.ts`. |
+| **TRC Slang Stickers & Simple Gifts Artwork** | **Original TRC Illustrations** (`Proprietary TRC Rights`, zero OpenMoji SA or Twemoji attribution traps, zero copyrighted brands/celebrities) | `57` custom SVG slang stickers (`public/stickers/trc/*.svg`) + `12` gift SVGs (`public/gifts/trc/*.svg`) via `scripts/generate-trc-social-assets.mjs`; unverified slang phrases explicitly tagged `pending_native_review` for native review in `/admin/stickers`. |

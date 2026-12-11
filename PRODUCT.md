@@ -34,11 +34,12 @@ Creator-owned clan HQ with privacy-minimal registration, TikTok deep-links for L
 
 ## Constraints
 
-- Auth: username + password only — no email/phone/OAuth required for registration.
-- No member-to-member private DMs; DMs only Mumcy ↔ privileged roles (RLS-enforced).
+- Auth: username + password only — no email/phone/OAuth required for registration (preserved across `/challenge/[token]` deep-link onboarding via `safeNextPath`).
+- Protected-role DM isolation preserved (`mumcy_imisi`, `chief_moderator`, `moderator`, `gifter` role, `partner`, `affiliate` remain unreachable by ordinary member DMs), while ordinary member-to-member DMs unlock progressively via `DM_ACCESS_SCORE = PLAYER_LEVEL + 5 × GIFTER_TIER` (Stages 0–4) or recipient-specific paid DM unlock passes with escrow & genuine `burned` coin accounting (`20261298`).
+- Strict separation of progression: Money, gifts, stickers, and followers must never buy competitive match results, game-specific leaderboard ranks, or cross-game Player Level `0–70`.
 - Subscribers list shows picture + TikTok `@username` only (no individual subscriber profile pages).
-- Financial controls: ledger idempotency, escrow rules, raffle commit-reveal, worker auth, payment_mode paused until sandbox verified.
-- Media via Cloudflare R2 with Supabase Storage fallback; ≤2-minute videos.
+- Financial controls: ledger idempotency, escrow rules, raffle commit-reveal, worker auth, payment_mode verified before live changes.
+- Media via Cloudflare R2 with Supabase Storage fallback (`sharp` WebP pipeline); ≤2-minute videos.
 - Do not invent business rules that contradict PRD or finance docs.
 
 ## Evidence / source of truth

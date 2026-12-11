@@ -212,3 +212,17 @@ Communication worker, push subscribe, and provider webhooks exist. Media upload 
 2. Set `TRC_ARENA_DB_ENABLED` and `TRC_ARENA_RNG_SALT` on the **live Render** host that serves `/arena`, then play one Quiz Arena match with two real accounts through to completion and a second queue (rehearsal/in-memory multi-account + disposable claim harness already cover the path; do not flip env from agents).
 3. ~~Add an explicit, server-side way to cancel or abandon a match that will not finish, and test that the assignment is released.~~ App cancel/abandon path landed; optional sweeper can call the same method for aged `live` rows.
 4. Re-test identity and the wallet claim before changing raffle or trader money paths.
+
+---
+
+## Social Gaming Expansion Map (`feat/trc-social-gaming-expansion`, 2026-12-11)
+
+- **Branch & Migrations (`20261293`–`20261299`):** Built and verified locally (`128/128` PG16 `replay-migrations.mjs`, `20/20` `social-expansion-rls-and-ledger.test.mjs`, `14/15` legacy DB harnesses, `121/121` Vitest `670/670` tests, `tsc --noEmit` `0`, `next build` `128/128`).
+- **New/Extended Member Routes:** `/chase`, `/arena/[matchId]`, `/stickers`, `/feed`, `/directory`, `/leaderboards`, `/messages`, `/profile/[username]`, `/challenge/[token]`, `/results/[slug]`, `/results/[slug]/opengraph-image`.
+- **New Staff Desks:** `/admin/chase`, `/admin/social`, `/admin/stickers`, `/admin/messaging`, `/admin/progression` + `/api/admin/{chase,social,stickers,messaging,progression}`.
+- **Local Dev Browser Check (`1280×800` & `390×844` on `http://localhost:3200`):** Zero SSR crashes, zero console errors, zero horizontal page overflow across `/chase`, `/stickers`, `/leaderboards`, `/feed`, `/directory`, `/messages`, `/auth`, `/admin/chase`; client endpoints targeting `20261293`–`20261299` return 500/503 locally until those migrations apply on live `jjpuqygbteoqeutgvuab` and server keys/env flags (`SUPABASE_SERVICE_ROLE_KEY`, `TRC_ARENA_DB_ENABLED=1`, `TRC_ARENA_RNG_SALT`) are configured.
+- **Explicit Remaining Release Gates:**
+  1. Sign in to `supabase_mcp` and apply `20261293`–`20261299` to `jjpuqygbteoqeutgvuab`, then run `trc_coin_reconcile_supply()` and Supabase security/performance advisors.
+  2. Perform multi-account live E2E pass (two real authenticated accounts through Chase, profile drawer, follow, DM pass purchase -> accept coin burn, sticker gifting, challenge registration return, and share card).
+  3. Complete native-speaker review of `pending_native_review` starter slang entries in `/admin/stickers`.
+  4. Owner action: **rotate the Supabase DB password** previously pasted in session.

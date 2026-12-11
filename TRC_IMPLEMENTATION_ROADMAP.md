@@ -151,3 +151,14 @@
 - Close all items in `docs/finance/PRODUCTION_GO_LIVE_CHECKLIST.md` (Paystack & Korapay sandbox E2E, manual wholesale rehearsal, weekly cron verification, staging concurrency run).
 - Add Android release keystore signing (`signingConfigs`) + `.aab` build + release artifact publishing in `.github/workflows/android-apk-release.yml`; evaluate iOS Capacitor native push/offline polish before App Store submission.
 - Enable ESLint + `@testing-library/react` + Playwright CI gates.
+
+---
+
+## Social Gaming Expansion Phases (Implemented on `feat/trc-social-gaming-expansion`, 2026-12-11)
+
+- **Phases 0–3 (`20261293`–`20261295`, commit `edeb682`)**: Architectural reconciliation, canonical `profiles` social/privacy extension + image cropper + `PlayerProfileDrawer`, `/feed`, `/directory`, `trc_glicko2_v1` separate per-game `/leaderboards`, cross-game Player Level `0–70`, and Gifter Tier `0–6` foundation. **Local verification complete (`128/128` PG16 replay + `20/20` harness); live DB apply pending `supabase_mcp` sign-in.**
+- **Phase 4 (`20261296`, commit `a67b591`, fix `e47401b`)**: Server-authoritative 2P/3P/4P CHASE engine (`Rules A–E`, 7 hot-seat Qs/stage, `options_canonical`, sudden death, disconnect/timeout/forfeit), 72 approved curated questions, `/chase` hub + `ChaseStage` inside `/arena/[matchId]`.
+- **Phase 5 (`20261297`)**: `frimousse` + self-hosted English emoji dataset (`public/emoji-data/en/`), 57 original TRC Nigerian slang stickers (`pending_native_review` flagged for native verification), 12 static appreciation gifts, `/stickers` marketplace, gift-a-sticker-pack, cross-game `ReactionBar`, and `GiftPickerModal`.
+- **Phase 6 (`20261298`, commit `3101069`)**: Reconciled `/messages` shared inbox, protected-role DM walls (`private.is_ordinary_member_role`), Stage `0–4` quotas & dual Stage 4 gate, 1/5/10-recipient 7d/permanent paid unlock passes, real `dm_escrow` -> `burned` Coin accounting (`trc_coin_reconcile_supply` balanced).
+- **Phases 7–8 (`20261299`, commit `e2f603f`)**: `/challenge/[token]` opaque invites preserved across username+password `/auth`, server-verified `/api/accomplishments/from-match`, `next/og` PNG cards, `/results/[slug]` OG pages, and WhatsApp/X/Telegram/Facebook/Web Share/TikTok export fallback.
+- **Phase 9 (`2cc15b5`, `e47401b`)**: 5 `clan_admin` operations desks, cross-game social wiring across Chase/Arena/Quizzes/Battles/Profiles, `npm test` (`121/121` files, `670/670` tests), `tsc --noEmit` (`0`), `next build` (`128/128`), desktop & `390px` browser verification. **Next release gates:** `supabase_mcp` sign-in -> apply `20261293`–`20261299` live, verify `get_advisors` + live `trc_coin_reconcile_supply()`, run multi-account staging smoke, and **rotate live Supabase DB password**.

@@ -128,6 +128,23 @@ Companion command screen active alongside TikTok LIVE sessions:
   - Ad placements: Top/Feed Banners, Partner Business Pages, Sponsored Missions, Sponsored Box Games, Sponsored Giveaways, and Broadcast spotlights.
   - Real-time **Impression & Outbound Click Analytics** driving measurable traffic from TRC to partner websites, WhatsApp Business, Instagram, and TikTok.
 
-### 6.9 Messaging (`/messages`)
-- **No member-to-member private messaging.**
-- **Private 1-on-1 Direct Messaging** is strictly restricted to **Mumcy Imisi ↔ Chief Moderators, Moderators, Gifters, Partners/Sponsors, and Affiliate Owners** (enforced via Postgres Row-Level Security). Regular registered Community Members cannot DM anyone.
+### 6.9 Messaging (`/messages`) — Reconciled Member-to-Member Access & Protected-Role Boundaries
+- **Supersedes blanket ordinary member prohibition** while strictly preserving protected-role isolation:
+  - Ordinary `member` accounts **cannot** initiate DMs to `mumcy_imisi`, `chief_moderator`, `moderator`, `gifter` (privileged staff/protected role), `partner`, or `affiliate` (`private.is_ordinary_member_role`, Postgres/RPC-enforced in `20261298`).
+  - Existing authorized Tier 1 leadership/owner relationships (`private.can_dm_pair`) remain fully intact.
+- **Progressive Access Stages (`DM_ACCESS_SCORE = PLAYER_LEVEL + 5 × GIFTER_TIER`)**:
+  - **Stage 0 (Score < 12)**: Receive & accept/reply only; cannot initiate free new requests.
+  - **Stage 1 (12–24)**: Up to 3 new recipient requests per rolling 7 days.
+  - **Stage 2 (25–39)**: Up to 10 new recipient requests per rolling 7 days.
+  - **Stage 3 (40–59)**: Up to 50 new recipient requests per rolling 30 days.
+  - **Stage 4 (60+ AND Player Level ≥ 35 AND Gifter Tier ≥ 3)**: Unrestricted ordinary-member initiation (subject to blocks, cooldowns, mutes & reports).
+- **Paid Recipient-Specific DM Passes & Genuine Coin Burn**:
+  - Single-recipient (`single_7d` = 100 TRC, `single_permanent` = 350 TRC) and Multi-recipient 5-pack / 10-pack bundles (`bundle5_7d` = 400, `bundle5_permanent` = 1,400, `bundle10_7d` = 700, `bundle10_permanent` = 2,450 TRC, admin-configurable).
+  - Ordinary spendable TRC Coin debits to `platform:trc_coin:dm_escrow` upon request and **genuinely burns** to `platform:trc_coin:burned` (`trc_coin_reconcile_supply()` tracks both) only upon recipient acceptance; timed 7-day clocks begin on recipient acceptance, while declines/expiries refund single passes or restore bundle slots. Recipient blocks override all access stages and paid passes.
+
+### 6.10 Social Gaming Expansion Modules (CHASE, Player Level 0–70, Stickers, Gifts, Challenges & Sharing)
+- **CHASE (`/chase`, `/arena/[matchId]`)**: Lightweight flat 2P/3P/4P strategic prediction game (7 hot-seat questions per stage; 4P -> 3P -> 2P elimination; Rules A–E: `+2` normal correct, `+6` capture / `-2` hot-seat penalty once per question, `+1` misdirection bonus when ≥2 chasers pick the same alternative wrong answer, coexisting capture + misdirection; `reset_per_stage` default retaining cumulative total; symmetric sudden death; solo practice unranked).
+- **Shared Player Identity & Social Graph (`/profile/[username]`, `/feed`, `/directory`, in-game `PlayerProfileDrawer`)**: Extended `public.profiles` (`avatar_url` with `AvatarCropModal`, `education_level`, `profession`, `interests`, optional `age_display`, privacy toggles), public follows (`/api/follows`), private `trc_member_favourites`, configurable `trc_follower_milestones` (`25/100/500/2000`), and `trc_public_activity_events`.
+- **Separate Per-Game Leaderboards & Player Level 0–70 (`/leaderboards`)**: Independent weekly/seasonal/all-time standings per game (`chase`, `quiz_arena`, `box_battle`, etc.) via clean-room Glicko-2 (`trc_glicko2_v1`); Level 0 provisional -> Level 1–70 earned strictly via verified match results (coins, gifts, stickers, and followers never affect rank or level).
+- **Stickers, Simple Gifts & Gifter Tier 0–6 (`/stickers`, in-match & in-DM)**: `frimousse` local Unicode emoji (`public/emoji-data/en/`) + 57 original TRC Nigerian slang sticker SVGs across 15 categories (`pending_native_review` governance for unverified indigenous terms), permanent pack ownership, gift-a-sticker-pack, 12 simple gifts, and Gifter Tier 0–6 (`0 / 250 / 1,000 / 3,000 / 10,000 / 30,000 / 100,000` eligible TRC gifted, reversed on refunds).
+- **Challenge Deep-Links & Accomplishment Sharing (`/challenge/[token]`, `/results/[slug]`)**: 144-bit opaque tokens preserved across username+password `/auth?next=...`, auto-starting Chase/Quiz Arena matches cleanly without open redirects; `next/og` `ImageResponse` cards + Open Graph previews + WhatsApp/X/Telegram/Facebook/Copy/Download/Web Share + honest TikTok PNG+caption export.
