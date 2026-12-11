@@ -18,7 +18,7 @@
 | FP-RAFFLE | 7 weekday draws + buy/settle | B | Templates + RPCs + harnesses; listing filter (`#257`); orphan lock (`#262` / `20261281`); owner cancel (`#268`); `#272` journeys; live schema verified | — |
 | FP-GIVEAWAY | Recharge PIN / lucky draws | C | `/giveaways`, enter/draw RPCs; `#273` copy/nav separation from paid raffle | Keep separate from raffle |
 | FP-P2P | Trader marketplace escrow | B | marketplace pages, p2p RPCs, oversell harness; `#269` owner expire UI; `#272` happy-path journey | — |
-| FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route + Actions workflow (`#258`); host secrets blueprint (`#277`) | Owner: set live `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` |
+| FP-WHOLESALE | Paystack/Korapay/manual | B | checkout + webhooks + recover route + Actions workflow (`#258`); host secrets blueprint (`#277`); Vitest journey fixtures for checkout gates, webhook signature denials, recover `TRC_FINANCE_WORKER_SECRET` gate | Owner: set live `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` |
 | FP-KYC | Trader KYC private storage | B | dedicated upload routes, server-only; `#271` document-url gate | — |
 | FP-TREASURY | Owner + delegated permissions | B | treasury UI + RPCs; `#265` sponsor grant audit; `#278` owner/delegated permission matrix (Vitest + DB harness) | Owner: confirm live permission rows |
 | FP-BOX | Box Games / battles | C | `/battles`, box-games lib; `#265` live-wheel prize isolation; `#276` terminology | Not Arena |

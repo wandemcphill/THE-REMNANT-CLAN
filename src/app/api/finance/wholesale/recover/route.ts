@@ -1,31 +1,23 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { denyUnlessPrivilege } from "@/lib/auth/api-role-gates";
 import { createClient } from "@/lib/supabase/server";
+import {
+  financeWorkerSecretMatches,
+  pickFinanceWorkerSecretHeader,
+} from "@/lib/finance/worker-auth";
 import { recoverStaleWholesaleOrders } from "@/lib/finance/wholesale";
 import type { Profile } from "@/types/database";
 
 export const runtime = "nodejs";
-
-function workerSecretMatches(provided: string | null): boolean {
-  const expected = process.env.TRC_FINANCE_WORKER_SECRET || process.env.DISPATCH_SECRET || "";
-  if (!expected || !provided) return false;
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /**
  * Releases stale unpaid wholesale TRC Coin checkout orders and expired inventory reservations.
  * Authorised for platform owner sessions or TRC_FINANCE_WORKER_SECRET callers.
  */
 export async function POST(request: Request) {
-  const bearer = request.headers.get("authorization");
-  const headerSecret =
-    request.headers.get("x-trc-worker-secret") ||
-    (bearer?.startsWith("Bearer ") ? bearer.slice(7).trim() : null);
+  const headerSecret = pickFinanceWorkerSecretHeader(request.headers);
 
-  let authorised = workerSecretMatches(headerSecret);
+  let authorised = financeWorkerSecretMatches(headerSecret);
 
   if (!authorised) {
     const supabase = await createClient();
