@@ -171,18 +171,27 @@ export function WalletClient({
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
+        <div className="mt-4 flex flex-wrap gap-2 sm:mt-5" aria-label="Wallet money journey">
+          <Link href="/wallet/claim" className="trc-btn-quiet">
+            Daily claim
+          </Link>
           <Link href="/marketplace/buy" className="trc-btn-quiet">
-            Buy
+            Buy TRC
           </Link>
           <Link href="/marketplace/sell" className="trc-btn-quiet">
-            Sell
+            Sell / cash out
           </Link>
           <Link href="/marketplace/orders" className="trc-btn-quiet">
             Orders
           </Link>
           <Link href="/raffle" className="trc-btn-quiet">
             Raffle
+          </Link>
+          <Link href="/arena" className="trc-btn-quiet">
+            Arena
+          </Link>
+          <Link href="/quizzes" className="trc-btn-quiet">
+            Quizzes
           </Link>
         </div>
       </section>
@@ -195,6 +204,11 @@ export function WalletClient({
               <h2 className="mt-1 font-display text-lg font-bold text-zinc-100">
                 Convert prize to ordinary
               </h2>
+              <p className="mt-1 text-sm text-zinc-400">
+                Raffle and Arena winnings land as Withdrawable Prize. Convert 1:1 to
+                Ordinary for gifts and raffles, or sell Ordinary on the marketplace to
+                cash out via a verified trader.
+              </p>
             </div>
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-sm text-zinc-400">

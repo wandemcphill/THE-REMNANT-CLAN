@@ -92,6 +92,13 @@ const CASHOUT_LABEL: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
+export type DashboardWalletSnapshot = {
+  ordinary: number;
+  promotional: number;
+  withdrawablePrize: number;
+  error: string | null;
+};
+
 interface DashboardWorkspaceClientProps {
   profile: Profile;
   tiktokStats: MumcyTikTokStats;
@@ -121,6 +128,7 @@ interface DashboardWorkspaceClientProps {
   postsCount: number;
   unreadDms: number;
   checkedInToday: boolean;
+  walletSnapshot?: DashboardWalletSnapshot | null;
   openAdminCounts?: {
     openCashouts: number;
     pendingVerifications: number;
@@ -154,6 +162,7 @@ export function DashboardWorkspaceClient({
   postsCount,
   unreadDms,
   checkedInToday: initialCheckedIn,
+  walletSnapshot = null,
   openAdminCounts,
 }: DashboardWorkspaceClientProps) {
   const router = useRouter();
@@ -352,11 +361,12 @@ export function DashboardWorkspaceClient({
   ];
 
   const quickTools = [
+    { href: "/wallet", label: "TRC Coin Wallet", sub: "Balances, claim, convert prize", icon: Wallet, show: true },
+    { href: "/marketplace/buy", label: "Coin Marketplace", sub: "Buy and sell with verified traders", icon: Coins, show: true },
+    { href: "/raffle", label: "Weekly TRC Raffle", sub: "Enter with Ordinary or Promo TRC", icon: Ticket, show: true },
     { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "LIVE companion auto-scoring", icon: BookOpen, show: true },
     { href: "/arena", label: "Quiz Arena", sub: "1v1 / 3-player matchmaking", icon: Gamepad2, show: true },
     { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true },
-    { href: "/cashout", label: "Cash Out Coins", sub: "Convert to NGN/USD/GBP", icon: Banknote, show: true },
-    { href: "/marketplace/buy", label: "Coin Marketplace", sub: "Buy and sell with verified traders", icon: Coins, show: true },
     { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true },
     { href: "/clinic", label: "TikTok Coach Clinic", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },
     { href: "/live/stage", label: "TV Stage & Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true },
@@ -873,13 +883,95 @@ export function DashboardWorkspaceClient({
       {/* TAB 2: WALLET, COINS & CASH-OUTS */}
       {tab === "wallet" && (
         <div className="space-y-5 trc-fade-in sm:space-y-6">
+          <section
+            className="trc-card-glow rounded-3xl p-5 sm:p-6 space-y-4"
+            aria-label="TRC Coin wallet tools"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
+                  <Wallet className="h-4 w-4 text-amber-300" /> TRC Coin wallet
+                </h2>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Fund via daily claim or marketplace, enter raffle / Arena, then convert or sell
+                  prize winnings.
+                </p>
+              </div>
+              <Link href="/wallet" className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs">
+                Open wallet
+              </Link>
+            </div>
+            {walletSnapshot?.error ? (
+              <StatusBanner
+                tone="error"
+                title="Wallet unavailable"
+                message={walletSnapshot.error}
+              />
+            ) : walletSnapshot ? (
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div className="trc-row">
+                  <p className="trc-eyebrow">Ordinary</p>
+                  <p className="mt-1 font-mono text-sm tabular-nums text-amber-200">
+                    {walletSnapshot.ordinary.toLocaleString("en-GB", {
+                      maximumFractionDigits: 4,
+                    })}
+                  </p>
+                </div>
+                <div className="trc-row">
+                  <p className="trc-eyebrow">Promotional</p>
+                  <p className="mt-1 font-mono text-sm tabular-nums text-zinc-200">
+                    {walletSnapshot.promotional.toLocaleString("en-GB", {
+                      maximumFractionDigits: 4,
+                    })}
+                  </p>
+                </div>
+                <div className="trc-row">
+                  <p className="trc-eyebrow">Withdrawable prize</p>
+                  <p className="mt-1 font-mono text-sm tabular-nums text-emerald-200">
+                    {walletSnapshot.withdrawablePrize.toLocaleString("en-GB", {
+                      maximumFractionDigits: 4,
+                    })}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                title="Wallet balances not loaded"
+                description="Open the full wallet desk for Ordinary, Promotional, and Prize ledgers."
+                actionLabel="Open wallet"
+                actionHref="/wallet"
+                className="!p-4"
+              />
+            )}
+            <div className="flex flex-wrap gap-2" aria-label="Member money journey">
+              <Link href="/wallet/claim" className="trc-btn-quiet text-xs">
+                Daily claim
+              </Link>
+              <Link href="/marketplace/buy" className="trc-btn-quiet text-xs">
+                Buy TRC
+              </Link>
+              <Link href="/marketplace/sell" className="trc-btn-quiet text-xs">
+                Sell / cash out
+              </Link>
+              <Link href="/raffle" className="trc-btn-quiet text-xs">
+                Raffle
+              </Link>
+              <Link href="/arena" className="trc-btn-quiet text-xs">
+                Arena
+              </Link>
+              <Link href="/quizzes" className="trc-btn-quiet text-xs">
+                Quizzes
+              </Link>
+            </div>
+          </section>
+
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
-            {/* Coin Cash-Out Tracker with Visual Progress */}
+            {/* Legacy TikTok cash-out history (desk frozen) */}
             <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                    <Banknote className="h-4 w-4 text-emerald-400" /> Coin-to-Cash Withdrawals
+                    <Banknote className="h-4 w-4 text-zinc-400" /> Legacy TikTok cash-outs
                   </h2>
                   {lifetimePaidNgn > 0 && (
                     <p className="text-xs font-bold text-emerald-300 mt-0.5">
@@ -887,20 +979,21 @@ export function DashboardWorkspaceClient({
                     </p>
                   )}
                 </div>
-                <Link
-                  href="/cashout"
-                  className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs"
-                >
-                  + Cash Out Coins
+                <Link href="/cashout" className="trc-btn-quiet text-xs">
+                  Desk status
                 </Link>
               </div>
+              <StatusBanner
+                tone="info"
+                message="TikTok coin-to-bank desk is frozen. Cash out TRC via marketplace sell after converting prize to Ordinary."
+              />
 
               {myCashouts.length === 0 ? (
                 <EmptyState
-                  title="No coin withdrawal requests yet"
-                  description="Convert your TikTok coins to NGN, USD, or GBP in minutes."
-                  actionLabel="Open cashout"
-                  actionHref="/cashout"
+                  title="No legacy cash-out requests"
+                  description="Prior TikTok desk history would appear here. Use Sell / cash out for TRC Coin."
+                  actionLabel="Sell TRC"
+                  actionHref="/marketplace/sell"
                   className="!p-4"
                 />
               ) : (
