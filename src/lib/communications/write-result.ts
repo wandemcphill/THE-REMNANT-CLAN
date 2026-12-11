@@ -32,3 +32,45 @@ export function tiktokSyncAccepted(input: {
 }): boolean {
   return input.failed === 0;
 }
+
+/** WhatsApp, SMS, and email need a provider id before status can be "sent". */
+export function channelRequiresProviderMessageId(channel: string | undefined | null): boolean {
+  return channel === "whatsapp" || channel === "sms" || channel === "email";
+}
+
+/**
+ * Provider HTTP success alone is not acceptance when the channel needs a message id
+ * for webhook correlation. Push and in-app use different proof.
+ */
+export function providerAcceptanceOk(input: {
+  channel?: string | null;
+  ok: boolean;
+  providerMessageId?: string | null;
+}): boolean {
+  if (!input.ok) return false;
+  if (!channelRequiresProviderMessageId(input.channel)) return true;
+  return Boolean(input.providerMessageId && String(input.providerMessageId).trim());
+}
+
+/** Admin summary: acceptance is not delivery. */
+export function deliveryTruthFromCounts(counts: Record<string, number> | undefined | null): {
+  pending: number;
+  processing: number;
+  accepted: number;
+  delivered: number;
+  read: number;
+  failed: number;
+  suppressed: number;
+} {
+  const c = counts || {};
+  const n = (key: string) => Number(c[key] || 0);
+  return {
+    pending: n("pending"),
+    processing: n("processing"),
+    accepted: n("sent"),
+    delivered: n("delivered"),
+    read: n("read"),
+    failed: n("failed"),
+    suppressed: n("suppressed"),
+  };
+}

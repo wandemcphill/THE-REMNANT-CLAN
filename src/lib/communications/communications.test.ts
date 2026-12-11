@@ -11,7 +11,13 @@ import { orderedTemplateParams, escapeHtml } from "@/lib/communications/template
 import { requestPhoneVerification } from "@/lib/communications/phone-flow";
 import { termiiSignatureValid, sharedSecretValid } from "@/lib/communications/meta-signature";
 import { processClaimedMessages } from "@/lib/communications/run-worker";
-import { fanoutQueueResult, noteWriteError, tiktokSyncAccepted } from "@/lib/communications/write-result";
+import {
+  deliveryTruthFromCounts,
+  fanoutQueueResult,
+  noteWriteError,
+  providerAcceptanceOk,
+  tiktokSyncAccepted,
+} from "@/lib/communications/write-result";
 import { metaSignatureValid } from "@/lib/communications/meta-signature";
 import { subscriptionIsComplete } from "@/lib/communications/push";
 
@@ -188,6 +194,106 @@ describe("communications delivery guards", () => {
     expect(noteWriteError(null, { message: "insert failed" })).toBe("insert failed");
     expect(tiktokSyncAccepted({ synced: 1, syncedAffiliates: 0, failed: 1 })).toBe(false);
     expect(tiktokSyncAccepted({ synced: 0, syncedAffiliates: 0, failed: 0 })).toBe(true);
+  });
+
+  it("does not treat provider HTTP success without a message id as acceptance", () => {
+    expect(providerAcceptanceOk({ channel: "sms", ok: true, providerMessageId: "m1" })).toBe(true);
+    expect(providerAcceptanceOk({ channel: "sms", ok: true, providerMessageId: "" })).toBe(false);
+    expect(providerAcceptanceOk({ channel: "whatsapp", ok: true })).toBe(false);
+    expect(providerAcceptanceOk({ channel: "email", ok: true, providerMessageId: "e1" })).toBe(true);
+    expect(providerAcceptanceOk({ channel: "push", ok: true })).toBe(true);
+    expect(deliveryTruthFromCounts({ sent: 2, delivered: 1, failed: 3, suppressed: 1 })).toEqual({
+      pending: 0,
+      processing: 0,
+      accepted: 2,
+      delivered: 1,
+      read: 0,
+      failed: 3,
+      suppressed: 1,
+    });
+  });
+
+  it("does not mark Termii SMS sent without a provider message id", async () => {
+    const result = await sendSms(
+      { to: "+2348012345678", body: "hello" },
+      { provider: "termii", apiKey: "k", senderId: "TRC" },
+      async () =>
+        new Response(JSON.stringify({ code: "ok", message: "Successfully Sent" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+    );
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/did not accept/i);
+  });
+
+  it("refuses to mark an external channel sent when the adapter omits the provider id", async () => {
+    const marks: { status: string; providerMessageId?: string | null }[] = [];
+    const results = await processClaimedMessages({
+      ids: ["m-no-id"],
+      preflight: async () => ({
+        ok: true,
+        channel: "whatsapp",
+        template_key: "trc_host_live",
+        template_variables: { title: "Live", url: "/live" },
+        destination: "+2348012345678",
+        link_url: "/live",
+        event_type: "host_live",
+      }),
+      commitInApp: async () => ({ ok: true }),
+      mark: async (args) => {
+        marks.push({ status: args.status, providerMessageId: args.providerMessageId });
+        return { ok: true };
+      },
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+      sendWhatsApp: async () => ({ ok: true, status: "sent" }),
+    });
+    expect(results[0]?.status).toBe("failed");
+    expect(marks).toEqual([{ status: "failed", providerMessageId: null }]);
+  });
+
+  it("surfaces mark_failed when in-app storage fails and the failure write is refused", async () => {
+    const results = await processClaimedMessages({
+      ids: ["m-inapp-mark"],
+      preflight: async () => ({
+        ok: true,
+        channel: "in_app",
+        event_type: "host_live",
+        recipient_user_id: "u1",
+      }),
+      commitInApp: async () => ({ ok: false, reason: "not stored" }),
+      mark: async () => ({ ok: false, error: "mark refused" }),
+      loadPush: async () => null,
+      disablePush: async () => undefined,
+    });
+    expect(results[0]?.status).toBe("mark_failed");
+  });
+
+  it("rejects incomplete push endpoints before calling the push adapter", async () => {
+    const sent: string[] = [];
+    const results = await processClaimedMessages({
+      ids: ["m-push-http"],
+      preflight: async () => ({
+        ok: true,
+        channel: "push",
+        template_key: "trc_host_live",
+        template_variables: { title: "Live", url: "/live" },
+        recipient_user_id: "u-push",
+        link_url: "/live",
+        event_type: "host_live",
+      }),
+      commitInApp: async () => ({ ok: true }),
+      mark: async () => ({ ok: true }),
+      loadPush: async () => [{ endpoint: "http://insecure.example/1", p256dh: "k", auth: "a" }],
+      disablePush: async () => undefined,
+      sendWebPush: async ({ subscription }) => {
+        sent.push(subscription.endpoint);
+        return { ok: true, status: "sent", providerMessageId: "201" };
+      },
+    });
+    expect(sent).toEqual([]);
+    expect(results[0]?.status).toBe("failed");
   });
 
   it("uses Graph API v27 unless a valid version is configured", () => {
