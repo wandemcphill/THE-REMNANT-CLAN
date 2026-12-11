@@ -1,6 +1,6 @@
 # Render deploy (first web host)
 
-TRC has **never** been production-deployed from this repo. This is the baseline for a first **Render Web Service** (Node). Blueprint: [`render.yaml`](../../render.yaml) at the repo root.
+TRC has **never** been production-deployed from this repo. This is the baseline for a first **Render Web Service** (Node). Blueprint: [`render.yaml`](../../render.yaml) at the repo root. Platform readiness rollup (parity bands + owner blockers): [`PLATFORM_STATUS.md`](./PLATFORM_STATUS.md).
 
 ## Build & start (Render Web Service)
 

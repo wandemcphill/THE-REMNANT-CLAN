@@ -1,8 +1,8 @@
 # TRC System Map
 
-**Verified against code on:** `main` @ `0f6e584` (2026-12-11, post-merge #256–#279)  
+**Verified against code on:** `main` @ `8c35dfe` (2026-12-11, post-merge #256–#290)  
 **Hints only (do not treat as current truth):** root `TRC_*.md`, older `docs/AUTONOMOUS_*`.  
-**Companion:** `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` (merged via #256 wave) — deeper journey detail; this file remains the engineering workspace map.
+**Companion:** `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` — deeper journey detail; readiness rollup [`PLATFORM_STATUS.md`](./PLATFORM_STATUS.md); this file remains the engineering workspace map.
 
 ## 1. Runtime topology
 

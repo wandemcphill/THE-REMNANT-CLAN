@@ -10,7 +10,7 @@ Statuses: `queued` · `in_progress` · `blocked` · `done` · `superseded` · `o
 | TQ-04 | P1 | done | Arena stuck-`live` abandonment / cancel | PR #266 merged |
 | TQ-05 | P1 | done | Wire wholesale recover scheduler | PR #258 merged; owner secrets still blocked (TQ-12) |
 | TQ-06 | P0 | blocked | Owner: rotate Supabase DB password | Credentials were exposed in chat during TRC-13 — rotate now |
-| TQ-07 | P0 | blocked | Owner: set live `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT` | Blueprint `#277` landed; still fail-closed without live values |
+| TQ-07 | P0 | blocked | Owner: set live `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT` | Blueprint `#277` + Render baseline `#284`; still fail-closed without live values |
 | TQ-08 | P2 | done | Deliberate npm audit remediation | PR #259 merged |
 | TQ-09 | P2 | done | Orphan raffle seed cleanup migration | PR #262 / `20261281` on `main` |
 | TQ-10 | P1 | done | Re-verify claim + raffle + P2P happy paths | PR #272 journey harness + CI fresh replay |
@@ -29,15 +29,22 @@ Statuses: `queued` · `in_progress` · `blocked` · `done` · `superseded` · `o
 | TQ-23 | P1 | done | FP-TREASURY permission evidence deepen | PR #278 merged |
 | TQ-24 | P2 | done | Mobile PWA / Capacitor shell polish | PR #279 merged |
 | TQ-25 | P0 | blocked | Owner: store signing + release artifacts | Android keystore / Play AAB + iOS certs / IPA (after `#279` shell) |
-| TQ-26 | P2 | in_progress | Refresh engineering docs after #270–#279 | Sibling docs PR |
-| TQ-27 | P1 | in_progress | Arena rehearsal multi-account queue→requeue evidence | This PR — no live env flip; Render still needs TQ-07 |
+| TQ-26 | P2 | done | Refresh engineering docs after #270–#279 | PR #281 merged |
+| TQ-27 | P1 | done | Arena rehearsal multi-account queue→requeue evidence | PR #288 — no live env flip; Render still needs TQ-07 |
+| TQ-28 | P1 | done | Giveaway journey evidence (FP-GIVEAWAY → B) | PR #285 |
+| TQ-29 | P1 | done | Wholesale journey evidence (FP-WHOLESALE → B) | PR #286 |
+| TQ-30 | P1 | done | Box Games journey evidence (FP-BOX → B) | PR #287 |
+| TQ-31 | P1 | done | Comms worker-route delivery evidence | PR #289 — COMMS/NOTIF stay C until providers |
+| TQ-32 | P1 | done | Frontend critical journeys | PR #290 |
+| TQ-33 | P2 | in_progress | Parity register completion + PLATFORM_STATUS | This PR — docs after #285–#290 |
+| TQ-34 | P1 | done | Render first-host baseline | PR #284 |
 
 ## This agent owns
 
-- Arena rehearsal multi-account evidence on `cursor/arena-rehearsal-multi-account-*`
+- Parity / platform-status docs on `cursor/parity-register-completion-a6ce`
 - Do **not** invent new migrations; next free id is **`20261287+`**
 - Do **not** set live secrets or flip `TRC_ARENA_DB_ENABLED` on Render; owner applies `.github/host-secrets.blueprint.yml`
 
 ## Selection rule
 
-Pick the highest-priority non-blocked task that is not `owned_elsewhere`. Prefer money/security integrity. Project preference: auto-merge when CI fully green. Remaining P0s are **owner-only**: password rotate, live Arena/finance secrets, provider secrets, store signing.
+Pick the highest-priority non-blocked task that is not `owned_elsewhere`. Prefer money/security integrity. Project preference: auto-merge when CI is fully green. Remaining P0s are **owner-only**: password rotate, Render/host secrets (Arena + finance), provider secrets, store signing.

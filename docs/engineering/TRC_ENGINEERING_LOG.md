@@ -4,6 +4,26 @@ Append-only session log. Newest entries at the top.
 
 ---
 
+## 2026-12-11 — Africa/Lagos — Parity completion after evidence wave #285–#290
+
+### PLANNING
+- Objective: align `TRC_FEATURE_PARITY.md` + new `PLATFORM_STATUS.md` with `main` @ `8c35dfe` after giveaway/wholesale/box/arena/comms/frontend evidence + Render baseline.
+- Constraints: docs-only; no migrations; no live secrets; Arena live env remains owner-only (**D**); next free migration id **`20261287+`**.
+
+### INVESTIGATION
+- Merged: #285 GIVEAWAY→B, #286 WHOLESALE→B, #287 BOX→B, #288 Arena rehearsal (stays D), #289 COMMS deepen (stays C), #290 frontend critical UI, #284 Render baseline.
+- Owner P0 unchanged: password rotate, Render/host secrets, providers, store signing.
+
+### IMPLEMENTATION
+- Rewrote parity scope/open-PR/merged table through #290; added `PLATFORM_STATUS.md` owner checklist.
+- Light touch: `RENDER_DEPLOY.md` cross-link; task queue / agent state / plan / map / gates / this log.
+
+### VERIFICATION
+- Docs-only; CI expected to `paths-ignore`.
+- Did **not** promote Arena out of D or COMMS/NOTIF out of C without stronger evidence.
+
+---
+
 ## 2026-12-11 — Africa/Lagos — Docs refresh after merge wave #270–#279
 
 ### PLANNING
