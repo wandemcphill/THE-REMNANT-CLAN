@@ -2,9 +2,35 @@
 
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatTrcCoin } from "@/lib/finance/money";
-import type { RaffleAuditReport } from "@/lib/finance/raffle-audit";
 
 const WEEKDAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Props mirror server `RaffleAuditReport` without importing server-side audit modules. */
+export type RaffleAuditorReportView = {
+  draw: {
+    id: string;
+    weekday: number;
+    ticket_price: number | string;
+    status: string;
+    draw_at?: string | null;
+    seed_commit?: string | null;
+    seed_reveal?: string | null;
+    snapshot_hash?: string | null;
+    selection_algorithm_version?: string | null;
+    ranked_splits?: number[] | null;
+  };
+  commitOk: boolean;
+  snapshotOk: boolean | null;
+  winnersOk: boolean | null;
+  ticketCount: number;
+  winners: Array<{
+    rank: number;
+    ticket_id: string;
+    winner_user_id: string;
+    payout_amount?: number | string | null;
+  }>;
+  issues: string[];
+};
 
 function formatSchedule(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -33,7 +59,7 @@ function checkLabel(ok: boolean | null, missingLabel: string) {
 }
 
 type Props = {
-  reports: RaffleAuditReport[];
+  reports: RaffleAuditorReportView[];
 };
 
 export function RaffleCommitRevealAuditor({ reports }: Props) {

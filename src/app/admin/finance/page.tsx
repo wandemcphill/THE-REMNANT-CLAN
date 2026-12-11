@@ -8,10 +8,10 @@ import { RaffleCommitRevealAuditor } from "@/components/finance/RaffleCommitReve
 import { RaffleSponsorContributeCard } from "@/components/finance/RaffleSponsorContributeCard";
 import {
   buildRaffleAuditReport,
-  filterOrphanRaffleSeeds,
   type AuditDrawInput,
   type AuditWinner,
 } from "@/lib/finance/raffle-audit";
+import { filterOrphanRaffleSeeds } from "@/lib/finance/raffle-listing";
 import type { Profile } from "@/types/database";
 
 export default async function AdminFinancePage() {

@@ -1,45 +1,10 @@
+/**
+ * Server-side commit-reveal verification for the finance raffle auditor.
+ * Do not import this module from client components — it pulls selection helpers
+ * that share a graph with service-role raffle draw code.
+ */
 import { createHash } from "node:crypto";
-import { hasCompleteRaffleSchedule, type RaffleListDrawFields } from "@/lib/finance/raffle-listing";
-import { selectWinnersSecure } from "@/lib/finance/raffle-draw";
-
-export type OrphanSeedDraw = Pick<
-  RaffleListDrawFields,
-  "id" | "status" | "draw_at" | "sales_close_at"
-> & {
-  weekday?: number | null;
-  ticket_price?: number | string | null;
-};
-
-/** Incomplete schedule rows — the 20261205 orphan seed shape (and any drift). */
-export function isOrphanRaffleSeed(
-  draw: Pick<RaffleListDrawFields, "draw_at" | "sales_close_at">
-): boolean {
-  return !hasCompleteRaffleSchedule(draw);
-}
-
-export function filterOrphanRaffleSeeds<T extends OrphanSeedDraw>(draws: readonly T[]): T[] {
-  return draws.filter((d) => isOrphanRaffleSeed(d));
-}
-
-export function orphanSeedSummary(orphans: readonly OrphanSeedDraw[]) {
-  const active = orphans.filter((d) => d.status === "scheduled" || d.status === "open");
-  const cancelled = orphans.filter((d) => d.status === "cancelled_refunded");
-  const other = orphans.filter(
-    (d) =>
-      d.status !== "scheduled" &&
-      d.status !== "open" &&
-      d.status !== "cancelled_refunded"
-  );
-  return {
-    total: orphans.length,
-    activeCount: active.length,
-    cancelledCount: cancelled.length,
-    otherCount: other.length,
-    active,
-    cancelled,
-    other,
-  };
-}
+import { selectWinnersSecure } from "@/lib/finance/raffle-selection";
 
 /** sha256 hex of the reveal seed — must equal published seed_commit. */
 export function commitFromReveal(seedReveal: string): string {

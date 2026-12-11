@@ -78,3 +78,42 @@ export function filterMemberRaffleDraws<T extends RaffleListDrawFields>(
 ): T[] {
   return draws.filter((d) => isMemberRaffleListCandidate(d, options));
 }
+
+/** Incomplete-schedule rows (20261205 orphan seed shape and any drift). */
+export type OrphanSeedDraw = Pick<
+  RaffleListDrawFields,
+  "id" | "status" | "draw_at" | "sales_close_at"
+> & {
+  weekday?: number | null;
+  ticket_price?: number | string | null;
+};
+
+export function isOrphanRaffleSeed(
+  draw: Pick<RaffleListDrawFields, "draw_at" | "sales_close_at">
+): boolean {
+  return !hasCompleteRaffleSchedule(draw);
+}
+
+export function filterOrphanRaffleSeeds<T extends OrphanSeedDraw>(draws: readonly T[]): T[] {
+  return draws.filter((d) => isOrphanRaffleSeed(d));
+}
+
+export function orphanSeedSummary(orphans: readonly OrphanSeedDraw[]) {
+  const active = orphans.filter((d) => d.status === "scheduled" || d.status === "open");
+  const cancelled = orphans.filter((d) => d.status === "cancelled_refunded");
+  const other = orphans.filter(
+    (d) =>
+      d.status !== "scheduled" &&
+      d.status !== "open" &&
+      d.status !== "cancelled_refunded"
+  );
+  return {
+    total: orphans.length,
+    activeCount: active.length,
+    cancelledCount: cancelled.length,
+    otherCount: other.length,
+    active,
+    cancelled,
+    other,
+  };
+}

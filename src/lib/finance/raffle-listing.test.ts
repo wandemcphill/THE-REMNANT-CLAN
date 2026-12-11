@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   filterMemberRaffleDraws,
+  filterOrphanRaffleSeeds,
   hasCompleteRaffleSchedule,
   isMemberRaffleListCandidate,
+  isOrphanRaffleSeed,
+  orphanSeedSummary,
 } from "./raffle-listing";
 
 const now = new Date("2026-12-11T12:00:00+01:00");
@@ -109,5 +112,46 @@ describe("filterMemberRaffleDraws", () => {
     expect(filterMemberRaffleDraws(rows, { now }).map((d) => d.id)).toEqual([
       "live",
     ]);
+  });
+});
+
+describe("orphan seed helpers", () => {
+  it("flags incomplete schedules as orphans", () => {
+    expect(
+      isOrphanRaffleSeed({ draw_at: null, sales_close_at: "2026-12-01T19:00:00Z" })
+    ).toBe(true);
+    expect(
+      isOrphanRaffleSeed({
+        draw_at: "2026-12-01T20:00:00Z",
+        sales_close_at: "2026-12-01T19:00:00Z",
+      })
+    ).toBe(false);
+  });
+
+  it("summarizes active vs cancelled orphans", () => {
+    const orphans = filterOrphanRaffleSeeds([
+      {
+        id: "a",
+        status: "scheduled",
+        draw_at: null,
+        sales_close_at: null,
+      },
+      {
+        id: "b",
+        status: "cancelled_refunded",
+        draw_at: null,
+        sales_close_at: null,
+      },
+      {
+        id: "c",
+        status: "open",
+        draw_at: "2026-12-01T20:00:00Z",
+        sales_close_at: "2026-12-01T19:00:00Z",
+      },
+    ]);
+    expect(orphans).toHaveLength(2);
+    const summary = orphanSeedSummary(orphans);
+    expect(summary.activeCount).toBe(1);
+    expect(summary.cancelledCount).toBe(1);
   });
 });
