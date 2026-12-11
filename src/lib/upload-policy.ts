@@ -81,13 +81,15 @@ export function validateUploadPolicy(input: {
     };
   }
 
-  if ((purpose === "receipt" || purpose === "trader_kyc") && isVideo) {
+  if ((purpose === "receipt" || purpose === "trader_kyc" || purpose === "avatar") && isVideo) {
     return {
       ok: false,
       error:
         purpose === "trader_kyc"
           ? "KYC documents must be image files."
-          : "Payment receipts must be image files.",
+          : purpose === "avatar"
+            ? "Profile photos must be image files."
+            : "Payment receipts must be image files.",
     };
   }
 

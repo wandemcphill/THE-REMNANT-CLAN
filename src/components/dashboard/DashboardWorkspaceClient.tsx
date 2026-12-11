@@ -68,6 +68,7 @@ import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
+import { ProfileSocialEditor } from "@/components/profile/ProfileSocialEditor";
 import type { MumcyTikTokStats } from "@/lib/tiktok-stats";
 import {
   COUNTRIES_AND_DIASPORA,
@@ -1398,6 +1399,13 @@ export function DashboardWorkspaceClient({
               </div>
             </div>
           </section>
+
+          <ProfileSocialEditor
+            profile={profile}
+            onProfileUpdated={(updated) =>
+              setProfile((prev) => ({ ...prev, ...updated }))
+            }
+          />
 
           <details className="trc-card rounded-3xl p-5 sm:p-6">
             <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3">

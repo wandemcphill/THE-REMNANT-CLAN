@@ -20,6 +20,17 @@ export interface SocialLinks {
   website?: string;
 }
 
+export interface ProfilePrivacySettings {
+  show_age: boolean;
+  show_education: boolean;
+  show_profession: boolean;
+  show_activity: boolean;
+  show_gifts: boolean;
+  discoverable: boolean;
+  allow_dm_requests: boolean;
+  mute_reactions: boolean;
+}
+
 export interface Profile {
   id: string;
   username: string;
@@ -61,6 +72,17 @@ export interface Profile {
   is_destiny_helper?: boolean;
   destiny_helper_coins?: number;
   destiny_helper_blessings_count?: number;
+  age_display?: string | null;
+  education_level?: string | null;
+  profession?: string | null;
+  interests?: string[];
+  privacy_settings?: Partial<ProfilePrivacySettings>;
+  player_level?: number;
+  gifter_tier?: number;
+  gifter_eligible_spend_trc?: number;
+  follower_count?: number;
+  following_count?: number;
+  profile_photo_flagged?: boolean;
   created_at: string;
 }
 

@@ -21,6 +21,7 @@ import type { Profile } from "@/types/database";
 import { MONTH_NAMES, ROLE_META } from "@/lib/clan-config";
 import { AntiCopySealStudio } from "@/components/brand/AntiCopySealStudio";
 import { TrcLogo } from "@/components/brand/TrcLogo";
+import { ProfileSocialEditor } from "@/components/profile/ProfileSocialEditor";
 
 export function ClanPassportClient({ profile }: { profile: Profile }) {
   const router = useRouter();
@@ -240,6 +241,16 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
 
       {/* Anti-Copy Transferable TRC TikTok Avatar & Handle Seal Studio */}
       <AntiCopySealStudio profile={{ ...profile, avatar_url: avatarUrl || profile.avatar_url }} />
+
+      {/* Shared Photo Crop/Replace/Remove, Education, Profession, Interests & Privacy */}
+      <ProfileSocialEditor
+        profile={{ ...profile, avatar_url: avatarUrl || null }}
+        onProfileUpdated={(updated) => {
+          if ("avatar_url" in updated) {
+            setAvatarUrl(updated.avatar_url || "");
+          }
+        }}
+      />
 
       {/* Edit Optional Profile & Business Details */}
       <form

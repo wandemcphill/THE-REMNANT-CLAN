@@ -628,15 +628,6 @@ export class ArenaServerService {
     if (nextStatus === "completed" && !prizeFunding && this.prizeLedger?.getActiveMatchReserve) {
       prizeFunding = await this.prizeLedger.getActiveMatchReserve(record.matchId);
     }
-    if (nextStatus === "completed" && prizeFunding) {
-      // Ledger post runs before commit so a failed payout leaves the match live for retry.
-      prizeFunding = await settleArenaPrizeOnComplete({
-        matchId: record.matchId,
-        prizeFunding,
-        engine: result.nextEngine,
-        ledger: this.prizeLedger,
-      });
-    }
 
     const updated: ArenaMatchRecord = {
       ...record,
@@ -657,6 +648,28 @@ export class ArenaServerService {
     } else {
       await this.store.saveMatch(updated);
       await this.store.appendEvents(input.matchId, result.emittedEvents);
+    }
+
+    // Migration 20261292 requires trc_arena_matches.status = 'completed' in Postgres
+    // before trc_arena_post_winner_payouts can settle the reserve.
+    if (nextStatus === "completed" && prizeFunding) {
+      const settledFunding = await settleArenaPrizeOnComplete({
+        matchId: record.matchId,
+        prizeFunding,
+        engine: result.nextEngine,
+        ledger: this.prizeLedger,
+      });
+      if (settledFunding !== prizeFunding) {
+        const withPayout: ArenaMatchRecord = {
+          ...updated,
+          prizeFunding: settledFunding,
+        };
+        if (this.store.commitMatch) {
+          await this.store.commitMatch(withPayout, [], combinedEvents.highestSeq);
+        } else {
+          await this.store.saveMatch(withPayout);
+        }
+      }
     }
 
     return {

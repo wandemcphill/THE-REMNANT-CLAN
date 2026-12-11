@@ -34,6 +34,8 @@ import {
   Clapperboard,
   Compass,
   Gamepad2,
+  Sparkles,
+  Trophy,
 } from "lucide-react";
 import { isClanAdmin } from "@/lib/clan-config";
 import { isPlatformOwnerRole } from "@/lib/finance/permissions";
@@ -60,6 +62,22 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Clan",
     keywords: "home feed front page mumcy imisi",
     icon: LayoutDashboard,
+  },
+  {
+    href: "/feed",
+    title: "Social Activity Feed & Player Discovery",
+    subtitle: "Follow players, browse achievements, discover rivals & manage favourites",
+    section: "Clan",
+    keywords: "feed social activity follow favourites discover players",
+    icon: Sparkles,
+  },
+  {
+    href: "/leaderboards",
+    title: "Per-Game Leaderboards & Player Level",
+    subtitle: "Weekly, seasonal & all-time rankings for Chase, Quiz Arena & Box Games",
+    section: "Stage",
+    keywords: "leaderboards ranks rating chase quiz glicko player level",
+    icon: Trophy,
   },
   {
     href: "/directory",

@@ -13,6 +13,9 @@ import {
   Crown,
   Globe2,
   Compass,
+  GraduationCap,
+  Gift,
+  Trophy,
 } from "lucide-react";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
@@ -26,10 +29,15 @@ import { getCountryFlag } from "@/lib/geography";
 import { isFillerMedia } from "@/lib/presentation";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { FollowButton } from "@/components/follows/FollowButton";
+import { ProfilePageActions } from "@/components/profile/ProfilePageActions";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import { followTargetForProfileRole } from "@/lib/follows/rules";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import {
+  getGifterTierBadge,
+  projectPlayerProfileCard,
+  PUBLIC_PROFILE_COLUMNS,
+} from "@/lib/public-profile";
 
 export default async function ProfilePage({
   params,
@@ -129,22 +137,36 @@ export default async function ProfilePage({
 
   const [
     { data: profileMembershipsRaw },
-    { data: sharedAffiliatesRaw },
-    { data: sharedModsRaw },
-    { data: viewerMembershipsRaw },
+    { data: favouriteRow },
+    { data: gameRatingsRaw },
+    { data: activityEventsRaw },
   ] = await Promise.all([
     supabase
       .from("affiliate_community_members")
       .select("affiliate_id, affiliate:affiliate_communities(id, slug, community_name)")
       .eq("user_id", profile.id),
-    supabase.from("affiliate_communities").select("id, owner_id, slug, community_name"),
-    supabase.from("affiliate_moderators").select("affiliate_id, user_id"),
-    currentUser
+    currentUser && currentUser.id !== profile.id
       ? supabase
-          .from("affiliate_community_members")
-          .select("affiliate_id")
+          .from("trc_member_favourites")
+          .select("favourite_user_id")
           .eq("user_id", currentUser.id)
-      : Promise.resolve({ data: [] as { affiliate_id: string }[] }),
+          .eq("favourite_user_id", profile.id)
+          .maybeSingle()
+          .then((res) => (res.error ? { data: null } : res))
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("trc_game_player_ratings")
+      .select("game_type, rating, matches_completed, wins, best_streak")
+      .eq("user_id", profile.id)
+      .order("rating", { ascending: false })
+      .then((res) => (res.error ? { data: [] } : res)),
+    supabase
+      .from("trc_public_activity_events")
+      .select("id, activity_type, game_type, title, summary, created_at")
+      .eq("actor_user_id", profile.id)
+      .order("created_at", { ascending: false })
+      .limit(8)
+      .then((res) => (res.error ? { data: [] } : res)),
   ]);
 
   const profileCommunities = (profileMembershipsRaw || [])
@@ -158,18 +180,42 @@ export default async function ProfilePage({
       Boolean(a)
     );
 
-  // Strict 1-on-1 Direct Messaging Eligibility (matches 20261246_trc_dm_pairs_match_prd.sql)
+  // Strict 1-on-1 Direct Messaging Eligibility:
+  // Preserves protected Tier 1 (mumcy_imisi <-> privileged roles) and allows member <-> member.
   let canDmThisProfile = false;
   if (currentUser && currentUser.id !== profile.id) {
     const rMe = currentUser.role;
     const rTarget = profile.role;
     if (
       (rTarget === "mumcy_imisi" && canDirectMessageFounder(rMe)) ||
-      (rMe === "mumcy_imisi" && canDirectMessageFounder(rTarget))
+      (rMe === "mumcy_imisi" && canDirectMessageFounder(rTarget)) ||
+      (rMe === "member" && rTarget === "member")
     ) {
       canDmThisProfile = true;
     }
   }
+
+  const projectedCard = projectPlayerProfileCard(profile, {
+    viewerId: currentUser?.id ?? null,
+  });
+  const gifterTierBadge = getGifterTierBadge(projectedCard.gifter_tier);
+  const gameRatings = (gameRatingsRaw ?? []) as Array<{
+    game_type: string;
+    rating: number;
+    matches_completed: number;
+    wins: number;
+    best_streak: number;
+  }>;
+  const recentActivity = projectedCard.show_activity
+    ? ((activityEventsRaw ?? []) as Array<{
+        id: string;
+        activity_type: string;
+        game_type: string | null;
+        title: string;
+        summary: string | null;
+        created_at: string;
+      }>)
+    : [];
 
   const tiktokLink =
     profile.social_links?.tiktok ||
@@ -235,6 +281,16 @@ export default async function ProfilePage({
                   >
                     {ROLE_META[profile.role].label}
                   </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-indigo-200">
+                    <Trophy className="h-3 w-3" /> Level {projectedCard.player_level} / 70
+                  </span>
+                  {gifterTierBadge.tier > 0 && (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${gifterTierBadge.badgeClass}`}
+                    >
+                      <Gift className="h-3 w-3" /> {gifterTierBadge.label}
+                    </span>
+                  )}
                   {profile.top_gifter_rank && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
                       <Crown className="h-3 w-3" /> #{profile.top_gifter_rank} Top Gifter
@@ -271,6 +327,16 @@ export default async function ProfilePage({
                 );
               })()}
 
+              {currentUser?.id !== profile.id && (
+                <ProfilePageActions
+                  targetUserId={profile.id}
+                  signedIn={Boolean(currentUser)}
+                  initialIsFavourite={Boolean(favouriteRow)}
+                  canMessage={canDmThisProfile}
+                  dmLinkHref={`/messages?partner=${profile.id}`}
+                />
+              )}
+
               {tiktokLink && (
                 <a
                   href={tiktokLink}
@@ -281,16 +347,6 @@ export default async function ProfilePage({
                   <span>View on TikTok</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
-              )}
-
-              {canDmThisProfile && (
-                <Link
-                  href={`/messages?partner=${profile.id}`}
-                  className="trc-btn-quiet gap-1.5 text-xs"
-                >
-                  <MessageSquareLock className="h-4 w-4" />
-                  <span>Direct Message</span>
-                </Link>
               )}
             </div>
           </div>
@@ -330,7 +386,41 @@ export default async function ProfilePage({
                 {profile.gifter_coins_manual.toLocaleString()}
               </span>
             )}
+            {projectedCard.age_display && (
+              <span className="inline-flex items-center gap-1.5 text-zinc-200">
+                Age: {projectedCard.age_display}
+              </span>
+            )}
+            {projectedCard.education_level && (
+              <span className="inline-flex items-center gap-1.5 text-zinc-200">
+                <GraduationCap className="h-3.5 w-3.5 text-amber-400" />
+                <span>{projectedCard.education_level}</span>
+              </span>
+            )}
+            {projectedCard.profession && (
+              <span className="inline-flex items-center gap-1.5 text-zinc-200">
+                <Briefcase className="h-3.5 w-3.5 text-emerald-400" />
+                <span>{projectedCard.profession}</span>
+              </span>
+            )}
+            <span className="text-zinc-300">
+              {projectedCard.follower_count.toLocaleString()} Followers ·{" "}
+              {projectedCard.following_count.toLocaleString()} Following
+            </span>
           </div>
+
+          {projectedCard.interests.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {projectedCard.interests.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-zinc-200"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           {profileCommunities.length > 0 && (
             <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -352,6 +442,57 @@ export default async function ProfilePage({
       </div>
 
       {founderTikTokStats && <MumcyTikTokStatsBanner stats={founderTikTokStats} />}
+
+      {/* Individual Game Rankings & Public Activity */}
+      {(gameRatings.length > 0 || recentActivity.length > 0) && (
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="trc-card rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-white flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-amber-300" /> Game Rankings (Level {projectedCard.player_level})
+              </h2>
+              <Link href="/leaderboards" className="text-xs font-semibold text-amber-300 hover:underline">
+                Leaderboards →
+              </Link>
+            </div>
+            {gameRatings.length === 0 ? (
+              <p className="text-xs text-zinc-400">No verified ranked matches completed yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {gameRatings.map((r) => (
+                  <div key={r.game_type} className="trc-row flex items-center justify-between text-xs">
+                    <div>
+                      <div className="font-bold text-white capitalize">{r.game_type.replace(/_/g, " ")}</div>
+                      <div className="text-[11px] text-zinc-400">
+                        {r.matches_completed} matches · {r.wins} wins · Best streak {r.best_streak}
+                      </div>
+                    </div>
+                    <div className="font-mono font-bold text-amber-300">{Math.round(Number(r.rating))}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="trc-card rounded-3xl p-5 space-y-3">
+            <h2 className="font-display text-base font-bold text-white">
+              Shared Public Activity
+            </h2>
+            {recentActivity.length === 0 ? (
+              <p className="text-xs text-zinc-400">No shared public activity yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {recentActivity.map((act) => (
+                  <div key={act.id} className="trc-row text-xs space-y-0.5">
+                    <div className="font-semibold text-white">{act.title}</div>
+                    {act.summary && <div className="text-[11px] text-zinc-400">{act.summary}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Business & Products Showcase (Gifters & Partners) */}
       {(profile.business_name ||

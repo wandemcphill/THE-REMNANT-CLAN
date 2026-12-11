@@ -7,7 +7,10 @@ function matchesPrefix(pathname: string, prefix: string): boolean {
 
 const STAGE_PREFIXES = [
   "/live",
+  "/chase",
   "/arena",
+  "/leaderboards",
+  "/challenge",
   "/battles",
   "/quizzes",
   "/giveaways",
@@ -92,6 +95,11 @@ export interface NavLinkSpec {
 export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
   { href: "/", label: "HQ Feed", matchPrefixes: ["/"] },
   {
+    href: "/feed",
+    label: "Social & Discover",
+    matchPrefixes: ["/feed"],
+  },
+  {
     href: "/directory",
     label: "Directory & Pillars",
     matchPrefixes: [
@@ -102,6 +110,11 @@ export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
       "/affiliates",
       "/birthdays",
     ],
+  },
+  {
+    href: "/stickers",
+    label: "Sticker Shop",
+    matchPrefixes: ["/stickers"],
   },
   {
     href: "/trailers",
@@ -128,9 +141,11 @@ export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
 
 export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/live", label: "LIVE Lounge", shortLabel: "LIVE" },
+  { href: "/chase", label: "Chase Multiplayer", shortLabel: "Chase" },
+  { href: "/arena", label: "Arena Hub", shortLabel: "Arena" },
+  { href: "/leaderboards", label: "Leaderboards", shortLabel: "Ranks" },
   { href: "/live/stage", label: "TV Wheel", shortLabel: "Wheel" },
   { href: "/battles", label: "Box Games", shortLabel: "Boxes" },
-  { href: "/arena", label: "Quiz Arena", shortLabel: "Arena" },
   { href: "/quizzes", label: "LIVE Quizzes", shortLabel: "Quizzes" },
   { href: "/giveaways", label: "Giveaways", shortLabel: "Drops" },
   { href: "/missions", label: "Missions", shortLabel: "Missions" },
@@ -174,4 +189,4 @@ export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
  * Browser-safe inline resolver snippet mirrored inside RootLayout's pre-hydration
  * script so direct loads on /live or /wallet never flash the wrong color world.
  */
-export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/arena","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;
+export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;
