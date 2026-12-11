@@ -53,8 +53,24 @@ export function mayDispatch(
     phoneVerifiedAt?: string | null;
   }
 ): boolean {
-  return (
-    hasConsent(preferences, category, channel) &&
-    contactEligible({ channel, ...contact })
-  );
+  return dispatchBlockReason(preferences, category, channel, contact) === null;
+}
+
+/**
+ * Preferenced consent and contact eligibility for one category+channel only.
+ * Returns null when dispatch is allowed; otherwise a stable refusal reason.
+ */
+export function dispatchBlockReason(
+  preferences: Preference[],
+  category: CommCategory,
+  channel: CommChannel,
+  contact: {
+    email?: string | null;
+    phoneE164?: string | null;
+    phoneVerifiedAt?: string | null;
+  }
+): "consent_missing" | "contact_ineligible" | null {
+  if (!hasConsent(preferences, category, channel)) return "consent_missing";
+  if (!contactEligible({ channel, ...contact })) return "contact_ineligible";
+  return null;
 }

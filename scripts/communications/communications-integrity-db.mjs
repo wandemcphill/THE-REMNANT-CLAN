@@ -560,12 +560,118 @@ const sponsorPending = await serviceQuery(
 );
 check("27 sponsor marketing requires sponsor-category consent and sponsors cannot broadcast", sponsorBlocked && sponsorPending.rows[0].total === 0);
 
+const exhaustUser = await userId();
+await prefer(exhaustUser, "competition_raffle", "in_app");
+await serviceQuery(
+  `select public.trc_comm_enqueue($1, 'voting_open', 'competition_raffle', 'in_app', 'trc_voting_open', '{"title":"Vote","url":"/battles"}'::jsonb, '/battles', $2, $1, null)`,
+  [exhaustUser, `exhaust:${exhaustUser}`]
+);
+const exhaustId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`exhaust:${exhaustUser}`])).rows[0].id;
+// attempt_count starts at 0; mark_result requeues while attempt_count < 4, then the next failure is terminal.
+for (let attempt = 0; attempt < 5; attempt += 1) {
+  await serviceQuery("update public.trc_comm_messages set status = 'processing', locked_until = now() + interval '2 minutes' where id = $1", [exhaustId]);
+  await serviceQuery("select public.trc_comm_mark_result($1, 'failed', null, $2, false, null)", [exhaustId, `temporary-${attempt}`]);
+  await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() - interval '1 second' where id = $1 and status = 'pending'", [exhaustId]);
+}
+const exhausted = await serviceQuery(
+  "select status, permanent_failure, attempt_count from public.trc_comm_messages where id = $1",
+  [exhaustId]
+);
+const exhaustClaim = await serviceQuery("select message_id from public.trc_comm_claim_due(20, 'exhaust') where message_id = $1", [exhaustId]);
+check(
+  "28a five transient failures exhaust retries and stop reclaiming",
+  exhausted.rows[0].status === "failed" &&
+    exhausted.rows[0].permanent_failure === true &&
+    Number(exhausted.rows[0].attempt_count) >= 4 &&
+    exhaustClaim.rowCount === 0
+);
+
+const requeueUser = await userId();
+await prefer(requeueUser, "competition_raffle", "in_app");
+await serviceQuery(
+  `select public.trc_comm_enqueue($1, 'voting_open', 'competition_raffle', 'in_app', 'trc_voting_open', '{"title":"Vote","url":"/battles"}'::jsonb, '/battles', $2, $1, null)`,
+  [requeueUser, `requeue:${requeueUser}`]
+);
+const requeueId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`requeue:${requeueUser}`])).rows[0].id;
+await serviceQuery("update public.trc_comm_messages set status = 'processing' where id = $1", [requeueId]);
+await serviceQuery("select public.trc_comm_mark_result($1, 'failed', null, 'temporary', false, null)", [requeueId]);
+const deferred = await serviceQuery(
+  "select status, next_attempt_at > now() as waiting, permanent_failure from public.trc_comm_messages where id = $1",
+  [requeueId]
+);
+const beforeDue = await serviceQuery("select message_id from public.trc_comm_claim_due(20, 'requeue-before') where message_id = $1", [requeueId]);
+const retryResult = await serviceQuery("select public.trc_comm_retry_transient(null) as result");
+const afterRetry = await serviceQuery(
+  "select next_attempt_at <= now() as due_now from public.trc_comm_messages where id = $1",
+  [requeueId]
+);
+const quietDefer = await userId();
+await prefer(quietDefer, "competition_raffle", "in_app");
+await serviceQuery(
+  `select public.trc_comm_enqueue($1, 'voting_open', 'competition_raffle', 'in_app', 'trc_voting_open', '{"title":"Vote","url":"/battles"}'::jsonb, '/battles', $2, $1, null)`,
+  [quietDefer, `quiet-retry:${quietDefer}`]
+);
+const quietRetryId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`quiet-retry:${quietDefer}`])).rows[0].id;
+await serviceQuery(
+  `update public.trc_comm_messages
+   set status = 'pending', permanent_failure = false, last_error = 'deferred for quiet hours', next_attempt_at = now() + interval '30 minutes'
+   where id = $1`,
+  [quietRetryId]
+);
+const quietRetry = await serviceQuery("select public.trc_comm_retry_transient(null) as result");
+const quietStillDeferred = await serviceQuery(
+  "select next_attempt_at > now() as waiting, last_error from public.trc_comm_messages where id = $1",
+  [quietRetryId]
+);
+check(
+  "28b retry_transient advances deferred failures and leaves quiet-hour deferrals alone",
+  deferred.rows[0].status === "pending" &&
+    deferred.rows[0].waiting === true &&
+    deferred.rows[0].permanent_failure === false &&
+    beforeDue.rowCount === 0 &&
+    Number(retryResult.rows[0].result.requeued) >= 1 &&
+    afterRetry.rows[0].due_now === true &&
+    quietStillDeferred.rows[0].waiting === true &&
+    quietStillDeferred.rows[0].last_error === "deferred for quiet hours"
+);
+
+const consentDrop = await userId();
+await prefer(consentDrop, "live_alerts", "whatsapp");
+await serviceQuery(
+  `insert into public.member_audience_crm (user_id, phone_e164, phone_verified_at)
+   values ($1, '+2348099999999', now())
+   on conflict (user_id) do update set phone_e164 = excluded.phone_e164, phone_verified_at = now()`,
+  [consentDrop]
+);
+await serviceQuery(
+  `select public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $1, null)`,
+  [consentDrop, `consent-drop:${consentDrop}`]
+);
+const consentDropId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`consent-drop:${consentDrop}`])).rows[0].id;
+await serviceQuery("update public.trc_comm_preferences set opted_in = false where user_id = $1 and category = 'live_alerts' and channel = 'whatsapp'", [consentDrop]);
+await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() - interval '1 second' where id = $1", [consentDropId]);
+await serviceQuery("select public.trc_comm_claim_due(5, 'consent-drop')");
+const preflight = await serviceQuery("select public.trc_comm_preflight($1) as result", [consentDropId]);
+const afterConsent = await serviceQuery("select status, last_error, permanent_failure from public.trc_comm_messages where id = $1", [consentDropId]);
+check(
+  "28c withdrawn consent suppresses at preflight after claim",
+  preflight.rows[0].result.ok === false &&
+    String(preflight.rows[0].result.reason || "").includes("consent") &&
+    afterConsent.rows[0].status === "suppressed" &&
+    afterConsent.rows[0].permanent_failure === true
+);
+
 const overview = await serviceQuery("select public.trc_comm_admin_overview(null, null, null, null, null) as result");
 const dry = await serviceQuery("select public.trc_comm_dry_run('host_live', $1, 'Live', '/live', null) as result", [liveHost]);
 const leaked = JSON.stringify(overview.rows[0].result) + JSON.stringify(dry.rows[0].result);
+const overviewCounts = overview.rows[0].result.counts || {};
 check(
   "28 admin and dry-run responses do not contain private contacts",
   !leaked.includes("+234") && !leaked.includes("code_hash") && !leaked.includes("@example.com") && dry.rows[0].result.inserted === false
+);
+check(
+  "28d overview exposes failed and suppressed for terminal delivery visibility",
+  Number(overviewCounts.failed || 0) + Number(overviewCounts.suppressed || 0) >= 1
 );
 
 db.release();
