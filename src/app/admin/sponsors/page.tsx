@@ -21,17 +21,60 @@ export default async function AdminSponsorsPage() {
     .maybeSingle();
   if (!me || !isClanAdmin((me as Profile).role)) redirect("/");
 
-  const [{ data: sponsors }, { data: operators }] = await Promise.all([
-    supabase
-      .from("trc_sponsors")
-      .select(
-        "id, company_name, slug, description, website, logo_url, social_links, products, business_details, is_active"
+  const owner = isPlatformOwnerRole((me as Profile).role);
+  const [{ data: sponsors }, { data: operators }, { data: intermediaryPermissions }] =
+    await Promise.all([
+      supabase
+        .from("trc_sponsors")
+        .select(
+          "id, company_name, slug, description, website, logo_url, social_links, products, business_details, is_active"
+        )
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("trc_sponsor_operators")
+        .select("sponsor_id, user_id, role, can_manage_profile, can_spend_treasury"),
+      owner
+        ? supabase
+            .from("trc_raffle_sponsor_permissions")
+            .select(
+              "id, actor_user_id, permission, scope, raffle_draw_id, revoked_at, created_at"
+            )
+            .is("revoked_at", null)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] as never[] }),
+    ]);
+
+  let enrichedPerms = (intermediaryPermissions as never[]) || [];
+  if (owner && enrichedPerms.length > 0) {
+    const actorIds = Array.from(
+      new Set(
+        (intermediaryPermissions || []).map(
+          (p: { actor_user_id: string }) => p.actor_user_id
+        )
       )
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("trc_sponsor_operators")
-      .select("sponsor_id, user_id, role, can_manage_profile, can_spend_treasury"),
-  ]);
+    );
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, role")
+      .in("id", actorIds);
+    const byId = new Map((profiles || []).map((p) => [p.id, p]));
+    enrichedPerms = (intermediaryPermissions || []).map(
+      (p: {
+        id: string;
+        actor_user_id: string;
+        permission: string;
+        scope: string;
+        raffle_draw_id: string | null;
+        revoked_at: string | null;
+        created_at?: string | null;
+      }) => ({
+        ...p,
+        username: byId.get(p.actor_user_id)?.username ?? null,
+        display_name: byId.get(p.actor_user_id)?.display_name ?? null,
+        role: byId.get(p.actor_user_id)?.role ?? null,
+      })
+    ) as never[];
+  }
 
   return (
     <PageFrame>
@@ -39,12 +82,13 @@ export default async function AdminSponsorsPage() {
       <PageHeader
         eyebrow="Admin"
         title="Company sponsors"
-        description="Manage company sponsor pages, operators, catalogue, and company treasury. Company funds never debit an operator's personal wallet."
+        description="Manage company sponsor pages, operators, catalogue, company treasury, and chief-moderator raffle intermediary grants. Company funds never debit an operator's personal wallet."
       />
       <SponsorsAdminClient
         initialSponsors={(sponsors as never[]) || []}
         initialOperators={(operators as never[]) || []}
-        isPlatformOwner={isPlatformOwnerRole((me as Profile).role)}
+        initialIntermediaryPermissions={enrichedPerms}
+        isPlatformOwner={owner}
       />
     </PageFrame>
   );

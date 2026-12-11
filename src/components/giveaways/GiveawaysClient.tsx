@@ -58,6 +58,7 @@ export function GiveawaysClient({
   const [giveawayType, setGiveawayType] = useState<
     "lucky_draw" | "recharge_card" | "raffle" | "cash"
   >("recharge_card");
+  // giveaway_type "raffle" is legacy ticket giveaway — not the paid TRC Coin raffle board.
   const [audienceScope, setAudienceScope] = useState<"all" | "subscribers_only">("all");
   const [winnerCount, setWinnerCount] = useState("3");
   const [ticketCost, setTicketCost] = useState("0");
@@ -172,11 +173,16 @@ export function GiveawaysClient({
             <Gift className="h-3.5 w-3.5" /> Giveaways
           </div>
           <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
-            Giveaways, Raffles &amp; Recharge Card Vault
+            Legacy Giveaways &amp; Recharge Card Vault
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
-            Daily Recharge Card drops (hidden PINs revealed solely to winners), Weekend Raffles, and exclusive{" "}
+            Recharge Card drops (hidden PINs revealed solely to winners), lucky draws, and exclusive{" "}
             <strong className="text-amber-300">Mumcy Imisi Subscribers-Only</strong> appreciation grants.
+            Paid TRC Coin raffles settle on{" "}
+            <a href="/raffle" className="text-amber-300 underline-offset-2 hover:underline">
+              /raffle
+            </a>
+            ; Live Stage TV wheel spins are entertainment only and are not prize authority.
           </p>
         </div>
 
@@ -302,7 +308,7 @@ export function GiveawaysClient({
             >
               <option value="recharge_card">Recharge Card PINs</option>
               <option value="cash">Cash / Bank Grant</option>
-              <option value="raffle">Raffle Ticket Draw</option>
+              <option value="raffle">Legacy loyalty-ticket draw (not /raffle)</option>
               <option value="lucky_draw">Instant Lucky Draw</option>
             </select>
 

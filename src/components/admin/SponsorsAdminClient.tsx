@@ -8,6 +8,10 @@ import {
   resolveLedgerAttempt,
   type LedgerAttempt,
 } from "@/lib/finance/ledger-attempt";
+import {
+  intermediaryPermissionForChiefMod,
+  validateSponsorPermissionGrant,
+} from "@/lib/finance/raffle-sponsor-permissions";
 
 type SponsorProduct = {
   name: string;
@@ -47,18 +51,42 @@ type MemberHit = {
   role: string;
 };
 
+type IntermediaryPermission = {
+  id: string;
+  actor_user_id: string;
+  permission: string;
+  scope: string;
+  raffle_draw_id: string | null;
+  revoked_at: string | null;
+  created_at?: string | null;
+  username?: string | null;
+  display_name?: string | null;
+  role?: string | null;
+};
+
 export function SponsorsAdminClient({
   initialSponsors,
   initialOperators,
+  initialIntermediaryPermissions = [],
   isPlatformOwner = false,
 }: {
   initialSponsors: Sponsor[];
   initialOperators: Operator[];
+  initialIntermediaryPermissions?: IntermediaryPermission[];
   isPlatformOwner?: boolean;
 }) {
   const router = useRouter();
   const [sponsors, setSponsors] = useState(initialSponsors);
   const [operators, setOperators] = useState(initialOperators);
+  const [intermediaryPerms, setIntermediaryPerms] = useState(
+    initialIntermediaryPermissions
+  );
+  const [permSearch, setPermSearch] = useState("");
+  const [permHits, setPermHits] = useState<MemberHit[]>([]);
+  const [permActorId, setPermActorId] = useState("");
+  const [permScope, setPermScope] = useState<"global" | "draw">("global");
+  const [permDrawId, setPermDrawId] = useState("");
+  const [permMsg, setPermMsg] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -86,7 +114,7 @@ export function SponsorsAdminClient({
 
   async function reload() {
     const supabase = createClient();
-    const [{ data: rows }, { data: ops }] = await Promise.all([
+    const [{ data: rows }, { data: ops }, { data: perms }] = await Promise.all([
       supabase
         .from("trc_sponsors")
         .select(
@@ -96,6 +124,15 @@ export function SponsorsAdminClient({
       supabase
         .from("trc_sponsor_operators")
         .select("sponsor_id, user_id, role, can_manage_profile, can_spend_treasury"),
+      isPlatformOwner
+        ? supabase
+            .from("trc_raffle_sponsor_permissions")
+            .select(
+              "id, actor_user_id, permission, scope, raffle_draw_id, revoked_at, created_at"
+            )
+            .is("revoked_at", null)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] as IntermediaryPermission[] }),
     ]);
     if (rows) setSponsors(rows as Sponsor[]);
     if (ops) {
@@ -113,6 +150,31 @@ export function SponsorsAdminClient({
           username: byId.get(o.user_id)?.username ?? null,
           display_name: byId.get(o.user_id)?.display_name ?? null,
         })) as Operator[]
+      );
+    }
+    if (isPlatformOwner && perms) {
+      const actorIds = Array.from(new Set(perms.map((p) => p.actor_user_id)));
+      const { data: profiles } = actorIds.length
+        ? await supabase
+            .from("profiles")
+            .select("id, username, display_name, role")
+            .in("id", actorIds)
+        : {
+            data: [] as {
+              id: string;
+              username: string;
+              display_name: string | null;
+              role: string;
+            }[],
+          };
+      const byId = new Map((profiles || []).map((p) => [p.id, p]));
+      setIntermediaryPerms(
+        perms.map((p) => ({
+          ...p,
+          username: byId.get(p.actor_user_id)?.username ?? null,
+          display_name: byId.get(p.actor_user_id)?.display_name ?? null,
+          role: byId.get(p.actor_user_id)?.role ?? null,
+        })) as IntermediaryPermission[]
       );
     }
   }
@@ -235,6 +297,74 @@ export function SponsorsAdminClient({
         return;
       }
       await reload();
+    });
+  }
+
+  function searchPermissionActors() {
+    start(async () => {
+      setPermMsg(null);
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_profile_search_members", {
+        p_query: permSearch.trim(),
+        p_limit: 20,
+      });
+      if (error) {
+        setPermMsg(error.message);
+        return;
+      }
+      setPermHits(Array.isArray(data) ? (data as MemberHit[]) : []);
+    });
+  }
+
+  function grantIntermediaryPermission() {
+    start(async () => {
+      setPermMsg(null);
+      const permission = intermediaryPermissionForChiefMod();
+      const check = validateSponsorPermissionGrant({
+        actorUserId: permActorId,
+        permission,
+        scope: permScope,
+        raffleDrawId: permScope === "draw" ? permDrawId : null,
+      });
+      if (!check.ok) {
+        setPermMsg(check.error);
+        return;
+      }
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_raffle_grant_sponsor_permission", {
+        p_actor_user_id: permActorId.trim(),
+        p_permission: permission,
+        p_scope: permScope,
+        p_raffle_draw_id: permScope === "draw" ? permDrawId.trim() : null,
+      });
+      if (error) {
+        setPermMsg(error.message);
+        return;
+      }
+      setPermMsg("Intermediary sponsorship permission granted (audit recorded).");
+      setPermActorId("");
+      setPermSearch("");
+      setPermHits([]);
+      setPermDrawId("");
+      await reload();
+      router.refresh();
+    });
+  }
+
+  function revokeIntermediaryPermission(permissionId: string) {
+    start(async () => {
+      setPermMsg(null);
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_raffle_revoke_sponsor_permission", {
+        p_permission_id: permissionId,
+      });
+      if (error) {
+        setPermMsg(error.message);
+        return;
+      }
+      setPermMsg("Permission revoked (audit recorded).");
+      await reload();
+      router.refresh();
     });
   }
 
@@ -513,6 +643,122 @@ export function SponsorsAdminClient({
           })}
         </ul>
       </section>
+
+      {isPlatformOwner ? (
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div>
+            <p className="trc-eyebrow">Raffle intermediary</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+              Chief moderator sponsor posting
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Chief moderators may post paid-raffle sponsorships only after an explicit{" "}
+              <code className="text-zinc-300">post_for_sponsor</code> grant. Grants and revokes
+              write <code className="text-zinc-300">trc_coin_audit_events</code>. This is separate
+              from Live Stage wheel entertainment and legacy giveaways.
+            </p>
+          </div>
+          {permMsg ? <p className="text-sm text-amber-200">{permMsg}</p> : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex gap-2">
+              <input
+                className="flex-1 trc-field px-3 py-2 text-sm"
+                placeholder="Search chief moderator username"
+                value={permSearch}
+                onChange={(e) => setPermSearch(e.target.value)}
+              />
+              <button
+                type="button"
+                disabled={pending || permSearch.trim().length < 2}
+                onClick={searchPermissionActors}
+                className="trc-btn-quiet disabled:opacity-50"
+              >
+                Search
+              </button>
+            </div>
+            <select
+              className="trc-field px-3 py-2 text-sm"
+              value={permScope}
+              onChange={(e) =>
+                setPermScope(e.target.value === "draw" ? "draw" : "global")
+              }
+            >
+              <option value="global">Global scope</option>
+              <option value="draw">Single draw scope</option>
+            </select>
+            {permHits.length > 0 ? (
+              <ul className="sm:col-span-2 max-h-40 space-y-2 overflow-auto text-sm">
+                {permHits.map((h) => (
+                  <li key={h.id}>
+                    <button
+                      type="button"
+                      className="trc-row flex w-full items-center justify-between text-left hover:border-amber-400/40"
+                      onClick={() => {
+                        setPermActorId(h.id);
+                        setPermSearch(h.username);
+                        setPermHits([]);
+                      }}
+                    >
+                      <span className="text-zinc-100">
+                        @{h.username}
+                        {h.display_name ? ` · ${h.display_name}` : ""}
+                      </span>
+                      <span className="text-xs text-zinc-500">{h.role}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <input
+              className="trc-field px-3 py-2 text-sm"
+              placeholder="Selected actor profile id"
+              value={permActorId}
+              onChange={(e) => setPermActorId(e.target.value)}
+            />
+            {permScope === "draw" ? (
+              <input
+                className="trc-field px-3 py-2 text-sm font-mono"
+                placeholder="Raffle draw UUID"
+                value={permDrawId}
+                onChange={(e) => setPermDrawId(e.target.value)}
+              />
+            ) : null}
+          </div>
+          <button
+            type="button"
+            disabled={pending || !permActorId.trim()}
+            onClick={grantIntermediaryPermission}
+            className="trc-btn-quiet disabled:opacity-50"
+          >
+            Grant post_for_sponsor
+          </button>
+          <ul className="space-y-2 text-sm text-zinc-300">
+            {intermediaryPerms.length === 0 ? (
+              <li className="text-xs text-zinc-500">No active intermediary grants.</li>
+            ) : (
+              intermediaryPerms.map((p) => (
+                <li
+                  key={p.id}
+                  className="trc-row flex flex-wrap items-center justify-between gap-2"
+                >
+                  <span>
+                    {p.username ? `@${p.username}` : p.actor_user_id}
+                    {p.role ? ` · ${p.role}` : ""} · {p.permission} · {p.scope}
+                    {p.raffle_draw_id ? ` · draw ${p.raffle_draw_id.slice(0, 8)}…` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-xs text-rose-300 hover:underline"
+                    onClick={() => revokeIntermediaryPermission(p.id)}
+                  >
+                    Revoke
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
