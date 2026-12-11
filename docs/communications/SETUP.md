@@ -146,7 +146,7 @@ In the admin Communications Hub, use Dry run before any real queue. Send to allo
 | `delivered` / `read` | Verified provider webhook only. |
 | `failed` / `suppressed` | Terminal in Hub counts (not auto-retried). Consent withdrawal and missing contact suppress permanently. Admin **Retry transient failures** only advances deferred non-quiet `pending` rows. |
 
-Automated evidence: Vitest covers acceptance guards, consent block reasons, retry eligibility, and worker permanent vs transient marks. The local communications harness covers attempt exhaustion, `trc_comm_retry_transient`, and consent withdrawn at preflight without provider secrets.
+Automated evidence: Vitest covers acceptance guards, consent block reasons, retry eligibility, and worker permanent vs transient marks. The local communications harness covers attempt exhaustion, `trc_comm_retry_transient`, and consent withdrawn at both `claim_due` and `preflight` without provider secrets.
 
 ### Residual items that need live credentials
 

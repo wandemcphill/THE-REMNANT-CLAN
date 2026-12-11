@@ -635,6 +635,7 @@ check(
     quietStillDeferred.rows[0].last_error === "deferred for quiet hours"
 );
 
+// claim_due rechecks consent and suppresses before locking; preflight rechecks again for races after claim.
 const consentDrop = await userId();
 await prefer(consentDrop, "live_alerts", "whatsapp");
 await serviceQuery(
@@ -649,16 +650,50 @@ await serviceQuery(
 );
 const consentDropId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`consent-drop:${consentDrop}`])).rows[0].id;
 await serviceQuery("update public.trc_comm_preferences set opted_in = false where user_id = $1 and category = 'live_alerts' and channel = 'whatsapp'", [consentDrop]);
+await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() + interval '2 days' where status = 'pending' and id <> $1", [consentDropId]);
 await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() - interval '1 second' where id = $1", [consentDropId]);
-await serviceQuery("select public.trc_comm_claim_due(5, 'consent-drop')");
-const preflight = await serviceQuery("select public.trc_comm_preflight($1) as result", [consentDropId]);
-const afterConsent = await serviceQuery("select status, last_error, permanent_failure from public.trc_comm_messages where id = $1", [consentDropId]);
+const claimAfterDrop = await serviceQuery("select message_id from public.trc_comm_claim_due(5, 'consent-drop') where message_id = $1", [consentDropId]);
+const afterClaimConsent = await serviceQuery(
+  "select status, last_error, permanent_failure from public.trc_comm_messages where id = $1",
+  [consentDropId]
+);
 check(
-  "28c withdrawn consent suppresses at preflight after claim",
-  preflight.rows[0].result.ok === false &&
+  "28c withdrawn consent suppresses at claim_due before lock",
+  claimAfterDrop.rowCount === 0 &&
+    afterClaimConsent.rows[0].status === "suppressed" &&
+    afterClaimConsent.rows[0].permanent_failure === true &&
+    String(afterClaimConsent.rows[0].last_error || "").includes("consent")
+);
+
+const consentRace = await userId();
+await prefer(consentRace, "live_alerts", "whatsapp");
+await serviceQuery(
+  `insert into public.member_audience_crm (user_id, phone_e164, phone_verified_at)
+   values ($1, '+2348098888888', now())
+   on conflict (user_id) do update set phone_e164 = excluded.phone_e164, phone_verified_at = now()`,
+  [consentRace]
+);
+await serviceQuery(
+  `select public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $1, null)`,
+  [consentRace, `consent-race:${consentRace}`]
+);
+const consentRaceId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`consent-race:${consentRace}`])).rows[0].id;
+await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() + interval '2 days' where status = 'pending' and id <> $1", [consentRaceId]);
+await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() - interval '1 second' where id = $1", [consentRaceId]);
+const claimedRace = await serviceQuery("select message_id from public.trc_comm_claim_due(5, 'consent-race') where message_id = $1", [consentRaceId]);
+await serviceQuery("update public.trc_comm_preferences set opted_in = false where user_id = $1 and category = 'live_alerts' and channel = 'whatsapp'", [consentRace]);
+const preflight = await serviceQuery("select public.trc_comm_preflight($1) as result", [consentRaceId]);
+const afterPreflight = await serviceQuery(
+  "select status, last_error, permanent_failure from public.trc_comm_messages where id = $1",
+  [consentRaceId]
+);
+check(
+  "28c2 withdrawn consent after claim is caught by preflight",
+  claimedRace.rowCount === 1 &&
+    preflight.rows[0].result.ok === false &&
     String(preflight.rows[0].result.reason || "").includes("consent") &&
-    afterConsent.rows[0].status === "suppressed" &&
-    afterConsent.rows[0].permanent_failure === true
+    afterPreflight.rows[0].status === "suppressed" &&
+    afterPreflight.rows[0].permanent_failure === true
 );
 
 const overview = await serviceQuery("select public.trc_comm_admin_overview(null, null, null, null, null) as result");
