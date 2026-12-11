@@ -4,6 +4,18 @@ Append-only session log. Newest entries at the top.
 
 ---
 
+## 2026-12-11 — Africa/Lagos — Docs PR #270: live apply TRC-13 verified
+
+### VERIFICATION (relayed)
+- TRC-13 done: live ledger already had `20261279`–`20261286`; session-pooler spot-checks passed; no new SQL applied.
+- Owner must **rotate DB password** (credentials exposed in chat).
+
+### IMPLEMENTATION
+- Registers: TQ-13 → done; TQ-06 → blocked (rotate); live status → verified (not in progress).
+- Next free migration id remains **`20261287+`**.
+
+---
+
 ## 2026-12-11 — Africa/Lagos — Docs PR #270: #269 landed; live apply in progress
 
 ### PLANNING
@@ -16,6 +28,8 @@ Append-only session log. Newest entries at the top.
 
 ### VERIFICATION
 - Docs-only; CI expected to `paths-ignore`. PR #270.
+
+**Postscript:** TRC-13 later confirmed ledger already had `20261279`–`86` — see newer entry.
 
 ---
 

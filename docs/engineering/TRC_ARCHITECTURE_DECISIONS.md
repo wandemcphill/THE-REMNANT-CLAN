@@ -16,7 +16,7 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** Live DB was reported ahead of `main` on `20261279`; app lacked terminal assignment release.  
 **Decision (then):** Do not re-implement queue release on a parallel branch; wait for #256.  
-**Status now:** #256 **merged** on `main`. Remaining gap is owner live apply + `TRC_ARENA_*` env (fail-closed).  
+**Status now:** #256 **merged** on `main`; live ledger through `20261286` **verified** (TRC-13). Remaining gap is `TRC_ARENA_*` env (fail-closed).  
 **Consequences:** Do not reopen duplicate queue-release branches; treat TQ-03 as code-done / env-blocked.
 
 ---
@@ -34,7 +34,7 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** Prior docs assert live payment_mode and migration applies.  
 **Decision:** This agent never claims production DB/migration/payment/deploy success without direct evidence from this session. Cite prior docs as “reported,” not re-verified.  
-**Consequences:** Owner blockers remain explicit; CI + local unit tests are the default verification plane here. Live apply of `20261279`–`86` is **in progress** (TRC-13) and not claimed until the apply worker confirms.
+**Consequences:** Owner blockers remain explicit; CI + local unit tests are the default verification plane here. Live apply of `20261279`–`86` is **verified** via TRC-13 (ledger already had versions; session-pooler spot-checks). Rotate DB password after chat exposure.
 
 ---
 
@@ -58,8 +58,8 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 ## ADR-007 — Parallel agent ownership
 
 **Context:** Coordinator assigns parallel streams (live migrate, docs, product work).  
-**Decision:** Mark conflicting tasks `owned_elsewhere`; do not duplicate TRC-13 live apply or invent migrations while apply is in flight.  
-**Consequences:** Clear non-overlap; next free migration id after `20261286` is **`20261287+`**.
+**Decision:** Mark conflicting tasks `owned_elsewhere`; do not duplicate completed TRC-13 live verify. New migrations start at **`20261287+`**.  
+**Consequences:** Clear non-overlap; prefer owner env/secrets work over re-shipping schema.
 
 ---
 

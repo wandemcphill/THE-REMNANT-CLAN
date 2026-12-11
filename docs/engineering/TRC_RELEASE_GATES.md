@@ -24,7 +24,8 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 - [ ] New migrations are ordered, idempotent where intended, and replayable from baseline
 - [ ] Do **not** apply unverified migrations to production from this agent
 - [ ] Repo `main` is through `20261286`; next free migration id is **`20261287+`**
-- [ ] Live apply of `20261279`–`86` is **in progress** (TRC-13) — never claim applied without apply-worker confirmation
+- [x] Live apply of `20261279`–`86` **verified** on live ledger (TRC-13; session-pooler spot-checks; no new SQL)
+- [ ] Owner rotates DB password after credentials were exposed in chat
 
 ## Gate D — Finance / payments
 
@@ -42,7 +43,7 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 
 ## Gate F — Production promote (owner)
 
-- [ ] Password rotation complete if credentials were exposed
+- [ ] Password rotation complete (credentials were exposed in chat for TRC-13)
 - [ ] Host env secrets set (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, provider keys)
-- [ ] Deploy matches migrated schema (`20261279`–`86` applied with evidence)
+- [x] Schema matches repo through `20261286` (TRC-13 verified; no new SQL needed)
 - [ ] Smoke: auth, claim, raffle list, marketplace read, Arena lobby storage behavior

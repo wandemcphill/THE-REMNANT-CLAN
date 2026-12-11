@@ -7,19 +7,19 @@
 
 ## Phase
 
-`DOCUMENTATION` — Merge wave #256–#269 is on `main`. Refreshing `docs/engineering/*` (PR #270). Live apply of `20261279`–`86` is **in progress** on TRC-13 — pending apply-worker confirmation; this agent does not claim applied.
+`DOCUMENTATION` — Merge wave #256–#269 on `main`. PR #270 docs refresh. Live apply TRC-13 **verified**: `20261279`–`86` already on live ledger (session-pooler spot-checks; no new SQL).
 
 ## Owned PRs
 
 | PR | Branch | CI | Notes |
 |---|---|---|---|
-| [#270](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/270) | `cursor/engineering-docs-refresh-a51d` | docs `paths-ignore` | Docs refresh; auto-merge when green / no required checks |
+| [#270](https://github.com/wandemcphill/THE-REMNANT-CLAN/pull/270) | `cursor/engineering-docs-refresh-a51d` | docs `paths-ignore` | Docs refresh; coordinator merges when pushed |
 
 ## Parallel ownership (do not duplicate)
 
 | Work | Owner |
 |---|---|
-| Live migration apply `20261279`–`86` (TRC-13) | `bc-9568e36e` — await confirmation |
+| Live migration apply TRC-13 | done (`bc-9568e36e`) — verified |
 
 ## Merged on `main` (wave complete)
 
@@ -31,11 +31,11 @@
 |---|---|
 | Repo `main` | Through `20261286` |
 | Next free migration id | **`20261287+`** |
-| Live apply `20261279`–`86` | **In progress** (TRC-13; credentials supplied) — not confirmed applied |
+| Live apply `20261279`–`86` | **Verified** on live ledger (TRC-13; no new SQL needed) |
 
-## Blockers (owner / parallel)
+## Blockers (owner)
 
-1. Await TRC-13 apply-worker confirmation for `20261279`–`86` (then rotate exposed DB credentials).
-2. Set `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT` after Arena schema is confirmed live.
+1. **Rotate Supabase DB password** — credentials were exposed in chat for TRC-13.
+2. Set `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT`.
 3. Configure `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` (Actions + host) for wholesale recover cron.
 4. Provider secrets (comms + payments) for go-live.

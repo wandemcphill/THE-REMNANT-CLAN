@@ -58,7 +58,7 @@ Browser / PWA / Capacitor WebView
 | Baseline | `supabase/baseline` + ordered migrations |
 | On `main` | Through `20261286` (… + `#269` admin RLS align / owner nav / P2P expire) |
 | Next free id | **`20261287+`** |
-| Live apply | `20261279`–`20261286` **in progress** on TRC-13 (credentials supplied) — await apply-worker confirmation; do not claim applied |
+| Live apply | `20261279`–`20261286` **verified** on live ledger (TRC-13; session-pooler spot-checks; no new SQL). Rotate DB password (exposed in chat). |
 | Draft (not migrations) | `docs/expansion/*.sql` still present; Arena schema already promoted as `20261273+` on `main` |
 | Ledger | Double-entry `trc_coin_*`; wallet classifications ordinary / promotional / withdrawable_prize; `#260` integrity guards |
 | Raffles | Templates Mon–Sun prices `100…10000` TRC (₦ face values); generator + commit-reveal settle; orphan schedule lock `#262` |
