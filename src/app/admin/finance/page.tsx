@@ -76,7 +76,7 @@ export default async function AdminFinancePage() {
 
   return (
     <PageFrame>
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Profile).role} />
       <FinanceControlTowerClient
         reconciliation={(reconciliation as Record<string, unknown>) || null}
         settings={(settings as never) || null}

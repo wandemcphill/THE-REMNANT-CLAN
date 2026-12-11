@@ -26,7 +26,7 @@ export default async function CommunicationsAdminPage() {
 
   return (
     <PageFrame>
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Profile).role} />
       <PageHeader
         eyebrow="Admin"
         title="Communications hub"

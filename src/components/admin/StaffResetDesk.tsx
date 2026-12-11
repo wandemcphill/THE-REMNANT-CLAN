@@ -4,11 +4,14 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { EmptyState } from "@/components/ui/StatePrimitives";
+import type { ClanRole } from "@/types/database";
 
 export function StaffResetDesk({
   requests,
+  viewerRole = null,
 }: {
   requests: { id: string; username: string; status: string; created_at: string }[];
+  viewerRole?: ClanRole | null;
 }) {
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
@@ -28,7 +31,7 @@ export function StaffResetDesk({
 
   return (
     <section className="space-y-6" data-staff-reset-desk="yes">
-      <AdminSubNav />
+      <AdminSubNav viewerRole={viewerRole} />
       <header className="trc-fade-in max-w-2xl">
         <p className="trc-eyebrow">Password desk</p>
         <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">

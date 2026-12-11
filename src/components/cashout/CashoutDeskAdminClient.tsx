@@ -20,6 +20,7 @@ import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import type {
   CashoutSettings,
   CashoutStatus,
+  ClanRole,
   CoinCashoutRequest,
 } from "@/types/database";
 
@@ -37,9 +38,11 @@ const SYM: Record<string, string> = { NGN: "₦", USD: "$", GBP: "£" };
 export function CashoutDeskAdminClient({
   settings,
   requests: initial,
+  viewerRole = null,
 }: {
   settings: CashoutSettings;
   requests: CoinCashoutRequest[];
+  viewerRole?: ClanRole | null;
 }) {
   const router = useRouter();
   const [requests, setRequests] = useState(initial);
@@ -144,7 +147,7 @@ export function CashoutDeskAdminClient({
 
   return (
     <div className="space-y-6">
-      <AdminSubNav />
+      <AdminSubNav viewerRole={viewerRole} />
       <header className="trc-fade-in max-w-2xl">
         <p className="trc-eyebrow inline-flex items-center gap-1.5">
           <ShieldAlert className="h-3.5 w-3.5" /> Staff Only · Coin Cash Desk

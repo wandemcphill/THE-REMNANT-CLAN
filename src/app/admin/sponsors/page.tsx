@@ -78,7 +78,7 @@ export default async function AdminSponsorsPage() {
 
   return (
     <PageFrame>
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Profile).role} />
       <PageHeader
         eyebrow="Admin"
         title="Company sponsors"

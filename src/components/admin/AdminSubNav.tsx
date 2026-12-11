@@ -14,13 +14,26 @@ import {
   Building2,
   Megaphone,
   Scale,
+  BadgeCheck,
 } from "lucide-react";
+import { isPlatformOwnerRole } from "@/lib/finance/permissions";
+import type { ClanRole } from "@/types/database";
 
-const ADMIN_TABS = [
+type AdminTab = {
+  href: string;
+  label: string;
+  icon: typeof ShieldAlert;
+  exact?: boolean;
+  /** When true, only Mumcy Imisi sees the tab (pages redirect others). */
+  ownerOnly?: boolean;
+};
+
+const ADMIN_TABS: AdminTab[] = [
   { href: "/admin", label: "Command Center", icon: ShieldAlert, exact: true },
-  { href: "/admin/finance", label: "Finance Tower", icon: Banknote },
-  { href: "/admin/disputes", label: "Dispute desk", icon: Scale },
+  { href: "/admin/finance", label: "Finance Tower", icon: Banknote, ownerOnly: true },
+  { href: "/admin/disputes", label: "Dispute desk", icon: Scale, ownerOnly: true },
   { href: "/admin/treasury", label: "Treasury", icon: Coins },
+  { href: "/admin/traders", label: "Trader KYC", icon: BadgeCheck },
   { href: "/admin/sponsors", label: "Sponsors", icon: Building2 },
   { href: "/admin/campaigns", label: "Promo Campaigns", icon: Megaphone },
   { href: "/admin/communications", label: "Communications", icon: Megaphone },
@@ -35,15 +48,27 @@ const ADMIN_TABS = [
   { href: "/dashboard", label: "My Workspace", icon: LayoutDashboard },
 ];
 
-export function AdminSubNav() {
+export function AdminSubNav({
+  viewerRole = null,
+}: {
+  /** When provided, owner-only tabs are hidden for non-owners. */
+  viewerRole?: ClanRole | null;
+}) {
   const pathname = usePathname();
+  const isOwner = isPlatformOwnerRole(viewerRole);
+  const tabs = ADMIN_TABS.filter((item) => {
+    if (!item.ownerOnly) return true;
+    // Unknown role (legacy call sites): keep previous visibility.
+    if (viewerRole == null) return true;
+    return isOwner;
+  });
 
   return (
     <nav
       aria-label="Executive Suite Navigation"
       className="trc-card trc-chip-row mb-6 rounded-2xl p-1.5"
     >
-      {ADMIN_TABS.map((item) => {
+      {tabs.map((item) => {
         const Icon = item.icon;
         const active = item.exact
           ? pathname === item.href
