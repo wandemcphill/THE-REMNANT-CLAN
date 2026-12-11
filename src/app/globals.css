@@ -307,6 +307,46 @@ textarea {
   }
 }
 
+/* Dense operate-mode data tables (admin desks, queues) */
+.trc-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.trc-data-table thead th {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--trc-gold) 75%, #a1a1aa);
+  border-bottom: 1px solid var(--trc-card-border);
+  white-space: nowrap;
+}
+
+.trc-data-table tbody td {
+  padding: 0.65rem 0.75rem;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--trc-card-border) 55%, transparent);
+  color: #d4d4d8;
+}
+
+.trc-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.trc-data-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--trc-surface-elevated) 55%, transparent);
+}
+
+.trc-data-table .tabular-nums,
+.trc-data-table td.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes pulse-ring {
   0% {
     transform: scale(0.95);

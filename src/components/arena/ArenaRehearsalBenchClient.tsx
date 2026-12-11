@@ -336,14 +336,13 @@ export function ArenaRehearsalBenchClient() {
       <section className="trc-card rounded-3xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="trc-eyebrow">Isolated Rehearsal Studio</p>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-              Universal Live Arena &amp; 6-Game Dual-Mode Verification Bench
-            </h1>
+            <p className="trc-eyebrow">Studio</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+              Dual-mode verification bench
+            </h2>
             <p className="mt-1 text-xs text-zinc-400">
-              Exercises real authoritative engines, anti-cheat spectator projection,{" "}
-              <code className="text-zinc-200">NAIJA_QUIZ_SEED_PACK</code>, and Section 6.G prize
-              gating with zero writes to production wallets or live tables.
+              Exercises authoritative engines, spectator projection,{" "}
+              <code className="text-zinc-200">NAIJA_QUIZ_SEED_PACK</code>, and prize gating.
             </p>
           </div>
           <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 px-3.5 py-2 text-right">

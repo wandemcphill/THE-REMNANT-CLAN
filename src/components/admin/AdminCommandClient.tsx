@@ -4,13 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ShieldAlert,
   Radio,
   Users,
   Megaphone,
   Globe2,
   Send,
-  CheckCircle2,
   Search,
   RefreshCw,
   Crown,
@@ -22,7 +20,9 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import type { AdCampaign, ClanRole, ClanSettings, Profile } from "@/types/database";
 import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
 import { canAssignClanRoles } from "@/lib/auth/profile-privilege";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 import {
   DEFAULT_HOST_FORMATS,
   TIKTOK_LIVE_FORMATS,
@@ -453,21 +453,11 @@ export function AdminCommandClient({
 
   return (
     <div className="space-y-6">
-      {/* Header + Executive Tabs */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="trc-eyebrow inline-flex items-center gap-1.5">
-              <ShieldAlert className="h-3.5 w-3.5" /> Sovereign Control Panel
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-zinc-50 sm:text-3xl">
-              Executive Command Center
-            </h1>
-            <p className="mt-1 text-xs text-zinc-400 max-w-2xl">
-              Control TikTok LIVE status, manage roles &amp; Destiny Helpers, approve verifications, publish broadcasts, and sync TikTok follower metrics.
-            </p>
-          </div>
-
+      <PageHeader
+        eyebrow="Studio"
+        title="Command tools"
+        description="LIVE banner, roles, Destiny Helpers, verifications, broadcasts, and TikTok sync."
+        action={
           <button
             type="button"
             disabled={syncingTikTok}
@@ -481,9 +471,8 @@ export function AdminCommandClient({
               {syncingTikTok ? "Syncing TikTok..." : "Sync All Leader TikToks"}
             </span>
           </button>
-        </div>
-
-      </section>
+        }
+      />
 
       <div className="trc-chip-row" role="tablist" aria-label="Command sections">
         {(
@@ -530,11 +519,9 @@ export function AdminCommandClient({
         })}
       </div>
 
-      {toast && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" /> {toast}
-        </div>
-      )}
+      {toast ? (
+        <StatusBanner tone={feedbackTone(toast)} message={toast} />
+      ) : null}
 
       {/* TAB 1: LIVE & BROADCAST STUDIO */}
       {tab === "studio" && (
@@ -710,116 +697,123 @@ export function AdminCommandClient({
             </select>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-zinc-400">
-                <tr>
-                  <th className="py-2.5 pr-3">Member</th>
-                  <th className="py-2.5 px-3">Seal Code</th>
-                  <th className="py-2.5 px-3">Assigned Role</th>
-                  <th className="py-2.5 px-3">Badges</th>
-                </tr>
-              </thead>
-              <tbody className="[&_tr]:align-top">
-                {filteredMembers.map((m) => (
-                  <tr key={m.id}>
-                    <td className="py-2.5 pr-3">
-                      <Link
-                        href={`/profile/${m.username}`}
-                        className="font-bold text-white hover:text-amber-300"
-                      >
-                        {m.display_name}
-                      </Link>
-                      <div className="text-[11px] text-zinc-400">
-                        @{m.username}{" "}
-                        {m.tiktok_handle ? `· ${m.tiktok_handle}` : ""}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-amber-300">
-                      {m.seal_serial_code}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {canAssignClanRoles(currentUser.role) ? (
-                        <select
-                          value={m.role}
-                          disabled={
-                            m.role === "mumcy_imisi" && currentUser.id !== m.id
-                          }
-                          onChange={(e) =>
-                            updateMemberRoleOrSub(m.id, {
-                              role: e.target.value as ClanRole,
-                              is_verified: e.target.value !== "member",
-                            })
-                          }
-                          className="trc-field text-xs"
-                        >
-                          {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
-                            <option key={r} value={r}>
-                              {ROLE_META[r].label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span className="text-xs font-semibold text-zinc-200">
-                          {ROLE_META[m.role]?.label ?? m.role}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateMemberRoleOrSub(m.id, {
-                              is_subscriber: !m.is_subscriber,
-                            })
-                          }
-                          className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
-                            m.is_subscriber
-                              ? "border-amber-400/45 bg-amber-400/20 text-amber-200"
-                              : "border-[color:var(--trc-card-border)] text-zinc-400"
-                          }`}
-                        >
-                          {m.is_subscriber ? "★ Subscriber" : "+ Subscriber"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateMemberRoleOrSub(m.id, {
-                              is_destiny_helper: !m.is_destiny_helper,
-                            })
-                          }
-                          className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 ${
-                            m.is_destiny_helper
-                              ? "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
-                              : "border-[color:var(--trc-card-border)] text-zinc-400"
-                          }`}
-                        >
-                          <Crown className="h-2.5 w-2.5" />
-                          {m.is_destiny_helper
-                            ? "Destiny Helper"
-                            : "+ Destiny Helper"}
-                        </button>
-                        {m.id !== currentUser.id &&
-                          ((currentUser.role === "mumcy_imisi" &&
-                            canDirectMessageFounder(m.role)) ||
-                            (m.role === "mumcy_imisi" &&
-                              canDirectMessageFounder(currentUser.role))) && (
-                            <Link
-                              href={`/messages?partner=${m.id}`}
-                              className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25 inline-flex items-center gap-1"
-                            >
-                              <MessageSquareLock className="h-2.5 w-2.5" />
-                              <span>DM</span>
-                            </Link>
-                          )}
-                      </div>
-                    </td>
+          {filteredMembers.length === 0 ? (
+            <EmptyState
+              title="No members match this filter"
+              description="Clear search or switch the role filter to see the roster."
+            />
+          ) : (
+            <div className="overflow-x-auto -mx-1 px-1">
+              <table className="trc-data-table min-w-[640px]">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Seal</th>
+                    <th>Role</th>
+                    <th>Badges</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredMembers.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <Link
+                          href={`/profile/${m.username}`}
+                          className="font-bold text-white hover:text-amber-300"
+                        >
+                          {m.display_name}
+                        </Link>
+                        <div className="text-[11px] text-zinc-400">
+                          @{m.username}{" "}
+                          {m.tiktok_handle ? `· ${m.tiktok_handle}` : ""}
+                        </div>
+                      </td>
+                      <td className="font-mono text-[11px] text-amber-300 tabular">
+                        {m.seal_serial_code}
+                      </td>
+                      <td>
+                        {canAssignClanRoles(currentUser.role) ? (
+                          <select
+                            value={m.role}
+                            disabled={
+                              m.role === "mumcy_imisi" && currentUser.id !== m.id
+                            }
+                            onChange={(e) =>
+                              updateMemberRoleOrSub(m.id, {
+                                role: e.target.value as ClanRole,
+                                is_verified: e.target.value !== "member",
+                              })
+                            }
+                            className="trc-field text-xs"
+                          >
+                            {(Object.keys(ROLE_META) as ClanRole[]).map((r) => (
+                              <option key={r} value={r}>
+                                {ROLE_META[r].label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="text-xs font-semibold text-zinc-200">
+                            {ROLE_META[m.role]?.label ?? m.role}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateMemberRoleOrSub(m.id, {
+                                is_subscriber: !m.is_subscriber,
+                              })
+                            }
+                            className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                              m.is_subscriber
+                                ? "border-amber-400/45 bg-amber-400/20 text-amber-200"
+                                : "border-[color:var(--trc-card-border)] text-zinc-400"
+                            }`}
+                          >
+                            {m.is_subscriber ? "★ Subscriber" : "+ Subscriber"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateMemberRoleOrSub(m.id, {
+                                is_destiny_helper: !m.is_destiny_helper,
+                              })
+                            }
+                            className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 ${
+                              m.is_destiny_helper
+                                ? "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
+                                : "border-[color:var(--trc-card-border)] text-zinc-400"
+                            }`}
+                          >
+                            <Crown className="h-2.5 w-2.5" />
+                            {m.is_destiny_helper
+                              ? "Destiny Helper"
+                              : "+ Destiny Helper"}
+                          </button>
+                          {m.id !== currentUser.id &&
+                            ((currentUser.role === "mumcy_imisi" &&
+                              canDirectMessageFounder(m.role)) ||
+                              (m.role === "mumcy_imisi" &&
+                                canDirectMessageFounder(currentUser.role))) && (
+                              <Link
+                                href={`/messages?partner=${m.id}`}
+                                className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25 inline-flex items-center gap-1"
+                              >
+                                <MessageSquareLock className="h-2.5 w-2.5" />
+                                <span>DM</span>
+                              </Link>
+                            )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 
@@ -894,13 +888,12 @@ export function AdminCommandClient({
               Incoming Advertising Proposals ({inquiries.length})
             </h2>
             {inquiries.length === 0 ? (
-              <p className="trc-empty text-xs text-zinc-400">
-                No new ad proposals yet. Sponsors apply via{" "}
-                <Link href="/advertise" className="text-amber-300 underline">
-                  /advertise
-                </Link>
-                .
-              </p>
+              <EmptyState
+                title="No ad proposals yet"
+                description="Sponsors apply via the public advertise form."
+                actionLabel="Open advertise"
+                actionHref="/advertise"
+              />
             ) : (
               <div className="space-y-2.5 max-h-96 overflow-y-auto">
                 {inquiries.map((inq) => {

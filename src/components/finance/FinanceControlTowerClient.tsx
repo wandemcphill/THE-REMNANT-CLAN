@@ -3,8 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatTrcCoin } from "@/lib/finance/money";
 import type { TrcFinanceSettings } from "@/lib/finance/types";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 type Draw = {
   id: string;
@@ -201,26 +204,22 @@ export function FinanceControlTowerClient({
 
   return (
     <div className="space-y-6">
-      <header className="trc-fade-in flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="trc-eyebrow">Finance</p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
-            Finance desk
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-            All figures come from the live ledger. Save applies gateway settings.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="trc-gold-btn rounded-xl px-5 text-sm"
-          onClick={() => void saveProviders()}
-        >
-          Save
-        </button>
-      </header>
+      <PageHeader
+        eyebrow="Admin"
+        title="Finance desk"
+        description="All figures come from the live ledger. Save applies gateway settings."
+        action={
+          <button
+            type="button"
+            className="trc-gold-btn rounded-xl px-5 text-sm"
+            onClick={() => void saveProviders()}
+          >
+            Save
+          </button>
+        }
+      />
 
-      {msg && <p className="text-sm text-amber-200">{msg}</p>}
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
@@ -252,9 +251,11 @@ export function FinanceControlTowerClient({
         </div>
 
         {!reconciliation ? (
-          <p className="trc-empty text-sm text-rose-300" role="alert">
-            Ledger reconciliation unavailable — no supply figures shown.
-          </p>
+          <StatusBanner
+            tone="error"
+            title="Ledger unavailable"
+            message="Reconciliation did not return supply figures. Refresh or check the finance RPC."
+          />
         ) : null}
 
         {supplyRows.length > 0 || deskRows.length > 0 ? (
@@ -337,7 +338,10 @@ export function FinanceControlTowerClient({
           </button>
         </div>
         {draws.length === 0 ? (
-          <p className="trc-empty text-sm text-zinc-400">No raffle draws on the ledger.</p>
+          <EmptyState
+            title="No raffle draws on the ledger"
+            description="Generate the next window to create upcoming draw rows."
+          />
         ) : (
           <ul className="space-y-2">
             {draws.map((d) => {

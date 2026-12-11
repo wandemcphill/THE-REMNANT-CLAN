@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 export type DisputeOrder = {
   id: string;
@@ -102,9 +104,7 @@ export function DisputeDeskClient({
 
   if (loadError) {
     return (
-      <p className="text-sm text-rose-300" role="alert">
-        {loadError}
-      </p>
+      <StatusBanner tone="error" title="Could not load disputes" message={loadError} />
     );
   }
 
@@ -133,14 +133,17 @@ export function DisputeDeskClient({
   if (disputes.length === 0) {
     return (
       <div className="space-y-4">
-        {msg ? (
-          <p className="text-sm text-amber-200" role="status">
-            {msg}
-          </p>
-        ) : null}
+        {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
         {expirePanel}
-        <section className="trc-card rounded-3xl p-5 sm:p-6">
-          <p className="trc-empty text-sm text-zinc-400">No open disputes.</p>
+        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <div>
+            <p className="trc-eyebrow">Queue</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Open disputes</h2>
+          </div>
+          <EmptyState
+            title="No open disputes"
+            description="New P2P escrow disputes appear here for release or refund."
+          />
         </section>
       </div>
     );
@@ -148,11 +151,7 @@ export function DisputeDeskClient({
 
   return (
     <div className="space-y-4">
-      {msg ? (
-        <p className="text-sm text-amber-200" role="status">
-          {msg}
-        </p>
-      ) : null}
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       {expirePanel}
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>

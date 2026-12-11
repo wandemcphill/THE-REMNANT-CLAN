@@ -32,5 +32,5 @@
 
 ## Surface Modes
 - **Persuade / Discovery** (`/`, `/advertise`, `/partners`, `/affiliates`): bold hero hierarchy, real proof metrics, clear single primary CTA.
-- **Operate** (`/wallet`, `/wallet/claim`, `/raffle`, `/notifications`, `/dashboard`, `/marketplace/*`, `/trader/*`, `/admin/*`): dense scannable tables/rows, shared empty/error/loading primitives, explicit confirmation & idempotency notices, zero decorative clutter.
+- **Operate** (`/wallet`, `/wallet/claim`, `/raffle`, `/notifications`, `/dashboard`, `/marketplace/*`, `/trader/*`, `/admin/*`): dense scannable tables/rows (`.trc-data-table` + `.trc-row`), `PageHeader` + `AdminSubNav` on admin desks, shared `EmptyState` / `StatusBanner` / loading primitives, explicit confirmation & idempotency notices, zero decorative clutter.
 - **Live / Arena** (`/live`, `/battles`, `/raffle`, `/giveaways`): high-contrast status chips, immediate vote/entry feedback, crimson LIVE signal.

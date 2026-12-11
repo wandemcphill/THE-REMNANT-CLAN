@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { renderTemplate, templateForEvent, TEMPLATES } from "@/lib/communications/templates";
 import { failureVisibilityNote } from "@/lib/communications/retry-policy";
 import { deliveryTruthFromCounts } from "@/lib/communications/write-result";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 const EVENTS = [
   "competition_published",
@@ -246,6 +247,7 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
 
   return (
     <div className="space-y-6">
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Queue</p>
@@ -444,7 +446,6 @@ export function CommunicationsHubClient({ initial }: { initial: CommOverview }) 
           <button type="button" disabled={busy} onClick={() => void cancelQueued()} className="trc-btn-quiet border-rose-400/40 text-rose-200 disabled:opacity-50">Cancel pending</button>
           <button type="button" disabled={busy} onClick={() => void retryTransient()} className="trc-btn-quiet disabled:opacity-50">Retry transient failures</button>
         </div>
-        {msg ? <p className="text-xs text-zinc-300">{msg}</p> : null}
       </form>
     </div>
   );

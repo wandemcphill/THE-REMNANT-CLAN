@@ -1,4 +1,4 @@
-import { PageFrame } from "@/components/layout/PageChrome";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -99,21 +99,25 @@ export default async function AdminPage() {
   ];
 
   return (
-    
     <PageFrame>
     <div className="space-y-6">
       <AdminSubNav viewerRole={currentUser.role} />
+      <PageHeader
+        eyebrow="Admin"
+        title="Executive command center"
+        description="Control LIVE status, roles, verifications, broadcasts, and desk queues. Open a linked desk for the full list."
+      />
       <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
-          <p className="trc-eyebrow">Executive suite</p>
-          <h2 className="mt-1 font-display text-xl font-bold text-white sm:text-2xl">
-            Desk pulse
+          <p className="trc-eyebrow">Pulse</p>
+          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            Open queues
           </h2>
           <p className="mt-1 text-sm text-zinc-400">
-            Open queues and reach at a glance. Dive into a desk for the full list.
+            Counts at a glance. Dive into a desk for the full list.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map((m) => {
             const row = (
               <div className="trc-row flex items-center justify-between gap-3">
@@ -127,7 +131,7 @@ export default async function AdminPage() {
               <Link
                 key={m.label}
                 href={m.href}
-                className="block transition hover:border-amber-400/40"
+                className="block rounded-xl transition hover:ring-1 hover:ring-amber-400/35"
               >
                 {row}
               </Link>
