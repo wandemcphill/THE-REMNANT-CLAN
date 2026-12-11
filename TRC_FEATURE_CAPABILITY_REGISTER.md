@@ -1,5 +1,7 @@
 # TRC Feature & Capability Register
 
+> **2026-12-11 correction.** This register was written for `trc-gemini-handover-2026-12-10`. Statuses such as Hardened Locally or Fixed Live describe that date. They are not a current whole-product sign-off. See `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+
 **Branch:** `trc-gemini-handover-2026-12-10`  
 **Audit Date:** 2026-12-10  
 **Scope:** Complete inventory of existing TRC capabilities (63 App Router pages, 26 API handlers, 114 `public` base tables across baseline + 98 `main` migrations [applied live] + local branch `20261270`–`20261271` [100th migration]) AND approved expansion capabilities (`docs/expansion/001_trc_expansion_schema_draft.sql` + `src/lib/{arena,games,tournaments,monetization,ai}/` + 5 dual-mode stage UI components).

@@ -1,10 +1,20 @@
 # TRC — Autonomous Execution Master Completion Ledger
 
 **Repository:** `wandemcphill/THE-REMNANT-CLAN`  
-**Active Branch:** `feat/arena-persistent-realtime` (PR #239)  
-**Primary Branch:** `main` (`3faa6b886039e74b23c6148c77ba2b7b21a677e2`)  
+**Primary Branch:** `main` (`bbdc21872f2a608cf8a193285f087ede88c7084f`, through PR #254)  
 **Target Supabase Project Ref:** `jjpuqygbteoqeutgvuab`  
 **Last Updated:** 2026-12-11
+
+The phase table below is a historical log. It is not the current completion record. Rows marked VERIFIED or COMPLETE were written against earlier Arena work and do not mean the whole product is finished. Current evidence is `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+
+## Correction (2026-12-11, queue assignment lifecycle)
+
+- `main` is `bbdc218`, not PR #239.
+- Live `schema_migrations` contains `20261270` through `20261279`. Arena match, ticket, and assignment tables exist. At inspection, before and after `20261279`, they held no rows.
+- `trc_arena_queue_assignments.user_id` is the primary key. Before migration `20261279`, a claim row was removed only when match creation failed. A completed or cancelled match left the row in place, and the queue API treated that row as a permanent active match.
+- `20261279` releases assignments when a match becomes `completed` or `cancelled`, and `trc_arena_active_queue_match` releases a missing match row after 30 seconds. A `scheduled` or `live` match, and a claim still inside that 30-second window, keeps the assignment. There is still no timeout that marks a stuck `live` match abandoned.
+- Member matchmaking creates Naija Quiz Arena only. Penalty Clash, Dice Race, Drop Zone, Roll & Drop, and Quiz Game Show are not member-queue modes.
+- The public subscribers list no longer substitutes the TRC username when a TikTok handle is missing.
 
 ## Correction (2026-12-11, queue and ads)
 

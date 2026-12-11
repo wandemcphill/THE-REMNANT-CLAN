@@ -1,5 +1,7 @@
 # TRC Implementation Roadmap (Post-Handover)
 
+> **2026-12-11 correction.** Phase statuses below were written before `main` reached `bbdc218`. "Complete locally" does not mean the feature is integrated, browser-verified, or production-verified. See `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+
 **Branch:** `trc-gemini-handover-2026-12-10`  
 **Target Builder:** Grok in Cursor  
 **Core Rule:** Preserve existing TRC users, auth, financial ledger, Paystack/Korapay flows, permissions, and raffle business rules throughout every phase.

@@ -1,5 +1,7 @@
 # TRC — Grok / Cursor Engineering Start Here
 
+> **2026-12-11 correction.** `main` is `bbdc21872f2a608cf8a193285f087ede88c7084f`. The branch and commit named below are historical. Do not treat this file as the current build state. Read `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md` and `docs/AUTONOMOUS_SESSION_HANDOVER.md`.
+
 **Branch to Inspect:** `trc-gemini-handover-2026-12-10`  
 **Base Commit (`main` — untouched):** `8e9531ed6a2200fd1fd36c3fea59f026572a3ba1`  
 **Code Commits on `trc-gemini-handover-2026-12-10` (preceding this final docs commit):**

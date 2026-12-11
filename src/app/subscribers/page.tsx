@@ -22,7 +22,7 @@ export default async function SubscribersPage() {
     supabase.auth.getUser(),
     supabase
       .from("profiles")
-      .select("id, username, tiktok_handle, avatar_url")
+      .select("id, tiktok_handle, avatar_url")
       .eq("is_subscriber", true)
       .order("created_at", { ascending: true }),
     supabase
@@ -121,7 +121,7 @@ export default async function SubscribersPage() {
               ? sub.tiktok_handle.startsWith("@")
                 ? sub.tiktok_handle
                 : `@${sub.tiktok_handle}`
-              : `@${sub.username}`;
+              : null;
 
             return (
               <div
@@ -134,14 +134,16 @@ export default async function SubscribersPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={sub.avatar_url}
-                        alt={handle}
+                        alt={handle ?? "Subscriber"}
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      handle.replace("@", "").slice(0, 2).toUpperCase()
+                      (handle ?? "SU").replace("@", "").slice(0, 2).toUpperCase()
                     )}
                   </div>
-                  <span className="text-sm font-bold text-white">{handle}</span>
+                  <span className="text-sm font-bold text-white">
+                    {handle ?? "TikTok handle not listed"}
+                  </span>
                 </div>
 
                 <span className="rounded-full bg-amber-400/15 border border-amber-400/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
