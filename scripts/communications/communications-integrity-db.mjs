@@ -665,23 +665,21 @@ check(
     String(afterClaimConsent.rows[0].last_error || "").includes("consent")
 );
 
+// in_app avoids paid-channel rate-card gating so claim can lock, then preflight rechecks consent.
 const consentRace = await userId();
-await prefer(consentRace, "live_alerts", "whatsapp");
+await prefer(consentRace, "competition_raffle", "in_app");
 await serviceQuery(
-  `insert into public.member_audience_crm (user_id, phone_e164, phone_verified_at)
-   values ($1, '+2348098888888', now())
-   on conflict (user_id) do update set phone_e164 = excluded.phone_e164, phone_verified_at = now()`,
-  [consentRace]
-);
-await serviceQuery(
-  `select public.trc_comm_enqueue($1, 'host_live', 'live_alerts', 'whatsapp', 'trc_host_live', '{"title":"Live","url":"/live"}'::jsonb, '/live', $2, $1, null)`,
+  `select public.trc_comm_enqueue($1, 'voting_open', 'competition_raffle', 'in_app', 'trc_voting_open', '{"title":"Vote","url":"/battles"}'::jsonb, '/battles', $2, $1, null)`,
   [consentRace, `consent-race:${consentRace}`]
 );
 const consentRaceId = (await serviceQuery("select id from public.trc_comm_messages where idempotency_key = $1", [`consent-race:${consentRace}`])).rows[0].id;
 await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() + interval '2 days' where status = 'pending' and id <> $1", [consentRaceId]);
 await serviceQuery("update public.trc_comm_messages set next_attempt_at = now() - interval '1 second' where id = $1", [consentRaceId]);
 const claimedRace = await serviceQuery("select message_id from public.trc_comm_claim_due(5, 'consent-race') where message_id = $1", [consentRaceId]);
-await serviceQuery("update public.trc_comm_preferences set opted_in = false where user_id = $1 and category = 'live_alerts' and channel = 'whatsapp'", [consentRace]);
+await serviceQuery(
+  "update public.trc_comm_preferences set opted_in = false where user_id = $1 and category = 'competition_raffle' and channel = 'in_app'",
+  [consentRace]
+);
 const preflight = await serviceQuery("select public.trc_comm_preflight($1) as result", [consentRaceId]);
 const afterPreflight = await serviceQuery(
   "select status, last_error, permanent_failure from public.trc_comm_messages where id = $1",
