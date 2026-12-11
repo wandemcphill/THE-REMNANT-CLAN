@@ -1,4 +1,4 @@
-// End-to-end Postgres verification for migration 20261279
+// End-to-end Postgres verification for migration 20261282
 // (profile role owner-lock + scoped username-reset approval).
 // Runs ONLY against a FRESH disposable local replay database.
 // Usage: TRC_TEST_DATABASE_URL=postgresql://trc@127.0.0.1:5432/trc_auth node scripts/db/auth-role-hardening.test.mjs
