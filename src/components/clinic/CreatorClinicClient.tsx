@@ -25,7 +25,7 @@ import type {
   LiveAlertSlot,
   Profile,
 } from "@/types/database";
-import { isClanStaff } from "@/lib/clan-config";
+import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 
 const SERVICE_TRACKS: {
@@ -91,6 +91,8 @@ export function CreatorClinicClient({
 }: CreatorClinicClientProps) {
   const router = useRouter();
   const staff = isClanStaff(currentUser?.role);
+  /** Push blast API is admin-only; hide the form from ordinary moderators. */
+  const canBlastLive = isClanAdmin(currentUser?.role);
 
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [selectedService, setSelectedService] =
@@ -267,7 +269,7 @@ export function CreatorClinicClient({
       </section>
 
       {/* Staff LIVE NOW Push & WhatsApp Alert Engine */}
-      {staff && (
+      {canBlastLive && (
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

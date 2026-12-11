@@ -92,6 +92,80 @@ export function FinanceControlTowerClient({
     setMsg(error ? error.message : "Raffle audience updated.");
   }
 
+  async function generateWeeklyDraws() {
+    setMsg(null);
+    const res = await fetch("/api/finance/raffle/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ days: 14 }),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      result?: unknown;
+    } | null;
+    if (!res.ok) {
+      setMsg(body?.error || "Could not generate weekly raffle instances.");
+      return;
+    }
+    setMsg("Weekly raffle instances generated (or already present). Refresh to see new draws.");
+  }
+
+  async function runDraw(drawId: string) {
+    setMsg(null);
+    const res = await fetch("/api/finance/raffle/draw", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ drawId }),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      status?: string;
+      reason?: string;
+      winners?: unknown[];
+    } | null;
+    if (!res.ok) {
+      setMsg(body?.error || "Draw failed.");
+      return;
+    }
+    if (body?.status === "cancelled_refunded") {
+      setMsg(`Draw cancelled and refunded (${body.reason || "shortfall"}).`);
+      return;
+    }
+    setMsg(
+      `Draw settled with ${Array.isArray(body?.winners) ? body.winners.length : 0} winner(s).`
+    );
+  }
+
+  async function cancelDraw(drawId: string) {
+    if (
+      !window.confirm(
+        "Cancel this draw and refund all ticket purchases and sponsorships? This cannot be undone."
+      )
+    ) {
+      return;
+    }
+    setMsg(null);
+    const res = await fetch("/api/finance/raffle/cancel", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ drawId }),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      status?: string;
+      replayed?: boolean;
+    } | null;
+    if (!res.ok) {
+      setMsg(body?.error || "Cancel failed.");
+      return;
+    }
+    setMsg(
+      body?.replayed
+        ? "Draw was already cancelled and refunded."
+        : "Draw cancelled; purchases and sponsorships refunded."
+    );
+  }
+
   async function saveFeeBps(drawId: string) {
     const supabase = createClient();
     const bps = feeBps[drawId] ?? 1000;
@@ -218,17 +292,32 @@ export function FinanceControlTowerClient({
       </section>
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <div>
-          <p className="trc-eyebrow">Raffle</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
-            Raffle winner counts & audience
-          </h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="trc-eyebrow">Raffle</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+              Raffle winner counts, audience & lifecycle
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Generate, run, and cancel call owner-only server routes. Cancel refunds tickets and sponsorships.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="trc-gold-btn rounded-xl px-4 text-sm"
+            onClick={() => void generateWeeklyDraws()}
+          >
+            Generate next 14 days
+          </button>
         </div>
         {draws.length === 0 ? (
           <p className="trc-empty text-sm text-zinc-400">No raffle draws on the ledger.</p>
         ) : (
           <ul className="space-y-2">
-            {draws.map((d) => (
+            {draws.map((d) => {
+              const terminal =
+                d.status === "settled" || d.status === "cancelled_refunded";
+              return (
               <li key={d.id} className="trc-row flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-zinc-300">
                   {WEEKDAYS[d.weekday]} · ticket {formatTrcCoin(d.ticket_price)} · {d.status}
@@ -308,9 +397,26 @@ export function FinanceControlTowerClient({
                   >
                     Set fee
                   </button>
+                  <button
+                    type="button"
+                    disabled={terminal}
+                    className="trc-gold-btn rounded-lg px-3 text-xs disabled:opacity-40"
+                    onClick={() => void runDraw(d.id)}
+                  >
+                    Run draw
+                  </button>
+                  <button
+                    type="button"
+                    disabled={terminal}
+                    className="trc-btn-quiet text-rose-200 disabled:opacity-40"
+                    onClick={() => void cancelDraw(d.id)}
+                  >
+                    Cancel &amp; refund
+                  </button>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>
