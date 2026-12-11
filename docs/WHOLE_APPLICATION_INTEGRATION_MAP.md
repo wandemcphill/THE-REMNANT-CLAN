@@ -1,0 +1,211 @@
+# TRC whole-application integration map
+
+**Date:** 2026-12-11  
+**Repository:** `wandemcphill/THE-REMNANT-CLAN`  
+**Code inspected:** `main` at `bbdc21872f2a608cf8a193285f087ede88c7084f`, plus the uncommitted queue-release and subscriber-list changes described below  
+**Live database:** Supabase project `jjpuqygbteoqeutgvuab`  
+**Live migrations confirmed present:** `20261270` through `20261279`
+
+This map is an evidence record. A row is not complete because a page or route file exists.
+
+## How to read status
+
+| Label | Meaning |
+|---|---|
+| LOCATED | The entry file and a backend or table were found in the repo. The journey was not re-run. |
+| INTEGRATED | The UI, server path, and database object are connected in code. |
+| TESTED | An automated check for that path passed in this session or in current CI. |
+| BROWSER VERIFIED | The interface was exercised in a browser. |
+| MULTI-ACCOUNT VERIFIED | Two or more independent accounts completed the journey. |
+| STAGING VERIFIED | A staging host and database were used. Not claimed here. |
+| PRODUCTION VERIFIED | The deployed host was used. Not claimed here, except the live schema checks named below. |
+| COMPLETE | Only when the evidence above exists for the acceptance journey. Nothing in this map is COMPLETE. |
+
+## Source of truth
+
+These are the authorities the product already names. This session did not replace them.
+
+| Concern | Authority |
+|---|---|
+| Wallet balance | `trc_coin_wallet_summary`. Architecture document: balances come from `trc_coin_entries` and projections, not from `profiles` or client state. Wallet page calls the RPC via `getWalletSummary` in `src/lib/finance/ledger.ts`. |
+| Transaction history | `trc_coin_transactions`, read by `listWalletTransactions`. |
+| Roles | `profiles.role`, checked on the server. Owner-only finance routes use `isPlatformOwnerRole`. |
+| Arena match state | `trc_arena_matches.authoritative_state`, written by `trc_arena_commit_match`. Clients receive an opaque realtime invalidation and must refetch a role-filtered snapshot. |
+| Arena queue | `trc_arena_queue_tickets` and `trc_arena_queue_assignments`. Grouping math is `groupForUser` in `src/lib/arena/queue-match.ts`. The claim is `trc_arena_claim_queue_group`. |
+| Prize badge | Shown only when `canAdvertisePrizePool` is true for a reconciled reserve and settlement. Not the same as a paid prize. |
+| Raffle draw | `POST /api/finance/raffle/draw` calls `executeRaffleDraw` and is limited to the platform owner. Winner selection is not a client calculation. |
+| Subscriber list | Public render is picture plus TikTok handle. No per-subscriber profile link. |
+
+## Arena queue lifecycle
+
+This path was traced and tested in this session.
+
+**Entry:** `/arena` → `ArenaLobbyClient` → `POST /api/arena/queue`, `GET /api/arena/queue`, `DELETE /api/arena/queue`.
+
+**Auth:** `resolveNextRequestArenaAuth`. No user returns 401.
+
+**Modes the queue accepts:** `duel_1v1` and `three_player`. Both build a `quiz_arena` match in `buildQueuedQuizMatch`. The other five catalog modes are not queued.
+
+**Claim:** Service role calls `trc_arena_claim_queue_group`. The function locks the ticket rows, refuses the claim unless every `enqueued_at` still matches, refuses a second claim while a member still has a `scheduled` or `live` assignment (or a missing match younger than 30 seconds), then inserts `trc_arena_queue_assignments` and deletes the tickets.
+
+**Match create:** `registerMatch` writes `trc_arena_matches` with status `live`. If that write fails, `trc_arena_restore_queue_group` deletes the assignments and puts the tickets back.
+
+**Release:** Trigger `trc_arena_matches_release_queue` deletes assignments when a match row is inserted or updated with status `completed` or `cancelled`. `trc_arena_active_queue_match` does the same on read for a finished match, and for a missing match row older than 30 seconds. The queue routes call that function instead of treating every assignment row as an active match.
+
+**Still held:** status `scheduled` or `live`, and a claim whose match row has not been written yet and is younger than 30 seconds.
+
+**Not built:** an abandonment timeout. A match that remains `live` keeps the assignment so the member returns to that match instead of starting a second one. If that match never ends, the member cannot queue again until the match is completed or cancelled.
+
+**Tests:** `scripts/db/arena-queue-claim.test.mjs` passed on a fresh replay of all 108 migrations. The same live-hold, complete-release, and requeue sequence was run on the live schema inside a transaction and rolled back. `20261279` was then applied and recorded. After apply: function present, trigger present, assignment count 0.
+
+**Browser, 2026-12-11, local dev on port 3200, signed in as one member:** the lobby shows "Quiz Arena 1v1", "Quiz Arena 3-player", and "Not in the member queue" on the other five modes. At a 390px width the page did not scroll horizontally. Pressing Quiz Arena 1v1 returned the storage error and did not show a queued or matched state, because this dev server does not have `TRC_ARENA_DB_ENABLED=1`. Two accounts were not played through a match.
+
+## Member routes located
+
+66 `page.tsx` files under `src/app`. Journey status for all of these, except the Arena notes above and the subscriber render rule, is LOCATED.
+
+| Route | Role of the screen |
+|---|---|
+| `/` | Home HQ |
+| `/auth` | Username and password sign-in |
+| `/dashboard` | Member home |
+| `/profile/[username]` | Profile |
+| `/directory` | Member directory |
+| `/albums` | Photos and clips |
+| `/live`, `/live/stage` | TikTok LIVE companion and stage |
+| `/arena`, `/arena/[matchId]` | Arena lobby and match room |
+| `/battles`, `/battles/contestant/[id]` | Box Games |
+| `/giveaways` | Giveaways and recharge PINs |
+| `/raffle` | Raffles |
+| `/missions` | Missions |
+| `/passport` | Clan Passport |
+| `/verify/[serial]` | Seal verification |
+| `/wallet`, `/wallet/claim`, `/wallet/campaigns` | Wallet, daily claim, campaigns |
+| `/coins` | Coin information |
+| `/cashout` | Cash-out requests |
+| `/marketplace/buy`, `/marketplace/sell`, `/marketplace/orders` | P2P marketplace |
+| `/trader`, `/trader/dashboard`, `/trader/offers`, `/trader/orders`, `/trader/payments`, `/trader/history`, `/trader/wholesale`, `/trader/buyback` | Trader desk |
+| `/traders/apply` | Trader application |
+| `/subscribers` | Public subscriber roll |
+| `/affiliates`, `/affiliates/[slug]` | Affiliate hubs |
+| `/gifters` | Gifters |
+| `/partners` | Partners |
+| `/sponsors/[slug]` | Sponsor page |
+| `/advertise` | Advertiser entry |
+| `/campaigns` | Campaigns |
+| `/messages` | Messages, under the PRD direct-message boundary |
+| `/notifications`, `/alerts` | Notification surfaces |
+| `/help` | Help requests |
+| `/referrals` | Referrals |
+| `/quizzes` | Community quizzes, separate from Arena Quiz |
+| `/birthdays` | Birthdays |
+| `/clinic` | Clinic bookings |
+| `/tutorials` | Tutorials |
+| `/trailers` | Trailers |
+| `/recap` | Recap |
+| `/download` | App download |
+| `/admin` | Admin home |
+| `/admin/arena-preview` | Staff Arena rehearsal |
+| `/admin/audience` | Audience |
+| `/admin/campaigns` | Campaign desk |
+| `/admin/cashouts` | Cash-out desk |
+| `/admin/communications` | Communications desk |
+| `/admin/disputes` | Disputes |
+| `/admin/finance` | Finance review |
+| `/admin/resets` | Staff password reset |
+| `/admin/sponsors` | Sponsors |
+| `/admin/traders` | Trader review |
+| `/admin/treasury` | Treasury |
+
+## API routes located
+
+| Route | Located handler |
+|---|---|
+| `/api/arena/queue` | Matchmaking tickets and claims |
+| `/api/arena/matches` | List and staff create |
+| `/api/arena/matches/[matchId]/snapshot` | Role-filtered snapshot |
+| `/api/arena/matches/[matchId]/actions` | Contestant and host actions |
+| `/api/arena/matches/[matchId]/replay` | Fair replay |
+| `/api/arena/ads/telemetry` | Classified ad signals; prize eligibility stays false |
+| `/api/follows` | Follow relationship |
+| `/api/gifts/send` | Gifts |
+| `/api/upload` | Uploads |
+| `/api/upload/verify-battle-video` | Battle video check |
+| `/api/finance/raffle/draw` | Owner draw |
+| `/api/finance/raffle/generate` | Draw generation |
+| `/api/finance/p2p/expire` | P2P expiry |
+| `/api/finance/opening-inventory` | Opening inventory |
+| `/api/finance/wholesale/checkout` | Wholesale checkout |
+| `/api/finance/wholesale/recover` | Wholesale recovery |
+| `/api/finance/kyc/upload` | KYC file |
+| `/api/finance/kyc/document-url` | KYC document URL |
+| `/api/webhooks/paystack` | Paystack callback |
+| `/api/webhooks/korapay` | Korapay callback |
+| `/api/communications/dispatch` | Dispatch |
+| `/api/communications/worker` | Worker |
+| `/api/communications/push/subscribe` | Push subscription |
+| `/api/communications/phone` | Phone |
+| `/api/communications/webhooks/resend` | Email webhook |
+| `/api/communications/webhooks/termii` | SMS webhook |
+| `/api/communications/webhooks/meta` | WhatsApp webhook |
+| `/api/communications/webhooks/africastalking/[secret]` | SMS webhook |
+| `/api/automation/go-live-blast` | Go-live blast |
+| `/api/automation/live-gift` | Live gift bridge |
+| `/api/automation/sync-tiktok` | TikTok sync |
+| `/api/automation/tiktok-publish` | TikTok publish |
+| `/api/quizzes/create-pack` | Quiz pack create |
+
+Server actions, RLS policies, cron jobs, and column grants are not fully re-listed here. Finance and community behaviour is documented in `docs/finance/**` and `docs/community/**`. Those documents are older than `main` at `bbdc218` where they still say weekly raffles or name a pre-merge branch. The PRD's seven daily raffle amounts and the live raffle generator remain the business rule until a fresh schema read says otherwise. This session did not re-audit that generator.
+
+## Verticals
+
+### 1. Identity and permissions — LOCATED
+
+`/auth` is the username-and-password entry. Staff resets are `/admin/resets`. Role checks for the raffle draw and Arena staff create are server-side. This session did not sign in as member, moderator, chief moderator, owner, gifter, partner, affiliate, subscriber, or trader and did not call forbidden APIs with those accounts.
+
+### 2. Core engagement — LOCATED
+
+Home, albums, follows (`/api/follows`), subscribers, affiliates, gifters, partners, and `/live` exist. The subscriber page selects `id`, `tiktok_handle`, and `avatar_url` for the public roll and does not link to a subscriber profile. If `tiktok_handle` is empty, the row says "TikTok handle not listed" and does not show the TRC username. Logged in on the local dev server, `/subscribers` showed one row, `@qa_trader_local`, with no link from that row to a profile. The empty-handle sentence was not exercised because that row has a handle.
+
+### 3. Member value — LOCATED
+
+`/missions`, `/wallet/claim`, `/passport`, `/help`, and `/notifications` exist. Daily claim authority in the migrations is `trc_claim_daily_promotional`. This session did not submit a claim or a mission.
+
+### 4. Competitions — PARTLY TESTED
+
+Box Games live at `/battles`. Arena engines exist for `quiz_arena`, `quiz_game_show`, `penalty_clash`, `dice_race`, `drop_zone`, and `roll_and_drop`. Staff can register a match from `/api/arena/matches` and rehearse in `/admin/arena-preview`. The member queue is Quiz Arena only, and the lobby says so. Queue assignment release is TESTED, as above. No mode is MULTI-ACCOUNT VERIFIED.
+
+### 5. Money and rewards — LOCATED
+
+Wallet, raffle, and giveaway routes exist and point at the finance library and owner-gated draw route. Prize funding for Arena is a separate reconciled-reserve check. This session did not enter a raffle, claim 5 TRC, or reconcile a draw.
+
+### 6. Trading and treasury — LOCATED
+
+Trader, wholesale, P2P, dispute, buyback, and treasury pages exist. Webhooks exist for Paystack and Korapay. This session did not submit KYC or settle an order.
+
+### 7. Commercial engine — LOCATED
+
+`/advertise`, `/campaigns`, `/admin/sponsors`, and `/api/arena/ads/telemetry` exist. Telemetry is not prize cash. This session did not approve a campaign or record a billable impression.
+
+### 8. Operations — LOCATED
+
+Communication worker, push subscribe, and provider webhooks exist. Media upload routes exist. This session did not send a message, upload a file, or confirm Cloudflare R2 credentials.
+
+## Defect register
+
+| ID | Severity | Users | Finding | State |
+|---|---|---|---|---|
+| D-QUEUE-01 | High | Every member who finishes a queued Arena match | `user_id` primary key on `trc_arena_queue_assignments` kept the row after the match ended, so the next queue call returned the old match forever. | Fixed in `20261279` and the queue route. Database applied live. App change is local until this commit is on `main` and deployed. Replay test passed. Not multi-account verified. |
+| D-QUEUE-02 | Medium | Members in a match that never ends | No process moves a stuck `live` match to `cancelled` or `abandoned`. The assignment correctly stays until a terminal status. | Open. |
+| D-ARENA-MODES | Medium | Members reading the lobby | Five catalog modes are not member queues. The lobby now says which mode is queued. | Copy checked in the local browser at desktop width and at 390px. Engines remain staff-created matches, not proven competitive queues. |
+| D-SUB-USERNAME | Medium | Public visitors | The subscriber roll used the TRC username when `tiktok_handle` was empty. | Page no longer does that. The live list row that was open had a handle and no profile link. The empty-handle sentence was not on screen. |
+| D-ARENA-ENV | High | Members pressing Quiz Arena queue in a deployed environment | Match creation returns 503 without `TRC_ARENA_RNG_SALT` and Arena database storage. | Owner deployment setting. Not confirmed on the production host. |
+| D-DOCS-DRIFT | Low | Builders | Handover and ledgers still described PR #239 or `trc-gemini-handover-2026-12-10` as current, and marked later phases VERIFIED. | Banners and the 2026-12-11 handover correction point here. The old tables were kept as history. |
+| D-PRODUCT-JOURNEYS | High | All roles | The PRD journeys for feed, missions, raffles, trading, ads, and notifications were not re-executed end to end in this session. | Open. Do not read LOCATED as working. |
+
+## Dependency order from here
+
+1. Deploy the queue route that calls `trc_arena_active_queue_match`. The live trigger already releases assignments when a match reaches `completed` or `cancelled`, including for the previously deployed route that only reads the assignment table.
+2. Set `TRC_ARENA_DB_ENABLED` and `TRC_ARENA_RNG_SALT` on the host that serves `/arena`, then play one Quiz Arena match with two accounts through to completion and a second queue.
+3. Add an explicit, server-side way to cancel or abandon a match that will not finish, and test that the assignment is released.
+4. Re-test identity and the wallet claim before changing raffle or trader money paths.

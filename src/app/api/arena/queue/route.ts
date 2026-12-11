@@ -38,6 +38,29 @@ function collectionIdOf(value: unknown): string {
   return raw;
 }
 
+type ServiceDb = NonNullable<ReturnType<typeof createServiceRoleClient>>;
+
+/** Live or in-flight assignment only. Finished and stale claims are released. */
+async function activeQueueMatch(
+  db: ServiceDb,
+  userId: string
+): Promise<{ matchId: string } | { error: string } | null> {
+  const active = await db.rpc("trc_arena_active_queue_match", { p_user_id: userId });
+  if (active.error) return { error: active.error.message };
+  if (typeof active.data === "string" && active.data.length > 0) {
+    return { matchId: active.data };
+  }
+  return null;
+}
+
+function heldMatchResponse(active: { matchId: string } | { error: string } | null) {
+  if (!active) return null;
+  if ("error" in active) {
+    return NextResponse.json({ error: active.error }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, status: "matched", matchId: active.matchId });
+}
+
 export async function GET() {
   const auth = await resolveNextRequestArenaAuth();
   if (!auth.userId) {
@@ -45,14 +68,8 @@ export async function GET() {
   }
   const db = createServiceRoleClient();
   if (!db) return unavailable("Arena queue storage is not configured.");
-  const assigned = await db
-    .from("trc_arena_queue_assignments")
-    .select("match_id")
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  if (assigned.data && typeof assigned.data.match_id === "string") {
-    return NextResponse.json({ ok: true, status: "matched", matchId: assigned.data.match_id });
-  }
+  const held = heldMatchResponse(await activeQueueMatch(db, auth.userId));
+  if (held) return held;
   const ticket = await db
     .from("trc_arena_queue_tickets")
     .select("mode, collection_id, enqueued_at")
@@ -75,14 +92,8 @@ export async function DELETE() {
   }
   const db = createServiceRoleClient();
   if (!db) return unavailable("Arena queue storage is not configured.");
-  const assigned = await db
-    .from("trc_arena_queue_assignments")
-    .select("match_id")
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  if (assigned.data && typeof assigned.data.match_id === "string") {
-    return NextResponse.json({ ok: true, status: "matched", matchId: assigned.data.match_id });
-  }
+  const held = heldMatchResponse(await activeQueueMatch(db, auth.userId));
+  if (held) return held;
   await db.from("trc_arena_queue_tickets").delete().eq("user_id", auth.userId);
   return NextResponse.json({ ok: true, status: "idle" });
 }
@@ -113,14 +124,8 @@ export async function POST(request: Request) {
   const db = createServiceRoleClient();
   if (!db) return unavailable("Arena queue storage is not configured.");
 
-  const assigned = await db
-    .from("trc_arena_queue_assignments")
-    .select("match_id")
-    .eq("user_id", auth.userId)
-    .maybeSingle();
-  if (assigned.data && typeof assigned.data.match_id === "string") {
-    return NextResponse.json({ ok: true, status: "matched", matchId: assigned.data.match_id });
-  }
+  const held = heldMatchResponse(await activeQueueMatch(db, auth.userId));
+  if (held) return held;
 
   const existing = await db
     .from("trc_arena_queue_tickets")
@@ -194,6 +199,14 @@ export async function POST(request: Request) {
   });
   if (claim.error) return NextResponse.json({ error: claim.error.message }, { status: 500 });
   if (claim.data !== true) {
+    const again = await activeQueueMatch(db, auth.userId);
+    if (again && "error" in again) {
+      return NextResponse.json({ error: again.error }, { status: 500 });
+    }
+    if (again && "matchId" in again) {
+      await db.from("trc_arena_queue_tickets").delete().eq("user_id", auth.userId);
+      return NextResponse.json({ ok: true, status: "matched", matchId: again.matchId });
+    }
     return NextResponse.json({ ok: true, status: "queued", mode, collectionId });
   }
 

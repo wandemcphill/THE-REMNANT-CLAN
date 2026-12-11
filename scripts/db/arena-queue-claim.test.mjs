@@ -17,6 +17,8 @@ const b = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
 const d = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
 const matchOk = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1";
 const matchNo = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
+const matchAgain = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3";
+const matchDone = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb6";
 
 async function seedUser(id, name, role = "member") {
   await c.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [
@@ -93,9 +95,111 @@ try {
     throw new Error("successful claim did not assign both members");
   }
 
-  console.log("PASS arena queue claim is all-or-nothing");
+  await c.query(
+    `insert into public.trc_arena_matches (id, game_type, status)
+     values ($1, 'quiz_arena', 'live')`,
+    [matchOk]
+  );
+  const t3 = "2026-12-11T00:01:00.000Z";
+  const t4 = "2026-12-11T00:01:01.000Z";
+  await c.query(
+    `insert into public.trc_arena_queue_tickets (user_id, mode, collection_id, rating, enqueued_at)
+     values ($1, 'duel_1v1', 'global', 1000, $2), ($3, 'duel_1v1', 'global', 1000, $4)`,
+    [a, t3, b, t4]
+  );
+  const blocked = await c.query("select public.trc_arena_claim_queue_group($1::jsonb, $2::uuid) as ok", [
+    JSON.stringify([
+      { user_id: a, enqueued_at: t3 },
+      { user_id: b, enqueued_at: t4 },
+    ]),
+    matchAgain,
+  ]);
+  if (blocked.rows[0].ok !== false) throw new Error("live assignment should block a second claim");
+  const stillLive = await c.query(
+    "select match_id from public.trc_arena_queue_assignments where user_id = $1",
+    [a]
+  );
+  if (stillLive.rows[0]?.match_id !== matchOk) {
+    throw new Error("second claim replaced a live assignment");
+  }
+
+  await c.query("update public.trc_arena_matches set status = 'completed' where id = $1", [matchOk]);
+  const released = await c.query(
+    "select user_id from public.trc_arena_queue_assignments where match_id = $1",
+    [matchOk]
+  );
+  if (released.rows.length !== 0) throw new Error("completing a match left queue assignments behind");
+
+  const again = await c.query("select public.trc_arena_claim_queue_group($1::jsonb, $2::uuid) as ok", [
+    JSON.stringify([
+      { user_id: a, enqueued_at: t3 },
+      { user_id: b, enqueued_at: t4 },
+    ]),
+    matchAgain,
+  ]);
+  if (again.rows[0].ok !== true) throw new Error("members could not queue again after the match completed");
+  await c.query(
+    `insert into public.trc_arena_matches (id, game_type, status)
+     values ($1, 'quiz_arena', 'live')`,
+    [matchAgain]
+  );
+  const active = await c.query("select public.trc_arena_active_queue_match($1) as match_id", [a]);
+  if (active.rows[0].match_id !== matchAgain) {
+    throw new Error("active lookup did not keep the live assignment");
+  }
+  await c.query("update public.trc_arena_matches set status = 'cancelled' where id = $1", [matchAgain]);
+  const afterCancel = await c.query(
+    "select user_id from public.trc_arena_queue_assignments where user_id = any($1::uuid[])",
+    [[a, b]]
+  );
+  if (afterCancel.rows.length !== 0) throw new Error("cancelling a match left queue assignments behind");
+
+  await c.query(
+    `insert into public.trc_arena_matches (id, game_type, status)
+     values ($1, 'quiz_arena', 'completed')`,
+    [matchDone]
+  );
+  await c.query(
+    `insert into public.trc_arena_queue_assignments (user_id, match_id, assigned_at)
+     values ($1, $2, now())`,
+    [d, matchDone]
+  );
+  const cleared = await c.query("select public.trc_arena_active_queue_match($1) as match_id", [d]);
+  if (cleared.rows[0].match_id !== null) throw new Error("completed assignment was still active");
+  const gone = await c.query(
+    "select user_id from public.trc_arena_queue_assignments where user_id = $1",
+    [d]
+  );
+  if (gone.rows.length !== 0) throw new Error("completed assignment was not released");
+
+  const missingOld = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4";
+  await c.query(
+    `insert into public.trc_arena_queue_assignments (user_id, match_id, assigned_at)
+     values ($1, $2, now() - interval '31 seconds')`,
+    [d, missingOld]
+  );
+  const staleLookup = await c.query("select public.trc_arena_active_queue_match($1) as match_id", [d]);
+  if (staleLookup.rows[0].match_id !== null) throw new Error("stale missing match was still active");
+
+  const missingFresh = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5";
+  await c.query(
+    `insert into public.trc_arena_queue_assignments (user_id, match_id, assigned_at)
+     values ($1, $2, now())`,
+    [d, missingFresh]
+  );
+  const inflight = await c.query("select public.trc_arena_active_queue_match($1) as match_id", [d]);
+  if (inflight.rows[0].match_id !== missingFresh) {
+    throw new Error("in-flight claim was released before its match row existed");
+  }
+
+  console.log("PASS arena queue claim releases finished matches and keeps live ones");
 } finally {
   await c.query("delete from public.trc_arena_queue_assignments where user_id = any($1::uuid[])", [[a, b, d]]).catch(() => {});
   await c.query("delete from public.trc_arena_queue_tickets where user_id = any($1::uuid[])", [[a, b, d]]).catch(() => {});
+  await c
+    .query("delete from public.trc_arena_matches where id = any($1::uuid[])", [
+      [matchOk, matchAgain, matchDone],
+    ])
+    .catch(() => {});
   await c.end();
 }

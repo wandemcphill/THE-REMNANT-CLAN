@@ -30,6 +30,7 @@ const GAME_MODES: Array<{
   tagline: string;
   format: string;
   lowDataReady: boolean;
+  queueOpen: boolean;
 }> = [
   {
     gameType: "quiz_arena",
@@ -37,6 +38,7 @@ const GAME_MODES: Array<{
     tagline: "Fast-paced 1v1 and 3-player trivia across 13 Nigerian & TRC categories.",
     format: "1v1 / 3P · Server-timed",
     lowDataReady: true,
+    queueOpen: true,
   },
   {
     gameType: "penalty_clash",
@@ -44,6 +46,7 @@ const GAME_MODES: Array<{
     tagline: "Simultaneous shooter vs keeper zone locks with zero-spoiler reveal.",
     format: "1v1 · Hidden lock-in",
     lowDataReady: true,
+    queueOpen: false,
   },
   {
     gameType: "dice_race",
@@ -51,6 +54,7 @@ const GAME_MODES: Array<{
     tagline: "Server-seeded deterministic dice board race with safe zones and captures.",
     format: "2P–4P · Cryptographic RNG",
     lowDataReady: true,
+    queueOpen: false,
   },
   {
     gameType: "drop_zone",
@@ -58,6 +62,7 @@ const GAME_MODES: Array<{
     tagline: "Precision column-drop strategy with live spectator projection.",
     format: "1v1 · Turn-based",
     lowDataReady: true,
+    queueOpen: false,
   },
   {
     gameType: "roll_and_drop",
@@ -65,6 +70,7 @@ const GAME_MODES: Array<{
     tagline: "Hybrid dice-roll and tactical column placement showdown.",
     format: "1v1 · Server RNG",
     lowDataReady: true,
+    queueOpen: false,
   },
   {
     gameType: "quiz_game_show",
@@ -72,6 +78,7 @@ const GAME_MODES: Array<{
     tagline: "Broadcast-ready multi-round stage show with host cues and sponsor breaks.",
     format: "Multi-player · Live Stage",
     lowDataReady: true,
+    queueOpen: false,
   },
 ];
 
@@ -252,7 +259,7 @@ export function ArenaLobbyClient({
                   onClick={() => void joinQueue("duel_1v1")}
                   className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
                 >
-                  Find a 1v1
+                  Quiz Arena 1v1
                 </button>
                 <button
                   type="button"
@@ -260,7 +267,7 @@ export function ArenaLobbyClient({
                   onClick={() => void joinQueue("three_player")}
                   className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20 disabled:opacity-50"
                 >
-                  Find a 3-player
+                  Quiz Arena 3-player
                 </button>
               </>
             )}
@@ -429,10 +436,16 @@ export function ArenaLobbyClient({
 
       {/* TRC Arena Game Modes Catalog */}
       <section className="space-y-4">
-        <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          <Dices className="h-5 w-5 text-amber-400" />
-          TRC Arena Game Modes
-        </h2>
+        <div className="space-y-1">
+          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <Dices className="h-5 w-5 text-amber-400" />
+            TRC Arena Game Modes
+          </h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            The member queue starts Naija Quiz Arena. The other modes are not open as
+            competitive queues.
+          </p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {GAME_MODES.map((game) => (
             <div
@@ -449,6 +462,9 @@ export function ArenaLobbyClient({
               </div>
               <p className="text-xs text-zinc-300 leading-relaxed">{game.tagline}</p>
               <p className="text-[11px] font-medium text-amber-300/90">{game.format}</p>
+              <p className="text-[11px] font-semibold text-zinc-400">
+                {game.queueOpen ? "In the member queue" : "Not in the member queue"}
+              </p>
             </div>
           ))}
         </div>

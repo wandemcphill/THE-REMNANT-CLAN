@@ -1,5 +1,7 @@
 # TRC Engineering Task Ledger
 
+> **2026-12-11 correction.** This ledger describes `trc-gemini-handover-2026-12-10`. `main` has since moved through PRs #242–#255 to `bbdc218`. A DONE row here is not proof the journey works on current `main`. See `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+
 **Branch:** `trc-gemini-handover-2026-12-10`  
 **Base Commit:** `8e9531ed6a2200fd1fd36c3fea59f026572a3ba1` (`main`)  
 **Updated:** 2026-12-10

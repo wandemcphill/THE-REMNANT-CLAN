@@ -1,5 +1,7 @@
 # TRC Frontend Completion Tracker
 
+> **2026-12-11 correction.** The verified counts below stop at the 2026-12-10 EmptyState sweep. They do not cover Arena, wallet, raffle, or admin journeys on current `main` (`bbdc218`). A screen that renders is not a completed feature. See `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+
 Last updated: 2026-12-10 (EmptyState sweep: trailers, gifters, live stage, dashboard, affiliate feed)
 
 ## Summary metrics
