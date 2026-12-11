@@ -56,6 +56,8 @@ describe("monetization/prize-funding", () => {
     expect(
       reserveTx.postings.reduce((acc, p) => acc + p.amount, 0)
     ).toBe(0);
+    expect(reserveTx.reason).toBe("ad_revenue_prize_reserve");
+    expect(reserveTx.idempotency_key).toBe("ad-prize-reserve:ev-quiz-champ-01");
 
     // 4: Mark prize-funded -> NOW safe to advertise!
     rec = transitionPrizeFunding(rec, { type: "mark_prize_funded" });
@@ -74,6 +76,8 @@ describe("monetization/prize-funding", () => {
       ],
     });
     expect(payoutTx.postings.reduce((acc, p) => acc + p.amount, 0)).toBe(0);
+    expect(payoutTx.reason).toBe("ad_prize_winner_payout");
+    expect(payoutTx.idempotency_key).toBe("ad-prize-payout:ev-quiz-champ-01");
     expect(payoutTx.postings[1].account_code).toBe(
       "user:winner-1:trc_coin:withdrawable_prize"
     );

@@ -15,6 +15,7 @@ import {
   type SupabaseArenaDbClient,
 } from "@/lib/arena/supabase-store";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { createSupabaseArenaPrizeLedger } from "@/lib/monetization/arena-prize-ledger";
 import { roleMeetsPrivilege } from "@/lib/auth/api-role-gates";
 import type { PrizeFundingRecord } from "@/lib/monetization/prize-funding";
 import { createClient } from "@/lib/supabase/server";
@@ -495,7 +496,8 @@ export function getRuntimeArenaService(): ArenaServerService {
     }
     if (!persistentServiceSingleton) {
       persistentServiceSingleton = new ArenaServerService(
-        new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient)
+        new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient),
+        createSupabaseArenaPrizeLedger(svcClient as unknown as SupabaseArenaDbClient)
       );
     }
     return persistentServiceSingleton;

@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createArenaEvent } from "@/lib/arena/events";
 import { ArenaServerService, InMemoryArenaStore } from "@/lib/arena/server-service";
 import type { QuestionRecord } from "@/lib/arena/question-bank";
 import { createPenaltyRound } from "@/lib/games/penalty-clash";
 import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
+import type { ArenaPrizeLedgerPort } from "@/lib/monetization/arena-prize-ledger";
 import { transitionPrizeFunding, type PrizeFundingRecord } from "@/lib/monetization/prize-funding";
 
 function makeBank(): QuestionRecord[] {
@@ -535,5 +536,151 @@ describe("ArenaServerService", () => {
       key.startsWith("quiz-timeout:")
     );
     expect(timeoutKeys).toHaveLength(1);
+  });
+
+  it("posts prize ledger payouts when a funded match completes with a winner", async () => {
+    const ledger: ArenaPrizeLedgerPort = {
+      postWinnerPayouts: vi.fn(async () => ({
+        ok: true as const,
+        replayed: false,
+        transactionId: "txn-prize-1",
+      })),
+      unwindReserve: vi.fn(async () => ({ ok: true as const, replayed: false })),
+    };
+    const service = new ArenaServerService(new InMemoryArenaStore(), ledger);
+    const { state: quiz, events } = createQuizArenaMatch({
+      matchId: "qa-prize-payout",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-prize-payout",
+      nowMs: 1_000,
+      config: { questionDurationMs: 10_000 },
+    });
+
+    let funding: PrizeFundingRecord = {
+      eventId: "qa-prize-payout",
+      sponsorId: "sp-1",
+      status: "projected",
+      projectedRevenueNgn: 50_000,
+      earnedRevenueNgn: 0,
+      reconciledReceiptNgn: 0,
+      requiredPrizePoolTrc: 2500,
+      reservedTrc: 0,
+      reconciliationRef: null,
+    };
+    funding = transitionPrizeFunding(funding, {
+      type: "reconcile_receipt",
+      amountNgn: 50_000,
+      ref: "RCPT-PAYOUT",
+    });
+    funding = transitionPrizeFunding(funding, { type: "reserve_trc", trcAmount: 2500 });
+    funding = transitionPrizeFunding(funding, { type: "mark_prize_funded" });
+
+    await service.registerMatch({
+      matchId: "qa-prize-payout",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      initialEvents: events,
+      prizeFunding: funding,
+    });
+
+    const correct = quiz.questions[0].correctIndex;
+    await service.dispatchCommand({
+      matchId: "qa-prize-payout",
+      clientActionId: "u1-win",
+      occurredAtMs: 2_000,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u1",
+        selectedIndex: correct,
+      },
+    });
+    const last = await service.dispatchCommand({
+      matchId: "qa-prize-payout",
+      clientActionId: "u2-lose",
+      occurredAtMs: 2_500,
+      action: {
+        gameType: "quiz_arena",
+        type: "submit_answer",
+        userId: "u2",
+        selectedIndex: (correct + 1) % 4,
+      },
+    });
+
+    expect(last.status).toBe("completed");
+    const done = await service.getMatchRecord("qa-prize-payout");
+    expect(done?.prizeFunding?.status).toBe("payout_posted");
+    expect(ledger.postWinnerPayouts).toHaveBeenCalledWith({
+      eventId: "qa-prize-payout",
+      arenaMatchId: "qa-prize-payout",
+      payouts: [{ userId: "u1", amountTrc: 2500 }],
+    });
+    expect(ledger.unwindReserve).not.toHaveBeenCalled();
+  });
+
+  it("unwinds prize reserve via ledger port when a funded match is cancelled", async () => {
+    const ledger: ArenaPrizeLedgerPort = {
+      postWinnerPayouts: vi.fn(async () => ({
+        ok: true as const,
+        replayed: false,
+        transactionId: null,
+      })),
+      unwindReserve: vi.fn(async () => ({ ok: true as const, replayed: false })),
+    };
+    const service = new ArenaServerService(new InMemoryArenaStore(), ledger);
+    const { state: quiz } = createQuizArenaMatch({
+      matchId: "qa-prize-cancel",
+      mode: "duel_1v1",
+      participantIds: ["u1", "u2"],
+      participantExposedFamilyIds: {},
+      bank: makeBank(),
+      questionCount: 1,
+      seed: "seed-prize-cancel",
+      nowMs: 1_000,
+    });
+
+    let funding: PrizeFundingRecord = {
+      eventId: "qa-prize-cancel",
+      sponsorId: "sp-1",
+      status: "projected",
+      projectedRevenueNgn: 50_000,
+      earnedRevenueNgn: 0,
+      reconciledReceiptNgn: 0,
+      requiredPrizePoolTrc: 1000,
+      reservedTrc: 0,
+      reconciliationRef: null,
+    };
+    funding = transitionPrizeFunding(funding, {
+      type: "reconcile_receipt",
+      amountNgn: 50_000,
+      ref: "RCPT-CANCEL",
+    });
+    funding = transitionPrizeFunding(funding, { type: "reserve_trc", trcAmount: 1000 });
+    funding = transitionPrizeFunding(funding, { type: "mark_prize_funded" });
+
+    await service.registerMatch({
+      matchId: "qa-prize-cancel",
+      status: "live",
+      initialEngine: { gameType: "quiz_arena", state: quiz },
+      prizeFunding: funding,
+    });
+
+    await service.cancelMatch({
+      matchId: "qa-prize-cancel",
+      reason: "ops_void",
+      clientActionId: "cancel-prize",
+    });
+
+    expect(ledger.unwindReserve).toHaveBeenCalledWith({
+      eventId: "qa-prize-cancel",
+      arenaMatchId: "qa-prize-cancel",
+    });
+    expect((await service.getMatchRecord("qa-prize-cancel"))?.prizeFunding?.status).toBe(
+      "cancelled_refunded"
+    );
   });
 });

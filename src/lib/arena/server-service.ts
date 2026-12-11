@@ -24,9 +24,13 @@ import {
 import type { SpectatorViewMode, ViewerRole } from "./projection";
 import {
   canAdvertisePrizePool,
-  transitionPrizeFunding,
   type PrizeFundingRecord,
 } from "@/lib/monetization/prize-funding";
+import {
+  settleArenaPrizeOnComplete,
+  unwindArenaPrizeOnCancel,
+  type ArenaPrizeLedgerPort,
+} from "@/lib/monetization/arena-prize-ledger";
 
 export type ArenaMatchLifecycleStatus = "scheduled" | "live" | "completed" | "cancelled";
 
@@ -148,7 +152,10 @@ export function measureSerializedBytes(payload: unknown): number {
 }
 
 export class ArenaServerService {
-  constructor(private readonly store: ArenaStoreAdapter) {}
+  constructor(
+    private readonly store: ArenaStoreAdapter,
+    private readonly prizeLedger: ArenaPrizeLedgerPort | null = null
+  ) {}
 
   /** Read the authoritative match record for trusted server-side policy decisions. */
   async getMatchRecord(matchId: string): Promise<ArenaMatchRecord | null> {
@@ -235,7 +242,11 @@ export class ArenaServerService {
       // without emitting a second cancel event (avoids double-release side effects).
       let prizeFunding = record.prizeFunding ?? null;
       if (prizeFunding && prizeFunding.status !== "cancelled_refunded") {
-        prizeFunding = transitionPrizeFunding(prizeFunding, { type: "cancel_refund" });
+        prizeFunding = await unwindArenaPrizeOnCancel({
+          matchId: record.matchId,
+          prizeFunding,
+          ledger: this.prizeLedger,
+        });
       }
       const repaired: ArenaMatchRecord = {
         ...record,
@@ -264,7 +275,11 @@ export class ArenaServerService {
 
     let prizeFunding = record.prizeFunding ?? null;
     if (prizeFunding) {
-      prizeFunding = transitionPrizeFunding(prizeFunding, { type: "cancel_refund" });
+      prizeFunding = await unwindArenaPrizeOnCancel({
+        matchId: record.matchId,
+        prizeFunding,
+        ledger: this.prizeLedger,
+      });
     }
 
     const nextSeq = highestSeq + 1;
@@ -361,6 +376,17 @@ export class ArenaServerService {
     const combinedEvents = dedupeAndOrderEvents([...record.events, ...result.emittedEvents], 0);
     const nextStatus = this.deriveMatchStatus(record.status, result.nextEngine);
 
+    let prizeFunding = record.prizeFunding ?? null;
+    if (nextStatus === "completed" && prizeFunding) {
+      // Ledger post runs before commit so a failed payout leaves the match live for retry.
+      prizeFunding = await settleArenaPrizeOnComplete({
+        matchId: record.matchId,
+        prizeFunding,
+        engine: result.nextEngine,
+        ledger: this.prizeLedger,
+      });
+    }
+
     const updated: ArenaMatchRecord = {
       ...record,
       status: nextStatus,
@@ -372,6 +398,7 @@ export class ArenaServerService {
           seq: combinedEvents.highestSeq,
         },
       },
+      prizeFunding,
     };
     const expectedCurrentSeq = record.events.reduce((max, event) => Math.max(max, event.seq), 0);
     if (this.store.commitMatch) {

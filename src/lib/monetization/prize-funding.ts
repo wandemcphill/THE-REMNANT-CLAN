@@ -236,6 +236,7 @@ export interface LedgerPostingLine {
 export interface TrcLedgerTransactionPayload {
   idempotency_key: string;
   reference: string;
+  reason: string;
   source_tag: string;
   external_reference: string | null;
   postings: LedgerPostingLine[];
@@ -260,6 +261,7 @@ export function buildPrizeReservationLedgerPostings(input: {
   return {
     idempotency_key: `ad-prize-reserve:${input.eventId}`,
     reference: `AD-RESERVE-${input.eventId.slice(0, 12)}`,
+    reason: "ad_revenue_prize_reserve",
     source_tag: "ad_revenue_prize_reserve",
     external_reference: input.reconciliationRef.trim(),
     postings: [
@@ -301,6 +303,7 @@ export function buildPrizePayoutLedgerPostings(input: {
   return {
     idempotency_key: `ad-prize-payout:${input.eventId}`,
     reference: `AD-PAYOUT-${input.eventId.slice(0, 12)}`,
+    reason: "ad_prize_winner_payout",
     source_tag: "ad_prize_winner_payout",
     external_reference: input.eventId,
     postings,
