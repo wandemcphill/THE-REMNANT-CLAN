@@ -43,14 +43,39 @@ function oneOrder(order: DisputeRow["order"]): DisputeOrder | null {
 export function DisputeDeskClient({
   disputes,
   loadError,
+  canExpireStale = false,
 }: {
   disputes: DisputeRow[];
   loadError: string | null;
+  /** Owner-only: call POST /api/finance/p2p/expire for stale unpaid holds. */
+  canExpireStale?: boolean;
 }) {
   const router = useRouter();
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [expiring, setExpiring] = useState(false);
+
+  async function expireStale() {
+    setExpiring(true);
+    setMsg(null);
+    const res = await fetch("/api/finance/p2p/expire", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ limit: 50 }),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+      result?: unknown;
+    } | null;
+    setExpiring(false);
+    if (!res.ok) {
+      setMsg(body?.error || "Could not expire stale P2P orders.");
+      return;
+    }
+    setMsg("Stale unpaid P2P orders expired (if any were due).");
+    router.refresh();
+  }
 
   async function resolve(orderId: string, action: "release" | "refund") {
     const reason = (reasons[orderId] || "").trim();
@@ -83,11 +108,41 @@ export function DisputeDeskClient({
     );
   }
 
+  const expirePanel = canExpireStale ? (
+    <section className="trc-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p className="trc-eyebrow">Escrow hygiene</p>
+        <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+          Expire stale unpaid P2P
+        </h2>
+        <p className="mt-1 text-xs text-zinc-500">
+          Releases holds on created / payment_pending orders past their deadline.
+        </p>
+      </div>
+      <button
+        type="button"
+        disabled={expiring}
+        className="trc-btn-quiet disabled:opacity-50"
+        onClick={() => void expireStale()}
+      >
+        {expiring ? "Expiring…" : "Expire due orders"}
+      </button>
+    </section>
+  ) : null;
+
   if (disputes.length === 0) {
     return (
-      <section className="trc-card rounded-3xl p-5 sm:p-6">
-        <p className="trc-empty text-sm text-zinc-400">No open disputes.</p>
-      </section>
+      <div className="space-y-4">
+        {msg ? (
+          <p className="text-sm text-amber-200" role="status">
+            {msg}
+          </p>
+        ) : null}
+        {expirePanel}
+        <section className="trc-card rounded-3xl p-5 sm:p-6">
+          <p className="trc-empty text-sm text-zinc-400">No open disputes.</p>
+        </section>
+      </div>
     );
   }
 
@@ -98,6 +153,7 @@ export function DisputeDeskClient({
           {msg}
         </p>
       ) : null}
+      {expirePanel}
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Queue</p>

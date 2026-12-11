@@ -31,15 +31,16 @@ export default async function AdminDisputesPage() {
 
   return (
     <PageFrame>
-      <AdminSubNav />
+      <AdminSubNav viewerRole={(me as Profile).role} />
       <PageHeader
         eyebrow="Admin"
         title="Dispute desk"
-        description="Release sends escrow to the coin buyer. Refund returns it to the account that locked it. A written reason is required."
+        description="Release sends escrow to the coin buyer. Refund returns it to the account that locked it. A written reason is required. Expire clears stale unpaid P2P holds."
       />
       <DisputeDeskClient
         disputes={(data || []) as DisputeRow[]}
         loadError={error?.message ?? null}
+        canExpireStale
       />
     </PageFrame>
   );

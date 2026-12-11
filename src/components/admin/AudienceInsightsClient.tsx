@@ -45,6 +45,7 @@ interface AudienceInsightsClientProps {
     affiliate: { id: string; slug: string; community_name: string } | null;
   }[];
   totalRegistered: number;
+  viewerRole?: Profile["role"] | null;
 }
 
 const AGE_BUCKETS = ["18-24", "25-34", "35-44", "45-54", "55+"] as const;
@@ -54,6 +55,7 @@ export function AudienceInsightsClient({
   allProfiles,
   affiliateMemberships,
   totalRegistered,
+  viewerRole = null,
 }: AudienceInsightsClientProps) {
   const [headline, setHeadline] = useState(
     "MUMCY IMISI IS LIVE NOW — TAP TO JOIN THE STREAM!"
@@ -250,7 +252,7 @@ export function AudienceInsightsClient({
 
   return (
     <div className="space-y-6">
-      <AdminSubNav />
+      <AdminSubNav viewerRole={viewerRole} />
 
       <header className="trc-fade-in flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">

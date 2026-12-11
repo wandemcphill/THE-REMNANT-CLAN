@@ -74,6 +74,7 @@ export default async function AdminAudiencePage() {
         }))
       }
       totalRegistered={profilesList.length}
+      viewerRole={(me as Profile).role}
     />
     </PageFrame>
   );

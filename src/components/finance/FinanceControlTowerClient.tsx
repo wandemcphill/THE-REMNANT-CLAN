@@ -92,6 +92,23 @@ export function FinanceControlTowerClient({
     setMsg(error ? error.message : "Raffle audience updated.");
   }
 
+  async function expireStaleP2p() {
+    setMsg(null);
+    const res = await fetch("/api/finance/p2p/expire", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ limit: 50 }),
+    });
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    if (!res.ok) {
+      setMsg(body?.error || "Could not expire stale P2P orders.");
+      return;
+    }
+    setMsg("Stale unpaid P2P orders expired (if any were due).");
+  }
+
   async function generateWeeklyDraws() {
     setMsg(null);
     const res = await fetch("/api/finance/raffle/generate", {
@@ -219,8 +236,17 @@ export function FinanceControlTowerClient({
           ) : null}
           <div>
             <p className="trc-eyebrow">{figureLabel("open_p2p")}</p>
-            <div className="mt-1 font-display text-4xl font-bold tracking-tight text-zinc-50 sm:text-5xl">
-              {metrics.open_p2p ?? 0}
+            <div className="mt-1 flex flex-wrap items-end gap-3">
+              <div className="font-display text-4xl font-bold tracking-tight text-zinc-50 sm:text-5xl">
+                {metrics.open_p2p ?? 0}
+              </div>
+              <button
+                type="button"
+                className="trc-btn-quiet mb-1 text-xs"
+                onClick={() => void expireStaleP2p()}
+              >
+                Expire due
+              </button>
             </div>
           </div>
         </div>

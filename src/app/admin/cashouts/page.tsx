@@ -33,6 +33,7 @@ export default async function AdminCashoutsPage() {
     <CashoutDeskAdminClient
       settings={settings as CashoutSettings}
       requests={(reqs || []) as CoinCashoutRequest[]}
+      viewerRole={(me as Profile).role}
     />
     </PageFrame>
   );
