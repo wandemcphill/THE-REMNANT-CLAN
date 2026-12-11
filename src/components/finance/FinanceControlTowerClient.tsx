@@ -9,6 +9,10 @@ import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatTrcCoin } from "@/lib/finance/money";
 import type { TrcFinanceSettings } from "@/lib/finance/types";
 import { feedbackTone } from "@/lib/ui/feedback-tone";
+import {
+  orphanSeedSummary,
+  type OrphanSeedDraw,
+} from "@/lib/finance/raffle-audit";
 
 type Draw = {
   id: string;
@@ -30,6 +34,7 @@ type Props = {
   settings: TrcFinanceSettings | null;
   metrics: Record<string, number>;
   draws: Draw[];
+  orphanSeeds?: OrphanSeedDraw[];
 };
 
 const WEEKDAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -69,11 +74,13 @@ export function FinanceControlTowerClient({
   settings,
   metrics,
   draws,
+  orphanSeeds = [],
 }: Props) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [drawRows, setDrawRows] = useState(draws);
+  const orphanSummary = orphanSeedSummary(orphanSeeds);
   const [winnerCounts, setWinnerCounts] = useState<Record<string, number>>(
     Object.fromEntries(draws.map((d) => [d.id, d.winner_count]))
   );
@@ -172,6 +179,42 @@ export function FinanceControlTowerClient({
         return;
       }
       setMsg("Weekly raffle instances generated (or already present).");
+      router.refresh();
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function processDueDraws() {
+    setMsg(null);
+    setBusyKey("process-due");
+    try {
+      const res = await fetch("/api/finance/raffle/process-due", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ limit: 20 }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        result?: {
+          processed?: number;
+          failed?: number;
+          last_error?: string | null;
+        } | null;
+      } | null;
+      if (!res.ok) {
+        setMsg(body?.error || "Could not process due raffle draws.");
+        return;
+      }
+      const result = body?.result;
+      const processed =
+        typeof result?.processed === "number" ? result.processed : null;
+      const failed = typeof result?.failed === "number" ? result.failed : null;
+      const parts = ["Process due finished"];
+      if (processed != null) parts.push(`processed ${processed}`);
+      if (failed != null) parts.push(`failed ${failed}`);
+      if (result?.last_error) parts.push(`last error: ${result.last_error}`);
+      setMsg(`${parts[0]}${parts.length > 1 ? ` · ${parts.slice(1).join(" · ")}` : ""}.`);
       router.refresh();
     } finally {
       setBusyKey(null);
@@ -291,7 +334,7 @@ export function FinanceControlTowerClient({
       <PageHeader
         eyebrow="Admin"
         title="Finance desk"
-        description="Ledger supply, payment gateways, and owner raffle draw controls. Generate, run, and cancel call owner-only routes."
+        description="Ledger supply, payment gateways, and owner raffle draw controls. Generate, process-due, run, and cancel call owner-only routes."
         action={
           <button
             type="button"
@@ -410,22 +453,56 @@ export function FinanceControlTowerClient({
           <div>
             <p className="trc-eyebrow">Raffle</p>
             <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
-              Draw desk — generate, settle, cancel
+              Draw desk — generate, process due, settle, cancel
             </h2>
             <p className="mt-1 max-w-2xl text-xs text-zinc-500">
-              Owner-only routes. Run draw publishes the seed commit if needed, freezes, then
-              settles. Cancel refunds tickets and sponsorships. Times are Africa/Lagos.
+              Owner-only routes. Process due mirrors the 5-minute cron (freeze then settle).
+              Run draw publishes the seed commit if needed, freezes, then settles. Cancel
+              refunds tickets and sponsorships. Times are Africa/Lagos.{" "}
+              <a href="#raffle-auditor" className="text-amber-200/90 underline-offset-2 hover:underline">
+                Commit-reveal auditor
+              </a>
+              .
             </p>
           </div>
-          <button
-            type="button"
-            disabled={lifecycleBusy}
-            className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
-            onClick={() => void generateWeeklyDraws()}
-          >
-            {busyKey === "generate" ? "Generating…" : "Generate next 14 days"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={lifecycleBusy}
+              className="trc-btn-quiet text-sm disabled:opacity-40"
+              onClick={() => void processDueDraws()}
+            >
+              {busyKey === "process-due" ? "Processing…" : "Process due"}
+            </button>
+            <button
+              type="button"
+              disabled={lifecycleBusy}
+              className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
+              onClick={() => void generateWeeklyDraws()}
+            >
+              {busyKey === "generate" ? "Generating…" : "Generate next 14 days"}
+            </button>
+          </div>
         </div>
+        {orphanSummary.total > 0 ? (
+          <StatusBanner
+            tone={orphanSummary.activeCount > 0 ? "warning" : "info"}
+            title={
+              orphanSummary.activeCount > 0
+                ? "Orphan raffle seeds need attention"
+                : "Historical orphan raffle seeds on ledger"
+            }
+            message={
+              orphanSummary.activeCount > 0
+                ? `${orphanSummary.activeCount} open/scheduled draw(s) still missing draw_at or sales_close_at. Migration 20261281 cancels ticket-less orphans; investigate any that remain active. ${
+                    orphanSummary.cancelledCount > 0
+                      ? `${orphanSummary.cancelledCount} cancelled incomplete row(s) also listed.`
+                      : ""
+                  }`
+                : `${orphanSummary.cancelledCount} cancelled incomplete schedule row(s) remain (pre-generator weekday seed cleanup). They stay hidden from the actionable draw table.`
+            }
+          />
+        ) : null}
         {drawRows.length === 0 ? (
           <EmptyState
             title="No raffle draws on the ledger"

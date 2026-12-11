@@ -25,6 +25,7 @@ describe("forbidden-role API privilege matrix", () => {
       "finance.raffle.draw",
       "finance.raffle.cancel",
       "finance.raffle.generate",
+      "finance.raffle.process-due",
       "finance.opening-inventory",
       "finance.p2p.expire",
       "finance.wholesale.recover",

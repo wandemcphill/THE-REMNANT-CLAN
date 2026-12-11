@@ -9,7 +9,9 @@
 ## Manual owner actions
 
 - Generate: `POST /api/finance/raffle/generate` or `select trc_raffle_generate_weekly_instances(...)`.
+- Process due: `POST /api/finance/raffle/process-due` with optional `{ "limit": 20 }` (same path as cron `trc_raffle_process_due_draws`).
 - Draw one id: `POST /api/finance/raffle/draw` with `{ "drawId": "..." }` (calls publish→freeze→settle).
+- Finance desk (`/admin/finance#raffle-draws`) also exposes Process due, orphan-seed banner, and commit-reveal auditor (`#raffle-auditor`).
 
 ## Failure handling
 
