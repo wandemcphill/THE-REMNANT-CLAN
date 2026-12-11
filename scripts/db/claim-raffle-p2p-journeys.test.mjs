@@ -300,14 +300,16 @@ try {
     )
   ).rows[0];
   const buyer = await makeUser("p2p_buyer");
-  const order = (
+  // Return type is a composite row; project .id so node-pg yields a UUID scalar
+  // (select … as o leaves a stringified record without .id).
+  const orderId = (
     await runAsAuth(buyer, (c) =>
       c.query(
-        "select public.trc_p2p_create_order($1::uuid, $2::numeric, $3::numeric, $4::text, $5::text) as o",
+        "select (public.trc_p2p_create_order($1::uuid, $2::numeric, $3::numeric, $4::text, $5::text)).id as id",
         [offer.id, 3, 1000, `p2p-tq10-${randomUUID()}`, "bank_transfer"]
       )
     )
-  ).rows[0].o;
+  ).rows[0]?.id;
   const afterQty = Number(
     (
       await admin.query("select available_qty from public.trc_trader_offers where id = $1", [
@@ -315,10 +317,18 @@ try {
       ])
     ).rows[0].available_qty
   );
+  const reserved = Number(
+    (
+      await admin.query(
+        "select coalesce(sum(coin_qty),0)::numeric as q from public.trc_p2p_orders where offer_id = $1",
+        [offer.id]
+      )
+    ).rows[0].q
+  );
   pass(
     "p2p: user_buys happy path reserves inventory",
-    Boolean(order?.id) && afterQty === 7,
-    `order=${order?.id}, available_qty=${afterQty}`
+    Boolean(orderId) && afterQty === 7 && reserved === 3,
+    `order=${orderId}, available_qty=${afterQty}, reserved=${reserved}`
   );
 } catch (err) {
   pass("harness fatal", false, err?.message || String(err));
