@@ -3,8 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 import { isClanStaff } from "@/lib/clan-config";
 import {
-  bridgeTokenMatches,
-  createServiceRoleClient,
+  denyUnauthenticatedBridgeAccess,
+  resolveBridgeServiceAccess,
 } from "@/lib/automation-auth";
 import type { ClanRole } from "@/types/database";
 
@@ -15,6 +15,7 @@ const FOUNDER_HANDLE = "mumcyimisiioluwa";
  * Signed-in TRC staff record gifts with their session.
  * The local bridge must send x-trc-bridge-token matching TRC_LIVE_BRIDGE_TOKEN
  * and the server must have SUPABASE_SERVICE_ROLE_KEY. The old published token is rejected.
+ * Missing token or service role fails closed (401 / 503) — no anonymous gift writes.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -24,23 +25,18 @@ export async function POST(req: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const bridgeOk = bridgeTokenMatches(req.headers.get("x-trc-bridge-token"));
-    const service = bridgeOk ? createServiceRoleClient() : null;
-
-    if (!user && !service) {
-      if (bridgeOk) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error:
-              "The bridge token is configured, but this server has no service-role key.",
-          },
-          { status: 503 }
-        );
-      }
+    const { bridgeOk, service } = resolveBridgeServiceAccess(
+      req.headers.get("x-trc-bridge-token")
+    );
+    const denial = denyUnauthenticatedBridgeAccess({
+      bridgeOk,
+      service,
+      hasUserSession: Boolean(user),
+    });
+    if (denial) {
       return NextResponse.json(
-        { ok: false, error: "Authentication required" },
-        { status: 401 }
+        { ok: false, error: denial.error },
+        { status: denial.status }
       );
     }
 

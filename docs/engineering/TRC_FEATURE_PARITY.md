@@ -31,7 +31,7 @@
 | FP-COMMS | Outbox + push/SMS/email/WA | C | worker routes + `#261` delivery truth + `#268` admin auth (`20261285`) + `#275` failure/retry/consent deepen | Owner: provider secrets |
 | FP-NOTIF | Notifications inbox/badge | C | Realtime badge + `#261`/`#275` truthful send + failure visibility | Provider acceptance before `sent` |
 | FP-MEDIA | Upload Cloudinary/R2/Supabase | B | `/api/upload`, media harness | — |
-| FP-TIKTOK | LIVE bridge / sync | C | automation routes + bridge script | Token secrets |
+| FP-TIKTOK | LIVE bridge / sync | B | automation routes + bridge script; fail-closed auth helpers + Vitest denials | Owner: set `TRC_LIVE_BRIDGE_TOKEN` + service role on host |
 | FP-MOBILE | PWA + Capacitor shells | C | `manifest`, `sw.js`, android/ios; `#279` shell polish + integrity tests | Owner: store signing / release artifacts |
 | FP-ADMIN | Admin command + auth gates | B | `#268`/`#269` owner controls; `#271` forbidden-role gates; live schema verified | — |
 | FP-CI | PR validation | B | 5-job workflow; merge wave green; journeys + treasury harness in fresh replay | Docker-less agents rely on CI |
