@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Dices,
   Film,
@@ -83,11 +84,14 @@ export function ArenaLobbyClient({
   isStaff,
   username,
 }: ArenaLobbyClientProps) {
+  const router = useRouter();
   const [matches, setMatches] = useState<ArenaMatchSummary[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | ArenaMatchLifecycleStatus>("all");
   const [loading, setLoading] = useState(true);
   const [storageConfigured, setStorageConfigured] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [queueStatus, setQueueStatus] = useState<"idle" | "queued" | "matching">("idle");
+  const [queueMessage, setQueueMessage] = useState<string | null>(null);
 
   const loadMatches = useCallback(async (filter: "all" | ArenaMatchLifecycleStatus) => {
     setLoading(true);
@@ -124,6 +128,76 @@ export function ArenaLobbyClient({
   useEffect(() => {
     void loadMatches(statusFilter);
   }, [statusFilter, loadMatches]);
+
+  const joinQueue = useCallback(async (mode: "duel_1v1" | "three_player") => {
+    setQueueStatus("matching");
+    setQueueMessage(null);
+    try {
+      const res = await fetch("/api/arena/queue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      const data = (await res.json()) as {
+        status?: string;
+        matchId?: string;
+        error?: string;
+      };
+      if (res.status === 401) {
+        router.push("/auth?mode=login&next=/arena");
+        return;
+      }
+      if (data.status === "matched" && data.matchId) {
+        router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+        return;
+      }
+      if (!res.ok) {
+        setQueueStatus("idle");
+        setQueueMessage(data.error || "Matchmaking is unavailable right now.");
+        return;
+      }
+      setQueueStatus("queued");
+      setQueueMessage(
+        mode === "three_player"
+          ? "Waiting for two more players."
+          : "Waiting for an opponent."
+      );
+    } catch {
+      setQueueStatus("idle");
+      setQueueMessage("Network error while joining the Arena queue.");
+    }
+  }, [router]);
+
+  useEffect(() => {
+    if (!isAuthenticated || queueStatus !== "queued") return;
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await fetch("/api/arena/queue", { cache: "no-store" });
+        const data = (await res.json()) as { status?: string; matchId?: string };
+        if (data.status === "matched" && data.matchId) {
+          router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+        }
+      } catch {
+        // The next poll retries.
+      }
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated, queueStatus, router]);
+
+  const leaveQueue = useCallback(async () => {
+    setQueueMessage(null);
+    try {
+      const res = await fetch("/api/arena/queue", { method: "DELETE" });
+      const data = (await res.json()) as { status?: string; matchId?: string; error?: string };
+      if (data.status === "matched" && data.matchId) {
+        router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+        return;
+      }
+      setQueueStatus("idle");
+    } catch {
+      setQueueMessage("Network error while leaving the queue.");
+    }
+  }, [router]);
 
   return (
     <div className="space-y-8">
@@ -170,8 +244,40 @@ export function ArenaLobbyClient({
                 Sign In to Compete
               </Link>
             )}
+            {isAuthenticated && queueStatus !== "queued" && (
+              <>
+                <button
+                  type="button"
+                  disabled={queueStatus === "matching"}
+                  onClick={() => void joinQueue("duel_1v1")}
+                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                >
+                  Find a 1v1
+                </button>
+                <button
+                  type="button"
+                  disabled={queueStatus === "matching"}
+                  onClick={() => void joinQueue("three_player")}
+                  className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-bold text-amber-100 hover:bg-amber-400/20 disabled:opacity-50"
+                >
+                  Find a 3-player
+                </button>
+              </>
+            )}
+            {isAuthenticated && queueStatus === "queued" && (
+              <button
+                type="button"
+                onClick={() => void leaveQueue()}
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-100"
+              >
+                Leave queue
+              </button>
+            )}
           </div>
         </div>
+        {queueMessage && (
+          <p className="mt-3 text-xs text-amber-100">{queueMessage}</p>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1">

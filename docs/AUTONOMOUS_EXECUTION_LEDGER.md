@@ -4,7 +4,14 @@
 **Active Branch:** `feat/arena-persistent-realtime` (PR #239)  
 **Primary Branch:** `main` (`3faa6b886039e74b23c6148c77ba2b7b21a677e2`)  
 **Target Supabase Project Ref:** `jjpuqygbteoqeutgvuab`  
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-11
+
+## Correction (2026-12-11, queue and ads)
+
+- Member matchmaking is a database queue (`trc_arena_queue_tickets`, `trc_arena_claim_queue_group`), not the in-memory `MatchmakingQueue` map. The class still decides who matches. Production does not keep tickets in process memory.
+- `POST /api/arena/ads/telemetry` classifies from stored signals and calls `track_ad_interaction` only for valid events. `eligibleForPrizePoolGuarantee` stays false. Forbidden gameplay surfaces return 400 and are not stored.
+- Browser pass on the local dev server (logged out): `/arena` shows the lobby, storage-gated notice, six game modes, and Sign In to Compete. Refresh and the Live filter work. `/arena/missing-match-id` shows the storage error and Retry Sync. A 390px viewport does not overflow. `POST /api/arena/queue` without a session returns 401. A forbidden ad surface returns 400. A two-account live match was not played.
+- `TRC_ARENA_DB_ENABLED` and `TRC_ARENA_RNG_SALT` are still owner deployment settings. Queue match creation returns 503 until both are set.
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AdTelemetryEngine } from "@/lib/monetization/ad-telemetry";
+import { AdTelemetryEngine, evaluateArenaAdRequest } from "@/lib/monetization/ad-telemetry";
 
 const HUMAN_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36";
@@ -114,5 +114,45 @@ describe("AdTelemetryEngine", () => {
       ctrBps: 10_000,
       eligibleForPrizePoolGuarantee: false,
     });
+  });
+
+  it("rejects a forbidden surface and an inactive campaign before counting traffic", () => {
+    const signal = {
+      interactionId: "i-1",
+      campaignId: "camp-1",
+      kind: "impression" as const,
+      surface: "active_question",
+      actorFingerprint: "fp-1",
+      userAgent: HUMAN_UA,
+      occurredAtMs: 5_000,
+      tabVisible: true,
+    };
+    expect(
+      evaluateArenaAdRequest({
+        surface: "active_question",
+        campaignActive: true,
+        entitlementAllowsSurface: true,
+        signal,
+        history: { interactionSeen: false, lastImpressionAtMs: null, recentClickAtMs: [] },
+      })
+    ).toEqual({ status: "rejected_policy", reason: "forbidden_gameplay_surface" });
+    expect(
+      evaluateArenaAdRequest({
+        surface: "round_break",
+        campaignActive: false,
+        entitlementAllowsSurface: false,
+        signal: { ...signal, surface: "round_break" },
+        history: { interactionSeen: false, lastImpressionAtMs: null, recentClickAtMs: [] },
+      })
+    ).toEqual({ status: "rejected_policy", reason: "campaign_not_approved_or_inactive" });
+    expect(
+      evaluateArenaAdRequest({
+        surface: "round_break",
+        campaignActive: true,
+        entitlementAllowsSurface: true,
+        signal: { ...signal, surface: "round_break" },
+        history: { interactionSeen: true, lastImpressionAtMs: null, recentClickAtMs: [] },
+      })
+    ).toEqual({ status: "flagged_ivt", reason: "duplicate_interaction_id" });
   });
 });
