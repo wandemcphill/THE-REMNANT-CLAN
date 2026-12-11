@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import {
@@ -126,10 +126,11 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
 
   if (loadError) {
     return (
-      <div role="alert" className="border border-rose-500/40 bg-rose-950/30 px-4 py-5 text-rose-100">
-        <p className="font-medium">Marketplace unavailable</p>
-        <p className="mt-1 text-sm text-rose-200/80">{loadError}</p>
-      </div>
+      <StatusBanner
+        tone="error"
+        title="Marketplace unavailable"
+        message={loadError}
+      />
     );
   }
 
@@ -179,16 +180,22 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       </div>
       </section>
 
-      {message && (
-        <p className="mb-4 text-sm text-amber-200" role="status">
-          {message}{" "}
+      {message ? (
+        <div className="space-y-2">
+          <StatusBanner
+            tone={orderOpened ? "success" : "error"}
+            message={message}
+          />
           {orderOpened ? (
-            <Link href="/marketplace/orders" className="underline">
+            <Link
+              href="/marketplace/orders"
+              className="inline-flex text-sm text-amber-200 underline underline-offset-2"
+            >
               Open your orders
             </Link>
           ) : null}
-        </p>
-      )}
+        </div>
+      ) : null}
 
       {filtered.length === 0 ? (
         <EmptyState

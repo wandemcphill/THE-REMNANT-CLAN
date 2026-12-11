@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import {
   customerCanDispute,
@@ -112,20 +113,23 @@ export function MemberOrdersClient({
 
   if (loadError) {
     return (
-      <p className="text-sm text-rose-300" role="alert">
-        {loadError}
-      </p>
+      <StatusBanner
+        tone="error"
+        title="Orders unavailable"
+        message={loadError}
+      />
     );
   }
 
   if (orders.length === 0) {
     return (
-      <div className="trc-empty trc-fade-in">
-        <p className="font-semibold text-zinc-100">No marketplace orders yet.</p>
-        <p className="mt-1 text-sm text-zinc-400">
-          Open a buy or sell order and it will show here until the escrow is finished.
-        </p>
-      </div>
+      <EmptyState
+        eyebrow="Marketplace"
+        title="No marketplace orders yet"
+        description="Open a buy or sell order and it will show here until the escrow is finished."
+        actionLabel="Browse buy offers"
+        actionHref="/marketplace/buy"
+      />
     );
   }
 
@@ -133,9 +137,14 @@ export function MemberOrdersClient({
     <section className="trc-card trc-fade-in space-y-4 rounded-3xl p-5 sm:p-6">
       <p className="trc-eyebrow">Your orders</p>
       {msg ? (
-        <p className="text-amber-200" role="status">
-          {msg}
-        </p>
+        <StatusBanner
+          tone={
+            msg.includes("required") || msg.toLowerCase().includes("error")
+              ? "error"
+              : "success"
+          }
+          message={msg}
+        />
       ) : null}
       <ul>
         {orders.map((order) => {

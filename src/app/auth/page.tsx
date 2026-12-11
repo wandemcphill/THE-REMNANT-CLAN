@@ -25,6 +25,8 @@ import { TrcLogo } from "@/components/brand/TrcLogo";
 import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
 import { destinationName, safeNextPath } from "@/lib/presentation";
 import { StaffResetPanel } from "@/components/auth/StaffResetPanel";
+import { StatusBanner } from "@/components/ui/StatePrimitives";
+import { validateAuthCredentials } from "@/lib/auth/auth-credentials";
 
 export default function AuthPage() {
   return (
@@ -91,15 +93,12 @@ function AuthCard() {
     e.preventDefault();
     setError(null);
 
-    const cleanUsername = username.trim().replace(/^@/, "");
-    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(cleanUsername)) {
-      setError("Username must be 3–32 characters (letters, numbers, _, ., -).");
+    const credentials = validateAuthCredentials({ username, password });
+    if (!credentials.ok) {
+      setError(credentials.error);
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
+    const cleanUsername = credentials.username;
 
     setLoading(true);
     const supabase = createClient();
@@ -262,11 +261,14 @@ function AuthCard() {
           </button>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-            {error}
-          </div>
-        )}
+        {error ? (
+          <StatusBanner
+            tone="error"
+            title="Sign-in blocked"
+            message={error}
+            className="mb-4"
+          />
+        ) : null}
 
         {mode === "register" && referralCode && (
           <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">

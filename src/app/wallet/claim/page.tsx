@@ -20,18 +20,17 @@ export default async function DailyClaimPage() {
   const { data: status } = await supabase.rpc("trc_daily_claim_status");
 
   return (
-    
     <PageFrame>
-    <DailyClaimClient
-      currentUser={profile as Profile}
-      initialStatus={status as {
-        claim_day: string;
-        timezone: string;
-        available: boolean;
-        claimed: boolean;
-        amount: number;
-      } | null}
-    />
+      <DailyClaimClient
+        currentUser={(profile as Profile | null) ?? null}
+        initialStatus={status as {
+          claim_day: string;
+          timezone: string;
+          available: boolean;
+          claimed: boolean;
+          amount: number;
+        } | null}
+      />
     </PageFrame>
   );
 }

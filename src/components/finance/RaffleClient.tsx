@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatTrcCoin } from "@/lib/finance/money";
 import {
   PRODUCT_ROUTES,
@@ -202,9 +203,14 @@ export function RaffleClient({
 
   if (loadError) {
     return (
-      <div role="alert">
+      <div>
         <PageHeader eyebrow="Raffle" title="Weekly raffle" />
-        <p className="text-rose-300">Raffle unavailable: {loadError}</p>
+        <StatusBanner
+          tone="error"
+          title="Raffle unavailable"
+          message={loadError}
+          className="mt-4"
+        />
       </div>
     );
   }
@@ -244,16 +250,29 @@ export function RaffleClient({
           </label>
         </div>
 
-        {msg && <p className="text-sm text-amber-200">{msg}</p>}
+        {msg ? (
+          <StatusBanner
+            tone={
+              msg.startsWith("Purchased") || msg.startsWith("Entry already")
+                ? "success"
+                : msg === "Submitting entry…"
+                  ? "info"
+                  : "error"
+            }
+            message={msg}
+          />
+        ) : null}
 
       <ul className="space-y-2">
         {drawState.length === 0 ? (
-          <li className="trc-empty list-none">
-            <p className="text-sm font-semibold text-zinc-100">No raffle draws open</p>
-            <p className="mt-1 text-xs text-zinc-400">
-              Weekday draws (Mon–Sun entry amounts) appear here when a scheduled
-              instance is on sale.
-            </p>
+          <li className="list-none">
+            <EmptyState
+              eyebrow="Raffle board"
+              title="No raffle draws open"
+              description="Weekday draws (Mon–Sun entry amounts) appear here when a scheduled instance is on sale."
+              actionLabel="Open legacy giveaways"
+              actionHref={PRODUCT_ROUTES.giveaways}
+            />
           </li>
         ) : null}
         {drawState.map((draw) => {

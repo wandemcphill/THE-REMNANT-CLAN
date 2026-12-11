@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminCommandClient } from "@/components/admin/AdminCommandClient";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
+import { AccessDeniedState } from "@/components/auth/AccessDeniedState";
 import type { AdCampaign, ClanSettings, Profile } from "@/types/database";
-import { isClanAdmin } from "@/lib/clan-config";
+import { resolveAdminPageGate } from "@/lib/auth/admin-page-gate";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -13,17 +14,31 @@ export default async function AdminPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth?next=/admin&mode=login");
-
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: me } = user
+    ? await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
+    : { data: null };
 
   const currentUser = me as Profile | null;
-  if (!currentUser || !isClanAdmin(currentUser.role)) {
-    redirect("/");
+  const gate = resolveAdminPageGate({
+    userId: user?.id,
+    role: currentUser?.role,
+    required: "clan_admin",
+    nextPath: "/admin",
+  });
+
+  if (gate.status === "unauthenticated") {
+    redirect(gate.signInHref);
+  }
+
+  if (gate.status === "forbidden" || !currentUser) {
+    return (
+      <PageFrame>
+        <AccessDeniedState
+          required="clan_admin"
+          description="The command center is limited to Mumcy Imisi and chief moderators."
+        />
+      </PageFrame>
+    );
   }
 
   const [

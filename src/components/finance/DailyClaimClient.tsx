@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/layout/PageChrome";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import {
   DAILY_CLAIM_CLASSIFICATION,
   DAILY_PROMOTIONAL_CLAIM_AMOUNT,
@@ -24,13 +25,32 @@ export function DailyClaimClient({
   currentUser,
   initialStatus,
 }: {
-  currentUser: Profile;
+  currentUser: Profile | null;
   initialStatus: Status | null;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  if (!currentUser) {
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Promotional TRC"
+          title="Daily claim"
+          description="Manual claim only — logging in does not auto-credit."
+        />
+        <EmptyState
+          eyebrow="Wallet"
+          title="Profile unavailable"
+          description="Sign in again to load your claim status. No promotional balance is shown until a profile is available."
+          actionLabel="Sign in"
+          actionHref="/auth?mode=login&next=/wallet/claim"
+        />
+      </div>
+    );
+  }
 
   function claim() {
     startTransition(async () => {
@@ -79,6 +99,12 @@ export function DailyClaimClient({
                 ? "Today’s claim is available."
                 : "Already claimed for today."}
             </p>
+            {!status.available ? (
+              <StatusBanner
+                tone="info"
+                message="You already claimed 5 Promotional TRC for this Lagos day. Come back tomorrow."
+              />
+            ) : null}
             <button
               type="button"
               disabled={pending || !status.available}
@@ -89,11 +115,17 @@ export function DailyClaimClient({
             </button>
           </>
         ) : (
-          <p className="text-sm text-rose-300">
-            Claim status unavailable. Ensure Phase 7 migrations are applied.
-          </p>
+          <EmptyState
+            eyebrow="Claim status"
+            title="Claim status unavailable"
+            description="Ensure Phase 7 migrations are applied. No promotional credit is offered until status loads."
+            actionLabel="Back to wallet"
+            actionHref="/wallet"
+          />
         )}
-        {error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
+        {error ? (
+          <StatusBanner tone="error" title="Claim failed" message={error} />
+        ) : null}
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
