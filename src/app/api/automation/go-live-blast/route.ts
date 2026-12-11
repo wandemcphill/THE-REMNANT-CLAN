@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { forbiddenStatusForApi } from "@/lib/auth/api-role-gates";
 import { createClient } from "@/lib/supabase/server";
-import { isClanAdmin } from "@/lib/clan-config";
 import { liveBlastTarget } from "@/lib/communications/live-blast-target";
 import { fanoutQueueResult, noteWriteError } from "@/lib/communications/write-result";
 import type { Profile } from "@/types/database";
@@ -15,17 +15,18 @@ export async function POST(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  const { data: me } = user
+    ? await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
+    : { data: null };
+
+  const gate = forbiddenStatusForApi(
+    { userId: user?.id ?? null, role: (me as Profile | null)?.role },
+    "clan_admin"
+  );
+  if (gate === 401 || !user) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
-
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!me || !isClanAdmin((me as Profile).role)) {
+  if (gate === 403) {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
