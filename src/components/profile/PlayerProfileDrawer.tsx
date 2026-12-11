@@ -20,6 +20,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import { DetailDrawer } from "@/components/ui/DetailDrawer";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { DmUnlockModal } from "@/components/messages/DmUnlockModal";
 import { getGifterTierBadge, type ProjectedPlayerCard } from "@/lib/public-profile";
 import { ROLE_META } from "@/lib/clan-config";
 
@@ -95,6 +97,8 @@ export function PlayerProfileDrawer({
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
+  const [inlineGiftOpen, setInlineGiftOpen] = useState(false);
+  const [inlineDmOpen, setInlineDmOpen] = useState(false);
 
   useEffect(() => {
     if (!userId) {
@@ -383,6 +387,15 @@ export function PlayerProfileDrawer({
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span>Message</span>
                   </button>
+                ) : profile.role === "member" ? (
+                  <button
+                    type="button"
+                    onClick={() => setInlineDmOpen(true)}
+                    className="trc-btn-quiet inline-flex items-center gap-1.5 px-3 py-2 text-xs cursor-pointer"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>Message</span>
+                  </button>
                 ) : (
                   <Link
                     href={`/messages?partner=${encodeURIComponent(profile.id)}`}
@@ -399,10 +412,12 @@ export function PlayerProfileDrawer({
                 </span>
               ) : null}
 
-              {onOpenGift && data.relationship.signedIn ? (
+              {data.relationship.signedIn ? (
                 <button
                   type="button"
-                  onClick={() => onOpenGift(profile)}
+                  onClick={() =>
+                    onOpenGift ? onOpenGift(profile) : setInlineGiftOpen(true)
+                  }
                   className="trc-btn-quiet inline-flex items-center gap-1.5 px-3 py-2 text-xs cursor-pointer"
                 >
                   <Heart className="h-3.5 w-3.5 text-rose-400" />
@@ -575,6 +590,32 @@ export function PlayerProfileDrawer({
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {data && inlineGiftOpen ? (
+        <GiftPickerModal
+          open={inlineGiftOpen}
+          onClose={() => setInlineGiftOpen(false)}
+          recipientUserId={data.profile.id}
+          recipientName={data.profile.display_name || data.profile.username}
+          contextType="profile_drawer"
+          contextId={data.profile.id}
+          onSuccess={(msg) => setActionNotice(msg)}
+        />
+      ) : null}
+
+      {data && inlineDmOpen ? (
+        <DmUnlockModal
+          open={inlineDmOpen}
+          onClose={() => setInlineDmOpen(false)}
+          recipientUserId={data.profile.id}
+          recipientName={data.profile.display_name || data.profile.username}
+          recipientRole={data.profile.role}
+          onRequestCreated={() => {
+            setInlineDmOpen(false);
+            setActionNotice("Message request sent! Open Messages inbox to track acceptance.");
+          }}
+        />
       ) : null}
     </DetailDrawer>
   );

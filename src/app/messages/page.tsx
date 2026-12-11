@@ -108,6 +108,7 @@ export default async function MessagesPage({
   let resolvedAffiliateId: string | undefined;
   let initialActiveThreadId: string | null = null;
   let initialMessages: DmMessage[] = [];
+  let preselectedMemberProfile: Profile | null = null;
 
   if (affiliateParam) {
     const foundAff = affiliates.find(
@@ -120,12 +121,33 @@ export default async function MessagesPage({
     const clean = partner.trim().replace(/^@/, "");
     if (UUID_RE.test(clean)) {
       resolvedPartnerId = clean;
+      const { data: partnerRow } = await supabase
+        .from("profiles")
+        .select(PUBLIC_PROFILE_COLUMNS)
+        .eq("id", clean)
+        .maybeSingle();
+      if (partnerRow) {
+        const prof = partnerRow as unknown as Profile;
+        if (prof.role === "member") preselectedMemberProfile = prof;
+      }
     } else {
       const lower = clean.toLowerCase();
       for (const p of profilePool.values()) {
         if (p.username.toLowerCase() === lower) {
           resolvedPartnerId = p.id;
           break;
+        }
+      }
+      if (!resolvedPartnerId) {
+        const { data: partnerRow } = await supabase
+          .from("profiles")
+          .select(PUBLIC_PROFILE_COLUMNS)
+          .ilike("username", clean)
+          .maybeSingle();
+        if (partnerRow) {
+          const prof = partnerRow as unknown as Profile;
+          resolvedPartnerId = prof.id;
+          if (prof.role === "member") preselectedMemberProfile = prof;
         }
       }
     }
@@ -221,6 +243,20 @@ export default async function MessagesPage({
         }
       }
 
+      // Ordinary member social contacts directory (strictly role = 'member', never protected roles)
+      if (myRole === "member") {
+        const { data: memberProfiles } = await supabase
+          .from("profiles")
+          .select(PUBLIC_PROFILE_COLUMNS)
+          .eq("role", "member")
+          .neq("id", currentUser.id)
+          .order("player_level", { ascending: false })
+          .limit(30);
+        for (const mp of (memberProfiles || []) as unknown as Profile[]) {
+          addContact(mp, `Level ${mp.player_level ?? 0} Member`, "community_member", null);
+        }
+      }
+
       directoryContacts.push(...contactMap.values());
       canUseDirectMessages =
         [
@@ -230,6 +266,7 @@ export default async function MessagesPage({
           "gifter",
           "partner",
           "affiliate",
+          "member",
         ].includes(myRole) || threads.length > 0;
 
       if (canUseDirectMessages) {
@@ -272,6 +309,7 @@ export default async function MessagesPage({
       initialUnreadByThread={initialUnreadByThread}
       preselectedPartnerId={resolvedPartnerId}
       preselectedAffiliateId={resolvedAffiliateId}
+      preselectedMemberProfile={preselectedMemberProfile}
     />
     </PageFrame>
   );

@@ -5,22 +5,39 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Ban,
   Check,
   CheckCheck,
+  Clock,
   ExternalLink,
+  Flag,
+  Gift,
   Globe2,
   HeartHandshake,
   Loader2,
   Lock,
   MessageSquareLock,
+  Package,
   Radio,
   Search,
   Send,
   ShieldCheck,
+  SmilePlus,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import {
+  DmUnlockModal,
+  type DmAccessStatusPayload,
+} from "@/components/messages/DmUnlockModal";
+import {
+  TrcEmojiStickerPicker,
+  type CatalogSticker,
+} from "@/components/stickers/TrcEmojiStickerPicker";
 import { createClient } from "@/lib/supabase/client";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { getGifterTierBadge, PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import type { ClanRole, DmMessage, DmThread, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -43,6 +60,8 @@ export interface DmDirectoryContact {
 
 type InboxFilter =
   | "all"
+  | "requests"
+  | "passes"
   | "unread"
   | "staff"
   | "affiliate"
@@ -142,6 +161,7 @@ export function DirectMessagesClient({
   initialUnreadByThread,
   preselectedPartnerId,
   preselectedAffiliateId,
+  preselectedMemberProfile = null,
 }: {
   currentUser: Profile | null;
   canUseDirectMessages: boolean;
@@ -152,6 +172,7 @@ export function DirectMessagesClient({
   initialUnreadByThread: Record<string, number>;
   preselectedPartnerId?: string;
   preselectedAffiliateId?: string;
+  preselectedMemberProfile?: Profile | null;
 }) {
   const router = useRouter();
 
@@ -180,6 +201,34 @@ export function DirectMessagesClient({
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [error, setError] = useState<string | null>(null);
   const [realtimeReady, setRealtimeReady] = useState(false);
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
+  const [socialAccess, setSocialAccess] = useState<DmAccessStatusPayload | null>(null);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [mutedThreadIds, setMutedThreadIds] = useState<string[]>([]);
+  const [unlockTarget, setUnlockTarget] = useState<{
+    id: string;
+    name: string;
+    role: string;
+  } | null>(() => {
+    if (
+      preselectedMemberProfile &&
+      !initialThreads.some(
+        (t) =>
+          t.founder_id === preselectedMemberProfile.id ||
+          t.counterpart_id === preselectedMemberProfile.id,
+      )
+    ) {
+      return {
+        id: preselectedMemberProfile.id,
+        name: preselectedMemberProfile.display_name || preselectedMemberProfile.username,
+        role: preselectedMemberProfile.role,
+      };
+    }
+    return null;
+  });
+  const [giftTarget, setGiftTarget] = useState<{ id: string; name: string } | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [respondingThreadId, setRespondingThreadId] = useState<string | null>(null);
   const [mobileShowChat, setMobileShowChat] = useState<boolean>(() =>
     Boolean(
       preselectedPartnerId ||
@@ -568,6 +617,160 @@ export function DirectMessagesClient({
     };
   }, [canUseDirectMessages, currentUser, fetchSingleThread, markThreadRead]);
 
+  // Load social DM access stage, paid bundles, blocks, mutes & Presence tracking
+  const refreshAccessStatus = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const res = await fetch("/api/messages/access-status", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as DmAccessStatusPayload & {
+        blockedUserIds?: string[];
+        mutedThreadIds?: string[];
+      };
+      setSocialAccess({
+        access: json.access,
+        products: json.products ?? [],
+        bundles: json.bundles ?? [],
+      });
+      if (Array.isArray(json.blockedUserIds)) setBlockedUserIds(json.blockedUserIds);
+      if (Array.isArray(json.mutedThreadIds)) setMutedThreadIds(json.mutedThreadIds);
+    } catch {
+      // Optional during offline tests
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    void refreshAccessStatus();
+  }, [refreshAccessStatus]);
+
+  useEffect(() => {
+    if (!currentUser || !canUseDirectMessages) return;
+    let active = true;
+    const supabase = createClient();
+    const presenceChannel = supabase.channel("trc:dm:presence", {
+      config: { presence: { key: currentUser.id } },
+    });
+
+    presenceChannel
+      .on("presence", { event: "sync" }, () => {
+        if (!active) return;
+        const state = presenceChannel.presenceState();
+        setOnlineUserIds(new Set(Object.keys(state)));
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED" && active) {
+          await presenceChannel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(presenceChannel);
+    };
+  }, [currentUser, canUseDirectMessages]);
+
+  const handleRespondRequest = async (
+    threadId: string,
+    action: "accept" | "decline" | "block",
+  ) => {
+    setRespondingThreadId(threadId);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/messages/requests/${encodeURIComponent(threadId)}/respond`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        },
+      );
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(json.error || "Could not respond to request.");
+        return;
+      }
+      const hydrated = await fetchSingleThread(threadId);
+      if (hydrated) {
+        setThreads((prev) =>
+          sortThreadsDesc(prev.map((t) => (t.id === threadId ? hydrated : t))),
+        );
+      }
+      await refreshAccessStatus();
+    } catch {
+      setError("Network error responding to message request.");
+    } finally {
+      setRespondingThreadId(null);
+    }
+  };
+
+  const handleSafetyAction = async (
+    action: "block" | "unblock" | "mute" | "unmute" | "report",
+    targetUserId: string,
+    threadId?: string,
+  ) => {
+    setError(null);
+    let reason = "";
+    if (action === "report") {
+      const promptRes =
+        typeof window !== "undefined"
+          ? window.prompt("Report reason (e.g. spam, harassment, inappropriate):")
+          : null;
+      if (!promptRes || promptRes.trim().length < 3) return;
+      reason = promptRes.trim();
+    }
+    try {
+      const res = await fetch("/api/messages/safety", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, targetUserId, threadId, reason }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error || "Safety action failed.");
+        return;
+      }
+      await refreshAccessStatus();
+    } catch {
+      setError("Network error applying safety setting.");
+    }
+  };
+
+  const handleSendSticker = async (sticker: CatalogSticker) => {
+    if (!activeThreadId || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/messages/threads/${encodeURIComponent(activeThreadId)}/send`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            stickerId: sticker.id,
+            body: sticker.phrase,
+            messageKind: "sticker",
+          }),
+        },
+      );
+      const json = (await res.json()) as { message?: DmMessage; error?: string };
+      if (!res.ok) {
+        setError(json.error || "Failed to send sticker.");
+        return;
+      }
+      if (json.message) {
+        const sent = json.message;
+        setMessages((prev) =>
+          prev.some((m) => m.id === sent.id) ? prev : [...prev, sent],
+        );
+      }
+      setPickerOpen(false);
+    } catch {
+      setError("Network error sending sticker.");
+    } finally {
+      setSending(false);
+    }
+  };
+
   async function handleSendMessage(e?: React.FormEvent, presetBody?: string) {
     if (e) e.preventDefault();
     if (!currentUser || sending) return;
@@ -651,12 +854,27 @@ export function DirectMessagesClient({
     }
   }
 
+  const pendingRequestCount = useMemo(
+    () =>
+      threads.filter((t) => t.thread_kind === "member_social" && t.request_status === "pending")
+        .length,
+    [threads],
+  );
+
   const filteredThreads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return threads.filter((t) => {
       const other = getOtherParticipant(t);
       const unread = unreadByThread[t.id] || 0;
+      const isPending = t.thread_kind === "member_social" && t.request_status === "pending";
+      const isDeclined = t.thread_kind === "member_social" && t.request_status === "declined";
 
+      if (filter === "passes") return false;
+      if (filter === "requests") {
+        if (!isPending) return false;
+      } else {
+        if (isPending || isDeclined) return false;
+      }
       if (filter === "unread" && unread === 0) return false;
       if (
         filter === "staff" &&
@@ -820,7 +1038,17 @@ export function DirectMessagesClient({
   const quickStarters = getQuickStarters(currentUser.role);
 
   const filterPills: { id: InboxFilter; label: string; show: boolean }[] = [
-    { id: "all", label: `All (${threads.length})`, show: true },
+    { id: "all", label: `Chats (${threads.filter((t) => t.request_status !== "pending" && t.request_status !== "declined").length})`, show: true },
+    {
+      id: "requests",
+      label: pendingRequestCount > 0 ? `Requests (${pendingRequestCount})` : "Requests",
+      show: currentUser.role === "member" || pendingRequestCount > 0,
+    },
+    {
+      id: "passes",
+      label: "Passes & Access",
+      show: currentUser.role === "member",
+    },
     {
       id: "unread",
       label: totalUnread > 0 ? `Unread (${totalUnread})` : "Unread",
@@ -956,7 +1184,56 @@ export function DirectMessagesClient({
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 pt-2 pr-0.5">
-            {filteredThreads.length > 0 ? (
+            {filter === "passes" && socialAccess ? (
+              <div className="space-y-3 p-1 text-xs">
+                <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 space-y-1.5">
+                  <div className="flex items-center justify-between font-bold text-amber-200">
+                    <span>Stage {socialAccess.access.stage}</span>
+                    <span className="font-mono">
+                      Score {socialAccess.access.access_score}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-300">
+                    Player Level {socialAccess.access.player_level} + (5 × Gifter Tier{" "}
+                    {socialAccess.access.gifter_tier})
+                  </p>
+                  <p className="text-[11px] text-amber-100/80">
+                    {socialAccess.access.quota_limit < 0
+                      ? "Stage 4 Open Network Active (Safety blocks & roles apply)"
+                      : `${socialAccess.access.quota_remaining} of ${socialAccess.access.quota_limit} free new-recipient requests remaining`}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="font-bold uppercase tracking-wider text-[10px] text-zinc-400 flex items-center gap-1">
+                    <Package className="h-3.5 w-3.5 text-amber-300" /> Multi-Recipient Bundles
+                  </p>
+                  {socialAccess.bundles.length === 0 ? (
+                    <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] text-zinc-400">
+                      No 5- or 10-recipient bundles yet. Click any member below to open or
+                      purchase a single pass or bundle.
+                    </p>
+                  ) : (
+                    socialAccess.bundles.map((b) => (
+                      <div
+                        key={b.id}
+                        className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 flex items-center justify-between"
+                      >
+                        <div>
+                          <p className="font-semibold text-white">{b.product_code}</p>
+                          <p className="text-[10px] text-zinc-400">
+                            {b.slots_available}/{b.slots_total} open · {b.slots_burned} burned
+                          </p>
+                        </div>
+                        <span className="font-mono text-[11px] text-emerald-300 font-bold">
+                          {b.slots_available} left
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : filteredThreads.length > 0 ? (
               filteredThreads.map((t) => {
                 const other = getOtherParticipant(t);
                 const selected = t.id === activeThreadId;
@@ -1070,9 +1347,17 @@ export function DirectMessagesClient({
                     key={`${entry.profile.id}-${entry.affiliateId ?? "hq"}`}
                     type="button"
                     disabled={creatingThread}
-                    onClick={() =>
-                      void ensureThreadWith(entry.profile.id, entry.affiliateId)
-                    }
+                    onClick={() => {
+                      if (entry.profile.role === "member") {
+                        setUnlockTarget({
+                          id: entry.profile.id,
+                          name: entry.profile.display_name || entry.profile.username,
+                          role: entry.profile.role,
+                        });
+                        return;
+                      }
+                      void ensureThreadWith(entry.profile.id, entry.affiliateId);
+                    }}
                     className="trc-row flex w-full cursor-pointer items-center justify-between gap-2 text-xs transition hover:border-amber-400/30 disabled:opacity-50"
                   >
                     <div className="min-w-0 text-left">
@@ -1145,10 +1430,15 @@ export function DirectMessagesClient({
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-extrabold text-white truncate">
                         {activePartnerProfile?.display_name || "Direct Channel"}
                       </span>
+                      {activePartnerProfile && onlineUserIds.has(activePartnerProfile.id) ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Online
+                        </span>
+                      ) : null}
                       {activePartnerProfile && (
                         <span
                           className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold ${
@@ -1158,25 +1448,168 @@ export function DirectMessagesClient({
                           {ROLE_META[activePartnerProfile.role].shortBadge}
                         </span>
                       )}
+                      {activePartnerProfile && (activePartnerProfile.gifter_tier ?? 0) > 0 ? (
+                        <span
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold ${
+                            getGifterTierBadge(activePartnerProfile.gifter_tier).badgeClass
+                          }`}
+                        >
+                          {getGifterTierBadge(activePartnerProfile.gifter_tier).label}
+                        </span>
+                      ) : null}
                     </div>
                     <div className="text-[11px] text-zinc-400 truncate">
                       {activePartnerProfile
                         ? `@${activePartnerProfile.username} · ${activeChannelSubtitle}`
                         : activeChannelSubtitle}
+                      {activeThread?.access_mode === "paid_timed" && activeThread.access_expires_at
+                        ? ` · Pass ends ${new Date(activeThread.access_expires_at).toLocaleDateString()}`
+                        : activeThread?.access_mode === "paid_permanent"
+                          ? " · Permanent Pass"
+                          : ""}
                     </div>
                   </div>
                 </div>
 
                 {activePartnerProfile && (
-                  <Link
-                    href={`/profile/${activePartnerProfile.username}`}
-                    className="trc-btn-quiet hidden shrink-0 gap-1 px-3 text-[11px] transition hover:text-amber-200 sm:inline-flex"
-                  >
-                    <span>Profile</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </Link>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {activeThread && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGiftTarget({
+                              id: activePartnerProfile.id,
+                              name:
+                                activePartnerProfile.display_name ||
+                                activePartnerProfile.username,
+                            })
+                          }
+                          title="Send appreciation gift or sticker pack"
+                          className="trc-btn-quiet inline-flex h-9 items-center gap-1 px-2.5 text-[11px]"
+                        >
+                          <Gift className="h-3.5 w-3.5 text-amber-300" />
+                          <span className="hidden sm:inline">Gift</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleSafetyAction(
+                              mutedThreadIds.includes(activeThread.id) ? "unmute" : "mute",
+                              activePartnerProfile.id,
+                              activeThread.id,
+                            )
+                          }
+                          title={mutedThreadIds.includes(activeThread.id) ? "Unmute" : "Mute"}
+                          className="trc-btn-quiet inline-flex h-9 w-9 items-center justify-center p-0 text-zinc-300"
+                        >
+                          {mutedThreadIds.includes(activeThread.id) ? (
+                            <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleSafetyAction(
+                              blockedUserIds.includes(activePartnerProfile.id)
+                                ? "unblock"
+                                : "block",
+                              activePartnerProfile.id,
+                              activeThread.id,
+                            )
+                          }
+                          title={
+                            blockedUserIds.includes(activePartnerProfile.id)
+                              ? "Unblock user"
+                              : "Block user"
+                          }
+                          className="trc-btn-quiet inline-flex h-9 w-9 items-center justify-center p-0 text-zinc-300"
+                        >
+                          <Ban
+                            className={`h-3.5 w-3.5 ${
+                              blockedUserIds.includes(activePartnerProfile.id)
+                                ? "text-rose-400"
+                                : ""
+                            }`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleSafetyAction(
+                              "report",
+                              activePartnerProfile.id,
+                              activeThread.id,
+                            )
+                          }
+                          title="Report conversation"
+                          className="trc-btn-quiet inline-flex h-9 w-9 items-center justify-center p-0 text-zinc-300"
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                    <Link
+                      href={`/profile/${activePartnerProfile.username}`}
+                      className="trc-btn-quiet hidden shrink-0 gap-1 px-3 text-[11px] transition hover:text-amber-200 sm:inline-flex"
+                    >
+                      <span>Profile</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  </div>
                 )}
               </div>
+
+              {activeThread?.thread_kind === "member_social" &&
+              activeThread.request_status === "pending" ? (
+                <div className="border-b border-amber-400/25 bg-amber-500/10 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                  {activeThread.recipient_user_id === currentUser.id ? (
+                    <>
+                      <span className="text-amber-100">
+                        <strong>Message Request:</strong> Accept to open this conversation
+                        {activeThread.access_mode === "paid_timed"
+                          ? " (starts your 7-day pass timer)"
+                          : ""}
+                        . Declining refunds any unused pass credit.
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          disabled={respondingThreadId === activeThread.id}
+                          onClick={() => void handleRespondRequest(activeThread.id, "accept")}
+                          className="trc-gold-btn rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          disabled={respondingThreadId === activeThread.id}
+                          onClick={() => void handleRespondRequest(activeThread.id, "decline")}
+                          className="trc-btn-quiet rounded-lg px-3 py-1.5 text-xs disabled:opacity-50"
+                        >
+                          Decline
+                        </button>
+                        <button
+                          type="button"
+                          disabled={respondingThreadId === activeThread.id}
+                          onClick={() => void handleRespondRequest(activeThread.id, "block")}
+                          className="trc-btn-quiet border-rose-400/40 text-rose-200 rounded-lg px-3 py-1.5 text-xs disabled:opacity-50"
+                        >
+                          Block
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-amber-100">
+                      <Clock className="h-4 w-4 text-amber-300" />
+                      Waiting for {activePartnerProfile?.display_name || "recipient"} to
+                      accept your request. Timed pass clocks and burns trigger only upon acceptance.
+                    </span>
+                  )}
+                </div>
+              ) : null}
 
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {loadingMessages ? (
@@ -1252,9 +1685,22 @@ export function DirectMessagesClient({
                                 : "bg-white/[0.08] text-zinc-100 border border-white/10 rounded-bl-md"
                             }`}
                           >
-                            <p className="whitespace-pre-wrap break-words">
-                              {m.body}
-                            </p>
+                            {m.message_kind === "sticker" &&
+                            typeof m.metadata?.sticker_asset_url === "string" ? (
+                              <div className="space-y-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={m.metadata.sticker_asset_url}
+                                  alt={m.body}
+                                  className="h-24 w-28 object-contain"
+                                />
+                                <p className="text-[11px] font-bold">{m.body}</p>
+                              </div>
+                            ) : (
+                              <p className="whitespace-pre-wrap break-words">
+                                {m.body}
+                              </p>
+                            )}
                             <div
                               className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
                                 mine ? "text-black/70" : "text-zinc-400"
@@ -1289,11 +1735,56 @@ export function DirectMessagesClient({
                 <div ref={endRef} />
               </div>
 
+              {pickerOpen ? (
+                <div className="border-t border-white/10 p-2 bg-black/50">
+                  <TrcEmojiStickerPicker
+                    compact
+                    onSelectEmoji={(em) => setText((prev) => prev + em)}
+                    onSelectSticker={(stk) => void handleSendSticker(stk)}
+                  />
+                </div>
+              ) : null}
+
+              {activeThread?.thread_kind === "member_social" &&
+              activeThread.access_mode === "paid_timed" &&
+              activeThread.access_expires_at &&
+              Date.parse(activeThread.access_expires_at) <= Date.now() &&
+              activePartnerProfile ? (
+                <div className="border-t border-amber-400/30 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-amber-100">
+                    Your 7-day timed messaging pass with{" "}
+                    <strong>{activePartnerProfile.display_name}</strong> has expired.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setUnlockTarget({
+                        id: activePartnerProfile.id,
+                        name:
+                          activePartnerProfile.display_name ||
+                          activePartnerProfile.username,
+                        role: activePartnerProfile.role,
+                      })
+                    }
+                    className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs font-bold"
+                  >
+                    Renew Pass
+                  </button>
+                </div>
+              ) : (
               <form
                 onSubmit={(e) => void handleSendMessage(e)}
                 className="p-3 border-t border-white/10 bg-black/35 space-y-1.5"
               >
                 <div className="flex items-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen((o) => !o)}
+                    aria-label="Open emojis and stickers"
+                    className="trc-btn-quiet h-[42px] w-[42px] shrink-0 rounded-xl p-0 inline-flex items-center justify-center text-amber-300"
+                  >
+                    <SmilePlus className="h-4 w-4" />
+                  </button>
                   <textarea
                     rows={1}
                     maxLength={MAX_DM_LENGTH}
@@ -1325,6 +1816,7 @@ export function DirectMessagesClient({
                   </div>
                 )}
               </form>
+              )}
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
@@ -1340,6 +1832,39 @@ export function DirectMessagesClient({
           )}
         </div>
       </div>
+
+      {unlockTarget ? (
+        <DmUnlockModal
+          open={Boolean(unlockTarget)}
+          onClose={() => setUnlockTarget(null)}
+          recipientUserId={unlockTarget.id}
+          recipientName={unlockTarget.name}
+          recipientRole={unlockTarget.role}
+          onRequestCreated={async (tid) => {
+            setUnlockTarget(null);
+            const t = await fetchSingleThread(tid);
+            if (t) {
+              setThreads((prev) =>
+                sortThreadsDesc(prev.some((x) => x.id === t.id) ? prev : [t, ...prev]),
+              );
+              setActiveThreadId(t.id);
+              setMobileShowChat(true);
+            }
+            await refreshAccessStatus();
+          }}
+        />
+      ) : null}
+
+      {giftTarget ? (
+        <GiftPickerModal
+          open={Boolean(giftTarget)}
+          onClose={() => setGiftTarget(null)}
+          recipientUserId={giftTarget.id}
+          recipientName={giftTarget.name}
+          contextType="dm"
+          contextId={activeThreadId ?? giftTarget.id}
+        />
+      ) : null}
     </div>
   );
 }

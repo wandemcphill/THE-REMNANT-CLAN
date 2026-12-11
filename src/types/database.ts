@@ -647,6 +647,14 @@ export interface DmThread {
   last_message_preview: string | null;
   last_message_at: string;
   created_at?: string;
+  thread_kind?: "protected_tier" | "member_social";
+  request_status?: "pending" | "accepted" | "declined";
+  requester_user_id?: string | null;
+  recipient_user_id?: string | null;
+  access_mode?: "protected_role" | "earned_stage" | "paid_timed" | "paid_permanent";
+  access_expires_at?: string | null;
+  accepted_at?: string | null;
+  declined_at?: string | null;
   founder?: Profile;
   counterpart?: Profile;
   affiliate?: Pick<AffiliateCommunity, "id" | "slug" | "community_name">;
@@ -659,6 +667,10 @@ export interface DmMessage {
   body: string;
   is_read: boolean;
   created_at: string;
+  message_kind?: "text" | "sticker" | "gift_notice" | "sticker_pack_gift_notice" | "system";
+  sticker_id?: string | null;
+  gift_id?: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 export interface FollowTrainEntry {
