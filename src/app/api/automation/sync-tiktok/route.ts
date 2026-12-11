@@ -3,8 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 import { isClanStaff } from "@/lib/clan-config";
 import {
-  bridgeTokenMatches,
-  createServiceRoleClient,
+  denyUnauthenticatedBridgeAccess,
+  resolveBridgeServiceAccess,
 } from "@/lib/automation-auth";
 import { tiktokSyncAccepted } from "@/lib/communications/write-result";
 import type { ClanRole } from "@/types/database";
@@ -14,6 +14,7 @@ import type { ClanRole } from "@/types/database";
  * Staff (or the server bridge) may sync leaders and hubs.
  * An affiliate host may sync only the hub id they send.
  * GET is not a public cron hook.
+ * Bridge callers fail closed without TRC_LIVE_BRIDGE_TOKEN + service role.
  */
 async function syncTikTok(req: Request) {
   const supabase = await createClient();
@@ -21,23 +22,18 @@ async function syncTikTok(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const bridgeOk = bridgeTokenMatches(req.headers.get("x-trc-bridge-token"));
-  const service = bridgeOk ? createServiceRoleClient() : null;
-
-  if (!user && !service) {
-    if (bridgeOk) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "The bridge token is configured, but this server has no service-role key.",
-        },
-        { status: 503 }
-      );
-    }
+  const { bridgeOk, service } = resolveBridgeServiceAccess(
+    req.headers.get("x-trc-bridge-token")
+  );
+  const denial = denyUnauthenticatedBridgeAccess({
+    bridgeOk,
+    service,
+    hasUserSession: Boolean(user),
+  });
+  if (denial) {
     return NextResponse.json(
-      { ok: false, error: "Authentication required" },
-      { status: 401 }
+      { ok: false, error: denial.error },
+      { status: denial.status }
     );
   }
 

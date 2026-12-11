@@ -44,7 +44,7 @@ Docs-only PRs may skip CI via `paths-ignore` — still require human skim for ac
 ## Gate F — Production promote (owner)
 
 - [ ] Password rotation complete (credentials were exposed in chat for TRC-13)
-- [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`) — blueprint landed `#277`; live values still pending
+- [ ] Host env secrets set per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_*`, `TRC_FINANCE_WORKER_SECRET`, `TRC_LIVE_BRIDGE_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`) — blueprint `#277` (+ LIVE bridge placeholders); live values still pending
 - [ ] Actions secrets `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` set for wholesale recover cron
 - [ ] Provider secrets (comms + payments) configured for go-live
 - [ ] Store signing + release artifacts (Android Play AAB / iOS IPA) after `#279` shell polish
