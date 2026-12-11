@@ -39,5 +39,5 @@
 
 1. **Rotate Supabase DB password** — credentials were exposed in chat for TRC-13.
 2. Set live Arena/finance host secrets per `.github/host-secrets.blueprint.yml` (`TRC_ARENA_DB_ENABLED`, `TRC_ARENA_RNG_SALT`, `TRC_FINANCE_WORKER_SECRET`, Actions `TRC_APP_URL`).
-3. Provider secrets (comms + payments) for go-live.
+3. Provider secrets (comms + payments) for go-live — communications owner checklist: `docs/communications/SETUP.md`.
 4. Store signing + release artifacts (Android Play AAB / iOS IPA) after `#279` shell polish.

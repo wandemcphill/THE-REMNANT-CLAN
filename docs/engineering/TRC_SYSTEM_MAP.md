@@ -60,7 +60,7 @@ Browser / PWA / Capacitor WebView
 | On `main` | Through `20261286` (no newer migration in #270–#279 wave) |
 | Next free id | **`20261287+`** |
 | Live apply | `20261279`–`20261286` **verified** on live ledger (TRC-13; session-pooler spot-checks; no new SQL). Rotate DB password (exposed in chat). |
-| Host secrets | `.github/host-secrets.blueprint.yml` (#277) — placeholders; owner sets live Arena/finance values |
+| Host secrets | `.github/host-secrets.blueprint.yml` (#277) — placeholders; owner sets live Arena/finance/comms values; communications checklist `docs/communications/SETUP.md` |
 | Draft (not migrations) | `docs/expansion/*.sql` still present; Arena schema already promoted as `20261273+` on `main` |
 | Ledger | Double-entry `trc_coin_*`; wallet classifications ordinary / promotional / withdrawable_prize; `#260` integrity guards; `#272` claim/raffle/P2P journeys |
 | Raffles | Templates Mon–Sun prices `100…10000` TRC (₦ face values); generator + commit-reveal settle; orphan schedule lock `#262`; giveaways kept separate `#273` |

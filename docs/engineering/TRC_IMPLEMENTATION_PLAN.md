@@ -67,7 +67,7 @@ auth/roles → DB/RLS parity → wallets/ledger → raffle → marketplace/whole
 ## Wave 3 — Product completion (owner-gated)
 
 - Expand member Arena queue only with explicit product approval (today: Quiz Arena only; `#274` completes multi-question path in code).
-- Communications / payment provider go-live checklist (TQ-14).
+- Communications / payment provider go-live checklist (TQ-14) — communications owner steps: `docs/communications/SETUP.md`.
 - Mobile signing / store artifacts (TQ-25) after `#279` shell polish.
 
 ## Loop ritual
