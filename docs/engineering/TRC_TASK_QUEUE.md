@@ -29,13 +29,14 @@ Statuses: `queued` · `in_progress` · `blocked` · `done` · `superseded` · `o
 | TQ-23 | P1 | done | FP-TREASURY permission evidence deepen | PR #278 merged |
 | TQ-24 | P2 | done | Mobile PWA / Capacitor shell polish | PR #279 merged |
 | TQ-25 | P0 | blocked | Owner: store signing + release artifacts | Android keystore / Play AAB + iOS certs / IPA (after `#279` shell) |
-| TQ-26 | P2 | in_progress | Refresh engineering docs after #270–#279 | This PR |
+| TQ-26 | P2 | in_progress | Refresh engineering docs after #270–#279 | Sibling docs PR |
+| TQ-27 | P1 | in_progress | Arena rehearsal multi-account queue→requeue evidence | This PR — no live env flip; Render still needs TQ-07 |
 
 ## This agent owns
 
-- Docs refresh PR on `cursor/engineering-parity-refresh-d696`
+- Arena rehearsal multi-account evidence on `cursor/arena-rehearsal-multi-account-*`
 - Do **not** invent new migrations; next free id is **`20261287+`**
-- Do **not** set live secrets; owner applies `.github/host-secrets.blueprint.yml`
+- Do **not** set live secrets or flip `TRC_ARENA_DB_ENABLED` on Render; owner applies `.github/host-secrets.blueprint.yml`
 
 ## Selection rule
 

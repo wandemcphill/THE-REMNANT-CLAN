@@ -24,7 +24,7 @@
 | FP-BOX | Box Games / battles | C | `/battles`, box-games lib; `#265` live-wheel prize isolation; `#276` terminology | Not Arena |
 | FP-ARENA-ENGINES | Six game engines + rehearsal | B | `/admin/arena-preview`, vitest | — |
 | FP-ARENA-PERSIST | DB store + atomic RPC | D | migrations `20261273+` on `main` + live through `20261286` verified; env gate off by default; blueprint `#277` | Owner: set live `TRC_ARENA_DB_ENABLED=1` + `TRC_ARENA_RNG_SALT` |
-| FP-ARENA-QUEUE | Matchmaking queue | D | `#256` release + `#266` stuck-live abandon + `#274` multi-question complete→requeue on `main` | Code landed; still D until live env + multi-account |
+| FP-ARENA-QUEUE | Matchmaking queue | D | `#256` release + `#266` stuck-live abandon + `#274` multi-question complete→requeue on `main`; rehearsal multi-account Vitest (queue→match→complete/cancel/timeout→requeue, 1v1+3P) | Code + rehearsal/disposable evidence; still D until live Render `TRC_ARENA_DB_ENABLED` + `TRC_ARENA_RNG_SALT` |
 | FP-ARENA-RT | Broadcast/Presence | C | `use-arena-realtime` | Needs enabled storage |
 | FP-ADS | Ad inventory + prize funding gate | B | telemetry, prize-funding tests, `#267` inventory/review (`20261284`); live schema verified | — |
 | FP-CAMPAIGNS | Campaigns + evidence | B | campaign harness in CI; evidence-review helpers | — |

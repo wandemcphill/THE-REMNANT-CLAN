@@ -42,8 +42,19 @@ Placeholders only in git. Full lists: [`.env.example`](../../.env.example), [`.g
 Minimum for a usable first boot (beyond public keys):
 
 - `SUPABASE_SERVICE_ROLE_KEY` — server/admin paths, LIVE bridge, comms workers
-- Keep `TRC_ARENA_DB_ENABLED=0` until Arena schema/RPC is confirmed and `TRC_ARENA_RNG_SALT` is set
+- Keep `TRC_ARENA_DB_ENABLED=0` (Blueprint default) until Arena schema/RPC is confirmed **and** `TRC_ARENA_RNG_SALT` is set on the Render service
 - Leave payment / comms / VAPID / R2 / Cloudinary unset until those features go live
+
+### Arena on live Render (owner — do not flip from agents)
+
+Competitive Quiz Arena queue → match → complete → requeue needs **both**:
+
+| Key | Why |
+| --- | --- |
+| `TRC_ARENA_RNG_SALT` | Fail-closed entropy for queued match creation / competitive RNG |
+| `TRC_ARENA_DB_ENABLED=1` | Enables `SupabaseArenaStore`; without it queue/match APIs return 503 |
+
+`render.yaml` keeps `TRC_ARENA_DB_ENABLED=0` and `TRC_ARENA_REHEARSAL_MODE=0`. Rehearsal / in-memory multi-account Vitest (`src/lib/arena/rehearsal-multi-account.test.ts`) and the disposable PG claim harness raise queue/persist evidence **without** enabling those live env values. Agents must not set `TRC_ARENA_DB_ENABLED=1` on Render.
 
 After deploy, set GitHub Actions `TRC_APP_URL` to the Render origin if using wholesale recover cron.
 
