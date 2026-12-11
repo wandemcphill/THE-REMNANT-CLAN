@@ -83,4 +83,4 @@ Record decisions made or reaffirmed during the autonomous engineering loop. Form
 
 **Context:** UI/copy sometimes conflated free/PIN giveaways with paid weekday TRC Coin raffle.  
 **Decision:** Keep routes/RPCs separate; fix CTAs/labels (#273); preserve legacy schema column names where renaming is risky.  
-**Consequences:** FP-GIVEAWAY remains its own capability; raffle journeys (#272) do not cover giveaway enter/draw.
+**Consequences:** FP-GIVEAWAY remains its own capability; raffle journeys (#272) do not cover giveaway enter/draw. Giveaway enter/draw/denial + PIN assign evidence lives in `scripts/db/giveaway-journeys.test.mjs` (Vitest contracts under `src/lib/giveaways/journeys.ts`).

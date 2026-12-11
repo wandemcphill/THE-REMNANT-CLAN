@@ -16,7 +16,7 @@
 | FP-WALLETS | Ordinary / promo / prize buckets | B | phase4 classifications, wallet-rules + integrity tests | — |
 | FP-CLAIM | Daily 5 TRC manual claim | B | `/wallet/claim`, `trc_claim_daily_promotional` (advisory lock via `#260`); `#272` journey harness | — |
 | FP-RAFFLE | 7 weekday draws + buy/settle | B | Templates + RPCs + harnesses; listing filter (`#257`); orphan lock (`#262` / `20261281`); owner cancel (`#268`); `#272` journeys; live schema verified | — |
-| FP-GIVEAWAY | Recharge PIN / lucky draws | C | `/giveaways`, enter/draw RPCs; `#273` copy/nav separation from paid raffle | Keep separate from raffle |
+| FP-GIVEAWAY | Recharge PIN / lucky draws | B | `/giveaways`, enter/draw RPCs; `#273` copy/nav separation from paid raffle; Vitest + `scripts/db/giveaway-journeys.test.mjs` enter/draw/denial harness (PIN assign, ticket/subscriber/inactive/non-admin denials) | — |
 | FP-P2P | Trader marketplace escrow | B | marketplace pages, p2p RPCs, oversell harness; `#269` owner expire UI; `#272` happy-path journey | — |
 | FP-WHOLESALE | Paystack/Korapay/manual | C | checkout + webhooks + recover route + Actions workflow (`#258`); host secrets blueprint (`#277`) | Owner: set live `TRC_APP_URL` + `TRC_FINANCE_WORKER_SECRET` |
 | FP-KYC | Trader KYC private storage | B | dedicated upload routes, server-only; `#271` document-url gate | — |
@@ -34,7 +34,7 @@
 | FP-TIKTOK | LIVE bridge / sync | B | automation routes + bridge script; fail-closed auth helpers + Vitest denials | Owner: set `TRC_LIVE_BRIDGE_TOKEN` + service role on host |
 | FP-MOBILE | PWA + Capacitor shells | C | `manifest`, `sw.js`, android/ios; `#279` shell polish + integrity tests | Owner: store signing / release artifacts |
 | FP-ADMIN | Admin command + auth gates | B | `#268`/`#269` owner controls; `#271` forbidden-role gates; live schema verified | — |
-| FP-CI | PR validation | B | 5-job workflow; merge wave green; journeys + treasury harness in fresh replay | Docker-less agents rely on CI |
+| FP-CI | PR validation | B | 5-job workflow; merge wave green; claim/raffle/P2P + giveaway + treasury harnesses in fresh replay | Docker-less agents rely on CI |
 
 ## Product-rule contradictions (G)
 
@@ -42,7 +42,7 @@ None newly verified this session. Preserve terminology: **affiliates** (not athl
 
 ## Open PR affecting parity
 
-None. Wave #256–#279 is on `main`.
+- Giveaway journey evidence (FP-GIVEAWAY C→B) — branch `cursor/giveaway-journey-evidence-ee01` (TRC-32 / parent TRC-31).
 
 ## Merged wave (code on `main`; live ledger verified through `20261286`)
 
