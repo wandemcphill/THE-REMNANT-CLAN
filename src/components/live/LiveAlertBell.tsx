@@ -207,15 +207,15 @@ export function LiveAlertBell({
           onClick={() => setOpen((v) => !v)}
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
             enabled
-              ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-200"
-              : "border-amber-400/35 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20"
+              ? "border-emerald-500/45 bg-emerald-500/15 text-[var(--trc-mint)]"
+              : "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] hover:border-[var(--trc-flame)]"
           }`}
           title="Get instant push alerts when Mumcy Imisi goes LIVE at 2PM & 8PM"
         >
           {enabled ? (
-            <BellRing className="h-3.5 w-3.5 text-emerald-300" />
+            <BellRing className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
           ) : (
-            <Bell className="h-3.5 w-3.5 text-amber-300" />
+            <Bell className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
           )}
           <span className="hidden sm:inline">
             {enabled ? "Bell On" : "LIVE Bell"}
@@ -223,7 +223,10 @@ export function LiveAlertBell({
         </button>
 
         {open && (
-          <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-amber-400/35 bg-[#0b0b11] p-4 shadow-2xl z-50 space-y-3">
+          <div
+            data-surface="dark"
+            className="absolute right-0 mt-2 w-80 rounded-2xl border border-white/15 bg-[#121417] p-4 shadow-2xl z-50 space-y-3 text-white"
+          >
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-xs font-black text-white flex items-center gap-1.5">

@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { TikTokAcademyClient } from "@/components/tutorials/TikTokAcademyClient";
 import type { Profile, TikTokTutorial } from "@/types/database";
+import { SupportHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 
 export const metadata = pageMetadata("/tutorials");
@@ -36,6 +37,7 @@ export default async function TutorialsPage() {
   return (
     
     <PageFrame>
+      <SupportHubNav activeTab="tutorials" />
     <TikTokAcademyClient
       currentUser={currentUser}
       tutorials={(tutorials || []) as TikTokTutorial[]}

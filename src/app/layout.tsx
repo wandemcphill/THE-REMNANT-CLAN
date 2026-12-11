@@ -1,10 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Outfit, JetBrains_Mono } from "next/font/google";
+import {
+  Plus_Jakarta_Sans,
+  Outfit,
+  JetBrains_Mono,
+  Newsreader,
+} from "next/font/google";
 import "./globals.css";
 import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 import { getSiteUrl, organizationJsonLd } from "@/lib/seo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { PREHYDRATION_WORLD_SCRIPT } from "@/lib/layout/world-config";
+import { isClanStaff } from "@/lib/clan-config";
+import {
+  canViewTreasuryPage,
+  isPlatformOwnerRole,
+  type TreasuryPermissionFlags,
+} from "@/lib/finance/permissions";
+import { getWalletSummary } from "@/lib/finance/ledger";
+import type { WalletDrawerSnapshot } from "@/components/finance/QuickWalletDrawer";
 import type { ClanSettings, Profile } from "@/types/database";
 
 const fontSans = Plus_Jakarta_Sans({
@@ -16,6 +30,12 @@ const fontSans = Plus_Jakarta_Sans({
 const fontDisplay = Outfit({
   subsets: ["latin"],
   variable: "--font-trc-display",
+  display: "swap",
+});
+
+const fontEditorial = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-trc-editorial",
   display: "swap",
 });
 
@@ -62,7 +82,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070709",
+  themeColor: "#121417",
   width: "device-width",
   initialScale: 1,
   // Required for env(safe-area-inset-*) on notched iOS / Android PWAs.
@@ -102,41 +122,111 @@ export default async function RootLayout({
 
   let currentUser: Profile | null = null;
   let initialUnreadDmCount = 0;
+  let walletSnapshot: WalletDrawerSnapshot | null = null;
+  let isApprovedTrader = false;
+  let hasTreasuryAccess = false;
+
   if (user) {
-    const [{ data: profile }, { count: unreadCount }] = await Promise.all([
+    const [
+      { data: profile },
+      { count: unreadCount },
+      { summary: walletSummary },
+      { data: traderRow },
+    ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase
         .from("dm_messages")
         .select("id", { count: "exact", head: true })
         .eq("is_read", false)
         .neq("sender_id", user.id),
+      getWalletSummary(user.id),
+      supabase
+        .from("trc_trader_profiles")
+        .select("status")
+        .eq("user_id", user.id)
+        .maybeSingle(),
     ]);
+
     currentUser = (profile as Profile | null) ?? null;
     initialUnreadDmCount = unreadCount ?? 0;
+    isApprovedTrader =
+      (traderRow as { status?: string } | null)?.status === "approved";
+
+    if (walletSummary) {
+      walletSnapshot = {
+        ordinary: Number(
+          walletSummary.classifications?.ordinary ?? walletSummary.available ?? 0
+        ),
+        promotional: Number(walletSummary.classifications?.promotional ?? 0),
+        withdrawablePrize: Number(
+          walletSummary.classifications?.withdrawable_prize ?? 0
+        ),
+      };
+    }
+
+    if (isClanStaff(currentUser?.role)) {
+      const isOwner = isPlatformOwnerRole(currentUser?.role);
+      if (isOwner) {
+        hasTreasuryAccess = true;
+      } else {
+        const { data: perm } = await supabase
+          .from("trc_coin_treasury_permissions")
+          .select("*")
+          .eq("grantee_user_id", user.id)
+          .maybeSingle();
+        const flags: TreasuryPermissionFlags | null = perm
+          ? {
+              can_transfer: Boolean(perm.can_transfer),
+              can_view_treasury: Boolean(perm.can_view_treasury),
+              can_view_history: Boolean(perm.can_view_history),
+              max_transaction_amount: perm.max_transaction_amount ?? null,
+              daily_transfer_limit: perm.daily_transfer_limit ?? null,
+              approval_threshold: perm.approval_threshold ?? null,
+              expires_at: perm.expires_at ?? null,
+              active: Boolean(perm.active),
+            }
+          : null;
+        hasTreasuryAccess = canViewTreasuryPage(false, flags);
+      }
+    }
   }
 
   return (
     <html
       lang="en"
-      className={`dark ${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable}`}
-      data-theme="sovereign-obsidian"
+      className={`${fontSans.variable} ${fontDisplay.variable} ${fontEditorial.variable} ${fontMono.variable}`}
+      data-world="clan"
+      data-appearance="auto"
       suppressHydrationWarning
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('trc-theme');if(t){document.documentElement.setAttribute('data-theme',t)}}catch(e){}`,
+            __html: PREHYDRATION_WORLD_SCRIPT,
           }}
         />
       </head>
-      <body className="antialiased selection:bg-amber-400/30 selection:text-amber-100">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(getSiteUrl())).replace(/</g, "\\u003c") }} />
+      <body className="antialiased selection:bg-[var(--trc-blue)]/20 selection:text-[var(--trc-ink)]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd(getSiteUrl())).replace(
+              /</g,
+              "\\u003c"
+            ),
+          }}
+        />
         <ThemeProvider>
           <AppShell
             currentUser={currentUser}
             settings={(settingsRow as ClanSettings | null) ?? DEFAULT_SETTINGS}
             initialUnreadDmCount={initialUnreadDmCount}
-            registeredMemberCount={registeredCountError ? null : (registeredMemberCount ?? null)}
+            registeredMemberCount={
+              registeredCountError ? null : (registeredMemberCount ?? null)
+            }
+            walletSnapshot={walletSnapshot}
+            isApprovedTrader={isApprovedTrader}
+            hasTreasuryAccess={hasTreasuryAccess}
           >
             {children}
           </AppShell>

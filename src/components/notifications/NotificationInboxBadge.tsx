@@ -60,13 +60,17 @@ export function NotificationInboxBadge({ userId }: { userId: string | null }) {
   return (
     <Link
       href="/notifications"
-      aria-label={unread > 0 ? `Notifications inbox (${unread} unread)` : "Notifications inbox"}
+      aria-label={
+        unread > 0
+          ? `Notifications inbox (${unread} unread)`
+          : "Notifications inbox"
+      }
       title="Notifications inbox"
-      className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-200 hover:border-amber-400/40 hover:text-amber-200 transition"
+      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] hover:border-[var(--trc-blue)] transition"
     >
       <Inbox className="h-4 w-4" />
       {unread > 0 && (
-        <span className="absolute -top-1 -right-1 inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-black tabular-nums">
+        <span className="absolute -top-1 -right-1 inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-[var(--trc-flame)] px-1 text-[10px] font-black text-white tabular-nums">
           {unread > 99 ? "99+" : unread}
         </span>
       )}

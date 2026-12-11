@@ -44,7 +44,7 @@ interface CommandItem {
   href: string;
   title: string;
   subtitle: string;
-  section: string;
+  section: "Clan" | "Stage" | "Vault" | "Ops";
   keywords: string;
   icon: React.ComponentType<{ className?: string }>;
   adminOnly?: boolean;
@@ -55,169 +55,41 @@ interface CommandItem {
 const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/",
-    title: "HQ Home",
+    title: "Clan Bento HQ",
     subtitle: "Official Front Page, Leadership, Feed & Sponsors",
-    section: "Core HQ",
+    section: "Clan",
     keywords: "home feed front page mumcy imisi",
     icon: LayoutDashboard,
   },
   {
-    href: "/dashboard",
-    title: "My Dashboard & Workspace",
-    subtitle: "Points, Wallet, Cash-Outs, Listings & Profile Settings",
-    section: "Core HQ",
-    keywords: "dashboard workspace profile settings streak",
-    icon: LayoutDashboard,
-  },
-  {
-    href: "/live",
-    title: "LIVE Companion Dashboard",
-    subtitle: "Join @mumcyimisiioluwa LIVE, Arena Chat & Live Voting",
-    section: "LIVE & Competitions",
-    keywords: "live stream chat tiktok",
-    icon: Radio,
-  },
-  {
-    href: "/trailers",
-    title: "Movie Trailers & Cinema Premieres",
-    subtitle: "Watch uploaded movie trailers & open full movies on YouTube",
-    section: "LIVE & Competitions",
-    keywords: "movie trailer cinema film youtube video premiere upload",
-    icon: Clapperboard,
-  },
-  {
     href: "/directory",
-    title: "Community & Diaspora Member Directory",
+    title: "Clan Directory & Diaspora",
     subtitle: "Browse verified profiles by UK, Canada, Nigeria, Lagos & Origin",
-    section: "Clan & Growth",
+    section: "Clan",
     keywords: "directory community members diaspora uk canada nigeria lagos origin",
     icon: Compass,
-  },
-  {
-    href: "/live/stage",
-    title: "TV Stage Mode & Spin-the-Wheel",
-    subtitle: "Full-screen TV entertainment wheel, Live Battle Scoreboard & SFX",
-    section: "LIVE & Competitions",
-    keywords: "stage spin wheel scoreboard soundboard tv entertainment",
-    icon: Tv,
-  },
-  {
-    href: "/battles",
-    title: "Box Games & Contestant Q&A",
-    subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting — not competitive Arena",
-    section: "LIVE & Competitions",
-    keywords: "box games box battle vote state church contestant flyer",
-    icon: Swords,
-  },
-  {
-    href: "/arena",
-    title: "Quiz Arena Matchmaking",
-    subtitle: "Queue 1v1 / 3-player competitive Quiz Arena (separate from LIVE quizzes)",
-    section: "LIVE & Competitions",
-    keywords: "arena quiz matchmaking queue duel naija competitive",
-    icon: Gamepad2,
-  },
-  {
-    href: "/quizzes",
-    title: "Bible Quiz & Fun General Knowledge",
-    subtitle: "LIVE companion quizzes & leaderboard — not the Arena queue",
-    section: "LIVE & Competitions",
-    keywords: "quiz bible trivia general knowledge score live companion",
-    icon: BookOpen,
-  },
-  {
-    href: "/giveaways",
-    title: "Giveaways & Recharge Card PINs",
-    subtitle: "Lucky draws & MTN/Airtel/Glo/9mobile PINs (not the paid TRC raffle)",
-    section: "LIVE & Competitions",
-    keywords: "giveaway recharge card pin lucky draw loyalty ticket",
-    icon: Gift,
-  },
-  {
-    href: "/marketplace/buy",
-    title: "TRC Coin Marketplace",
-    subtitle: "Buy or sell ledger-backed TRC Coins with verified traders",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "buy sell trc coins trader marketplace escrow",
-    icon: Coins,
-  },
-  {
-    href: "/wallet",
-    title: "TRC Coin Wallet",
-    subtitle: "Ordinary, Promotional and Withdrawable Prize balances",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "wallet balance ledger escrow trc coin ordinary promotional prize",
-    icon: Banknote,
-  },
-  {
-    href: "/wallet/claim",
-    title: "Daily Promotional Claim",
-    subtitle: "Manually claim 5 Promotional TRC once per Africa/Lagos day",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "daily claim promotional trc lagos",
-    icon: Gift,
-  },
-  {
-    href: "/notifications",
-    title: "Notifications",
-    subtitle: "Gifts, votes, follows, features and campaign rewards",
-    section: "Community",
-    keywords: "notifications alerts gifts votes follows",
-    icon: Bell,
-  },
-  {
-    href: "/raffle",
-    title: "Weekly TRC Coin Raffle",
-    subtitle: "Paid weekday draws with TRC Coins — separate from /giveaways",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "raffle draw tickets weekly prize pool trc coin paid",
-    icon: Gift,
-  },
-  {
-    href: "/cashout",
-    title: "Legacy TikTok Cash-Out (Frozen)",
-    subtitle: "Desk frozen during TRC Coin economy rollout",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "withdraw cashout convert coins bank naira legacy",
-    icon: Banknote,
-  },
-  {
-    href: "/clinic",
-    title: "TikTok Coach & LIVE Readiness Clinic",
-    subtitle: "Unlock LIVE Studio, Account Audit & Box Host Training",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "coach clinic unlock go live audit mentorship",
-    icon: Stethoscope,
-  },
-  {
-    href: "/tutorials",
-    title: "Mumcy Imisi TikTok Academy",
-    subtitle: "Step-by-step video guides on TikTok withdrawals & LIVE",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "tutorials academy videos how to learn",
-    icon: GraduationCap,
-  },
-  {
-    href: "/referrals",
-    title: "Invite Friends & Top Recruiters (+50 Pts)",
-    subtitle: "Copy your ?ref= link & earn points + loyalty tickets",
-    section: "Community & Growth",
-    keywords: "invite referral share link leaderboard",
-    icon: UserPlus,
   },
   {
     href: "/gifters",
     title: "Top Gifters & Destiny Helpers Hall",
     subtitle: "Weekly, Monthly & All-Time Gifters + Box Blessers",
-    section: "Community & Growth",
+    section: "Clan",
     keywords: "gifters destiny helpers leaderboard coins",
     icon: Crown,
+  },
+  {
+    href: "/subscribers",
+    title: "Verified Subscribers Roll",
+    subtitle: "Official TikTok Subscribers list & 1-tap verification",
+    section: "Clan",
+    keywords: "subscribers verify list",
+    icon: Users,
   },
   {
     href: "/partners",
     title: "Corporate Partners & Sponsors",
     subtitle: "Explore official TRC partner businesses & catalogs",
-    section: "Community & Growth",
+    section: "Clan",
     keywords: "partners sponsors businesses products",
     icon: Building2,
   },
@@ -225,71 +97,103 @@ const COMMAND_ITEMS: CommandItem[] = [
     href: "/affiliates",
     title: "Affiliate Creator Hub",
     subtitle: "Partner TikTok Box Hosts, schedules & communities",
-    section: "Community & Growth",
+    section: "Clan",
     keywords: "affiliates creators hosts",
     icon: Globe2,
-  },
-  {
-    href: "/subscribers",
-    title: "Verified Subscribers Roll",
-    subtitle: "Official TikTok Subscribers list & 1-tap verification",
-    section: "Community & Growth",
-    keywords: "subscribers verify list",
-    icon: Users,
-  },
-  {
-    href: "/albums",
-    title: "Photo Albums & Short Clips",
-    subtitle: "Community gallery, multi-photo lightbox & ≤2-min clips",
-    section: "Community & Growth",
-    keywords: "photos albums videos gallery media",
-    icon: Images,
   },
   {
     href: "/birthdays",
     title: "Clan Birthdays & Wishes",
     subtitle: "Celebrate today's & upcoming Clan birthdays",
-    section: "Community & Growth",
+    section: "Clan",
     keywords: "birthday celebrants wishes",
     icon: Cake,
+  },
+  {
+    href: "/trailers",
+    title: "Movie Trailers & Cinema Premieres",
+    subtitle: "Watch uploaded movie trailers & open full movies on YouTube",
+    section: "Clan",
+    keywords: "movie trailer cinema film youtube video premiere upload",
+    icon: Clapperboard,
+  },
+  {
+    href: "/albums",
+    title: "Photo Albums & Short Clips",
+    subtitle: "Community gallery, multi-photo lightbox & ≤2-min clips",
+    section: "Clan",
+    keywords: "photos albums videos gallery media",
+    icon: Images,
+  },
+  {
+    href: "/clinic",
+    title: "TikTok Coach & LIVE Readiness Clinic",
+    subtitle: "Unlock LIVE Studio, Account Audit & Box Host Training",
+    section: "Clan",
+    keywords: "coach clinic unlock go live audit mentorship",
+    icon: Stethoscope,
+  },
+  {
+    href: "/tutorials",
+    title: "Mumcy Imisi TikTok Academy",
+    subtitle: "Step-by-step video guides on TikTok withdrawals & LIVE",
+    section: "Clan",
+    keywords: "tutorials academy videos how to learn",
+    icon: GraduationCap,
   },
   {
     href: "/help",
     title: "Community Help Segment",
     subtitle: "Submit welfare/business support requests & view queue",
-    section: "Community & Growth",
+    section: "Clan",
     keywords: "help support welfare assistance",
     icon: HeartHandshake,
-  },
-  {
-    href: "/missions",
-    title: "Daily Mission Center",
-    subtitle: "Complete daily & live tasks for Loyalty Points",
-    section: "Community & Growth",
-    keywords: "missions tasks points rewards",
-    icon: Target,
   },
   {
     href: "/passport",
     title: "Clan Passport & Anti-Copy Seal Studio",
     subtitle: "Download your serialized TikTok profile ring & badge",
-    section: "Core HQ",
+    section: "Clan",
     keywords: "passport seal badge ring verify",
     icon: IdCard,
   },
   {
+    href: "/dashboard",
+    title: "Me & Workspace",
+    subtitle: "Points, Loyalty tickets, Streaks, Cash-Outs & Activity",
+    section: "Clan",
+    keywords: "dashboard workspace profile streak",
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/notifications",
+    title: "Notifications Inbox",
+    subtitle: "Gifts, votes, follows, features and campaign rewards",
+    section: "Clan",
+    keywords: "notifications alerts gifts votes follows",
+    icon: Bell,
+  },
+  {
     href: "/alerts",
-    title: "WhatsApp & Email Show Alert Preferences",
+    title: "WhatsApp & Email Show Alerts",
     subtitle: "Opt in or opt out of direct LIVE stream links anytime",
-    section: "Core HQ",
+    section: "Clan",
     keywords: "alerts whatsapp email opt in unsubscribe",
     icon: BellRing,
+  },
+  {
+    href: "/messages",
+    title: "Direct Messages Inbox",
+    subtitle: "Private 1-on-1 leadership & partner direct line",
+    section: "Clan",
+    keywords: "messages dm chat inbox mumcy founder",
+    icon: Bell,
   },
   {
     href: "/advertise",
     title: "Advertise With TRC",
     subtitle: "Sponsorship tiers, reach metrics & campaign proposals",
-    section: "Business & App",
+    section: "Clan",
     keywords: "advertise sponsor ads",
     icon: Megaphone,
   },
@@ -297,177 +201,236 @@ const COMMAND_ITEMS: CommandItem[] = [
     href: "/download",
     title: "Download TRC Mobile App",
     subtitle: "1-Tap Android install, APK download & iOS guide",
-    section: "Business & App",
+    section: "Clan",
     keywords: "download app android ios apk install",
     icon: Smartphone,
   },
   {
-    href: "/admin",
-    title: "Executive Command Center (Admin)",
-    subtitle: "LIVE controls, verifications, roles & broadcasts",
-    section: "Staff Operations",
-    keywords: "admin command roles broadcast",
-    icon: ShieldAlert,
-    adminOnly: true,
+    href: "/live",
+    title: "LIVE Companion & Chat Lounge",
+    subtitle: "Join @mumcyimisiioluwa LIVE, Arena Chat & Live Voting",
+    section: "Stage",
+    keywords: "live stream chat tiktok",
+    icon: Radio,
   },
   {
-    href: "/admin/cashouts",
-    title: "Coin-to-Cash Payout Desk (Admin)",
-    subtitle: "Verify coin transfers, pay out & set live NGN/USD/GBP rates",
-    section: "Staff Operations",
-    keywords: "admin cashout payout rates",
-    icon: Banknote,
-    adminOnly: true,
+    href: "/live/stage",
+    title: "TV Stage Mode & Spin-the-Wheel",
+    subtitle: "Full-screen TV entertainment wheel, Live Battle Scoreboard & SFX",
+    section: "Stage",
+    keywords: "stage spin wheel scoreboard soundboard tv entertainment",
+    icon: Tv,
   },
   {
-    href: "/messages",
-    title: "Direct Messages Inbox",
-    subtitle: "Private 1-on-1 leadership & partner direct line",
-    section: "Core HQ",
-    keywords: "messages dm chat inbox mumcy founder",
-    icon: Bell,
+    href: "/battles",
+    title: "Box Games & Contestant Q&A",
+    subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting",
+    section: "Stage",
+    keywords: "box games box battle vote state church contestant flyer",
+    icon: Swords,
   },
   {
-    href: "/wallet/campaigns",
-    title: "Promotional Coin Campaigns",
-    subtitle: "Browse active promotional campaigns & submit evidence",
-    section: "Coins, Cash-Out & Coaching",
-    keywords: "campaigns promo promotional coin earn tasks",
+    href: "/arena",
+    title: "6-Game Competitive Quiz Arena",
+    subtitle: "Queue 1v1 / 3-player competitive matches (separate from LIVE quizzes)",
+    section: "Stage",
+    keywords: "arena quiz matchmaking queue duel naija competitive",
+    icon: Gamepad2,
+  },
+  {
+    href: "/quizzes",
+    title: "Bible Quiz & Fun General Knowledge",
+    subtitle: "LIVE companion quizzes & leaderboard",
+    section: "Stage",
+    keywords: "quiz bible trivia general knowledge score live companion",
+    icon: BookOpen,
+  },
+  {
+    href: "/giveaways",
+    title: "Giveaways & Recharge Card PINs",
+    subtitle: "Lucky draws & MTN/Airtel/Glo/9mobile PINs (not paid /raffle)",
+    section: "Stage",
+    keywords: "giveaway recharge card pin lucky draw loyalty ticket",
+    icon: Gift,
+  },
+  {
+    href: "/missions",
+    title: "Daily Mission Center",
+    subtitle: "Complete daily & live tasks for Loyalty Points",
+    section: "Stage",
+    keywords: "missions tasks points rewards",
     icon: Target,
+  },
+  {
+    href: "/recap",
+    title: "Nightly Recap",
+    subtitle: "Latest Box Game champions, top gifters & show clips",
+    section: "Stage",
+    keywords: "recap nightly winners clips",
+    icon: Clapperboard,
+  },
+  {
+    href: "/wallet",
+    title: "TRC Coin Wallet",
+    subtitle: "Ordinary, Promotional and Withdrawable Prize balances",
+    section: "Vault",
+    keywords: "wallet balance ledger escrow trc coin ordinary promotional prize",
+    icon: Banknote,
+  },
+  {
+    href: "/wallet/claim",
+    title: "Daily Promotional Claim (+5 TRC)",
+    subtitle: "Manually claim 5 Promotional TRC once per Africa/Lagos day",
+    section: "Vault",
+    keywords: "daily claim promotional trc lagos",
+    icon: Gift,
+  },
+  {
+    href: "/marketplace/buy",
+    title: "Buy TRC Coins (P2P Market)",
+    subtitle: "Buy ledger-backed TRC Coins with verified traders",
+    section: "Vault",
+    keywords: "buy trc coins trader marketplace escrow",
+    icon: Coins,
   },
   {
     href: "/marketplace/sell",
     title: "Sell Withdrawable Prize TRC",
     subtitle: "Sell withdrawable prize TRC Coins to verified traders",
-    section: "Coins, Cash-Out & Coaching",
+    section: "Vault",
     keywords: "sell withdrawable prize coin trader p2p",
     icon: Coins,
   },
   {
-    href: "/trader/offers",
-    title: "Trader Offers Desk",
-    subtitle: "Manage verified P2P buy & sell offers",
-    section: "Trader Operations",
-    keywords: "trader offers p2p inventory",
+    href: "/raffle",
+    title: "Weekly TRC Coin Raffle (18+)",
+    subtitle: "Paid weekday draws with TRC Coins — separate from /giveaways",
+    section: "Vault",
+    keywords: "raffle draw tickets weekly prize pool trc coin paid",
+    icon: Gift,
+  },
+  {
+    href: "/wallet/campaigns",
+    title: "Promotional Coin Campaigns",
+    subtitle: "Browse active promotional campaigns & submit evidence",
+    section: "Vault",
+    keywords: "campaigns promo promotional coin earn tasks",
+    icon: Target,
+  },
+  {
+    href: "/referrals",
+    title: "Invite Friends & Top Recruiters",
+    subtitle: "Copy your ?ref= link & earn points + loyalty tickets",
+    section: "Vault",
+    keywords: "invite referral share link leaderboard",
+    icon: UserPlus,
+  },
+  {
+    href: "/trader/dashboard",
+    title: "Trader Console",
+    subtitle: "Offers, Orders, Buyback & Wholesale (₦0.80)",
+    section: "Vault",
+    keywords: "trader offers orders p2p wholesale",
     icon: Coins,
   },
   {
-    href: "/trader/orders",
-    title: "Trader Orders Desk",
-    subtitle: "Process active P2P escrow orders",
-    section: "Trader Operations",
-    keywords: "trader orders escrow proof release",
-    icon: Banknote,
-  },
-  {
-    href: "/trader/wholesale",
-    title: "Trader Wholesale Purchase",
-    subtitle: "Acquire platform wholesale TRC at official rate",
-    section: "Trader Operations",
-    keywords: "trader wholesale paystack korapay coin",
-    icon: Banknote,
-  },
-  {
-    href: "/admin/audience",
-    title: "Audience Demographics & LIVE Blast (Admin)",
-    subtitle: "Gender/Age breakdown, CSV export & WhatsApp/Email blast",
-    section: "Staff Operations",
-    keywords: "admin audience crm csv email whatsapp blast",
-    icon: Users,
+    href: "/admin",
+    title: "Executive Command Center",
+    subtitle: "LIVE controls, verifications, roles & broadcasts",
+    section: "Ops",
+    keywords: "admin command roles broadcast",
+    icon: ShieldAlert,
     adminOnly: true,
   },
   {
     href: "/admin/finance",
-    title: "Finance Control Tower (Admin)",
-    subtitle: "Ledger supply, payment gateways & finance operations",
-    section: "Staff Operations",
-    keywords: "admin finance ledger gateway providers",
-    icon: Banknote,
-    adminOnly: true,
-  },
-  {
-    href: "/admin/finance#raffle-draws",
-    title: "Raffle Draw Desk (Admin)",
-    subtitle: "Generate, process due, settle, cancel & commit-reveal auditor",
-    section: "Staff Operations",
-    keywords:
-      "admin raffle draw settle cancel seed fee generate process due orphan auditor commit reveal",
-    icon: Banknote,
-    platformOwnerOnly: true,
-  },
-  {
-    href: "/admin/finance#raffle-auditor",
-    title: "Raffle Commit-Reveal Auditor (Admin)",
-    subtitle: "Verify seed commit, snapshot hash, and recomputed winners",
-    section: "Staff Operations",
-    keywords: "admin raffle auditor commit reveal snapshot winners verify",
+    title: "Finance Control Tower",
+    subtitle: "Ledger supply, payment gateways & raffle draw desk",
+    section: "Ops",
+    keywords: "admin finance ledger gateway providers raffle",
     icon: Banknote,
     platformOwnerOnly: true,
   },
   {
     href: "/admin/treasury",
-    title: "Treasury & Delegation Desk (Admin)",
+    title: "Treasury & Delegation Desk",
     subtitle: "Supply reconciliation, transfers & finance settings",
-    section: "Staff Operations",
+    section: "Ops",
     keywords: "admin treasury supply reconciliation settings",
     icon: Banknote,
     platformOwnerOnly: true,
   },
   {
     href: "/admin/traders",
-    title: "Trader KYC Review Desk (Admin)",
+    title: "Trader KYC Review Desk",
     subtitle: "Approve or review TRC Coin trader KYC applications",
-    section: "Staff Operations",
+    section: "Ops",
     keywords: "admin traders kyc review documents",
     icon: Users,
     adminOnly: true,
   },
   {
     href: "/admin/disputes",
-    title: "P2P Escrow Disputes Desk (Admin)",
+    title: "P2P Escrow Disputes Desk",
     subtitle: "Resolve contested marketplace escrow orders",
-    section: "Staff Operations",
+    section: "Ops",
     keywords: "admin disputes p2p escrow resolve",
     icon: ShieldAlert,
+    platformOwnerOnly: true,
+  },
+  {
+    href: "/admin/audience",
+    title: "Audience Demographics & Blast",
+    subtitle: "Gender/Age breakdown, CSV export & WhatsApp/Email blast",
+    section: "Ops",
+    keywords: "admin audience crm csv email whatsapp blast",
+    icon: Users,
     adminOnly: true,
   },
   {
     href: "/admin/communications",
-    title: "Communications Hub (Admin)",
+    title: "Communications Hub",
     subtitle: "Outbox health, channel budgets & delivery logs",
-    section: "Staff Operations",
+    section: "Ops",
     keywords: "admin communications push sms email whatsapp",
     icon: BellRing,
     adminOnly: true,
   },
   {
     href: "/admin/sponsors",
-    title: "Sponsors & Company Treasury (Admin)",
+    title: "Sponsors & Company Treasury",
     subtitle: "Manage approved sponsors & company prize funding",
-    section: "Staff Operations",
+    section: "Ops",
     keywords: "admin sponsors company treasury",
     icon: Building2,
     adminOnly: true,
   },
   {
     href: "/admin/campaigns",
-    title: "Promotional Campaigns Review (Admin)",
+    title: "Promotional Campaigns Review",
     subtitle: "Manage campaigns & review evidence submissions",
-    section: "Staff Operations",
+    section: "Ops",
     keywords: "admin campaigns promotional review",
     icon: Target,
     adminOnly: true,
   },
   {
     href: "/admin/arena-preview",
-    title: "Live Arena & 6-Game Rehearsal Studio (Admin)",
+    title: "Live Arena & 6-Game Rehearsal",
     subtitle: "Test dual-mode Broadcast & Low-Data views across all 6 Arena games",
-    section: "Staff Operations",
-    keywords: "admin arena preview rehearsalnaija quiz penalty clash dice race drop zone",
+    section: "Ops",
+    keywords: "admin arena preview rehearsal quiz penalty clash dice race drop zone",
     icon: Target,
     adminOnly: true,
   },
 ];
+
+const SECTION_BADGE_STYLE: Record<CommandItem["section"], string> = {
+  Clan: "bg-indigo-500/20 text-indigo-200 border-indigo-400/30",
+  Stage: "bg-rose-500/20 text-rose-200 border-rose-400/30",
+  Vault: "bg-emerald-500/20 text-emerald-200 border-emerald-400/30",
+  Ops: "bg-blue-500/20 text-blue-200 border-blue-400/30",
+};
 
 export function CommandPaletteModal({
   open,
@@ -533,27 +496,30 @@ export function CommandPaletteModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 backdrop-blur-md p-3 sm:pt-20">
-      <div
-        className="fixed inset-0"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div className="trc-card-glow trc-fade-in relative z-10 w-full max-w-2xl rounded-3xl border border-amber-400/45 overflow-hidden shadow-2xl">
+    <div
+      data-surface="dark"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search TRC"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-md p-3 sm:pt-20"
+    >
+      <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
+      <div className="trc-fade-in relative z-10 w-full max-w-2xl rounded-3xl border border-white/15 bg-[#121417] text-[#F4F6F8] overflow-hidden shadow-2xl">
         <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
-          <Search className="h-4 w-4 text-amber-300 shrink-0" />
+          <Search className="h-4 w-4 text-[#FF4D2E] shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump anywhere — search Quizzes, Cash-Out, Flyers, Destiny Helpers, Coaching..."
+            placeholder="Jump across Clan, Stage, Vault, or Ops — Box Games, Wallet, Raffle, KYC..."
             className="flex-1 bg-transparent text-sm text-white placeholder:text-zinc-400 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+            aria-label="Close command palette"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -566,49 +532,59 @@ export function CommandPaletteModal({
             visibleItems.map((item, idx) => {
               const Icon = item.icon;
               const selected = idx === activeIndex;
+              const prevSection = idx > 0 ? visibleItems[idx - 1].section : null;
+              const showSectionHeader = item.section !== prevSection;
               return (
-                <button
-                  key={item.href}
-                  type="button"
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => {
-                    router.push(item.href);
-                    onClose();
-                  }}
-                  className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition cursor-pointer ${
-                    selected
-                      ? "bg-amber-400/15 border border-amber-400/40"
-                      : "border border-transparent hover:bg-white/5"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/45 border border-white/10 text-amber-300">
-                      <Icon className="h-4 w-4" />
+                <div key={item.href}>
+                  {showSectionHeader ? (
+                    <div className="px-3 pt-2.5 pb-1 text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                      {item.section}
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs sm:text-sm font-extrabold text-white truncate">
-                          {item.title}
-                        </span>
-                        <span className="hidden sm:inline-block rounded-md bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
-                          {item.section}
-                        </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => {
+                      router.push(item.href);
+                      onClose();
+                    }}
+                    className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition cursor-pointer ${
+                      selected
+                        ? "bg-white/12 border border-white/25"
+                        : "border border-transparent hover:bg-white/5"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 border border-white/10 text-[#2CEAA3]">
+                        <Icon className="h-4 w-4" />
                       </div>
-                      <div className="text-[11px] text-zinc-400 truncate">
-                        {item.subtitle}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs sm:text-sm font-extrabold text-white truncate">
+                            {item.title}
+                          </span>
+                          <span
+                            className={`hidden sm:inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${SECTION_BADGE_STYLE[item.section]}`}
+                          >
+                            {item.section}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          {item.subtitle}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                </button>
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                  </button>
+                </div>
               );
             })
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[10px] text-zinc-400">
-          <span>↑↓ Navigate · Enter to Open · Esc to Close</span>
-          <span className="font-mono text-amber-300">Ctrl / ⌘ + K</span>
+        <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[11px] text-zinc-400">
+          <span>↑↓ Navigate · Enter Open · Esc Close</span>
+          <span className="font-mono text-[#2CEAA3]">Ctrl / ⌘ + K</span>
         </div>
       </div>
     </div>

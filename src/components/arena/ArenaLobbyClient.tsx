@@ -498,11 +498,11 @@ export function ArenaLobbyClient({
               href="/quizzes"
               className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs"
             >
-              <BookOpen className="h-3.5 w-3.5 text-amber-300" />
+              <BookOpen className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
               LIVE quizzes
             </Link>
             <Link href="/battles" className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs">
-              <Swords className="h-3.5 w-3.5 text-amber-300" />
+              <Swords className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
               Box Games
             </Link>
           </div>
@@ -516,7 +516,7 @@ export function ArenaLobbyClient({
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-amber-200/90">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--trc-mint)]">
               Matchmaking
             </p>
             <h2 className="font-display text-base font-bold text-white sm:text-lg">

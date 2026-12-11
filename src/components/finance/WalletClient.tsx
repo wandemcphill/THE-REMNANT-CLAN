@@ -167,25 +167,31 @@ export function WalletClient({
         ) : (
           <div>
             <p className="trc-eyebrow">{ORDINARY_AVAILABLE_LABEL}</p>
-            <div className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-200 tabular-nums sm:text-5xl">
+            <div className="mt-1 font-display text-4xl font-bold tracking-tight text-[var(--trc-blue)] tabular-nums sm:text-5xl">
               {formatTrcCoin(classifications?.ordinary ?? summary.available)}
             </div>
-            <div className="mt-4 grid gap-2 sm:mt-5 sm:grid-cols-3">
-              <Metric
-                label="Ordinary TRC Coin"
-                value={formatTrcCoin(classifications?.ordinary ?? summary.available)}
-              />
-              <Metric
-                label="Promotional TRC"
-                value={formatTrcCoin(classifications?.promotional ?? 0)}
-              />
-              <Metric
-                label="Withdrawable Prize TRC"
-                value={formatTrcCoin(classifications?.withdrawable_prize ?? 0)}
-              />
+            <div className="mt-4 grid gap-2.5 sm:mt-5 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-blue-soft)] p-3">
+                <Metric
+                  label="Ordinary TRC Coin"
+                  value={formatTrcCoin(classifications?.ordinary ?? summary.available)}
+                />
+              </div>
+              <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-flame-soft)] p-3">
+                <Metric
+                  label="Promotional TRC"
+                  value={formatTrcCoin(classifications?.promotional ?? 0)}
+                />
+              </div>
+              <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-mint-soft)] p-3">
+                <Metric
+                  label="Withdrawable Prize TRC"
+                  value={formatTrcCoin(classifications?.withdrawable_prize ?? 0)}
+                />
+              </div>
             </div>
-            <p className="mt-3 text-sm text-zinc-400">
-              Ordinary: gifts & raffles. Promotional: raffles only (includes the daily 5 TRC
+            <p className="mt-3 text-sm text-[var(--trc-ink-muted)]">
+              Ordinary: gifts &amp; raffles. Promotional: raffles only (includes the daily 5 TRC
               claim). Withdrawable Prize: marketplace sale or free 1:1 convert to Ordinary —
               never mixed with promotional claims.
             </p>
@@ -369,7 +375,7 @@ export function WalletClient({
               return (
                 <li
                   key={order.id}
-                  className={`trc-row${highlighted ? " rounded-xl bg-amber-500/10 px-2" : ""}`}
+                  className={`trc-row${highlighted ? " rounded-xl bg-[var(--trc-blue-soft)] ring-1 ring-[var(--trc-blue)]/35 px-3" : ""}`}
                   data-purchase-highlight={highlighted ? "true" : undefined}
                 >
                   <p className="font-mono text-sm text-zinc-200">

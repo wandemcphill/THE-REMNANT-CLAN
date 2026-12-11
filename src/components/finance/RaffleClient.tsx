@@ -365,10 +365,10 @@ export function RaffleClient({
                 className="trc-row flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-zinc-100">
+                  <p className="font-medium text-[var(--trc-ink)]">
                     {WEEKDAYS[draw.weekday]}
                     {draw.audience_scope === "subscribers_only" ? (
-                      <span className="ml-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200">
+                      <span className="ml-2 rounded-full border border-[var(--trc-border-strong)] bg-[var(--trc-blue-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--trc-blue)]">
                         Subscribers only
                       </span>
                     ) : null}
@@ -376,19 +376,19 @@ export function RaffleClient({
                       <span
                         className={`ml-2 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                           draw.status === "settled"
-                            ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
-                            : "border-zinc-500/40 bg-zinc-500/10 text-zinc-300"
+                            ? "border-[var(--trc-border-strong)] bg-[var(--trc-mint-soft)] text-[var(--trc-mint)]"
+                            : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                         }`}
                       >
                         {draw.status === "settled" ? "Settled" : "Cancelled"}
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-sm text-zinc-500">
+                  <p className="text-sm text-[var(--trc-ink-muted)]">
                     {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count}{" "}
                     winner(s) · {draw.draw_time_local} LAGOS · {draw.status}
                   </p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[var(--trc-ink-muted)] tabular-nums">
                     Pool {formatTrcCoin(draw.gross_pool)} · Prize{" "}
                     {formatTrcCoin(draw.prize_pool)} · You hold {owned}/10
                     {draw.seed_commit ? " · commit published" : " · awaiting commit"}
@@ -397,8 +397,8 @@ export function RaffleClient({
                   {drawWinners.length > 0 ? (
                     <div className="mt-1 space-y-1">
                       <p
-                        className={`text-xs ${
-                          youWon ? "text-amber-200" : "text-emerald-200/90"
+                        className={`text-xs font-semibold ${
+                          youWon ? "text-[var(--trc-blue)]" : "text-[var(--trc-mint)]"
                         }`}
                       >
                         {youWon ? "You won · " : "Winners · "}
@@ -410,11 +410,11 @@ export function RaffleClient({
                           .join(" · ")}
                       </p>
                       {youWon ? (
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-xs text-[var(--trc-ink-muted)]">
                           Prize TRC is already in your withdrawable wallet.{" "}
                           <Link
                             href="/wallet"
-                            className="font-semibold text-amber-200 underline-offset-2 hover:underline"
+                            className="font-semibold text-[var(--trc-blue)] underline-offset-2 hover:underline"
                           >
                             Open wallet to convert or sell
                           </Link>

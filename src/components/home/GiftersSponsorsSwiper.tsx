@@ -87,17 +87,17 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
           <div className="trc-eyebrow inline-flex items-center gap-2">
             <Crown className="h-3.5 w-3.5" /> Hall of Honour · Auto-Swiping Showcase
           </div>
-          <h2 className="mt-2 text-xl sm:text-3xl font-black tracking-tight text-white">
-            Official <span className="trc-gold-text">Gifters</span> &amp;{" "}
-            <span className="trc-gold-text">Program Sponsors</span>
+          <h2 className="trc-editorial-title mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[var(--trc-ink)]">
+            Official <span className="text-[var(--trc-blue)]">Gifters</span> &amp;{" "}
+            <span className="text-[var(--trc-flame)]">Program Sponsors</span>
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-400">
+          <p className="mt-1 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
             Swiping live across the visionaries, luxury brands, and sponsors powering The Remnant Clan.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="trc-row inline-flex !w-auto !p-1">
+          <div className="inline-flex rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-1">
             {[
               { id: "all", label: "All Pillars" },
               { id: "gifter", label: "Gifters" },
@@ -109,8 +109,8 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                 onClick={() => setFilter(tab.id as "all" | "gifter" | "partner")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                   filter === tab.id
-                    ? "bg-amber-400 text-black"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-[var(--trc-cta-bg)] text-[var(--trc-cta-ink)] shadow-sm"
+                    : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                 }`}
               >
                 {tab.label}
@@ -123,7 +123,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
               type="button"
               onClick={prevPage}
               aria-label="Previous page"
-              className="trc-btn-quiet cursor-pointer hover:text-amber-300"
+              className="trc-btn-quiet cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -131,7 +131,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
               type="button"
               onClick={nextPage}
               aria-label="Next page"
-              className="trc-btn-quiet cursor-pointer hover:text-amber-300"
+              className="trc-btn-quiet cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -168,10 +168,9 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                   <Link
                     key={item.id}
                     href={`/profile/${item.username}`}
-                    className="trc-card group relative overflow-hidden rounded-2xl p-5 sm:p-6 hover:border-amber-400 transition flex flex-col justify-between min-h-[250px]"
+                    className="trc-card group relative overflow-hidden rounded-2xl p-5 sm:p-6 hover:border-[var(--trc-border-strong)] transition flex flex-col justify-between min-h-[250px]"
                   >
-                    {/* Subtle Decorative Corner Glow */}
-                    <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/10 blur-2xl group-hover:bg-amber-400/20 transition" />
+                    <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[var(--trc-blue-soft)] blur-2xl opacity-60 group-hover:opacity-100 transition" />
 
                     <div>
                       {/* Top Ribbon */}
@@ -179,26 +178,26 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider border ${
                             isGifter
-                              ? "bg-amber-400/20 text-amber-200 border-amber-400/50"
-                              : "bg-sky-500/20 text-sky-200 border-sky-400/50"
+                              ? "bg-[var(--trc-blue-soft)] text-[var(--trc-blue)] border-[var(--trc-border-strong)]"
+                              : "bg-[var(--trc-mint-soft)] text-[var(--trc-mint)] border-[var(--trc-border)]"
                           }`}
                         >
                           {isGifter ? (
                             <>
-                              <Crown className="h-3.5 w-3.5 text-amber-300" />
+                              <Crown className="h-3.5 w-3.5" />
                               {item.top_gifter_rank
                                 ? `#${item.top_gifter_rank} OFFICIAL CLAN GIFTER`
                                 : "OFFICIAL CLAN GIFTER"}
                             </>
                           ) : (
                             <>
-                              <Building2 className="h-3.5 w-3.5 text-sky-300" />
+                              <Building2 className="h-3.5 w-3.5" />
                               OFFICIAL PROGRAM SPONSOR
                             </>
                           )}
                         </span>
 
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-300">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[var(--trc-mint)]">
                           <ShieldCheck className="h-3.5 w-3.5" />
                           {item.seal_serial_code}
                         </span>
@@ -206,7 +205,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
 
                       {/* Bold Avatar + Display Name + Business Headline */}
                       <div className="flex items-center gap-4">
-                        <div className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl overflow-hidden border-2 border-amber-400 bg-zinc-900 shadow-[0_0_30px_rgba(230,185,83,0.25)]">
+                        <div className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl overflow-hidden border-2 border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] shadow-sm">
                           {item.avatar_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -215,7 +214,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                               className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                             />
                           ) : (
-                            <div className="h-full w-full flex items-center justify-center text-xl font-black text-amber-300">
+                            <div className="h-full w-full flex items-center justify-center text-xl font-black text-[var(--trc-blue)]">
                               {item.display_name.slice(0, 2).toUpperCase()}
                             </div>
                           )}
@@ -223,24 +222,24 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <h3 className="text-lg sm:text-2xl font-black text-white group-hover:text-amber-300 truncate">
+                            <h3 className="text-lg sm:text-2xl font-black text-[var(--trc-ink)] group-hover:text-[var(--trc-blue)] truncate">
                               {item.display_name}
                             </h3>
-                            <CheckCircle2 className="h-5 w-5 text-amber-400 shrink-0" />
+                            <CheckCircle2 className="h-5 w-5 text-[var(--trc-blue)] shrink-0" />
                           </div>
 
                           {item.business_name && (
-                            <div className="mt-1 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-300 truncate">
+                            <div className="mt-1 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[var(--trc-blue)] truncate">
                               <Briefcase className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{item.business_name}</span>
                             </div>
                           )}
 
-                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+                          <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--trc-ink-muted)]">
                             <span>{item.tiktok_handle || `@${item.username}`}</span>
                             {(item.city || item.country) && (
-                              <span className="inline-flex items-center gap-1 text-zinc-300">
-                                <MapPin className="h-3 w-3 text-amber-400" />
+                              <span className="inline-flex items-center gap-1 text-[var(--trc-ink-soft)]">
+                                <MapPin className="h-3 w-3 text-[var(--trc-flame)]" />
                                 {[item.city, item.country].filter(Boolean).join(", ")}
                               </span>
                             )}
@@ -248,24 +247,24 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                         </div>
                       </div>
 
-                      <p className="mt-4 text-xs sm:text-sm text-zinc-200 leading-relaxed line-clamp-2">
+                      <p className="mt-4 text-xs sm:text-sm text-[var(--trc-ink-soft)] leading-relaxed line-clamp-2">
                         {item.business_description || item.bio}
                       </p>
                     </div>
 
                     {/* Footer CTA & Highlight */}
-                    <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-2">
+                    <div className="mt-5 pt-3.5 border-t border-[var(--trc-border)] flex items-center justify-between gap-2">
                       {isGifter && item.gifter_coins_manual > 0 ? (
-                        <span className="text-xs font-extrabold text-amber-300">
+                        <span className="text-xs font-extrabold text-[var(--trc-blue)]">
                           Impact Score: {Number(item.gifter_coins_manual).toLocaleString()}
                         </span>
                       ) : (
-                        <span className="text-xs font-bold text-sky-300">
+                        <span className="text-xs font-bold text-[var(--trc-mint)]">
                           {item.business_category || "Verified Brand Partner"}
                         </span>
                       )}
 
-                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 border border-amber-400/40 px-3.5 py-1.5 text-xs font-extrabold text-amber-200 group-hover:bg-amber-400 group-hover:text-black transition">
+                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--trc-blue-soft)] border border-[var(--trc-border-strong)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--trc-blue)] group-hover:bg-[var(--trc-cta-bg)] group-hover:text-[var(--trc-cta-ink)] transition">
                         <span>Open Official Page</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
@@ -290,32 +289,32 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                 onClick={() => setPageIdx(idx)}
                 aria-label={`Go to slide page ${idx + 1}`}
                 className={`relative h-2 rounded-full overflow-hidden transition-all cursor-pointer ${
-                  active ? "w-10 bg-white/15" : "w-2.5 bg-white/20 hover:bg-white/40"
+                  active ? "w-10 bg-[var(--trc-blue-soft)]" : "w-2.5 bg-[var(--trc-border-strong)] hover:bg-[var(--trc-blue)]"
                 }`}
               >
                 {active && !paused && (
                   <span
                     key={`${pageIdx}-${filter}`}
                     style={{ animationDuration: `${AUTO_SWIPE_INTERVAL_MS}ms` }}
-                    className="absolute inset-0 bg-amber-400 animate-ad-progress"
+                    className="absolute inset-0 bg-[var(--trc-blue)] animate-ad-progress"
                   />
                 )}
                 {active && paused && (
-                  <span className="absolute inset-0 bg-amber-400" />
+                  <span className="absolute inset-0 bg-[var(--trc-blue)]" />
                 )}
               </button>
             );
           })}
-          <span className="ml-2 text-[11px] font-semibold text-zinc-400">
+          <span className="ml-2 text-[11px] font-semibold text-[var(--trc-ink-muted)]">
             Page {(pageIdx % totalPages) + 1} of {totalPages}
           </span>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-extrabold">
-          <Link href="/gifters" className="text-amber-300 hover:underline">
+          <Link href="/gifters" className="text-[var(--trc-blue)] hover:underline">
             View All Gifters →
           </Link>
-          <Link href="/partners" className="text-sky-300 hover:underline">
+          <Link href="/partners" className="text-[var(--trc-mint)] hover:underline">
             View All Sponsors →
           </Link>
         </div>

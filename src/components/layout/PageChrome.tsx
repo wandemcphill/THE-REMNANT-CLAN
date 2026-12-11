@@ -41,11 +41,11 @@ export function PageHeader({
     <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div className="max-w-2xl min-w-0">
         {eyebrow ? <p className="trc-eyebrow">{eyebrow}</p> : null}
-        <h1 className="mt-1 font-display text-2xl font-bold text-zinc-50 sm:text-4xl">
+        <h1 className="trc-editorial-title mt-1 font-display text-2xl font-bold text-[var(--trc-ink)] sm:text-4xl">
           {title}
         </h1>
         {description ? (
-          <p className="mt-1.5 text-sm leading-relaxed text-zinc-400 sm:mt-2">
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--trc-ink-muted)] sm:mt-2">
             {description}
           </p>
         ) : null}

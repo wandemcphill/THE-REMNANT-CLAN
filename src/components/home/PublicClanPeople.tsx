@@ -29,13 +29,13 @@ function Portrait({
 }) {
   return (
     <div
-      className={`shrink-0 overflow-hidden rounded-2xl border border-amber-400/45 bg-zinc-900 ${className}`}
+      className={`shrink-0 overflow-hidden rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] ${className}`}
     >
       {avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
       ) : (
-        <div className="flex h-full w-full items-center justify-center font-black text-amber-200">
+        <div className="flex h-full w-full items-center justify-center font-black text-[var(--trc-blue)]">
           {name.slice(0, 2).toUpperCase()}
         </div>
       )}
@@ -46,10 +46,10 @@ function Portrait({
 function HostMedallion({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
   return (
     <div className="relative mx-auto sm:mx-0 h-44 w-44 sm:h-52 sm:w-52 shrink-0">
-      <div className="absolute -inset-3 rounded-full bg-amber-400/20 blur-xl" />
-      <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_140deg,#f8e7b0,#e6b953,#8a5a12,#f3d48a,#e6b953)] p-[3px] shadow-[0_0_36px_rgba(230,185,83,0.45)]">
-        <div className="h-full w-full rounded-full bg-[#120c08] p-1.5">
-          <div className="h-full w-full overflow-hidden rounded-full border border-amber-200/40 bg-zinc-900">
+      <div className="absolute -inset-3 rounded-full bg-[var(--trc-blue-soft)] blur-xl" />
+      <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_140deg,var(--trc-blue),var(--trc-flame),#d4a23c,var(--trc-blue))] p-[3px] shadow-md">
+        <div className="h-full w-full rounded-full bg-[var(--trc-surface)] p-1.5">
+          <div className="h-full w-full overflow-hidden rounded-full border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)]">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -58,7 +58,7 @@ function HostMedallion({ name, avatarUrl }: { name: string; avatarUrl: string | 
                 className="h-full w-full object-cover object-top"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-4xl font-black text-amber-200">
+              <div className="flex h-full w-full items-center justify-center text-4xl font-black text-[var(--trc-blue)]">
                 {name.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -94,10 +94,10 @@ export function PublicClanPeople({
         <p className="trc-eyebrow inline-flex items-center gap-1.5">
           <Shield className="h-3.5 w-3.5" /> On the platform
         </p>
-        <h2 className="mt-1 font-display text-xl font-bold text-white">
+        <h2 className="trc-editorial-title mt-1 text-xl sm:text-2xl font-bold text-[var(--trc-ink)]">
           {founderName} and her moderators
         </h2>
-        <p className="mt-1 text-sm text-zinc-300">
+        <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
           These profiles stay open. You can read them before you create an account.
         </p>
       </div>
@@ -118,7 +118,7 @@ export function PublicClanPeople({
           {people.chiefModerator ? (
             <Link
               href={`/profile/${people.chiefModerator.username}`}
-              className="trc-row block transition hover:border-amber-400/40"
+              className="trc-row block transition hover:border-[var(--trc-border-strong)]"
             >
               <PersonRow
                 name={people.chiefModerator.display_name}
@@ -131,7 +131,7 @@ export function PublicClanPeople({
                 portraitClass="h-12 w-12"
               />
               {people.chiefModerator.bio && (
-                <p className="mt-2 line-clamp-2 text-sm text-zinc-300">
+                <p className="mt-2 line-clamp-2 text-sm text-[var(--trc-ink-soft)]">
                   {people.chiefModerator.bio}
                 </p>
               )}
@@ -146,7 +146,7 @@ export function PublicClanPeople({
             <Link
               key={moderator.id}
               href={`/profile/${moderator.username}`}
-              className="trc-row block transition hover:border-amber-400/40"
+              className="trc-row block transition hover:border-[var(--trc-border-strong)]"
             >
               <PersonRow
                 name={moderator.display_name}
@@ -161,7 +161,7 @@ export function PublicClanPeople({
       </div>
 
       <div className="space-y-3">
-        <h3 className="font-display text-lg font-bold text-white">Top gifters</h3>
+        <h3 className="trc-editorial-title text-lg font-bold text-[var(--trc-ink)]">Top gifters</h3>
         {people.topGifters.length === 0 ? (
           <EmptyState
             title="No top gifters named yet"
@@ -173,7 +173,7 @@ export function PublicClanPeople({
               <Link
                 key={gifter.id}
                 href={`/profile/${gifter.username}`}
-                className="trc-row flex items-center transition hover:border-amber-400/40"
+                className="trc-row flex items-center transition hover:border-[var(--trc-border-strong)]"
               >
                 <PersonRow
                   name={gifter.display_name}
@@ -215,16 +215,16 @@ function HostShowcase({
       <div className="min-w-0 text-center sm:text-left">
         <p className="trc-eyebrow">Platform host</p>
         <div className="mt-1 flex items-center justify-center gap-2 sm:justify-start">
-          <h3 className="font-display text-3xl font-bold tracking-tight text-white">{name}</h3>
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-amber-400" />
+          <h3 className="trc-editorial-title text-3xl font-bold tracking-tight text-[var(--trc-ink)]">{name}</h3>
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--trc-blue)]" />
         </div>
-        <p className="mt-1 text-sm text-zinc-300">{handle}</p>
-        <p className="mt-3 text-sm text-zinc-200">
-          <Users className="inline h-3.5 w-3.5 text-amber-300" /> {followers} followers
-          <span className="mx-2 text-zinc-600">·</span>
-          <Heart className="inline h-3.5 w-3.5 text-rose-400" /> {likes} likes
+        <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">{handle}</p>
+        <p className="mt-3 text-sm text-[var(--trc-ink-soft)]">
+          <Users className="inline h-3.5 w-3.5 text-[var(--trc-blue)]" /> {followers} followers
+          <span className="mx-2 text-[var(--trc-ink-muted)]">·</span>
+          <Heart className="inline h-3.5 w-3.5 text-[var(--trc-flame)]" /> {likes} likes
         </p>
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="mt-2 text-sm text-[var(--trc-ink-muted)]">
           {connected
             ? "Open her clan profile. It stays public for guests and members."
             : "Her clan profile appears here when the directory is connected."}
@@ -233,10 +233,10 @@ function HostShowcase({
     </div>
   );
   const className =
-    "trc-card block rounded-3xl border-amber-400/55";
+    "trc-card block rounded-3xl border-[var(--trc-border-strong)]";
   if (!href) return <article className={className}>{body}</article>;
   return (
-    <Link href={href} className={`${className} transition hover:border-amber-300/80`}>
+    <Link href={href} className={`${className} transition hover:border-[var(--trc-blue)]`}>
       {body}
     </Link>
   );
@@ -263,11 +263,11 @@ function PersonRow({
       <Portrait name={name} avatarUrl={avatarUrl} className={portraitClass} />
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className="truncate font-bold text-white">{name}</span>
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-amber-400" />
+          <span className="truncate font-bold text-[var(--trc-ink)]">{name}</span>
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--trc-blue)]" />
         </div>
-        <p className="text-sm text-zinc-300 truncate">{handle}</p>
-        <p className="mt-1 text-sm text-amber-200">
+        <p className="text-sm text-[var(--trc-ink-muted)] truncate">{handle}</p>
+        <p className="mt-1 text-sm font-medium text-[var(--trc-blue)]">
           {rank ? `#${rank} ` : ""}
           {meta?.label || role}
         </p>

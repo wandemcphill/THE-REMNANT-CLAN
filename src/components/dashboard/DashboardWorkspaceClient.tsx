@@ -1354,216 +1354,248 @@ export function DashboardWorkspaceClient({
         </div>
       )}
 
-      {/* TAB 4: SELF-SERVICE PROFILE, THEME & ALERT SETTINGS */}
+      {/* TAB 4: PASSPORT STUDIO, APPEARANCE & SETTINGS */}
       {tab === "settings" && (
         <div className="space-y-6 trc-fade-in">
-          <form
-            onSubmit={handleSaveProfile}
-            className="trc-card-glow space-y-4 rounded-3xl p-5 sm:p-7"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-display font-bold text-white">
-                  Edit My TRC Profile &amp; Business Showcase
+          <section className="trc-card-glow rounded-3xl p-5 sm:p-7">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-2 max-w-2xl">
+                <p className="trc-eyebrow">Canonical Identity Studio</p>
+                <h2 className="trc-editorial-title text-xl sm:text-2xl font-bold text-[var(--trc-ink)]">
+                  Clan Passport &amp; Anti-Copy Seal
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  Update your display name, TikTok @handle, birthday, location, bio, and business details anytime.
+                <p className="text-sm text-[var(--trc-ink-soft)] leading-relaxed">
+                  Your Clan Passport is now the primary studio for managing your identity card, serial verification seal, avatar upload, privacy settings, and public TRC bio.
                 </p>
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  <Link
+                    href="/passport"
+                    className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold"
+                  >
+                    <span>Open Clan Passport</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link href="/notifications" className="trc-btn-quiet">
+                    Notifications Inbox
+                  </Link>
+                  <Link href="/alerts" className="trc-btn-quiet">
+                    Live Alerts
+                  </Link>
+                  <Link href="/messages" className="trc-btn-quiet">
+                    Direct Messages
+                  </Link>
+                  <Link href={`/profile/${profile.username}`} className="trc-btn-quiet">
+                    Public Profile →
+                  </Link>
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-xs text-zinc-300">
-                <span>Platform Theme:</span>
+
+              <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 shrink-0">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)] mb-2">
+                  Workspace Appearance
+                </div>
                 <ThemeSwitcher />
               </div>
             </div>
+          </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <details className="trc-card rounded-3xl p-5 sm:p-6">
+            <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Display Name
+                <h3 className="text-base font-display font-bold text-[var(--trc-ink)]">
+                  Quick Inline Profile &amp; Business Editor
+                </h3>
+                <p className="text-xs text-[var(--trc-ink-muted)]">
+                  Expand only if you want to edit fields directly here without opening Passport.
+                </p>
+              </div>
+              <span className="trc-btn-quiet text-xs">Expand fields</span>
+            </summary>
+
+            <form onSubmit={handleSaveProfile} className="mt-5 space-y-4 border-t border-[var(--trc-border)] pt-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Display Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="trc-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    TikTok @Handle
+                  </label>
+                  <input
+                    type="text"
+                    value={tiktokHandle}
+                    onChange={(e) => setTiktokHandle(e.target.value)}
+                    className="trc-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Country (Where Based)
+                  </label>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="trc-field"
+                  >
+                    {COUNTRIES_AND_DIASPORA.map((c) => (
+                      <option key={c.code} value={c.name}>
+                        {c.flag} {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    City / State Where You Live
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Lagos, London, Toronto"
+                    className="trc-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    State of Origin
+                  </label>
+                  <select
+                    value={stateOfOrigin}
+                    onChange={(e) => setStateOfOrigin(e.target.value)}
+                    className="trc-field"
+                  >
+                    <option value="">Select origin...</option>
+                    {NIGERIAN_STATES_OF_ORIGIN.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Birthday Day
+                  </label>
+                  <select
+                    value={birthDay}
+                    onChange={(e) => setBirthDay(e.target.value)}
+                    className="trc-field"
+                  >
+                    <option value="">Day</option>
+                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Birthday Month
+                  </label>
+                  <select
+                    value={birthMonth}
+                    onChange={(e) => setBirthMonth(e.target.value)}
+                    className="trc-field"
+                  >
+                    <option value="">Month</option>
+                    {MONTH_NAMES.map((m, i) => (
+                      <option key={m} value={i + 1}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Website / Social Link
+                  </label>
+                  <input
+                    type="url"
+                    value={websiteUrl}
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="trc-field"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                  Short Bio
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                <textarea
+                  rows={2}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
                   className="trc-field"
                 />
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  TikTok @Handle
-                </label>
-                <input
-                  type="text"
-                  value={tiktokHandle}
-                  onChange={(e) => setTiktokHandle(e.target.value)}
-                  className="trc-field"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Business / Brand Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    placeholder="Shown on Gifter / Partner pages"
+                    className="trc-field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
+                    Business Description (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={businessDesc}
+                    onChange={(e) => setBusinessDesc(e.target.value)}
+                    placeholder="What products or services do you offer?"
+                    className="trc-field"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Country (Where Based)
-                </label>
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="trc-field"
+
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-60"
                 >
-                  {COUNTRIES_AND_DIASPORA.map((c) => (
-                    <option key={c.code} value={c.name}>
-                      {c.flag} {c.name}
-                    </option>
-                  ))}
-                </select>
+                  <Save className="h-4 w-4" />
+                  <span>{savingProfile ? "Saving..." : "Save Profile Changes"}</span>
+                </button>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  City / State Where You Live
-                </label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Lagos, London, Toronto"
-                  className="trc-field"
+
+              {profileMsg ? (
+                <StatusBanner
+                  tone={
+                    profileMsg.startsWith("Error") ||
+                    profileMsg.toLowerCase().includes("failed")
+                      ? "error"
+                      : "success"
+                  }
+                  message={profileMsg.replace(/^[✓]\s*/, "")}
                 />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  State of Origin
-                </label>
-                <select
-                  value={stateOfOrigin}
-                  onChange={(e) => setStateOfOrigin(e.target.value)}
-                  className="trc-field"
-                >
-                  <option value="">Select origin...</option>
-                  {NIGERIAN_STATES_OF_ORIGIN.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Birthday Day
-                </label>
-                <select
-                  value={birthDay}
-                  onChange={(e) => setBirthDay(e.target.value)}
-                  className="trc-field"
-                >
-                  <option value="">Day</option>
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Birthday Month
-                </label>
-                <select
-                  value={birthMonth}
-                  onChange={(e) => setBirthMonth(e.target.value)}
-                  className="trc-field"
-                >
-                  <option value="">Month</option>
-                  {MONTH_NAMES.map((m, i) => (
-                    <option key={m} value={i + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Website / Social Link
-                </label>
-                <input
-                  type="url"
-                  value={websiteUrl}
-                  onChange={(e) => setWebsiteUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="trc-field"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                Short Bio
-              </label>
-              <textarea
-                rows={2}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="trc-field"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Business / Brand Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="Shown on Gifter / Partner pages"
-                  className="trc-field"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
-                  Business Description (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={businessDesc}
-                  onChange={(e) => setBusinessDesc(e.target.value)}
-                  placeholder="What products or services do you offer?"
-                  className="trc-field"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <Link
-                href={`/profile/${profile.username}`}
-                className="text-xs font-bold text-amber-300 hover:underline inline-flex items-center gap-1"
-              >
-                View My Public TRC Profile <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <button
-                type="submit"
-                disabled={savingProfile}
-                className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs cursor-pointer disabled:opacity-60"
-              >
-                <Save className="h-4 w-4" />
-                <span>{savingProfile ? "Saving..." : "Save Profile Changes"}</span>
-              </button>
-            </div>
-
-            {profileMsg ? (
-              <StatusBanner
-                tone={
-                  profileMsg.startsWith("Error") ||
-                  profileMsg.toLowerCase().includes("failed")
-                    ? "error"
-                    : "success"
-                }
-                message={profileMsg.replace(/^[✓]\s*/, "")}
-              />
-            ) : null}
-          </form>
+              ) : null}
+            </form>
+          </details>
 
           <SubtleAudiencePrompt existingCrm={existingCrm} alwaysExpanded />
         </div>

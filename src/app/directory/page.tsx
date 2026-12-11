@@ -1,4 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
+import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -92,6 +93,7 @@ export default async function CommunityDirectoryPage() {
   return (
     
     <PageFrame>
+      <DirectoryHubNav activeTab="members" />
     <CommunityDirectoryClient
       entries={entries}
       affiliates={

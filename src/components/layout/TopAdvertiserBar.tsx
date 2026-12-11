@@ -1,20 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Menu, Search, Wallet } from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { LiveAlertBell } from "@/components/live/LiveAlertBell";
 import { NotificationInboxBadge } from "@/components/notifications/NotificationInboxBadge";
+import { WorldSwitcherBar } from "@/components/layout/WorldSwitcherBar";
+import { useTrcWorld, ThemeSwitcher } from "@/components/theme/ThemeProvider";
+import {
+  CLAN_PILLAR_LINKS,
+  isNavLinkActive,
+} from "@/lib/layout/world-config";
 import type { Profile } from "@/types/database";
 import {
   formatRegisteredCount,
   formatRegisteredCountCompact,
 } from "@/lib/registered-count";
+import { formatTrcCoin } from "@/lib/finance/money";
 
 interface TopAdvertiserBarProps {
   currentUser: Profile | null;
   unreadCount?: number;
   registeredMemberCount?: number | null;
+  showOps?: boolean;
+  isLiveNow?: boolean;
+  walletTotal?: number | null;
+  onOpenWalletDrawer: () => void;
   onOpenSearch: () => void;
   onOpenMenu: () => void;
 }
@@ -23,91 +35,173 @@ export function TopAdvertiserBar({
   currentUser,
   unreadCount = 0,
   registeredMemberCount = null,
+  showOps = false,
+  isLiveNow = false,
+  walletTotal = null,
+  onOpenWalletDrawer,
   onOpenSearch,
   onOpenMenu,
 }: TopAdvertiserBarProps) {
+  const pathname = usePathname() || "/";
+  const { world } = useTrcWorld();
   const registeredLabel = formatRegisteredCount(registeredMemberCount);
   const registeredCompact = formatRegisteredCountCompact(registeredMemberCount);
+
   return (
-    <div className="sticky top-0 z-40 border-b border-amber-400/20 bg-[var(--trc-bg)]/95 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 sm:px-6 h-12">
-        <Link href="/" className="lg:hidden shrink-0" aria-label="Home">
-          <TrcLogo size="sm" />
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-[var(--trc-border)] bg-[var(--trc-surface)]/92 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+        {/* Left: Crest + Advertiser Live Reach Counter */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link href="/" className="shrink-0" aria-label="The Remnant Clan Home">
+            <TrcLogo size="sm" showWordmark={false} />
+          </Link>
 
-        {registeredCompact && (
-          <span
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200 tabular-nums sm:gap-1.5 sm:px-2.5"
-            aria-label={`Total registered clan members: ${registeredLabel ?? registeredCompact}`}
-            title="Total registered clan members"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden="true" />
-            <span className="sm:hidden">{registeredCompact}</span>
-            <span className="hidden sm:inline">{registeredLabel}</span>
-          </span>
-        )}
-
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          aria-label="Search"
-          className="trc-btn-quiet flex min-h-0 min-w-0 sm:flex-1 items-center justify-center sm:justify-start gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:text-amber-200 cursor-pointer"
-        >
-          <Search className="h-4 w-4 shrink-0 text-amber-300" />
-          <span className="hidden sm:inline truncate">Search</span>
-          <kbd className="ml-auto hidden lg:inline rounded bg-black/40 px-1.5 py-0.5 text-[11px] font-mono text-zinc-400">
-            Ctrl K
-          </kbd>
-        </button>
-
-        <NotificationInboxBadge userId={currentUser?.id ?? null} />
-        <LiveAlertBell currentUserId={currentUser?.id ?? null} />
-
-        {currentUser ? (
-          <Link
-            href="/dashboard"
-            aria-label={currentUser.display_name}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-1.5 py-1 text-sm font-bold text-amber-100 sm:max-w-[16rem] sm:px-2.5"
-          >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-[11px] text-amber-300">
-              {currentUser.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={currentUser.avatar_url}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                currentUser.display_name.slice(0, 1).toUpperCase()
-              )}
+          <Link href="/" className="hidden xl:flex flex-col leading-none pr-1">
+            <span className="text-xs font-black tracking-[0.18em] text-[var(--trc-ink)] uppercase">
+              THE REMNANT CLAN
             </span>
-            <span className="hidden max-w-[12rem] truncate sm:inline">
-              {currentUser.display_name}
+            <span className="mt-0.5 text-[10px] font-semibold text-[var(--trc-ink-muted)]">
+              Mumcy Imisi Digital HQ
             </span>
-            {unreadCount > 0 && (
-              <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-black tabular-nums">
-                {unreadCount > 99 ? "99+" : unreadCount}
+          </Link>
+
+          {registeredCompact && (
+            <span
+              className="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--trc-ink)] tabular-nums"
+              aria-label={`Total registered clan members: ${registeredLabel ?? registeredCompact}`}
+              title="Total registered clan members"
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[var(--trc-mint)]"
+                aria-hidden="true"
+              />
+              <span className="sm:hidden">{registeredCompact}</span>
+              <span className="hidden sm:inline">{registeredLabel}</span>
+            </span>
+          )}
+        </div>
+
+        {/* Center: Constant Tri-World Mode Switcher Spine (Desktop) */}
+        <div className="hidden lg:flex shrink-0">
+          <WorldSwitcherBar showOps={showOps} isLiveNow={isLiveNow} variant="desktop" />
+        </div>
+
+        {/* Right: Quick Search + Event-First Wallet Drawer Pill + Badges + Profile */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Search TRC"
+            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 sm:px-3 py-1 text-xs font-bold text-[var(--trc-ink-muted)] hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] transition cursor-pointer"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
+            <span className="hidden md:inline">Search</span>
+            <kbd className="hidden xl:inline rounded border border-[var(--trc-border)] bg-[var(--trc-surface)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--trc-ink-muted)]">
+              ⌘K
+            </kbd>
+          </button>
+
+          {/* Event-First Quick Wallet Drawer Pill */}
+          <button
+            type="button"
+            onClick={onOpenWalletDrawer}
+            aria-label="Open Quick TRC Coin Wallet"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 py-1 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-mint)] transition cursor-pointer"
+          >
+            <Wallet className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
+            <span className="font-mono tabular-nums">
+              {walletTotal !== null ? formatTrcCoin(walletTotal) : "Vault"}
+            </span>
+          </button>
+
+          <NotificationInboxBadge userId={currentUser?.id ?? null} />
+          <LiveAlertBell currentUserId={currentUser?.id ?? null} />
+
+          {world === "clan" ? (
+            <div className="hidden xl:block">
+              <ThemeSwitcher compact placement="bottom" align="right" />
+            </div>
+          ) : null}
+
+          {currentUser ? (
+            <Link
+              href="/dashboard"
+              aria-label={currentUser.display_name}
+              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-1.5 py-1 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-blue)] sm:max-w-[14rem] sm:px-2.5"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--trc-blue)] text-[11px] font-black text-white">
+                {currentUser.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={currentUser.avatar_url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  currentUser.display_name.slice(0, 1).toUpperCase()
+                )}
               </span>
-            )}
-          </Link>
-        ) : (
-          <Link
-            href="/auth?mode=login"
-            className="trc-gold-btn shrink-0 rounded-full px-3.5 py-1.5 text-sm"
-          >
-            Sign in
-          </Link>
-        )}
+              <span className="hidden max-w-[9rem] truncate md:inline">
+                {currentUser.display_name}
+              </span>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-[var(--trc-flame)] px-1.5 text-[10px] font-black text-white tabular-nums">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </Link>
+          ) : (
+            <Link
+              href="/auth?mode=login"
+              className="trc-btn-primary inline-flex min-h-9 items-center shrink-0 rounded-full px-3.5 py-1.5 text-xs"
+            >
+              Sign in
+            </Link>
+          )}
 
-        <button
-          type="button"
-          onClick={onOpenMenu}
-          className="trc-btn-quiet lg:hidden min-h-0 rounded-xl p-2 text-zinc-200 cursor-pointer"
-          aria-label="Open menu"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] cursor-pointer"
+            aria-label="Open quick menu"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        </div>
       </div>
-    </div>
+
+      {/* Tier 2 Desktop (Clan World Only): Full-Width Editorial Pillar Navigation */}
+      {world === "clan" && (
+        <div className="hidden lg:block border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/80">
+          <nav
+            aria-label="Clan HQ Navigation"
+            className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-6 py-1.5 no-scrollbar"
+          >
+            {CLAN_PILLAR_LINKS.map((item) => {
+              const active = isNavLinkActive(pathname, item);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative shrink-0 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                    active
+                      ? "bg-[var(--trc-blue)] text-white shadow-sm"
+                      : "text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+
+      {/* Tier 2 Mobile (<lg): Compact World Switcher Pill */}
+      <div className="lg:hidden border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/95 px-3 py-2">
+        <WorldSwitcherBar showOps={showOps} isLiveNow={isLiveNow} variant="mobile" />
+      </div>
+    </header>
   );
 }

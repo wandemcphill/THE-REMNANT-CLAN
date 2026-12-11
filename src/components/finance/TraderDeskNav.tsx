@@ -30,8 +30,8 @@ export function TraderDeskNav() {
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "inline-flex min-h-11 shrink-0 items-center rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-extrabold text-black shadow"
-                : "inline-flex min-h-11 shrink-0 items-center rounded-xl px-3.5 py-2 text-xs font-extrabold text-zinc-300 hover:bg-white/5 hover:text-white"
+                ? "inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[var(--trc-blue)] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm"
+                : "inline-flex min-h-11 shrink-0 items-center rounded-xl px-3.5 py-2 text-xs font-extrabold text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-elevated)] hover:text-[var(--trc-ink)]"
             }
           >
             {label}
