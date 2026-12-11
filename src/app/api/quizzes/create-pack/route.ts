@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isClanStaff } from "@/lib/clan-config";
 import { quizPackTitle, READY_QUIZ_BANKS } from "@/lib/quiz-banks";
-import type { QuizTheme } from "@/types/database";
+import type { Profile, QuizTheme } from "@/types/database";
 
 const THEMES = new Set<QuizTheme>([
   "bible_quiz",
@@ -18,6 +19,20 @@ export async function POST(request: Request) {
 
   if (!user) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  // Match QuizArenaClient host builder (isClanStaff). RLS also enforces this;
+  // fail closed here so a broken policy cannot open packs for ordinary members.
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!me || !isClanStaff((me as Profile).role)) {
+    return NextResponse.json(
+      { error: "Only TRC staff can open a quiz pack" },
+      { status: 403 }
+    );
   }
 
   const body = await request.json().catch(() => null);

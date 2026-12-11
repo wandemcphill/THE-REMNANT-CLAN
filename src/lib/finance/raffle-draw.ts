@@ -225,3 +225,21 @@ export async function executeRaffleDraw(drawId: string) {
     algorithm_version: settle.algorithm_version,
   };
 }
+
+/**
+ * Owner-operated cancel + refund. RPC execute is service_role-only;
+ * callers must already have verified platform-owner session.
+ */
+export async function cancelRaffleDraw(drawId: string) {
+  const result = await callDrawRpc("trc_raffle_cancel_refund_draw", drawId);
+  if (result.status === "cancelled_refunded" || result.ok) {
+    return {
+      status: "cancelled_refunded" as const,
+      replayed: Boolean(result.replayed),
+      seed_reveal: result.seed_reveal,
+    };
+  }
+  throw new TrcFinanceError(
+    `Unexpected cancel status: ${result.status || "unknown"}`
+  );
+}
