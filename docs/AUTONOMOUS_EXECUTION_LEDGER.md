@@ -10,8 +10,10 @@
 
 - Member matchmaking is a database queue (`trc_arena_queue_tickets`, `trc_arena_claim_queue_group`), not the in-memory `MatchmakingQueue` map. The class still decides who matches. Production does not keep tickets in process memory.
 - `POST /api/arena/ads/telemetry` classifies from stored signals and calls `track_ad_interaction` only for valid events. `eligibleForPrizePoolGuarantee` stays false. Forbidden gameplay surfaces return 400 and are not stored.
+- A public prize badge is shown only when `trc_prize_funding_reserves` and a reconciled `trc_ad_revenue_settlements` row both clear `canAdvertisePrizePool`.
 - Browser pass on the local dev server (logged out): `/arena` shows the lobby, storage-gated notice, six game modes, and Sign In to Compete. Refresh and the Live filter work. `/arena/missing-match-id` shows the storage error and Retry Sync. A 390px viewport does not overflow. `POST /api/arena/queue` without a session returns 401. A forbidden ad surface returns 400. A two-account live match was not played.
 - `TRC_ARENA_DB_ENABLED` and `TRC_ARENA_RNG_SALT` are still owner deployment settings. Queue match creation returns 503 until both are set.
+- The table below was written earlier and still marks some phases VERIFIED without a full-product audit. Use this correction where they conflict.
 
 ---
 

@@ -3,6 +3,7 @@ import {
   buildPrizePayoutLedgerPostings,
   buildPrizeReservationLedgerPostings,
   canAdvertisePrizePool,
+  reserveBacksAdvertisedPrize,
   evaluateAdTrafficValidity,
   isAdPlacementAllowed,
   type PrizeFundingRecord,
@@ -149,5 +150,38 @@ describe("monetization/prize-funding", () => {
         history
       )
     ).toEqual({ valid: false, reason: "duplicate_within_window" });
+  });
+
+  it("advertises a prize only when the reserve and the cash settlement both clear", () => {
+    expect(
+      reserveBacksAdvertisedPrize({
+        fundingStatus: "prize_funded",
+        reservedTrc: 1000,
+        requiredPrizeTrc: 1000,
+        settlementStatus: "received",
+        reconciledNgn: 5000,
+        externalReference: "PAY-1",
+      })
+    ).toBe(false);
+    expect(
+      reserveBacksAdvertisedPrize({
+        fundingStatus: "prize_funded",
+        reservedTrc: 1000,
+        requiredPrizeTrc: 1000,
+        settlementStatus: "reconciled",
+        reconciledNgn: 5000,
+        externalReference: "PAY-1",
+      })
+    ).toBe(true);
+    expect(
+      reserveBacksAdvertisedPrize({
+        fundingStatus: "projected",
+        reservedTrc: 1000,
+        requiredPrizeTrc: 1000,
+        settlementStatus: "reconciled",
+        reconciledNgn: 5000,
+        externalReference: "PAY-1",
+      })
+    ).toBe(false);
   });
 });
