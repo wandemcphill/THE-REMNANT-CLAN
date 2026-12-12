@@ -39,7 +39,10 @@ import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
 import { PUBLIC_PROFILE_COLUMNS, withPublicProfileColumns } from "@/lib/public-profile";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
-import type { PublicHomeProfile } from "@/lib/public-home";
+import {
+  isOfficialPlatformHost,
+  type PublicHomeProfile,
+} from "@/lib/public-home";
 import {
   selectAdsForPlacement,
   selectStageAds,
@@ -76,7 +79,8 @@ export default async function HomePage() {
         "moderator",
         "gifter",
         "partner",
-      ]),
+      ])
+      .order("created_at", { ascending: true }),
     supabase
       .from("broadcasts")
       .select("*")
@@ -194,7 +198,9 @@ export default async function HomePage() {
     ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
   const clanPeople = (publicProfiles || []) as PublicHomeProfile[];
   const heroHostProfile =
-    clanPeople.find((p) => p.role === "mumcy_imisi") ?? null;
+    clanPeople.find((p) => isOfficialPlatformHost(p)) ??
+    clanPeople.find((p) => p.role === "mumcy_imisi") ??
+    null;
   const heroHostAvatar =
     heroHostProfile?.avatar_url ||
     (tiktokStats.avatarUrl && !isFillerMedia(tiktokStats.avatarUrl)

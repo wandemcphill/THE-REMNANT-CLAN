@@ -36,6 +36,16 @@ function byName(a: PublicHomeProfile, b: PublicHomeProfile) {
   return a.display_name.localeCompare(b.display_name);
 }
 
+export function isOfficialPlatformHost(
+  profile: Pick<PublicHomeProfile, "username" | "display_name" | "role">
+): boolean {
+  return (
+    profile.role === "mumcy_imisi" &&
+    (profile.display_name === "MUMCY IMISI" ||
+      profile.username.toLowerCase() === "mumcyimisi")
+  );
+}
+
 /** Host, her moderators, the chief moderator, and ranked gifters. */
 export function selectPublicHomePeople(
   profiles: PublicHomeProfile[]
@@ -49,10 +59,16 @@ export function selectPublicHomePeople(
     )
     .sort(
       (a, b) =>
-        (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) || byName(a, b)
+        (isOfficialPlatformHost(b) ? 1 : 0) -
+          (isOfficialPlatformHost(a) ? 1 : 0) ||
+        (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9) ||
+        byName(a, b)
     );
 
-  const host = leadership.find((profile) => profile.role === "mumcy_imisi") ?? null;
+  const host =
+    leadership.find((profile) => isOfficialPlatformHost(profile)) ??
+    leadership.find((profile) => profile.role === "mumcy_imisi") ??
+    null;
   const chiefModerator =
     leadership.find((profile) => profile.role === "chief_moderator") ?? null;
   const moderators = leadership.filter(

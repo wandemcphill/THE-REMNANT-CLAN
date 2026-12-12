@@ -44,6 +44,8 @@ export default async function MessagesPage({
         .from("profiles")
         .select(cols)
         .eq("role", "mumcy_imisi")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
         .limit(1)
         .maybeSingle(),
     ),
