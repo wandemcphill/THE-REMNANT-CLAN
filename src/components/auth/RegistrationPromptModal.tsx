@@ -50,13 +50,13 @@ export function RegistrationPromptModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="trc-register-title"
-        className="relative w-full max-w-md trc-card-glow rounded-3xl p-6"
+        className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto trc-card-glow rounded-3xl p-6"
       >
-        <p className="text-sm font-semibold text-amber-200">Clan account</p>
-        <h2 id="trc-register-title" className="mt-1 text-xl font-black text-white">
+        <p className="text-sm font-semibold text-[var(--trc-blue)]">Clan account</p>
+        <h2 id="trc-register-title" className="mt-1 text-xl font-black text-[var(--trc-ink)]">
           Register to {reason}
         </h2>
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="mt-2 text-sm text-[var(--trc-ink-soft)]">
           You can keep browsing. Host, moderators, and gifter profiles stay on this page.
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -66,12 +66,12 @@ export function RegistrationPromptModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-200"
+            className="trc-btn-quiet rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
           >
             Keep browsing
           </button>
         </div>
-        <Link href={loginHref} className="mt-4 inline-block text-sm font-semibold text-amber-200">
+        <Link href={loginHref} className="mt-4 inline-block text-sm font-semibold text-[var(--trc-blue)] hover:underline">
           Already have a username? Sign in
         </Link>
       </div>

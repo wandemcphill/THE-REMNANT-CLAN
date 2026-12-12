@@ -15,6 +15,11 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
   const watermarkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [customPhoto, setCustomPhoto] = useState<string | null>(profile.avatar_url);
   const [copiedHandleTag, setCopiedHandleTag] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCustomPhoto(profile.avatar_url);
+  }, [profile.avatar_url]);
 
   const eligible = canUseTransferableSeal(profile.role, profile.is_subscriber);
   const meta = ROLE_META[profile.role];
@@ -262,10 +267,17 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
 
   function downloadCanvas(canvas: HTMLCanvasElement | null, filename: string) {
     if (!canvas) return;
-    const link = document.createElement("a");
-    link.download = filename;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    setExportError(null);
+    try {
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } catch {
+      setExportError(
+        "Your remote avatar blocked cross-origin PNG export. Click 'Use Custom Portrait' to load a local photo first, then download."
+      );
+    }
   }
 
   if (!eligible) {
@@ -351,6 +363,11 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
               Download TikTok PFP
             </button>
           </div>
+          {exportError ? (
+            <p className="mt-3 max-w-xs text-center text-xs font-semibold text-rose-400">
+              {exportError}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-4">
@@ -393,9 +410,13 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(protectedHandleSignature);
-                  setCopiedHandleTag(true);
-                  setTimeout(() => setCopiedHandleTag(false), 2000);
+                  navigator.clipboard
+                    ?.writeText(protectedHandleSignature)
+                    .then(() => {
+                      setCopiedHandleTag(true);
+                      setTimeout(() => setCopiedHandleTag(false), 2000);
+                    })
+                    .catch(() => {});
                 }}
                 className="trc-btn-quiet cursor-pointer"
               >

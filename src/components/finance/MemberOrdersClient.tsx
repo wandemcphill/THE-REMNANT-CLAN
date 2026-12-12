@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
@@ -22,14 +23,35 @@ export type MemberP2pOrder = {
   payment_window_expires_at: string | null;
   proof_json: Record<string, unknown> | null;
   created_at: string;
-  trader?: { username: string; display_name: string } | { username: string; display_name: string }[] | null;
+  trader?:
+    | { username: string; display_name: string }
+    | { username: string; display_name: string }[]
+    | null;
 };
 
 const fieldClass = "mt-1 trc-field min-h-11";
 
-function traderName(order: MemberP2pOrder): string {
+function resolveTrader(order: MemberP2pOrder) {
   const trader = Array.isArray(order.trader) ? order.trader[0] : order.trader;
-  return trader?.display_name || trader?.username || "Trader";
+  return {
+    label: trader?.display_name || trader?.username || "Trader",
+    username: trader?.username || null,
+  };
+}
+
+function formatProofSummary(proof: Record<string, unknown> | null): string | null {
+  if (!proof || Object.keys(proof).length === 0) return null;
+  const note = typeof proof.note === "string" ? proof.note.trim() : null;
+  const submittedAt =
+    typeof proof.submitted_at === "string"
+      ? `${proof.submitted_at.slice(0, 16).replace("T", " ")} UTC`
+      : null;
+  if (note) {
+    return submittedAt ? `${note} (${submittedAt})` : note;
+  }
+  return Object.entries(proof)
+    .map(([k, v]) => `${k}: ${String(v)}`)
+    .join(" · ");
 }
 
 function stamp(value: string | null | undefined): string {
@@ -46,6 +68,7 @@ export function MemberOrdersClient({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmReleaseId, setConfirmReleaseId] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [msgTone, setMsgTone] = useState<"success" | "error">("success");
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -64,17 +87,23 @@ export function MemberOrdersClient({
   async function confirmRelease(orderId: string) {
     setBusy(orderId);
     setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_p2p_confirm_release", {
-      p_order_id: orderId,
-    });
-    setBusy(null);
-    if (error) {
-      fail(error.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_p2p_confirm_release", {
+        p_order_id: orderId,
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      setConfirmReleaseId(null);
+      ok("Escrow released.");
+      router.refresh();
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not release escrow.");
+    } finally {
+      setBusy(null);
     }
-    ok("Escrow released.");
-    router.refresh();
   }
 
   async function submitProof(order: MemberP2pOrder) {
@@ -85,18 +114,23 @@ export function MemberOrdersClient({
     }
     setBusy(order.id);
     setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_p2p_submit_proof", {
-      p_order_id: order.id,
-      p_proof: { note, submitted_at: new Date().toISOString() },
-    });
-    setBusy(null);
-    if (error) {
-      fail(error.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_p2p_submit_proof", {
+        p_order_id: order.id,
+        p_proof: { note, submitted_at: new Date().toISOString() },
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      ok("Payment proof submitted.");
+      router.refresh();
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not submit proof.");
+    } finally {
+      setBusy(null);
     }
-    ok("Payment proof submitted.");
-    router.refresh();
   }
 
   async function openDispute(orderId: string) {
@@ -107,19 +141,24 @@ export function MemberOrdersClient({
     }
     setBusy(orderId);
     setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_p2p_open_dispute", {
-      p_order_id: orderId,
-      p_reason: reason,
-      p_evidence: {},
-    });
-    setBusy(null);
-    if (error) {
-      fail(error.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_p2p_open_dispute", {
+        p_order_id: orderId,
+        p_reason: reason,
+        p_evidence: {},
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      ok("Dispute opened.");
+      router.refresh();
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not open dispute.");
+    } finally {
+      setBusy(null);
     }
-    ok("Dispute opened.");
-    router.refresh();
   }
 
   if (loadError) {
@@ -156,15 +195,23 @@ export function MemberOrdersClient({
       <ul>
         {orders.map((order) => {
           const action = customerOrderAction(order.direction, order.status);
-          const proof =
-            order.proof_json && Object.keys(order.proof_json).length > 0
-              ? JSON.stringify(order.proof_json)
-              : null;
+          const trader = resolveTrader(order);
+          const proofSummary = formatProofSummary(order.proof_json);
           return (
             <li key={order.id} className="trc-row space-y-1">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="font-display font-bold text-zinc-50">
-                  {order.direction === "user_buys" ? "You buy" : "You sell"} · {traderName(order)}
+                  {order.direction === "user_buys" ? "You buy" : "You sell"} ·{" "}
+                  {trader.username ? (
+                    <Link
+                      href={`/profile/${trader.username}`}
+                      className="hover:underline text-amber-200"
+                    >
+                      {trader.label}
+                    </Link>
+                  ) : (
+                    trader.label
+                  )}
                 </div>
                 <div className="trc-eyebrow">{order.status}</div>
               </div>
@@ -176,19 +223,41 @@ export function MemberOrdersClient({
                 {order.payment_method || "Payment method unset"} · Window{" "}
                 {stamp(order.payment_window_expires_at)} · Opened {stamp(order.created_at)}
               </p>
-              {proof ? (
-                <p className="mt-2 break-all font-mono text-xs text-zinc-400">Proof {proof}</p>
+              {proofSummary ? (
+                <p className="mt-2 text-xs text-zinc-300">
+                  <strong className="text-zinc-400">Payment proof:</strong> {proofSummary}
+                </p>
               ) : null}
 
               {action === "confirm_release" ? (
-                <button
-                  type="button"
-                  disabled={busy === order.id}
-                  onClick={() => void confirmRelease(order.id)}
-                  className="trc-gold-btn mt-3 inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
-                >
-                  {busy === order.id ? "Releasing…" : "Confirm release"}
-                </button>
+                confirmReleaseId === order.id ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busy === order.id}
+                      onClick={() => void confirmRelease(order.id)}
+                      className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50 cursor-pointer"
+                    >
+                      {busy === order.id ? "Releasing…" : "Yes, fiat received — Release TRC"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReleaseId(null)}
+                      className="trc-btn-quiet text-xs cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy === order.id}
+                    onClick={() => setConfirmReleaseId(order.id)}
+                    className="trc-gold-btn mt-3 inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50 cursor-pointer"
+                  >
+                    Confirm release
+                  </button>
+                )
               ) : null}
 
               {action === "submit_proof" ? (
@@ -208,7 +277,7 @@ export function MemberOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void submitProof(order)}
-                    className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50"
+                    className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto disabled:opacity-50 cursor-pointer"
                   >
                     Submit proof
                   </button>
@@ -246,7 +315,7 @@ export function MemberOrdersClient({
                     type="button"
                     disabled={busy === order.id}
                     onClick={() => void openDispute(order.id)}
-                    className="trc-btn-quiet w-full sm:w-auto disabled:opacity-50"
+                    className="trc-btn-quiet w-full sm:w-auto disabled:opacity-50 cursor-pointer"
                   >
                     Open dispute
                   </button>

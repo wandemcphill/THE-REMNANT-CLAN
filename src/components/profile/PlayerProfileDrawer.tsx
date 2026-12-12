@@ -20,6 +20,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { DetailDrawer } from "@/components/ui/DetailDrawer";
+import { LoadingSkeleton } from "@/components/ui/StatePrimitives";
 import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
 import { DmUnlockModal } from "@/components/messages/DmUnlockModal";
 import { getGifterTierBadge, type ProjectedPlayerCard } from "@/lib/public-profile";
@@ -162,6 +163,8 @@ export function PlayerProfileDrawer({
         },
         relationship: { ...data.relationship, isFollowing: nextFollow },
       });
+    } catch {
+      setActionNotice("Network error updating follow status.");
     } finally {
       setActionBusy(null);
     }
@@ -190,6 +193,8 @@ export function PlayerProfileDrawer({
           isFavourite: !data.relationship.isFavourite,
         },
       });
+    } catch {
+      setActionNotice("Network error updating favourites.");
     } finally {
       setActionBusy(null);
     }
@@ -217,6 +222,8 @@ export function PlayerProfileDrawer({
         setReportOpen(false);
         setReportReason("");
       }
+    } catch {
+      setActionNotice("Network error submitting photo report.");
     } finally {
       setActionBusy(null);
     }
@@ -245,7 +252,7 @@ export function PlayerProfileDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="trc-btn-quiet px-3.5 py-1.5 text-xs"
+              className="trc-btn-quiet px-3.5 py-1.5 text-xs cursor-pointer"
             >
               Back to Game
             </button>
@@ -254,9 +261,8 @@ export function PlayerProfileDrawer({
       }
     >
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-xs opacity-75 gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Loading player profile...</span>
+        <div className="py-4">
+          <LoadingSkeleton rows={5} />
         </div>
       ) : error ? (
         <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-300">

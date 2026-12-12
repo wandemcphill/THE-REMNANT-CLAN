@@ -85,6 +85,17 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   }
+  if (
+    matchRecord.engine.gameType === "chase" &&
+    (matchRecord.engine.state.isPractice ||
+      matchRecord.engine.state.mode === "chase_solo_practice" ||
+      !matchRecord.engine.state.isRanked)
+  ) {
+    return NextResponse.json(
+      { error: "Unranked solo practice matches cannot mint verified competitive win cards" },
+      { status: 409 },
+    );
+  }
 
   const coord = new ArenaMatchCoordinator(
     matchRecord.engine,

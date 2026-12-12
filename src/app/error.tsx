@@ -14,8 +14,8 @@ export default function AppError({
         <span className="trc-eyebrow">
           Something went wrong
         </span>
-        <h1 className="font-display text-2xl font-bold text-white">TRC could not open this page</h1>
-        <p className="text-sm text-zinc-400">
+        <h1 className="font-display text-2xl font-bold text-[var(--trc-ink)]">TRC could not open this page</h1>
+        <p className="text-sm text-[var(--trc-ink-muted)]">
           The clan HQ hit an unexpected error. Try the page again.
         </p>
         <button

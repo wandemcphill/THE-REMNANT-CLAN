@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -199,19 +199,64 @@ export function ChallengeLandingClient({
   async function submitReport(e: React.FormEvent) {
     e.preventDefault();
     if (reportReason.trim().length < 3) return;
-    const res = await fetch(
-      `/api/challenges/${encodeURIComponent(challenge!.token)}/report`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: reportReason.trim() }),
-      },
-    );
-    if (res.ok) {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/challenges/${encodeURIComponent(challenge!.token)}/report`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reportReason.trim() }),
+        },
+      );
+      const json = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setError(json?.error ?? "Could not submit challenge report.");
+        return;
+      }
       setReported(true);
       setShowReport(false);
+    } catch {
+      setError("Network error while submitting challenge report.");
     }
   }
+
+  // Auto-poll waiting challenge lobby so creator redirects as soon as opponent accepts
+  useEffect(() => {
+    if (!challenge || !challenge.viewer_joined || challenge.arena_match_id) return;
+    if (effectiveStatus !== "open") return;
+
+    let cancelled = false;
+    const poll = async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        const res = await fetch(`/api/challenges/${encodeURIComponent(challenge.token)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json().catch(() => null)) as {
+          challenge?: { status?: string; arena_match_id?: string | null };
+        } | null;
+        const nextMatchId = json?.challenge?.arena_match_id;
+        if (nextMatchId) {
+          router.push(`/arena/${encodeURIComponent(nextMatchId)}`);
+          return;
+        }
+        if (json?.challenge?.status && json.challenge.status !== effectiveStatus) {
+          setLocalStatus(json.challenge.status);
+          router.refresh();
+        }
+      } catch {
+        // Keep polling on transient drops
+      }
+    };
+
+    const timer = window.setInterval(() => void poll(), 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [challenge, effectiveStatus, router]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">

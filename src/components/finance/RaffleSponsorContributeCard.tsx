@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -30,8 +30,8 @@ type SponsorOption = {
 };
 
 /**
- * Owner-facing card on `/admin/finance` invoking `trc_raffle_sponsor_contribute`
- * with deterministic nonces to add verified company treasury or sponsor-wallet prizes to draws.
+ * Sponsorship contribution card invoking `trc_raffle_sponsor_contribute`
+ * with deterministic nonces to add verified company treasury or member/gifter prizes to draws.
  */
 export function RaffleSponsorContributeCard({
   draws,
@@ -41,11 +41,14 @@ export function RaffleSponsorContributeCard({
   sponsors: SponsorOption[];
 }) {
   const router = useRouter();
-  const eligibleDraws = draws.filter((d) =>
-    ["draft", "scheduled", "open"].includes(d.status)
+  const eligibleDraws = useMemo(
+    () => draws.filter((d) => ["draft", "scheduled", "open"].includes(d.status)),
+    [draws],
   );
   const [drawId, setDrawId] = useState(eligibleDraws[0]?.id ?? "");
-  const [sourceKind, setSourceKind] = useState<"company" | "profile">("company");
+  const [sourceKind, setSourceKind] = useState<"company" | "profile">(
+    sponsors.length > 0 ? "company" : "profile",
+  );
   const [sponsorId, setSponsorId] = useState(sponsors[0]?.id ?? "");
   const [sponsorProfileId, setSponsorProfileId] = useState("");
   const [amount, setAmount] = useState("");
@@ -53,6 +56,42 @@ export function RaffleSponsorContributeCard({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const attemptRef = useRef<LedgerAttempt | null>(null);
+
+  // Sync controlled selects whenever draws or sponsors refresh from server
+  useEffect(() => {
+    if (eligibleDraws.length === 0) {
+      if (drawId) setDrawId("");
+      return;
+    }
+    if (!eligibleDraws.some((d) => d.id === drawId)) {
+      setDrawId(eligibleDraws[0].id);
+    }
+  }, [drawId, eligibleDraws]);
+
+  useEffect(() => {
+    if (sponsors.length === 0) {
+      if (sponsorId) setSponsorId("");
+      return;
+    }
+    if (!sponsors.some((s) => s.id === sponsorId)) {
+      setSponsorId(sponsors[0].id);
+    }
+  }, [sponsorId, sponsors]);
+
+  // Auto-prefill signed-in gifter/member UUID for profile wallet contributions
+  useEffect(() => {
+    if (sponsorProfileId) return;
+    let cancelled = false;
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!cancelled && data.user?.id) {
+        setSponsorProfileId((prev) => prev || data.user!.id);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sponsorProfileId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -99,28 +138,35 @@ export function RaffleSponsorContributeCard({
       payload.sponsor_profile_id = sponsorProfileId.trim();
     }
 
-    const { data, error } = await supabase.rpc("trc_raffle_sponsor_contribute", {
-      p_payload: payload,
-    });
-    setBusy(false);
+    try {
+      const { data, error } = await supabase.rpc("trc_raffle_sponsor_contribute", {
+        p_payload: payload,
+      });
 
-    if (error) {
-      setStatusMsg(error.message);
-      return;
+      if (error) {
+        setStatusMsg(error.message);
+        return;
+      }
+
+      attemptRef.current = null;
+      const result = data as {
+        reference?: string;
+        amount?: number | string;
+        funding_account?: string;
+      } | null;
+      setAmount("");
+      setStatusMsg(
+        `Posted ${formatTrcCoin(result?.amount ?? normalizedAmount)} TRC sponsorship (${result?.reference || idempotencyKey}).`,
+      );
+      router.refresh();
+    } catch {
+      setStatusMsg("Network error while posting raffle sponsorship.");
+    } finally {
+      setBusy(false);
     }
-
-    attemptRef.current = null;
-    const result = data as {
-      reference?: string;
-      amount?: number | string;
-      funding_account?: string;
-    } | null;
-    setAmount("");
-    setStatusMsg(
-      `Posted ${formatTrcCoin(result?.amount ?? normalizedAmount)} TRC sponsorship (${result?.reference || idempotencyKey}).`
-    );
-    router.refresh();
   }
+
+  const hasCompanySponsors = sponsors.length > 0;
 
   return (
     <section
@@ -129,12 +175,12 @@ export function RaffleSponsorContributeCard({
     >
       <div>
         <p className="trc-eyebrow">Sponsorship Ledger</p>
-        <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+        <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
           Post raffle draw sponsorship
         </h2>
-        <p className="mt-1 text-xs text-zinc-400">
-          Debits an authorised company treasury or member sponsor wallet into the selected draw&apos;s
-          prize pool. Owner finance desk only.
+        <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
+          Debits an authorised company treasury or gifter/member sponsor wallet into the selected
+          draw&apos;s verified prize pool.
         </p>
       </div>
 
@@ -145,22 +191,22 @@ export function RaffleSponsorContributeCard({
       {eligibleDraws.length === 0 ? (
         <EmptyState
           title="No eligible draws for sponsorship"
-          description="Draft, scheduled, or open raffle draws appear here after you generate the next window on the draw desk above."
-          actionLabel="Jump to draw desk"
-          actionHref="/admin/finance#raffle-draws"
+          description="Upcoming open or scheduled raffle draws will appear here once opened."
+          actionLabel={hasCompanySponsors ? "Jump to draw desk" : undefined}
+          actionHref={hasCompanySponsors ? "/admin/finance#raffle-draws" : undefined}
         />
       ) : (
-        <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {sponsors.length === 0 && sourceKind === "company" ? (
+        <form onSubmit={(e) => void handleSubmit(e)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {!hasCompanySponsors && sourceKind === "company" ? (
             <div className="sm:col-span-2 lg:col-span-4">
               <StatusBanner
                 tone="warning"
-                title="No company sponsors on file"
-                message="Add an active sponsor on the Sponsors desk, or switch source to a member wallet."
+                title="No company sponsors available"
+                message="Switch Sponsor source to Member / Gifter wallet to contribute from your own wallet."
               />
             </div>
           ) : null}
-          <label className="space-y-1 text-xs text-zinc-300">
+          <label className="space-y-1 text-xs text-[var(--trc-ink-soft)]">
             <span className="block font-semibold">Target draw</span>
             <select
               className="trc-field w-full"
@@ -175,7 +221,7 @@ export function RaffleSponsorContributeCard({
             </select>
           </label>
 
-          <label className="space-y-1 text-xs text-zinc-300">
+          <label className="space-y-1 text-xs text-[var(--trc-ink-soft)]">
             <span className="block font-semibold">Sponsor source</span>
             <select
               className="trc-field w-full"
@@ -184,13 +230,15 @@ export function RaffleSponsorContributeCard({
                 setSourceKind(e.target.value === "profile" ? "profile" : "company")
               }
             >
-              <option value="company">Company treasury</option>
+              {hasCompanySponsors ? (
+                <option value="company">Company treasury</option>
+              ) : null}
               <option value="profile">Member / Gifter wallet</option>
             </select>
           </label>
 
           {sourceKind === "company" ? (
-            <label className="space-y-1 text-xs text-zinc-300">
+            <label className="space-y-1 text-xs text-[var(--trc-ink-soft)]">
               <span className="block font-semibold">Company sponsor</span>
               <select
                 className="trc-field w-full"
@@ -206,7 +254,7 @@ export function RaffleSponsorContributeCard({
               </select>
             </label>
           ) : (
-            <label className="space-y-1 text-xs text-zinc-300">
+            <label className="space-y-1 text-xs text-[var(--trc-ink-soft)]">
               <span className="block font-semibold">Sponsor profile UUID</span>
               <input
                 type="text"
@@ -218,7 +266,7 @@ export function RaffleSponsorContributeCard({
             </label>
           )}
 
-          <label className="space-y-1 text-xs text-zinc-300">
+          <label className="space-y-1 text-xs text-[var(--trc-ink-soft)]">
             <span className="block font-semibold">Contribution (TRC Coin)</span>
             <input
               type="number"
@@ -232,7 +280,7 @@ export function RaffleSponsorContributeCard({
           </label>
 
           <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs text-zinc-300">
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--trc-ink-soft)]">
               <input
                 type="checkbox"
                 checked={publicAnonymous}
@@ -243,7 +291,7 @@ export function RaffleSponsorContributeCard({
             <button
               type="submit"
               disabled={busy}
-              className="trc-gold-btn rounded-xl px-4 py-2 text-sm disabled:opacity-50"
+              className="trc-gold-btn rounded-xl px-4 py-2 text-sm cursor-pointer disabled:opacity-50"
             >
               {busy ? "Posting..." : "Post sponsorship"}
             </button>

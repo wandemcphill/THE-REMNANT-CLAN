@@ -68,7 +68,7 @@ export default async function HomePage() {
     supabase
       .from("profiles")
       .select(
-        "id, username, display_name, tiktok_handle, role, avatar_url, bio, top_gifter_rank, gifter_coins_manual"
+        "id, username, display_name, tiktok_handle, role, avatar_url, bio, top_gifter_rank, gifter_coins_manual, seal_serial_code, business_name, business_category, business_description, city, country"
       )
       .in("role", [
         "mumcy_imisi",

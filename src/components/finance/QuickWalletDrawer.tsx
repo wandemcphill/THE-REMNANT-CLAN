@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Coins, Gift, Sparkles, Ticket } from "lucide-react";
@@ -41,6 +41,10 @@ export function QuickWalletDrawer({
   } | null>(null);
   const [promoDelta, setPromoDelta] = useState(0);
 
+  useEffect(() => {
+    setPromoDelta(0);
+  }, [snapshot?.promotional]);
+
   const ordinary = snapshot?.ordinary ?? 0;
   const promotional = (snapshot?.promotional ?? 0) + promoDelta;
   const withdrawablePrize = snapshot?.withdrawablePrize ?? 0;
@@ -54,31 +58,41 @@ export function QuickWalletDrawer({
     }
     startTransition(async () => {
       setClaimNote(null);
-      const supabase = createClient();
-      const { data, error } = await supabase.rpc("trc_claim_daily_promotional");
-      if (error) {
-        if (isDailyClaimPoolExhausted(error.message)) {
-          setClaimNote({ tone: "warning", message: DAILY_CLAIM_POOL_EMPTY_COPY });
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.rpc("trc_claim_daily_promotional");
+        if (error) {
+          if (isDailyClaimPoolExhausted(error.message)) {
+            setClaimNote({ tone: "warning", message: DAILY_CLAIM_POOL_EMPTY_COPY });
+            return;
+          }
+          setClaimNote({ tone: "error", message: error.message });
           return;
         }
-        setClaimNote({ tone: "error", message: error.message });
-        return;
+        const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
+        const classification = String(
+          data?.classification ?? DAILY_CLAIM_CLASSIFICATION
+        );
+        const grant = assertDailyClaimGrant({ amount, classification });
+        if (!grant.ok) {
+          setClaimNote({ tone: "error", message: grant.error });
+          return;
+        }
+        setPromoDelta((prev) => prev + amount);
+        setClaimNote({
+          tone: "success",
+          message: `Claimed +${amount} Promotional TRC for today (Africa/Lagos).`,
+        });
+        router.refresh();
+      } catch (err) {
+        setClaimNote({
+          tone: "error",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Could not complete daily claim. Please try again.",
+        });
       }
-      const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
-      const classification = String(
-        data?.classification ?? DAILY_CLAIM_CLASSIFICATION
-      );
-      const grant = assertDailyClaimGrant({ amount, classification });
-      if (!grant.ok) {
-        setClaimNote({ tone: "error", message: grant.error });
-        return;
-      }
-      setPromoDelta((prev) => prev + amount);
-      setClaimNote({
-        tone: "success",
-        message: `Claimed +${amount} Promotional TRC for today (Africa/Lagos).`,
-      });
-      router.refresh();
     });
   }
 
@@ -183,7 +197,7 @@ export function QuickWalletDrawer({
               type="button"
               disabled={pending}
               onClick={handleDailyClaim}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--trc-mint)] px-3.5 py-2 text-xs font-extrabold text-white transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--trc-mint)] px-3.5 py-2 text-xs font-extrabold text-[var(--trc-mint-ink)] transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>{pending ? "Claiming…" : "Claim +5"}</span>

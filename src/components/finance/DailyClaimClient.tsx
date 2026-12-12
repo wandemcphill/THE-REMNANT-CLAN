@@ -59,32 +59,38 @@ export function DailyClaimClient({
     startTransition(async () => {
       setError(null);
       setPoolEmpty(false);
-      const supabase = createClient();
-      const { data, error: err } = await supabase.rpc("trc_claim_daily_promotional");
-      if (err) {
-        if (isDailyClaimPoolExhausted(err.message)) {
-          setPoolEmpty(true);
-          setError(null);
+      try {
+        const supabase = createClient();
+        const { data, error: err } = await supabase.rpc("trc_claim_daily_promotional");
+        if (err) {
+          if (isDailyClaimPoolExhausted(err.message)) {
+            setPoolEmpty(true);
+            setError(null);
+            return;
+          }
+          setError(err.message);
           return;
         }
-        setError(err.message);
-        return;
+        const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
+        const classification = String(data?.classification ?? DAILY_CLAIM_CLASSIFICATION);
+        const grant = assertDailyClaimGrant({ amount, classification });
+        if (!grant.ok) {
+          setError(grant.error);
+          return;
+        }
+        setStatus({
+          claim_day: data.claim_day,
+          timezone: "Africa/Lagos",
+          available: false,
+          claimed: true,
+          amount,
+        });
+        router.refresh();
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Could not complete daily claim."
+        );
       }
-      const amount = Number(data?.amount ?? DAILY_PROMOTIONAL_CLAIM_AMOUNT);
-      const classification = String(data?.classification ?? DAILY_CLAIM_CLASSIFICATION);
-      const grant = assertDailyClaimGrant({ amount, classification });
-      if (!grant.ok) {
-        setError(grant.error);
-        return;
-      }
-      setStatus({
-        claim_day: data.claim_day,
-        timezone: "Africa/Lagos",
-        available: false,
-        claimed: true,
-        amount,
-      });
-      router.refresh();
     });
   }
 
@@ -152,7 +158,7 @@ export function DailyClaimClient({
             variant="inline"
             eyebrow="Claim status"
             title="Claim status unavailable"
-            description="Ensure Phase 7 migrations are applied. No promotional credit is offered until status loads."
+            description="Your daily claim status could not be loaded right now. Please refresh or try again shortly."
             actionLabel="Back to wallet"
             actionHref="/wallet"
           />

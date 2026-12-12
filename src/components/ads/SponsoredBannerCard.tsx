@@ -38,7 +38,7 @@ export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
   }
 
   return (
-    <div className="trc-card-glow rounded-2xl overflow-hidden border border-amber-400/30">
+    <div className="trc-card-glow rounded-2xl overflow-hidden border border-[var(--trc-blue)]/30">
       <div className="grid grid-cols-1 md:grid-cols-12 items-center">
         {campaign.media_url && (
           <div className="md:col-span-5 h-44 md:h-full relative bg-black">
@@ -46,24 +46,25 @@ export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
             <img
               src={campaign.media_url}
               alt={campaign.brand_name}
+              loading="lazy"
               className="h-full w-full object-cover opacity-90"
             />
           </div>
         )}
         <div className={`${campaign.media_url ? "md:col-span-7" : "md:col-span-12"} p-4 sm:p-5`}>
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--trc-blue-soft)] border border-[var(--trc-blue)]/35 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--trc-blue)]">
               <Megaphone className="h-3 w-3" /> {label.badge}
             </span>
-            <span className="text-[11px] font-semibold text-zinc-400">
+            <span className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
               {label.brand}
             </span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-extrabold text-white leading-snug">
+          <h3 className="text-base sm:text-lg font-extrabold text-[var(--trc-ink)] leading-snug">
             {campaign.headline}
           </h3>
-          <p className="mt-1.5 text-xs text-zinc-300 leading-relaxed">
+          <p className="mt-1.5 text-xs text-[var(--trc-ink-soft)] leading-relaxed">
             {campaign.body}
           </p>
 
@@ -78,7 +79,7 @@ export function SponsoredBannerCard({ campaign }: { campaign: AdCampaign }) {
               <span>{campaign.cta_label}</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
-            <span className="text-[10px] text-zinc-500 uppercase tracking-wider">
+            <span className="text-[10px] text-[var(--trc-ink-muted)] uppercase tracking-wider">
               Verified TRC Marketing Partner
             </span>
           </div>

@@ -216,37 +216,37 @@ export const GIFTER_TIER_BADGES: Record<number, GifterTierVisual> = {
   0: {
     tier: 0,
     label: "No Gifter Tier",
-    badgeClass: "border-zinc-700 bg-zinc-900/60 text-zinc-400",
+    badgeClass: "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]",
   },
   1: {
     tier: 1,
     label: "Supporter",
-    badgeClass: "border-sky-400/40 bg-sky-500/15 text-sky-200",
+    badgeClass: "border-sky-500/40 bg-sky-500/15 text-sky-300",
   },
   2: {
     tier: 2,
     label: "Generous Heart",
-    badgeClass: "border-emerald-400/40 bg-emerald-500/15 text-emerald-200",
+    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
   },
   3: {
     tier: 3,
     label: "Big Gifter",
-    badgeClass: "border-indigo-400/45 bg-indigo-500/20 text-indigo-200",
+    badgeClass: "border-[var(--trc-blue)]/45 bg-[var(--trc-blue-soft)] text-[var(--trc-blue)]",
   },
   4: {
     tier: 4,
     label: "VIP Supporter",
-    badgeClass: "border-amber-400/50 bg-amber-500/20 text-amber-200",
+    badgeClass: "border-amber-500/50 bg-amber-500/15 text-amber-300",
   },
   5: {
     tier: 5,
     label: "Elite Gifter",
-    badgeClass: "border-orange-400/55 bg-orange-500/20 text-orange-200",
+    badgeClass: "border-orange-500/55 bg-orange-500/15 text-orange-300",
   },
   6: {
     tier: 6,
     label: "Legend Gifter",
-    badgeClass: "border-yellow-300/70 bg-yellow-400/25 text-yellow-100",
+    badgeClass: "border-amber-500/70 bg-amber-500/20 text-amber-200",
   },
 };
 

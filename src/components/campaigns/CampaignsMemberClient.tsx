@@ -91,6 +91,10 @@ export function CampaignsMemberClient({
       });
       return;
     }
+    // Open external target synchronously inside user click gesture so mobile popup blockers allow it.
+    if (campaign.target_url) {
+      window.open(campaign.target_url, "_blank", "noopener,noreferrer");
+    }
     start(async () => {
       setFeedback(null);
       setPendingId(campaign.id);
@@ -114,9 +118,6 @@ export function CampaignsMemberClient({
         message:
           "Click receipt recorded. A click is not proof of completion — submit evidence below.",
       });
-      if (campaign.target_url) {
-        window.open(campaign.target_url, "_blank", "noopener,noreferrer");
-      }
     });
   }
 

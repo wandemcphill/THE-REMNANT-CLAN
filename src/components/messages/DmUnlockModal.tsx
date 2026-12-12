@@ -10,6 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { LoadingSkeleton } from "@/components/ui/StatePrimitives";
 
 export interface DmAccessStatusPayload {
   access: {
@@ -101,6 +102,15 @@ export function DmUnlockModal({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const isProtectedRecipient = recipientRole !== "member";
@@ -109,8 +119,26 @@ export function DmUnlockModal({
       ? crypto.randomUUID()
       : `dm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+  function effectivePrice(p: DmAccessStatusPayload["products"][number]): {
+    activePrice: number;
+    hasPromo: boolean;
+  } {
+    const promoActive =
+      p.promo_price_trc !== null &&
+      p.promo_price_trc < p.price_trc &&
+      (!p.promo_expires_at ||
+        new Date(p.promo_expires_at).getTime() > Date.now());
+    return {
+      activePrice: promoActive ? p.promo_price_trc! : p.price_trc,
+      hasPromo: promoActive,
+    };
+  }
+
   const sendEarnedRequest = async () => {
-    if (!message.trim()) return;
+    if (!message.trim()) {
+      setFeedback({ tone: "err", text: "Enter an opening message before sending." });
+      return;
+    }
     setBusyCode("earned");
     setFeedback(null);
     try {
@@ -143,21 +171,24 @@ export function DmUnlockModal({
     }
   };
 
-  const purchaseSingleOrBundle = async (productCode: string) => {
-    if (!productCode.startsWith("bundle") && !message.trim()) {
+  const purchaseSingleOrBundle = async (
+    product: DmAccessStatusPayload["products"][number]
+  ) => {
+    const isBundle = product.recipient_slots > 1;
+    if (!isBundle && !message.trim()) {
       setFeedback({ tone: "err", text: "Enter an opening message for the recipient." });
       return;
     }
-    setBusyCode(productCode);
+    setBusyCode(product.code);
     setFeedback(null);
     try {
       const res = await fetch("/api/messages/unlocks/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productCode,
-          recipientUserId: productCode.startsWith("bundle") ? undefined : recipientUserId,
-          initialMessage: productCode.startsWith("bundle") ? undefined : message.trim(),
+          productCode: product.code,
+          recipientUserId: isBundle ? undefined : recipientUserId,
+          initialMessage: isBundle ? undefined : message.trim(),
           idempotencyKey: newKey(),
         }),
       });
@@ -171,7 +202,7 @@ export function DmUnlockModal({
         setFeedback({ tone: "err", text: json.error || "Purchase failed." });
         return;
       }
-      if (productCode.startsWith("bundle")) {
+      if (isBundle) {
         const refreshed = await fetch("/api/messages/access-status", { cache: "no-store" });
         if (refreshed.ok) {
           setStatusData((await refreshed.json()) as DmAccessStatusPayload);
@@ -251,12 +282,13 @@ export function DmUnlockModal({
 
   return (
     <div
+      data-surface="dark"
       role="dialog"
       aria-modal="true"
       aria-label={`Message request to ${recipientName}`}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 sm:items-center sm:p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-amber-400/30 bg-zinc-950 p-4 sm:rounded-3xl sm:p-5 space-y-4">
+      <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-amber-400/30 bg-[#121417] text-[#F4F6F8] p-4 sm:rounded-3xl sm:p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
@@ -292,9 +324,9 @@ export function DmUnlockModal({
             </div>
           </div>
         ) : loading ? (
-          <p className="py-8 text-center text-xs text-zinc-400">
-            Checking DM access stage &amp; passes...
-          </p>
+          <div className="py-4">
+            <LoadingSkeleton rows={4} />
+          </div>
         ) : (
           <>
             {feedback ? (
@@ -403,21 +435,33 @@ export function DmUnlockModal({
                 <Flame className="h-3.5 w-3.5" /> Paid Single-Recipient Passes (Ordinary TRC Burned on Accept)
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {singleProducts.map((p) => (
-                  <button
-                    key={p.code}
-                    type="button"
-                    disabled={busyCode !== null}
-                    onClick={() => void purchaseSingleOrBundle(p.code)}
-                    className="rounded-2xl border border-white/15 bg-white/[0.04] p-3 text-left text-xs hover:border-amber-400/50 disabled:opacity-50"
-                  >
-                    <p className="font-bold text-white">{p.title}</p>
-                    <p className="mt-1 text-[11px] text-zinc-400">{p.description}</p>
-                    <p className="mt-2 font-mono font-bold text-amber-300">
-                      {busyCode === p.code ? "Processing..." : `${p.price_trc} TRC`}
-                    </p>
-                  </button>
-                ))}
+                {singleProducts.map((p) => {
+                  const pricing = effectivePrice(p);
+                  return (
+                    <button
+                      key={p.code}
+                      type="button"
+                      disabled={busyCode !== null}
+                      onClick={() => void purchaseSingleOrBundle(p)}
+                      className="rounded-2xl border border-white/15 bg-white/[0.04] p-3 text-left text-xs hover:border-amber-400/50 disabled:opacity-50 cursor-pointer"
+                    >
+                      <p className="font-bold text-white">{p.title}</p>
+                      <p className="mt-1 text-[11px] text-zinc-400">{p.description}</p>
+                      <p className="mt-2 font-mono font-bold text-amber-300 flex items-center gap-2">
+                        <span>
+                          {busyCode === p.code
+                            ? "Processing..."
+                            : `${pricing.activePrice} TRC`}
+                        </span>
+                        {pricing.hasPromo && busyCode !== p.code ? (
+                          <span className="text-[10px] text-zinc-500 line-through">
+                            {p.price_trc} TRC
+                          </span>
+                        ) : null}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -427,20 +471,32 @@ export function DmUnlockModal({
                   <Sparkles className="h-3.5 w-3.5 text-amber-300" /> Multi-Recipient Value Bundles
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {bundleProducts.map((p) => (
-                    <button
-                      key={p.code}
-                      type="button"
-                      disabled={busyCode !== null}
-                      onClick={() => void purchaseSingleOrBundle(p.code)}
-                      className="rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 text-left text-xs hover:border-amber-400/40 disabled:opacity-50"
-                    >
-                      <p className="font-semibold text-white">{p.title}</p>
-                      <p className="text-[11px] text-amber-300 font-mono mt-1">
-                        {busyCode === p.code ? "Processing..." : `${p.price_trc} TRC`}
-                      </p>
-                    </button>
-                  ))}
+                  {bundleProducts.map((p) => {
+                    const pricing = effectivePrice(p);
+                    return (
+                      <button
+                        key={p.code}
+                        type="button"
+                        disabled={busyCode !== null}
+                        onClick={() => void purchaseSingleOrBundle(p)}
+                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 text-left text-xs hover:border-amber-400/40 disabled:opacity-50 cursor-pointer"
+                      >
+                        <p className="font-semibold text-white">{p.title}</p>
+                        <p className="text-[11px] text-amber-300 font-mono mt-1 flex items-center gap-2">
+                          <span>
+                            {busyCode === p.code
+                              ? "Processing..."
+                              : `${pricing.activePrice} TRC`}
+                          </span>
+                          {pricing.hasPromo && busyCode !== p.code ? (
+                            <span className="text-[10px] text-zinc-500 line-through">
+                              {p.price_trc} TRC
+                            </span>
+                          ) : null}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ) : null}

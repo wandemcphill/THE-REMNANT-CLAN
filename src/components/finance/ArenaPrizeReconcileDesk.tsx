@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { EmptyState, LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import { formatTrcCoin } from "@/lib/finance/money";
 import {
   canPostArenaPrizePayout,
@@ -268,11 +268,11 @@ export function ArenaPrizeReconcileDesk() {
           <p className="trc-eyebrow">Arena</p>
           <h2
             id="arena-prize-desk-title"
-            className="mt-1 font-display text-lg font-bold text-zinc-50"
+            className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]"
           >
             Prize reconcile &amp; funding desk
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
             Reconcile verified ad cash settlements, reserve TRC for Arena matches, post winner
             payouts for completed matches, or unwind unused reserves on cancelled/no-winner matches.
           </p>
@@ -288,7 +288,7 @@ export function ArenaPrizeReconcileDesk() {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-zinc-500">Loading awaiting reserves…</p>
+        <LoadingSkeleton rows={3} />
       ) : rows.length === 0 && !loadError ? (
         <EmptyState
           eyebrow="Arena prizes"
@@ -296,7 +296,7 @@ export function ArenaPrizeReconcileDesk() {
           description="prize_funded / winners_verified matches with a ledger reserve will appear here."
         />
       ) : (
-        <ul className="divide-y divide-white/10">
+        <ul className="divide-y divide-[var(--trc-border)]">
           {rows.map((row) => {
             const postGate = canPostArenaPrizePayout(row);
             const unwindGate = canUnwindArenaPrizeReserve(row);
@@ -306,14 +306,14 @@ export function ArenaPrizeReconcileDesk() {
                 className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
                 <div className="min-w-0 space-y-1">
-                  <p className="font-mono text-xs text-amber-200/90">
+                  <p className="font-mono text-xs font-semibold text-[var(--trc-blue)]">
                     {row.gameType || "match"} · {row.arenaMatchId.slice(0, 8)}…
                   </p>
-                  <p className="text-sm text-zinc-200">
+                  <p className="text-sm text-[var(--trc-ink)]">
                     {formatTrcCoin(String(row.requiredPrizeTrc))} TRC · {row.fundingStatus}
                     {row.matchStatus ? ` · match ${row.matchStatus}` : ""}
                   </p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
                     Winner: {row.winnerUserId ? `${row.winnerUserId.slice(0, 8)}…` : "missing"}
                   </p>
                 </div>
@@ -330,7 +330,7 @@ export function ArenaPrizeReconcileDesk() {
                   {unwindGate.ok ? (
                     <button
                       type="button"
-                      className="trc-btn-quiet rounded-xl border-rose-400/35 px-3 text-xs text-rose-200 disabled:opacity-40"
+                      className="trc-btn-quiet rounded-xl border-rose-400/35 px-3 text-xs text-rose-400 disabled:opacity-40"
                       disabled={busyId === row.reserveId}
                       onClick={() => void unwindReserve(row)}
                     >
@@ -345,19 +345,19 @@ export function ArenaPrizeReconcileDesk() {
       )}
 
       {/* Owner settlement reconciliation & Arena prize reserve creation */}
-      <div className="grid grid-cols-1 gap-4 border-t border-white/10 pt-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 border-t border-[var(--trc-border)] pt-4 lg:grid-cols-2">
         <form
           onSubmit={handleReconcileSettlement}
-          className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.02] p-4"
+          className="space-y-2.5 rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4"
         >
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--trc-blue)]">
             1. Reconcile ad settlement (owner cash receipt)
           </p>
           <select
             aria-label="Settlement draft to reconcile"
             value={reconcileSettlementId}
             onChange={(e) => setReconcileSettlementId(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+            className="w-full trc-field text-xs"
             required
           >
             <option value="">
@@ -379,7 +379,7 @@ export function ArenaPrizeReconcileDesk() {
               value={reconcileNgn}
               onChange={(e) => setReconcileNgn(e.target.value)}
               placeholder="Reconciled NGN"
-              className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+              className="trc-field text-xs"
               required
             />
             <input
@@ -387,7 +387,7 @@ export function ArenaPrizeReconcileDesk() {
               value={reconcileRef}
               onChange={(e) => setReconcileRef(e.target.value)}
               placeholder="Cash receipt ref (optional)"
-              className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+              className="trc-field text-xs"
             />
           </div>
           <button
@@ -401,16 +401,16 @@ export function ArenaPrizeReconcileDesk() {
 
         <form
           onSubmit={handleReservePrize}
-          className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.02] p-4"
+          className="space-y-2.5 rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4"
         >
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--trc-mint)]">
             2. Reserve prize TRC for Arena match
           </p>
           <select
             aria-label="Reconciled settlement"
             value={reserveSettlementId}
             onChange={(e) => setReserveSettlementId(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+            className="w-full trc-field text-xs"
             required
           >
             <option value="">
@@ -428,7 +428,7 @@ export function ArenaPrizeReconcileDesk() {
             aria-label="Open Arena match"
             value={reserveMatchId}
             onChange={(e) => setReserveMatchId(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+            className="w-full trc-field text-xs"
             required
           >
             <option value="">
@@ -448,14 +448,14 @@ export function ArenaPrizeReconcileDesk() {
               value={reserveTrc}
               onChange={(e) => setReserveTrc(e.target.value)}
               placeholder="Prize TRC amount"
-              className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+              className="trc-field text-xs"
               required
             />
             <select
               aria-label="Funding source account"
               value={reserveSource}
               onChange={(e) => setReserveSource(e.target.value)}
-              className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-white"
+              className="trc-field text-xs"
             >
               {(sourceAccounts.length > 0
                 ? sourceAccounts

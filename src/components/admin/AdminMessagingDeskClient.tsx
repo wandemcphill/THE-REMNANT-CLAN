@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EmptyState, LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 
 export function AdminMessagingDeskClient() {
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [products, setProducts] = useState<Array<Record<string, unknown>>>([]);
   const [unlocks, setUnlocks] = useState<Array<Record<string, unknown>>>([]);
@@ -13,42 +16,60 @@ export function AdminMessagingDeskClient() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch("/api/admin/messaging", { cache: "no-store" });
-    const json = await res.json();
-    if (res.ok) {
-      setConfig(json.config ?? null);
-      setProducts(json.products ?? []);
-      setUnlocks(json.unlocks ?? []);
-      setReports(json.reports ?? []);
-      setReconciliation(json.reconciliation ?? null);
+    try {
+      const res = await fetch("/api/admin/messaging", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setConfig(json.config ?? null);
+        setProducts(json.products ?? []);
+        setUnlocks(json.unlocks ?? []);
+        setReports(json.reports ?? []);
+        setReconciliation(json.reconciliation ?? null);
+      } else {
+        setFeedback(json?.error ?? "Could not load messaging telemetry.");
+      }
+    } catch {
+      setFeedback("Network error while loading messaging telemetry.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   async function postAction(payload: Record<string, unknown>, message: string) {
-    const res = await fetch("/api/admin/messaging", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const json = await res.json();
-    setFeedback(res.ok ? message : json?.error ?? "Update failed");
-    if (res.ok) await load();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/messaging", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      setFeedback(res.ok ? message : json?.error ?? "Update failed");
+      if (res.ok) await load();
+    } catch {
+      setFeedback("Network error while updating messaging settings.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (loading) return <p className="text-sm text-zinc-400">Loading Messaging &amp; Burn telemetry...</p>;
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <LoadingSkeleton rows={4} />
+        <LoadingSkeleton rows={5} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {feedback && (
-        <div className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-[var(--trc-mint)]">
-          {feedback}
-        </div>
-      )}
+      {feedback ? <StatusBanner tone={feedbackTone(feedback)} message={feedback} /> : null}
 
       {reconciliation && (
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -89,13 +110,17 @@ export function AdminMessagingDeskClient() {
               ["gifter_tier_weight", "Gifter Weight"],
               ["stage1_min_score", "Stage 1 Score"],
               ["stage1_quota", "Stage 1 Quota"],
+              ["stage1_window_days", "Stage 1 Window (d)"],
               ["stage2_min_score", "Stage 2 Score"],
               ["stage2_quota", "Stage 2 Quota"],
+              ["stage2_window_days", "Stage 2 Window (d)"],
               ["stage3_min_score", "Stage 3 Score"],
               ["stage3_quota", "Stage 3 Quota"],
+              ["stage3_window_days", "Stage 3 Window (d)"],
               ["stage4_min_score", "Stage 4 Score"],
               ["stage4_min_player_level", "Stage 4 Min Lv"],
               ["stage4_min_gifter_tier", "Stage 4 Min Tier"],
+              ["timed_pass_days", "Timed Pass Days"],
               ["decline_cooldown_hours", "Decline Cooldown (h)"],
               ["request_expiry_hours", "Req Expiry Hrs"],
             ].map(([key, label]) => (
@@ -113,20 +138,22 @@ export function AdminMessagingDeskClient() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => postAction({ action: "update_config", ...config }, "Saved DM access config.")}
-              className="trc-btn-primary rounded-xl px-4 py-2 text-xs font-bold"
+              disabled={busy}
+              onClick={() => void postAction({ action: "update_config", ...config }, "Saved DM access config.")}
+              className="trc-btn-primary rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
             >
-              Save Thresholds
+              {busy ? "Saving..." : "Save Thresholds"}
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() =>
-                postAction(
+                void postAction(
                   { action: "expire_stale_requests" },
                   "Swept stale unaccepted requests & restored expired escrow/slots.",
                 )
               }
-              className="trc-btn-quiet rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+              className="trc-btn-quiet rounded-xl px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               Expire Stale Requests Now
             </button>
@@ -196,8 +223,9 @@ export function AdminMessagingDeskClient() {
                   )}
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() =>
-                      postAction(
+                      void postAction(
                         {
                           action: "update_product",
                           code: p.code,
@@ -208,19 +236,20 @@ export function AdminMessagingDeskClient() {
                         `Saved pricing for ${String(p.title)}.`,
                       )
                     }
-                    className="rounded-lg bg-[var(--trc-blue)]/15 border border-[var(--trc-blue)]/30 px-2.5 py-1 font-semibold text-[var(--trc-blue)] cursor-pointer"
+                    className="rounded-lg bg-[var(--trc-blue)]/15 border border-[var(--trc-blue)]/30 px-2.5 py-1 font-semibold text-[var(--trc-blue)] cursor-pointer disabled:opacity-50"
                   >
                     Save
                   </button>
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() =>
-                      postAction(
+                      void postAction(
                         { action: "update_product", code: p.code, is_active: !p.is_active },
                         "Updated DM pass availability.",
                       )
                     }
-                    className={`rounded-lg px-2.5 py-1 font-semibold cursor-pointer ${
+                    className={`rounded-lg px-2.5 py-1 font-semibold cursor-pointer disabled:opacity-50 ${
                       p.is_active ? "bg-emerald-500/15 text-[var(--trc-mint)]" : "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                     }`}
                   >
@@ -231,20 +260,24 @@ export function AdminMessagingDeskClient() {
             ))}
           </div>
           {unlocks.length > 0 && (
-            <div className="pt-3 border-t border-white/10 space-y-1.5">
+            <div className="pt-3 border-t border-[var(--trc-border)] space-y-1.5">
               <p className="text-[11px] font-bold uppercase text-[var(--trc-ink-muted)]">
                 Recent Paid Unlocks ({unlocks.length})
               </p>
-              <div className="max-h-36 space-y-1 overflow-y-auto text-[11px]">
+              <div className="max-h-44 space-y-1.5 overflow-y-auto text-[11px]">
                 {unlocks.slice(0, 12).map((u) => (
                   <div
                     key={String(u.id)}
-                    className="flex items-center justify-between rounded-lg border border-white/10 bg-black/25 px-2.5 py-1"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-1.5"
                   >
-                    <span className="text-zinc-200">
+                    <span className="font-medium text-[var(--trc-ink)]">
+                      {u.buyer_username ? `@${String(u.buyer_username)}` : String(u.buyer_user_id ?? "").slice(0, 8)}
+                      {" → "}
+                      {u.recipient_username ? `@${String(u.recipient_username)}` : String(u.recipient_user_id ?? "").slice(0, 8)}
+                      {" · "}
                       {String(u.duration_type)} · {Number(u.price_trc ?? 0)} TRC
                     </span>
-                    <span className="text-zinc-400">{String(u.status)}</span>
+                    <span className="text-[var(--trc-ink-muted)] capitalize">{String(u.status)}</span>
                   </div>
                 ))}
               </div>
@@ -255,41 +288,50 @@ export function AdminMessagingDeskClient() {
         <section className="trc-sheet space-y-3 rounded-2xl p-5">
           <h2 className="text-base font-bold text-[var(--trc-ink)]">DM Abuse Reports ({reports.length})</h2>
           {reports.length === 0 ? (
-            <p className="text-xs text-[var(--trc-ink-muted)]">No abuse reports submitted.</p>
+            <EmptyState
+              variant="inline"
+              title="No abuse reports submitted"
+              description="Reported DM threads will appear here for staff action."
+            />
           ) : (
             <div className="space-y-2">
               {reports.map((r) => (
                 <div
                   key={String(r.id)}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-2.5 text-xs"
                 >
-                  <div>
-                    <p className="font-semibold text-zinc-200">{String(r.reason)}</p>
-                    <p className="text-[11px] text-zinc-400">Status: {String(r.status)}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-[var(--trc-ink)]">{String(r.reason)}</p>
+                    <p className="text-[11px] text-[var(--trc-ink-muted)]">
+                      {r.reporter_username ? `@${String(r.reporter_username)}` : "Member"} reported{" "}
+                      {r.reported_username ? `@${String(r.reported_username)}` : "Member"} · Status: {String(r.status)}
+                    </p>
                   </div>
                   {r.status === "open" && (
                     <div className="flex gap-1.5">
                       <button
                         type="button"
+                        disabled={busy}
                         onClick={() =>
-                          postAction(
+                          void postAction(
                             { action: "review_report", reportId: r.id, status: "actioned" },
                             "Marked report actioned.",
                           )
                         }
-                        className="rounded-lg bg-red-500/20 px-2.5 py-1 text-red-200"
+                        className="rounded-lg border border-rose-500/35 bg-rose-500/15 px-2.5 py-1 font-semibold text-rose-300 cursor-pointer disabled:opacity-50"
                       >
                         Action
                       </button>
                       <button
                         type="button"
+                        disabled={busy}
                         onClick={() =>
-                          postAction(
+                          void postAction(
                             { action: "review_report", reportId: r.id, status: "dismissed" },
                             "Report dismissed.",
                           )
                         }
-                        className="rounded-lg bg-zinc-800 px-2.5 py-1 text-zinc-300"
+                        className="trc-btn-quiet !min-h-0 !px-2.5 !py-1 text-xs disabled:opacity-50"
                       >
                         Dismiss
                       </button>

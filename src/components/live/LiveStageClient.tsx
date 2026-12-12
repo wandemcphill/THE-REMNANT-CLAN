@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Maximize2,
   Minimize2,
@@ -67,9 +68,11 @@ export function LiveStageClient({
   tiktokStats,
   registeredCount,
 }: LiveStageClientProps) {
+  const router = useRouter();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const wheelCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const spinRafRef = useRef<number | null>(null);
 
   const [tab, setTab] = useState<"wheel" | "scoreboard" | "soundboard">("wheel");
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -395,8 +398,9 @@ export function LiveStageClient({
       }
 
       if (t < 1) {
-        requestAnimationFrame(animate);
+        spinRafRef.current = requestAnimationFrame(animate);
       } else {
+        spinRafRef.current = null;
         setSpinning(false);
         const chosen = activeSlices[sliceIdx];
         setWinnerSlot(chosen);
@@ -404,8 +408,25 @@ export function LiveStageClient({
       }
     }
 
-    requestAnimationFrame(animate);
+    spinRafRef.current = requestAnimationFrame(animate);
   }
+
+  // Cancel wheel animation cleanly on unmount or tab switch so audio ticks never leak
+  useEffect(() => {
+    return () => {
+      if (spinRafRef.current !== null) {
+        cancelAnimationFrame(spinRafRef.current);
+        spinRafRef.current = null;
+      }
+    };
+  }, [tab]);
+
+  // Keep fullscreen button synced when user exits fullscreen via Esc key
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
 
   async function handleOfficialServerDraw() {
     if (!offerServerDraw || !wheelSource || wheelSource.startsWith("__")) return;
@@ -423,6 +444,7 @@ export function LiveStageClient({
         data as { winners_selected?: number; replayed?: boolean } | null
       )
     );
+    router.refresh();
   }
 
   function addCustomSlice(e: React.FormEvent) {
@@ -547,7 +569,7 @@ export function LiveStageClient({
             <div className="relative w-full max-w-[420px] aspect-square flex items-center justify-center">
               <canvas
                 ref={wheelCanvasRef}
-                className="h-full w-full object-contain drop-shadow-[0_0_40px_rgba(245,197,66,0.22)]"
+                className="h-full w-full object-contain"
               />
             </div>
 
@@ -595,7 +617,7 @@ export function LiveStageClient({
           <div className="lg:col-span-5 space-y-4">
             {winnerSlot ? (
               <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-500/20 via-black to-rose-500/15 p-6 text-center space-y-3 shadow-2xl">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black uppercase text-black">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--trc-flame)] px-3.5 py-1 text-xs font-black uppercase text-white">
                   <Crown className="h-4 w-4" /> TV SPIN RESULT (NOT PRIZE AUTHORITY)
                 </div>
                 <div className="text-3xl sm:text-4xl font-black text-white break-all">
@@ -879,10 +901,10 @@ export function LiveStageClient({
             <div className="grid grid-cols-2 gap-3">
               {(
                 [
-                  { id: "drumroll", label: "🥁 Suspense Drumroll" },
-                  { id: "fanfare", label: "🎺 Champion Fanfare" },
-                  { id: "airhorn", label: "📢 Arena Hype Horn" },
-                  { id: "countdown", label: "⏱️ Final Countdown" },
+                  { id: "drumroll", label: "Suspense Drumroll" },
+                  { id: "fanfare", label: "Champion Fanfare" },
+                  { id: "airhorn", label: "Arena Hype Horn" },
+                  { id: "countdown", label: "Final Countdown" },
                 ] as const
               ).map((pad) => (
                 <button

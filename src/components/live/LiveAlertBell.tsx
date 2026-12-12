@@ -81,8 +81,17 @@ export function LiveAlertBell({
         setOpen(false);
       }
     }
-    if (open) document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleOutside);
+      window.addEventListener("keydown", handleKey);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKey);
+    };
   }, [open]);
 
   // Listen in realtime to LIVE NOW alert blasts from Mumcy Imisi / Staff
@@ -223,7 +232,9 @@ export function LiveAlertBell({
         {open && (
           <div
             data-surface="dark"
-            className="absolute right-0 mt-2 w-80 rounded-2xl border border-white/15 bg-[#121417] p-4 shadow-2xl z-50 space-y-3 text-white"
+            role="dialog"
+            aria-label="LIVE Show Bell Preferences"
+            className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/15 bg-[#121417] p-4 shadow-2xl z-50 space-y-3 text-white"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -236,6 +247,7 @@ export function LiveAlertBell({
               </div>
               <button
                 type="button"
+                aria-label="Close alert preferences"
                 onClick={() => setOpen(false)}
                 className="text-zinc-400 hover:text-white cursor-pointer"
               >
@@ -302,7 +314,11 @@ export function LiveAlertBell({
 
       {/* Realtime Incoming LIVE Blast Toast */}
       {incomingAlert && (
-        <div className="fixed bottom-20 lg:bottom-6 right-4 z-50 max-w-sm rounded-2xl border-2 border-rose-500 bg-[#0d090e]/95 p-4 shadow-2xl backdrop-blur-xl">
+        <div
+          data-surface="dark"
+          role="alert"
+          className="fixed bottom-24 lg:bottom-6 right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl border-2 border-rose-500 bg-[#0d090e]/95 p-4 shadow-2xl backdrop-blur-xl text-white"
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-rose-300">
               <Radio className="h-4 w-4 text-rose-500 animate-pulse" />
@@ -310,6 +326,7 @@ export function LiveAlertBell({
             </div>
             <button
               type="button"
+              aria-label="Dismiss alert"
               onClick={() => setIncomingAlert(null)}
               className="text-zinc-400 hover:text-white cursor-pointer"
             >

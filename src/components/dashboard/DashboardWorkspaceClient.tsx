@@ -459,12 +459,25 @@ export function DashboardWorkspaceClient({
       p_proof: "dashboard_quick_claim",
     });
     setClaimingMissionId(null);
-    if (!error && !data?.already_completed) {
-      setDoneMissionIds((prev) => [...prev, mission.id]);
+    if (error) {
+      setCheckinToast(`Could not complete mission: ${error.message}`);
+      return;
+    }
+    if (data?.already_completed) {
+      setDoneMissionIds((prev) =>
+        prev.includes(mission.id) ? prev : [...prev, mission.id]
+      );
+      setCheckinToast("You already completed this mission today.");
+      return;
+    }
+    if (data) {
+      setDoneMissionIds((prev) =>
+        prev.includes(mission.id) ? prev : [...prev, mission.id]
+      );
       setPoints((p) => p + (mission.points_reward || 0));
       setTickets((t) => t + (mission.raffle_reward || 0));
       setCheckinToast(
-        `✓ Mission completed! +${mission.points_reward} Points${
+        `Mission completed! +${mission.points_reward} Points${
           mission.raffle_reward
             ? ` & +${mission.raffle_reward} loyalty ticket`
             : ""
@@ -1017,7 +1030,7 @@ export function DashboardWorkspaceClient({
               </div>
               <StatusBanner
                 tone="info"
-                message="TikTok coin-to-bank desk is frozen. Cash out TRC via marketplace sell after converting prize to Ordinary."
+                message="TikTok coin-to-bank desk is frozen. Sell Withdrawable Prize TRC directly to verified traders on the P2P Marketplace (do not convert to Ordinary first)."
               />
 
               {myCashouts.length === 0 ? (

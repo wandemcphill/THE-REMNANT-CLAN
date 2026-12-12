@@ -48,6 +48,7 @@ export function FeedPostCard({
   const [heartBurst, setHeartBurst] = useState(false);
   const [failedMediaUrls, setFailedMediaUrls] = useState<Record<string, boolean>>({});
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const author = post.author;
   const mediaList = post.media || [];
@@ -66,21 +67,26 @@ export function FeedPostCard({
       setRegModalOpen(true);
       return;
     }
+    setActionError(null);
     const supabase = createClient();
     const nextLiked = !liked;
     setLiked(nextLiked);
     setLikesCount((c) => Math.max(0, c + (nextLiked ? 1 : -1)));
 
-    if (nextLiked) {
-      await supabase
-        .from("post_likes")
-        .insert({ post_id: post.id, user_id: currentUser.id });
-    } else {
-      await supabase
-        .from("post_likes")
-        .delete()
-        .eq("post_id", post.id)
-        .eq("user_id", currentUser.id);
+    const { error } = nextLiked
+      ? await supabase
+          .from("post_likes")
+          .insert({ post_id: post.id, user_id: currentUser.id })
+      : await supabase
+          .from("post_likes")
+          .delete()
+          .eq("post_id", post.id)
+          .eq("user_id", currentUser.id);
+
+    if (error && error.code !== "23505") {
+      setLiked(!nextLiked);
+      setLikesCount((c) => Math.max(0, c + (nextLiked ? -1 : 1)));
+      setActionError(error.message);
     }
   }
 
@@ -91,6 +97,7 @@ export function FeedPostCard({
       return;
     }
     if (!commentText.trim()) return;
+    setActionError(null);
 
     const supabase = createClient();
     const { data, error } = await supabase
@@ -103,7 +110,11 @@ export function FeedPostCard({
       .select("*")
       .single();
 
-    if (!error && data) {
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
+    if (data) {
       setComments((prev) => [
         ...prev,
         {
@@ -122,18 +133,23 @@ export function FeedPostCard({
   }
 
   async function handleDeleteComment(commentId: string) {
+    setActionError(null);
     const supabase = createClient();
     const { error } = await supabase
       .from("post_comments")
       .delete()
       .eq("id", commentId);
-    if (!error) {
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    if (error) {
+      setActionError(error.message);
+      return;
     }
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
   }
 
   function handleShare() {
-    const shareUrl = `${window.location.origin}/profile/${author?.username || ""}`;
+    const shareUrl = author?.username
+      ? `${window.location.origin}/profile/${author.username}`
+      : window.location.origin;
     if (navigator.share) {
       navigator
         .share({
@@ -142,10 +158,14 @@ export function FeedPostCard({
           url: shareUrl,
         })
         .catch(() => {});
-    } else {
-      navigator.clipboard.writeText(shareUrl);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
+    } else if (navigator.clipboard) {
+      navigator.clipboard
+        .writeText(shareUrl)
+        .then(() => {
+          setCopiedShare(true);
+          setTimeout(() => setCopiedShare(false), 2000);
+        })
+        .catch(() => {});
     }
   }
 
@@ -154,30 +174,43 @@ export function FeedPostCard({
       {/* Header */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3 min-w-0">
-          <Link
-            href={`/profile/${author?.username || ""}`}
-            className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] flex items-center justify-center font-bold text-[var(--trc-blue)]"
-          >
-            {resolvedAuthorAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={resolvedAuthorAvatar}
-                alt={author?.display_name || "Member"}
-                onError={() => setAvatarFailed(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              (author?.display_name || "TC").slice(0, 2).toUpperCase()
-            )}
-          </Link>
+          {author?.username ? (
+            <Link
+              href={`/profile/${author.username}`}
+              className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] flex items-center justify-center font-bold text-[var(--trc-blue)]"
+            >
+              {resolvedAuthorAvatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={resolvedAuthorAvatar}
+                  alt={author.display_name || "Member"}
+                  loading="lazy"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                (author.display_name || "TC").slice(0, 2).toUpperCase()
+              )}
+            </Link>
+          ) : (
+            <div className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] flex items-center justify-center font-bold text-[var(--trc-blue)]">
+              {(author?.display_name || "TC").slice(0, 2).toUpperCase()}
+            </div>
+          )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Link
-                href={`/profile/${author?.username || ""}`}
-                className="text-sm font-bold text-[var(--trc-ink)] hover:text-[var(--trc-blue)] truncate"
-              >
-                {author?.display_name || "Clan Leader"}
-              </Link>
+              {author?.username ? (
+                <Link
+                  href={`/profile/${author.username}`}
+                  className="text-sm font-bold text-[var(--trc-ink)] hover:text-[var(--trc-blue)] truncate"
+                >
+                  {author.display_name || "Clan Leader"}
+                </Link>
+              ) : (
+                <span className="text-sm font-bold text-[var(--trc-ink)] truncate">
+                  {author?.display_name || "Clan Leader"}
+                </span>
+              )}
               {author?.is_verified && (
                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--trc-blue)] shrink-0" />
               )}
@@ -231,6 +264,7 @@ export function FeedPostCard({
             <img
               src={resolvedActiveMediaUrl}
               alt={post.caption.slice(0, 60) || "Clan media"}
+              loading="lazy"
               className="max-h-[520px] w-full object-cover"
               onError={() =>
                 setFailedMediaUrls((prev) => ({
@@ -260,6 +294,7 @@ export function FeedPostCard({
             <>
               <button
                 type="button"
+                aria-label="Previous photo"
                 onClick={() =>
                   setMediaIdx((i) => (i === 0 ? mediaList.length - 1 : i - 1))
                 }
@@ -269,6 +304,7 @@ export function FeedPostCard({
               </button>
               <button
                 type="button"
+                aria-label="Next photo"
                 onClick={() =>
                   setMediaIdx((i) => (i === mediaList.length - 1 ? 0 : i + 1))
                 }
@@ -343,6 +379,12 @@ export function FeedPostCard({
         </button>
       </div>
 
+      {actionError && (
+        <div className="px-4 pb-2 text-xs font-semibold text-rose-400">
+          {actionError}
+        </div>
+      )}
+
       {/* Comments Section */}
       {commentsOpen && (
         <div className="trc-fade-in space-y-3 border-t border-[var(--trc-border)] px-4 py-3">
@@ -375,6 +417,7 @@ export function FeedPostCard({
                         onClick={() => handleDeleteComment(c.id)}
                         className="text-[var(--trc-ink-muted)] hover:text-rose-400 p-0.5 cursor-pointer"
                         title="Remove comment"
+                        aria-label="Remove comment"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

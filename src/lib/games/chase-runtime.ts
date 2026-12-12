@@ -7,11 +7,21 @@ import {
   DEFAULT_CHASE_RULES,
   type ChaseRulesConfig,
 } from "@/lib/games/chase";
+import { isValidQuizPackId } from "@/lib/quiz-packs/catalog";
+import { drawPackQuestions, toChaseQuestionItems } from "@/lib/quiz-packs/service";
+import type { QuizPackDifficulty, QuizPackId } from "@/lib/quiz-packs/types";
 
 export interface ChaseRuntimeConfigResult {
   enabled: boolean;
   rules: Partial<ChaseRulesConfig>;
   bank: ChaseQuestionItem[];
+}
+
+export interface LoadChaseRuntimeOptions {
+  packId?: QuizPackId | "all_mixed" | string;
+  difficulty?: QuizPackDifficulty | "mixed";
+  targetPoolSize?: number;
+  seed?: string;
 }
 
 type DbLike = {
@@ -47,12 +57,16 @@ function mapQuestionRow(row: Record<string, unknown>): ChaseQuestionItem | null 
     return null;
   }
 
+  const rawFamily =
+    typeof row.question_family_id === "string" && row.question_family_id.trim()
+      ? row.question_family_id.trim()
+      : typeof row.family_id === "string" && row.family_id.trim()
+        ? row.family_id.trim()
+        : `db-${id}`;
+
   return {
     id,
-    familyId:
-      typeof row.family_id === "string" && row.family_id.trim()
-        ? row.family_id.trim()
-        : `db-${id}`,
+    familyId: rawFamily,
     category:
       typeof row.category === "string" && row.category.trim() ? row.category.trim() : "General",
     difficulty: normalizeDifficulty(row.difficulty),
@@ -60,8 +74,10 @@ function mapQuestionRow(row: Record<string, unknown>): ChaseQuestionItem | null 
     options,
     correctOptionId,
     explanation: typeof row.explanation === "string" ? row.explanation : "",
-    language: typeof row.language === "string" && row.language.trim() ? row.language.trim() : "English",
-    source: typeof row.source === "string" && row.source.trim() ? row.source.trim() : "trc_curated",
+    language:
+      typeof row.language === "string" && row.language.trim() ? row.language.trim() : "en",
+    source:
+      typeof row.source === "string" && row.source.trim() ? row.source.trim() : "trc_curated",
     provenance:
       typeof row.provenance === "string" && row.provenance.trim()
         ? row.provenance.trim()
@@ -71,17 +87,67 @@ function mapQuestionRow(row: Record<string, unknown>): ChaseQuestionItem | null 
 
 /**
  * Loads authoritative CHASE config and approved question bank from PostgreSQL when available,
- * falling back seamlessly to `DEFAULT_CHASE_RULES` and `CHASE_QUESTION_SEED_PACK` if the
- * runtime environment has no DB client or fewer approved DB questions than required.
+ * enriching the pool with TRC's 559,500+ multi-field verified question engine so 4-player
+ * matches and sudden-death tiebreakers never exhaust non-repeating questions.
  */
 export async function loadChaseRuntimeConfigAndBank(
   db: DbLike | null | undefined,
+  options: LoadChaseRuntimeOptions = {},
 ): Promise<ChaseRuntimeConfigResult> {
+  const targetPool = Math.max(120, options.targetPoolSize ?? 140);
+  const selectedPack =
+    options.packId && isValidQuizPackId(options.packId) ? options.packId : null;
+  const difficulty = options.difficulty ?? "mixed";
+  const drawSeed = options.seed ?? `chase-rt:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+
+  const padWithMultiFieldPack = (baseBank: ChaseQuestionItem[]): ChaseQuestionItem[] => {
+    const seenIds = new Set(baseBank.map((q) => q.id));
+    const seenFamilies = new Set(baseBank.map((q) => q.familyId));
+    const out = [...baseBank];
+
+    if (out.length < targetPool) {
+      const drawn = toChaseQuestionItems(
+        drawPackQuestions({
+          packIds: selectedPack ? [selectedPack] : undefined,
+          count: Math.min(200, targetPool - out.length + 20),
+          difficulty,
+          seed: drawSeed,
+          excludeFamilyIds: seenFamilies,
+        }),
+      );
+      for (const item of drawn) {
+        if (!seenIds.has(item.id) && !seenFamilies.has(item.familyId)) {
+          seenIds.add(item.id);
+          seenFamilies.add(item.familyId);
+          out.push(item);
+        }
+        if (out.length >= targetPool) break;
+      }
+    }
+
+    if (out.length < targetPool) {
+      for (const seedItem of CHASE_QUESTION_SEED_PACK) {
+        if (!seenIds.has(seedItem.id)) {
+          seenIds.add(seedItem.id);
+          out.push(seedItem);
+        }
+      }
+    }
+    return out;
+  };
+
   if (!db) {
+    if (selectedPack) {
+      return {
+        enabled: true,
+        rules: DEFAULT_CHASE_RULES,
+        bank: padWithMultiFieldPack([]),
+      };
+    }
     return {
       enabled: true,
       rules: DEFAULT_CHASE_RULES,
-      bank: [...CHASE_QUESTION_SEED_PACK],
+      bank: padWithMultiFieldPack([...CHASE_QUESTION_SEED_PACK]),
     };
   }
 
@@ -95,7 +161,7 @@ export async function loadChaseRuntimeConfigAndBank(
       db
         .from("trc_questions")
         .select(
-          "id, prompt, category, difficulty, options_canonical, correct_option_id, explanation, language, source, review_status",
+          "id, question_family_id, prompt, category, difficulty, options_canonical, correct_option_id, explanation, language, source, provenance, review_status",
         )
         .eq("review_status", "approved")
         .not("correct_option_id", "is", null)
@@ -140,19 +206,20 @@ export async function loadChaseRuntimeConfigAndBank(
     if (Array.isArray(rows)) {
       dbQuestions = rows
         .map((r) => mapQuestionRow(r as Record<string, unknown>))
-        .filter((item): item is ChaseQuestionItem => item !== null);
+        .filter((item): item is ChaseQuestionItem => item !== null)
+        .filter((item) => {
+          if (selectedPack && item.category !== selectedPack) return false;
+          if (difficulty !== "mixed" && item.difficulty !== difficulty) return false;
+          return true;
+        });
     }
   } catch {
     // Graceful fallback when running in partial/unit-test DB stubs
   }
 
-  const perStage = rules.questionsPerPlayerPerStage ?? DEFAULT_CHASE_RULES.questionsPerPlayerPerStage;
-  const minNeeded4P = 9 * perStage;
-  let bank: ChaseQuestionItem[] = dbQuestions;
-  if (bank.length < minNeeded4P) {
-    const seenIds = new Set(bank.map((q) => q.id));
-    bank = [...bank, ...CHASE_QUESTION_SEED_PACK.filter((q) => !seenIds.has(q.id))];
-  }
-
-  return { enabled, rules, bank };
+  return {
+    enabled,
+    rules,
+    bank: padWithMultiFieldPack(dbQuestions),
+  };
 }

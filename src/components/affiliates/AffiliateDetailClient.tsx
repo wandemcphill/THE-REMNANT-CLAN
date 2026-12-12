@@ -294,9 +294,13 @@ export function AffiliateDetailClient({
     const url = `${window.location.origin}/affiliates/${affiliate.slug}${
       withJoinFlag ? "?join=1" : ""
     }`;
-    void navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2500);
+      })
+      .catch(() => {});
   }
 
   async function handleJoinClick() {
@@ -329,8 +333,9 @@ export function AffiliateDetailClient({
       }
       if (data) {
         setMembers((prev) => [data as AffiliateCommunityMember, ...prev]);
+        setMemberTotal((n) => n + 1);
         setToast(
-          `✓ Welcome to ${affiliate.community_name}! Direct messaging with the Host & Moderators is now unlocked.`
+          `Subscribed to ${affiliate.community_name}! Box Games, votes and community posts are now open to you.`
         );
         router.refresh();
       }
@@ -405,18 +410,21 @@ export function AffiliateDetailClient({
 
   async function handleLeaveCommunity() {
     if (!currentUser) return;
+    setError(null);
     const supabase = createClient();
     const { error: delErr } = await supabase
       .from("affiliate_community_members")
       .delete()
       .eq("affiliate_id", affiliate.id)
       .eq("user_id", currentUser.id);
-    if (!delErr) {
-      setMembers((prev) => prev.filter((m) => m.user_id !== currentUser.id));
-      setMemberTotal((n) => Math.max(0, n - 1));
-      setToast(`Unsubscribed from ${affiliate.community_name}.`);
-      router.refresh();
+    if (delErr) {
+      setError(delErr.message);
+      return;
     }
+    setMembers((prev) => prev.filter((m) => m.user_id !== currentUser.id));
+    setMemberTotal((n) => Math.max(0, n - 1));
+    setToast(`Unsubscribed from ${affiliate.community_name}.`);
+    router.refresh();
   }
 
   // Affiliate Top Gifters leaderboard calculation
@@ -686,15 +694,18 @@ export function AffiliateDetailClient({
 
   async function handleRemoveModerator(modRowId: string) {
     if (!isOwner) return;
+    setError(null);
     const supabase = createClient();
     const { error: delErr } = await supabase
       .from("affiliate_moderators")
       .delete()
       .eq("id", modRowId);
-    if (!delErr) {
-      setModerators((prev) => prev.filter((m) => m.id !== modRowId));
-      router.refresh();
+    if (delErr) {
+      setError(delErr.message);
+      return;
     }
+    setModerators((prev) => prev.filter((m) => m.id !== modRowId));
+    router.refresh();
   }
 
   async function handleInviteMemberByUsername(e: React.FormEvent) {
@@ -1021,7 +1032,7 @@ export function AffiliateDetailClient({
                 onClick={() => setTab(item.id)}
                 className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
                   active
-                    ? "bg-[var(--trc-blue)] text-white shadow"
+                    ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow"
                     : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)] hover:bg-[var(--trc-surface-elevated)]"
                 }`}
               >

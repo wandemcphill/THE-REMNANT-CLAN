@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Images, Film, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -35,6 +35,27 @@ export function AlbumsGalleryClient({
   const [activeAlbum, setActiveAlbum] = useState<AlbumWithMedia | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
   const visibleClips = standaloneClips.filter((item) => !isFillerMedia(item.media_url));
+  const visibleAlbums = albums
+    .map((album) => {
+      const realMedia = album.media.filter((item) => !isFillerMedia(item.media_url));
+      const previewUrl =
+        (album.cover_url && !isFillerMedia(album.cover_url) ? album.cover_url : null) ||
+        realMedia[0]?.media_url ||
+        null;
+      return { album, realMedia, previewUrl };
+    })
+    .filter((entry): entry is { album: AlbumWithMedia; realMedia: PostMedia[]; previewUrl: string } =>
+      Boolean(entry.previewUrl)
+    );
+
+  useEffect(() => {
+    if (!activeAlbum) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setActiveAlbum(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeAlbum]);
 
   return (
     <div className="space-y-8">
@@ -61,14 +82,10 @@ export function AlbumsGalleryClient({
       {/* Photo Albums Grid */}
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 font-display text-base font-bold text-white">
-          <Images className="h-4 w-4 text-amber-300" /> Curated Photo Albums ({albums.length})
+          <Images className="h-4 w-4 text-amber-300" /> Curated Photo Albums ({visibleAlbums.length})
         </h2>
 
-        {!albums.some(
-          (album) =>
-            (Boolean(album.cover_url) && !isFillerMedia(album.cover_url)) ||
-            album.media.some((item) => !isFillerMedia(item.media_url))
-        ) ? (
+        {visibleAlbums.length === 0 ? (
           <EmptyState
             title="No clan photos yet"
             description="Highlights will appear here when the clan posts its own photos."
@@ -76,13 +93,23 @@ export function AlbumsGalleryClient({
         ) : null}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {albums.map((album) => {
-            const realMedia = album.media.filter((item) => !isFillerMedia(item.media_url));
-            const previewUrl =
-              (album.cover_url && !isFillerMedia(album.cover_url) ? album.cover_url : null) ||
-              realMedia[0]?.media_url ||
-              null;
-            if (!previewUrl) return null;
+          {visibleAlbums.map(({ album, realMedia, previewUrl }) => {
+            const mediaForLightbox: PostMedia[] =
+              realMedia.length > 0
+                ? realMedia
+                : [
+                    {
+                      id: `cover-${album.id}`,
+                      post_id: album.id,
+                      album_id: album.id,
+                      media_url: previewUrl,
+                      media_type: "image",
+                      thumbnail_url: previewUrl,
+                      duration_seconds: null,
+                      storage_provider: "external",
+                      sort_order: 0,
+                    },
+                  ];
             return (
               <button
                 key={album.id}
@@ -90,7 +117,7 @@ export function AlbumsGalleryClient({
                 onClick={() => {
                   setActiveAlbum({
                     ...album,
-                    media: realMedia.length ? realMedia : album.media,
+                    media: mediaForLightbox,
                   });
                   setSlideIdx(0);
                 }}
@@ -101,6 +128,7 @@ export function AlbumsGalleryClient({
                   <img
                     src={previewUrl}
                     alt={album.title}
+                    loading="lazy"
                     className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                   />
                   <div className="absolute right-3 top-3 rounded-full bg-black/80 border border-amber-400/40 px-2.5 py-1 text-[10px] font-bold text-amber-300">
@@ -154,6 +182,7 @@ export function AlbumsGalleryClient({
                 <img
                   src={item.media_url}
                   alt={item.caption || "Clan media"}
+                  loading="lazy"
                   className="h-full w-full object-cover"
                 />
               )}
@@ -173,8 +202,14 @@ export function AlbumsGalleryClient({
 
       {/* Fullscreen Album Lightbox */}
       {activeAlbum && activeAlbum.media.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
-          <div className="relative w-full max-w-3xl trc-card-glow rounded-3xl overflow-hidden">
+        <div
+          data-surface="dark"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeAlbum.title}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
+        >
+          <div className="relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-3xl border border-white/15 bg-[#121417] text-[#F4F6F8] shadow-2xl">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
               <div>
                 <h3 className="font-display text-sm font-bold text-white">
@@ -187,6 +222,7 @@ export function AlbumsGalleryClient({
               <button
                 type="button"
                 onClick={() => setActiveAlbum(null)}
+                aria-label="Close album lightbox"
                 className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
@@ -213,6 +249,7 @@ export function AlbumsGalleryClient({
                 <>
                   <button
                     type="button"
+                    aria-label="Previous item"
                     onClick={() =>
                       setSlideIdx((i) =>
                         i === 0 ? activeAlbum.media.length - 1 : i - 1
@@ -224,6 +261,7 @@ export function AlbumsGalleryClient({
                   </button>
                   <button
                     type="button"
+                    aria-label="Next item"
                     onClick={() =>
                       setSlideIdx((i) =>
                         i === activeAlbum.media.length - 1 ? 0 : i + 1

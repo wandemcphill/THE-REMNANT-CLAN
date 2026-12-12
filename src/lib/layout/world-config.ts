@@ -90,6 +90,7 @@ export interface NavLinkSpec {
   label: string;
   shortLabel?: string;
   matchPrefixes?: readonly string[];
+  exact?: boolean;
 }
 
 export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
@@ -140,7 +141,7 @@ export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
 ];
 
 export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
-  { href: "/live", label: "Live Chat", shortLabel: "Live" },
+  { href: "/live", label: "Live Chat", shortLabel: "Live", exact: true },
   { href: "/chase", label: "Chase Game", shortLabel: "Chase" },
   { href: "/arena", label: "Game Arena", shortLabel: "Arena" },
   { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
@@ -153,7 +154,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
 ];
 
 export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
-  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"] },
+  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"], exact: true },
   { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
   {
     href: "/marketplace/buy",
@@ -178,6 +179,9 @@ export const TRADER_RAIL_LINKS: readonly NavLinkSpec[] = [
 
 export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
   const clean = (pathname || "/").split("?")[0] || "/";
+  if (item.exact) {
+    return clean === item.href;
+  }
   if (item.href === "/" && (!item.matchPrefixes || item.matchPrefixes.length === 1)) {
     return clean === "/";
   }

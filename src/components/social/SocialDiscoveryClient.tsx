@@ -23,6 +23,7 @@ import {
 } from "@/components/social/ActivityFeedList";
 import { followTargetForProfileRole } from "@/lib/follows/rules";
 import type { ClanRole } from "@/types/database";
+import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type HubTab = "following_feed" | "discover" | "favourites";
 type DiscoveryFilter = "trending" | "chase" | "levels" | "gifters" | "active";
@@ -63,6 +64,7 @@ export function SocialDiscoveryClient({
   const [tab, setTab] = useState<HubTab>(signedIn ? "following_feed" : "discover");
   const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>("trending");
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [feedScope, setFeedScope] = useState<"following" | "global">(
     signedIn ? "following" : "global",
   );
@@ -70,16 +72,29 @@ export function SocialDiscoveryClient({
   const [discoverItems, setDiscoverItems] = useState<DiscoveryPlayer[]>([]);
   const [favourites, setFavourites] = useState<FavouriteRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     if (tab !== "following_feed") return;
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     fetch(`/api/activity/feed?scope=${feedScope}&limit=30`)
-      .then((r) => r.json())
-      .then((json) => {
+      .then(async (r) => {
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(json.error || "Could not load activity feed.");
         if (!cancelled && Array.isArray(json.items)) setFeedItems(json.items);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Could not load feed.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -93,12 +108,19 @@ export function SocialDiscoveryClient({
     if (tab !== "discover") return;
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     fetch(
-      `/api/discovery?tab=${discoveryFilter}&q=${encodeURIComponent(query)}&limit=24`,
+      `/api/discovery?tab=${discoveryFilter}&q=${encodeURIComponent(debouncedQuery)}&limit=24`,
     )
-      .then((r) => r.json())
-      .then((json) => {
+      .then(async (r) => {
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(json.error || "Could not load players.");
         if (!cancelled && Array.isArray(json.items)) setDiscoverItems(json.items);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Could not load players.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -106,16 +128,23 @@ export function SocialDiscoveryClient({
     return () => {
       cancelled = true;
     };
-  }, [tab, discoveryFilter, query]);
+  }, [tab, discoveryFilter, debouncedQuery]);
 
   useEffect(() => {
     if (tab !== "favourites" || !signedIn) return;
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     fetch("/api/favourites")
-      .then((r) => r.json())
-      .then((json) => {
+      .then(async (r) => {
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(json.error || "Could not load favourites.");
         if (!cancelled && Array.isArray(json.items)) setFavourites(json.items);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Could not load favourites.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -222,6 +251,8 @@ export function SocialDiscoveryClient({
         </Link>
       </div>
 
+      {loadError ? <StatusBanner tone="error" message={loadError} /> : null}
+
       {/* TAB: ACTIVITY FEED */}
       {tab === "following_feed" && (
         <div className="space-y-4">
@@ -232,7 +263,7 @@ export function SocialDiscoveryClient({
                 onClick={() => setFeedScope("following")}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                   feedScope === "following"
-                    ? "bg-amber-400 text-black"
+                    ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                     : "border border-[var(--trc-border)] opacity-80"
                 }`}
               >
@@ -244,7 +275,7 @@ export function SocialDiscoveryClient({
               onClick={() => setFeedScope("global")}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                 feedScope === "global"
-                  ? "bg-amber-400 text-black"
+                  ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                   : "border border-[var(--trc-border)] opacity-80"
               }`}
             >
@@ -253,10 +284,7 @@ export function SocialDiscoveryClient({
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-xs opacity-75 gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Loading feed...</span>
-            </div>
+            <LoadingSkeleton rows={4} />
           ) : (
             <ActivityFeedList
               items={feedItems}
@@ -288,7 +316,7 @@ export function SocialDiscoveryClient({
                     onClick={() => setDiscoveryFilter(f.id)}
                     className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       discoveryFilter === f.id
-                        ? "bg-amber-400 text-black"
+                        ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                         : "border border-[var(--trc-border)] opacity-80"
                     }`}
                   >
@@ -312,10 +340,7 @@ export function SocialDiscoveryClient({
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-xs opacity-75 gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Discovering players...</span>
-            </div>
+            <LoadingSkeleton rows={5} />
           ) : discoverItems.length === 0 ? (
             <div className="trc-card rounded-3xl p-6 text-center text-xs opacity-75">
               No discoverable players matched your filter.
@@ -372,6 +397,11 @@ export function SocialDiscoveryClient({
                         onClick={() => toggleFavourite(player.id, player.isFavourite)}
                         className="trc-btn-quiet inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs cursor-pointer"
                         title="Private favourite"
+                        aria-label={
+                          player.isFavourite
+                            ? `Remove ${player.display_name} from favourites`
+                            : `Add ${player.display_name} to favourites`
+                        }
                       >
                         <Star
                           className={`h-3.5 w-3.5 ${
@@ -395,10 +425,7 @@ export function SocialDiscoveryClient({
             Favourites are strictly private shortcuts for your account — they are never shown publicly or counted as followers.
           </p>
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-xs opacity-75 gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Loading favourites...</span>
-            </div>
+            <LoadingSkeleton rows={4} />
           ) : favourites.length === 0 ? (
             <div className="trc-card rounded-3xl p-6 text-center text-xs opacity-75">
               You haven&apos;t added any private favourites yet. Open any player card to add them!

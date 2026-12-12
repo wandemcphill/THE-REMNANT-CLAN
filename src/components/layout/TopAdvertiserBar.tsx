@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Search, Wallet } from "lucide-react";
@@ -24,6 +25,7 @@ interface TopAdvertiserBarProps {
   unreadCount?: number;
   registeredMemberCount?: number | null;
   showOps?: boolean;
+  opsHref?: string;
   isLiveNow?: boolean;
   walletTotal?: number | null;
   onOpenWalletDrawer: () => void;
@@ -36,6 +38,7 @@ export function TopAdvertiserBar({
   unreadCount = 0,
   registeredMemberCount = null,
   showOps = false,
+  opsHref = "/admin",
   isLiveNow = false,
   walletTotal = null,
   onOpenWalletDrawer,
@@ -44,6 +47,7 @@ export function TopAdvertiserBar({
 }: TopAdvertiserBarProps) {
   const pathname = usePathname() || "/";
   const { world } = useTrcWorld();
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const registeredLabel = formatRegisteredCount(registeredMemberCount);
   const registeredCompact = formatRegisteredCountCompact(registeredMemberCount);
 
@@ -83,7 +87,12 @@ export function TopAdvertiserBar({
 
         {/* Center: Constant Tri-World Mode Switcher Spine (Desktop) */}
         <div className="hidden lg:flex shrink-0">
-          <WorldSwitcherBar showOps={showOps} isLiveNow={isLiveNow} variant="desktop" />
+          <WorldSwitcherBar
+            showOps={showOps}
+            opsHref={opsHref}
+            isLiveNow={isLiveNow}
+            variant="desktop"
+          />
         </div>
 
         {/* Right: Command Input + Vault Chip + Icon Cluster + Profile */}
@@ -120,7 +129,7 @@ export function TopAdvertiserBar({
             <NotificationInboxBadge userId={currentUser?.id ?? null} />
             <LiveAlertBell currentUserId={currentUser?.id ?? null} />
             {world === "clan" ? (
-              <div className="hidden xl:block">
+              <div className="hidden lg:block">
                 <ThemeSwitcher iconOnly placement="bottom" align="right" />
               </div>
             ) : null}
@@ -132,12 +141,13 @@ export function TopAdvertiserBar({
               aria-label={currentUser.display_name}
               className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-1.5 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-blue)] sm:max-w-[14rem] sm:px-2.5"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--trc-blue)] text-[11px] font-black text-white">
-                {currentUser.avatar_url ? (
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--trc-blue)] text-[11px] font-black text-[var(--trc-blue-ink)]">
+                {currentUser.avatar_url && !avatarFailed ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={currentUser.avatar_url}
                     alt=""
+                    onError={() => setAvatarFailed(true)}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -189,7 +199,7 @@ export function TopAdvertiserBar({
                   aria-current={active ? "page" : undefined}
                   className={`relative shrink-0 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
                     active
-                      ? "bg-[var(--trc-blue)] text-white shadow-sm"
+                      ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm"
                       : "text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
                   }`}
                 >
@@ -203,7 +213,12 @@ export function TopAdvertiserBar({
 
       {/* Tier 2 Mobile (<lg): Compact World Switcher Pill */}
       <div className="lg:hidden border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/95 px-3 py-1.5">
-        <WorldSwitcherBar showOps={showOps} isLiveNow={isLiveNow} variant="mobile" />
+        <WorldSwitcherBar
+          showOps={showOps}
+          opsHref={opsHref}
+          isLiveNow={isLiveNow}
+          variant="mobile"
+        />
       </div>
     </header>
   );

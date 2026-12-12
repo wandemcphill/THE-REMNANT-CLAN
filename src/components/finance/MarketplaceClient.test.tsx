@@ -6,6 +6,10 @@ import { MarketplaceClient } from "@/components/finance/MarketplaceClient";
 
 const rpc = vi.fn();
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
+
 vi.mock("next/link", () => ({
   default: ({
     href,

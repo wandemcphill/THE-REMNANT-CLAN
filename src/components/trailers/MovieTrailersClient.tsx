@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Clapperboard,
@@ -84,9 +84,11 @@ export function MovieTrailersClient({
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const stageVideoRef = useRef<HTMLDivElement | null>(null);
+  const viewedIdsRef = useRef<Set<string>>(new Set());
 
   const filteredTrailers = useMemo(
     () =>
@@ -101,6 +103,24 @@ export function MovieTrailersClient({
     filteredTrailers[0] ||
     trailers[0] ||
     null;
+
+  useEffect(() => {
+    if (!currentUser || !activeTrailer?.id) return;
+    if (viewedIdsRef.current.has(activeTrailer.id)) return;
+    viewedIdsRef.current.add(activeTrailer.id);
+    const targetId = activeTrailer.id;
+    const supabase = createClient();
+    void supabase
+      .rpc("trc_increment_media_view", { p_kind: "trailer", p_id: targetId })
+      .then(({ data, error: rpcErr }) => {
+        if (rpcErr || typeof data !== "number") return;
+        setTrailers((prev) =>
+          prev.map((item) =>
+            item.id === targetId ? { ...item, views_count: data } : item
+          )
+        );
+      });
+  }, [currentUser, activeTrailer?.id]);
 
   async function handleTrailerVideoSelected(
     e: React.ChangeEvent<HTMLInputElement>
@@ -292,15 +312,19 @@ export function MovieTrailersClient({
 
   async function handleDeleteTrailer(trailerId: string) {
     if (!canDelete) return;
+    setError(null);
     const supabase = createClient();
     const { error: delErr } = await supabase
       .from("movie_trailers")
       .delete()
       .eq("id", trailerId);
-    if (!delErr) {
-      setTrailers((prev) => prev.filter((t) => t.id !== trailerId));
-      router.refresh();
+    if (delErr) {
+      setError(delErr.message);
+      return;
     }
+    setConfirmDeleteId(null);
+    setTrailers((prev) => prev.filter((t) => t.id !== trailerId));
+    router.refresh();
   }
 
   return (
@@ -342,6 +366,7 @@ export function MovieTrailersClient({
           <button
             type="button"
             onClick={() => setShowStudio(false)}
+            aria-label="Close trailer upload studio"
             className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -578,7 +603,10 @@ export function MovieTrailersClient({
               />
             </div>
 
-            <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between space-y-4 bg-gradient-to-b from-[#121018] to-[#09090d]">
+            <div
+              data-surface="dark"
+              className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between space-y-4 bg-gradient-to-b from-[#121018] to-[#09090d] text-[#F4F6F8]"
+            >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-rose-600/90 px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
@@ -670,6 +698,7 @@ export function MovieTrailersClient({
                       type="button"
                       onClick={() => void toggleFeatured(activeTrailer)}
                       title="Toggle Homepage Spotlight"
+                      aria-label="Toggle Homepage Spotlight"
                       className={`cursor-pointer text-xs font-bold ${
                         activeTrailer.is_featured
                           ? "rounded-xl border border-amber-400 bg-amber-400/20 px-3 py-2.5 text-amber-200"
@@ -680,16 +709,35 @@ export function MovieTrailersClient({
                     </button>
                   )}
 
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteTrailer(activeTrailer.id)}
-                      title="Delete trailer"
-                      className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
+                  {canDelete &&
+                    (confirmDeleteId === activeTrailer.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteTrailer(activeTrailer.id)}
+                          className="rounded-xl border border-rose-500 bg-rose-600 px-2.5 py-2 text-[11px] font-extrabold text-white cursor-pointer"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-xl border border-white/20 px-2.5 py-2 text-[11px] font-bold text-zinc-200 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(activeTrailer.id)}
+                        title="Delete trailer"
+                        aria-label="Delete trailer"
+                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    ))}
                 </div>
               </div>
             </div>
@@ -716,7 +764,7 @@ export function MovieTrailersClient({
               onClick={() => setGenreFilter("all")}
               className={`shrink-0 cursor-pointer text-xs font-bold ${
                 genreFilter === "all"
-                  ? "rounded-xl bg-amber-400 px-3.5 py-2 text-black"
+                  ? "rounded-xl bg-[var(--trc-blue)] px-3.5 py-2 text-[var(--trc-blue-ink)]"
                   : "trc-btn-quiet"
               }`}
             >
@@ -729,7 +777,7 @@ export function MovieTrailersClient({
                 onClick={() => setGenreFilter(g)}
                 className={`shrink-0 cursor-pointer text-xs font-bold ${
                   genreFilter === g
-                    ? "rounded-xl bg-amber-400 px-3.5 py-2 text-black"
+                    ? "rounded-xl bg-[var(--trc-blue)] px-3.5 py-2 text-[var(--trc-blue-ink)]"
                     : "trc-btn-quiet"
                 }`}
               >
@@ -738,6 +786,15 @@ export function MovieTrailersClient({
             ))}
           </div>
 
+          {filteredTrailers.length === 0 ? (
+            <EmptyState
+              eyebrow="Trailers"
+              title={`No trailers in ${genreFilter}`}
+              description="Switch back to All Trailers to browse every premiere."
+              actionLabel="Show All Trailers"
+              onAction={() => setGenreFilter("all")}
+            />
+          ) : (
           <div className="trc-card rounded-3xl p-5 sm:p-6">
             {filteredTrailers.map((tr) => {
               const isSelected = activeTrailer?.id === tr.id;
@@ -767,6 +824,7 @@ export function MovieTrailersClient({
                         <img
                           src={tr.poster_file_url}
                           alt={tr.title}
+                          loading="lazy"
                           className="h-full w-full object-cover opacity-85"
                         />
                       ) : (
@@ -811,6 +869,7 @@ export function MovieTrailersClient({
               );
             })}
           </div>
+          )}
         </section>
       )}
 

@@ -130,6 +130,7 @@ export function CampaignsAdminClient({
     Record<string, { instructions: string; evidence: string; reason: string }>
   >({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [confirmCloseId, setConfirmCloseId] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   async function reload() {
@@ -314,6 +315,7 @@ export function CampaignsAdminClient({
       } else {
         setMsg(`Campaign status updated to ${status}.`);
       }
+      setConfirmCloseId(null);
       await reload();
       router.refresh();
     });
@@ -494,7 +496,7 @@ export function CampaignsAdminClient({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="trc-eyebrow">Promotions</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
               {editingId ? "Edit promotional campaign" : "Create promotional campaign"}
             </h2>
           </div>
@@ -574,20 +576,20 @@ export function CampaignsAdminClient({
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
           />
-          <label className="text-xs text-zinc-500">
+          <label className="text-xs text-[var(--trc-ink-muted)]">
             Starts at
             <input
               type="datetime-local"
-              className="mt-1 w-full trc-field px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 w-full trc-field px-3 py-2 text-sm"
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
             />
           </label>
-          <label className="text-xs text-zinc-500">
+          <label className="text-xs text-[var(--trc-ink-muted)]">
             Ends at
             <input
               type="datetime-local"
-              className="mt-1 w-full trc-field px-3 py-2 text-sm text-zinc-100"
+              className="mt-1 w-full trc-field px-3 py-2 text-sm"
               value={endsAt}
               onChange={(e) => setEndsAt(e.target.value)}
             />
@@ -628,7 +630,7 @@ export function CampaignsAdminClient({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="trc-eyebrow">Queue</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Review desk</h2>
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Review desk</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -650,10 +652,10 @@ export function CampaignsAdminClient({
                   key={s}
                   type="button"
                   onClick={() => loadQueue(s, campaignFilterId)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize cursor-pointer ${
                     reviewFilter === s
-                      ? "bg-amber-400 text-black"
-                      : "text-zinc-400 hover:text-white"
+                      ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
+                      : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                   }`}
                 >
                   {s}
@@ -753,7 +755,7 @@ export function CampaignsAdminClient({
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Ledger</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Campaigns</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Campaigns</h2>
         </div>
         {rows.length === 0 ? (
           <EmptyState
@@ -834,13 +836,34 @@ export function CampaignsAdminClient({
                       </button>
                     ) : null}
                     {c.status !== "closed" && canCloseCampaigns ? (
-                      <button
-                        type="button"
-                        className="rounded-md border border-rose-500/40 px-3 py-1.5 text-xs text-rose-200"
-                        onClick={() => setStatus(c.id, "closed")}
-                      >
-                        Close
-                      </button>
+                      confirmCloseId === c.id ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={pending}
+                            className="rounded-md border border-rose-500/50 bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-200 cursor-pointer disabled:opacity-50"
+                            onClick={() => setStatus(c.id, "closed")}
+                          >
+                            Confirm Close
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pending}
+                            className="trc-btn-quiet !min-h-0 !px-2.5 !py-1.5 text-xs"
+                            onClick={() => setConfirmCloseId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rounded-md border border-rose-500/40 px-3 py-1.5 text-xs text-rose-200 cursor-pointer"
+                          onClick={() => setConfirmCloseId(c.id)}
+                        >
+                          Close
+                        </button>
+                      )
                     ) : null}
                     {c.status !== "closed" ? (
                       <button

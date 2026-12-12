@@ -329,7 +329,7 @@ function AuthCard() {
             {error ? (
               <StatusBanner
                 tone="error"
-                title="Sign-in blocked"
+                title={mode === "register" ? "Registration issue" : "Sign-in blocked"}
                 message={error}
                 className="mb-4"
               />

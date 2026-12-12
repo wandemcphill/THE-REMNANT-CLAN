@@ -84,8 +84,8 @@ export const ROLE_META: Record<
     shortBadge: "PARTNER",
     sealTheme: {
       primary: "#FBBF24",
-      secondary: "#A855F7",
-      ringBg: "#120B1D",
+      secondary: "#2454FF",
+      ringBg: "#0A1426",
       title: "VERIFIED PARTNER SEAL",
     },
     badgeClass: "bg-sky-500/20 text-sky-200 border-sky-400/40",
@@ -99,7 +99,7 @@ export const ROLE_META: Record<
       ringBg: "#091224",
       title: "AFFILIATE CREATOR SEAL",
     },
-    badgeClass: "bg-indigo-500/20 text-indigo-200 border-indigo-400/40",
+    badgeClass: "bg-indigo-500/15 text-indigo-300 border-indigo-400/40",
   },
   member: {
     label: "Clan Member",

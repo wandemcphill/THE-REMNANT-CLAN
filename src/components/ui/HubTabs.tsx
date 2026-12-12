@@ -34,9 +34,7 @@ export function HubTabs({
   const activeClass =
     world === "stage"
       ? "bg-[var(--trc-flame)] text-white shadow-sm"
-      : world === "clan"
-        ? "bg-[var(--trc-blue)] text-white shadow-sm"
-        : "bg-[var(--trc-blue)] text-white shadow-sm";
+      : "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm";
 
   return (
     <nav
@@ -58,7 +56,9 @@ export function HubTabs({
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums ${
                   active
-                    ? "bg-white/20 text-white"
+                    ? world === "stage"
+                      ? "bg-white/20 text-white"
+                      : "bg-black/15 text-[var(--trc-blue-ink)]"
                     : "bg-[var(--trc-surface-2)] text-[var(--trc-ink)]"
                 }`}
               >

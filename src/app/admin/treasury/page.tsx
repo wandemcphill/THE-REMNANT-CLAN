@@ -2,6 +2,7 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 import {
   canTransferTreasury,
   canViewTreasuryHistory,
@@ -49,6 +50,9 @@ export default async function AdminTreasuryPage() {
 
   if (!canViewTreasuryPage(isOwner, permission)) redirect("/");
 
+  const canHistory = canViewTreasuryHistory(isOwner, permission);
+  const reconcileClient = isOwner ? supabase : createServiceRoleClient() ?? supabase;
+
   const [
     { data: reconciliation },
     { data: settings },
@@ -59,7 +63,9 @@ export default async function AdminTreasuryPage() {
     { data: manualPurchaseOrders },
     { data: treasuryPermissions },
   ] = await Promise.all([
-    supabase.rpc("trc_coin_reconcile_supply"),
+    isOwner || canHistory
+      ? reconcileClient.rpc("trc_coin_reconcile_supply")
+      : Promise.resolve({ data: null }),
     supabase.from("trc_coin_finance_settings").select("*").eq("id", "trc").maybeSingle(),
     supabase
       .from("trc_trader_profiles")

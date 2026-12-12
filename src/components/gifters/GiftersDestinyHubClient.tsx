@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
 import { formatTikTokCompact } from "@/lib/tiktok-stats";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type BoardCategory = "host_gifters" | "destiny_helpers";
 type Timeframe = "weekly" | "monthly" | "all_time";
@@ -44,7 +44,10 @@ export function GiftersDestinyHubClient({
   const [timeframe, setTimeframe] = useState<Timeframe>("all_time");
   const [giftEvents, setGiftEvents] = useState<TikTokGiftEvent[]>(initialGiftEvents);
   const [syncing, setSyncing] = useState(false);
-  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [syncNotice, setSyncNotice] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
 
   // Moderator / Live Connector Quick Log Modal/Form
   const [showLogForm, setShowLogForm] = useState(false);
@@ -68,7 +71,9 @@ export function GiftersDestinyHubClient({
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "tiktok_gift_events" },
         (payload) => {
-          setGiftEvents((prev) => [payload.new as TikTokGiftEvent, ...prev]);
+          const incoming = payload.new as TikTokGiftEvent & { affiliate_id?: string | null };
+          if (incoming.affiliate_id) return;
+          setGiftEvents((prev) => [incoming, ...prev]);
         }
       )
       .subscribe();
@@ -193,17 +198,32 @@ export function GiftersDestinyHubClient({
   }, [giftEvents, timeframe, board, profileByHandle, profiles]);
 
   async function handleAutoSyncAllTikTok() {
+    if (!staff) return;
     setSyncing(true);
-    setSyncMsg(null);
+    setSyncNotice(null);
     try {
       const res = await fetch("/api/automation/sync-tiktok", { method: "POST" });
-      const data = await res.json();
-      setSyncMsg(
-        `✓ Auto-synced TikTok Followers & Likes for ${data.synced ?? 0} Leaders, Moderators & Gifters!`
-      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        setSyncNotice({
+          tone: "error",
+          message:
+            typeof data.error === "string"
+              ? data.error
+              : "Could not sync TikTok leader metrics right now.",
+        });
+        return;
+      }
+      setSyncNotice({
+        tone: "success",
+        message: `Auto-synced TikTok Followers & Likes for ${data.synced ?? 0} Leaders, Moderators & Gifters.`,
+      });
       router.refresh();
     } catch {
-      setSyncMsg("Sync completed with cached stats.");
+      setSyncNotice({
+        tone: "error",
+        message: "Network error while syncing TikTok stats. Please retry.",
+      });
     } finally {
       setSyncing(false);
     }
@@ -213,6 +233,7 @@ export function GiftersDestinyHubClient({
     e.preventDefault();
     if (!senderHandle.trim()) return;
     setLogging(true);
+    setSyncNotice(null);
     try {
       const res = await fetch("/api/automation/live-gift", {
         method: "POST",
@@ -232,20 +253,34 @@ export function GiftersDestinyHubClient({
           source: "moderator_log",
         }),
       });
-      const out = await res.json();
-      if (out.ok) {
-        setSenderHandle("");
-        setSenderName("");
-        setShowLogForm(false);
-        setSyncMsg(
-          `✓ Recorded & auto-synced TikTok stats (${
-            out.classifiedAs === "destiny_helper"
-              ? "Destiny Helper Leaderboard"
-              : "Official Top Gifters Leaderboard"
-          })!`
-        );
-        router.refresh();
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) {
+        setSyncNotice({
+          tone: "error",
+          message:
+            typeof out.error === "string"
+              ? out.error
+              : "Could not record gift event. Please check your inputs.",
+        });
+        return;
       }
+      setSenderHandle("");
+      setSenderName("");
+      setShowLogForm(false);
+      setSyncNotice({
+        tone: "success",
+        message: `Recorded & auto-synced TikTok stats (${
+          out.classifiedAs === "destiny_helper"
+            ? "Destiny Helper Leaderboard"
+            : "Official Top Gifters Leaderboard"
+        }).`,
+      });
+      router.refresh();
+    } catch {
+      setSyncNotice({
+        tone: "error",
+        message: "Network error while saving gift event.",
+      });
     } finally {
       setLogging(false);
     }
@@ -283,19 +318,19 @@ export function GiftersDestinyHubClient({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={syncing}
-              onClick={handleAutoSyncAllTikTok}
-              className="trc-btn-quiet cursor-pointer disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-              <span>
-                {syncing ? "Syncing TikTok..." : "Auto-Sync Leaders & Gifters"}
-              </span>
-            </button>
-            {staff && (
+          {staff && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={handleAutoSyncAllTikTok}
+                className="trc-btn-quiet cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+                <span>
+                  {syncing ? "Syncing TikTok..." : "Auto-Sync Leaders & Gifters"}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowLogForm(!showLogForm)}
@@ -304,14 +339,12 @@ export function GiftersDestinyHubClient({
                 <Plus className="h-4 w-4" />
                 <span>Log Gift / Destiny Helper</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {syncMsg && (
-          <div className="rounded-xl border border-[var(--trc-mint)]/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[var(--trc-mint)]">
-            {syncMsg}
-          </div>
+        {syncNotice && (
+          <StatusBanner tone={syncNotice.tone} message={syncNotice.message} />
         )}
 
         {/* Dual Category Tabs: Host Gifters vs Destiny Helpers */}
@@ -322,7 +355,7 @@ export function GiftersDestinyHubClient({
               onClick={() => setBoard("host_gifters")}
               className={`flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-black transition cursor-pointer ${
                 board === "host_gifters"
-                  ? "border-[var(--trc-blue)] bg-[var(--trc-blue)] text-white shadow-sm"
+                  ? "border-[var(--trc-blue)] bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm"
                   : "trc-btn-quiet"
               }`}
             >
@@ -361,7 +394,7 @@ export function GiftersDestinyHubClient({
                 onClick={() => setTimeframe(t.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                   timeframe === t.id
-                    ? "bg-[var(--trc-blue)] text-white"
+                    ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                     : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                 }`}
               >
@@ -406,10 +439,10 @@ export function GiftersDestinyHubClient({
               className="trc-field font-bold"
             >
               <option value="destiny_helper_rain">
-                🕊️ Destiny Helper — Gifted Everyone in Box
+                Destiny Helper — Gifted Everyone in Box
               </option>
               <option value="box_contestant">
-                🕊️ Destiny Helper — Gifted Specific Contestant
+                Destiny Helper — Gifted Specific Contestant
               </option>
               <option value="host_stream">
                 Official Gifter — Gifted Mumcy Imisi Directly
@@ -518,6 +551,7 @@ export function GiftersDestinyHubClient({
                           <img
                             src={p.avatar_url}
                             alt={row.displayName}
+                            loading="lazy"
                             className="h-full w-full object-cover"
                           />
                         ) : (

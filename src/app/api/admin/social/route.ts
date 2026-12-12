@@ -39,13 +39,54 @@ export async function GET() {
       .limit(30),
   ]);
 
+  const photoRows = (photoReports ?? []) as Array<Record<string, unknown>>;
+  const abuseRows = (followAbuseFlags ?? []) as Array<Record<string, unknown>>;
+
+  const userIds = new Set<string>();
+  for (const r of photoRows) {
+    if (typeof r.reported_user_id === "string") userIds.add(r.reported_user_id);
+    if (typeof r.reporter_user_id === "string") userIds.add(r.reporter_user_id);
+  }
+  for (const f of abuseRows) {
+    if (typeof f.user_id === "string") userIds.add(f.user_id);
+  }
+
+  const profileMap = new Map<string, { username: string | null; avatar_url: string | null }>();
+  if (userIds.size > 0) {
+    const { data: profiles } = await svc
+      .from("profiles")
+      .select("id, username, avatar_url")
+      .in("id", Array.from(userIds));
+    for (const p of (profiles ?? []) as Array<{
+      id: string;
+      username: string | null;
+      avatar_url: string | null;
+    }>) {
+      profileMap.set(p.id, { username: p.username, avatar_url: p.avatar_url });
+    }
+  }
+
   return NextResponse.json({
     ok: true,
-    photoReports: photoReports ?? [],
+    photoReports: photoRows.map((r) => {
+      const reported =
+        typeof r.reported_user_id === "string" ? profileMap.get(r.reported_user_id) : null;
+      const reporter =
+        typeof r.reporter_user_id === "string" ? profileMap.get(r.reporter_user_id) : null;
+      return {
+        ...r,
+        reported_username: reported?.username ?? null,
+        reporter_username: reporter?.username ?? null,
+        current_avatar_url: r.avatar_url ?? reported?.avatar_url ?? null,
+      };
+    }),
     milestones: milestones ?? [],
     topFollowerAccounts: topFollowerAccounts ?? [],
     recentActivity: recentActivity ?? [],
-    followAbuseFlags: followAbuseFlags ?? [],
+    followAbuseFlags: abuseRows.map((f) => ({
+      ...f,
+      username: typeof f.user_id === "string" ? profileMap.get(f.user_id)?.username ?? null : null,
+    })),
   });
 }
 

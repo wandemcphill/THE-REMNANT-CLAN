@@ -257,6 +257,31 @@ export default async function MessagesPage({
         }
       }
 
+      if (managedAffiliateIds.size > 0) {
+        for (const row of allAffModsRaw || []) {
+          const affId = row.affiliate_id as string;
+          if (!managedAffiliateIds.has(affId)) continue;
+          const aff = affById.get(affId);
+          addContact(
+            row.moderator as Profile | undefined,
+            aff ? `${aff.community_name} Mod` : "Affiliate Moderator",
+            "community_mod",
+            affId
+          );
+        }
+        for (const row of allAffMembersRaw || []) {
+          const affId = row.affiliate_id as string;
+          if (!managedAffiliateIds.has(affId)) continue;
+          const aff = affById.get(affId);
+          addContact(
+            row.member as Profile | undefined,
+            aff ? `${aff.community_name} Member` : "Affiliate Member",
+            "community_member",
+            affId
+          );
+        }
+      }
+
       // Ordinary member social contacts directory (strictly role = 'member', never protected roles,
       // and honoring discoverable / allow_dm_requests / block boundaries).
       if (myRole === "member") {

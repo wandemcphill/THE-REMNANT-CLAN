@@ -34,32 +34,32 @@ const FORMAT_DEFAULTS: Record<
   }
 > = {
   pop_the_balloon: {
-    label: "🎈 Pop the Balloon Matchbox",
+    label: "Pop the Balloon Matchbox",
     defaultTitle: "Pop the Balloon — Live Hot-Seat Round",
     defaultPrompt: "Guest #1 in the Hot Seat — Keep or Pop?",
-    optA: "Keep Balloon 🎈",
-    optB: "Pop It 💥",
+    optA: "Keep Balloon",
+    optB: "Pop It",
   },
   hot_seat_debate: {
-    label: "⚖️ Hot Seat Debate & Jury",
+    label: "Hot Seat Debate & Jury",
     defaultTitle: "Live Courtroom & Culture Debate",
     defaultPrompt: "Motion: Does long-distance Nigeria ↔ UK/Canada relationship work?",
     optA: "Agree (Side A)",
-    optB: "Disagree (Side B) 🛡️",
+    optB: "Disagree (Side B)",
   },
   talent_showcase: {
-    label: "🎤 Talent & Akewi Open Mic",
+    label: "Talent & Akewi Open Mic",
     defaultTitle: "Live Box Audition & Open Mic",
     defaultPrompt: "Performer on Mic — Rate This Performance!",
-    optA: "10/10 Golden Buzz ⭐",
-    optB: "Next Challenger ➡️",
+    optA: "10/10 Golden Buzz",
+    optB: "Next Challenger",
   },
   king_of_the_box: {
-    label: "👑 King / Queen of the Box",
+    label: "King / Queen of the Box",
     defaultTitle: "Defend the Box Throne",
     defaultPrompt: "Reigning Champion vs Challenger — Who Takes the Round?",
-    optA: "Champion Keeps Crown 👑",
-    optB: "New King/Queen Wins ⚡",
+    optA: "Champion Keeps Crown",
+    optB: "New King/Queen Wins",
   },
 };
 
@@ -208,18 +208,36 @@ export function InteractiveBoxToolsClient({
       setFeedback(error.message);
       return;
     }
+    setFeedback(null);
     setVotes((prev) => ({ ...prev, [session.id]: choice }));
+    setSessions((prev) =>
+      prev.map((s) => {
+        if (s.id !== session.id) return s;
+        const deltaA = choice === "a" ? 1 : hadPrev === "a" ? -1 : 0;
+        const deltaB = choice === "b" ? 1 : hadPrev === "b" ? -1 : 0;
+        return {
+          ...s,
+          votes_a: Math.max(0, (s.votes_a || 0) + deltaA),
+          votes_b: Math.max(0, (s.votes_b || 0) + deltaB),
+        };
+      }),
+    );
   }
 
   async function updateSessionMeta(
     sessionId: string,
     patch: Partial<LiveInteractiveSession>
   ) {
+    setFeedback(null);
     const supabase = createClient();
-    await supabase
+    const { error } = await supabase
       .from("live_interactive_sessions")
       .update(patch)
       .eq("id", sessionId);
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     setSessions((prev) =>
       prev.map((s) => (s.id === sessionId ? { ...s, ...patch } : s))
     );

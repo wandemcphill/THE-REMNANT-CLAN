@@ -76,6 +76,8 @@ export function CashoutHubClient({
   const [proofUrl, setProofUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -192,19 +194,36 @@ export function CashoutHubClient({
   }
 
   async function cancelRequest(id: string) {
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("coin_cashout_requests")
-      .update({ status: "cancelled" })
-      .eq("id", id);
-    if (!error) {
+    setCancellingId(id);
+    setMsg(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("coin_cashout_requests")
+        .update({ status: "cancelled" })
+        .eq("id", id);
+      if (error) {
+        setMsg({ type: "err", text: error.message });
+        return;
+      }
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: "cancelled" } : r))
       );
+      setConfirmCancelId(null);
+      setMsg({ type: "ok", text: "Cash-out request cancelled." });
+      router.refresh();
+    } catch (err) {
+      setMsg({
+        type: "err",
+        text: err instanceof Error ? err.message : "Could not cancel request.",
+      });
+    } finally {
+      setCancellingId(null);
     }
   }
 
   async function attachProof(id: string, file: File) {
+    setMsg(null);
     try {
       const res = await uploadClanMedia(file, CASHOUT_PROOF_PURPOSE);
       const supabase = createClient();
@@ -219,6 +238,8 @@ export function CashoutHubClient({
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, proof_screenshot_url: res.url } : r))
       );
+      setMsg({ type: "ok", text: "Transfer proof screenshot uploaded." });
+      router.refresh();
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Upload failed" });
     }
@@ -240,7 +261,7 @@ export function CashoutHubClient({
         <EmptyState
           eyebrow="TRC Coin path"
           title="Cash out through the marketplace"
-          description="Convert Withdrawable Prize to Ordinary in your wallet, then sell to a verified trader. Daily promotional claim and raffle entry also live on the wallet path."
+          description="Sell Withdrawable Prize TRC directly to a verified trader on the P2P Marketplace (do not convert to Ordinary first, because Ordinary TRC cannot be sold). Daily promotional claim and raffle entry also live on the wallet path."
           actionLabel="Open TRC Coin wallet"
           actionHref="/wallet"
         />
@@ -298,7 +319,7 @@ export function CashoutHubClient({
             <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <Banknote className="h-3.5 w-3.5" /> Legacy TikTok Cash Desk
             </div>
-            <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-4xl">
+            <h1 className="font-display text-2xl font-bold leading-tight text-[var(--trc-ink)] sm:text-4xl">
               Turn Your TikTok Coins Into <span className="trc-gold-text">Real Cash</span>
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
@@ -347,7 +368,7 @@ export function CashoutHubClient({
                   onClick={() => setCurrency(c)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
                     currency === c
-                      ? "bg-[var(--trc-blue)] text-white shadow-sm"
+                      ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm"
                       : "trc-btn-quiet"
                   }`}
                 >
@@ -375,7 +396,7 @@ export function CashoutHubClient({
                     onClick={() => setCoins(String(preset))}
                     className={`rounded-xl px-2.5 py-1 text-[10px] font-extrabold transition cursor-pointer ${
                       coins === String(preset)
-                        ? "bg-[var(--trc-blue)] text-white shadow-sm"
+                        ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm"
                         : "trc-btn-quiet"
                     }`}
                   >
@@ -411,8 +432,9 @@ export function CashoutHubClient({
       </section>
 
       {/* How it works */}
-      <section className="trc-card rounded-3xl p-5 sm:p-6">
-        <p className="trc-eyebrow mb-3">How it works</p>
+      <section className="trc-card space-y-3 rounded-3xl p-5 sm:p-6">
+        <p className="trc-eyebrow">How it works</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {[
           { n: 1, t: "Submit Request", d: "Enter your coin amount & bank details below." },
           { n: 2, t: "Send Coins", d: `Gift / transfer the exact coins to ${settings.official_receiving_handle}.` },
@@ -420,7 +442,7 @@ export function CashoutHubClient({
           { n: 4, t: "Get Paid", d: `Cash lands in your bank — ${settings.payout_sla_text}.` },
         ].map((s) => (
           <div key={s.n} className="trc-sheet rounded-2xl p-4 flex items-start gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--trc-blue)] text-xs font-black text-white">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--trc-blue)] text-xs font-black text-[var(--trc-blue-ink)]">
               {s.n}
             </span>
             <div>
@@ -429,6 +451,7 @@ export function CashoutHubClient({
             </div>
           </div>
         ))}
+        </div>
       </section>
 
       {/* Instructions + Form */}
@@ -445,9 +468,13 @@ export function CashoutHubClient({
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(settings.official_receiving_handle);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
+                  navigator.clipboard
+                    ?.writeText(settings.official_receiving_handle)
+                    .then(() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1800);
+                    })
+                    .catch(() => {});
                 }}
                 className="trc-btn-quiet cursor-pointer px-2.5 text-[11px]"
               >
@@ -718,13 +745,33 @@ export function CashoutHubClient({
                             }}
                           />
                         </label>
-                        <button
-                          type="button"
-                          onClick={() => cancelRequest(r.id)}
-                          className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-[11px] font-bold text-rose-300 cursor-pointer"
-                        >
-                          Cancel Request
-                        </button>
+                        {confirmCancelId === r.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={cancellingId === r.id}
+                              onClick={() => void cancelRequest(r.id)}
+                              className="rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                            >
+                              {cancellingId === r.id ? "Cancelling..." : "Confirm Cancel"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelId(null)}
+                              className="trc-btn-quiet !min-h-0 !py-1.5 !px-2.5 text-[11px] cursor-pointer"
+                            >
+                              Keep
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelId(r.id)}
+                            className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-[11px] font-bold text-rose-300 cursor-pointer"
+                          >
+                            Cancel Request
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

@@ -23,6 +23,11 @@ import type { ArenaMatchSummary } from "@/lib/arena/server-service";
 import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
 import type { QueueTelemetryPayload } from "@/lib/arena/queue-http";
 import { useMatchmakingPulse } from "@/lib/arena/use-matchmaking-pulse";
+import {
+  QUIZ_PACK_CATALOG,
+  TOTAL_QUIZ_PACK_QUESTIONS,
+} from "@/lib/quiz-packs/catalog";
+import type { QuizPackDifficulty, QuizPackId } from "@/lib/quiz-packs/types";
 
 interface ChaseHubClientProps {
   isAuthenticated: boolean;
@@ -88,7 +93,11 @@ export function ChaseHubClient({
   const [telemetry, setTelemetry] = useState<QueueTelemetryPayload | null>(null);
   const [modeCounts, setModeCounts] = useState<Partial<Record<MatchmakingQueueMode, number>>>({});
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
+  const [activeMatchLabel, setActiveMatchLabel] = useState<string>("Active CHASE Match Ready");
+  const [otherQueueNotice, setOtherQueueNotice] = useState<string | null>(null);
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
+  const [practicePackId, setPracticePackId] = useState<QuizPackId | "all_mixed">("all_mixed");
+  const [practiceDifficulty, setPracticeDifficulty] = useState<QuizPackDifficulty | "mixed">("mixed");
   const [practiceBusy, setPracticeBusy] = useState(false);
   const [challengeOpen, setChallengeOpen] = useState(false);
   const pollBusyRef = useRef(false);
@@ -117,17 +126,29 @@ export function ChaseHubClient({
         }
         if (data.status === "matched" && data.matchId) {
           setActiveMatchId(data.matchId);
+          const isChaseMode =
+            data.mode === "chase_2p" || data.mode === "chase_3p" || data.mode === "chase_4p";
+          setActiveMatchLabel(
+            isChaseMode || !data.mode
+              ? "Active CHASE Match Ready"
+              : "Active Arena Match Ready",
+          );
           return;
         }
         if (
           data.status === "queued" &&
           (data.mode === "chase_2p" || data.mode === "chase_3p" || data.mode === "chase_4p")
         ) {
+          setOtherQueueNotice(null);
           setQueueStatus("queued");
           setQueueMode(data.mode);
           setEnqueuedAt(data.enqueuedAt ?? new Date().toISOString());
           setQueueMessage(
             `Active in ${data.mode.replace("_", " ").toUpperCase()} queue — matching live players.`,
+          );
+        } else if (data.status === "queued" && data.mode) {
+          setOtherQueueNotice(
+            `You are currently queued for ${data.mode.replace("_", " ").toUpperCase()} on /arena. Joining a CHASE queue below will switch your active ticket.`,
           );
         }
       } catch {
@@ -296,7 +317,14 @@ export function ChaseHubClient({
     setPracticeBusy(true);
     setQueueMessage(null);
     try {
-      const res = await fetch("/api/chase/practice", { method: "POST" });
+      const res = await fetch("/api/chase/practice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packId: practicePackId,
+          difficulty: practiceDifficulty,
+        }),
+      });
       const data = (await res.json()) as { ok?: boolean; matchId?: string; error?: string };
       if (!res.ok || !data.matchId) {
         setQueueMessage(data.error || "Unable to start solo practice.");
@@ -369,7 +397,7 @@ export function ChaseHubClient({
       {activeMatchId ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-bold text-emerald-200">Active CHASE Match Ready</p>
+            <p className="text-sm font-bold text-emerald-200">{activeMatchLabel}</p>
             <p className="text-xs text-zinc-300">
               Jump right back into your live room without losing a turn.
             </p>
@@ -381,6 +409,10 @@ export function ChaseHubClient({
             Resume Live Match
           </Link>
         </div>
+      ) : null}
+
+      {otherQueueNotice ? (
+        <StatusBanner tone="warning" title="Active Arena Queue" message={otherQueueNotice} />
       ) : null}
 
       {queueStatus === "queued" || queueStatus === "leaving" ? (
@@ -417,13 +449,21 @@ export function ChaseHubClient({
                   : "Auto-launching on full lobby"}
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div
+              className={`grid gap-1.5 ${
+                requiredForActive === 2
+                  ? "grid-cols-2"
+                  : requiredForActive === 3
+                    ? "grid-cols-3"
+                    : "grid-cols-4"
+              }`}
+            >
               {Array.from({ length: requiredForActive }).map((_, idx) => (
                 <div
                   key={idx}
                   className={`h-2 rounded-full ${
                     idx < filledForActive
-                      ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]"
+                      ? "bg-amber-400"
                       : "bg-white/15 animate-pulse"
                   }`}
                 />
@@ -524,6 +564,72 @@ export function ChaseHubClient({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* Multi-Field Solo Practice Deck (559,500+ Question Packs) */}
+      <section className="trc-sheet rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[var(--trc-mint)] flex items-center gap-2">
+              <Sparkles className="h-4 w-4" /> Solo Practice Question Pack Studio
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--trc-ink-muted)]">
+              Draw from {TOTAL_QUIZ_PACK_QUESTIONS.toLocaleString("en-US")}+ verified questions across{" "}
+              {QUIZ_PACK_CATALOG.length} fields against 3 smart CHASE bots (unranked).
+            </p>
+          </div>
+          <Link
+            href="/quizzes"
+            className="trc-btn-quiet inline-flex min-h-9 items-center px-3 text-xs"
+          >
+            Open 18-Field Quiz Library
+          </Link>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-12">
+          <div className="sm:col-span-6">
+            <select
+              value={practicePackId}
+              onChange={(e) => setPracticePackId(e.target.value as QuizPackId | "all_mixed")}
+              aria-label="Practice question pack field"
+              className="trc-field text-xs font-bold"
+            >
+              <option value="all_mixed">
+                All 18 Fields — Mixed Mega Pack ({TOTAL_QUIZ_PACK_QUESTIONS.toLocaleString("en-US")}+ Qs)
+              </option>
+              {QUIZ_PACK_CATALOG.map((pack) => (
+                <option key={pack.id} value={pack.id}>
+                  {pack.title} ({pack.questionCount.toLocaleString("en-US")} Qs)
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-3">
+            <select
+              value={practiceDifficulty}
+              onChange={(e) =>
+                setPracticeDifficulty(e.target.value as QuizPackDifficulty | "mixed")
+              }
+              aria-label="Practice difficulty"
+              className="trc-field text-xs font-bold"
+            >
+              <option value="mixed">Difficulty: Mixed</option>
+              <option value="easy">Difficulty: Easy</option>
+              <option value="medium">Difficulty: Medium</option>
+              <option value="hard">Difficulty: Hard</option>
+            </select>
+          </div>
+          <div className="sm:col-span-3">
+            <button
+              type="button"
+              disabled={practiceBusy}
+              onClick={() => void handleSoloPractice()}
+              className="trc-btn-primary inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {practiceBusy ? "Launching..." : "Start Practice"}
+            </button>
+          </div>
         </div>
       </section>
 

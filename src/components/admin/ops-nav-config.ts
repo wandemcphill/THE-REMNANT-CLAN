@@ -21,6 +21,7 @@ import {
   isPlatformOwnerRole,
   shouldShowTreasuryNavLink,
 } from "@/lib/finance/permissions";
+import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import type { ClanRole } from "@/types/database";
 
 export type OpsGroupId =
@@ -37,6 +38,8 @@ export type OpsNavItem = {
   exact?: boolean;
   /** When true, only Mumcy Imisi sees the tab (pages redirect others). */
   ownerOnly?: boolean;
+  /** When true, requires clan admin (Mumcy Imisi or Chief Moderator), not plain moderator. */
+  adminOnly?: boolean;
   /**
    * Treasury desk: owner OR active delegated `can_view_treasury`.
    * Clan admin alone is not enough (isClanAdmin ≠ treasury authority).
@@ -63,42 +66,49 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     icon: ShieldAlert,
     group: "live_community",
     exact: true,
+    adminOnly: true,
   },
   {
     href: "/admin/audience",
     label: "Audience & Diaspora",
     icon: Users,
     group: "live_community",
+    adminOnly: true,
   },
   {
     href: "/admin/communications",
     label: "Communications",
     icon: Megaphone,
     group: "live_community",
+    adminOnly: true,
   },
   {
     href: "/admin/arena-preview",
     label: "Arena Preview",
     icon: Tv,
     group: "live_community",
+    adminOnly: true,
   },
   {
     href: "/admin/chase",
     label: "CHASE Desk",
     icon: Swords,
     group: "live_community",
+    adminOnly: true,
   },
   {
     href: "/admin/social",
     label: "Social & Photos",
     icon: Users,
     group: "live_community",
+    adminOnly: true,
   },
   {
     href: "/admin/progression",
     label: "Levels & Tiers",
     icon: Trophy,
     group: "live_community",
+    adminOnly: true,
   },
   {
     href: "/live/stage",
@@ -160,30 +170,35 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     label: "Legacy Cash-Out",
     icon: Banknote,
     group: "traders_safety",
+    adminOnly: true,
   },
   {
     href: "/admin/messaging",
     label: "DM & Coin Burn",
     icon: MessageSquare,
     group: "traders_safety",
+    adminOnly: true,
   },
   {
     href: "/admin/stickers",
     label: "Stickers & Gifts",
     icon: Sparkles,
     group: "revenue_growth",
+    adminOnly: true,
   },
   {
     href: "/admin/sponsors",
     label: "Sponsors",
     icon: Building2,
     group: "revenue_growth",
+    adminOnly: true,
   },
   {
     href: "/admin/campaigns",
     label: "Promo Campaigns",
     icon: Megaphone,
     group: "revenue_growth",
+    adminOnly: true,
   },
   {
     href: "/clinic",
@@ -211,6 +226,12 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
   },
 ];
 
+export function defaultOpsHrefForRole(role?: ClanRole | null): string {
+  if (isClanAdmin(role)) return "/admin";
+  if (isClanStaff(role)) return "/admin/resets";
+  return "/";
+}
+
 export function filterOpsItems({
   viewerRole = null,
   hasTreasuryAccess = null,
@@ -218,14 +239,22 @@ export function filterOpsItems({
   viewerRole?: ClanRole | null;
   hasTreasuryAccess?: boolean | null;
 }): OpsNavItem[] {
+  if (!viewerRole || !isClanStaff(viewerRole)) {
+    return [];
+  }
   const isOwner = isPlatformOwnerRole(viewerRole);
+  const canAdmin = isClanAdmin(viewerRole);
   return ADMIN_OPS_ITEMS.filter((item) => {
     if (item.treasuryAccess) {
       return shouldShowTreasuryNavLink({ role: viewerRole, hasTreasuryAccess });
     }
-    if (!item.ownerOnly) return true;
-    if (viewerRole == null) return true;
-    return isOwner;
+    if (item.ownerOnly) {
+      return isOwner;
+    }
+    if (item.adminOnly) {
+      return canAdmin;
+    }
+    return true;
   });
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,7 +20,6 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import type { AdCampaign, ClanRole, ClanSettings, Profile } from "@/types/database";
 import { ROLE_META, canDirectMessageFounder } from "@/lib/clan-config";
 import { canAssignClanRoles } from "@/lib/auth/profile-privilege";
-import { PageHeader } from "@/components/layout/PageChrome";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { feedbackTone } from "@/lib/ui/feedback-tone";
 import {
@@ -118,6 +117,8 @@ export function AdminCommandClient({
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>(initialTab);
   const [members, setMembers] = useState<Profile[]>(initialMembers);
+  const [verifications, setVerifications] = useState<VerificationReqRow[]>(pendingVerifications);
+  const [busyVerificationId, setBusyVerificationId] = useState<string | null>(null);
   const [campaigns, setCampaigns] = useState<AdCampaign[]>(initialCampaigns);
   const [inquiries, setInquiries] = useState<AdInquiryRow[]>(initialInquiries);
   const [entitlements, setEntitlements] =
@@ -127,6 +128,14 @@ export function AdminCommandClient({
   const [memberSearch, setMemberSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [syncingTikTok, setSyncingTikTok] = useState(false);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    setVerifications(pendingVerifications);
+  }, [pendingVerifications]);
 
   const [isLive, setIsLive] = useState(settings.is_live_now);
   const [liveTitle, setLiveTitle] = useState(settings.live_title);
@@ -219,6 +228,8 @@ export function AdminCommandClient({
     try {
       const uploaded = await uploadClanMedia(file, "ad");
       setAdMediaUrl(uploaded.url);
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Could not upload banner file.");
     } finally {
       setUploadingAdFile(false);
       e.target.value = "";
@@ -494,10 +505,12 @@ export function AdminCommandClient({
       })
       .eq("id", "trc");
 
-    if (!error) {
-      setToast("✓ LIVE Broadcast banner, TikTok link & Subscribed Formats updated!");
-      router.refresh();
+    if (error) {
+      setToast(error.message || "Could not update LIVE banner settings.");
+      return;
     }
+    setToast("LIVE Broadcast banner, TikTok link & Subscribed Formats updated.");
+    router.refresh();
   }
 
   async function updateMemberRoleOrSub(
@@ -518,15 +531,15 @@ export function AdminCommandClient({
       .from("profiles")
       .update(updates)
       .eq("id", memberId);
-    if (!error) {
-      setMembers((prev) =>
-        prev.map((m) => (m.id === memberId ? { ...m, ...updates } : m))
-      );
-      setToast("✓ Member role / badge updated!");
-      router.refresh();
-    } else if (updates.role !== undefined) {
-      setToast(error.message || "Role update was blocked by the server.");
+    if (error) {
+      setToast(error.message || "Member update was blocked by the server.");
+      return;
     }
+    setMembers((prev) =>
+      prev.map((m) => (m.id === memberId ? { ...m, ...updates } : m))
+    );
+    setToast("Member role / badge updated.");
+    router.refresh();
   }
 
   async function publishBroadcast(e: React.FormEvent) {
@@ -542,12 +555,14 @@ export function AdminCommandClient({
       action_label: "Open LIVE Dashboard",
       action_url: "/live",
     });
-    if (!error) {
-      setBcTitle("");
-      setBcBody("");
-      setToast("✓ Official Clan Broadcast published!");
-      router.refresh();
+    if (error) {
+      setToast(error.message || "Could not publish broadcast.");
+      return;
     }
+    setBcTitle("");
+    setBcBody("");
+    setToast("Official Clan Broadcast published.");
+    router.refresh();
   }
 
   async function createAffiliateHost(e: React.FormEvent) {
@@ -574,36 +589,72 @@ export function AdminCommandClient({
       community_member_count: Math.max(0, parseInt(affCount, 10) || 0),
     });
 
-    if (!error) {
-      setAffName("");
-      setAffHost("");
-      setAffHandle("");
-      setAffWhat("");
-      setToast("✓ New Affiliate Host Page added to Affiliate Creator Hub!");
-      router.refresh();
+    if (error) {
+      setToast(error.message || "Could not add affiliate host page.");
+      return;
     }
+    setAffName("");
+    setAffHost("");
+    setAffHandle("");
+    setAffWhat("");
+    setToast("New Affiliate Host Page added to Affiliate Creator Hub.");
+    router.refresh();
   }
 
   async function approveVerification(req: VerificationReqRow) {
-    const supabase = createClient();
-    const { error } =
-      req.request_type === "affiliate"
-        ? await supabase.rpc("approve_affiliate_verification", {
-            p_request_id: req.id,
-          })
-        : await supabase.rpc("approve_verification_request", {
-            p_request_id: req.id,
-          });
-    if (!error) {
+    if (busyVerificationId) return;
+    setBusyVerificationId(req.id);
+    try {
+      const supabase = createClient();
+      const { error } =
+        req.request_type === "affiliate"
+          ? await supabase.rpc("approve_affiliate_verification", {
+              p_request_id: req.id,
+            })
+          : await supabase.rpc("approve_verification_request", {
+              p_request_id: req.id,
+            });
+      if (error) {
+        setToast(error.message || "Could not approve verification request.");
+        return;
+      }
+      setVerifications((prev) => prev.filter((item) => item.id !== req.id));
       if (req.request_type === "affiliate") {
-        void fetch("/api/automation/sync-tiktok", { method: "POST" });
+        void fetch("/api/automation/sync-tiktok", { method: "POST" }).catch(() => {});
         setToast(
-          "✓ Affiliate approved! Dedicated Landing Hub, subscribed game tools & TikTok sync activated!"
+          "Affiliate approved. Dedicated Landing Hub, subscribed game tools & TikTok sync activated."
         );
       } else {
-        setToast("✓ Verification approved & role/subscriber badge unlocked!");
+        setToast("Verification approved & role/subscriber badge unlocked.");
       }
       router.refresh();
+    } catch {
+      setToast("Network error approving verification request.");
+    } finally {
+      setBusyVerificationId(null);
+    }
+  }
+
+  async function declineVerification(req: VerificationReqRow) {
+    if (busyVerificationId) return;
+    setBusyVerificationId(req.id);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("verification_requests")
+        .update({ status: "declined", reviewed_by: currentUser.id })
+        .eq("id", req.id);
+      if (error) {
+        setToast(error.message || "Could not decline verification request.");
+        return;
+      }
+      setVerifications((prev) => prev.filter((item) => item.id !== req.id));
+      setToast(`Declined ${req.request_type} request for @${req.user?.username || req.tiktok_handle}.`);
+      router.refresh();
+    } catch {
+      setToast("Network error declining verification request.");
+    } finally {
+      setBusyVerificationId(null);
     }
   }
 
@@ -611,11 +662,17 @@ export function AdminCommandClient({
     setSyncingTikTok(true);
     try {
       const res = await fetch("/api/automation/sync-tiktok", { method: "POST" });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToast(data.error || "Could not sync TikTok stats.");
+        return;
+      }
       setToast(
-        `✓ Synced TikTok Followers & Likes for ${data.synced ?? 0} Leaders, Moderators & Gifters!`
+        `Synced TikTok Followers & Likes for ${data.synced ?? 0} Leaders, Moderators & Gifters.`
       );
       router.refresh();
+    } catch {
+      setToast("Network error syncing TikTok stats.");
     } finally {
       setSyncingTikTok(false);
     }
@@ -623,26 +680,30 @@ export function AdminCommandClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Studio"
-        title="Command tools"
-        description="LIVE banner, roles, Destiny Helpers, verifications, broadcasts, and TikTok sync."
-        action={
-          <button
-            type="button"
-            disabled={syncingTikTok}
-            onClick={handleSyncAllTikTok}
-            className="trc-btn-quiet cursor-pointer disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${syncingTikTok ? "animate-spin" : ""}`}
-            />
-            <span>
-              {syncingTikTok ? "Syncing TikTok..." : "Sync All Leader TikToks"}
-            </span>
-          </button>
-        }
-      />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="trc-eyebrow">Studio</p>
+          <h2 className="mt-1 font-display text-xl font-bold text-[var(--trc-ink)]">
+            Command tools
+          </h2>
+          <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
+            LIVE banner, roles, Destiny Helpers, verifications, broadcasts, and TikTok sync.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={syncingTikTok}
+          onClick={handleSyncAllTikTok}
+          className="trc-btn-quiet cursor-pointer disabled:opacity-60"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${syncingTikTok ? "animate-spin" : ""}`}
+          />
+          <span>
+            {syncingTikTok ? "Syncing TikTok..." : "Sync All Leader TikToks"}
+          </span>
+        </button>
+      </div>
 
       <div className="trc-chip-row" role="tablist" aria-label="Command sections">
         {(
@@ -655,9 +716,7 @@ export function AdminCommandClient({
             },
             {
               id: "approvals",
-              label: `Approvals (${
-                pendingVerifications.length + inquiries.length
-              })`,
+              label: `Approvals (${verifications.length + inquiries.length})`,
               icon: Megaphone,
             },
             {
@@ -678,7 +737,7 @@ export function AdminCommandClient({
               onClick={() => setTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
                 active
-                  ? "bg-[var(--trc-blue)] text-white shadow"
+                  ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow"
                   : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
@@ -992,34 +1051,34 @@ export function AdminCommandClient({
       {tab === "approvals" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 trc-fade-in">
           <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <h2 className="text-base font-display font-bold text-zinc-50">
-              Pending Subscriber &amp; Affiliate Verifications ({pendingVerifications.length})
+            <h2 className="text-base font-display font-bold text-[var(--trc-ink)]">
+              Pending Subscriber &amp; Affiliate Verifications ({verifications.length})
             </h2>
-            {pendingVerifications.length === 0 ? (
+            {verifications.length === 0 ? (
               <EmptyState
                 title="All caught up"
                 description="Zero pending verification requests."
               />
             ) : (
-              pendingVerifications.map((req) => (
+              verifications.map((req) => (
                 <div
                   key={req.id}
-                  className="trc-row flex items-center justify-between gap-3 text-xs"
+                  className="trc-row flex flex-wrap items-center justify-between gap-3 text-xs"
                 >
-                  <div>
-                    <span className="uppercase text-[10px] font-extrabold text-amber-300">
+                  <div className="min-w-0 flex-1">
+                    <span className="uppercase text-[10px] font-extrabold text-[var(--trc-blue)]">
                       {req.request_type} request
                     </span>
-                    <div className="font-bold text-white mt-0.5">
+                    <div className="font-bold text-[var(--trc-ink)] mt-0.5">
                       @{req.user?.username} → TikTok: {req.tiktok_handle}
                     </div>
                     {req.community_name && (
-                      <div className="text-[11px] font-bold text-amber-200 mt-0.5">
+                      <div className="text-[11px] font-bold text-[var(--trc-blue)] mt-0.5">
                         Hub Name: {req.community_name}
                       </div>
                     )}
                     {req.community_member_count !== null && (
-                      <div className="text-[11px] text-sky-300">
+                      <div className="text-[11px] text-[var(--trc-ink-soft)]">
                         Community Members:{" "}
                         {req.community_member_count.toLocaleString()}
                       </div>
@@ -1029,7 +1088,7 @@ export function AdminCommandClient({
                         {req.subscribed_formats.map((fid) => (
                           <span
                             key={fid}
-                            className="trc-row !inline-flex !w-auto !rounded-md !px-1.5 !py-0.5 text-[9px] font-bold text-zinc-200"
+                            className="inline-flex rounded-md border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--trc-ink)]"
                           >
                             {getFormatSpec(fid)?.shortLabel || fid}
                           </span>
@@ -1037,25 +1096,36 @@ export function AdminCommandClient({
                       </div>
                     )}
                     {req.note && (
-                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                      <p className="text-[11px] text-[var(--trc-ink-muted)] mt-0.5">
                         {req.note}
                       </p>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => approveVerification(req)}
-                    className="trc-gold-btn rounded-xl px-4 py-2 text-xs shrink-0 cursor-pointer"
-                  >
-                    Approve ✓
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busyVerificationId === req.id}
+                      onClick={() => void approveVerification(req)}
+                      className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      {busyVerificationId === req.id ? "Working..." : "Approve"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyVerificationId === req.id}
+                      onClick={() => void declineVerification(req)}
+                      className="rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-300 shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      Decline
+                    </button>
+                  </div>
                 </div>
               ))
             )}
           </section>
 
           <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-3">
-            <h2 className="text-base font-display font-bold text-zinc-50">
+            <h2 className="text-base font-display font-bold text-[var(--trc-ink)]">
               Incoming Advertising Proposals ({inquiries.length})
             </h2>
             {inquiries.length === 0 ? (
@@ -1255,6 +1325,7 @@ export function AdminCommandClient({
                   </select>
                 </div>
 
+                {!editingAdId && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <select
                     value={adSponsorId}
@@ -1277,7 +1348,7 @@ export function AdminCommandClient({
                     className="trc-field"
                     disabled={!adSponsorId}
                   />
-                  <label className="trc-field flex items-center gap-2 text-xs text-zinc-200">
+                  <label className="trc-field flex items-center gap-2 text-xs text-[var(--trc-ink)]">
                     <input
                       type="checkbox"
                       checked={adApproveEntitlement}
@@ -1287,6 +1358,7 @@ export function AdminCommandClient({
                     Approve placement entitlement now
                   </label>
                 </div>
+                )}
 
                 <button
                   type="submit"
@@ -1490,10 +1562,10 @@ export function AdminCommandClient({
           className="trc-card rounded-3xl p-6 space-y-4 max-w-2xl trc-fade-in"
         >
           <div>
-            <h2 className="text-base font-display font-bold text-zinc-50 flex items-center gap-2">
-              <Globe2 className="h-4 w-4 text-sky-400" /> Add Affiliate TikTok Creator Community
+            <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+              <Globe2 className="h-4 w-4 text-[var(--trc-blue)]" /> Add Affiliate TikTok Creator Community
             </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-xs text-[var(--trc-ink-muted)] mt-0.5">
               Creates a dedicated host page inside the Affiliate Creator Hub with numeric community count and 1-tap TikTok link.
             </p>
           </div>

@@ -49,21 +49,36 @@ export function TraderReviewClient({
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [signedDocLink, setSignedDocLink] = useState<string | null>(null);
 
   async function viewDocument(documentId: string) {
     setMsg(null);
-    const res = await fetch("/api/finance/kyc/document-url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ documentId }),
-    });
-    const json = (await res.json()) as { url?: string; error?: string; expiresInSeconds?: number };
-    if (!res.ok || !json.url) {
-      setMsg(json.error || "Could not open document");
-      return;
+    setSignedDocLink(null);
+    try {
+      const res = await fetch("/api/finance/kyc/document-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+        expiresInSeconds?: number;
+      };
+      if (!res.ok || !json.url) {
+        setMsg(json.error || "Could not open document");
+        return;
+      }
+      const opened = window.open(json.url, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        setSignedDocLink(json.url);
+      }
+      setMsg(
+        `Signed document link ready (expires in ${json.expiresInSeconds ?? 120}s).`
+      );
+    } catch {
+      setMsg("Network error requesting signed KYC document link.");
     }
-    window.open(json.url, "_blank", "noopener,noreferrer");
-    setMsg(`Signed document link opened (expires in ${json.expiresInSeconds ?? 120}s).`);
   }
 
   const docsByProfile = documents.reduce<Record<string, TraderDocumentRow[]>>((acc, doc) => {
@@ -81,19 +96,26 @@ export function TraderReviewClient({
     }
     setBusy(profileId);
     setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_trader_review_application", {
-      p_profile_id: profileId,
-      p_decision: decision,
-      p_reason: reason || null,
-    });
-    setBusy(null);
-    if (error) {
-      setMsg(error.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_trader_review_application", {
+        p_profile_id: profileId,
+        p_decision: decision,
+        p_reason: reason || null,
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setMsg(`Recorded ${decision.replace("_", " ")}.`);
+      router.refresh();
+    } catch (err) {
+      setMsg(
+        err instanceof Error ? err.message : "Network error submitting review."
+      );
+    } finally {
+      setBusy(null);
     }
-    setMsg(`Recorded ${decision.replace("_", " ")}.`);
-    router.refresh();
   }
 
   if (loadError) {
@@ -119,7 +141,24 @@ export function TraderReviewClient({
 
   return (
     <div className="space-y-4">
-      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
+      {msg ? (
+        <StatusBanner
+          tone={feedbackTone(msg)}
+          message={msg}
+          action={
+            signedDocLink ? (
+              <a
+                href={signedDocLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="trc-btn-primary inline-flex items-center rounded-xl px-3.5 py-2 text-xs"
+              >
+                Open KYC Document
+              </a>
+            ) : null
+          }
+        />
+      ) : null}
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Queue</p>

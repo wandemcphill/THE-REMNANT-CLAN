@@ -121,10 +121,12 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
       .eq("id", profile.id);
 
     setSaving(false);
-    if (!error) {
-      setSavedMsg("Clan Passport & Profile updated!");
-      router.refresh();
+    if (error) {
+      setErrorMsg(error.message);
+      return;
     }
+    setSavedMsg("Clan Passport & Profile updated!");
+    router.refresh();
   }
 
   return (
@@ -172,8 +174,18 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
         {/* 3D Flip Holographic Seal Passport Card */}
         <div className="lg:col-span-6 flex flex-col items-center">
           <div
+            role="button"
+            tabIndex={0}
+            aria-pressed={flipped}
+            aria-label="Flip Clan Passport card to inspect verification seal"
             onClick={() => setFlipped(!flipped)}
-            className="w-full max-w-md h-64 perspective-1000 cursor-pointer"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setFlipped((prev) => !prev);
+              }
+            }}
+            className="w-full max-w-md h-64 perspective-1000 cursor-pointer rounded-2xl"
           >
             <div
               className={`relative w-full h-full transition-transform duration-700 preserve-3d ${

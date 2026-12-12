@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
+import { PageFrame } from "@/components/layout/PageChrome";
 import { TraderDeskNav } from "@/components/finance/TraderDeskNav";
 import type { TrcTraderProfile } from "@/lib/finance/types";
 
@@ -29,11 +29,16 @@ export default async function TraderLayout({
 
   return (
     <PageFrame>
-      <PageHeader
-        eyebrow="Trader desk"
-        title={trader.legal_name}
-        description={`@${trader.username} · Nationality ${trader.nationality || "—"} · Operates in ${trader.country_of_operation || "—"}`}
-      />
+      <div className="mb-4 rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-4 py-3">
+        <p className="trc-eyebrow">Approved Trader Desk</p>
+        <p className="mt-0.5 font-display text-lg font-bold text-[var(--trc-ink)]">
+          {trader.legal_name}
+        </p>
+        <p className="mt-0.5 text-xs text-[var(--trc-ink-muted)]">
+          @{trader.username} · Nationality {trader.nationality || "—"} · Operates in{" "}
+          {trader.country_of_operation || "—"}
+        </p>
+      </div>
       <TraderDeskNav />
       {children}
     </PageFrame>

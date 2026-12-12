@@ -46,15 +46,28 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
-    window.addEventListener("beforeinstallprompt", handler);
-    window.addEventListener("appinstalled", () => {
+    const onInstalled = () => {
       setInstalled(true);
       setDeferredPrompt(null);
       setOpenGuide(false);
-    });
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", onInstalled);
 
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!openGuide) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenGuide(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openGuide]);
 
   async function handleInstallClick() {
     if (resolveInstallAction(Boolean(deferredPrompt)) === "native_prompt" && deferredPrompt) {
@@ -92,11 +105,17 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
       </button>
 
       {openGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div className="trc-sheet relative w-full max-w-md rounded-2xl p-6 text-left">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install The Remnant Clan App"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+        >
+          <div className="trc-sheet relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-6 text-left">
             <button
               type="button"
               onClick={() => setOpenGuide(false)}
+              aria-label="Close install guide"
               className="absolute right-4 top-4 rounded-full p-1.5 text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-elevated)] hover:text-[var(--trc-ink)] cursor-pointer"
             >
               <X className="h-4 w-4" />

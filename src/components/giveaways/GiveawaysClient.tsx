@@ -153,7 +153,7 @@ export function GiveawaysClient({
         .map((s) => s.trim())
         .filter(Boolean);
       if (pinLines.length > 0) {
-        await supabase.from("recharge_pins").insert(
+        const { error: pinErr } = await supabase.from("recharge_pins").insert(
           pinLines.map((pin) => ({
             giveaway_id: ga.id,
             network: pinNetwork,
@@ -162,6 +162,13 @@ export function GiveawaysClient({
             dial_code: `*311*${pin.replace(/[^0-9]/g, "")}#`,
           }))
         );
+        if (pinErr) {
+          setErrorMsg(
+            `Giveaway created, but secret recharge PINs failed to save: ${pinErr.message}`,
+          );
+          router.refresh();
+          return;
+        }
       }
     }
 
@@ -253,9 +260,15 @@ export function GiveawaysClient({
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(pin.secret_pin);
-                    setCopiedPinId(pin.id);
-                    setTimeout(() => setCopiedPinId(null), 2000);
+                    navigator.clipboard
+                      .writeText(pin.secret_pin)
+                      .then(() => {
+                        setCopiedPinId(pin.id);
+                        setTimeout(() => setCopiedPinId(null), 2000);
+                      })
+                      .catch(() => {
+                        setErrorMsg("Could not access clipboard. Select and copy the PIN manually.");
+                      });
                   }}
                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-3 py-2 text-xs font-bold text-emerald-200 cursor-pointer"
                 >
@@ -406,7 +419,7 @@ export function GiveawaysClient({
 
       <section className="trc-sheet trc-fade-in space-y-3 rounded-2xl p-5 sm:p-6">
         <h2 className="font-display text-lg font-bold text-white">Open giveaways</h2>
-        {giveaways.length === 0 ? (
+        {giveaways.filter((ga) => ga.status === "active").length === 0 ? (
           <EmptyState
             eyebrow="Giveaways"
             title="No giveaways are open"
@@ -415,7 +428,9 @@ export function GiveawaysClient({
             actionHref={PRODUCT_ROUTES.raffle}
           />
         ) : null}
-        {giveaways.map((ga) => {
+        {giveaways
+          .filter((ga) => ga.status === "active")
+          .map((ga) => {
           const isEntered = enteredIds.includes(ga.id);
           const isSubsOnly = ga.audience_scope === "subscribers_only";
           const canUserJoin =
@@ -437,7 +452,7 @@ export function GiveawaysClient({
                         : "bg-emerald-500/15 text-emerald-300 border-emerald-400/35"
                     }`}
                   >
-                    {isSubsOnly ? "★ Subscribers Only" : "All Registered Members"}
+                    {isSubsOnly ? "Subscribers Only" : "All Registered Members"}
                   </span>
                   <span className="text-[10px] font-bold uppercase text-amber-300">
                     {giveawayTypeLabel(ga.giveaway_type)}
@@ -466,10 +481,14 @@ export function GiveawaysClient({
               </div>
 
               <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
-                {ga.status === "completed" ? (
-                  <div className="trc-row w-full text-center text-xs font-bold text-zinc-400">
-                    Draw Completed
-                  </div>
+                {!currentUser ? (
+                  <button
+                    type="button"
+                    onClick={() => router.push("/auth?mode=login&next=/giveaways")}
+                    className="trc-gold-btn w-full min-h-11 cursor-pointer rounded-xl text-xs"
+                  >
+                    Sign in to enter giveaway
+                  </button>
                 ) : isEntered ? (
                   <div className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-300">
                     <CheckCircle2 className="h-4 w-4" /> Entered in Draw
@@ -488,7 +507,7 @@ export function GiveawaysClient({
                   </button>
                 )}
 
-                {isClanAdmin(currentUser?.role) && ga.status === "active" ? (
+                {isClanAdmin(currentUser?.role) ? (
                   <button
                     type="button"
                     onClick={() => handleRunOfficialDraw(ga.id)}
@@ -502,6 +521,32 @@ export function GiveawaysClient({
           );
         })}
       </section>
+
+      {giveaways.some((ga) => ga.status === "completed") ? (
+        <section className="trc-sheet trc-fade-in space-y-3 rounded-2xl p-5 sm:p-6">
+          <h2 className="font-display text-lg font-bold text-white">Completed giveaways</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {giveaways
+              .filter((ga) => ga.status === "completed")
+              .map((ga) => (
+                <div
+                  key={ga.id}
+                  className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase text-zinc-400">
+                    <span>{giveawayTypeLabel(ga.giveaway_type)}</span>
+                    <span>Draw Completed</span>
+                  </div>
+                  <h3 className="font-display text-sm font-bold text-white">{ga.title}</h3>
+                  <p className="text-xs font-bold trc-gold-text">{ga.prize_summary}</p>
+                  <p className="text-[11px] text-zinc-400">
+                    {ga.winner_count} Winner(s) · {ga.entries_count} Entered
+                  </p>
+                </div>
+              ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* Recent Winners Hall */}
       <section className="trc-sheet trc-texture-studio rounded-2xl p-5 sm:p-6 space-y-4" data-giveaway-winners="plain">

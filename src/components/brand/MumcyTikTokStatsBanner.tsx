@@ -3,11 +3,13 @@ import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 
 interface MumcyTikTokStatsBannerProps {
   stats: MumcyTikTokStats;
+  displayName?: string;
   compact?: boolean;
 }
 
 export function MumcyTikTokStatsBanner({
   stats,
+  displayName = "Mumcy Imisi",
   compact = false,
 }: MumcyTikTokStatsBannerProps) {
   if (compact) {
@@ -74,7 +76,7 @@ export function MumcyTikTokStatsBanner({
             <Sparkles className="h-3.5 w-3.5" /> Official TikTok Creator Audience
           </div>
           <h2 className="mt-0.5 flex flex-wrap items-center gap-2 font-display text-base font-bold text-[var(--trc-ink)] sm:text-lg">
-            <span>Mumcy Imisi ({stats.handle})</span>
+            <span>{displayName} ({stats.handle})</span>
             {stats.isLiveSynced && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--trc-mint)]/40 bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-mint)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--trc-mint)] animate-pulse" />

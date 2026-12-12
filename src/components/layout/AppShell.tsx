@@ -24,6 +24,7 @@ import {
 } from "@/components/finance/QuickWalletDrawer";
 import type { ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
+import { defaultOpsHrefForRole } from "@/components/admin/ops-nav-config";
 import { createClient } from "@/lib/supabase/client";
 
 interface AppShellProps {
@@ -57,6 +58,7 @@ export function AppShell({
 
   const showOps =
     isClanAdmin(currentUser?.role) || isClanStaff(currentUser?.role);
+  const opsHref = defaultOpsHrefForRole(currentUser?.role);
 
   const walletTotal = walletSnapshot
     ? walletSnapshot.ordinary +
@@ -125,6 +127,15 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    function onDrawerEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setDrawerOpen(false);
+    }
+    window.addEventListener("keydown", onDrawerEsc);
+    return () => window.removeEventListener("keydown", onDrawerEsc);
+  }, [drawerOpen]);
+
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -142,6 +153,7 @@ export function AppShell({
         unreadCount={unreadDmCount}
         registeredMemberCount={registeredMemberCount}
         showOps={showOps}
+        opsHref={opsHref}
         isLiveNow={settings.is_live_now}
         walletTotal={walletTotal}
         onOpenWalletDrawer={() => setWalletDrawerOpen(true)}
@@ -169,7 +181,7 @@ export function AppShell({
             onOpenSearch={() => setSearchOpen(true)}
           />
         ) : null}
-        {world === "ops" ? (
+        {showOps && world === "ops" ? (
           <OpsSidebar
             viewerRole={currentUser?.role ?? null}
             hasTreasuryAccess={hasTreasuryAccess}
@@ -218,7 +230,12 @@ export function AppShell({
 
       {/* Compact Mobile Secondary Utility Sheet (Appearance, Command Launcher, Staff Ops, Sign out) */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick navigation menu"
+          className="fixed inset-0 z-50 lg:hidden flex"
+        >
           <div
             className="fixed inset-0 bg-black/65 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
@@ -239,7 +256,7 @@ export function AppShell({
 
               {showOps && (
                 <Link
-                  href="/admin"
+                  href={opsHref}
                   onClick={() => setDrawerOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/10 px-3.5 py-2.5 text-sm font-bold text-[var(--trc-flame)]"
                 >
@@ -346,6 +363,8 @@ export function AppShell({
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         userRole={currentUser?.role || null}
+        isApprovedTrader={isApprovedTrader}
+        hasTreasuryAccess={hasTreasuryAccess}
       />
       <ScrollToTop />
     </div>

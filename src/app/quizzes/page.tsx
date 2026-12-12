@@ -2,6 +2,7 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { PUBLIC_QUIZ_QUESTION_COLUMNS } from "@/lib/quiz-public";
 import { QuizArenaClient } from "@/components/quizzes/QuizArenaClient";
+import { QuizPackPracticeStudio } from "@/components/quizzes/QuizPackPracticeStudio";
 import type {
   Profile,
   QuizQuestion,
@@ -17,8 +18,6 @@ export default async function QuizzesPage() {
       data: { user },
     },
     { data: sessions },
-    { data: questions },
-    { data: scores },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -26,16 +25,35 @@ export default async function QuizzesPage() {
       .select("*")
       .is("affiliate_id", null)
       .in("status", ["live", "completed"])
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("quiz_questions")
-      .select(PUBLIC_QUIZ_QUESTION_COLUMNS)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("quiz_scores")
-      .select("*")
-      .order("total_points", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
+
+  const sessionRows = (sessions || []) as QuizSession[];
+  const sessionIds = sessionRows.map((s) => s.id);
+
+  // Bound question & score reads strictly to the loaded sessions so PostgREST's
+  // 1,000-row cap never silently truncates active quiz rounds.
+  const [{ data: questions }, { data: scores }] =
+    sessionIds.length > 0
+      ? await Promise.all([
+          supabase
+            .from("quiz_questions")
+            .select(PUBLIC_QUIZ_QUESTION_COLUMNS)
+            .in("session_id", sessionIds)
+            .order("sort_order", { ascending: true })
+            .limit(600),
+          supabase
+            .from("quiz_scores")
+            .select("*")
+            .in("session_id", sessionIds)
+            .order("total_points", { ascending: false })
+            .limit(400),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+  const questionRows = (questions || []) as QuizQuestion[];
+  const questionIds = questionRows.map((q) => q.id);
 
   let currentUser: Profile | null = null;
   const myAnsweredMap: Record<
@@ -46,10 +64,13 @@ export default async function QuizzesPage() {
   if (user) {
     const [{ data: me }, { data: myResps }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase
-        .from("quiz_responses")
-        .select("question_id, selected_index, is_correct")
-        .eq("user_id", user.id),
+      questionIds.length > 0
+        ? supabase
+            .from("quiz_responses")
+            .select("question_id, selected_index, is_correct")
+            .eq("user_id", user.id)
+            .in("question_id", questionIds)
+        : Promise.resolve({ data: [] }),
     ]);
     currentUser = (me as Profile | null) ?? null;
     for (const r of myResps || []) {
@@ -61,15 +82,17 @@ export default async function QuizzesPage() {
   }
 
   return (
-    
     <PageFrame>
-    <QuizArenaClient
-      currentUser={currentUser}
-      initialSessions={(sessions || []) as QuizSession[]}
-      initialQuestions={(questions || []) as QuizQuestion[]}
-      initialScores={(scores || []) as QuizScore[]}
-      myAnsweredMap={myAnsweredMap}
-    />
+      <div className="space-y-8">
+        <QuizArenaClient
+          currentUser={currentUser}
+          initialSessions={sessionRows}
+          initialQuestions={questionRows}
+          initialScores={(scores || []) as QuizScore[]}
+          myAnsweredMap={myAnsweredMap}
+        />
+        <QuizPackPracticeStudio />
+      </div>
     </PageFrame>
   );
 }

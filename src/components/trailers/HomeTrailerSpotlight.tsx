@@ -24,14 +24,14 @@ export function HomeTrailerSpotlight({
     return (
       <section className="trc-card-glow rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-2xl bg-amber-400/15 border border-amber-400/35 p-3 text-amber-300">
+          <div className="rounded-2xl bg-[var(--trc-blue-soft)] border border-[var(--trc-blue)]/35 p-3 text-[var(--trc-blue)]">
             <Clapperboard className="h-5 w-5" />
           </div>
           <div>
-            <div className="font-display text-sm font-bold text-white">
+            <div className="font-display text-sm font-bold text-[var(--trc-ink)]">
               Movie Trailer Premiere Stage
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--trc-ink-muted)]">
               Upload an actual movie trailer video file to play natively on the
               homepage and send viewers to the full movie on YouTube.
             </p>

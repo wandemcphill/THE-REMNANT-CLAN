@@ -16,12 +16,12 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { BirthdayWish, Profile } from "@/types/database";
 import { isClanStaff, MONTH_NAMES, ROLE_META } from "@/lib/clan-config";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 const QUICK_WISH_PRESETS = [
   "Happy glorious birthday! Wishing you long life, good health & abundant grace!",
-  "👑 Cheers to your new age! May open doors and massive blessings follow you all year!",
-  "🥂 Happy Birthday from The Remnant Clan! Keep shining bright!",
+  "Cheers to your new age! May open doors and massive blessings follow you all year!",
+  "Happy Birthday from The Remnant Clan! Keep shining bright!",
 ];
 
 interface BirthdayCelebrationSectionProps {
@@ -49,7 +49,10 @@ export function BirthdayCelebrationSection({
   const [wishText, setWishText] = useState("");
   const [wishes, setWishes] = useState<BirthdayWish[]>(initialWishes);
   const [sending, setSending] = useState(false);
-  const [sentBanner, setSentBanner] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
 
   // Quick Save Birthday if currentUser hasn't set theirs yet (shown on /birthdays)
   const [myDay, setMyDay] = useState(
@@ -157,7 +160,7 @@ export function BirthdayCelebrationSection({
     if (!selectedCelebrantId || !wishText.trim()) return;
 
     setSending(true);
-    setSentBanner(null);
+    setNotice(null);
     const supabase = createClient();
     const message = wishText.trim();
 
@@ -172,7 +175,11 @@ export function BirthdayCelebrationSection({
       .single();
 
     setSending(false);
-    if (!error && data) {
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
+    }
+    if (data) {
       const target = [...todaysCelebrants, ...upcomingCelebrants].find(
         (c) => c.id === selectedCelebrantId
       );
@@ -199,27 +206,32 @@ export function BirthdayCelebrationSection({
         ];
       });
       setWishText("");
-      setSentBanner(
-        `Your birthday wish was posted to the Clan Wall! (+5 Loyalty Points)`
-      );
+      setNotice({
+        tone: "success",
+        message: "Your birthday wish was posted to the Clan Wall! (+5 Loyalty Points)",
+      });
       router.refresh();
     }
   }
 
   async function deleteWish(id: string) {
+    setNotice(null);
     const supabase = createClient();
     const { error } = await supabase.from("birthday_wishes").delete().eq("id", id);
-    if (!error) {
-      setWishes((prev) => prev.filter((w) => w.id !== id));
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
     }
+    setWishes((prev) => prev.filter((w) => w.id !== id));
   }
 
   async function handleSaveMyBirthday(e: React.FormEvent) {
     e.preventDefault();
     if (!currentUser || !myDay || !myMonth) return;
     setSavingBirthday(true);
+    setNotice(null);
     const supabase = createClient();
-    await supabase
+    const { error } = await supabase
       .from("profiles")
       .update({
         birth_day: parseInt(myDay, 10),
@@ -227,12 +239,22 @@ export function BirthdayCelebrationSection({
       })
       .eq("id", currentUser.id);
     setSavingBirthday(false);
-    setSentBanner("Your birthday is now registered on the Clan Celebration Calendar.");
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
+    }
+    setNotice({
+      tone: "success",
+      message: "Your birthday is now registered on the Clan Celebration Calendar.",
+    });
     router.refresh();
   }
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-rose-400/35 bg-gradient-to-br from-[#1f0f1a] via-[#120e19] to-[#171209] p-5 sm:p-7 shadow-2xl">
+    <section
+      data-surface="dark"
+      className="relative overflow-hidden rounded-3xl border border-rose-400/35 bg-gradient-to-br from-[#1f0f1a] via-[#120e19] to-[#171209] p-5 sm:p-7 text-[#F4F6F8] shadow-2xl"
+    >
       {/* Festive Floating Sparkles */}
       <div className="pointer-events-none absolute right-6 top-5 text-amber-300/60 animate-float-sparkle">
         <PartyPopper className="h-7 w-7" />
@@ -267,10 +289,8 @@ export function BirthdayCelebrationSection({
         )}
       </div>
 
-      {sentBanner && (
-        <div className="mb-4 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200">
-          {sentBanner}
-        </div>
+      {notice && (
+        <StatusBanner className="mb-4" tone={notice.tone} message={notice.message} />
       )}
 
       {/* Optional Add My Birthday Bar on /birthdays */}
@@ -352,6 +372,7 @@ export function BirthdayCelebrationSection({
                           <img
                             src={person.avatar_url}
                             alt={displayIdentity}
+                            loading="lazy"
                             className="h-full w-full object-cover"
                           />
                         ) : (
@@ -416,9 +437,13 @@ export function BirthdayCelebrationSection({
                       ? u.tiktok_handle || `@${u.username}`
                       : u.display_name;
                   return (
-                    <div
+                    <button
                       key={u.id}
-                      className="trc-row flex items-center justify-between text-xs"
+                      type="button"
+                      onClick={() => setSelectedCelebrantId(u.id)}
+                      className={`trc-row w-full flex items-center justify-between text-xs text-left cursor-pointer transition ${
+                        selectedCelebrantId === u.id ? "border-amber-400 bg-amber-400/10" : "hover:border-white/25"
+                      }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="h-8 w-8 rounded-full overflow-hidden border border-amber-400/40 bg-zinc-900 shrink-0">
@@ -427,6 +452,7 @@ export function BirthdayCelebrationSection({
                             <img
                               src={u.avatar_url}
                               alt={label}
+                              loading="lazy"
                               className="h-full w-full object-cover"
                             />
                           )}
@@ -437,7 +463,7 @@ export function BirthdayCelebrationSection({
                         {u.birth_day}{" "}
                         {u.birth_month ? MONTH_NAMES[u.birth_month - 1]?.slice(0, 3) : ""}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -547,6 +573,7 @@ export function BirthdayCelebrationSection({
                         onClick={() => deleteWish(w.id)}
                         className="text-zinc-500 hover:text-rose-400 cursor-pointer"
                         title="Remove wish"
+                        aria-label="Remove birthday wish"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

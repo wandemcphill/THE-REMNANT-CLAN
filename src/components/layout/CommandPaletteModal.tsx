@@ -37,8 +37,11 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
-import { isClanAdmin } from "@/lib/clan-config";
-import { isPlatformOwnerRole } from "@/lib/finance/permissions";
+import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
+import {
+  isPlatformOwnerRole,
+  shouldShowTreasuryNavLink,
+} from "@/lib/finance/permissions";
 import type { ClanRole } from "@/types/database";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 
@@ -49,7 +52,10 @@ interface CommandItem {
   section: "Community" | "Live & Games" | "Wallet" | "Admin";
   keywords: string;
   icon: React.ComponentType<{ className?: string }>;
+  staffOnly?: boolean;
   adminOnly?: boolean;
+  traderOnly?: boolean;
+  treasuryAccess?: boolean;
   /** Mumcy Imisi only — not isClanAdmin (treasury is not clan-admin authority). */
   platformOwnerOnly?: boolean;
 }
@@ -72,12 +78,12 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Sparkles,
   },
   {
-    href: "/leaderboards",
-    title: "Per-Game Leaderboards & Player Level",
-    subtitle: "Weekly, seasonal & all-time rankings for Chase, Quiz Arena & Box Games",
-    section: "Live & Games",
-    keywords: "leaderboards ranks rating chase quiz glicko player level",
-    icon: Trophy,
+    href: "/stickers",
+    title: "TRC Sticker & Gift Shop",
+    subtitle: "Unlock Nigerian slang sticker packs & send appreciation gifts",
+    section: "Community",
+    keywords: "stickers shop packs emojis slang gifts",
+    icon: Sparkles,
   },
   {
     href: "/directory",
@@ -240,6 +246,22 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Tv,
   },
   {
+    href: "/chase",
+    title: "CHASE Trivia Pursuit",
+    subtitle: "Solo practice & multiplayer hot-seat trivia chase across 18 fields",
+    section: "Live & Games",
+    keywords: "chase trivia pursuit hot seat solo practice multiplayer",
+    icon: Swords,
+  },
+  {
+    href: "/leaderboards",
+    title: "Per-Game Leaderboards & Player Level",
+    subtitle: "Weekly, seasonal & all-time rankings for Chase, Quiz Arena & Box Games",
+    section: "Live & Games",
+    keywords: "leaderboards ranks rating chase quiz glicko player level",
+    icon: Trophy,
+  },
+  {
     href: "/battles",
     title: "Box Games & Contestant Q&A",
     subtitle: "State, Church (C&S, CAC, CCC), Akewi, Flyers & Voting",
@@ -320,6 +342,30 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Coins,
   },
   {
+    href: "/marketplace/orders",
+    title: "My P2P Coin Orders",
+    subtitle: "Track active escrow trades, upload payment proof & dispute orders",
+    section: "Wallet",
+    keywords: "orders escrow trades history marketplace receipts",
+    icon: Banknote,
+  },
+  {
+    href: "/cashout",
+    title: "Legacy Cash-Out Hub",
+    subtitle: "View legacy cash-out status & historical withdrawal requests",
+    section: "Wallet",
+    keywords: "cashout withdraw bank naira payout",
+    icon: Banknote,
+  },
+  {
+    href: "/traders/apply",
+    title: "Apply as Verified TRC Trader",
+    subtitle: "Submit KYC verification to trade TRC Coins on the P2P marketplace",
+    section: "Wallet",
+    keywords: "trader apply kyc merchant vendor p2p",
+    icon: UserPlus,
+  },
+  {
     href: "/raffle",
     title: "Weekly TRC Coin Raffle (18+)",
     subtitle: "Paid weekday draws with TRC Coins — separate from /giveaways",
@@ -350,6 +396,7 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Wallet",
     keywords: "trader offers orders p2p wholesale",
     icon: Coins,
+    traderOnly: true,
   },
   {
     href: "/admin",
@@ -376,7 +423,7 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Admin",
     keywords: "admin treasury supply reconciliation settings",
     icon: Banknote,
-    platformOwnerOnly: true,
+    treasuryAccess: true,
   },
   {
     href: "/admin/traders",
@@ -385,6 +432,24 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Admin",
     keywords: "admin traders kyc review documents",
     icon: Users,
+    staffOnly: true,
+  },
+  {
+    href: "/admin/resets",
+    title: "Staff Password Reset Desk",
+    subtitle: "Approve & generate temporary passwords for member reset requests",
+    section: "Admin",
+    keywords: "admin resets password recovery staff desk",
+    icon: ShieldAlert,
+    staffOnly: true,
+  },
+  {
+    href: "/admin/cashouts",
+    title: "Legacy Cash-Out Desk",
+    subtitle: "Review and settle legacy cash-out requests & thresholds",
+    section: "Admin",
+    keywords: "admin cashouts payout desk legacy",
+    icon: Banknote,
     adminOnly: true,
   },
   {
@@ -499,10 +564,14 @@ export function CommandPaletteModal({
   open,
   onClose,
   userRole,
+  isApprovedTrader = false,
+  hasTreasuryAccess = false,
 }: {
   open: boolean;
   onClose: () => void;
   userRole?: ClanRole | null;
+  isApprovedTrader?: boolean;
+  hasTreasuryAccess?: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -510,11 +579,19 @@ export function CommandPaletteModal({
 
   const visibleItems = useMemo(() => {
     const canAdmin = isClanAdmin(userRole || undefined);
+    const canStaff = isClanStaff(userRole || undefined);
     const isOwner = isPlatformOwnerRole(userRole);
+    const canTreasury = shouldShowTreasuryNavLink({
+      role: userRole ?? null,
+      hasTreasuryAccess,
+    });
     const q = query.trim().toLowerCase();
     return COMMAND_ITEMS.filter((item) => {
       if (item.platformOwnerOnly && !isOwner) return false;
+      if (item.treasuryAccess && !canTreasury) return false;
       if (item.adminOnly && !canAdmin) return false;
+      if (item.staffOnly && !canStaff) return false;
+      if (item.traderOnly && !isApprovedTrader && !isOwner) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -523,7 +600,7 @@ export function CommandPaletteModal({
         item.section.toLowerCase().includes(q)
       );
     });
-  }, [query, userRole]);
+  }, [query, userRole, isApprovedTrader, hasTreasuryAccess]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -576,7 +653,7 @@ export function CommandPaletteModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search TRC — Live, Box Games, Wallet, Raffle, Help..."
-            className="flex-1 bg-transparent text-sm text-white placeholder:text-zinc-400 focus:outline-none"
+            className="flex-1 rounded-md bg-transparent px-1 text-sm text-white placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-[#2CEAA3]"
           />
           <button
             type="button"

@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { MemberAudienceCrm, Profile } from "@/types/database";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
 
@@ -257,10 +257,10 @@ export function AudienceInsightsClient({
       <header className="trc-fade-in flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="trc-eyebrow">Audience</p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
+          <h1 className="mt-1 font-display text-3xl font-bold text-[var(--trc-ink)] sm:text-4xl">
             Audience Demographics, Diaspora Assessment &amp; LIVE Campaign Engine
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+          <p className="mt-2 text-sm leading-relaxed text-[var(--trc-ink-muted)]">
             Total TRC &amp; Affiliate network headcount, where members are based
             (UK, Canada, USA, Nigeria, Lagos &amp; States of Origin), gender/age
             split, and automated WhatsApp + Email LIVE stream dispatch.
@@ -285,7 +285,7 @@ export function AudienceInsightsClient({
                 <Radio className="h-3.5 w-3.5 animate-pulse" /> Zero-SMS
                 Multi-Channel Automation
               </p>
-              <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+              <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
                 Send Automated LIVE Stream URL (WhatsApp + Email + Push)
               </h2>
             </div>
@@ -303,7 +303,7 @@ export function AudienceInsightsClient({
           <form onSubmit={handleAutomatedLiveBlast} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
                   Alert Subject / Headline
                 </label>
                 <input
@@ -315,7 +315,7 @@ export function AudienceInsightsClient({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
                   Clickable LIVE Stream URL *
                 </label>
                 <input
@@ -329,7 +329,7 @@ export function AudienceInsightsClient({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
                 Message Sent to Opted-In Followers (Includes Automatic Opt-Out
                 Link)
               </label>
@@ -357,24 +357,22 @@ export function AudienceInsightsClient({
           </form>
 
           {blastNotice ? (
-            <p
-              className={blastNotice.ok ? "text-sm text-emerald-300" : "text-sm text-rose-300"}
-              role="status"
-            >
-              {blastNotice.text}
-            </p>
+            <StatusBanner
+              tone={blastNotice.ok ? "success" : "error"}
+              message={blastNotice.text}
+            />
           ) : null}
       </section>
 
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Headcount</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Network snapshot</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Network snapshot</h2>
         </div>
         <ul>
           <li className="trc-row flex items-baseline justify-between gap-3">
-            <p className="inline-flex items-center gap-2 text-zinc-300">
-              <Users className="h-4 w-4 text-amber-300" />
+            <p className="inline-flex items-center gap-2 text-[var(--trc-ink-soft)]">
+              <Users className="h-4 w-4 text-[var(--trc-blue)]" />
               Total TRC Accounts (Incl. Affiliates)
             </p>
             <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import { HeartHandshake, CheckCircle2, Clock, Plus, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -28,8 +28,12 @@ export function HelpSegmentClient({
   const [location, setLocation] = useState(currentUser?.city || "");
   const [statusFilter, setStatusFilter] = useState<"all" | "helped" | "queued" | "pending">("all");
   const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
 
   const helpedTotal = requests.filter((r) => r.status === "helped").length;
   const queuedTotal = requests.filter((r) => r.status === "queued").length;
@@ -67,7 +71,10 @@ export function HelpSegmentClient({
     setTitle("");
     setStory("");
     setShowForm(false);
-    setToast("✓ Your request has been submitted for Moderator verification.");
+    setNotice({
+      tone: "success",
+      message: "Your request has been submitted for Moderator verification.",
+    });
     router.refresh();
   }
 
@@ -75,20 +82,38 @@ export function HelpSegmentClient({
     id: string,
     status: "queued" | "helped" | "declined"
   ) {
-    const supabase = createClient();
-    await supabase
-      .from("help_requests")
-      .update({
-        status,
-        helped_at: status === "helped" ? new Date().toISOString() : null,
-      })
-      .eq("id", id);
-    setToast(
-      status === "helped"
-        ? "✓ Marked as Helped & Fulfilled!"
-        : `✓ Request updated to ${status}.`
-    );
-    router.refresh();
+    if (busyId) return;
+    setBusyId(id);
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { error: upErr } = await supabase
+        .from("help_requests")
+        .update({
+          status,
+          helped_at: status === "helped" ? new Date().toISOString() : null,
+        })
+        .eq("id", id);
+      if (upErr) {
+        setNotice({ tone: "error", message: upErr.message });
+        return;
+      }
+      setNotice({
+        tone: "success",
+        message:
+          status === "helped"
+            ? "Marked as Helped & Fulfilled."
+            : `Request updated to ${status}.`,
+      });
+      router.refresh();
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "Could not update request.",
+      });
+    } finally {
+      setBusyId(null);
+    }
   }
 
   return (
@@ -218,7 +243,7 @@ export function HelpSegmentClient({
               onClick={() => setStatusFilter(f.id)}
               className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                 statusFilter === f.id
-                  ? "bg-[var(--trc-blue)] text-white"
+                  ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                   : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
@@ -226,10 +251,9 @@ export function HelpSegmentClient({
             </button>
           ))}
         </div>
-        {toast && (
-          <span className="text-xs font-bold text-[var(--trc-mint)]">{toast}</span>
-        )}
       </div>
+
+      {notice && <StatusBanner tone={notice.tone} message={notice.message} />}
 
       {/* Structured Support List */}
       <section className="trc-sheet rounded-2xl p-5 sm:p-6">
@@ -299,19 +323,31 @@ export function HelpSegmentClient({
                 {req.status === "pending" && (
                   <button
                     type="button"
+                    disabled={busyId === req.id}
                     onClick={() => updateHelpStatus(req.id, "queued")}
-                    className="trc-btn-quiet cursor-pointer"
+                    className="trc-btn-quiet cursor-pointer disabled:opacity-50"
                   >
                     Approve to Queue
                   </button>
                 )}
                 <button
                   type="button"
+                  disabled={busyId === req.id}
                   onClick={() => updateHelpStatus(req.id, "helped")}
-                  className="trc-btn-primary cursor-pointer rounded-xl px-3.5 text-xs"
+                  className="trc-btn-primary cursor-pointer rounded-xl px-3.5 text-xs disabled:opacity-50"
                 >
-                  Mark Helped ✓
+                  Mark Helped
                 </button>
+                {req.status !== "declined" && (
+                  <button
+                    type="button"
+                    disabled={busyId === req.id}
+                    onClick={() => updateHelpStatus(req.id, "declined")}
+                    className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                  >
+                    Decline
+                  </button>
+                )}
               </div>
             )}
           </div>

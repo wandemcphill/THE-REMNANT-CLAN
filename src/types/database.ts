@@ -600,7 +600,21 @@ export type QuizTheme =
   | "bible_quiz"
   | "general_knowledge"
   | "naija_culture"
-  | "clan_trivia";
+  | "clan_trivia"
+  | "mathematics"
+  | "science_physics"
+  | "science_chemistry"
+  | "science_biology"
+  | "astronomy_space"
+  | "world_geography"
+  | "world_history"
+  | "computing_tech"
+  | "english_literature"
+  | "business_finance"
+  | "sports_athletics"
+  | "music_film_arts"
+  | "law_civics"
+  | "logic_puzzles";
 
 export interface QuizSession {
   id: string;

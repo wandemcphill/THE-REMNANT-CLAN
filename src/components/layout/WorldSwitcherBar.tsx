@@ -6,10 +6,12 @@ import { WORLD_META, type TrcWorld } from "@/lib/layout/world-config";
 
 export function WorldSwitcherBar({
   showOps,
+  opsHref = "/admin",
   isLiveNow,
   variant = "desktop",
 }: {
   showOps: boolean;
+  opsHref?: string;
   isLiveNow: boolean;
   variant?: "desktop" | "mobile";
 }) {
@@ -21,8 +23,7 @@ export function WorldSwitcherBar({
 
   function activeStyle(w: TrcWorld) {
     if (w === "stage") return "bg-[var(--trc-flame)] text-white shadow-sm";
-    if (w === "clan") return "bg-[var(--trc-blue)] text-white shadow-sm";
-    return "bg-[var(--trc-blue)] text-white shadow-sm";
+    return "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm";
   }
 
   if (variant === "mobile") {
@@ -61,11 +62,11 @@ export function WorldSwitcherBar({
         </nav>
         {showOps ? (
           <Link
-            href="/admin"
+            href={opsHref}
             aria-current={world === "ops" ? "page" : undefined}
             className={`inline-flex min-h-10 shrink-0 items-center rounded-2xl border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition ${
               world === "ops"
-                ? "border-transparent bg-[var(--trc-blue)] text-white shadow-sm"
+                ? "border-transparent bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm"
                 : "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)]"
             }`}
           >
@@ -84,10 +85,11 @@ export function WorldSwitcherBar({
       {baseWorlds.map((w) => {
         const meta = WORLD_META[w];
         const active = world === w;
+        const href = w === "ops" ? opsHref : meta.defaultHref;
         return (
           <Link
             key={w}
-            href={meta.defaultHref}
+            href={href}
             aria-current={active ? "page" : undefined}
             title={meta.tagline}
             className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold transition ${
