@@ -133,6 +133,7 @@ export function FinanceControlTowerClient({
       p_winner_count: winnerCounts[drawId],
     });
     setMsg(error ? error.message : "Winner count updated.");
+    if (!error) router.refresh();
   }
 
   async function saveAudienceScope(drawId: string) {
@@ -142,6 +143,7 @@ export function FinanceControlTowerClient({
       p_audience_scope: audienceScopes[drawId] ?? "all",
     });
     setMsg(error ? error.message : "Raffle audience updated.");
+    if (!error) router.refresh();
   }
 
   async function expireStaleP2p() {
@@ -320,6 +322,7 @@ export function FinanceControlTowerClient({
       p_fee_bps: bps,
     });
     setMsg(error ? error.message : `Platform fee set to ${bps / 100}%.`);
+    if (!error) router.refresh();
   }
 
   const headlineKey = supplyHeadline(reconciliation);

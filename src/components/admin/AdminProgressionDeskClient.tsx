@@ -9,6 +9,9 @@ export function AdminProgressionDeskClient() {
   const [seasons, setSeasons] = useState<Array<Record<string, unknown>>>([]);
   const [anomalies, setAnomalies] = useState<Array<Record<string, unknown>>>([]);
   const [failedGifts, setFailedGifts] = useState<Array<Record<string, unknown>>>([]);
+  const [refundableGifts, setRefundableGifts] = useState<Array<Record<string, unknown>>>([]);
+  const [isOwner, setIsOwner] = useState(false);
+  const [refundReason, setRefundReason] = useState("Verified dispute / duplicate delivery reversal");
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -16,11 +19,13 @@ export function AdminProgressionDeskClient() {
     const res = await fetch("/api/admin/progression", { cache: "no-store" });
     const json = await res.json();
     if (res.ok) {
+      setIsOwner(Boolean(json.isOwner));
       setConfig(json.progressionConfig ?? null);
       setTiers(json.gifterTiers ?? []);
       setSeasons(json.seasons ?? []);
       setAnomalies(json.anomalies ?? []);
       setFailedGifts(json.failedGifts ?? []);
+      setRefundableGifts(json.refundableGifts ?? []);
     }
     setLoading(false);
   }, []);
@@ -214,6 +219,50 @@ export function AdminProgressionDeskClient() {
                       {String(fg.gift_kind)} · {Number(fg.gross_amount ?? 0)} TRC
                     </span>
                     <span className="text-rose-300">{String(fg.status)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isOwner && refundableGifts.length > 0 && (
+            <div className="pt-3 border-t border-white/10 space-y-2">
+              <p className="text-[11px] font-bold uppercase text-amber-300">
+                Owner Audited Gift Reversal ({refundableGifts.length} delivered)
+              </p>
+              <input
+                type="text"
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
+                placeholder="Audit reason for reversal"
+                className="trc-field text-xs"
+              />
+              <div className="max-h-48 space-y-1.5 overflow-y-auto text-[11px]">
+                {refundableGifts.map((g) => (
+                  <div
+                    key={String(g.id)}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5"
+                  >
+                    <span className="text-zinc-200">
+                      {String(g.gift_kind)} · {Number(g.gross_amount ?? 0)} TRC · {String(g.context_type ?? "direct")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        postAction(
+                          {
+                            action: "refund_gift",
+                            giftId: g.id,
+                            reason: refundReason,
+                            idempotencyKey: `owner-refund-${String(g.id)}`,
+                          },
+                          `Refunded gift ${String(g.id).slice(0, 8)} and reversed Gifter Tier spend.`,
+                        )
+                      }
+                      className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-200 hover:bg-rose-500/25 cursor-pointer"
+                    >
+                      Reverse &amp; Refund
+                    </button>
                   </div>
                 ))}
               </div>

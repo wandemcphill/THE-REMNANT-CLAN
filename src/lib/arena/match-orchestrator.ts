@@ -301,6 +301,7 @@ export type OrchestratedEngineState =
       scores: Record<string, number>;
       seq: number;
       maxRounds?: number;
+      autoResolve?: boolean;
       status?: "live" | "completed";
       winnerId?: string | null;
     }
@@ -456,7 +457,7 @@ export class ArenaMatchCoordinator {
             input.action.userId,
             input.action.zone
           );
-          const nextSeq = this.engine.seq + 1;
+          let nextSeq = this.engine.seq + 1;
           this.engine = { ...this.engine, state: nextRound, seq: nextSeq };
           emittedEvents.push(
             createArenaEvent({
@@ -478,6 +479,66 @@ export class ArenaMatchCoordinator {
               },
             })
           );
+          // Self-running member matches auto-resolve as soon as both hidden picks are locked.
+          if (
+            this.engine.autoResolve &&
+            nextRound.shooterZone !== null &&
+            nextRound.keeperZone !== null &&
+            !nextRound.revealed
+          ) {
+            const res = resolvePenaltyRound(nextRound, {
+              seqStart: nextSeq + 1,
+              occurredAtMs: input.occurredAtMs,
+              broadcastDelayMs: this.broadcastDelayMs,
+              lowDataMode: input.lowDataMode,
+            });
+            const nextScores: Record<string, number> = {
+              [res.nextState.shooterId]: this.engine.scores[res.nextState.shooterId] ?? 0,
+              [res.nextState.keeperId]: this.engine.scores[res.nextState.keeperId] ?? 0,
+              ...this.engine.scores,
+            };
+            if (res.nextState.outcome === "goal") {
+              nextScores[res.nextState.shooterId] =
+                (nextScores[res.nextState.shooterId] ?? 0) + 1;
+            }
+            nextSeq = nextSeq + res.events.length;
+            const roundEvents = [...res.events];
+            let nextStatus: "live" | "completed" = this.engine.status ?? "live";
+            let winnerId: string | null = this.engine.winnerId ?? null;
+            const maxRounds = this.engine.maxRounds;
+            if (typeof maxRounds === "number" && maxRounds > 0 && res.nextState.round >= maxRounds) {
+              const ranked = Object.entries(nextScores).sort((a, b) => b[1] - a[1]);
+              if (ranked.length >= 2 && ranked[0][1] > ranked[1][1]) {
+                nextStatus = "completed";
+                winnerId = ranked[0][0];
+                nextSeq += 1;
+                roundEvents.push(
+                  createArenaEvent({
+                    matchId: res.nextState.matchId,
+                    tournamentId: res.nextState.tournamentId,
+                    gameType: "penalty_clash",
+                    type: "winner.confirmed",
+                    seq: nextSeq,
+                    occurredAtMs: input.occurredAtMs + 40,
+                    broadcastDelayMs: this.broadcastDelayMs,
+                    visibility: "public",
+                    idempotencyKey: `${res.nextState.matchId}:penalty-winner`,
+                    payload: { winnerId, scores: nextScores, round: res.nextState.round },
+                    visualHints: { confettiBurst: true, soundCue: "victory" },
+                  })
+                );
+              }
+            }
+            this.engine = {
+              ...this.engine,
+              state: res.nextState,
+              scores: nextScores,
+              seq: nextSeq,
+              status: nextStatus,
+              winnerId,
+            };
+            emittedEvents.push(...roundEvents);
+          }
         } else if (input.action.type === "next_round") {
           if (!this.engine.state.revealed) {
             throw new Error("Resolve the current penalty round before starting the next round");
@@ -932,6 +993,10 @@ export class ArenaMatchCoordinator {
       const q = gs.questions[gs.questionIndex] ?? null;
       const scores: Record<string, number> = {};
       for (const c of gs.contestants) scores[c.userId] = c.score;
+      const gameShowView = projectGameShowForViewer(
+        gs,
+        opts.viewerRole === "host" ? "host" : "spectator",
+      );
       authState = {
         matchId: gs.matchId,
         tournamentId: gs.tournamentId,
@@ -971,6 +1036,7 @@ export class ArenaMatchCoordinator {
           activeTurnUserId: gs.activeTurnUserId,
           activeBuzzerUserId: gs.activeBuzzerUserId,
         },
+        gameShowView,
       };
     } else if (this.engine.gameType === "dice_race") {
       const dr = this.engine.state;
@@ -988,6 +1054,7 @@ export class ArenaMatchCoordinator {
         submissionsByUser: {},
         penaltyRound: null,
         winnerId: dr.winnerId,
+        diceRaceState: dr,
       };
     } else if (this.engine.gameType === "drop_zone") {
       const dz = this.engine.state;
@@ -1005,6 +1072,7 @@ export class ArenaMatchCoordinator {
         submissionsByUser: {},
         penaltyRound: null,
         winnerId: dz.winnerId ?? null,
+        dropZoneState: dz,
       };
     } else if (this.engine.gameType === "chase") {
       const ch = this.engine.state;
@@ -1042,6 +1110,7 @@ export class ArenaMatchCoordinator {
         submissionsByUser: {},
         penaltyRound: null,
         winnerId: rd.winnerId ?? null,
+        rollAndDropState: rd,
       };
     }
 

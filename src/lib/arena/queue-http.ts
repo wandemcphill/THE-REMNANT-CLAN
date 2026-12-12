@@ -11,6 +11,7 @@ import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
 import {
   allReadyGroups,
   buildQueuedMatch,
+  loadQuizArenaRuntimeBank,
   SERVER_QUEUE_RATING,
 } from "@/lib/arena/queue-match";
 import {
@@ -432,6 +433,9 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
         const chaseRuntime = isChase
           ? await loadChaseRuntimeConfigAndBank(input.db as unknown as { from: (t: string) => any })
           : null;
+        const quizBank = !isChase
+          ? await loadQuizArenaRuntimeBank(input.db as unknown as { from: (t: string) => any })
+          : undefined;
         if (chaseRuntime && !chaseRuntime.enabled) {
           await restoreClaimedGroup(input.db, claimedRows, matchId);
           return {
@@ -450,6 +454,7 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
           matchId,
           chaseBank: chaseRuntime?.bank,
           chaseRules: chaseRuntime?.rules,
+          quizBank,
         });
         await input.service.registerMatch({
           matchId: built.matchId,
@@ -664,6 +669,7 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       const upserted = await runtime.db.from("trc_arena_queue_tickets").upsert(
         {
           user_id: auth.userId,
+          game_type: mode.startsWith("chase_") ? "chase" : "quiz_arena",
           mode,
           collection_id: collectionId,
           rating: playerRating,

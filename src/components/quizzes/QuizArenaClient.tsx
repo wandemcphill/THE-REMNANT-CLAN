@@ -66,6 +66,7 @@ export function QuizArenaClient({
     : isClanStaff(currentUser?.role);
 
   const [sessions, setSessions] = useState<QuizSession[]>(initialSessions);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(initialQuestions);
   const [selectedSessionId, setSelectedSessionId] = useState<string>(
     initialSessions[0]?.id || ""
   );
@@ -125,6 +126,30 @@ export function QuizArenaClient({
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "quiz_questions" },
+        (payload) => {
+          if (payload.eventType === "DELETE") {
+            const oldRow = payload.old as { id?: string };
+            if (oldRow?.id) {
+              setQuestions((prev) => prev.filter((q) => q.id !== oldRow.id));
+            }
+            return;
+          }
+          const row = payload.new as QuizQuestion;
+          if (!row?.id) return;
+          setQuestions((prev) => {
+            const idx = prev.findIndex((q) => q.id === row.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = row;
+              return copy;
+            }
+            return [...prev, row];
+          });
+        }
+      )
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "quiz_scores" },
         (payload) => {
           const row = payload.new as QuizScore;
@@ -152,10 +177,10 @@ export function QuizArenaClient({
 
   const sessionQuestions = useMemo(() => {
     if (!activeSession) return [];
-    return initialQuestions
+    return questions
       .filter((q) => q.session_id === activeSession.id)
       .sort((a, b) => a.sort_order - b.sort_order);
-  }, [activeSession, initialQuestions]);
+  }, [activeSession, questions]);
 
   const currentQuestion =
     sessionQuestions[activeSession?.current_question_index ?? 0] ||
@@ -733,6 +758,20 @@ export function QuizArenaClient({
                       </>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm("End this live quiz session and lock all answers?")) return;
+                      void updateHostSession({
+                        status: "completed",
+                        question_open: false,
+                        reveal_answer: true,
+                      });
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 text-xs font-extrabold text-rose-200 cursor-pointer"
+                  >
+                    End Session
+                  </button>
                 </div>
               </div>
             )}
@@ -767,6 +806,21 @@ export function QuizArenaClient({
                 (currentUser?.privacy_settings as { mute_reactions?: boolean } | null)
                   ?.mute_reactions,
               )}
+              onOpenGiftModal={
+                sessionLeaderboard.some((r) => r.user_id && r.user_id !== currentUser?.id)
+                  ? () => {
+                      const first = sessionLeaderboard.find(
+                        (r) => r.user_id && r.user_id !== currentUser?.id,
+                      );
+                      if (first?.user_id) {
+                        setGiftTarget({
+                          userId: first.user_id,
+                          name: first.participant_label,
+                        });
+                      }
+                    }
+                  : undefined
+              }
             />
 
             {staff && (
@@ -889,8 +943,13 @@ export function QuizArenaClient({
           onClose={() => setGiftTarget(null)}
           recipientUserId={giftTarget.userId}
           recipientName={giftTarget.name}
-          contextType="quiz_arena"
-          contextId={selectedSessionId || "live-quiz"}
+          recipients={sessionLeaderboard
+            .filter((r): r is QuizScore & { user_id: string } =>
+              Boolean(r.user_id && r.user_id !== currentUser?.id),
+            )
+            .map((r) => ({ userId: r.user_id, name: r.participant_label }))}
+          contextType="live_quiz"
+          contextId={selectedSessionId || "trc-quizzes-live"}
           onSuccess={(msg) => {
             setFeedback(msg);
             setFeedbackTone("success");

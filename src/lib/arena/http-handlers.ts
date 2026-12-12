@@ -286,13 +286,29 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         );
       }
 
-      // Host/referee commands require staff privilege regardless of any actor fields supplied.
+      // Host/referee commands require staff privilege regardless of any actor fields supplied,
+      // except self-running `penalty_clash` (`autoResolve: true`) where match participants can
+      // advance to the next kick after a round reveal.
       if (isHostOnlyArenaAction(body.action)) {
         if (!auth.isStaff) {
-          return NextResponse.json(
-            { error: "Staff permission required for match resolution actions" },
-            { status: 403 }
-          );
+          let allowedSelfRunPenalty = false;
+          if (body.action.gameType === "penalty_clash" && body.action.type === "next_round") {
+            const matchRecord = await opts.service.getMatchRecord(matchId);
+            if (
+              matchRecord &&
+              matchRecord.engine.gameType === "penalty_clash" &&
+              matchRecord.engine.autoResolve &&
+              participantIdsForEngine(matchRecord.engine).has(auth.userId)
+            ) {
+              allowedSelfRunPenalty = true;
+            }
+          }
+          if (!allowedSelfRunPenalty) {
+            return NextResponse.json(
+              { error: "Staff permission required for match resolution actions" },
+              { status: 403 }
+            );
+          }
         }
       } else {
         const actor = resolveContestantActor(body.action);

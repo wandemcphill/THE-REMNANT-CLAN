@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { logAdminAudit, requireClanAdminContext } from "@/lib/admin/admin-api-helpers";
+import { isPlatformOwnerRole } from "@/lib/finance/permissions";
 
 export async function GET() {
   const ctx = await requireClanAdminContext();
   if (!ctx.ok) return ctx.response;
-  const { svc } = ctx;
+  const { svc, role } = ctx;
 
   const [
     { data: progressionConfig },
@@ -12,6 +13,7 @@ export async function GET() {
     { data: seasons },
     { data: anomalies },
     { data: failedGifts },
+    { data: refundableGifts },
   ] = await Promise.all([
     svc.from("trc_progression_config").select("*").eq("id", "default").maybeSingle(),
     svc.from("trc_gifter_tier_config").select("*").order("tier", { ascending: true }),
@@ -23,26 +25,35 @@ export async function GET() {
       .limit(30),
     svc
       .from("trc_gifts")
-      .select("id, sender_user_id, beneficiary_profile_id, gross_amount, gift_kind, status, created_at, refunded_at")
+      .select("id, sender_user_id, beneficiary_profile_id, gross_amount, gift_kind, status, created_at, refunded_at, refund_reason")
       .neq("status", "delivered")
       .order("created_at", { ascending: false })
       .limit(20),
+    svc
+      .from("trc_gifts")
+      .select("id, sender_user_id, beneficiary_profile_id, gross_amount, gift_kind, status, created_at, context_type")
+      .eq("status", "delivered")
+      .in("gift_kind", ["simple_appreciation", "sticker_pack_gift"])
+      .order("created_at", { ascending: false })
+      .limit(25),
   ]);
 
   return NextResponse.json({
     ok: true,
+    isOwner: isPlatformOwnerRole(role),
     progressionConfig,
     gifterTiers: gifterTiers ?? [],
     seasons: seasons ?? [],
     anomalies: anomalies ?? [],
     failedGifts: failedGifts ?? [],
+    refundableGifts: refundableGifts ?? [],
   });
 }
 
 export async function POST(request: Request) {
   const ctx = await requireClanAdminContext();
   if (!ctx.ok) return ctx.response;
-  const { svc, userId } = ctx;
+  const { svc, userId, role } = ctx;
 
   const body = await request.json().catch(() => null);
   const action = typeof body?.action === "string" ? body.action : "";
@@ -125,6 +136,43 @@ export async function POST(request: Request) {
       detail: { status },
     });
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "refund_gift") {
+    if (!isPlatformOwnerRole(role)) {
+      return NextResponse.json(
+        { error: "Only the platform owner can reverse and refund gifts." },
+        { status: 403 },
+      );
+    }
+    const giftId = typeof body?.giftId === "string" ? body.giftId.trim() : "";
+    const reason =
+      typeof body?.reason === "string" && body.reason.trim().length >= 3
+        ? body.reason.trim().slice(0, 200)
+        : "Owner audited reversal";
+    const idempotencyKey =
+      typeof body?.idempotencyKey === "string" && body.idempotencyKey.trim().length >= 8
+        ? body.idempotencyKey.trim()
+        : `refund-${giftId}`;
+    if (!giftId) {
+      return NextResponse.json({ error: "giftId is required" }, { status: 400 });
+    }
+    const { data: refundRes, error } = await svc.rpc("trc_refund_gift", {
+      p_gift_id: giftId,
+      p_reason: reason,
+      p_idempotency_key: idempotencyKey,
+    });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    await logAdminAudit(svc, {
+      eventType: "gift_refunded_by_owner",
+      actorUserId: userId,
+      entityType: "trc_gifts",
+      entityId: giftId,
+      detail: { reason, result: refundRes ?? {} },
+    });
+    return NextResponse.json({ ok: true, refund: refundRes });
   }
 
   return NextResponse.json({ error: "Unsupported action" }, { status: 400 });

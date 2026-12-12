@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" fill="none">
-  <rect x="12" y="12" width="176" height="176" rx="36" fill="#141418" fill-opacity="0.95" stroke="#facc15" stroke-width="4"/>
-  <circle cx="100" cy="82" r="46" fill="#facc15" fill-opacity="0.18" stroke="#facc15" stroke-width="2.5"/>
-  <text x="100" y="96" text-anchor="middle" font-family="system-ui,Segoe UI Emoji,sans-serif" font-size="44" fill="#facc15">★</text>
-  <text x="100" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="14" fill="#ffffff">Rising Star</text>
-  <text x="100" y="168" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="12" fill="#facc15">20 TRC</text>
+  <defs>
+    <radialGradient id="gift-star" cx="50%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#facc15" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#111116" stop-opacity="0.97"/>
+    </radialGradient>
+  </defs>
+  <rect x="12" y="12" width="176" height="176" rx="36" fill="url(#gift-star)" stroke="#facc15" stroke-width="4"/>
+  <rect x="20" y="20" width="160" height="160" rx="28" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+  <g transform="translate(100, 86) scale(1.22)">
+    
+        <polygon points="0,-30 9,-10 31,-7 15,8 19,29 0,19 -19,29 -15,8 -31,-7 -9,-10" fill="#facc15" stroke="#fef3c7" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="0,-16 4,-5 15,-4 7,4 9,15 0,9 -9,15 -7,4 -15,-4 -4,-5" fill="#fef3c7" opacity="0.85"/>
+  </g>
+  <text x="100" y="156" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="14" fill="#ffffff">Rising Star</text>
+  <text x="100" y="173" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="9" letter-spacing="1.8" fill="#facc15">TRC GIFT</text>
 </svg>

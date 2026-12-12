@@ -2074,6 +2074,54 @@ export function DirectMessagesClient({
                                   />
                                   <p className="text-[11px] font-bold">{m.body}</p>
                                 </div>
+                              ) : m.message_kind === "gift_notice" ||
+                                m.message_kind === "sticker_pack_gift_notice" ? (
+                                <div
+                                  className={`flex items-center gap-3 rounded-xl border p-2.5 ${
+                                    mine
+                                      ? "border-black/20 bg-black/10"
+                                      : "border-amber-400/35 bg-amber-500/10"
+                                  }`}
+                                >
+                                  {typeof (
+                                    m.metadata?.asset_url ?? m.metadata?.cover_asset_url
+                                  ) === "string" ? (
+                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                    <img
+                                      src={String(
+                                        m.metadata?.asset_url ?? m.metadata?.cover_asset_url,
+                                      )}
+                                      alt={m.body}
+                                      className="h-12 w-12 shrink-0 object-contain"
+                                    />
+                                  ) : (
+                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
+                                      {m.message_kind === "sticker_pack_gift_notice" ? (
+                                        <Sparkles className="h-5 w-5" />
+                                      ) : (
+                                        <Gift className="h-5 w-5" />
+                                      )}
+                                    </div>
+                                  )}
+                                  <div className="min-w-0 space-y-0.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                                      {m.message_kind === "sticker_pack_gift_notice"
+                                        ? "Sticker Pack Gift"
+                                        : "Appreciation Gift"}
+                                    </p>
+                                    <p className="text-xs font-bold leading-snug break-words">
+                                      {m.body}
+                                    </p>
+                                    {m.message_kind === "sticker_pack_gift_notice" ? (
+                                      <Link
+                                        href="/stickers"
+                                        className="inline-block text-[11px] font-semibold underline opacity-90 hover:opacity-100"
+                                      >
+                                        Open Sticker Shop →
+                                      </Link>
+                                    ) : null}
+                                  </div>
+                                </div>
                               ) : (
                                 <>
                                   {parsed.imageUrls.length > 0 ? (
@@ -2465,6 +2513,18 @@ export function DirectMessagesClient({
           recipientName={giftTarget.name}
           contextType="dm"
           contextId={activeThreadId ?? giftTarget.id}
+          onSuccess={async () => {
+            if (!activeThreadId) return;
+            const supabase = createClient();
+            const { data } = await supabase
+              .from("dm_messages")
+              .select("*")
+              .eq("thread_id", activeThreadId)
+              .order("created_at", { ascending: true });
+            if (Array.isArray(data)) {
+              setMessages(data as DmMessage[]);
+            }
+          }}
         />
       ) : null}
 

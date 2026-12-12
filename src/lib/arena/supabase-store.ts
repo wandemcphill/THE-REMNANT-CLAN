@@ -195,7 +195,32 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
       : [];
     const nowMs = Date.now();
     const visible = rows.slice(0, limit);
-    const verified = await this.verifiedPrizeMatchIds(visible.map((row) => row.id));
+    const matchIds = visible.map((row) => row.id);
+    const verified = await this.verifiedPrizeMatchIds(matchIds);
+    const participantsByMatch = new Map<string, string[]>();
+    if (matchIds.length > 0) {
+      let partQuery = this.db
+        .from("trc_arena_participants")
+        .select("match_id, user_id, seat_order");
+      if (partQuery.in) {
+        partQuery = partQuery.in("match_id", matchIds);
+        const partRes = await partQuery;
+        if (!partRes.error && Array.isArray(partRes.data)) {
+          const sorted = [
+            ...(partRes.data as Array<{
+              match_id: string;
+              user_id: string;
+              seat_order?: number;
+            }>),
+          ].sort((a, b) => (a.seat_order ?? 0) - (b.seat_order ?? 0));
+          for (const p of sorted) {
+            const list = participantsByMatch.get(p.match_id) ?? [];
+            if (!list.includes(p.user_id)) list.push(p.user_id);
+            participantsByMatch.set(p.match_id, list);
+          }
+        }
+      }
+    }
     return visible.map((row) => {
       const delayMs = Number(row.broadcast_delay_ms ?? 0);
       const completedAtMs = row.completed_at ? Date.parse(row.completed_at) : Number.NaN;
@@ -215,6 +240,7 @@ export class SupabaseArenaStore implements ArenaStoreAdapter {
         prizeVerified: verified.has(row.id),
         // Hide winner during broadcast delay (held as live) and before completion.
         winnerId: held || row.status !== "completed" ? null : row.winner_user_id ?? null,
+        participantIds: participantsByMatch.get(row.id) ?? [],
       };
     });
   }

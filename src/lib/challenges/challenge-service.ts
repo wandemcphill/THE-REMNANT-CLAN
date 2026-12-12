@@ -32,10 +32,10 @@ export const CHALLENGE_GAME_CONFIG: Record<
       { id: "three_player", label: "3-Player Clash", maxPlayers: 3 },
     ],
   },
-  box_battle: {
-    label: "TRC Box Battles",
+  penalty_clash: {
+    label: "Penalty Clash",
     modes: [
-      { id: "duel_1v1", label: "1v1 Box Faceoff", maxPlayers: 2 },
+      { id: "penalty_1v1", label: "1v1 5-Kick Shootout", maxPlayers: 2 },
     ],
   },
 };

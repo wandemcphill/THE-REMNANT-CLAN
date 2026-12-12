@@ -15,7 +15,7 @@ export async function GET() {
       )
       .order("cultural_verification_status", { ascending: false })
       .order("phrase", { ascending: true })
-      .limit(120),
+      .limit(500),
     svc
       .from("trc_simple_gift_catalog")
       .select("*")

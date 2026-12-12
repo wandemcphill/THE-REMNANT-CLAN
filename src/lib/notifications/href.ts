@@ -16,5 +16,8 @@ export function notificationHref(item: {
   if (item.context_type === "campaign") return MEMBER_CAMPAIGN_PATH;
   if (item.context_type === "affiliate") return "/affiliates";
   if (item.context_type === "host") return "/live";
+  if (item.context_type === "trc_gifts") return "/wallet";
+  if (item.context_type === "trc_sticker_packs") return "/stickers";
+  if (item.context_type === "trc_gifter_tier_config") return "/leaderboards";
   return null;
 }
