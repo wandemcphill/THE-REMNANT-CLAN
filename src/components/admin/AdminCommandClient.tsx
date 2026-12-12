@@ -678,8 +678,8 @@ export function AdminCommandClient({
               onClick={() => setTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
                 active
-                  ? "bg-amber-400 text-black shadow"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-[var(--trc-blue)] text-white shadow"
+                  : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -698,25 +698,25 @@ export function AdminCommandClient({
         <div className="space-y-6 trc-fade-in">
           <form
             onSubmit={saveLiveSettings}
-            className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4"
+            className="trc-sheet trc-texture-vault rounded-2xl p-6 sm:p-8 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-display font-bold text-zinc-50 flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
                 <Radio className="h-4 w-4 text-rose-400" /> TikTok LIVE Banner Control
               </h2>
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-amber-300 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--trc-blue)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isLive}
                   onChange={(e) => setIsLive(e.target.checked)}
-                  className="accent-amber-400"
+                  className="accent-[var(--trc-blue)]"
                 />
                 <span>LIVE Active</span>
               </label>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
                 Headline LIVE Title
               </label>
               <input
@@ -729,7 +729,7 @@ export function AdminCommandClient({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
                 TikTok LIVE Stream URL
               </label>
               <input
@@ -742,7 +742,7 @@ export function AdminCommandClient({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300 mb-1.5">
+              <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1.5">
                 Mumcy Imisi Subscribed TikTok LIVE Formats (Auto-Unlocks Tools)
               </label>
               <div className="trc-chip-row">
@@ -755,8 +755,8 @@ export function AdminCommandClient({
                       onClick={() => toggleHostFormat(fmt.id)}
                       className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
                         activeFmt
-                          ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                          : "border-[color:var(--trc-card-border)] text-zinc-400 hover:text-white"
+                          ? "border-[var(--trc-blue)] bg-[var(--trc-blue)]/15 text-[var(--trc-blue)]"
+                          : "border-[var(--trc-border)] text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                       }`}
                     >
                       {activeFmt ? "✓ " : "+ "}
@@ -770,13 +770,13 @@ export function AdminCommandClient({
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <Link
                 href="/admin/audience"
-                className="text-xs font-bold text-emerald-300 hover:underline"
+                className="text-xs font-bold text-[var(--trc-mint)] hover:underline"
               >
                 Need to send Email/WhatsApp LIVE links? →
               </Link>
               <button
                 type="submit"
-                className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer"
+                className="trc-btn-primary rounded-xl px-5 py-2.5 text-xs cursor-pointer"
               >
                 Save LIVE Banner
               </button>
@@ -785,10 +785,10 @@ export function AdminCommandClient({
 
           <form
             onSubmit={publishBroadcast}
-            className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
+            className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4"
           >
-            <h2 className="text-sm sm:text-base font-display font-bold text-zinc-50 flex items-center gap-2">
-              <Send className="h-4 w-4 text-amber-300" /> Publish Clan Announcement
+            <h2 className="text-sm sm:text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+              <Send className="h-4 w-4 text-[var(--trc-blue)]" /> Publish Clan Announcement
             </h2>
             <div className="grid grid-cols-3 gap-2.5">
               <input
@@ -840,10 +840,10 @@ export function AdminCommandClient({
 
       {/* TAB 2: MEMBERS, ROLES, SUBSCRIBERS & DESTINY HELPERS */}
       {tab === "members" && (
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 trc-fade-in">
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4 trc-fade-in">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-zinc-400" />
+              <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[var(--trc-ink-muted)]" />
               <input
                 type="text"
                 value={memberSearch}
@@ -869,6 +869,7 @@ export function AdminCommandClient({
 
           {filteredMembers.length === 0 ? (
             <EmptyState
+              variant="inline"
               title="No members match this filter"
               description="Clear search or switch the role filter to see the roster."
             />
@@ -889,16 +890,16 @@ export function AdminCommandClient({
                       <td>
                         <Link
                           href={`/profile/${m.username}`}
-                          className="font-bold text-white hover:text-amber-300"
+                          className="font-bold text-[var(--trc-ink)] hover:text-[var(--trc-blue)]"
                         >
                           {m.display_name}
                         </Link>
-                        <div className="text-[11px] text-zinc-400">
+                        <div className="text-[11px] text-[var(--trc-ink-muted)]">
                           @{m.username}{" "}
                           {m.tiktok_handle ? `· ${m.tiktok_handle}` : ""}
                         </div>
                       </td>
-                      <td className="font-mono text-[11px] text-amber-300 tabular">
+                      <td className="font-mono text-[11px] text-[var(--trc-blue)] tabular">
                         {m.seal_serial_code}
                       </td>
                       <td>
@@ -923,7 +924,7 @@ export function AdminCommandClient({
                             ))}
                           </select>
                         ) : (
-                          <span className="text-xs font-semibold text-zinc-200">
+                          <span className="text-xs font-semibold text-[var(--trc-ink)]">
                             {ROLE_META[m.role]?.label ?? m.role}
                           </span>
                         )}
@@ -939,8 +940,8 @@ export function AdminCommandClient({
                             }
                             className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
                               m.is_subscriber
-                                ? "border-amber-400/45 bg-amber-400/20 text-amber-200"
-                                : "border-[color:var(--trc-card-border)] text-zinc-400"
+                                ? "border-[var(--trc-blue)]/45 bg-[var(--trc-blue)]/15 text-[var(--trc-blue)]"
+                                : "border-[var(--trc-border)] text-[var(--trc-ink-muted)]"
                             }`}
                           >
                             {m.is_subscriber ? "★ Subscriber" : "+ Subscriber"}
@@ -954,8 +955,8 @@ export function AdminCommandClient({
                             }
                             className={`rounded-full border px-2.5 py-1 text-[10px] font-bold cursor-pointer inline-flex items-center gap-1 ${
                               m.is_destiny_helper
-                                ? "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
-                                : "border-[color:var(--trc-card-border)] text-zinc-400"
+                                ? "border-[var(--trc-mint)]/45 bg-emerald-500/15 text-[var(--trc-mint)]"
+                                : "border-[var(--trc-border)] text-[var(--trc-ink-muted)]"
                             }`}
                           >
                             <Crown className="h-2.5 w-2.5" />

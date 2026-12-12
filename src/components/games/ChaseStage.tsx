@@ -128,24 +128,24 @@ export function ChaseStage({
   return (
     <section
       aria-label="CHASE competitive stage"
-      className={`rounded-3xl border border-amber-400/25 ${
-        isLowData ? "bg-zinc-950" : "bg-gradient-to-b from-zinc-900/95 to-black"
+      className={`trc-sheet rounded-2xl border border-[var(--trc-flame)]/30 ${
+        isLowData ? "" : "trc-texture-studio"
       } p-3.5 sm:p-5 space-y-4`}
     >
       {/* Top Status Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)] pb-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-bold uppercase tracking-wider text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-flame)]/15 px-2.5 py-0.5 font-bold uppercase tracking-wider text-[var(--trc-flame)]">
             <Target className="h-3.5 w-3.5" />
             CHASE
           </span>
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-semibold text-zinc-200">
+          <span className="rounded-full bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 font-semibold text-[var(--trc-ink)]">
             {view.mode === "chase_solo_practice"
               ? "Unranked Solo Practice"
               : `Stage ${view.stageNumber} of ${view.totalPlannedStages}`}
           </span>
           {view.isSuddenDeath ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/20 px-2.5 py-0.5 font-bold text-rose-200">
+            <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/20 px-2.5 py-0.5 font-bold text-rose-300">
               <Flame className="h-3 w-3" /> Sudden Death Cycle {view.suddenDeathCycle}
             </span>
           ) : null}
@@ -153,7 +153,7 @@ export function ChaseStage({
 
         <div className="flex items-center gap-2 text-xs">
           {turn ? (
-            <span className="rounded-full bg-white/5 px-2.5 py-0.5 font-mono text-zinc-300">
+            <span className="rounded-full bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 font-mono text-[var(--trc-ink-muted)]">
               Turn #{turn.turnNumber} · Hot-Seat Q{turn.hotSeatQuestionNumber}/
               {view.questionsPerPlayerPerStage}
             </span>
@@ -162,8 +162,8 @@ export function ChaseStage({
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono font-bold tabular-nums ${
                 secondsLeft <= 5
-                  ? "bg-rose-500/25 text-rose-200"
-                  : "bg-amber-400/15 text-amber-200"
+                  ? "bg-rose-500/25 text-rose-300"
+                  : "bg-[var(--trc-flame)]/15 text-[var(--trc-flame)]"
               }`}
             >
               <Clock className="h-3.5 w-3.5" /> {secondsLeft}s
@@ -190,14 +190,14 @@ export function ChaseStage({
           return (
             <div
               key={uid}
-              className={`rounded-2xl border p-2.5 transition-colors ${
+              className={`rounded-xl border p-2.5 transition-colors ${
                 isEliminated
-                  ? "border-white/5 bg-white/[0.02] opacity-55"
+                  ? "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] opacity-55"
                   : isWinner
-                    ? "border-amber-400 bg-amber-500/15"
+                    ? "border-[var(--trc-mint)] bg-emerald-500/12"
                     : isHotSeat
-                      ? "border-amber-400 bg-amber-500/15 shadow-sm"
-                      : "border-white/10 bg-white/[0.04]"
+                      ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/12 shadow-sm"
+                      : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)]"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -215,23 +215,23 @@ export function ChaseStage({
                 />
 
                 {isWinner ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase text-black">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--trc-mint)] px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-950">
                     <Crown className="h-3 w-3" /> Winner
                   </span>
                 ) : isEliminated ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold uppercase text-zinc-400">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--trc-surface-strong)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--trc-ink-muted)]">
                     <UserX className="h-3 w-3" /> Out
                   </span>
                 ) : isHotSeat ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase text-black">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--trc-flame)] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
                     Hot Seat
                   </span>
                 ) : isChaser ? (
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
                       chaserLocked
-                        ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
-                        : "bg-white/10 text-zinc-200"
+                        ? "bg-emerald-500/20 text-[var(--trc-mint)] border border-[var(--trc-mint)]/40"
+                        : "bg-[var(--trc-surface-strong)] text-[var(--trc-ink-muted)]"
                     }`}
                   >
                     {chaserLocked ? (
@@ -245,16 +245,16 @@ export function ChaseStage({
                 ) : null}
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between text-xs border-t border-white/10 pt-2">
-                <span className="text-zinc-400">
+              <div className="mt-2.5 flex items-center justify-between text-xs border-t border-[var(--trc-border)] pt-2">
+                <span className="text-[var(--trc-ink-muted)]">
                   Stage:{" "}
-                  <strong className="font-mono text-white tabular-nums">
+                  <strong className="font-mono text-[var(--trc-ink)] tabular-nums">
                     {view.stageScores[uid] ?? 0}
                   </strong>
                 </span>
-                <span className="text-zinc-400">
+                <span className="text-[var(--trc-ink-muted)]">
                   Total:{" "}
-                  <strong className="font-mono text-amber-300 tabular-nums">
+                  <strong className="font-mono text-[var(--trc-flame)] tabular-nums">
                     {view.cumulativeScores[uid] ?? 0}
                   </strong>
                 </span>
@@ -266,15 +266,15 @@ export function ChaseStage({
 
       {/* Active Turn Gameplay Card */}
       {turn && view.phase !== "completed" ? (
-        <div className="rounded-2xl border border-white/15 bg-black/50 p-4 space-y-4">
+        <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4 space-y-4">
           {/* Role Clarity Banner */}
           <div
             className={`rounded-xl border px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
               view.phase === "hot_seat_turn"
-                ? "border-amber-400/40 bg-amber-500/10 text-amber-100"
+                ? "border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/10 text-[var(--trc-ink)]"
                 : view.phase === "chasers_turn"
-                  ? "border-sky-400/40 bg-sky-500/10 text-sky-100"
-                  : "border-emerald-400/40 bg-emerald-500/10 text-emerald-100"
+                  ? "border-[var(--trc-blue)]/40 bg-[var(--trc-blue)]/10 text-[var(--trc-ink)]"
+                  : "border-[var(--trc-mint)]/40 bg-emerald-500/10 text-[var(--trc-mint)]"
             }`}
           >
             {view.phase === "hot_seat_turn" ? (
@@ -289,7 +289,7 @@ export function ChaseStage({
                 {hotSeatChosenOption ? (
                   <>
                     <strong>{hotSeatProfile?.display_name}</strong> chose{" "}
-                    <span className="rounded bg-amber-400/20 px-1.5 py-0.5 font-bold text-amber-200">
+                    <span className="rounded bg-[var(--trc-flame)]/20 px-1.5 py-0.5 font-bold text-[var(--trc-flame)]">
                       {hotSeatChosenOption.label}
                     </span>
                     . Predict to catch (+6) if wrong, or answer accurately (+2)!
@@ -306,7 +306,7 @@ export function ChaseStage({
                 <strong>Official Answer Revealed</strong> — scores settled below.
               </span>
             )}
-            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-300">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--trc-ink-muted)]">
               {turn.category.replace(/_/g, " ")} · {turn.difficulty}
             </span>
           </div>
@@ -335,20 +335,20 @@ export function ChaseStage({
                     if (canPickHotSeat) onSubmitHotSeat?.(opt.id);
                     else if (canPickChaser) onSubmitChaser?.(opt.id);
                   }}
-                  className={`relative flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                  className={`relative flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
                     isCorrect
-                      ? "border-emerald-400 bg-emerald-500/25 text-emerald-50 font-bold"
+                      ? "border-[var(--trc-mint)] bg-emerald-500/20 text-[var(--trc-mint)] font-bold"
                       : isViewerPick
-                        ? "border-amber-400 bg-amber-500/25 text-white font-semibold"
+                        ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/20 text-[var(--trc-ink)] font-semibold"
                         : isHotSeatPick
-                          ? "border-amber-400/70 bg-amber-500/10 text-amber-100"
+                          ? "border-[var(--trc-flame)]/70 bg-[var(--trc-flame)]/10 text-[var(--trc-ink)]"
                           : clickable
-                            ? "border-white/15 bg-white/[0.06] text-white hover:border-amber-400/60 hover:bg-white/10"
-                            : "border-white/10 bg-white/[0.03] text-zinc-300"
+                            ? "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink)] hover:border-[var(--trc-flame)]/60"
+                            : "border-[var(--trc-border)] bg-[var(--trc-surface)] text-[var(--trc-ink-muted)]"
                   } disabled:cursor-default`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 font-mono text-xs font-bold text-amber-300">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--trc-surface-elevated)] font-mono text-xs font-bold text-[var(--trc-flame)]">
                       {letter}
                     </span>
                     <span className="break-words">{opt.label}</span>
@@ -356,17 +356,17 @@ export function ChaseStage({
 
                   <span className="flex shrink-0 items-center gap-1 text-[11px]">
                     {isHotSeatPick ? (
-                      <span className="rounded-full bg-amber-400/25 px-2 py-0.5 font-bold text-amber-200">
+                      <span className="rounded-full bg-[var(--trc-flame)]/20 px-2 py-0.5 font-bold text-[var(--trc-flame)]">
                         Hot Seat Pick
                       </span>
                     ) : null}
                     {isViewerPick ? (
-                      <span className="rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white">
+                      <span className="rounded-full bg-[var(--trc-surface-elevated)] px-2 py-0.5 font-semibold text-[var(--trc-ink)]">
                         You
                       </span>
                     ) : null}
                     {isCorrect ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                      <CheckCircle2 className="h-4 w-4 text-[var(--trc-mint)]" />
                     ) : null}
                   </span>
                 </button>
@@ -375,7 +375,7 @@ export function ChaseStage({
           </div>
 
           {view.phase === "chasers_turn" && viewerAlreadySubmittedChaser ? (
-            <p className="text-xs text-emerald-200 flex items-center gap-1.5">
+            <p className="text-xs text-[var(--trc-mint)] flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5" /> Prediction locked — waiting for remaining
               chasers to lock in.
             </p>
@@ -383,24 +383,24 @@ export function ChaseStage({
 
           {/* Reveal Breakdown (Capture + Misdirection + Point Deltas) */}
           {turn.revealed ? (
-            <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-3.5 space-y-3">
+            <div className="rounded-xl border border-[var(--trc-mint)]/30 bg-emerald-500/8 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {turn.revealed.scoringResult.captured ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-bold text-black">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-flame)] px-2.5 py-0.5 text-xs font-bold text-white">
                       <Target className="h-3.5 w-3.5" /> CAUGHT! (+
                       {view.scoringRules.chaseSuccessPoints} Chasers /{" "}
                       {view.scoringRules.hotSeatCapturePenalty} Hot Seat)
                     </span>
                   ) : null}
                   {turn.revealed.scoringResult.misdirectionTriggered ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/30 border border-purple-400/50 px-2.5 py-0.5 text-xs font-bold text-purple-100">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/25 border border-purple-400/50 px-2.5 py-0.5 text-xs font-bold text-purple-200">
                       <Sparkles className="h-3.5 w-3.5" /> MISDIRECTION! (+
                       {view.scoringRules.hotSeatMisdirectionBonus} Hot Seat)
                     </span>
                   ) : null}
                   {turn.revealed.scoringResult.hotSeatTimedOut ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold text-zinc-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 text-xs font-semibold text-[var(--trc-ink-muted)]">
                       <ShieldAlert className="h-3.5 w-3.5" /> Hot-seat timed out (no capture)
                     </span>
                   ) : null}
@@ -411,7 +411,7 @@ export function ChaseStage({
                     type="button"
                     disabled={actionBusy}
                     onClick={onAdvanceTurn}
-                    className="trc-gold-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold disabled:opacity-50"
+                    className="trc-btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold disabled:opacity-50"
                   >
                     Next Turn
                   </button>
@@ -448,34 +448,34 @@ export function ChaseStage({
 
       {/* Completed Standings & Social Actions */}
       {view.phase === "completed" ? (
-        <div className="rounded-2xl border border-amber-400/35 bg-black/60 p-4 space-y-4">
+        <div className="rounded-2xl border border-[var(--trc-mint)]/35 bg-[var(--trc-surface)] p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--trc-mint)]">
                 Match Complete
               </p>
-              <h3 className="font-display text-lg font-bold text-white flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-amber-300" />
+              <h3 className="font-display text-lg font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                <Trophy className="h-5 w-5 text-[var(--trc-flame)]" />
                 {view.winnerId
                   ? `${profileFor(view.winnerId).display_name} wins CHASE`
                   : "CHASE match ended"}
               </h3>
             </div>
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-zinc-200">
+            <span className="rounded-full bg-[var(--trc-surface-elevated)] px-3 py-1 text-xs text-[var(--trc-ink-muted)]">
               {view.isRanked ? "Ranked Competitive Match" : "Unranked Solo Practice"}
             </span>
           </div>
 
-          <ol className="space-y-2">
+          <ol className="trc-hairline-list">
             {standings.map((uid, idx) => {
               const prof = profileFor(uid);
               return (
                 <li
                   key={uid}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"
+                  className="trc-hairline-item flex flex-wrap items-center justify-between gap-2 px-1 py-2.5 text-xs"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono font-bold text-amber-300 w-5">
+                    <span className="font-mono font-bold text-[var(--trc-flame)] w-5">
                       #{idx + 1}
                     </span>
                     <PlayerAvatarBadge
@@ -490,7 +490,7 @@ export function ChaseStage({
                       onOpenProfile={onOpenProfile}
                     />
                   </div>
-                  <div className="font-mono font-bold text-white">
+                  <div className="font-mono font-bold text-[var(--trc-ink)] tabular-nums">
                     {view.cumulativeScores[uid] ?? 0} pts
                   </div>
                 </li>

@@ -224,17 +224,17 @@ export function FollowTrainClient({
 
   return (
     <section className="space-y-4">
-      <div className="trc-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="trc-sheet rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <UserPlus className="h-3.5 w-3.5" /> Mutual Growth Engine
           </div>
-          <h3 className="mt-0.5 text-lg sm:text-xl font-display font-bold text-white">
+          <h3 className="mt-0.5 text-lg sm:text-xl font-display font-bold text-[var(--trc-ink)]">
             {affiliateScope
               ? `${affiliateScope.communityName} — Follow-for-Follow (F4F) Train`
               : "TRC Official Follow-for-Follow (F4F) & Road-to-1K Train"}
           </h3>
-          <p className="mt-1 text-xs text-zinc-300 leading-relaxed">
+          <p className="mt-1 text-xs text-[var(--trc-ink-muted)] leading-relaxed">
             Drop your TikTok handle so fellow community members can follow you in
             one tap, help creators unlock 1,000 Followers for TikTok LIVE, and
             grow together organically.
@@ -246,7 +246,7 @@ export function FollowTrainClient({
             <button
               type="button"
               onClick={() => setShowForm((v) => !v)}
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+              className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>{myEntry ? "Update My F4F Card" : "Join Follow Train"}</span>
@@ -254,7 +254,7 @@ export function FollowTrainClient({
           ) : (
             <Link
               href="/auth"
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs"
+              className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs"
             >
               <UserPlus className="h-4 w-4" />
               <span>Sign In to Join Train</span>
@@ -270,7 +270,7 @@ export function FollowTrainClient({
       {showForm && currentUser && (
         <form
           onSubmit={handleJoinTrain}
-          className="trc-card rounded-2xl p-5 space-y-3 border border-emerald-400/35"
+          className="trc-sheet rounded-2xl p-5 space-y-3 border-[var(--trc-mint)]/35"
         >
           <div className="trc-eyebrow flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Add / Update Your Follow-for-Follow Card
@@ -412,45 +412,45 @@ export function FollowTrainClient({
             return (
               <div
                 key={entry.id}
-                className="trc-card rounded-2xl p-4 flex flex-col justify-between gap-3 border border-white/10 hover:border-emerald-400/40 transition"
+                className="trc-sheet rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-[var(--trc-mint)]/45 transition"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-extrabold text-sm text-white truncate">
+                      <div className="font-extrabold text-sm text-[var(--trc-ink)] truncate">
                         {entry.display_name}
                       </div>
-                      <div className="text-xs font-bold text-emerald-300 truncate">
+                      <div className="text-xs font-bold text-[var(--trc-mint)] truncate">
                         {entry.tiktok_handle}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                    <span className="shrink-0 rounded-full border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-mint)]">
                       {entry.niche_tag}
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-zinc-300">
+                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-[var(--trc-ink-muted)]">
                     <span className="inline-flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5 text-amber-300" />
-                      <strong>{entry.current_followers.toLocaleString()}</strong>{" "}
+                      <Users className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
+                      <strong className="text-[var(--trc-ink)]">{entry.current_followers.toLocaleString()}</strong>{" "}
                       followers
                     </span>
-                    <span className="text-amber-200 font-semibold">
+                    <span className="text-[var(--trc-flame)] font-semibold">
                       {entry.follows_count} Clan follows
                     </span>
                   </div>
 
                   {pctTo1k !== null && (
                     <div className="mt-2 space-y-1">
-                      <div className="flex justify-between text-[10px] text-zinc-400">
+                      <div className="flex justify-between text-[10px] text-[var(--trc-ink-muted)]">
                         <span>{entry.goal_label}</span>
-                        <span className="font-bold text-emerald-300">
+                        <span className="font-bold text-[var(--trc-mint)]">
                           {pctTo1k}% to 1K
                         </span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-[var(--trc-surface-elevated)] overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-emerald-400 to-amber-300"
+                          className="h-full bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)]"
                           style={{ width: `${pctTo1k}%` }}
                         />
                       </div>
@@ -464,8 +464,8 @@ export function FollowTrainClient({
                     onClick={() => void handleFollowAndPledge(entry)}
                     className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition cursor-pointer ${
                       didFollow
-                        ? "border border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
-                        : "trc-gold-btn"
+                        ? "border border-[var(--trc-mint)]/45 bg-emerald-500/15 text-[var(--trc-mint)]"
+                        : "trc-btn-primary"
                     }`}
                   >
                     {didFollow ? (

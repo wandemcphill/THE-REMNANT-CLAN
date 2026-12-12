@@ -205,21 +205,19 @@ export function LiveAlertBell({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+          aria-label={enabled ? "LIVE Bell Active" : "LIVE Show Alerts"}
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition cursor-pointer ${
             enabled
-              ? "border-emerald-500/45 bg-emerald-500/15 text-[var(--trc-mint)]"
-              : "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] hover:border-[var(--trc-flame)]"
+              ? "border-[var(--trc-mint)]/40 bg-[var(--trc-mint-soft)] text-[var(--trc-mint)]"
+              : "border-transparent text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
           }`}
           title="Get instant push alerts when Mumcy Imisi goes LIVE at 2PM & 8PM"
         >
           {enabled ? (
-            <BellRing className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
+            <BellRing className="h-4 w-4 text-[var(--trc-mint)]" />
           ) : (
-            <Bell className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
+            <Bell className="h-4 w-4 text-[var(--trc-flame)]" />
           )}
-          <span className="hidden sm:inline">
-            {enabled ? "Bell On" : "LIVE Bell"}
-          </span>
         </button>
 
         {open && (

@@ -10,14 +10,50 @@ export function configuredBridgeToken(): string | null {
   return value;
 }
 
+function timingSafeMatches(presented: string, expected: string): boolean {
+  if (!expected || !presented || presented === RETIRED_BRIDGE_TOKEN) return false;
+  const left = Buffer.from(expected, "utf8");
+  const right = Buffer.from(presented, "utf8");
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
 export function bridgeTokenMatches(presented: string | null | undefined): boolean {
   const expected = configuredBridgeToken();
   const given = presented?.trim() ?? "";
-  if (!expected || !given || given === RETIRED_BRIDGE_TOKEN) return false;
-  const left = Buffer.from(expected);
-  const right = Buffer.from(given);
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(left, right);
+  if (!expected) return false;
+  return timingSafeMatches(given, expected);
+}
+
+/**
+ * Authorize automated cron / background worker endpoints using timing-safe secret comparison.
+ * Fails closed unless a matching non-retired bridge token or configured worker/cron secret is sent.
+ */
+export function isAutomationAuthorized(request: Request): boolean {
+  if (bridgeTokenMatches(request.headers.get("x-trc-bridge-token"))) {
+    return true;
+  }
+
+  const bearer = request.headers.get("authorization");
+  const bearerToken = bearer?.startsWith("Bearer ") ? bearer.slice(7).trim() : "";
+  const presented =
+    request.headers.get("x-trc-automation-secret")?.trim() ||
+    request.headers.get("x-trc-worker-secret")?.trim() ||
+    request.headers.get("x-cron-secret")?.trim() ||
+    bearerToken;
+
+  if (!presented) return false;
+
+  const candidates = [
+    process.env.CRON_SECRET,
+    process.env.TRC_AUTOMATION_SECRET,
+    process.env.TRC_COMM_WORKER_SECRET,
+    process.env.TRC_FINANCE_WORKER_SECRET,
+  ]
+    .map((v) => v?.trim() ?? "")
+    .filter((v) => Boolean(v) && v !== RETIRED_BRIDGE_TOKEN);
+
+  return candidates.some((expected) => timingSafeMatches(presented, expected));
 }
 
 export function createServiceRoleClient(): SupabaseClient | null {

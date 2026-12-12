@@ -45,7 +45,7 @@ export function LivePipBar({
             className="inline-flex items-center gap-1 rounded-full bg-[#FF4D2E] px-3 py-1 text-[11px] font-extrabold text-white transition hover:brightness-110"
           >
             <Radio className="h-3 w-3" />
-            <span>Enter Stage</span>
+            <span>Join Live</span>
           </Link>
           <button
             type="button"

@@ -108,15 +108,15 @@ export default async function AffiliatesPage() {
     <PageFrame>
       <DirectoryHubNav activeTab="affiliates" />
     <div className="space-y-6">
-      <section className="trc-card-glow flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-8">
+      <section className="trc-sheet trc-texture-adire flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-8">
         <div className="max-w-2xl min-w-0">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Globe2 className="h-3.5 w-3.5" /> Autonomous Creator Network
           </div>
-          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="trc-editorial-title mt-1 font-display text-2xl font-bold text-[var(--trc-ink)] sm:text-3xl">
             TRC Affiliate Creator Hubs
           </h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-zinc-300 sm:text-sm">
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--trc-ink-muted)] sm:text-sm">
             Each Approved Affiliate operates their own dedicated Hub inside The
             Remnant Clan — with a shareable landing URL, internal Box Games &amp;
             live voting, Follow-for-Follow trains, Top Gifters, Moderators, and
@@ -128,7 +128,7 @@ export default async function AffiliatesPage() {
           {myOwnedAffiliate && (
             <Link
               href={`/affiliates/${myOwnedAffiliate.slug}?tab=studio`}
-              className="trc-gold-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:w-auto"
+              className="trc-btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:w-auto"
             >
               <Sparkles className="h-4 w-4" />
               <span>Open My Affiliate Studio</span>
@@ -162,19 +162,18 @@ export default async function AffiliatesPage() {
           return (
             <div
               key={aff.id}
-              className="trc-card flex flex-col justify-between overflow-hidden rounded-3xl transition hover:border-amber-400/45"
+              className="trc-sheet flex flex-col justify-between overflow-hidden rounded-2xl transition hover:border-[var(--trc-blue)]"
             >
               <div>
-                <div className="relative h-36 bg-gradient-to-r from-[#0c0c12] via-[#17130a] to-[#2b0b14]">
-                  {aff.banner_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={aff.banner_url}
-                      alt={aff.community_name}
-                      className="h-full w-full object-cover opacity-75"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#101016] to-transparent" />
+                <div
+                  className="relative h-36 bg-gradient-to-br from-[#121417] via-[#1B2A6B]/85 to-[#121417] bg-cover bg-center"
+                  style={
+                    aff.banner_url
+                      ? { backgroundImage: `url(${aff.banner_url})` }
+                      : undefined
+                  }
+                >
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#121417] via-[#121417]/30 to-transparent" />
                   <div className="absolute left-4 top-3 flex flex-wrap items-center gap-2">
                     {aff.is_live_now && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-black text-white">
@@ -192,7 +191,7 @@ export default async function AffiliatesPage() {
                 <div className="relative z-10 -mt-8 space-y-3 p-5">
                   <div className="flex items-end justify-between gap-3">
                     <div className="flex min-w-0 items-end gap-3">
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-amber-400 bg-amber-400/10 text-sm font-black text-amber-300">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[var(--trc-border-strong)] bg-[var(--trc-surface)] text-sm font-black text-[var(--trc-blue)] shadow-sm">
                         {aff.avatar_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -205,10 +204,10 @@ export default async function AffiliatesPage() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h2 className="truncate font-display text-lg font-bold text-white">
+                        <h2 className="truncate font-display text-lg font-bold text-[var(--trc-ink)]">
                           {aff.community_name}
                         </h2>
-                        <div className="truncate text-xs font-semibold text-amber-300">
+                        <div className="truncate text-xs font-semibold text-[var(--trc-blue)]">
                           Host: {aff.host_name}
                           {aff.tiktok_handle && !aff.host_name.includes(aff.tiktok_handle)
                             ? ` (${aff.tiktok_handle})`
@@ -218,13 +217,13 @@ export default async function AffiliatesPage() {
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <div className="flex items-center justify-end gap-1 text-sm font-black tabular-nums text-amber-300">
+                      <div className="flex items-center justify-end gap-1 text-sm font-black tabular-nums text-[var(--trc-blue)]">
                         <Users className="h-3.5 w-3.5" />
                         {(
                           aff.community_member_count + regMembers
                         ).toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-zinc-400">
+                      <div className="text-[10px] text-[var(--trc-ink-muted)]">
                         Community Reach
                       </div>
                     </div>
@@ -232,16 +231,16 @@ export default async function AffiliatesPage() {
 
                   {(Number(aff.tiktok_followers) > 0 ||
                     Number(aff.tiktok_likes) > 0) && (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-300">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--trc-ink-muted)]">
                       <span>
                         TikTok Followers:{" "}
-                        <strong className="text-white">
+                        <strong className="text-[var(--trc-ink)]">
                           {formatTikTokCompact(Number(aff.tiktok_followers || 0))}
                         </strong>
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Heart className="h-3 w-3 text-rose-400" />
-                        <strong className="text-rose-200">
+                        <Heart className="h-3 w-3 text-[var(--trc-flame)]" />
+                        <strong className="text-[var(--trc-flame)]">
                           {formatTikTokCompact(Number(aff.tiktok_likes || 0))}
                         </strong>{" "}
                         likes
@@ -249,7 +248,7 @@ export default async function AffiliatesPage() {
                     </div>
                   )}
 
-                  <p className="line-clamp-2 text-xs leading-relaxed text-zinc-300">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--trc-ink-soft)]">
                     {aff.what_they_do || aff.bio}
                   </p>
 
@@ -262,7 +261,7 @@ export default async function AffiliatesPage() {
                             key={fid}
                             className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
                               spec?.accentClass ||
-                              "border-amber-400/25 text-zinc-300"
+                              "border-[var(--trc-border-strong)] text-[var(--trc-ink-soft)]"
                             }`}
                           >
                             {spec?.shortLabel || fid}
@@ -277,7 +276,7 @@ export default async function AffiliatesPage() {
               <div className="flex flex-col gap-2.5 p-4 pt-0 sm:flex-row sm:items-center">
                 <Link
                   href={`/affiliates/${aff.slug}`}
-                  className="trc-gold-btn flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs"
+                  className="trc-btn-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs"
                 >
                   <span>
                     {isSubscribed

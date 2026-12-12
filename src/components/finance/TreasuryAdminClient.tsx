@@ -377,11 +377,11 @@ export function TreasuryAdminClient({
       {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
 
       {canTransfer && (
-        <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
+        <section className="trc-sheet trc-texture-vault rounded-2xl p-6 sm:p-8 space-y-4">
           <div>
             <p className="trc-eyebrow">Movement</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Treasury transfer</h2>
-            <p className="mt-1 text-xs text-zinc-400">
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Treasury transfer</h2>
+            <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
               Search by username or display name. Confirm wallet type before submit.
             </p>
           </div>
@@ -401,14 +401,14 @@ export function TreasuryAdminClient({
             </button>
           </div>
           {hits.length > 0 && (
-            <ul className="space-y-2">
+            <ul className="trc-hairline-list">
               {hits.map((h) => (
-                <li key={h.user_id} className="trc-row flex items-center justify-between gap-2">
+                <li key={h.user_id} className="trc-hairline-item flex items-center justify-between gap-2 px-1">
                   <div>
-                    <p className="text-sm font-semibold text-zinc-100">
+                    <p className="text-sm font-semibold text-[var(--trc-ink)]">
                       {h.display_name} (@{h.username})
                     </p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-[var(--trc-ink-muted)]">
                       {h.destination_type}
                       {h.is_approved_trader ? " · approved trader" : ""}
                     </p>
@@ -429,8 +429,8 @@ export function TreasuryAdminClient({
             </ul>
           )}
           {selected && (
-            <div className="trc-row space-y-3">
-              <p className="text-sm text-zinc-200">
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 space-y-3">
+              <p className="text-sm font-semibold text-[var(--trc-ink)]">
                 To: {selected.display_name} (@{selected.username})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -467,7 +467,7 @@ export function TreasuryAdminClient({
                 />
                 <button
                   type="button"
-                  className="trc-gold-btn rounded-xl px-4 text-sm"
+                  className="trc-btn-primary rounded-xl px-4 text-sm"
                   onClick={() => void transfer()}
                 >
                   Confirm transfer to {destWallet}
@@ -479,20 +479,20 @@ export function TreasuryAdminClient({
       )}
 
       {isOwner && inventoryPrimary ? (
-        <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
+        <section className="trc-sheet trc-texture-vault rounded-2xl p-6 sm:p-8 space-y-4">
           <div>
             <p className="trc-eyebrow">Inventory</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Opening inventory</h2>
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Opening inventory</h2>
           </div>
           {inventoryFields}
         </section>
       ) : null}
 
       {(isOwner || canViewHistory) && (
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
             <p className="trc-eyebrow">Supply</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Ledger reconciliation</h2>
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Ledger reconciliation</h2>
           </div>
           {supply ? (
             <>
@@ -501,7 +501,7 @@ export function TreasuryAdminClient({
                   {supply.called.map(([key, value]) => (
                     <div key={key}>
                       <p className="trc-eyebrow">{figureLabel(key)}</p>
-                      <div className="mt-1 font-display text-4xl font-bold tracking-tight text-amber-200 sm:text-5xl">
+                      <div className="mt-1 font-display text-4xl font-bold tracking-tight text-[var(--trc-blue)] sm:text-5xl tabular-nums">
                         {formatTrcCoin(String(value))}
                       </div>
                     </div>
@@ -509,11 +509,11 @@ export function TreasuryAdminClient({
                 </div>
               ) : null}
               {supply.rows.length > 0 ? (
-                <ul>
+                <ul className="trc-hairline-list">
                   {supply.rows.map(([k, v]) => (
-                    <li key={k} className="trc-row flex items-baseline justify-between gap-3">
+                    <li key={k} className="trc-hairline-item flex items-baseline justify-between gap-3 px-1">
                       <p className="trc-eyebrow">{figureLabel(k)}</p>
-                      <p className="font-mono text-sm text-zinc-100">
+                      <p className="font-mono text-sm text-[var(--trc-ink)] tabular-nums">
                         {typeof v === "boolean" ? String(v) : formatTrcCoin(String(v))}
                       </p>
                     </li>
@@ -532,10 +532,10 @@ export function TreasuryAdminClient({
       )}
 
       {isOwner && !inventoryPrimary ? (
-        <details className="trc-card rounded-3xl p-5 sm:p-6">
+        <details className="trc-sheet rounded-2xl p-5 sm:p-6">
           <summary className="cursor-pointer">
             <span className="trc-eyebrow">Inventory</span>
-            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+            <span className="mt-1 block font-display text-lg font-bold text-[var(--trc-ink)]">
               Opening inventory
             </span>
           </summary>
@@ -544,10 +544,10 @@ export function TreasuryAdminClient({
       ) : null}
 
       {isOwner && (
-        <details className="trc-card rounded-3xl p-5 sm:p-6">
+        <details className="trc-sheet rounded-2xl p-5 sm:p-6">
           <summary className="cursor-pointer">
             <span className="trc-eyebrow">Pricing</span>
-            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+            <span className="mt-1 block font-display text-lg font-bold text-[var(--trc-ink)]">
               Wholesale rates and payment mode
             </span>
           </summary>
@@ -581,21 +581,21 @@ export function TreasuryAdminClient({
       )}
 
       {isOwner && pendingApprovals.length > 0 && (
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
             <p className="trc-eyebrow">Queue</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
               High-value pending approvals
             </h2>
           </div>
-          <ul className="space-y-2">
+          <ul className="trc-hairline-list">
             {pendingApprovals.map((p) => (
-              <li key={p.id} className="trc-row flex flex-wrap items-center justify-between gap-2">
+              <li key={p.id} className="trc-hairline-item flex flex-wrap items-center justify-between gap-2 px-1">
                 <div>
-                  <p className="font-mono text-sm font-semibold text-zinc-100">
+                  <p className="font-mono text-sm font-semibold text-[var(--trc-ink)]">
                     {formatTrcCoin(p.amount)} → {p.to_user_id.slice(0, 8)}…
                   </p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
                     requester {p.requested_by ? `${p.requested_by.slice(0, 8)}…` : "unknown"} ·{" "}
                     {p.reason} · {p.as_trader ? "trader wallet" : "member wallet"} · {p.status}
                   </p>
@@ -625,33 +625,34 @@ export function TreasuryAdminClient({
       )}
 
       {isOwner && (
-        <details className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <details className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           <summary className="cursor-pointer">
             <span className="trc-eyebrow">KYC</span>
-            <span className="mt-1 block font-display text-lg font-bold text-zinc-50">
+            <span className="mt-1 block font-display text-lg font-bold text-[var(--trc-ink)]">
               Trader applications
             </span>
           </summary>
-          <p className="mt-3 text-sm text-zinc-400">
+          <p className="mt-3 text-sm text-[var(--trc-ink-muted)]">
             Full KYC desk:{" "}
-            <a className="text-amber-300 hover:underline" href="/admin/traders">
+            <a className="text-[var(--trc-blue)] hover:underline" href="/admin/traders">
               /admin/traders
             </a>
           </p>
           {traders.length === 0 ? (
             <EmptyState
+              variant="inline"
               title="No trader applications in this view"
               description="KYC submissions appear here for review."
             />
           ) : (
-            <ul className="space-y-2">
+            <ul className="trc-hairline-list">
               {traders.map((t) => (
-                <li key={t.id} className="trc-row flex flex-wrap items-center justify-between gap-2">
+                <li key={t.id} className="trc-hairline-item flex flex-wrap items-center justify-between gap-2 px-1">
                   <div>
-                    <p className="font-semibold text-zinc-100">
+                    <p className="font-semibold text-[var(--trc-ink)]">
                       {t.legal_name} (@{t.username})
                     </p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-[var(--trc-ink-muted)]">
                       {t.nationality} · {t.country_of_operation} · {t.status}
                     </p>
                   </div>

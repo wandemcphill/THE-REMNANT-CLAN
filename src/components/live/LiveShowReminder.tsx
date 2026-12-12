@@ -60,7 +60,7 @@ export function LiveShowReminder() {
 
   return (
     <section
-      className="trc-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between"
+      className="trc-sheet rounded-2xl p-5 sm:p-6 flex flex-col justify-start gap-4"
       data-live-reminder="shows"
     >
       <div>

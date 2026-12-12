@@ -43,6 +43,7 @@ export function EmptyState({
   actionLabel,
   actionHref,
   onAction,
+  variant = "panel",
   className = "",
 }: {
   eyebrow?: string;
@@ -51,11 +52,16 @@ export function EmptyState({
   actionLabel?: string;
   actionHref?: string;
   onAction?: () => void;
+  variant?: "panel" | "inline";
   className?: string;
 }) {
   return (
     <div
-      className={`trc-empty rounded-2xl p-5 text-center sm:p-7 ${className}`}
+      className={`${
+        variant === "inline"
+          ? "rounded-xl border border-transparent py-6 px-3 text-center sm:py-8"
+          : "trc-empty rounded-2xl p-5 text-center sm:p-7"
+      } ${className}`}
     >
       {eyebrow ? <p className="trc-eyebrow">{eyebrow}</p> : null}
       <h3 className="mt-1 font-display text-base font-semibold text-[var(--trc-ink)] sm:text-lg">
@@ -93,27 +99,38 @@ const TONE_STYLES: Record<StatusTone, string> = {
   warning:
     "border-amber-500/40 bg-amber-500/10 text-[var(--trc-ink)]",
   info:
-    "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)]",
+    "border-[var(--trc-border)] bg-[var(--trc-surface-2)]/75 text-[var(--trc-ink)]",
 };
 
 export function StatusBanner({
   tone = "info",
   title,
   message,
+  action,
   className = "",
 }: {
   tone?: StatusTone;
   title?: string;
   message: string;
+  action?: React.ReactNode;
   className?: string;
 }) {
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-xl border px-4 py-3 text-sm ${TONE_STYLES[tone]} ${className}`}
+      className={`rounded-xl border px-4 py-3 text-sm ${
+        action
+          ? "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          : ""
+      } ${TONE_STYLES[tone]} ${className}`}
     >
-      {title ? <p className="font-semibold">{title}</p> : null}
-      <p className={title ? "mt-0.5 opacity-95" : ""}>{message}</p>
+      <div className="min-w-0">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        <p className={title ? "mt-0.5 text-xs sm:text-sm opacity-90" : ""}>
+          {message}
+        </p>
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }

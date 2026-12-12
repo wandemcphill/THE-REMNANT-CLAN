@@ -266,7 +266,7 @@ export function PlayerProfileDrawer({
         <div className="space-y-4">
           {/* Header identity */}
           <div className="flex items-start gap-3.5">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-amber-400/60 bg-zinc-900 flex items-center justify-center text-lg font-black text-amber-300">
+            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[var(--trc-blue)]/60 bg-[var(--trc-surface-elevated)] flex items-center justify-center text-lg font-black text-[var(--trc-blue)]">
               {profile.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -284,7 +284,7 @@ export function PlayerProfileDrawer({
                   {profile.display_name}
                 </span>
                 {profile.is_verified ? (
-                  <CheckCircle2 className="h-4 w-4 text-amber-400 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-[var(--trc-blue)] shrink-0" />
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -295,7 +295,7 @@ export function PlayerProfileDrawer({
                 >
                   {ROLE_META[profile.role]?.label ?? profile.role}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-200">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-blue)]">
                   <Trophy className="h-3 w-3" /> Level {profile.player_level} / 70
                 </span>
                 {gifterBadge.tier > 0 ? (
@@ -312,13 +312,13 @@ export function PlayerProfileDrawer({
 
           {/* Follower & Following counters */}
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/70 px-3 py-2 text-center">
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-2 text-center">
               <div className="text-base font-bold tabular-nums">
                 {profile.follower_count.toLocaleString()}
               </div>
               <div className="text-[11px] text-[var(--trc-ink-muted)]">Followers</div>
             </div>
-            <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/70 px-3 py-2 text-center">
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-2 text-center">
               <div className="text-base font-bold tabular-nums">
                 {profile.following_count.toLocaleString()}
               </div>
@@ -327,7 +327,7 @@ export function PlayerProfileDrawer({
           </div>
 
           {actionNotice ? (
-            <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="rounded-xl border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 px-3 py-2 text-xs text-[var(--trc-blue)]">
               {actionNotice}
             </div>
           ) : null}
@@ -490,13 +490,13 @@ export function PlayerProfileDrawer({
             ) : null}
             {profile.education_level ? (
               <div className="flex items-center gap-2 opacity-85">
-                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
                 <span>{profile.education_level}</span>
               </div>
             ) : null}
             {profile.profession ? (
               <div className="flex items-center gap-2 opacity-85">
-                <Briefcase className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <Briefcase className="h-3.5 w-3.5 shrink-0 text-[var(--trc-mint)]" />
                 <span>{profile.profession}</span>
               </div>
             ) : null}
@@ -505,7 +505,7 @@ export function PlayerProfileDrawer({
                 {profile.interests.map((interest) => (
                   <span
                     key={interest}
-                    className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 py-0.5 text-[11px]"
+                    className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 text-[11px]"
                   >
                     {interest}
                   </span>
@@ -524,11 +524,11 @@ export function PlayerProfileDrawer({
                 No verified ranked matches recorded yet.
               </p>
             ) : (
-              <div className="space-y-1.5">
+              <div className="trc-hairline-list rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3">
                 {data.rankings.map((row) => (
                   <div
                     key={row.game_type}
-                    className="flex items-center justify-between rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/60 px-3 py-2 text-xs"
+                    className="trc-hairline-item flex items-center justify-between py-2 text-xs"
                   >
                     <div>
                       <div className="font-semibold">
@@ -539,7 +539,7 @@ export function PlayerProfileDrawer({
                         streak {row.best_streak}
                       </div>
                     </div>
-                    <div className="text-right font-bold tabular-nums text-amber-300">
+                    <div className="text-right font-bold tabular-nums text-[var(--trc-blue)]">
                       {Math.round(Number(row.rating))}
                     </div>
                   </div>
@@ -558,7 +558,7 @@ export function PlayerProfileDrawer({
                 {data.milestones.map((m) => (
                   <span
                     key={m.milestone_code}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--trc-blue)]"
                   >
                     <Award className="h-3 w-3" />
                     {m.trc_follower_milestones?.title ?? m.milestone_code}

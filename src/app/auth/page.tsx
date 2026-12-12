@@ -211,338 +211,407 @@ function AuthCard() {
   }
 
   return (
-    <PageFrame width="auth">
-      <div className="trc-card-glow rounded-3xl p-5 sm:p-8">
-        <div className="mb-5 flex flex-col items-center text-center sm:mb-6">
-          <TrcLogo size="lg" showWordmark={false} />
-          <h1 className="mt-3 font-display text-xl font-bold text-white sm:mt-4 sm:text-2xl">
-            {mode === "register"
-              ? "Join The Remnant Clan (TRC)"
-              : "Welcome Back to TRC HQ"}
-          </h1>
-          <p className="mt-1.5 max-w-sm text-sm text-zinc-300">
-            {mode === "login"
-              ? `Sign in to open ${destinationName(nextPath) || "your account"}.`
-              : nextPath
-                ? `Create a username and password to continue to ${destinationName(nextPath)}.`
-                : "Username and password only. No email or phone number."}
-          </p>
-        </div>
+    <PageFrame width="desk">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+        {/* Left Identity Showcase Panel (Sovereign Editorial Dark Surface) */}
+        <aside
+          data-surface="dark"
+          className="hidden lg:flex lg:col-span-5 flex-col justify-between rounded-2xl border border-white/15 bg-[#121417] trc-texture-studio p-7 text-white shadow-2xl min-h-[540px]"
+        >
+          <div className="space-y-6">
+            <div className="flex items-center justify-between gap-2">
+              <TrcLogo size="md" subtitle="DIGITAL HQ" />
+              <span className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#2CEAA3]">
+                Privacy-First
+              </span>
+            </div>
 
-        <div className="trc-row mb-5 grid grid-cols-2 gap-1 !p-1 sm:mb-6">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("register");
-              setError(null);
-            }}
-            className={`min-h-11 cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
-              mode === "register"
-                ? "bg-amber-400 text-black"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Minimal Registration
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("login");
-              setError(null);
-            }}
-            className={`min-h-11 cursor-pointer rounded-lg py-2 text-xs font-bold transition ${
-              mode === "login"
-                ? "bg-amber-400 text-black"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            Member Sign In
-          </button>
-        </div>
+            <div className="space-y-2.5 pt-2">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#FF4D2E]">
+                The Remnant Clan · Lagos &amp; Diaspora
+              </p>
+              <h2 className="font-display text-3xl font-bold leading-tight text-white">
+                One username opens Live &amp; Games, Community, and your Coin Wallet.
+              </h2>
+              <p className="text-sm leading-relaxed text-zinc-300">
+                Built around TikTok LIVE without email clutter, phone OTP gates, or intrusive tracking.
+              </p>
+            </div>
 
-        {error ? (
-          <StatusBanner
-            tone="error"
-            title="Sign-in blocked"
-            message={error}
-            className="mb-4"
-          />
-        ) : null}
-
-        {mode === "register" && referralCode ? (
-          <StatusBanner
-            tone="success"
-            title={`Invited by @${referralCode.replace(/^@/, "")}`}
-            message="+25 Bonus Clan Points will be added when you create your account."
-            className="mb-4"
-          />
-        ) : null}
-
-        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Clan / TikTok Username *
-            </label>
-            <div className="relative">
-              <User className="absolute left-3.5 top-3 h-4 w-4 text-zinc-500" />
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. adewale_lagos"
-                className="trc-field pl-10"
-              />
+            <div className="rounded-xl border border-white/10 bg-[#1B1F24] p-4 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                <span>CLAN SEAL PREVIEW</span>
+                <span className="text-[#2CEAA3]">TRC-VERIFIED</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1B2A6B] text-xs font-black text-white border border-white/15">
+                  TRC
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white truncate">Anti-Copy Member Passport</div>
+                  <div className="text-[11px] text-zinc-400">Auto-issued serial seal on registration</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Password *
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-3 h-4 w-4 text-zinc-500" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
-                className="trc-field pl-10"
-              />
-            </div>
-          </div>
+          <ul className="space-y-2.5 border-t border-white/10 pt-5 text-xs text-zinc-300">
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#2CEAA3] shrink-0" />
+              <span>Username + password only — zero email or phone collected</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#2CEAA3] shrink-0" />
+              <span>Vote in daily 2:00 PM &amp; 8:00 PM WAT LIVE Box Games</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#2CEAA3] shrink-0" />
+              <span>Claim daily Promotional TRC &amp; trade on Verified P2P</span>
+            </li>
+          </ul>
+        </aside>
 
-          {mode === "register" && (
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Invited By (Optional Referral Username)
-              </label>
-              <input
-                type="text"
-                value={referralCode}
-                onChange={(e) => setReferralCode(e.target.value)}
-                placeholder="Referrer username (+25 Bonus Points)"
-                className="trc-field"
-              />
+        {/* Right Authentication Surface */}
+        <div className="lg:col-span-7">
+          <div className="trc-sheet trc-texture-adire rounded-2xl p-5 sm:p-8">
+            <div className="mb-5 flex flex-col items-start text-left sm:mb-6">
+              <div className="flex items-center gap-3 lg:hidden mb-3">
+                <TrcLogo size="md" showWordmark={false} />
+                <span className="text-[11px] font-black uppercase tracking-widest text-[var(--trc-blue)]">
+                  The Remnant Clan
+                </span>
+              </div>
+              <h1 className="trc-editorial-title text-2xl font-bold text-[var(--trc-ink)] sm:text-3xl">
+                {mode === "register"
+                  ? "Join The Remnant Clan (TRC)"
+                  : "Welcome Back to TRC HQ"}
+              </h1>
+              <p className="mt-1.5 text-sm text-[var(--trc-ink-muted)]">
+                {mode === "login"
+                  ? `Sign in to open ${destinationName(nextPath) || "your account"}.`
+                  : nextPath
+                    ? `Create a username and password to continue to ${destinationName(nextPath)}.`
+                    : "Username and password only. No email or phone number."}
+              </p>
             </div>
-          )}
 
-          {mode === "register" && (
-            <div className="pt-1">
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)] p-1 sm:mb-6">
               <button
                 type="button"
-                onClick={() => setShowOptional(!showOptional)}
-                className="trc-btn-quiet w-full justify-between cursor-pointer"
+                onClick={() => {
+                  setMode("register");
+                  setError(null);
+                }}
+                className={`min-h-10 cursor-pointer rounded-lg py-2 text-xs font-extrabold transition ${
+                  mode === "register"
+                    ? "bg-[var(--trc-cta-bg)] text-[var(--trc-cta-ink)] shadow-sm"
+                    : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
+                }`}
               >
-                <span>Optional Profile Details (Birthday, City, Bio, Links)</span>
-                {showOptional ? (
-                  <ChevronUp className="h-4 w-4" />
-                ) : (
-                  <ChevronDown className="h-4 w-4" />
-                )}
+                Minimal Registration
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setError(null);
+                }}
+                className={`min-h-10 cursor-pointer rounded-lg py-2 text-xs font-extrabold transition ${
+                  mode === "login"
+                    ? "bg-[var(--trc-cta-bg)] text-[var(--trc-cta-ink)] shadow-sm"
+                    : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
+                }`}
+              >
+                Member Sign In
+              </button>
+            </div>
 
-              {showOptional && (
-                <div className="mt-3 space-y-3.5 rounded-2xl border border-amber-400/15 bg-black/25 p-4 sm:space-y-4 sm:p-5">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        Display Name
-                      </label>
-                      <input
-                        type="text"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="How your name appears"
-                        className="trc-field"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        TikTok Handle
-                      </label>
-                      <input
-                        type="text"
-                        value={tiktokHandle}
-                        onChange={(e) => setTiktokHandle(e.target.value)}
-                        placeholder="@yourtiktok"
-                        className="trc-field"
-                      />
-                    </div>
-                  </div>
+            {error ? (
+              <StatusBanner
+                tone="error"
+                title="Sign-in blocked"
+                message={error}
+                className="mb-4"
+              />
+            ) : null}
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        Birthday (Day)
-                      </label>
-                      <select
-                        value={birthDay}
-                        onChange={(e) => setBirthDay(e.target.value)}
-                        className="trc-field"
-                      >
-                        <option value="">Day</option>
-                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        Birthday (Month)
-                      </label>
-                      <select
-                        value={birthMonth}
-                        onChange={(e) => setBirthMonth(e.target.value)}
-                        className="trc-field"
-                      >
-                        <option value="">Month</option>
-                        {MONTH_NAMES.map((m, idx) => (
-                          <option key={m} value={idx + 1}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+            {mode === "register" && referralCode ? (
+              <StatusBanner
+                tone="success"
+                title={`Invited by @${referralCode.replace(/^@/, "")}`}
+                message="+25 Bonus Clan Points will be added when you create your account."
+                className="mb-4"
+              />
+            ) : null}
 
-                  <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">
-                      Profile Photo File (Optional)
-                    </label>
-                    <label className="trc-btn-quiet w-full justify-between cursor-pointer border-dashed">
-                      <span className="inline-flex items-center gap-1.5 truncate">
-                        <ImagePlus className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                        <span className="truncate">
-                          {avatarFile
-                            ? `Selected: ${avatarFile.name}`
-                            : "Upload Profile Photo From Device"}
-                        </span>
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
+                  Clan / TikTok Username *
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3.5 h-4 w-4 text-[var(--trc-ink-muted)]" />
+                  <input
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="e.g. adewale_lagos"
+                    className="trc-field pl-10"
+                  />
+                </div>
+              </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        Country Based In
-                      </label>
-                      <select
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value)}
-                        className="trc-field"
-                      >
-                        {COUNTRIES_AND_DIASPORA.map((c) => (
-                          <option key={c.code} value={c.name}>
-                            {c.flag} {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        City / State Living In
-                      </label>
-                      <input
-                        type="text"
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder="e.g. Lagos / London / Toronto"
-                        className="trc-field"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
-                        State of Origin
-                      </label>
-                      <select
-                        value={stateOfOrigin}
-                        onChange={(e) => setStateOfOrigin(e.target.value)}
-                        className="trc-field"
-                      >
-                        <option value="">Select Origin</option>
-                        {NIGERIAN_STATES_OF_ORIGIN.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
+                  Password *
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-[var(--trc-ink-muted)]" />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="trc-field pl-10"
+                  />
+                </div>
+              </div>
 
-                  <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">
-                      Short Bio
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="Tell the Clan about yourself..."
-                      className="trc-field"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">
-                      Social / Business Link
-                    </label>
-                    <input
-                      type="url"
-                      value={socialLink}
-                      onChange={(e) => setSocialLink(e.target.value)}
-                      placeholder="https://..."
-                      className="trc-field"
-                    />
-                  </div>
+              {mode === "register" && (
+                <div>
+                  <label className="block text-xs font-bold text-[var(--trc-ink-soft)] mb-1.5">
+                    Invited By (Optional Referral Username)
+                  </label>
+                  <input
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value)}
+                    placeholder="Referrer username (+25 Bonus Points)"
+                    className="trc-field"
+                  />
                 </div>
               )}
-            </div>
-          )}
+
+              {mode === "register" && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowOptional(!showOptional)}
+                    className="trc-btn-quiet w-full justify-between cursor-pointer"
+                  >
+                    <span>Optional Profile Details (Birthday, City, Bio, Links)</span>
+                    {showOptional ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </button>
+
+                  {showOptional && (
+                    <div className="mt-3 space-y-3.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/70 p-4 sm:p-5">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            Display Name
+                          </label>
+                          <input
+                            type="text"
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            placeholder="How your name appears"
+                            className="trc-field"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            TikTok Handle
+                          </label>
+                          <input
+                            type="text"
+                            value={tiktokHandle}
+                            onChange={(e) => setTiktokHandle(e.target.value)}
+                            placeholder="@yourtiktok"
+                            className="trc-field"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            Birthday (Day)
+                          </label>
+                          <select
+                            value={birthDay}
+                            onChange={(e) => setBirthDay(e.target.value)}
+                            className="trc-field"
+                          >
+                            <option value="">Day</option>
+                            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            Birthday (Month)
+                          </label>
+                          <select
+                            value={birthMonth}
+                            onChange={(e) => setBirthMonth(e.target.value)}
+                            className="trc-field"
+                          >
+                            <option value="">Month</option>
+                            {MONTH_NAMES.map((m, idx) => (
+                              <option key={m} value={idx + 1}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                          Profile Photo File (Optional)
+                        </label>
+                        <label className="trc-btn-quiet w-full justify-between cursor-pointer border-dashed">
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <ImagePlus className="h-3.5 w-3.5 text-[var(--trc-blue)] shrink-0" />
+                            <span className="truncate">
+                              {avatarFile
+                                ? `Selected: ${avatarFile.name}`
+                                : "Upload Profile Photo From Device"}
+                            </span>
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            Country Based In
+                          </label>
+                          <select
+                            value={country}
+                            onChange={(e) => setCountry(e.target.value)}
+                            className="trc-field"
+                          >
+                            {COUNTRIES_AND_DIASPORA.map((c) => (
+                              <option key={c.code} value={c.name}>
+                                {c.flag} {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            City / State Living In
+                          </label>
+                          <input
+                            type="text"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            placeholder="e.g. Lagos / London / Toronto"
+                            className="trc-field"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                            State of Origin
+                          </label>
+                          <select
+                            value={stateOfOrigin}
+                            onChange={(e) => setStateOfOrigin(e.target.value)}
+                            className="trc-field"
+                          >
+                            <option value="">Select Origin</option>
+                            {NIGERIAN_STATES_OF_ORIGIN.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                          Short Bio
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={bio}
+                          onChange={(e) => setBio(e.target.value)}
+                          placeholder="Tell the Clan about yourself..."
+                          className="trc-field"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
+                          Social / Business Link
+                        </label>
+                        <input
+                          type="url"
+                          value={socialLink}
+                          onChange={(e) => setSocialLink(e.target.value)}
+                          placeholder="https://..."
+                          className="trc-field"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full trc-btn-primary rounded-xl py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
+              >
+                {loading
+                  ? "Please wait..."
+                  : mode === "register"
+                  ? "Create account"
+                  : "Sign in"}
+              </button>
+            </form>
+
+            {mode === "register" && (
+              <div className="mt-5 flex items-center justify-center gap-2 text-xs text-[var(--trc-ink-muted)]">
+                <ShieldCheck className="h-4 w-4 text-[var(--trc-mint)] shrink-0" />
+                <span>No email or phone number is collected.</span>
+              </div>
+            )}
+          </div>
 
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full trc-gold-btn rounded-xl py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
+            type="button"
+            onClick={() => setShowReset((open) => !open)}
+            className="trc-btn-quiet mt-4 w-full justify-between cursor-pointer"
+            aria-expanded={showReset}
           >
-            {loading
-              ? "Please wait..."
-              : mode === "register"
-              ? "Create account"
-              : "Sign in"}
+            <span>Need a reset code?</span>
+            {showReset ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
           </button>
-        </form>
-
-        {mode === "register" && (
-          <div className="mt-5 flex items-center justify-center gap-2 text-sm text-zinc-400">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>No email or phone number is collected.</span>
-          </div>
-        )}
+          {showReset ? <StaffResetPanel /> : null}
+        </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setShowReset((open) => !open)}
-        className="trc-btn-quiet mt-6 w-full justify-between cursor-pointer"
-        aria-expanded={showReset}
-      >
-        <span>Need a reset code?</span>
-        {showReset ? (
-          <ChevronUp className="h-4 w-4" />
-        ) : (
-          <ChevronDown className="h-4 w-4" />
-        )}
-      </button>
-      {showReset ? <StaffResetPanel /> : null}
     </PageFrame>
   );
 }

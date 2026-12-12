@@ -4,6 +4,7 @@ import {
   configuredBridgeToken,
   createServiceRoleClient,
   denyUnauthenticatedBridgeAccess,
+  isAutomationAuthorized,
   resolveBridgeServiceAccess,
 } from "@/lib/automation-auth";
 
@@ -14,12 +15,16 @@ const ENV_KEYS = [
   "TRC_LIVE_BRIDGE_TOKEN",
   "SUPABASE_SERVICE_ROLE_KEY",
   "NEXT_PUBLIC_SUPABASE_URL",
+  "CRON_SECRET",
+  "TRC_AUTOMATION_SECRET",
 ] as const;
 
 const saved: Record<(typeof ENV_KEYS)[number], string | undefined> = {
   TRC_LIVE_BRIDGE_TOKEN: undefined,
   SUPABASE_SERVICE_ROLE_KEY: undefined,
   NEXT_PUBLIC_SUPABASE_URL: undefined,
+  CRON_SECRET: undefined,
+  TRC_AUTOMATION_SECRET: undefined,
 };
 
 function snapshotEnv() {
@@ -202,5 +207,36 @@ describe("resolveBridgeServiceAccess + denyUnauthenticatedBridgeAccess", () => {
         hasUserSession: true,
       })
     ).toBeNull();
+  });
+});
+
+describe("isAutomationAuthorized", () => {
+  it("fails closed when no cron/worker/bridge secret is configured", () => {
+    clearBridgeEnv();
+    delete process.env.CRON_SECRET;
+    delete process.env.TRC_AUTOMATION_SECRET;
+    const req = new Request("https://theremnantclan.com/api/messages/requests/expire", {
+      headers: { authorization: `Bearer ${LIVE}` },
+    });
+    expect(isAutomationAuthorized(req)).toBe(false);
+  });
+
+  it("accepts a matching Bearer CRON_SECRET and rejects retired or wrong tokens", () => {
+    clearBridgeEnv();
+    process.env.CRON_SECRET = "cron-secret-9b1f";
+    expect(
+      isAutomationAuthorized(
+        new Request("https://theremnantclan.com/api/messages/requests/expire", {
+          headers: { authorization: "Bearer cron-secret-9b1f" },
+        })
+      )
+    ).toBe(true);
+    expect(
+      isAutomationAuthorized(
+        new Request("https://theremnantclan.com/api/messages/requests/expire", {
+          headers: { authorization: `Bearer ${RETIRED}` },
+        })
+      )
+    ).toBe(false);
   });
 });

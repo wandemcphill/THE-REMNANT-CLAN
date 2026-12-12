@@ -17,8 +17,8 @@ export function MemberNextStep({
     <section
       className={
         compact
-          ? "rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/75 p-3.5"
-          : "trc-card rounded-3xl p-4 sm:p-5"
+          ? "border-t border-[var(--trc-border)] pt-4"
+          : "trc-sheet rounded-2xl p-4 sm:p-5"
       }
       data-member-home="points"
     >

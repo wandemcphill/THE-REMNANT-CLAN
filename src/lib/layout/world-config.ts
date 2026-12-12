@@ -57,29 +57,29 @@ export interface WorldMetadata {
 export const WORLD_META: Record<TrcWorld, WorldMetadata> = {
   clan: {
     id: "clan",
-    label: "Clan",
-    tagline: "Editorial HQ, Directory, Media & Passport",
+    label: "Community",
+    tagline: "Home Feed, Members, Videos & Help",
     defaultHref: "/",
     surfaceScheme: "light",
   },
   stage: {
     id: "stage",
-    label: "Stage",
-    tagline: "LIVE Broadcast, Box Games, Arena & Drops",
+    label: "Live & Games",
+    tagline: "TikTok Live, Box Battles, Arena & Giveaways",
     defaultHref: "/live",
     surfaceScheme: "dark",
   },
   vault: {
     id: "vault",
-    label: "Vault",
-    tagline: "TRC Coin Wallet, P2P Escrow, Raffle & Trader Desk",
+    label: "Wallet",
+    tagline: "TRC Coins, Buy & Sell, Weekly Raffle & Referrals",
     defaultHref: "/wallet",
     surfaceScheme: "light",
   },
   ops: {
     id: "ops",
-    label: "Ops",
-    tagline: "Staff Command, Treasury & Integrity Controls",
+    label: "Admin",
+    tagline: "Staff Tools, Treasury & Moderation",
     defaultHref: "/admin",
     surfaceScheme: "light",
   },
@@ -93,15 +93,15 @@ export interface NavLinkSpec {
 }
 
 export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
-  { href: "/", label: "HQ Feed", matchPrefixes: ["/"] },
+  { href: "/", label: "Home", matchPrefixes: ["/"] },
   {
     href: "/feed",
-    label: "Social & Discover",
+    label: "Feed",
     matchPrefixes: ["/feed"],
   },
   {
     href: "/directory",
-    label: "Directory & Pillars",
+    label: "Members",
     matchPrefixes: [
       "/directory",
       "/gifters",
@@ -118,55 +118,55 @@ export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
   },
   {
     href: "/trailers",
-    label: "Trailers & Albums",
+    label: "Videos & Photos",
     matchPrefixes: ["/trailers", "/albums"],
   },
   {
     href: "/clinic",
-    label: "Clinic, Academy & Help",
+    label: "Help & Guides",
     matchPrefixes: ["/clinic", "/tutorials", "/help"],
   },
   {
     href: "/passport",
-    label: "Passport & Seal",
+    label: "Member ID",
     matchPrefixes: ["/passport", "/verify"],
   },
   {
     href: "/dashboard",
-    label: "Me & Inbox",
+    label: "My Account",
     matchPrefixes: ["/dashboard", "/messages", "/notifications", "/alerts"],
   },
   { href: "/advertise", label: "Advertise", matchPrefixes: ["/advertise"] },
 ];
 
 export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
-  { href: "/live", label: "LIVE Lounge", shortLabel: "LIVE" },
-  { href: "/chase", label: "Chase Multiplayer", shortLabel: "Chase" },
-  { href: "/arena", label: "Arena Hub", shortLabel: "Arena" },
-  { href: "/leaderboards", label: "Leaderboards", shortLabel: "Ranks" },
-  { href: "/live/stage", label: "TV Wheel", shortLabel: "Wheel" },
+  { href: "/live", label: "Live Chat", shortLabel: "Live" },
+  { href: "/chase", label: "Chase Game", shortLabel: "Chase" },
+  { href: "/arena", label: "Game Arena", shortLabel: "Arena" },
+  { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
+  { href: "/live/stage", label: "Prize Wheel", shortLabel: "Wheel" },
   { href: "/battles", label: "Box Games", shortLabel: "Boxes" },
-  { href: "/quizzes", label: "LIVE Quizzes", shortLabel: "Quizzes" },
-  { href: "/giveaways", label: "Giveaways", shortLabel: "Drops" },
-  { href: "/missions", label: "Missions", shortLabel: "Missions" },
+  { href: "/quizzes", label: "Live Quizzes", shortLabel: "Quizzes" },
+  { href: "/giveaways", label: "Giveaways", shortLabel: "Prizes" },
+  { href: "/missions", label: "Daily Tasks", shortLabel: "Tasks" },
   { href: "/recap", label: "Nightly Recap", shortLabel: "Recap" },
 ];
 
 export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
-  { href: "/wallet", label: "Coin Wallet", matchPrefixes: ["/wallet"] },
-  { href: "/wallet/claim", label: "Daily +5 Claim", matchPrefixes: ["/wallet/claim"] },
+  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"] },
+  { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
   {
     href: "/marketplace/buy",
-    label: "P2P Marketplace",
+    label: "Buy & Sell Coins",
     matchPrefixes: ["/marketplace", "/coins"],
   },
-  { href: "/raffle", label: "Weekday Raffle", matchPrefixes: ["/raffle"] },
+  { href: "/raffle", label: "Weekly Raffle", matchPrefixes: ["/raffle"] },
   {
     href: "/wallet/campaigns",
-    label: "Promo Campaigns",
+    label: "Bonus Tasks",
     matchPrefixes: ["/wallet/campaigns", "/campaigns"],
   },
-  { href: "/referrals", label: "Invite & Referrals", matchPrefixes: ["/referrals"] },
+  { href: "/referrals", label: "Invite Friends", matchPrefixes: ["/referrals"] },
 ];
 
 export const TRADER_RAIL_LINKS: readonly NavLinkSpec[] = [

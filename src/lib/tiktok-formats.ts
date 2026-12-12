@@ -103,7 +103,7 @@ export const TIKTOK_LIVE_FORMATS: TikTokFormatSpec[] = [
       "Real-Time Percentage Jury Bar",
       "Speaker Queue & Topic Archive",
     ],
-    accentClass: "border-purple-400/45 bg-purple-500/15 text-purple-200",
+    accentClass: "border-sky-400/45 bg-sky-500/15 text-sky-200",
   },
   {
     id: "talent_showcase",
@@ -118,7 +118,7 @@ export const TIKTOK_LIVE_FORMATS: TikTokFormatSpec[] = [
       "Audience Crowd-Pleaser Voting",
       "Champion Spotlight Crown",
     ],
-    accentClass: "border-pink-400/45 bg-pink-500/15 text-pink-200",
+    accentClass: "border-rose-400/45 bg-rose-500/15 text-rose-200",
   },
   {
     id: "king_of_the_box",
@@ -133,7 +133,7 @@ export const TIKTOK_LIVE_FORMATS: TikTokFormatSpec[] = [
       "Challenger Queue & Round Timer",
       "TV Stage Horn / Applause Soundboard",
     ],
-    accentClass: "border-orange-400/45 bg-orange-500/15 text-orange-200",
+    accentClass: "border-amber-400/45 bg-amber-500/15 text-amber-200",
   },
   {
     id: "spin_and_giveaway",
@@ -148,7 +148,7 @@ export const TIKTOK_LIVE_FORMATS: TikTokFormatSpec[] = [
       "Custom Prize & Challenge Slices",
       "Winner Callout Display",
     ],
-    accentClass: "border-yellow-400/45 bg-yellow-500/15 text-yellow-200",
+    accentClass: "border-amber-400/45 bg-amber-500/15 text-amber-200",
   },
   {
     id: "prayer_welfare_circle",
@@ -163,7 +163,7 @@ export const TIKTOK_LIVE_FORMATS: TikTokFormatSpec[] = [
       "Moderator Encouragement Pinning",
       "Member Solidarity Directory",
     ],
-    accentClass: "border-teal-400/45 bg-teal-500/15 text-teal-200",
+    accentClass: "border-emerald-400/45 bg-emerald-500/15 text-emerald-200",
   },
 ];
 

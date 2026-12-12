@@ -336,7 +336,7 @@ export function TikTokAcademyClient({
           <button
             type="submit"
             disabled={uploadingVideo || publishing}
-            className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer"
+            className="trc-btn-primary rounded-xl px-5 py-2.5 text-xs cursor-pointer"
           >
             {publishing ? "Publishing..." : "Publish Tutorial Video"}
           </button>
@@ -346,10 +346,10 @@ export function TikTokAcademyClient({
       {/* Featured Active Video Player Stage */}
       {activeTutorial && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 trc-card rounded-3xl overflow-hidden border border-amber-400/35">
+          <div className="lg:col-span-7 trc-sheet rounded-2xl overflow-hidden border-[var(--trc-blue)]/30">
             {isFillerMedia(activeTutorial.video_url) ? (
-              <div className="flex aspect-video items-center justify-center bg-[#120e09] px-6 text-center">
-                <p className="text-sm text-zinc-200">
+              <div className="flex aspect-video items-center justify-center bg-[var(--trc-surface-elevated)] px-6 text-center">
+                <p className="text-sm text-[var(--trc-ink)]">
                   This lesson does not have a clan video yet. The steps beside it are the lesson.
                 </p>
               </div>
@@ -370,51 +370,51 @@ export function TikTokAcademyClient({
 
             <div className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
+                <span className="rounded-full bg-[var(--trc-blue)]/12 border border-[var(--trc-blue)]/30 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-blue)]">
                   {activeTutorial.category}
                 </span>
-                <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+                <div className="flex items-center gap-3 text-[11px] text-[var(--trc-ink-muted)]">
                   <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-amber-300" />
+                    <Clock className="h-3.5 w-3.5 text-[var(--trc-blue)]" />
                     {activeTutorial.duration_label}
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                    <Eye className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
                     {activeTutorial.views_count.toLocaleString()} views
                   </span>
                 </div>
               </div>
 
-              <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+              <h2 className="font-display text-lg font-bold text-[var(--trc-ink)] sm:text-xl">
                 {activeTutorial.title}
               </h2>
-              <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm text-[var(--trc-ink-muted)] leading-relaxed">
                 {activeTutorial.summary}
               </p>
             </div>
           </div>
 
           {/* Step-by-Step Checklist (Steps 2+ Gated for Unregistered Visitors!) */}
-          <div className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="font-display text-sm font-bold text-white">
+          <div className="lg:col-span-5 trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="font-display text-sm font-bold text-[var(--trc-ink)]">
               Step-by-Step Action Checklist
             </div>
 
             {activeTutorial.key_steps && activeTutorial.key_steps.length > 0 ? (
-              <div className="space-y-2.5">
+              <div className="trc-hairline-list">
                 {activeTutorial.key_steps.map((step, idx) => {
                   const locked = !currentUser && idx >= 1;
                   return (
                     <div
                       key={idx}
-                      className={`trc-row flex items-start gap-2.5 text-xs ${
+                      className={`trc-hairline-item flex items-start gap-2.5 px-1 text-xs ${
                         locked ? "opacity-55 select-none" : ""
                       }`}
                     >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-[10px] font-black text-amber-300">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--trc-blue)]/15 text-[10px] font-black text-[var(--trc-blue)]">
                         {idx + 1}
                       </span>
-                      <span className={locked ? "blur-[3px]" : "text-zinc-200"}>
+                      <span className={locked ? "blur-[3px]" : "text-[var(--trc-ink)]"}>
                         {step}
                       </span>
                     </div>
@@ -422,7 +422,7 @@ export function TikTokAcademyClient({
                 })}
               </div>
             ) : (
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[var(--trc-ink-muted)]">
                 Watch the full video walkthrough for complete guidance.
               </p>
             )}
@@ -431,13 +431,13 @@ export function TikTokAcademyClient({
               <button
                 type="button"
                 onClick={() => setRegModalOpen(true)}
-                className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs cursor-pointer"
+                className="w-full trc-btn-primary inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" />
                 <span>Register Free to Unlock Full Video &amp; Steps</span>
               </button>
             ) : (
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-bold text-emerald-300">
+              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-[var(--trc-mint)]/35 px-3.5 py-2.5 text-xs font-bold text-[var(--trc-mint)]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>Full TRC Member Access Unlocked</span>
               </div>
@@ -448,7 +448,7 @@ export function TikTokAcademyClient({
               onClick={() => toggleLessonComplete(activeTutorial.id)}
               className={`w-full cursor-pointer text-xs font-bold ${
                 completedIds.includes(activeTutorial.id)
-                  ? "rounded-xl border border-emerald-400 bg-emerald-500/20 py-2.5 text-emerald-200"
+                  ? "rounded-xl border border-[var(--trc-mint)] bg-emerald-500/15 py-2.5 text-[var(--trc-mint)]"
                   : "trc-btn-quiet"
               }`}
             >
@@ -463,7 +463,7 @@ export function TikTokAcademyClient({
       {/* Search + Progress */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--trc-ink-muted)]" />
           <input
             type="text"
             value={searchQuery}
@@ -472,7 +472,7 @@ export function TikTokAcademyClient({
             className="trc-field w-full pl-10 pr-4"
           />
         </div>
-        <span className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-extrabold text-emerald-300 tabular-nums">
+        <span className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-extrabold text-[var(--trc-mint)] tabular-nums">
           {completedIds.filter((id) => tutorials.some((t) => t.id === id)).length}/
           {tutorials.length} Lessons Completed
         </span>

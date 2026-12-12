@@ -247,13 +247,13 @@ export default async function HomePage() {
                   href="/live"
                   className="trc-btn-quiet"
                 >
-                  Open Stage Workspace
+                  Open Live &amp; Games
                 </Link>
                 <Link
                   href="/directory"
                   className="trc-btn-quiet"
                 >
-                  Clan Directory
+                  Browse Members
                 </Link>
               </div>
             </div>

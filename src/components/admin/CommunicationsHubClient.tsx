@@ -616,16 +616,16 @@ export function CommunicationsHubClient({
 
       {/* Worker Operations & Readiness Console */}
       <section
-        className="trc-card-glow space-y-4 rounded-3xl p-5 sm:p-6"
+        className="trc-sheet trc-texture-vault space-y-4 rounded-2xl p-5 sm:p-6"
         aria-label="Communications worker operations"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="trc-eyebrow">Worker operations</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
               Outbox worker &amp; readiness
             </h2>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
               Drain due outbox messages on demand, trigger due voting/raffle/session reminders,
               and verify server provider &amp; pg_cron/Vault readiness (booleans only — zero secret values).
             </p>
@@ -641,7 +641,7 @@ export function CommunicationsHubClient({
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs text-zinc-400">
+          <label className="text-xs text-[var(--trc-ink-muted)]">
             Batch limit (1–100)
             <input
               type="number"
@@ -656,7 +656,7 @@ export function CommunicationsHubClient({
             type="button"
             disabled={workerBusy || busy}
             onClick={() => void runWorkerNow()}
-            className="trc-gold-btn min-h-10 rounded-xl px-4 text-xs disabled:opacity-50"
+            className="trc-btn-primary min-h-10 rounded-xl px-4 text-xs disabled:opacity-50"
           >
             {workerBusy ? "Running worker…" : "Run worker now"}
           </button>
@@ -695,7 +695,7 @@ export function CommunicationsHubClient({
         ) : null}
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="trc-row space-y-2">
+          <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3.5 space-y-2">
             <p className="trc-eyebrow">Host provider env</p>
             <div className="flex flex-wrap gap-1.5">
               {readinessPill(envReadiness?.serviceRoleConfigured, "Service role")}
@@ -710,7 +710,7 @@ export function CommunicationsHubClient({
             </div>
           </div>
 
-          <div className="trc-row space-y-2">
+          <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3.5 space-y-2">
             <p className="trc-eyebrow">Database scheduler &amp; Vault</p>
             <div className="flex flex-wrap gap-1.5">
               {readinessPill(schedulerStatus?.pg_cron, "pg_cron")}
@@ -726,25 +726,26 @@ export function CommunicationsHubClient({
       </section>
 
       {/* Delivery Picture */}
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Queue</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Delivery picture</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Delivery picture</h2>
         </div>
         {counts.length === 0 ? (
           <EmptyState
+            variant="inline"
             eyebrow="Queue"
             title="No messages in this filter"
             description="Queued, accepted, delivered, or failed rows matching your filter will appear here."
           />
         ) : (
-          <ul>
+          <ul className="trc-hairline-list">
             {counts.map(([status, total]) => (
-              <li key={status} className="trc-row flex items-center justify-between gap-3">
+              <li key={status} className="trc-hairline-item flex items-center justify-between gap-3 px-1">
                 <p className="trc-eyebrow">{status === "sent" ? "accepted (provider)" : status}</p>
                 <p
                   className={`font-display text-2xl font-bold tabular-nums ${
-                    status === "failed" || status === "suppressed" ? "text-rose-200" : "text-zinc-50"
+                    status === "failed" || status === "suppressed" ? "text-rose-400" : "text-[var(--trc-ink)]"
                   }`}
                 >
                   {total}
@@ -753,44 +754,44 @@ export function CommunicationsHubClient({
             ))}
           </ul>
         )}
-        <ul className="grid gap-2 sm:grid-cols-2">
-          <li className="trc-row flex items-center justify-between gap-3">
+        <ul className="trc-hairline-list border-t border-[var(--trc-border)] pt-2">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Due now (ready to claim)</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-amber-200">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-blue)]">
               {overview.due_now ?? 0}
             </p>
           </li>
-          <li className="trc-row flex items-center justify-between gap-3">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Stuck processing (expired lock)</p>
             <p
               className={`font-display text-2xl font-bold tabular-nums ${
-                (overview.stuck_processing ?? 0) > 0 ? "text-rose-200" : "text-zinc-50"
+                (overview.stuck_processing ?? 0) > 0 ? "text-rose-400" : "text-[var(--trc-ink)]"
               }`}
             >
               {overview.stuck_processing ?? 0}
             </p>
           </li>
-          <li className="trc-row flex items-center justify-between gap-3">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Provider accepted</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.accepted}</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">{truth.accepted}</p>
           </li>
-          <li className="trc-row flex items-center justify-between gap-3">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Delivered (callback)</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.delivered}</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-mint)]">{truth.delivered}</p>
           </li>
-          <li className="trc-row flex items-center justify-between gap-3">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Terminal failed / suppressed</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-rose-200">
+            <p className="font-display text-2xl font-bold tabular-nums text-rose-400">
               {truth.terminalFailures}
             </p>
           </li>
-          <li className="trc-row flex items-center justify-between gap-3">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Pending (incl. backoff)</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">{truth.pending}</p>
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">{truth.pending}</p>
           </li>
-          <li className="trc-row flex items-center justify-between gap-3">
+          <li className="trc-hairline-item flex items-center justify-between gap-3 px-1">
             <p className="trc-eyebrow">Test mode</p>
-            <p className="font-display text-2xl font-bold text-zinc-50">
+            <p className="font-display text-2xl font-bold text-[var(--trc-ink)]">
               {overview.test_mode === false ? "Off" : "On"}
             </p>
           </li>

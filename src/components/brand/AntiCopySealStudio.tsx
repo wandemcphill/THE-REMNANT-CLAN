@@ -270,18 +270,18 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
 
   if (!eligible) {
     return (
-      <div className="trc-card rounded-2xl p-6">
+      <div className="trc-sheet rounded-2xl p-6">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-amber-400/10 p-2.5 text-amber-300 border border-amber-400/30">
+          <div className="rounded-xl bg-[var(--trc-blue)]/10 p-2.5 text-[var(--trc-blue)] border border-[var(--trc-blue)]/30">
             <Lock className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-bold text-[var(--trc-ink)]">
               Transferable TikTok Anti-Copy Clan Seal
             </h3>
-            <p className="mt-1 text-xs text-zinc-400 leading-relaxed">
+            <p className="mt-1 text-xs text-[var(--trc-ink-muted)] leading-relaxed">
               The serialized TRC TikTok Avatar Crest &amp; Handle Seal is reserved for{" "}
-              <strong className="text-amber-300">
+              <strong className="text-[var(--trc-blue)]">
                 Mumcy Imisi&apos;s Verified Subscribers, Moderators, Chief Moderators, Gifters, Partners, and Affiliate Hosts
               </strong>{" "}
               so impersonators cannot copy it. Subscribe to Mumcy Imisi on TikTok and request Subscriber verification to unlock yours!
@@ -293,24 +293,24 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
   }
 
   return (
-    <div className="trc-card-glow rounded-2xl p-5 sm:p-6">
+    <div className="trc-sheet trc-texture-adire rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Anti-Copy Brand Protection Studio
           </div>
-          <h3 className="text-lg font-extrabold text-white mt-0.5">
+          <h3 className="trc-editorial-title text-lg font-extrabold text-[var(--trc-ink)] mt-0.5">
             Your Transferable TRC TikTok Avatar &amp; Handle Seal
           </h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Guilloché micro-filigree + curved <code className="text-amber-200">{cleanHandle}</code> + serial{" "}
-            <code className="text-amber-200">{profile.seal_serial_code}</code> baked directly into the artwork.
+          <p className="text-xs text-[var(--trc-ink-muted)] mt-0.5">
+            Guilloché micro-filigree + curved <code className="font-mono text-[var(--trc-blue)]">{cleanHandle}</code> + serial{" "}
+            <code className="font-mono text-[var(--trc-blue)]">{profile.seal_serial_code}</code> baked directly into the artwork.
           </p>
         </div>
 
         <Link
           href={`/verify/${profile.seal_serial_code}`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--trc-mint)]/40 bg-emerald-500/12 px-3.5 py-1.5 text-xs font-semibold text-[var(--trc-mint)] hover:bg-emerald-500/20"
         >
           <ShieldCheck className="h-4 w-4" />
           Verify Serial: {profile.seal_serial_code}
@@ -323,11 +323,11 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
             ref={canvasRef}
             width={640}
             height={640}
-            className="w-64 h-64 sm:w-72 sm:h-72 rounded-full shadow-[0_0_45px_rgba(230,185,83,0.22)]"
+            className="w-64 h-64 sm:w-72 sm:h-72 rounded-full shadow-[0_12px_36px_rgba(37,99,235,0.22)]"
           />
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             <label className="trc-btn-quiet cursor-pointer">
-              <Upload className="h-3.5 w-3.5 text-amber-300" />
+              <Upload className="h-3.5 w-3.5 text-[var(--trc-blue)]" />
               <span>Use Custom Portrait</span>
               <input
                 type="file"
@@ -345,7 +345,7 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
                   `TRC-TikTok-Avatar-${profile.username}-${profile.seal_serial_code}.png`
                 )
               }
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs cursor-pointer"
+              className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Download TikTok PFP
@@ -354,15 +354,15 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
         </div>
 
         <div className="space-y-4">
-          <div className="trc-row">
-            <div className="text-xs font-bold text-zinc-200 mb-2">
+          <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4">
+            <div className="text-xs font-bold text-[var(--trc-ink)] mb-2">
               Transferable Video / Bio Banner Watermark
             </div>
             <canvas
               ref={watermarkCanvasRef}
               width={520}
               height={160}
-              className="w-full max-w-sm rounded-xl border border-amber-400/20"
+              className="w-full max-w-sm rounded-xl border border-[var(--trc-border)]"
             />
             <button
               type="button"
@@ -372,22 +372,22 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
                   `TRC-Handle-Seal-${profile.seal_serial_code}.png`
                 )
               }
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 px-3 py-1.5 text-xs font-semibold text-[var(--trc-blue)] hover:bg-[var(--trc-blue)]/18 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Download Transparent Seal PNG
             </button>
           </div>
 
-          <div className="trc-row">
-            <div className="text-xs font-bold text-zinc-200 mb-1">
+          <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4">
+            <div className="text-xs font-bold text-[var(--trc-ink)] mb-1">
               TikTok Bio / Handle Verification Signature
             </div>
-            <p className="text-[11px] text-zinc-400 mb-2.5">
+            <p className="text-[11px] text-[var(--trc-ink-muted)] mb-2.5">
               Paste this in your TikTok bio so viewers can verify your official Clan serial ID on TRC:
             </p>
             <div className="flex items-center gap-2">
-              <code className="trc-row flex-1 truncate text-xs text-amber-300">
+              <code className="flex-1 truncate rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2 text-xs font-mono text-[var(--trc-blue)]">
                 {protectedHandleSignature}
               </code>
               <button
@@ -401,7 +401,7 @@ export function AntiCopySealStudio({ profile }: AntiCopySealStudioProps) {
               >
                 {copiedHandleTag ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
+                    <Check className="h-3.5 w-3.5 text-[var(--trc-mint)]" /> Copied
                   </>
                 ) : (
                   <>

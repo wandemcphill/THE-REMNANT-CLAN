@@ -121,16 +121,16 @@ export function LiveArenaSpectatorShell({
       data-match-status={stage.projection.status}
     >
       {/* Broadcast Control Header */}
-      <header className="trc-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4 sm:p-5">
+      <header className="trc-sheet trc-texture-studio flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 sm:p-5">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold uppercase tracking-wider ${
                 isCompleted
-                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                  ? "border-[var(--trc-mint)]/40 bg-emerald-500/15 text-[var(--trc-mint)]"
                   : stage.projection.status === "live"
-                    ? "border-rose-400/40 bg-rose-500/20 text-rose-200"
-                    : "border-white/15 bg-white/5 text-zinc-300"
+                    ? "border-[var(--trc-flame)]/45 bg-[var(--trc-flame)]/15 text-[var(--trc-flame)]"
+                    : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
               }`}
             >
               {isCompleted ? (
@@ -140,46 +140,46 @@ export function LiveArenaSpectatorShell({
               )}{" "}
               {stage.projection.status}
             </span>
-            <span className="font-mono text-zinc-400">
+            <span className="font-mono text-[var(--trc-ink-muted)]">
               Seq #{stage.projection.seq} · {stage.gameType.replace(/_/g, " ")}
             </span>
             {matchId && onRequestResync && (
-              <span className={realtimeStatus === "SUBSCRIBED" ? "text-emerald-300" : "text-amber-300"}>
+              <span className={realtimeStatus === "SUBSCRIBED" ? "text-[var(--trc-mint)]" : "text-[var(--trc-flame)]"}>
                 {realtimeStatus === "SUBSCRIBED" ? "Live sync" : "Reconnecting"}
               </span>
             )}
             {broadcastDelayMs > 0 && (
-              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
+              <span className="rounded-full bg-[var(--trc-surface-elevated)] px-2 py-0.5 text-[11px] text-[var(--trc-ink-muted)]">
                 {Math.round(broadcastDelayMs / 1000)}s fair delay
               </span>
             )}
             {audienceCount > 0 && (
-              <span className="text-[11px] text-zinc-400 tabular-nums">
+              <span className="text-[11px] text-[var(--trc-ink-muted)] tabular-nums">
                 {audienceCount.toLocaleString()} watching
               </span>
             )}
             {derived.canShowGuaranteedPrizeBadge && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-[var(--trc-mint)]/40 px-2 py-0.5 text-[11px] font-semibold text-[var(--trc-mint)]">
                 <ShieldCheck className="h-3 w-3" /> Prize Verified
               </span>
             )}
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">{title}</h2>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--trc-ink)]">{title}</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label="Spectator stream mode"
-            className="inline-flex rounded-full border border-white/15 bg-black/30 p-0.5 text-xs"
+            className="inline-flex rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-0.5 text-xs"
           >
             <button
               type="button"
               onClick={() => switchMode("full_broadcast")}
               className={`rounded-full px-3 py-1 font-semibold transition ${
                 mode === "full_broadcast"
-                  ? "bg-amber-400 text-black"
-                  : "text-zinc-300 hover:text-white"
+                  ? "bg-[var(--trc-flame)] text-white"
+                  : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
               Full Broadcast
@@ -189,8 +189,8 @@ export function LiveArenaSpectatorShell({
               onClick={() => switchMode("low_data")}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
                 mode === "low_data"
-                  ? "bg-emerald-400 text-black"
-                  : "text-zinc-300 hover:text-white"
+                  ? "bg-[var(--trc-mint)] text-zinc-950"
+                  : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
               <Wifi className="h-3 w-3" /> Low-Data
@@ -207,11 +207,11 @@ export function LiveArenaSpectatorShell({
             >
               {effectsOptIn ? (
                 <>
-                  <Volume2 className="h-3.5 w-3.5 text-amber-300" /> Effects On
+                  <Volume2 className="h-3.5 w-3.5 text-[var(--trc-flame)]" /> Effects On
                 </>
               ) : (
                 <>
-                  <VolumeX className="h-3.5 w-3.5 text-zinc-400" /> Effects Reduced
+                  <VolumeX className="h-3.5 w-3.5 text-[var(--trc-ink-muted)]" /> Effects Reduced
                 </>
               )}
             </button>
@@ -436,20 +436,20 @@ export function LiveArenaSpectatorShell({
 
       {/* Safe Sponsor Break Slot (blocked automatically during active questions & hidden picks) */}
       {derived.canShowSponsorSlot && sponsorBanner && (
-        <aside className="rounded-2xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <aside className="rounded-2xl border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/8 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
-            <span className="font-bold uppercase tracking-wider text-amber-300">
+            <span className="font-bold uppercase tracking-wider text-[var(--trc-blue)]">
               {sponsorBanner.tier === "principal" ? "Presenting Sponsor" : "Supporting Sponsor"} ·{" "}
               {sponsorBanner.sponsorName}
             </span>
-            <p className="text-zinc-200 mt-0.5">{sponsorBanner.headline}</p>
+            <p className="text-[var(--trc-ink)] mt-0.5">{sponsorBanner.headline}</p>
           </div>
           {sponsorBanner.ctaHref && (
             <a
               href={sponsorBanner.ctaHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-amber-200 font-semibold underline"
+              className="text-[var(--trc-blue)] font-semibold underline"
             >
               View sponsor
             </a>
@@ -472,11 +472,11 @@ export function LiveArenaSpectatorShell({
 
       {/* Compact Event Feed */}
       {derived.orderedEvents.length > 0 && (
-        <section className="trc-card rounded-3xl p-4 space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+        <section className="trc-sheet rounded-2xl p-4 space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
             Verified Match Timeline ({derived.orderedEvents.length})
           </h3>
-          <ul className="space-y-1 text-xs text-zinc-300 max-h-48 overflow-y-auto">
+          <ul className="trc-hairline-list text-xs text-[var(--trc-ink-muted)] max-h-48 overflow-y-auto">
             {derived.orderedEvents
               .slice()
               .reverse()
@@ -484,12 +484,12 @@ export function LiveArenaSpectatorShell({
               .map((evt) => (
                 <li
                   key={evt.eventId}
-                  className="flex items-center justify-between gap-2 border-b border-white/5 py-1"
+                  className="trc-hairline-item flex items-center justify-between gap-2 py-1.5"
                 >
-                  <span className="font-mono text-zinc-200">
+                  <span className="font-mono text-[var(--trc-ink)]">
                     #{evt.seq} · {evt.type}
                   </span>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] text-[var(--trc-ink-muted)]">
                     {new Date(evt.occurredAtMs).toISOString().slice(11, 19)} UTC
                   </span>
                 </li>

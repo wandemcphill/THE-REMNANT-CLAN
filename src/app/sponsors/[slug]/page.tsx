@@ -93,7 +93,7 @@ export default async function CompanySponsorPage({
   return (
     <PageFrame>
       <div className="space-y-6">
-        <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 space-y-4">
+        <section className="trc-sheet trc-texture-adire trc-fade-in rounded-2xl p-6 sm:p-8 space-y-4">
           <p className="trc-eyebrow">Company sponsor</p>
           <div className="flex flex-wrap items-center gap-4">
             {sponsor.logo_url ? (
@@ -101,11 +101,11 @@ export default async function CompanySponsorPage({
               <img
                 src={sponsor.logo_url}
                 alt={sponsor.company_name}
-                className="h-16 w-16 rounded-2xl border border-amber-400/40 object-cover"
+                className="h-16 w-16 rounded-2xl border border-[var(--trc-border-strong)] object-cover"
               />
             ) : null}
             <div>
-              <h1 className="font-display text-3xl font-bold text-white">
+              <h1 className="trc-editorial-title text-3xl font-bold text-[var(--trc-ink)]">
                 {sponsor.company_name}
               </h1>
               {sponsor.website ? (
@@ -113,7 +113,7 @@ export default async function CompanySponsorPage({
                   href={sponsor.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-amber-200 hover:underline"
+                  className="text-sm text-[var(--trc-blue)] hover:underline"
                 >
                   {sponsor.website}
                 </a>
@@ -121,7 +121,7 @@ export default async function CompanySponsorPage({
             </div>
           </div>
           {sponsor.description ? (
-            <p className="max-w-2xl text-sm text-zinc-300">{sponsor.description}</p>
+            <p className="max-w-2xl text-sm text-[var(--trc-ink-muted)]">{sponsor.description}</p>
           ) : null}
           {Object.keys(social).length > 0 ? (
             <div className="flex flex-wrap gap-3 text-sm">
@@ -132,7 +132,7 @@ export default async function CompanySponsorPage({
                     href={v}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-bold text-amber-200 hover:underline"
+                    className="font-bold text-[var(--trc-blue)] hover:underline"
                   >
                     {k}
                   </a>
@@ -143,14 +143,14 @@ export default async function CompanySponsorPage({
         </section>
 
         {Object.keys(business).length > 0 ? (
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <h2 className="font-display text-lg font-bold text-white">Business details</h2>
-            <dl className="space-y-2">
+          <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+            <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">Business details</h2>
+            <dl className="trc-hairline-list">
               {Object.entries(business).map(([k, v]) =>
                 v ? (
-                  <div key={k} className="trc-row flex gap-3 text-sm">
-                    <dt className="min-w-24 capitalize text-zinc-400">{k}</dt>
-                    <dd className="text-zinc-200">{v}</dd>
+                  <div key={k} className="trc-hairline-item flex gap-3 px-1 text-sm">
+                    <dt className="min-w-24 capitalize text-[var(--trc-ink-muted)]">{k}</dt>
+                    <dd className="text-[var(--trc-ink)]">{v}</dd>
                   </div>
                 ) : null
               )}
@@ -158,11 +158,11 @@ export default async function CompanySponsorPage({
           </section>
         ) : null}
 
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           {giftBeneficiaryLabel ? (
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-[var(--trc-ink-muted)]">
               Gifts on this page go to{" "}
-              <span className="text-amber-200">{giftBeneficiaryLabel}</span> (owner
+              <span className="font-semibold text-[var(--trc-blue)]">{giftBeneficiaryLabel}</span> (owner
               operator) — not {sponsor.company_name}&apos;s company treasury.
             </p>
           ) : null}
@@ -182,14 +182,14 @@ export default async function CompanySponsorPage({
           />
         </section>
 
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-white">Catalogue</h2>
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">Catalogue</h2>
           {products.length === 0 ? (
-            <EmptyState title="No products listed yet." />
+            <EmptyState variant="inline" title="No products listed yet." />
           ) : (
-            <ul>
+            <ul className="trc-hairline-list">
               {products.map((p, idx) => (
-                <li key={`${p.name || "item"}-${idx}`} className="trc-row space-y-2">
+                <li key={`${p.name || "item"}-${idx}`} className="trc-hairline-item space-y-2 px-1 py-4">
                   {p.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -198,14 +198,14 @@ export default async function CompanySponsorPage({
                       className="h-32 w-full rounded-xl object-cover"
                     />
                   ) : null}
-                  <p className="font-display font-bold text-white">{p.name || "Product"}</p>
+                  <p className="font-display font-bold text-[var(--trc-ink)]">{p.name || "Product"}</p>
                   {p.description ? (
-                    <p className="text-sm text-zinc-300">{p.description}</p>
+                    <p className="text-sm text-[var(--trc-ink-muted)]">{p.description}</p>
                   ) : null}
-                  <p className="text-sm text-amber-200">
+                  <p className="text-sm font-semibold text-[var(--trc-blue)]">
                     {p.price || "—"}
                     {p.available === false ? (
-                      <span className="ml-2 text-xs text-zinc-400">Unavailable</span>
+                      <span className="ml-2 text-xs text-[var(--trc-ink-muted)]">Unavailable</span>
                     ) : null}
                   </p>
                 </li>
@@ -215,35 +215,35 @@ export default async function CompanySponsorPage({
         </section>
 
         {sponsorCampaigns.length > 0 ? (
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-white">
+              <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">
                 Active promotional campaigns
               </h2>
               <Link
                 href="/wallet/campaigns"
-                className="text-xs font-semibold text-amber-200 hover:underline"
+                className="text-xs font-semibold text-[var(--trc-blue)] hover:underline"
               >
                 Open campaigns desk →
               </Link>
             </div>
-            <ul className="space-y-2">
+            <ul className="trc-hairline-list">
               {sponsorCampaigns.map((camp) => (
-                <li key={camp.id} className="trc-row space-y-1 text-sm">
+                <li key={camp.id} className="trc-hairline-item space-y-1 px-1 text-sm">
                   <Link
                     href="/wallet/campaigns"
-                    className="font-display font-bold text-amber-200 hover:underline"
+                    className="font-display font-bold text-[var(--trc-blue)] hover:underline"
                   >
                     {camp.title}
                   </Link>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
                     Up to {camp.reward_amount} Promotional TRC (manual evidence review)
                     {camp.ends_at
                       ? ` · ends ${new Date(camp.ends_at).toLocaleDateString()}`
                       : ""}
                   </p>
                   {camp.description ? (
-                    <p className="text-xs text-zinc-300">{camp.description}</p>
+                    <p className="text-xs text-[var(--trc-ink-muted)]">{camp.description}</p>
                   ) : null}
                 </li>
               ))}
@@ -251,21 +251,21 @@ export default async function CompanySponsorPage({
           </section>
         ) : null}
 
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-white">Hosted Box Games</h2>
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">Hosted Box Games</h2>
           {(events || []).length === 0 ? (
-            <EmptyState title="No hosted events yet." />
+            <EmptyState variant="inline" title="No hosted events yet." />
           ) : (
-            <div>
+            <div className="trc-hairline-list">
               {(events || []).map((ev) => (
-                <div key={ev.id} className="trc-row text-sm">
+                <div key={ev.id} className="trc-hairline-item px-1 text-sm">
                   <Link
                     href="/battles"
-                    className="font-display font-bold text-amber-200 hover:underline"
+                    className="font-display font-bold text-[var(--trc-blue)] hover:underline"
                   >
                     {ev.title}
                   </Link>
-                  <p className="text-zinc-400">
+                  <p className="text-[var(--trc-ink-muted)]">
                     {ev.status}
                     {ev.starts_at
                       ? ` · ${new Date(ev.starts_at).toLocaleString()}`

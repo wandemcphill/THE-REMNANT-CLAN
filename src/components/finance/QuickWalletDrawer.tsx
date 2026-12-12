@@ -96,7 +96,7 @@ export function QuickWalletDrawer({
             onClick={onClose}
             className="trc-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs"
           >
-            <span>Open Vault</span>
+            <span>Open Wallet</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
@@ -105,7 +105,7 @@ export function QuickWalletDrawer({
             className="trc-btn-quiet"
           >
             <Coins className="h-3.5 w-3.5" />
-            <span>P2P Market</span>
+            <span>Buy &amp; Sell Coins</span>
           </Link>
         </div>
       }
@@ -116,14 +116,14 @@ export function QuickWalletDrawer({
             Sign in to view your TRC Coin balances
           </p>
           <p className="text-xs text-[var(--trc-ink-muted)]">
-            Guests can browse the live P2P trader book anytime. Sign in with your TRC username to claim 5 Promotional TRC daily or hold prizes.
+            Guests can browse live coin offers anytime. Sign in with your TRC username to claim 5 Promotional TRC daily or hold prizes.
           </p>
           <Link
             href="/auth?mode=login&next=/wallet"
             onClick={onClose}
             className="trc-btn-primary inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-xs"
           >
-            Sign in to Vault
+            Sign in to Wallet
           </Link>
         </div>
       ) : (

@@ -128,7 +128,7 @@ describe("AppShell Tri-World layout and navigation", () => {
     mockWorld = "clan";
   });
 
-  it("renders the 5-slot mobile dock for guests with Coins tab and no Ops pill", () => {
+  it("renders the 5-slot mobile dock for guests with Coins tab and no Admin pill", () => {
     render(
       <AppShell currentUser={null} settings={baseSettings}>
         <div>Child</div>
@@ -139,16 +139,16 @@ describe("AppShell Tri-World layout and navigation", () => {
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Clan",
+      "Members",
       "LIVE",
       "Coins",
       "Sign in",
     ]);
 
-    expect(screen.queryByRole("link", { name: "Ops" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
-  it("shows Vault and Me in mobile dock for regular members without exposing Ops", () => {
+  it("shows Wallet and Me in mobile dock for regular members without exposing Admin", () => {
     render(
       <AppShell currentUser={makeUser("member")} settings={baseSettings}>
         <div>Member Child</div>
@@ -159,15 +159,15 @@ describe("AppShell Tri-World layout and navigation", () => {
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Clan",
+      "Members",
       "LIVE",
-      "Vault",
+      "Wallet",
       "Me",
     ]);
-    expect(screen.queryByRole("link", { name: "Ops" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
-  it("shows the Ops world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {
+  it("shows the Admin world switcher pill for chief moderators and renders LivePipBar when live outside stage", () => {
     mockWorld = "clan";
     render(
       <AppShell
@@ -178,8 +178,8 @@ describe("AppShell Tri-World layout and navigation", () => {
       </AppShell>
     );
 
-    expect(screen.getAllByRole("link", { name: "Ops" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /Enter Stage/i })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Admin" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: /Join Live/i })).toHaveAttribute(
       "href",
       "/live"
     );
@@ -197,6 +197,6 @@ describe("AppShell Tri-World layout and navigation", () => {
       </AppShell>
     );
 
-    expect(screen.queryByRole("link", { name: /Enter Stage/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Join Live/i })).toBeNull();
   });
 });

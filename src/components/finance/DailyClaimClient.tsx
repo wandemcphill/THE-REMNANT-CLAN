@@ -96,18 +96,29 @@ export function DailyClaimClient({
         description={`Signed in as ${currentUser.display_name}. Manual claim only — logging in does not auto-credit. One claim of 5 Promotional TRC per Africa/Lagos calendar day. Missed days do not accumulate. Raffle entries only; cannot be gifted or withdrawn.`}
       />
 
-      <div className="trc-card trc-fade-in mt-4 space-y-3 rounded-3xl p-4 sm:mt-5 sm:space-y-4 sm:p-5">
+      <div className="trc-sheet trc-texture-vault trc-fade-in mt-4 space-y-4 rounded-2xl p-5 sm:mt-5 sm:p-6">
         {status ? (
           <>
-            <div>
-              <p className="trc-eyebrow">Lagos day</p>
-              <p className="mt-1 font-mono text-sm tabular-nums text-amber-200">
-                {status.claim_day}
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)] pb-3">
+              <div>
+                <p className="trc-eyebrow">Lagos day</p>
+                <p className="mt-1 font-mono text-base font-bold tabular-nums text-[var(--trc-blue)]">
+                  {status.claim_day}
+                </p>
+              </div>
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-extrabold ${
+                  status.available
+                    ? "border-[var(--trc-mint)]/40 bg-[var(--trc-mint-soft)] text-[var(--trc-mint)]"
+                    : "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink-muted)]"
+                }`}
+              >
+                {status.available ? "Ready to claim" : "Already claimed"}
+              </span>
             </div>
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-[var(--trc-ink-soft)]">
               {status.available
-                ? "Today’s claim is available."
+                ? "Today’s 5 Promotional TRC claim is available."
                 : "Already claimed for today."}
             </p>
             {!status.available ? (
@@ -118,6 +129,7 @@ export function DailyClaimClient({
             ) : null}
             {poolEmpty ? (
               <EmptyState
+                variant="inline"
                 eyebrow="Promotional pool"
                 title="Pool empty for now"
                 description={DAILY_CLAIM_POOL_EMPTY_COPY}
@@ -129,7 +141,7 @@ export function DailyClaimClient({
                 type="button"
                 disabled={pending || !status.available}
                 onClick={claim}
-                className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-40"
+                className="trc-btn-primary rounded-xl px-5 text-sm disabled:opacity-40"
               >
                 {pending ? "Claiming…" : "Claim 5 Promotional TRC"}
               </button>
@@ -137,6 +149,7 @@ export function DailyClaimClient({
           </>
         ) : (
           <EmptyState
+            variant="inline"
             eyebrow="Claim status"
             title="Claim status unavailable"
             description="Ensure Phase 7 migrations are applied. No promotional credit is offered until status loads."

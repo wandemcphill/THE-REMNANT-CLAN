@@ -79,15 +79,15 @@ export function ChallengeLandingClient({
 
   if (!challenge || !challenge.found) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-zinc-800 bg-zinc-950/90 p-6 text-center text-zinc-200">
-        <AlertTriangle className="mx-auto h-10 w-10 text-amber-400" />
+      <div className="trc-sheet trc-texture-studio mx-auto max-w-xl rounded-2xl p-6 text-center text-[var(--trc-ink)]">
+        <AlertTriangle className="mx-auto h-10 w-10 text-[var(--trc-flame)]" />
         <h1 className="mt-3 text-xl font-bold">Challenge Link Not Found</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-[var(--trc-ink-muted)]">
           This challenge link may have been mistyped or removed.
         </p>
         <Link
           href="/chase"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-zinc-950 hover:bg-amber-400"
+          className="trc-btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
         >
           Explore CHASE Lobby
         </Link>
@@ -97,15 +97,15 @@ export function ChallengeLandingClient({
 
   if (challenge.status === "deleted_challenger") {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-zinc-800 bg-zinc-950/90 p-6 text-center text-zinc-200">
-        <ShieldAlert className="mx-auto h-10 w-10 text-zinc-400" />
+      <div className="trc-sheet trc-texture-studio mx-auto max-w-xl rounded-2xl p-6 text-center text-[var(--trc-ink)]">
+        <ShieldAlert className="mx-auto h-10 w-10 text-[var(--trc-ink-muted)]" />
         <h1 className="mt-3 text-xl font-bold">Challenger Unavailable</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-[var(--trc-ink-muted)]">
           The player who created this challenge is no longer active on TRC.
         </p>
         <Link
           href="/chase"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-zinc-950 hover:bg-amber-400"
+          className="trc-btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
         >
           Go to CHASE Arena
         </Link>
@@ -215,24 +215,24 @@ export function ChallengeLandingClient({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-b from-zinc-900 to-zinc-950 p-6 shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+      <div className="trc-sheet trc-texture-studio overflow-hidden rounded-2xl border-[var(--trc-flame)]/35 p-6 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)] pb-4">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--trc-flame)]/35 bg-[var(--trc-flame)]/12 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--trc-flame)]">
             <Swords className="h-3.5 w-3.5" />
             {gameLabel} · {modeLabel}
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800 px-2.5 py-1 font-semibold text-zinc-200">
-              <Users className="h-3.5 w-3.5 text-amber-400" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-surface-elevated)] px-2.5 py-1 font-semibold text-[var(--trc-ink)]">
+              <Users className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
               {joinedCount} / {maxPlayers} Ready
             </span>
             <span
               className={`rounded-full px-2.5 py-1 font-semibold uppercase ${
                 effectiveStatus === "open"
-                  ? "bg-emerald-500/15 text-emerald-300"
+                  ? "bg-emerald-500/15 text-[var(--trc-mint)]"
                   : effectiveStatus === "started"
-                    ? "bg-amber-500/15 text-amber-200"
-                    : "bg-zinc-800 text-zinc-400"
+                    ? "bg-[var(--trc-flame)]/15 text-[var(--trc-flame)]"
+                    : "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
               }`}
             >
               {effectiveStatus}
@@ -245,7 +245,7 @@ export function ChallengeLandingClient({
           <div className="mt-5 flex items-center gap-4">
             <Link
               href={`/profile/${encodeURIComponent(challenger.username)}`}
-              className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-amber-500/50 bg-zinc-800"
+              className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-[var(--trc-flame)]/60 bg-[var(--trc-surface-elevated)]"
             >
               {challenger.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -255,7 +255,7 @@ export function ChallengeLandingClient({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-xl font-bold text-amber-300">
+                <div className="flex h-full w-full items-center justify-center text-xl font-bold text-[var(--trc-flame)]">
                   {challenger.username.slice(0, 2).toUpperCase()}
                 </div>
               )}
@@ -264,21 +264,21 @@ export function ChallengeLandingClient({
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/profile/${encodeURIComponent(challenger.username)}`}
-                  className="truncate text-lg font-bold text-zinc-100 hover:text-amber-300"
+                  className="truncate text-lg font-bold text-[var(--trc-ink)] hover:text-[var(--trc-flame)]"
                 >
                   {challenger.display_name || `@${challenger.username}`}
                 </Link>
                 {challenger.is_verified && (
-                  <CheckCircle2 className="h-4 w-4 text-amber-400" aria-label="Verified player" />
+                  <CheckCircle2 className="h-4 w-4 text-[var(--trc-mint)]" aria-label="Verified player" />
                 )}
               </div>
-              <p className="text-xs text-zinc-400">@{challenger.username}</p>
+              <p className="text-xs text-[var(--trc-ink-muted)]">@{challenger.username}</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
-                <span className="rounded-md bg-zinc-800 px-2 py-0.5 font-semibold text-amber-200">
+                <span className="rounded-md bg-[var(--trc-surface-elevated)] px-2 py-0.5 font-semibold text-[var(--trc-flame)]">
                   Level {challenger.player_level ?? 0}
                 </span>
                 {(challenger.gifter_tier ?? 0) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[var(--trc-flame)]/12 px-2 py-0.5 font-semibold text-[var(--trc-flame)]">
                     <Award className="h-3 w-3" /> {gifterRule.badgeName}
                   </span>
                 )}
@@ -288,15 +288,15 @@ export function ChallengeLandingClient({
         )}
 
         {/* Daring invitation message */}
-        <blockquote className="mt-5 rounded-2xl border border-amber-500/20 bg-zinc-900/80 p-4 text-base font-medium italic text-amber-50">
+        <blockquote className="mt-5 rounded-xl border-l-2 border-[var(--trc-flame)] bg-[var(--trc-surface-elevated)] p-4 text-base font-medium italic text-[var(--trc-ink)]">
           &ldquo;{challenge.daring_message}&rdquo;
         </blockquote>
 
         {/* Entry terms */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-xs text-zinc-300">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-4 py-3 text-xs text-[var(--trc-ink-muted)]">
           <span>
             Mode:{" "}
-            <strong className="text-zinc-100">
+            <strong className="text-[var(--trc-ink)]">
               {challenge.challenge_type === "direct"
                 ? "Direct 1-on-1 Invitation"
                 : "Open Community Challenge"}
@@ -304,7 +304,7 @@ export function ChallengeLandingClient({
           </span>
           <span>
             Entry:{" "}
-            <strong className="text-emerald-300">
+            <strong className="text-[var(--trc-mint)]">
               {entryFee > 0 ? `${entryFee} TRC` : "Free Competitive Match"}
             </strong>
           </span>
@@ -313,7 +313,7 @@ export function ChallengeLandingClient({
         {/* Participants roster */}
         {challenge.participants && challenge.participants.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--trc-ink-muted)]">
               Joined Seat Lineup
             </p>
             <div className="flex flex-wrap gap-2">
@@ -321,10 +321,10 @@ export function ChallengeLandingClient({
                 <Link
                   key={p.username}
                   href={`/profile/${encodeURIComponent(p.username)}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-200 hover:border-amber-500/40"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-1 text-xs text-[var(--trc-ink)] hover:border-[var(--trc-flame)]/50"
                 >
                   <span className="font-semibold">@{p.username}</span>
-                  <span className="text-[10px] text-amber-300">L{p.player_level ?? 0}</span>
+                  <span className="text-[10px] text-[var(--trc-flame)]">L{p.player_level ?? 0}</span>
                 </Link>
               ))}
             </div>
@@ -341,14 +341,14 @@ export function ChallengeLandingClient({
           <div className="mt-5">
             <Link
               href={`/arena/${challenge.arena_match_id}`}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-zinc-950 hover:bg-emerald-400"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--trc-mint)] px-5 py-3 text-sm font-bold text-zinc-950 hover:opacity-90"
             >
               <Play className="h-4 w-4" /> Enter Live Match Room
             </Link>
           </div>
         ) : challenge.viewer_joined ? (
-          <div className="mt-5 space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
-            <p className="text-sm font-semibold text-emerald-200">
+          <div className="mt-5 space-y-3 rounded-xl border border-[var(--trc-mint)]/30 bg-emerald-500/10 p-4">
+            <p className="text-sm font-semibold text-[var(--trc-mint)]">
               You have locked your seat ({joinedCount}/{maxPlayers}). Waiting for{" "}
               {Math.max(1, maxPlayers - joinedCount)} more opponent(s) to join!
             </p>
@@ -356,7 +356,7 @@ export function ChallengeLandingClient({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+                className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copied Link" : "Copy Invite Link"}
@@ -366,7 +366,7 @@ export function ChallengeLandingClient({
                   type="button"
                   disabled={busy}
                   onClick={handleCancel}
-                  className="rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
+                  className="trc-btn-quiet px-4 py-2 text-xs font-semibold"
                 >
                   Cancel Challenge
                 </button>
@@ -374,54 +374,54 @@ export function ChallengeLandingClient({
             </div>
           </div>
         ) : isTerminal ? (
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 text-center text-sm text-zinc-300">
-            This invitation is <strong>{effectiveStatus}</strong> and no longer accepting new players.
+          <div className="mt-5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 text-center text-sm text-[var(--trc-ink-muted)]">
+            This invitation is <strong className="text-[var(--trc-ink)]">{effectiveStatus}</strong> and no longer accepting new players.
             <div className="mt-3">
               <Link
                 href="/chase"
-                className="inline-flex rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950"
+                className="trc-btn-primary inline-flex rounded-xl px-4 py-2 text-xs font-bold"
               >
                 Play CHASE Now
               </Link>
             </div>
           </div>
         ) : !isAuthenticated ? (
-          <div className="mt-6 space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
-            <p className="text-xs font-medium text-amber-100">
+          <div className="mt-6 space-y-3 rounded-2xl border border-[var(--trc-flame)]/30 bg-[var(--trc-flame)]/8 p-4">
+            <p className="text-xs font-medium text-[var(--trc-ink)]">
               Sign in or register with just your TRC username &amp; password — we&apos;ll bring you straight back to this exact match.
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Link
                 href={buildChallengeAuthUrl(challenge.token, "register")}
-                className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-zinc-950 hover:bg-amber-400"
+                className="trc-btn-primary flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold"
               >
                 <UserPlus className="h-4 w-4" /> Register &amp; Accept
               </Link>
               <Link
                 href={buildChallengeAuthUrl(challenge.token, "login")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-zinc-950 px-4 py-3 text-sm font-bold text-amber-200 hover:bg-zinc-900"
+                className="trc-btn-quiet flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold"
               >
                 <LogIn className="h-4 w-4" /> Log In &amp; Accept
               </Link>
             </div>
           </div>
         ) : challenge.challenge_type === "direct" && challenge.is_target_eligible === false ? (
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-xs text-zinc-300">
+          <div className="mt-5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 text-xs text-[var(--trc-ink-muted)]">
             This direct challenge was sent specifically to another TRC player.
           </div>
         ) : isFull || effectiveStatus !== "open" ? (
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-xs text-zinc-300">
+          <div className="mt-5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 text-xs text-[var(--trc-ink-muted)]">
             All {maxPlayers} seats for this match have already been claimed.
           </div>
         ) : (
           <div className="mt-6 space-y-3">
             {entryFee > 0 && (
-              <label className="flex items-center gap-2 text-xs text-amber-200">
+              <label className="flex items-center gap-2 text-xs text-[var(--trc-flame)]">
                 <input
                   type="checkbox"
                   checked={confirmFee}
                   onChange={(e) => setConfirmFee(e.target.checked)}
-                  className="h-4 w-4 rounded border-zinc-700 bg-zinc-900"
+                  className="h-4 w-4 rounded border-[var(--trc-border)] bg-[var(--trc-surface-elevated)]"
                 />
                 I confirm joining with the displayed entry fee ({entryFee} TRC).
               </label>
@@ -430,7 +430,7 @@ export function ChallengeLandingClient({
               type="button"
               disabled={busy || (entryFee > 0 && !confirmFee)}
               onClick={handleAccept}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 px-5 py-3.5 text-sm font-bold text-zinc-950 shadow-lg transition hover:bg-amber-400 disabled:opacity-50"
+              className="trc-btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold shadow-lg disabled:opacity-50"
             >
               <Swords className="h-4 w-4" />
               {busy ? "Joining Match..." : "Accept Challenge & Join Seat"}
@@ -444,7 +444,7 @@ export function ChallengeLandingClient({
           </p>
         )}
 
-        <div className="mt-5 flex items-center justify-between border-t border-zinc-800 pt-3 text-xs text-zinc-500">
+        <div className="mt-5 flex items-center justify-between border-t border-[var(--trc-border)] pt-3 text-xs text-[var(--trc-ink-muted)]">
           <span>
             {reported ? "Challenge report received" : "Safe TRC server-authoritative lobby"}
           </span>
@@ -452,7 +452,7 @@ export function ChallengeLandingClient({
             <button
               type="button"
               onClick={() => setShowReport((v) => !v)}
-              className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200"
+              className="inline-flex items-center gap-1 text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)] cursor-pointer"
             >
               <Flag className="h-3 w-3" /> Report
             </button>
@@ -466,7 +466,7 @@ export function ChallengeLandingClient({
               value={reportReason}
               onChange={(e) => setReportReason(e.target.value)}
               placeholder="Briefly describe the issue..."
-              className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200"
+              className="trc-field flex-1 text-xs"
             />
             <button
               type="submit"

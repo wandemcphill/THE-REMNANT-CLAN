@@ -40,7 +40,7 @@ export function WorldSwitcherBar({
                 key={w}
                 href={meta.defaultHref}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2 py-1 text-xs font-extrabold transition ${
+                className={`flex min-h-9 items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-[11px] sm:text-xs font-extrabold whitespace-nowrap transition ${
                   active
                     ? activeStyle(w)
                     : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
@@ -63,13 +63,13 @@ export function WorldSwitcherBar({
           <Link
             href="/admin"
             aria-current={world === "ops" ? "page" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-2xl border px-3 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-10 shrink-0 items-center rounded-2xl border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition ${
               world === "ops"
                 ? "border-transparent bg-[var(--trc-blue)] text-white shadow-sm"
                 : "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)]"
             }`}
           >
-            Ops
+            {WORLD_META.ops.label}
           </Link>
         ) : null}
       </div>
