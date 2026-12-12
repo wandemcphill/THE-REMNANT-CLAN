@@ -15,10 +15,10 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { MONTH_NAMES, usernameToInternalAuthEmail } from "@/lib/clan-config";
 import {
-  COUNTRIES_AND_DIASPORA,
   NIGERIAN_STATES_OF_ORIGIN,
   normalizeCountryLabel,
 } from "@/lib/geography";
+import { CitySelect, CountrySelect } from "@/components/ui/LocationPickers";
 import { uploadClanMedia } from "@/lib/upload-media";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { REFERRAL_STORAGE_KEY } from "@/components/referrals/ReferralTracker";
@@ -502,28 +502,26 @@ function AuthCard() {
                           <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
                             Country Based In
                           </label>
-                          <select
+                          <CountrySelect
                             value={country}
-                            onChange={(e) => setCountry(e.target.value)}
+                            onChange={(nextCountry) => {
+                              setCountry(nextCountry);
+                              setCity("");
+                            }}
                             className="trc-field"
-                          >
-                            {COUNTRIES_AND_DIASPORA.map((c) => (
-                              <option key={c.code} value={c.name}>
-                                {c.flag} {c.name}
-                              </option>
-                            ))}
-                          </select>
+                            ariaLabel="Country Based In"
+                          />
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold text-[var(--trc-ink-muted)] mb-1">
                             City / State Living In
                           </label>
-                          <input
-                            type="text"
+                          <CitySelect
+                            country={country}
                             value={city}
-                            onChange={(e) => setCity(e.target.value)}
-                            placeholder="e.g. Lagos / London / Toronto"
+                            onChange={setCity}
                             className="trc-field"
+                            ariaLabel="City or State Living In"
                           />
                         </div>
                         <div>

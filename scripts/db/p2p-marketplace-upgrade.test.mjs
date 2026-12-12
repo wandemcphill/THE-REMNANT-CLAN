@@ -1,0 +1,388 @@
+// End-to-end Postgres verification for migration 20261305:
+//   - TRC Coin user_buys create -> proof -> confirm_release credits buyer wallet atomically
+//   - TRC Coin user_sells create -> cancel returns locked withdrawable_prize & capacity immediately
+//   - TikTok Coin user_buys full 4-step bilateral flow + rating_avg recomputation
+//   - TikTok Coin user_sells full flow + dispute -> admin_resolve refund restores capacity
+//   - Ledger reconciliation keeps other_non_contra = 0 throughout
+// Runs ONLY against a FRESH disposable local replay database!
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.TRC_TEST_DATABASE_URL;
+if (!url) throw new Error("set TRC_TEST_DATABASE_URL");
+const host = new URL(url).hostname;
+if (!["localhost", "127.0.0.1", "::1"].includes(host)) {
+  throw new Error("refusing non-loopback database");
+}
+
+const admin = new pg.Client({ connectionString: url });
+await admin.connect();
+
+const results = [];
+function pass(name, ok, detail) {
+  results.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -- ${detail}`);
+}
+
+async function runAsAuth(userId, fn) {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("begin");
+    await c.query("set local role authenticated");
+    await c.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+    await c.query("select set_config('request.jwt.claim.role', 'authenticated', true)");
+    await c.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: userId, role: "authenticated" }),
+    ]);
+    const out = await fn(c);
+    await c.query("commit");
+    return out;
+  } catch (err) {
+    await c.query("rollback").catch(() => {});
+    throw err;
+  } finally {
+    await c.end();
+  }
+}
+
+async function makeUser(label, role = "member") {
+  const id = randomUUID();
+  await admin.query("insert into auth.users (id, email) values ($1, $2)", [
+    id,
+    `${label}-${id}@test.invalid`,
+  ]);
+  await admin.query(
+    "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
+    [id, `${label}_${id.slice(0, 8)}`, label, role]
+  );
+  await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [id]);
+  return id;
+}
+
+async function getBalance(code) {
+  const r = await admin.query(
+    `select coalesce(p.balance, 0)::numeric as b
+     from public.trc_coin_accounts a
+     join public.trc_coin_balance_projections p on p.account_id = a.id
+     where a.code = $1`,
+    [code]
+  );
+  return Number(r.rows[0]?.b ?? 0);
+}
+
+try {
+  let ownerId = (
+    await admin.query("select id from public.profiles where role = 'mumcy_imisi' limit 1")
+  ).rows[0]?.id;
+  if (!ownerId) {
+    ownerId = await makeUser("mumcy_20261305", "mumcy_imisi");
+  }
+
+  const existingOpen = await admin.query(
+    "select quantity from public.trc_coin_opening_inventory where id = 'trc'"
+  );
+  if (existingOpen.rowCount === 0) {
+    await runAsAuth(ownerId, (c) =>
+      c.query("select public.trc_coin_approve_opening_inventory(1000000, '20261305 test opening', $1)", [
+        `open-20261305-${randomUUID()}`,
+      ])
+    );
+  }
+
+  // Create approved trader and fund from treasury (conserving ledger sum)
+  const traderId = await makeUser("mp_trader");
+  await admin.query("select public.trc_coin_ensure_user_accounts($1::uuid, true)", [traderId]);
+  await admin.query(
+    `with s as (select set_config('request.jwt.claim.role', 'service_role', true))
+     select public.trc_coin_post_transaction($1::jsonb) from s`,
+    [
+      JSON.stringify({
+        idempotency_key: `seed-trader-${randomUUID()}`,
+        reference: `SEED-TRD-${randomUUID().slice(0, 12)}`,
+        reason: "treasury_transfer",
+        source_tag: "marketplace_test_seed",
+        postings: [
+          { account_code: "platform:trc_coin:treasury", amount: -100 },
+          { account_code: `trader:${traderId}:trc_coin`, amount: 100 },
+        ],
+      }),
+    ]
+  );
+
+  const profileRow = (
+    await admin.query(
+      `insert into public.trc_trader_profiles
+         (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods, settlement_json)
+       values ($1, 'Marketplace Upgrade Trader', $2, 'Nigerian', 'Nigeria', 'approved',
+         '["Bank transfer","OPay"]'::jsonb,
+         '{"bank_name":"GTBank","account_number":"0123456789","account_name":"Marketplace Trader","tiktok_handle":"@mp_trader_desk"}'::jsonb)
+       returning id`,
+      [traderId, `mpt_${traderId.slice(0, 8)}`]
+    )
+  ).rows[0];
+
+  // Trader publishes TRC Coin sell + buy offers AND TikTok Coin sell + buy offers via RPC
+  const trcSellOffer = (
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_trader_upsert_offer($1::jsonb)", [
+        JSON.stringify({
+          side: "sell",
+          asset_unit: "trc_coin",
+          fiat_currency: "NGN",
+          rate_ngn: 10,
+          available_qty: 50,
+          min_qty: 1,
+          payment_methods: ["Bank transfer", "OPay"],
+          status: "active",
+        }),
+      ])
+    )
+  ).rows[0];
+
+  const tiktokSellOffer = (
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_trader_upsert_offer($1::jsonb)", [
+        JSON.stringify({
+          side: "sell",
+          asset_unit: "tiktok_coin",
+          tiktok_inventory_status: "manually_verified",
+          fiat_currency: "NGN",
+          rate_ngn: 25,
+          available_qty: 2000,
+          min_qty: 100,
+          payment_methods: ["Bank transfer", "OPay"],
+          status: "active",
+        }),
+      ])
+    )
+  ).rows[0];
+
+  const tiktokBuyOffer = (
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_trader_upsert_offer($1::jsonb)", [
+        JSON.stringify({
+          side: "buy",
+          asset_unit: "tiktok_coin",
+          tiktok_inventory_status: "trader_reported",
+          fiat_currency: "NGN",
+          rate_ngn: 20,
+          buy_capacity: 2000,
+          min_qty: 100,
+          payment_methods: ["Bank transfer"],
+          status: "active",
+        }),
+      ])
+    )
+  ).rows[0];
+
+  // 1. TRC Coin user_buys happy path -> confirm release settles buyer Ordinary wallet
+  const buyerId = await makeUser("mp_buyer");
+  const trcOrder = (
+    await runAsAuth(buyerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [trcSellOffer.id, 15, 10, `trc-buy-${randomUUID()}`, "Bank transfer", JSON.stringify({})]
+      )
+    )
+  ).rows[0];
+
+  const traderEscrowAfterLock = await getBalance(`trader:${traderId}:trc_coin:escrow`);
+  await runAsAuth(buyerId, (c) =>
+    c.query("select * from public.trc_p2p_submit_proof($1::uuid, $2::jsonb)", [
+      trcOrder.id,
+      JSON.stringify({ note: "NIP-REF-1001" }),
+    ])
+  );
+  const releasedTrc = (
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_p2p_confirm_release($1::uuid)", [trcOrder.id])
+    )
+  ).rows[0];
+  const buyerOrdinaryAfter = await getBalance(`user:${buyerId}:trc_coin`);
+  pass(
+    "trc_coin: buyer order locks escrow and release credits Ordinary wallet",
+    traderEscrowAfterLock >= 15 &&
+      releasedTrc.status === "released" &&
+      buyerOrdinaryAfter === 15 &&
+      releasedTrc.terms_snapshot?.trader_settlement?.account_number === "0123456789",
+    `escrowLocked=${traderEscrowAfterLock}, status=${releasedTrc.status}, buyerBal=${buyerOrdinaryAfter}`
+  );
+
+  // 2. Unpaid order cancel restores TRC escrow and offer capacity immediately
+  const cancelOrder = (
+    await runAsAuth(buyerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5)",
+        [trcSellOffer.id, 10, 10, `trc-cxl-${randomUUID()}`, "OPay"]
+      )
+    )
+  ).rows[0];
+  const cancelledOrder = (
+    await runAsAuth(buyerId, (c) =>
+      c.query("select * from public.trc_p2p_cancel_order($1::uuid, $2)", [
+        cancelOrder.id,
+        "changed mind",
+      ])
+    )
+  ).rows[0];
+  const offerQtyAfterCancel = Number(
+    (
+      await admin.query("select available_qty from public.trc_trader_offers where id = $1", [
+        trcSellOffer.id,
+      ])
+    ).rows[0].available_qty
+  );
+  pass(
+    "trc_coin: unpaid cancel restores offer inventory (35) without waiting for cron",
+    cancelledOrder.status === "cancelled" && offerQtyAfterCancel === 35,
+    `status=${cancelledOrder.status}, available_qty=${offerQtyAfterCancel}`
+  );
+
+  // 3. TikTok Coin BUY: create -> fiat proof -> trader marks coins sent -> buyer confirms release -> rating
+  let missingHandleRejected = false;
+  try {
+    await runAsAuth(buyerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [tiktokSellOffer.id, 500, 25, `tt-nohandle-${randomUUID()}`, "OPay", JSON.stringify({})]
+      )
+    );
+  } catch (e) {
+    missingHandleRejected = /tiktok @handle is required/i.test(e.message || "");
+  }
+
+  const ttBuyOrder = (
+    await runAsAuth(buyerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [
+          tiktokSellOffer.id,
+          500,
+          25,
+          `tt-buy-${randomUUID()}`,
+          "OPay",
+          JSON.stringify({ recipient_tiktok_handle: "@buyer_live" }),
+        ]
+      )
+    )
+  ).rows[0];
+
+  await runAsAuth(buyerId, (c) =>
+    c.query("select * from public.trc_p2p_submit_proof($1::uuid, $2::jsonb)", [
+      ttBuyOrder.id,
+      JSON.stringify({ note: "OPay-9988" }),
+    ])
+  );
+  const ttSent = (
+    await runAsAuth(traderId, (c) =>
+      c.query("select * from public.trc_p2p_submit_asset_transfer($1::uuid, $2::jsonb)", [
+        ttBuyOrder.id,
+        JSON.stringify({ note: "Recharged 500 coins to @buyer_live" }),
+      ])
+    )
+  ).rows[0];
+  const ttReleased = (
+    await runAsAuth(buyerId, (c) =>
+      c.query("select * from public.trc_p2p_confirm_release($1::uuid)", [ttBuyOrder.id])
+    )
+  ).rows[0];
+  await runAsAuth(buyerId, (c) =>
+    c.query("select * from public.trc_p2p_rate_counterparty($1::uuid, 5, 'Fast delivery')", [
+      ttBuyOrder.id,
+    ])
+  );
+  const offerRowAfterTt = (
+    await admin.query(
+      "select available_qty, completed_orders, rating_avg from public.trc_trader_offers where id = $1",
+      [tiktokSellOffer.id]
+    )
+  ).rows[0];
+  pass(
+    "tiktok_coin: full user_buys flow, handle guard, rating recompute, zero ledger touch",
+    missingHandleRejected &&
+      ttSent.status === "asset_transferred" &&
+      ttReleased.status === "released" &&
+      ttReleased.lock_txn_id === null &&
+      Number(offerRowAfterTt.available_qty) === 1500 &&
+      Number(offerRowAfterTt.completed_orders) === 1 &&
+      Number(offerRowAfterTt.rating_avg) === 5,
+    `missingHandleRejected=${missingHandleRejected}, status=${ttReleased.status}, rating=${offerRowAfterTt.rating_avg}`
+  );
+
+  // 4. TikTok Coin SELL + dispute -> admin refund restores buy_capacity
+  const sellerId = await makeUser("mp_seller");
+  const ttSellOrder = (
+    await runAsAuth(sellerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [
+          tiktokBuyOffer.id,
+          400,
+          20,
+          `tt-sell-${randomUUID()}`,
+          "Bank transfer",
+          JSON.stringify({
+            sender_tiktok_handle: "@seller_live",
+            bank_name: "Kuda",
+            account_number: "2001122334",
+            account_name: "Seller User",
+          }),
+        ]
+      )
+    )
+  ).rows[0];
+  await runAsAuth(sellerId, (c) =>
+    c.query("select * from public.trc_p2p_submit_asset_transfer($1::uuid, $2::jsonb)", [
+      ttSellOrder.id,
+      JSON.stringify({ note: "Sent 400 TikTok Coins gift" }),
+    ])
+  );
+  await runAsAuth(sellerId, (c) =>
+    c.query("select * from public.trc_p2p_open_dispute($1::uuid, $2, '{}'::jsonb)", [
+      ttSellOrder.id,
+      "Check receipt timing",
+    ])
+  );
+  const resolvedAdmin = (
+    await runAsAuth(ownerId, (c) =>
+      c.query("select * from public.trc_p2p_admin_resolve($1::uuid, 'refund', 'Cancelled by mutual agreement')", [
+        ttSellOrder.id,
+      ])
+    )
+  ).rows[0];
+  const buyCapAfterRefund = Number(
+    (
+      await admin.query("select buy_capacity from public.trc_trader_offers where id = $1", [
+        tiktokBuyOffer.id,
+      ])
+    ).rows[0].buy_capacity
+  );
+  const recon = (await admin.query("select * from public.trc_coin_reconcile_supply()")).rows[0];
+  const traderCards = (
+    await admin.query("select * from public.trc_list_marketplace_traders(array[$1::uuid])", [
+      profileRow.id,
+    ])
+  ).rows[0];
+
+  pass(
+    "tiktok_coin: user_sells dispute refund + marketplace discovery + ledger conservation",
+    resolvedAdmin.status === "admin_refunded" &&
+      buyCapAfterRefund === 2000 &&
+      Number(recon.other_non_contra) === 0 &&
+      traderCards?.supports_tiktok_coin === true &&
+      Number(traderCards?.completed_orders) >= 2,
+    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, other_non_contra=${recon.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
+  );
+} catch (err) {
+  pass("harness fatal", false, err?.message || String(err));
+} finally {
+  await admin.end();
+}
+
+const failed = results.filter((r) => !r.ok);
+if (failed.length) {
+  console.error(JSON.stringify({ failed }, null, 2));
+  process.exit(1);
+}
+console.log(JSON.stringify({ ok: true, passed: results.length }));

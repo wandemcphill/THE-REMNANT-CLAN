@@ -36,7 +36,7 @@ export default async function TraderDashboardPage() {
       .from("trc_p2p_orders")
       .select("id", { count: "exact", head: true })
       .eq("trader_user_id", user.id)
-      .in("status", ["created", "payment_pending", "proof_submitted", "disputed"]),
+      .in("status", ["created", "payment_pending", "proof_submitted", "asset_transferred", "disputed"]),
     supabase
       .from("trc_coin_buyback_orders")
       .select("id", { count: "exact", head: true })

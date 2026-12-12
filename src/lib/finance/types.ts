@@ -1,4 +1,5 @@
 export type TrcCoinAssetUnit = "trc_coin";
+export type TrcMarketplaceAssetUnit = "trc_coin" | "tiktok_coin";
 
 export type TrcCoinAccountKind =
   | "treasury"
@@ -58,6 +59,7 @@ export type TrcP2pOrderStatus =
   | "created"
   | "payment_pending"
   | "proof_submitted"
+  | "asset_transferred"
   | "released"
   | "cancelled"
   | "expired"

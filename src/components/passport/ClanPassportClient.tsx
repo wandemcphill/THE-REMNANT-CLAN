@@ -23,6 +23,8 @@ import { MONTH_NAMES, ROLE_META } from "@/lib/clan-config";
 import { AntiCopySealStudio } from "@/components/brand/AntiCopySealStudio";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { ProfileSocialEditor } from "@/components/profile/ProfileSocialEditor";
+import { CitySelect, CountrySelect } from "@/components/ui/LocationPickers";
+import { normalizeCountryLabel } from "@/lib/geography";
 
 export function ClanPassportClient({ profile }: { profile: Profile }) {
   const router = useRouter();
@@ -409,20 +411,23 @@ export function ClanPassportClient({ profile }: { profile: Profile }) {
             ))}
           </select>
 
-          <input
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="City / State"
+          <CountrySelect
+            value={normalizeCountryLabel(country) === "Unspecified" ? country : normalizeCountryLabel(country)}
+            onChange={(nextCountry) => {
+              setCountry(nextCountry);
+              setCity("");
+            }}
             className="trc-field"
+            ariaLabel="Country"
           />
 
-          <input
-            type="text"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            placeholder="Country"
+          <CitySelect
+            country={country}
+            value={city}
+            onChange={setCity}
+            placeholder="City / State"
             className="trc-field"
+            ariaLabel="City or State"
           />
         </div>
 
