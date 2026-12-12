@@ -1,5 +1,10 @@
 import { PageFrame } from "@/components/layout/PageChrome";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import {
+  CORE_PUBLIC_PROFILE_COLUMNS,
+  isMissingProfileExpansionColumnError,
+  PUBLIC_PROFILE_COLUMNS,
+  withPublicProfileColumns,
+} from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   DirectMessagesClient,
@@ -34,31 +39,39 @@ export default async function MessagesPage({
     { data: allAffMembersRaw },
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .eq("role", "mumcy_imisi")
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .in("role", [
-        "chief_moderator",
-        "moderator",
-        "gifter",
-        "partner",
-        "affiliate",
-      ])
-      .order("role", { ascending: true })
-      .order("display_name", { ascending: true }),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("profiles")
+        .select(cols)
+        .eq("role", "mumcy_imisi")
+        .limit(1)
+        .maybeSingle(),
+    ),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("profiles")
+        .select(cols)
+        .in("role", [
+          "chief_moderator",
+          "moderator",
+          "gifter",
+          "partner",
+          "affiliate",
+        ])
+        .order("role", { ascending: true })
+        .order("display_name", { ascending: true }),
+    ),
     supabase.from("affiliate_communities").select("*"),
-    supabase
-      .from("affiliate_moderators")
-      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
-    supabase
-      .from("affiliate_community_members")
-      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("affiliate_moderators")
+        .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${cols})`),
+    ),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("affiliate_community_members")
+        .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${cols})`),
+    ),
   ]);
 
   const founderProfile = (founder as Profile | null) ?? null;
@@ -79,10 +92,9 @@ export default async function MessagesPage({
 
   let extraOwnerProfiles: Profile[] = [];
   if (missingOwnerIds.length > 0) {
-    const { data: owners } = await supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .in("id", missingOwnerIds);
+    const { data: owners } = await withPublicProfileColumns((cols) =>
+      supabase.from("profiles").select(cols).in("id", missingOwnerIds),
+    );
     extraOwnerProfiles = (owners || []) as unknown as Profile[];
   }
 
@@ -157,13 +169,15 @@ export default async function MessagesPage({
     const [{ data: me }, { data: myThreads }, { data: unreadRows }] =
       await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        supabase
-          .from("dm_threads")
-          .select(
-            `*, founder:profiles!dm_threads_founder_id_fkey(${PUBLIC_PROFILE_COLUMNS}), counterpart:profiles!dm_threads_counterpart_id_fkey(${PUBLIC_PROFILE_COLUMNS}), affiliate:affiliate_communities(id, slug, community_name)`
-          )
-          .or(`founder_id.eq.${user.id},counterpart_id.eq.${user.id}`)
-          .order("last_message_at", { ascending: false }),
+        withPublicProfileColumns((cols) =>
+          supabase
+            .from("dm_threads")
+            .select(
+              `*, founder:profiles!dm_threads_founder_id_fkey(${cols}), counterpart:profiles!dm_threads_counterpart_id_fkey(${cols}), affiliate:affiliate_communities(id, slug, community_name)`
+            )
+            .or(`founder_id.eq.${user.id},counterpart_id.eq.${user.id}`)
+            .order("last_message_at", { ascending: false })
+        ),
         supabase
           .from("dm_messages")
           .select("id, thread_id")
@@ -245,14 +259,23 @@ export default async function MessagesPage({
 
       // Ordinary member social contacts directory (strictly role = 'member', never protected roles)
       if (myRole === "member") {
-        const { data: memberProfiles } = await supabase
+        let memberRes = await supabase
           .from("profiles")
           .select(PUBLIC_PROFILE_COLUMNS)
           .eq("role", "member")
           .neq("id", currentUser.id)
           .order("player_level", { ascending: false })
           .limit(30);
-        for (const mp of (memberProfiles || []) as unknown as Profile[]) {
+        if (isMissingProfileExpansionColumnError(memberRes.error)) {
+          memberRes = (await supabase
+            .from("profiles")
+            .select(CORE_PUBLIC_PROFILE_COLUMNS)
+            .eq("role", "member")
+            .neq("id", currentUser.id)
+            .order("updated_at", { ascending: false })
+            .limit(30)) as typeof memberRes;
+        }
+        for (const mp of (memberRes.data || []) as unknown as Profile[]) {
           addContact(mp, `Level ${mp.player_level ?? 0} Member`, "community_member", null);
         }
       }

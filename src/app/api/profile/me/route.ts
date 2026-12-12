@@ -82,7 +82,10 @@ export async function PATCH(request: Request) {
 
   if (body.avatar_url === null) {
     update.avatar_url = null;
-  } else if (typeof body.avatar_url === "string" && body.avatar_url.startsWith("https://")) {
+  } else if (
+    typeof body.avatar_url === "string" &&
+    (body.avatar_url.startsWith("https://") || body.avatar_url.startsWith("/api/media/"))
+  ) {
     update.avatar_url = body.avatar_url;
   }
 
@@ -136,12 +139,32 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "No valid profile fields provided" }, { status: 400 });
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("profiles")
     .update(update)
     .eq("id", user.id)
     .select("*")
     .single();
+
+  if (error && (error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|could not find/i.test(error.message))) {
+    const coreUpdate: Record<string, unknown> = { ...update };
+    delete coreUpdate.age_display;
+    delete coreUpdate.education_level;
+    delete coreUpdate.profession;
+    delete coreUpdate.interests;
+    delete coreUpdate.privacy_settings;
+
+    if (Object.keys(coreUpdate).length > 0) {
+      const retry = await supabase
+        .from("profiles")
+        .update(coreUpdate)
+        .eq("id", user.id)
+        .select("*")
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
+  }
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });

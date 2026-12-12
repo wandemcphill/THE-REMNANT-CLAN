@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { CORE_PUBLIC_PROFILE_COLUMNS, isMissingProfileExpansionColumnError, PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import { isDemoAccount } from "@/lib/presentation";
 
 export async function GET(request: Request) {
@@ -21,11 +21,21 @@ export async function GET(request: Request) {
   if (tab === "gifters") orderCol = "gifter_tier";
   if (tab === "levels") orderCol = "player_level";
 
-  const { data: profilesRaw, error } = await supabase
+  let { data: profilesRaw, error } = await supabase
     .from("profiles")
     .select(PUBLIC_PROFILE_COLUMNS)
     .order(orderCol, { ascending: false })
     .limit(120);
+
+  if (isMissingProfileExpansionColumnError(error)) {
+    const fallback = await supabase
+      .from("profiles")
+      .select(CORE_PUBLIC_PROFILE_COLUMNS)
+      .order("updated_at", { ascending: false })
+      .limit(120);
+    profilesRaw = fallback.data as typeof profilesRaw;
+    error = fallback.error;
+  }
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

@@ -1,6 +1,7 @@
 export const UPLOAD_PURPOSES = [
   "feed",
   "avatar",
+  "dm",
   "battle",
   "affiliate",
   "ad",
@@ -81,7 +82,13 @@ export function validateUploadPolicy(input: {
     };
   }
 
-  if ((purpose === "receipt" || purpose === "trader_kyc" || purpose === "avatar") && isVideo) {
+  if (
+    (purpose === "receipt" ||
+      purpose === "trader_kyc" ||
+      purpose === "avatar" ||
+      purpose === "dm") &&
+    isVideo
+  ) {
     return {
       ok: false,
       error:
@@ -89,7 +96,9 @@ export function validateUploadPolicy(input: {
           ? "KYC documents must be image files."
           : purpose === "avatar"
             ? "Profile photos must be image files."
-            : "Payment receipts must be image files.",
+            : purpose === "dm"
+              ? "Direct message attachments must be image files."
+              : "Payment receipts must be image files.",
     };
   }
 

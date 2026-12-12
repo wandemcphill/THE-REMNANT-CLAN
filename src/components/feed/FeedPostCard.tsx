@@ -18,6 +18,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { Post, PostComment, Profile } from "@/types/database";
 import { ROLE_META, isClanStaff } from "@/lib/clan-config";
+import { deriveFallbackMediaUrl, resolvePublicMediaUrl } from "@/lib/public-profile";
 import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -45,10 +46,20 @@ export function FeedPostCard({
   const [copiedShare, setCopiedShare] = useState(false);
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
+  const [failedMediaUrls, setFailedMediaUrls] = useState<Record<string, boolean>>({});
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const author = post.author;
   const mediaList = post.media || [];
   const activeMedia = mediaList[mediaIdx];
+  const resolvedAuthorAvatar = avatarFailed
+    ? null
+    : resolvePublicMediaUrl(author?.avatar_url);
+  const resolvedActiveMediaUrl = activeMedia
+    ? failedMediaUrls[activeMedia.media_url]
+      ? deriveFallbackMediaUrl(activeMedia.media_url)
+      : resolvePublicMediaUrl(activeMedia.media_url)
+    : null;
 
   async function toggleLike() {
     if (!currentUser) {
@@ -139,19 +150,20 @@ export function FeedPostCard({
   }
 
   return (
-    <article className="trc-card overflow-hidden rounded-3xl">
+    <article className="trc-sheet overflow-hidden rounded-2xl">
       {/* Header */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href={`/profile/${author?.username || ""}`}
-            className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-amber-400/50 bg-zinc-900 flex items-center justify-center font-bold text-amber-300"
+            className="h-11 w-11 shrink-0 rounded-full overflow-hidden border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] flex items-center justify-center font-bold text-[var(--trc-blue)]"
           >
-            {author?.avatar_url ? (
+            {resolvedAuthorAvatar ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={author.avatar_url}
-                alt={author.display_name}
+                src={resolvedAuthorAvatar}
+                alt={author?.display_name || "Member"}
+                onError={() => setAvatarFailed(true)}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -162,12 +174,12 @@ export function FeedPostCard({
             <div className="flex flex-wrap items-center gap-1.5">
               <Link
                 href={`/profile/${author?.username || ""}`}
-                className="text-sm font-bold text-white hover:text-amber-300 truncate"
+                className="text-sm font-bold text-[var(--trc-ink)] hover:text-[var(--trc-blue)] truncate"
               >
                 {author?.display_name || "Clan Leader"}
               </Link>
               {author?.is_verified && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--trc-blue)] shrink-0" />
               )}
               {author && (
                 <span
@@ -179,10 +191,10 @@ export function FeedPostCard({
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-zinc-400 flex items-center gap-2">
+            <div className="text-[11px] text-[var(--trc-ink-muted)] flex items-center gap-2">
               <span>@{author?.username}</span>
               {post.album?.title && (
-                <span className="inline-flex items-center gap-1 text-amber-300">
+                <span className="inline-flex items-center gap-1 text-[var(--trc-blue)]">
                   · <Images className="h-3 w-3" /> {post.album.title}
                 </span>
               )}
@@ -191,7 +203,7 @@ export function FeedPostCard({
         </div>
 
         {post.is_pinned && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-1 text-[10px] font-bold text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-blue)]/10 border border-[var(--trc-blue)]/30 px-2.5 py-1 text-[10px] font-bold text-[var(--trc-blue)]">
             <Pin className="h-3 w-3" /> Pinned
           </span>
         )}
@@ -199,7 +211,7 @@ export function FeedPostCard({
 
       {/* Caption */}
       {post.caption && (
-        <p className="px-4 pb-3 text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
+        <p className="px-4 pb-3 text-sm text-[var(--trc-ink)] leading-relaxed whitespace-pre-line">
           {post.caption}
         </p>
       )}
@@ -214,18 +226,28 @@ export function FeedPostCard({
               isRegistered={Boolean(currentUser)}
               previewSeconds={8}
             />
-          ) : (
+          ) : resolvedActiveMediaUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={activeMedia.media_url}
+              src={resolvedActiveMediaUrl}
               alt={post.caption.slice(0, 60) || "Clan media"}
-              className="max-h-[460px] w-full object-cover"
+              className="max-h-[520px] w-full object-cover"
+              onError={() =>
+                setFailedMediaUrls((prev) => ({
+                  ...prev,
+                  [activeMedia.media_url]: true,
+                }))
+              }
               onDoubleClick={() => {
                 if (!liked) toggleLike();
                 setHeartBurst(true);
                 setTimeout(() => setHeartBurst(false), 700);
               }}
             />
+          ) : (
+            <div className="flex h-52 w-full items-center justify-center bg-zinc-900 px-6 text-center text-xs text-zinc-400">
+              Media preview unavailable right now.
+            </div>
           )}
 
           {heartBurst && (
@@ -254,7 +276,7 @@ export function FeedPostCard({
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
-              <div className="absolute right-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-amber-300 border border-amber-400/30">
+              <div className="absolute right-3 top-3 rounded-full bg-zinc-950/80 px-2.5 py-1 text-[10px] font-bold text-white border border-white/20">
                 Album {mediaIdx + 1} / {mediaList.length}
               </div>
             </>
@@ -268,7 +290,7 @@ export function FeedPostCard({
           {post.sponsor_cta_url.startsWith("/") ? (
             <Link
               href={post.sponsor_cta_url}
-              className="flex items-center justify-between rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+              className="flex items-center justify-between rounded-xl border border-[var(--trc-blue)]/30 bg-[var(--trc-blue)]/10 px-3.5 py-2.5 text-xs font-bold text-[var(--trc-blue)] hover:bg-[var(--trc-blue)]/18 transition"
             >
               <span>{post.sponsor_cta_label || "View Partner Details"}</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -278,7 +300,7 @@ export function FeedPostCard({
               href={post.sponsor_cta_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+              className="flex items-center justify-between rounded-xl border border-[var(--trc-blue)]/30 bg-[var(--trc-blue)]/10 px-3.5 py-2.5 text-xs font-bold text-[var(--trc-blue)] hover:bg-[var(--trc-blue)]/18 transition"
             >
               <span>{post.sponsor_cta_label || "Explore Offer"}</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -288,13 +310,13 @@ export function FeedPostCard({
       )}
 
       {/* Engagement Actions */}
-      <div className="flex items-center justify-between px-4 py-3 text-xs text-zinc-400">
+      <div className="flex items-center justify-between px-4 py-3 text-xs text-[var(--trc-ink-muted)]">
         <div className="flex items-center gap-5">
           <button
             type="button"
             onClick={toggleLike}
             className={`inline-flex items-center gap-1.5 font-semibold transition cursor-pointer ${
-              liked ? "text-rose-400" : "hover:text-rose-300"
+              liked ? "text-rose-500" : "hover:text-rose-400"
             }`}
           >
             <Heart className={`h-4 w-4 ${liked ? "fill-rose-500 text-rose-500" : ""}`} />
@@ -304,7 +326,7 @@ export function FeedPostCard({
           <button
             type="button"
             onClick={() => setCommentsOpen(!commentsOpen)}
-            className="inline-flex items-center gap-1.5 font-semibold hover:text-amber-300 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-semibold hover:text-[var(--trc-blue)] transition cursor-pointer"
           >
             <MessageCircle className="h-4 w-4" />
             <span>{comments.length.toLocaleString()} Comments</span>
@@ -314,7 +336,7 @@ export function FeedPostCard({
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex items-center gap-1.5 font-semibold hover:text-white transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-semibold hover:text-[var(--trc-ink)] transition cursor-pointer"
         >
           <Share2 className="h-4 w-4" />
           <span>{copiedShare ? "Link Copied!" : "Share"}</span>
@@ -323,14 +345,15 @@ export function FeedPostCard({
 
       {/* Comments Section */}
       {commentsOpen && (
-        <div className="trc-fade-in space-y-3 border-t border-white/10 px-4 py-3">
+        <div className="trc-fade-in space-y-3 border-t border-[var(--trc-border)] px-4 py-3">
           {comments.length === 0 ? (
             <EmptyState
+              variant="inline"
               title="No comments yet"
               description="Be the first Clan member to respond to this post."
             />
           ) : (
-            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+            <div className="trc-hairline-list max-h-60 overflow-y-auto pr-1">
               {comments.map((c) => {
                 const canDelete =
                   currentUser &&
@@ -338,19 +361,19 @@ export function FeedPostCard({
                 return (
                   <div
                     key={c.id}
-                    className="trc-row flex items-start justify-between gap-2 text-xs"
+                    className="trc-hairline-item flex items-start justify-between gap-2 px-1 text-xs"
                   >
                     <div>
-                      <span className="font-bold text-amber-200 mr-1.5">
+                      <span className="font-bold text-[var(--trc-blue)] mr-1.5">
                         @{c.author?.username || "member"}
                       </span>
-                      <span className="text-zinc-200">{c.body}</span>
+                      <span className="text-[var(--trc-ink)]">{c.body}</span>
                     </div>
                     {canDelete && (
                       <button
                         type="button"
                         onClick={() => handleDeleteComment(c.id)}
-                        className="text-zinc-500 hover:text-rose-400 p-0.5 cursor-pointer"
+                        className="text-[var(--trc-ink-muted)] hover:text-rose-400 p-0.5 cursor-pointer"
                         title="Remove comment"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -376,7 +399,7 @@ export function FeedPostCard({
             />
             <button
               type="submit"
-              className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+              className="trc-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
             >
               Reply
             </button>

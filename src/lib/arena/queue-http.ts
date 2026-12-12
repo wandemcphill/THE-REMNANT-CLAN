@@ -12,7 +12,14 @@ import {
   buildQueuedMatch,
   SERVER_QUEUE_RATING,
 } from "@/lib/arena/queue-match";
-import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
+import {
+  computeAllowedRatingSpread,
+  estimateMatchWaitSeconds,
+  requiredPlayersForQueueMode,
+  selectBestQuickMatchBucket,
+  type MatchmakingQueueMode,
+  type QuickMatchPreference,
+} from "@/lib/arena/matchmaking-leaderboards";
 import type { ArenaServerService } from "@/lib/arena/server-service";
 
 const MODES = new Set<MatchmakingQueueMode>([
@@ -21,6 +28,11 @@ const MODES = new Set<MatchmakingQueueMode>([
   "chase_2p",
   "chase_3p",
   "chase_4p",
+]);
+const QUICK_MODES = new Map<string, QuickMatchPreference>([
+  ["quick_match", "any"],
+  ["quick_quiz", "quiz_arena"],
+  ["quick_chase", "chase"],
 ]);
 const QUEUE_LOAD_LIMIT = 200;
 const MAX_DRAIN_GROUPS_PER_REQUEST = 5;
@@ -117,16 +129,128 @@ interface SelectQueryResult<T> {
 async function loadUserTicket(
   db: QueueServiceDbLike,
   userId: string
-): Promise<SelectQueryResult<Pick<QueueTicketRow, "mode" | "collection_id" | "enqueued_at">>> {
+): Promise<SelectQueryResult<Pick<QueueTicketRow, "mode" | "collection_id" | "enqueued_at" | "rating">>> {
   const chain = db
     .from("trc_arena_queue_tickets")
-    .select("mode, collection_id, enqueued_at")
+    .select("mode, collection_id, enqueued_at, rating")
     .eq("user_id", userId) as {
     maybeSingle: () => PromiseLike<
-      SelectQueryResult<Pick<QueueTicketRow, "mode" | "collection_id" | "enqueued_at">>
+      SelectQueryResult<Pick<QueueTicketRow, "mode" | "collection_id" | "enqueued_at" | "rating">>
     >;
   };
   return chain.maybeSingle();
+}
+
+async function resolvePlayerSkillRating(
+  db: QueueServiceDbLike,
+  userId: string,
+  mode: MatchmakingQueueMode,
+): Promise<number> {
+  const gameType = mode.startsWith("chase_") ? "chase" : "quiz_arena";
+  try {
+    const firstEq = db
+      .from("trc_game_player_ratings")
+      .select("rating")
+      .eq("user_id", userId) as {
+      eq?: (
+        col: string,
+        val: unknown,
+      ) => {
+        maybeSingle?: () => PromiseLike<SelectQueryResult<{ rating?: number | string }>>;
+      };
+    };
+    if (typeof firstEq?.eq !== "function") return SERVER_QUEUE_RATING;
+    const second = firstEq.eq("game_type", gameType);
+    if (typeof second?.maybeSingle !== "function") return SERVER_QUEUE_RATING;
+    const res = await second.maybeSingle();
+    const parsed = Number(res?.data?.rating);
+    if (!res?.error && Number.isFinite(parsed) && parsed >= 100 && parsed <= 4000) {
+      return Math.round(parsed);
+    }
+  } catch {
+    // Graceful fallback when mocked in unit tests or before 20261295 is live
+  }
+  return SERVER_QUEUE_RATING;
+}
+
+const STANDARD_BUCKETS: ReadonlyArray<{
+  mode: MatchmakingQueueMode;
+  collectionId: string;
+}> = [
+  { mode: "duel_1v1", collectionId: "global" },
+  { mode: "three_player", collectionId: "global" },
+  { mode: "chase_2p", collectionId: "chase_core" },
+  { mode: "chase_3p", collectionId: "chase_core" },
+  { mode: "chase_4p", collectionId: "chase_core" },
+];
+
+async function loadModeWaitingCounts(
+  db: QueueServiceDbLike,
+): Promise<Record<MatchmakingQueueMode, number>> {
+  const counts: Record<MatchmakingQueueMode, number> = {
+    duel_1v1: 0,
+    three_player: 0,
+    chase_2p: 0,
+    chase_3p: 0,
+    chase_4p: 0,
+  };
+  await Promise.all(
+    STANDARD_BUCKETS.map(async (bucket) => {
+      try {
+        const res = await loadBucketTickets(db, bucket.mode, bucket.collectionId);
+        if (!res.error && Array.isArray(res.data)) {
+          counts[bucket.mode] = res.data.length;
+        }
+      } catch {
+        // Ignore transient count failure
+      }
+    }),
+  );
+  return counts;
+}
+
+export interface QueueTelemetryPayload {
+  playersInBucket: number;
+  requiredPlayers: number;
+  slotsRemaining: number;
+  playerRating: number;
+  ratingSpread: number | "any";
+  estimatedWaitSeconds: number;
+  modeCounts: Record<MatchmakingQueueMode, number>;
+}
+
+async function buildQueueTelemetry(input: {
+  db: QueueServiceDbLike;
+  mode: MatchmakingQueueMode;
+  collectionId: string;
+  enqueuedAt: string | null;
+  playerRating: number;
+  nowMs: number;
+}): Promise<QueueTelemetryPayload> {
+  const [bucketRes, modeCounts] = await Promise.all([
+    loadBucketTickets(input.db, input.mode, input.collectionId).catch(() => ({
+      data: null,
+      error: null,
+    })),
+    loadModeWaitingCounts(input.db),
+  ]);
+  const playersInBucket = Math.max(1, bucketRes.data?.length ?? 1);
+  const requiredPlayers = requiredPlayersForQueueMode(input.mode);
+  const slotsRemaining = Math.max(0, requiredPlayers - playersInBucket);
+  const enqMs = input.enqueuedAt ? Date.parse(input.enqueuedAt) : input.nowMs;
+  const waitedMs = Number.isFinite(enqMs) ? Math.max(0, input.nowMs - enqMs) : 0;
+  const rawSpread = computeAllowedRatingSpread(waitedMs);
+  const ratingSpread: number | "any" = Number.isFinite(rawSpread) ? rawSpread : "any";
+
+  return {
+    playersInBucket,
+    requiredPlayers,
+    slotsRemaining,
+    playerRating: input.playerRating,
+    ratingSpread,
+    estimatedWaitSeconds: estimateMatchWaitSeconds(slotsRemaining, waitedMs),
+    modeCounts,
+  };
 }
 
 async function loadBucketTickets(
@@ -165,7 +289,8 @@ async function restoreClaimedGroup(
     user_id: row.user_id,
     mode: row.mode,
     collection_id: row.collection_id,
-    rating: SERVER_QUEUE_RATING,
+    rating:
+      Number.isFinite(row.rating) && row.rating > 0 ? row.rating : SERVER_QUEUE_RATING,
     enqueued_at: row.enqueued_at,
   }));
   const res = await db.rpc("trc_arena_restore_queue_group", {
@@ -231,7 +356,8 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
     const currentNow = nowMs();
     const tickets = rows.map((row) => ({
       userId: row.user_id,
-      rating: SERVER_QUEUE_RATING,
+      rating:
+        Number.isFinite(row.rating) && row.rating > 0 ? row.rating : SERVER_QUEUE_RATING,
       mode: row.mode,
       collectionId: row.collection_id,
       enqueuedAtMs: Date.parse(row.enqueued_at),
@@ -367,7 +493,8 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       return NextResponse.json({ error: ticket.error.message }, { status: 500 });
     }
     if (!ticket.data) {
-      return NextResponse.json({ ok: true, status: "idle" });
+      const modeCounts = await loadModeWaitingCounts(runtime.db);
+      return NextResponse.json({ ok: true, status: "idle", modeCounts });
     }
 
     // Opportunistically drain ready pairs on poll so rolled-back or raced tickets never strand.
@@ -387,12 +514,26 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       }
     }
 
+    const storedRating =
+      Number.isFinite(ticket.data.rating) && ticket.data.rating > 0
+        ? ticket.data.rating
+        : SERVER_QUEUE_RATING;
+    const telemetry = await buildQueueTelemetry({
+      db: runtime.db,
+      mode: ticket.data.mode,
+      collectionId: ticket.data.collection_id,
+      enqueuedAt: ticket.data.enqueued_at,
+      playerRating: storedRating,
+      nowMs: nowMs(),
+    });
+
     return NextResponse.json({
       ok: true,
       status: "queued",
       mode: ticket.data.mode,
       collectionId: ticket.data.collection_id,
       enqueuedAt: ticket.data.enqueued_at,
+      telemetry,
     });
   }
 
@@ -428,14 +569,17 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
     } catch {
       body = {};
     }
-    if (!body.mode || !MODES.has(body.mode as MatchmakingQueueMode)) {
+    const rawMode = typeof body.mode === "string" ? body.mode.trim() : "";
+    const quickPref = QUICK_MODES.get(rawMode);
+    if (!rawMode || (!MODES.has(rawMode as MatchmakingQueueMode) && !quickPref)) {
       return NextResponse.json(
-        { error: "mode must be duel_1v1, three_player, chase_2p, chase_3p, or chase_4p" },
+        {
+          error:
+            "mode must be duel_1v1, three_player, chase_2p, chase_3p, chase_4p, quick_match, quick_quiz, or quick_chase",
+        },
         { status: 400 }
       );
     }
-    const mode = body.mode as MatchmakingQueueMode;
-    const collectionId = normalizeQueueCollectionId(body.collectionId);
 
     const runtime = resolveRuntime();
     if (!runtime.ok) return runtime.response;
@@ -451,10 +595,36 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
 
     await pruneStaleTicketsBestEffort(runtime.db, staleTicketSeconds);
 
+    let mode: MatchmakingQueueMode;
+    let collectionId: string;
+    if (quickPref) {
+      const counts = await loadModeWaitingCounts(runtime.db);
+      const selected = selectBestQuickMatchBucket(
+        STANDARD_BUCKETS.map((b) => ({
+          mode: b.mode,
+          collectionId: b.collectionId,
+          waitingCount: counts[b.mode] ?? 0,
+        })),
+        quickPref,
+      );
+      mode = selected.mode;
+      collectionId = body.collectionId
+        ? normalizeQueueCollectionId(body.collectionId)
+        : selected.collectionId;
+    } else {
+      mode = rawMode as MatchmakingQueueMode;
+      const defaultCol = mode.startsWith("chase_") ? "chase_core" : "global";
+      collectionId = body.collectionId
+        ? normalizeQueueCollectionId(body.collectionId)
+        : defaultCol;
+    }
+
     const existing = await loadUserTicket(runtime.db, auth.userId);
     if (existing.error) {
       return NextResponse.json({ error: existing.error.message }, { status: 500 });
     }
+
+    const playerRating = await resolvePlayerSkillRating(runtime.db, auth.userId, mode);
 
     const sameTicket =
       existing.data &&
@@ -467,7 +637,7 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
           user_id: auth.userId,
           mode,
           collection_id: collectionId,
-          rating: SERVER_QUEUE_RATING,
+          rating: playerRating,
           enqueued_at: new Date(nowMs()).toISOString(),
         },
         { onConflict: "user_id" }
@@ -490,12 +660,22 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       return NextResponse.json({ ok: true, status: "matched", matchId: drained.matchId });
     }
 
+    const telemetry = await buildQueueTelemetry({
+      db: runtime.db,
+      mode,
+      collectionId,
+      enqueuedAt: drained.enqueuedAt,
+      playerRating,
+      nowMs: nowMs(),
+    });
+
     return NextResponse.json({
       ok: true,
       status: "queued",
       mode,
       collectionId,
       enqueuedAt: drained.enqueuedAt,
+      telemetry,
     });
   }
 

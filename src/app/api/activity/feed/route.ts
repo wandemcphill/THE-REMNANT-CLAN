@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -33,21 +33,24 @@ export async function GET(request: Request) {
     actorIdsFilter = [userId];
   }
 
-  let query = supabase
-    .from("trc_public_activity_events")
-    .select(
-      `id, actor_user_id, activity_type, game_type, visibility, title, summary, payload, reference_id, created_at, actor:profiles!trc_public_activity_events_actor_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`,
-    )
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  if (actorIdsFilter && actorIdsFilter.length > 0) {
-    query = query.in("actor_user_id", actorIdsFilter);
-  } else if (actorIdsFilter && actorIdsFilter.length === 0) {
+  if (actorIdsFilter && actorIdsFilter.length === 0) {
     return NextResponse.json({ items: [], scope, signedIn: Boolean(user) });
   }
 
-  const { data, error } = await query;
+  const { data, error } = await withPublicProfileColumns((cols) => {
+    let query = supabase
+      .from("trc_public_activity_events")
+      .select(
+        `id, actor_user_id, activity_type, game_type, visibility, title, summary, payload, reference_id, created_at, actor:profiles!trc_public_activity_events_actor_user_id_fkey(${cols})`,
+      )
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (actorIdsFilter && actorIdsFilter.length > 0) {
+      query = query.in("actor_user_id", actorIdsFilter);
+    }
+    return query;
+  });
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

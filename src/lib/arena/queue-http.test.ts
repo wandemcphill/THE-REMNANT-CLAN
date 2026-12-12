@@ -288,4 +288,44 @@ describe("Arena queue HTTP handlers", () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "permission denied" });
   });
+
+  it("routes quick_match directly into a waiting chase_2p bucket to trigger an instant match", async () => {
+    const t1 = "2026-12-11T10:00:00.000Z";
+    const fake = createFakeQueueDb({
+      tickets: [
+        {
+          user_id: "u-waiting-chase",
+          mode: "chase_2p",
+          collection_id: "chase_core",
+          rating: 1520,
+          enqueued_at: t1,
+        },
+      ],
+    });
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const handlers = createArenaQueueHandlers({
+      resolveAuth: async () => ({ userId: "u-quick-joiner", isStaff: false }),
+      getService: () => service,
+      getDb: () => fake.db,
+      getRngSalt: () => "server-salt",
+      nowMs: () => Date.parse("2026-12-11T10:00:35.000Z"),
+      newMatchId: () => "match-instant-chase",
+    });
+
+    const res = await handlers.POST(
+      new Request("http://localhost/api/arena/queue", {
+        method: "POST",
+        body: JSON.stringify({ mode: "quick_match" }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      ok: true,
+      status: "matched",
+      matchId: "match-instant-chase",
+    });
+    const created = await service.getMatchRecord("match-instant-chase");
+    expect(created?.gameType).toBe("chase");
+    expect(created?.status).toBe("live");
+  });
 });

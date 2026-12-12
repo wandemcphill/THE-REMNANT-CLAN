@@ -2,7 +2,7 @@ import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { ModeratorDesk } from "@/components/live/ModeratorDesk";
@@ -60,12 +60,14 @@ export default async function LivePage() {
       .eq("status", "active")
       .order("ends_at", { ascending: true })
       .limit(3),
-    supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .eq("role", "gifter")
-      .order("gifter_coins_manual", { ascending: false })
-      .limit(5),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("profiles")
+        .select(cols)
+        .eq("role", "gifter")
+        .order("gifter_coins_manual", { ascending: false })
+        .limit(5)
+    ),
     supabase
       .from("broadcasts")
       .select("*")

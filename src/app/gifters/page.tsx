@@ -2,7 +2,7 @@ import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { GiftersDestinyHubClient } from "@/components/gifters/GiftersDestinyHubClient";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 import type { Profile, TikTokGiftEvent } from "@/types/database";
 import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
@@ -20,12 +20,14 @@ export default async function GiftersPage() {
     { data: giftEventsData },
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .or(
-        "role.in.(mumcy_imisi,chief_moderator,moderator,gifter,partner),is_destiny_helper.eq.true"
-      ),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("profiles")
+        .select(cols)
+        .or(
+          "role.in.(mumcy_imisi,chief_moderator,moderator,gifter,partner),is_destiny_helper.eq.true"
+        )
+    ),
     supabase
       .from("tiktok_gift_events")
       .select("*")

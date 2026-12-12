@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { resolvePublicMediaUrl, withPublicProfileColumns } from "@/lib/public-profile";
 import { DEFAULT_GIFTER_TIER_RULES } from "@/lib/progression/gifter-tier";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,24 +62,27 @@ export async function loadPublicAccomplishment(slug: string): Promise<{
 
   if (!acc) return null;
 
-  const { data: prof } = await supabase
-    .from("profiles")
-    .select(PUBLIC_PROFILE_COLUMNS)
-    .eq("id", acc.user_id)
-    .maybeSingle();
+  const { data: prof } = await withPublicProfileColumns((cols) =>
+    supabase
+      .from("profiles")
+      .select(cols)
+      .eq("id", acc.user_id)
+      .maybeSingle(),
+  );
 
   if (!prof) return null;
 
   const row = prof as unknown as Record<string, unknown>;
   const photoFlagged = Boolean(row.profile_photo_flagged);
+  const rawAvatar =
+    !photoFlagged && typeof row.avatar_url === "string" ? row.avatar_url : null;
 
   return {
     accomplishment: acc as unknown as PublicAccomplishmentRow,
     owner: {
       username: String(row.username ?? "player"),
       display_name: typeof row.display_name === "string" ? row.display_name : null,
-      avatar_url:
-        !photoFlagged && typeof row.avatar_url === "string" ? row.avatar_url : null,
+      avatar_url: resolvePublicMediaUrl(rawAvatar),
       player_level: Number(row.player_level ?? 0),
       gifter_tier: Number(row.gifter_tier ?? 0),
       is_verified: Boolean(row.is_verified),

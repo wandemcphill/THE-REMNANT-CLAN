@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  deriveFallbackMediaUrl,
   HIDDEN_PROFILE_FIELDS,
+  isMissingProfileExpansionColumnError,
   PUBLIC_PROFILE_COLUMNS,
   PUBLIC_PROFILE_FIELDS,
   projectPlayerProfileCard,
+  resolvePublicMediaUrl,
 } from "./public-profile";
 
 const DB_PROFILE_COLUMNS = [
@@ -160,5 +163,33 @@ describe("public profile column classification", () => {
     const selfCard = projectPlayerProfileCard(base, { viewerId: "u-1" });
     expect(selfCard.age_display).toBe("24");
     expect(selfCard.profession).toBe("Product Designer");
+  });
+
+  it("rewrites private R2 S3 endpoints, drops blob URLs, and derives first-party fallbacks", () => {
+    expect(resolvePublicMediaUrl("blob:https://theremnantclan.com/123")).toBeNull();
+    expect(
+      resolvePublicMediaUrl(
+        "https://abc123.r2.cloudflarestorage.com/trc-media/4e06b4c8-9006-456e-8364-32526d418e69/avatar-1.webp",
+      ),
+    ).toBe("/api/media/r2/4e06b4c8-9006-456e-8364-32526d418e69/avatar-1.webp");
+
+    expect(
+      deriveFallbackMediaUrl(
+        "https://jjpuqygbteoqeutgvuab.supabase.co/storage/v1/object/public/trc-media/4e06b4c8-9006-456e-8364-32526d418e69/pic-2.webp",
+      ),
+    ).toBe("/api/media/supabase/4e06b4c8-9006-456e-8364-32526d418e69/pic-2.webp");
+
+    expect(
+      deriveFallbackMediaUrl(
+        "https://pub-123.r2.dev/4e06b4c8-9006-456e-8364-32526d418e69/pic-3.webp",
+      ),
+    ).toBe("/api/media/r2/4e06b4c8-9006-456e-8364-32526d418e69/pic-3.webp");
+
+    expect(
+      isMissingProfileExpansionColumnError({
+        code: "42703",
+        message: "column profiles_1.education_level does not exist",
+      }),
+    ).toBe(true);
   });
 });

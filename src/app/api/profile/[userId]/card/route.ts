@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { followTargetForProfileRole } from "@/lib/follows/rules";
 import { canDirectMessageFounder } from "@/lib/clan-config";
-import type { ClanRole } from "@/types/database";
+import { projectPlayerProfileCard, withPublicProfileColumns } from "@/lib/public-profile";
+import type { ClanRole, Profile } from "@/types/database";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -21,14 +22,27 @@ export async function GET(
     data: { user: viewer },
   } = await supabase.auth.getUser();
 
-  const { data: card, error: cardErr } = await supabase.rpc(
-    "trc_get_player_profile_card",
-    { p_user_id: userId },
-  );
+  let card: unknown = null;
+  const rpcRes = await supabase.rpc("trc_get_player_profile_card", {
+    p_user_id: userId,
+  });
 
-  if (cardErr) {
-    return NextResponse.json({ error: cardErr.message }, { status: 500 });
+  if (!rpcRes.error && rpcRes.data && typeof rpcRes.data === "object") {
+    card = rpcRes.data;
+  } else {
+    const fallbackRow = await withPublicProfileColumns((cols) =>
+      supabase.from("profiles").select(cols).eq("id", userId).maybeSingle(),
+    );
+    if (fallbackRow.error) {
+      return NextResponse.json({ error: fallbackRow.error.message }, { status: 500 });
+    }
+    if (fallbackRow.data) {
+      card = projectPlayerProfileCard(fallbackRow.data as unknown as Profile, {
+        viewerId: viewer?.id ?? null,
+      });
+    }
   }
+
   if (!card || typeof card !== "object") {
     return NextResponse.json({ error: "Player profile not found" }, { status: 404 });
   }

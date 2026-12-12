@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -28,10 +28,12 @@ export async function GET() {
   const ids = (favRows ?? []).map((r) => r.favourite_user_id);
   const { data: profiles } =
     ids.length > 0
-      ? await supabase
-          .from("profiles")
-          .select(PUBLIC_PROFILE_COLUMNS)
-          .in("id", ids)
+      ? await withPublicProfileColumns((cols) =>
+          supabase
+            .from("profiles")
+            .select(cols)
+            .in("id", ids),
+        )
       : { data: [] };
 
   const profileMap = new Map(

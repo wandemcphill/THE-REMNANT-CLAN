@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 import {
   getIsoWeekKey,
   isSupportedLeaderboardGame,
@@ -58,18 +58,20 @@ export async function GET(
 
   const minMatches = Number(configRow?.min_matches_for_leaderboard ?? 3);
 
-  const { data: rowsRaw, error } = await supabase
-    .from("trc_game_leaderboard_periods")
-    .select(
-      `user_id, rating, season_points, matches_completed, wins, current_streak, best_streak, total_performance, updated_at, player:profiles!trc_game_leaderboard_periods_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`,
-    )
-    .eq("game_type", gameType)
-    .eq("period_type", periodType)
-    .eq("period_key", periodKey)
-    .order("rating", { ascending: false })
-    .order("season_points", { ascending: false })
-    .order("wins", { ascending: false })
-    .limit(limit);
+  const { data: rowsRaw, error } = await withPublicProfileColumns((cols) =>
+    supabase
+      .from("trc_game_leaderboard_periods")
+      .select(
+        `user_id, rating, season_points, matches_completed, wins, current_streak, best_streak, total_performance, updated_at, player:profiles!trc_game_leaderboard_periods_user_id_fkey(${cols})`,
+      )
+      .eq("game_type", gameType)
+      .eq("period_type", periodType)
+      .eq("period_key", periodKey)
+      .order("rating", { ascending: false })
+      .order("season_points", { ascending: false })
+      .order("wins", { ascending: false })
+      .limit(limit),
+  );
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

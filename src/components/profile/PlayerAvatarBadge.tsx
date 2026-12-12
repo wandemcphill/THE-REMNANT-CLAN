@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Gift, Trophy } from "lucide-react";
-import { getGifterTierBadge } from "@/lib/public-profile";
+import {
+  deriveFallbackMediaUrl,
+  getGifterTierBadge,
+  resolvePublicMediaUrl,
+} from "@/lib/public-profile";
 
 export interface PlayerAvatarBadgeProps {
   userId: string;
@@ -44,18 +49,32 @@ export function PlayerAvatarBadge({
   const level = Math.max(0, Math.min(70, Math.trunc(Number(playerLevel ?? 0))));
   const gifter = getGifterTierBadge(gifterTier);
   const initials = (displayName || username || "TR").slice(0, 2).toUpperCase();
+  const primarySrc = resolvePublicMediaUrl(avatarUrl);
+  const fallbackSrc = deriveFallbackMediaUrl(avatarUrl);
+  const [imgSrc, setImgSrc] = useState<string | null>(primarySrc);
+
+  useEffect(() => {
+    setImgSrc(resolvePublicMediaUrl(avatarUrl));
+  }, [avatarUrl]);
 
   const inner = (
     <span className="inline-flex items-center gap-2.5 min-w-0 text-left">
       <span
         className={`relative shrink-0 overflow-hidden border border-amber-400/50 bg-zinc-900 text-amber-300 font-bold flex items-center justify-center ${SIZE_CLASSES[size]}`}
       >
-        {avatarUrl ? (
+        {imgSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={avatarUrl}
+            src={imgSrc}
             alt={displayName}
             loading="lazy"
+            onError={() => {
+              if (fallbackSrc && imgSrc !== fallbackSrc) {
+                setImgSrc(fallbackSrc);
+              } else {
+                setImgSrc(null);
+              }
+            }}
             className="h-full w-full object-cover"
           />
         ) : (

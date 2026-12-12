@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
 
@@ -23,10 +23,9 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(PUBLIC_PROFILE_COLUMNS)
-    .in("id", ids);
+  const { data, error } = await withPublicProfileColumns((cols) =>
+    supabase.from("profiles").select(cols).in("id", ids),
+  );
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

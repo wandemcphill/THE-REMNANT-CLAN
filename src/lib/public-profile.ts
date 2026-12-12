@@ -8,7 +8,7 @@ import type { ClanRole, Profile, ProfilePrivacySettings } from "@/types/database
  * Any anon query that selects a column outside this list fails with "permission denied",
  * so public queries must use PUBLIC_PROFILE_COLUMNS, not "*".
  */
-export const PUBLIC_PROFILE_FIELDS = [
+export const CORE_PUBLIC_PROFILE_FIELDS = [
   "id",
   "username",
   "display_name",
@@ -36,6 +36,9 @@ export const PUBLIC_PROFILE_FIELDS = [
   "is_destiny_helper",
   "destiny_helper_coins",
   "destiny_helper_blessings_count",
+] as const;
+
+export const EXPANSION_PUBLIC_PROFILE_FIELDS = [
   "education_level",
   "profession",
   "interests",
@@ -44,6 +47,11 @@ export const PUBLIC_PROFILE_FIELDS = [
   "gifter_tier",
   "follower_count",
   "following_count",
+] as const;
+
+export const PUBLIC_PROFILE_FIELDS = [
+  ...CORE_PUBLIC_PROFILE_FIELDS,
+  ...EXPANSION_PUBLIC_PROFILE_FIELDS,
 ] as const;
 
 export const HIDDEN_PROFILE_FIELDS = [
@@ -80,6 +88,92 @@ type CommaJoin<T extends readonly string[]> = T extends readonly [
 export const PUBLIC_PROFILE_COLUMNS = PUBLIC_PROFILE_FIELDS.join(
   ", ",
 ) as CommaJoin<typeof PUBLIC_PROFILE_FIELDS>;
+
+/** Baseline public columns present before migration 20261293 is applied. */
+export const CORE_PUBLIC_PROFILE_COLUMNS = CORE_PUBLIC_PROFILE_FIELDS.join(
+  ", ",
+) as CommaJoin<typeof CORE_PUBLIC_PROFILE_FIELDS>;
+
+let expansionColumnsMissingUntilMs = 0;
+
+export function isMissingProfileExpansionColumnError(
+  error: { message?: string; code?: string; details?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  const msg = `${error.code ?? ""} ${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+  return (
+    (msg.includes("does not exist") || msg.includes("could not find")) &&
+    EXPANSION_PUBLIC_PROFILE_FIELDS.some((col) => msg.includes(col))
+  );
+}
+
+/**
+ * Executes a PostgREST query using `PUBLIC_PROFILE_COLUMNS` and transparently
+ * falls back to `CORE_PUBLIC_PROFILE_COLUMNS` when an environment has not yet
+ * applied migration `20261293`, preventing null profile/avatar joins for other users.
+ */
+export async function withPublicProfileColumns<
+  TResult extends {
+    error?: { message?: string; code?: string; details?: string } | null;
+  },
+>(
+  runQuery: (cols: typeof PUBLIC_PROFILE_COLUMNS) => PromiseLike<TResult>,
+): Promise<TResult> {
+  const coreAsPublic = CORE_PUBLIC_PROFILE_COLUMNS as unknown as typeof PUBLIC_PROFILE_COLUMNS;
+  if (Date.now() < expansionColumnsMissingUntilMs) {
+    return await runQuery(coreAsPublic);
+  }
+  const primary = await runQuery(PUBLIC_PROFILE_COLUMNS);
+  if (isMissingProfileExpansionColumnError(primary.error)) {
+    expansionColumnsMissingUntilMs = Date.now() + 60_000;
+    return await runQuery(coreAsPublic);
+  }
+  return primary;
+}
+
+/**
+ * Rewrites unreachable private S3-endpoint R2 URLs or recovers a first-party
+ * `/api/media/...` fallback URL when a third-party storage host fails on a viewer's network.
+ */
+export function resolvePublicMediaUrl(rawUrl: string | null | undefined): string | null {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  // Never render browser-local blob: URLs stored accidentally; they only work for the uploader tab.
+  if (trimmed.startsWith("blob:")) return null;
+
+  // Rewrite private Cloudflare R2 S3 API URLs (not publicly readable in browsers) to our public proxy.
+  const r2ApiMatch = trimmed.match(
+    /^https:\/\/[a-z0-9]+\.r2\.cloudflarestorage\.com\/(?:[^/]+\/)?([0-9a-f-]{36}\/[a-zA-Z0-9._-]+)$/i,
+  );
+  if (r2ApiMatch?.[1]) {
+    return `/api/media/r2/${r2ApiMatch[1]}`;
+  }
+  return trimmed;
+}
+
+export function deriveFallbackMediaUrl(rawUrl: string | null | undefined): string | null {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith("/api/media/")) return null;
+
+  const supaMatch = trimmed.match(
+    /\/storage\/v1\/object\/public\/trc-media\/([0-9a-f-]{36}\/[a-zA-Z0-9._-]+)(?:\?.*)?$/i,
+  );
+  if (supaMatch?.[1]) {
+    return `/api/media/supabase/${supaMatch[1]}`;
+  }
+
+  const r2Match = trimmed.match(
+    /^https:\/\/[^/]+\.r2\.dev\/([0-9a-f-]{36}\/[a-zA-Z0-9._-]+)(?:\?.*)?$/i,
+  );
+  if (r2Match?.[1]) {
+    return `/api/media/r2/${r2Match[1]}`;
+  }
+
+  return null;
+}
 
 export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacySettings = {
   show_age: false,

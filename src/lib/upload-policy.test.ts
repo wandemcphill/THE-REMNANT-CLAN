@@ -116,5 +116,15 @@ describe("upload purpose and MIME policy", () => {
       ok: false,
       error: "Profile photos must be image files.",
     });
+
+    expect(
+      validateUploadPolicy({
+        purpose: "dm",
+        contentType: "video/mp4",
+      })
+    ).toEqual({
+      ok: false,
+      error: "Direct message attachments must be image files.",
+    });
   });
 });

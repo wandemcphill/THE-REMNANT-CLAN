@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/StatePrimitives";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { CORE_PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
 import {
   BookOpen,
   Calendar,
@@ -315,7 +315,7 @@ export function AffiliateDetailClient({
           user_id: currentUser.id,
           joined_via: autoOpenJoin ? "share_link" : "self_subscribe",
         })
-        .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
+        .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${CORE_PUBLIC_PROFILE_COLUMNS})`)
         .single();
       setJoiningCommunity(false);
 
@@ -383,7 +383,7 @@ export function AffiliateDetailClient({
         user_id: currentUser.id,
         joined_via: autoOpenJoin ? "share_link" : "self_subscribe",
       })
-      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${CORE_PUBLIC_PROFILE_COLUMNS})`)
       .single();
 
     setJoiningCommunity(false);
@@ -664,7 +664,7 @@ export function AffiliateDetailClient({
         title: modTitle.trim() || "Community Moderator",
         added_by: currentUser.id,
       })
-      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
+      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${CORE_PUBLIC_PROFILE_COLUMNS})`)
       .single();
 
     if (modErr) {
@@ -722,7 +722,7 @@ export function AffiliateDetailClient({
         user_id: targetUser.id,
         joined_via: "affiliate_invite",
       })
-      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
+      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${CORE_PUBLIC_PROFILE_COLUMNS})`)
       .single();
 
     if (invErr) {
@@ -793,8 +793,11 @@ export function AffiliateDetailClient({
   return (
     <div className="space-y-6">
       {/* Hero Banner & Landing Identity */}
-      <section className="trc-card-glow trc-fade-in rounded-3xl">
-        <div className="h-44 sm:h-56 relative overflow-hidden rounded-t-3xl bg-gradient-to-r from-[#1a1408] via-[#121018] to-[#1a120c]">
+      <section className="trc-sheet trc-texture-adire trc-fade-in overflow-hidden rounded-2xl">
+        <div
+          data-surface="dark"
+          className="trc-texture-studio h-44 sm:h-56 relative overflow-hidden"
+        >
           {affiliate.banner_url && !isFillerMedia(affiliate.banner_url) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -803,9 +806,9 @@ export function AffiliateDetailClient({
               className="h-full w-full object-cover object-top"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d14] via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
           <div className="absolute left-5 bottom-4 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-indigo-500/25 border border-indigo-400/50 px-3 py-1 text-[10px] font-extrabold text-indigo-100 backdrop-blur-md">
+            <span className="rounded-full bg-[var(--trc-blue)]/80 border border-white/25 px-3 py-1 text-[10px] font-extrabold text-white backdrop-blur-md">
               OFFICIAL TRC AFFILIATE HUB
             </span>
             {affiliate.is_live_now && (
@@ -825,7 +828,7 @@ export function AffiliateDetailClient({
         <div className="px-5 sm:px-7 py-6 relative space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-end gap-4 min-w-0">
-              <div className="h-24 w-24 rounded-3xl overflow-hidden border-4 border-amber-400 bg-amber-400/10 shrink-0 flex items-center justify-center text-xl font-black text-amber-300">
+              <div className="h-24 w-24 rounded-2xl overflow-hidden border-2 border-[var(--trc-blue)] bg-[var(--trc-blue)]/10 shrink-0 flex items-center justify-center text-xl font-black text-[var(--trc-blue)]">
                 {affiliate.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -838,16 +841,16 @@ export function AffiliateDetailClient({
                 )}
               </div>
               <div className="min-w-0">
-                <h1 className="font-display text-2xl font-bold text-white sm:text-3xl text-balance">
+                <h1 className="trc-editorial-title font-display text-2xl font-bold text-[var(--trc-ink)] sm:text-3xl text-balance">
                   {affiliate.community_name}
                 </h1>
-                <div className="text-xs sm:text-sm text-amber-300 font-bold">
+                <div className="text-xs sm:text-sm text-[var(--trc-blue)] font-bold">
                   Community Head: {affiliate.host_name} ({affiliate.tiktok_handle})
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+                <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--trc-ink-muted)]">
                   <span className="inline-flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5 text-amber-300" />
-                    <strong>
+                    <Users className="h-3.5 w-3.5 text-[var(--trc-blue)]" />
+                    <strong className="text-[var(--trc-ink)]">
                       {(
                         affiliate.community_member_count + memberTotal
                       ).toLocaleString()}
@@ -857,7 +860,7 @@ export function AffiliateDetailClient({
                   {Number(affiliate.tiktok_followers) > 0 && (
                     <span>
                       ·{" "}
-                      <strong className="text-white">
+                      <strong className="text-[var(--trc-ink)]">
                         {formatTikTokCompact(
                           Number(affiliate.tiktok_followers || 0)
                         )}
@@ -866,7 +869,7 @@ export function AffiliateDetailClient({
                     </span>
                   )}
                   {Number(affiliate.tiktok_likes) > 0 && (
-                    <span className="inline-flex items-center gap-1 text-rose-200">
+                    <span className="inline-flex items-center gap-1 text-rose-400">
                       <Heart className="h-3 w-3 text-rose-400" />
                       <strong>
                         {formatTikTokCompact(Number(affiliate.tiktok_likes || 0))}
@@ -1018,8 +1021,8 @@ export function AffiliateDetailClient({
                 onClick={() => setTab(item.id)}
                 className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition cursor-pointer ${
                   active
-                    ? "bg-amber-400 text-black shadow"
-                    : "text-zinc-400 hover:text-white hover:bg-white/5"
+                    ? "bg-[var(--trc-blue)] text-white shadow"
+                    : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)] hover:bg-[var(--trc-surface-elevated)]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -1063,23 +1066,23 @@ export function AffiliateDetailClient({
 
           <div className="lg:col-span-5 space-y-4">
             {/* Shareable Direct Landing Link Card */}
-            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/30">
+            <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4 border-[var(--trc-blue)]/30">
               <div className="trc-eyebrow flex items-center gap-1.5">
                 <Copy className="h-3.5 w-3.5" /> Direct Landing Page URL
               </div>
-              <p className="text-xs text-zinc-300">
+              <p className="text-xs text-[var(--trc-ink-muted)]">
                 Share this link on TikTok or WhatsApp — visitors land directly on{" "}
-                <strong>{affiliate.community_name}</strong> to apply for Box
+                <strong className="text-[var(--trc-ink)]">{affiliate.community_name}</strong> to apply for Box
                 Games and join your community.
               </p>
               <div className="flex items-center gap-2">
-                <code className="trc-row flex-1 break-all text-sm text-amber-200">
+                <code className="flex-1 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-2 break-all text-sm text-[var(--trc-blue)]">
                   {shareUrl || "Preparing the full link…"}
                 </code>
                 <button
                   type="button"
                   onClick={() => handleCopyShareUrl(true)}
-                  className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs cursor-pointer"
+                  className="trc-btn-primary rounded-xl px-3.5 py-2 text-xs cursor-pointer"
                 >
                   {copiedLink ? "Copied ✓" : "Copy"}
                 </button>
@@ -1087,24 +1090,24 @@ export function AffiliateDetailClient({
             </section>
 
             {/* Weekly Schedule */}
-            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-              <h2 className="font-display text-sm font-bold text-white flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-amber-300" /> Official Weekly
+            <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+              <h2 className="font-display text-sm font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-[var(--trc-blue)]" /> Official Weekly
                 Schedule
               </h2>
-              <div className="space-y-2">
+              <div className="trc-hairline-list">
                 {(affiliate.weekly_schedule || []).length === 0 ? (
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
                     Schedule slots will be posted by the host.
                   </p>
                 ) : (
                   (affiliate.weekly_schedule || []).map((slot, idx) => (
                     <div
                       key={idx}
-                      className="trc-row flex items-center justify-between text-xs"
+                      className="trc-hairline-item flex items-center justify-between px-1 text-xs"
                     >
-                      <span className="font-bold text-white">{slot.show}</span>
-                      <span className="text-amber-300 font-semibold">
+                      <span className="font-bold text-[var(--trc-ink)]">{slot.show}</span>
+                      <span className="text-[var(--trc-blue)] font-semibold">
                         {slot.day} · {slot.time}
                       </span>
                     </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { assertFollowTargetType } from "@/lib/follows/rules";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -22,15 +22,17 @@ export async function GET(request: Request) {
     const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") || 50)));
 
     if (mode === "followers") {
-      const { data, error } = await supabase
-        .from("trc_page_follows")
-        .select(
-          `id, target_type, created_at, follower:profiles!trc_page_follows_follower_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`,
-        )
-        .eq("target_id", targetUserId)
-        .in("target_type", ["member", "gifter", "sponsor", "platform"])
-        .order("created_at", { ascending: false })
-        .limit(limit);
+      const { data, error } = await withPublicProfileColumns((cols) =>
+        supabase
+          .from("trc_page_follows")
+          .select(
+            `id, target_type, created_at, follower:profiles!trc_page_follows_follower_user_id_fkey(${cols})`,
+          )
+          .eq("target_id", targetUserId)
+          .in("target_type", ["member", "gifter", "sponsor", "platform"])
+          .order("created_at", { ascending: false })
+          .limit(limit),
+      );
 
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
@@ -55,10 +57,12 @@ export async function GET(request: Request) {
     );
     const { data: profiles } =
       targetIds.length > 0
-        ? await supabase
-            .from("profiles")
-            .select(PUBLIC_PROFILE_COLUMNS)
-            .in("id", targetIds)
+        ? await withPublicProfileColumns((cols) =>
+            supabase
+              .from("profiles")
+              .select(cols)
+              .in("id", targetIds),
+          )
         : { data: [] };
 
     const profileMap = new Map(

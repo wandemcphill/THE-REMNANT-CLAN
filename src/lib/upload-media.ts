@@ -1,8 +1,7 @@
-import { createClient } from "@/lib/supabase/client";
-
 export type UploadMediaPurpose =
   | "feed"
   | "avatar"
+  | "dm"
   | "battle"
   | "affiliate"
   | "ad"
@@ -12,6 +11,7 @@ export type UploadMediaPurpose =
 
 export interface UploadedMediaResult {
   url: string;
+  fallbackUrl?: string | null;
   thumbnailUrl?: string | null;
   mediaType: "image" | "video";
   durationSeconds: number | null;
@@ -23,11 +23,14 @@ export interface UploadedMediaResult {
 
 export interface UploadMediaOptions {
   onProgress?: (percent: number) => void;
+  /** When uploading an avatar, automatically persist `profiles.avatar_url` on the server (default: true). */
+  persistProfile?: boolean;
 }
 
 interface ServerUploadResponse {
   provider: "cloudinary" | "r2" | "supabase";
   url: string;
+  fallbackUrl?: string | null;
   mediaType: "image" | "video";
   durationSeconds: number | null;
   publicId?: string | null;
@@ -51,23 +54,107 @@ export function getVideoDuration(file: File): Promise<number> {
   });
 }
 
+/**
+ * Downscales and compresses large mobile camera photos on-device before upload
+ * so 12MP–48MP phone shots never hit the 8 MB upload ceiling and upload rapidly
+ * on low-bandwidth mobile connections. Skips GIFs (preserves animation) and videos.
+ */
+export async function compressImageBeforeUpload(
+  file: File,
+  purpose: UploadMediaPurpose,
+): Promise<File> {
+  if (
+    typeof window === "undefined" ||
+    typeof document === "undefined" ||
+    !file.type.startsWith("image/") ||
+    file.type === "image/gif"
+  ) {
+    return file;
+  }
+
+  const maxDim = purpose === "avatar" ? 1024 : 2048;
+  // Already compact WebP/JPEG/PNG under 700 KB (and not raw camera oversized) skips extra pass unless avatar
+  if (file.size <= 700 * 1024 && file.type === "image/webp") {
+    return file;
+  }
+
+  return new Promise<File>((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      try {
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        if (srcW <= 0 || srcH <= 0) {
+          resolve(file);
+          return;
+        }
+        if (srcW <= maxDim && srcH <= maxDim && file.size <= 1_400_000) {
+          resolve(file);
+          return;
+        }
+        const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+        const targetW = Math.max(1, Math.round(srcW * scale));
+        const targetH = Math.max(1, Math.round(srcH * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const quality = purpose === "avatar" ? 0.9 : 0.86;
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size <= 0) {
+              resolve(file);
+              return;
+            }
+            // Only replace if compressed output is smaller or source exceeded the 7.5 MB safe threshold
+            if (blob.size >= file.size && file.size <= 7_500_000) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+            resolve(
+              new File([blob], `${baseName}.webp`, {
+                type: blob.type || "image/webp",
+              }),
+            );
+          },
+          "image/webp",
+          quality,
+        );
+      } catch {
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 function normalizeCloudinaryUrls(
   rawSecureUrl: string,
-  isVideo: boolean
+  isVideo: boolean,
 ): { deliveryUrl: string; thumbnailUrl: string | null } {
   if (!isVideo) {
-    const optimizedImage = rawSecureUrl.includes("/image/upload/")
-      ? rawSecureUrl.replace("/image/upload/", "/image/upload/f_auto,q_auto/")
-      : rawSecureUrl;
-    return { deliveryUrl: optimizedImage, thumbnailUrl: null };
+    // Keep the exact signed upload URL untouched: /api/upload already normalized
+    // the image to metadata-free WebP with sharp, and rewriting to unsigned
+    // `/image/upload/f_auto,q_auto/` causes 401/404 broken images on clouds
+    // with Strict Transformations enabled.
+    return { deliveryUrl: rawSecureUrl, thumbnailUrl: null };
   }
 
   let deliveryUrl = rawSecureUrl;
   if (deliveryUrl.includes("/video/upload/")) {
-    deliveryUrl = deliveryUrl.replace(
-      "/video/upload/",
-      "/video/upload/q_auto/"
-    );
+    deliveryUrl = deliveryUrl.replace("/video/upload/", "/video/upload/q_auto/");
   }
   if (/\.(mov|qt|mkv|avi)$/i.test(deliveryUrl)) {
     deliveryUrl = deliveryUrl.replace(/\.(mov|qt|mkv|avi)$/i, ".mp4");
@@ -87,12 +174,16 @@ function uploadToApplicationServer(
   file: File,
   purpose: UploadMediaPurpose,
   durationSeconds: number | null,
-  onProgress?: (percent: number) => void
+  persistProfile: boolean,
+  onProgress?: (percent: number) => void,
 ): Promise<ServerUploadResponse> {
   return new Promise((resolve, reject) => {
     const formData = new FormData();
     formData.append("file", file, file.name);
     formData.append("purpose", purpose);
+    if (purpose === "avatar" && persistProfile) {
+      formData.append("persistProfile", "1");
+    }
     if (durationSeconds !== null) {
       formData.append("durationSeconds", String(durationSeconds));
     }
@@ -125,8 +216,8 @@ function uploadToApplicationServer(
           new Error(
             typeof body.error === "string"
               ? body.error
-              : `Media upload failed (HTTP ${xhr.status}).`
-          )
+              : `Media upload failed (HTTP ${xhr.status}).`,
+          ),
         );
         return;
       }
@@ -145,6 +236,7 @@ function uploadToApplicationServer(
       resolve({
         provider: body.provider,
         url: body.url,
+        fallbackUrl: typeof body.fallbackUrl === "string" ? body.fallbackUrl : null,
         mediaType: body.mediaType,
         durationSeconds:
           typeof body.durationSeconds === "number" ? body.durationSeconds : null,
@@ -180,7 +272,7 @@ async function verifyBattleVideo(input: {
   if (!res.ok) {
     throw new Error(
       (body && typeof body.error === "string" && body.error) ||
-        "Battle video failed server verification"
+        "Battle video failed server verification",
     );
   }
   const verificationId =
@@ -195,18 +287,22 @@ async function verifyBattleVideo(input: {
 }
 
 export async function uploadClanMedia(
-  file: File,
+  rawFile: File,
   purpose: UploadMediaPurpose = "feed",
-  options?: UploadMediaOptions
+  options?: UploadMediaOptions,
 ): Promise<UploadedMediaResult> {
-  const isVideo = file.type.startsWith("video/");
-  const isImage = file.type.startsWith("image/");
+  const isVideo = rawFile.type.startsWith("video/");
+  const isImage =
+    rawFile.type.startsWith("image/") ||
+    /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(rawFile.name);
 
   if (!isVideo && !isImage) {
     throw new Error(
-      "Please select an actual supported image or video file from your device."
+      "Please select an actual supported image or video file from your device.",
     );
   }
+
+  const file = isImage ? await compressImageBeforeUpload(rawFile, purpose) : rawFile;
 
   let durationSeconds: number | null = null;
   if (isVideo) {
@@ -217,7 +313,7 @@ export async function uploadClanMedia(
       durationSeconds > 121
     ) {
       throw new Error(
-        `Video is ${Math.round(durationSeconds)}s long. Maximum allowed on feed is 2 minutes (120 seconds).`
+        `Video is ${Math.round(durationSeconds)}s long. Maximum allowed on feed is 2 minutes (120 seconds).`,
       );
     }
     if (
@@ -225,18 +321,37 @@ export async function uploadClanMedia(
       durationSeconds > 605
     ) {
       throw new Error(
-        `Video is ${Math.round(durationSeconds)}s long. Trailers and tutorials must be 10 minutes or shorter.`
+        `Video is ${Math.round(durationSeconds)}s long. Trailers and tutorials must be 10 minutes or shorter.`,
       );
     }
   }
 
-  options?.onProgress?.(2);
-  const uploaded = await uploadToApplicationServer(
-    file,
-    purpose,
-    durationSeconds,
-    options?.onProgress
-  );
+  options?.onProgress?.(5);
+  const persistProfile = options?.persistProfile !== false;
+
+  let uploaded: ServerUploadResponse;
+  try {
+    uploaded = await uploadToApplicationServer(
+      file,
+      purpose,
+      durationSeconds,
+      persistProfile,
+      options?.onProgress,
+    );
+  } catch (firstErr) {
+    const msg = firstErr instanceof Error ? firstErr.message : "";
+    if (/network error|timed out/i.test(msg)) {
+      uploaded = await uploadToApplicationServer(
+        file,
+        purpose,
+        durationSeconds,
+        persistProfile,
+        options?.onProgress,
+      );
+    } else {
+      throw firstErr;
+    }
+  }
 
   if (uploaded.mediaType !== (isVideo ? "video" : "image")) {
     throw new Error("The server detected a different media type than the selected file.");
@@ -245,14 +360,14 @@ export async function uploadClanMedia(
   if (uploaded.provider === "cloudinary") {
     const { deliveryUrl, thumbnailUrl } = normalizeCloudinaryUrls(
       uploaded.url,
-      isVideo
+      isVideo,
     );
     options?.onProgress?.(98);
 
     if (purpose === "battle" && isVideo) {
       if (!uploaded.intentId || !uploaded.publicId) {
         throw new Error(
-          "Battle video upload intent missing. Re-upload and try again."
+          "Battle video upload intent missing. Re-upload and try again.",
         );
       }
       const verified = await verifyBattleVideo({
@@ -262,6 +377,7 @@ export async function uploadClanMedia(
       options?.onProgress?.(100);
       return {
         url: verified.assetUrl,
+        fallbackUrl: null,
         thumbnailUrl,
         mediaType: "video",
         durationSeconds: Math.round(verified.durationSeconds),
@@ -275,6 +391,7 @@ export async function uploadClanMedia(
     options?.onProgress?.(100);
     return {
       url: deliveryUrl,
+      fallbackUrl: null,
       thumbnailUrl,
       mediaType: uploaded.mediaType,
       durationSeconds: uploaded.durationSeconds,
@@ -287,9 +404,43 @@ export async function uploadClanMedia(
   options?.onProgress?.(100);
   return {
     url: uploaded.url,
+    fallbackUrl: uploaded.fallbackUrl ?? null,
     thumbnailUrl: null,
     mediaType: uploaded.mediaType,
     durationSeconds: uploaded.durationSeconds,
     provider: uploaded.provider,
   };
+}
+
+/**
+ * Multi-picture batch uploader with aggregate progress reporting.
+ */
+export async function uploadClanMediaBatch(
+  files: readonly File[],
+  purpose: UploadMediaPurpose = "feed",
+  options?: {
+    maxFiles?: number;
+    onProgress?: (percent: number, completedCount: number, totalCount: number) => void;
+  },
+): Promise<UploadedMediaResult[]> {
+  const maxFiles = options?.maxFiles ?? 6;
+  const list = Array.from(files).slice(0, maxFiles);
+  if (list.length === 0) return [];
+
+  const results: UploadedMediaResult[] = [];
+  for (let i = 0; i < list.length; i += 1) {
+    const item = await uploadClanMedia(list[i], purpose, {
+      onProgress: (itemPct) => {
+        const overall = Math.round(((i * 100 + itemPct) / (list.length * 100)) * 100);
+        options?.onProgress?.(overall, i, list.length);
+      },
+    });
+    results.push(item);
+    options?.onProgress?.(
+      Math.round(((i + 1) / list.length) * 100),
+      i + 1,
+      list.length,
+    );
+  }
+  return results;
 }

@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 import { DirectoryHubNav } from "@/components/clan/ClanHubNavs";
 import { PageFrame } from "@/components/layout/PageChrome";
+import { isMissingProfileExpansionColumnError } from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   CommunityDirectoryClient,
@@ -16,22 +17,41 @@ export default async function CommunityDirectoryPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Signed-in users have full column access (including state_of_origin); anon uses PUBLIC_PROFILE_COLUMNS only (20261249 + 20261293).
-  const profilesQuery = user
-    ? supabase
-        .from("profiles")
-        .select(
-          "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper, player_level, gifter_tier, follower_count"
-        )
-        .order("role", { ascending: true })
-        .order("created_at", { ascending: true })
-    : supabase
-        .from("profiles")
-        .select(
-          "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper, player_level, gifter_tier, follower_count"
-        )
-        .order("role", { ascending: true })
-        .order("created_at", { ascending: true });
+  const runProfilesQuery = async () => {
+    const res = user
+      ? await supabase
+          .from("profiles")
+          .select(
+            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper, player_level, gifter_tier, follower_count"
+          )
+          .order("role", { ascending: true })
+          .order("created_at", { ascending: true })
+      : await supabase
+          .from("profiles")
+          .select(
+            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper, player_level, gifter_tier, follower_count"
+          )
+          .order("role", { ascending: true })
+          .order("created_at", { ascending: true });
+    if (isMissingProfileExpansionColumnError(res.error)) {
+      return user
+        ? await supabase
+            .from("profiles")
+            .select(
+              "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper"
+            )
+            .order("role", { ascending: true })
+            .order("created_at", { ascending: true })
+        : await supabase
+            .from("profiles")
+            .select(
+              "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper"
+            )
+            .order("role", { ascending: true })
+            .order("created_at", { ascending: true });
+    }
+    return res;
+  };
 
   const [
     { data: profilesRaw },
@@ -39,7 +59,7 @@ export default async function CommunityDirectoryPage() {
     { data: affiliatesRaw },
     { data: countRows },
   ] = await Promise.all([
-    profilesQuery,
+    runProfilesQuery(),
     supabase
       .from("affiliate_community_members")
       .select(
