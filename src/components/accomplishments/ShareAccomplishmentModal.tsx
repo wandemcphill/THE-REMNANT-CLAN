@@ -15,6 +15,7 @@ import {
   buildAccomplishmentShareTargets,
   type AccomplishmentShareTargets,
 } from "@/lib/accomplishments/accomplishment-service";
+import { LoadingSkeleton } from "@/components/ui/StatePrimitives";
 
 export interface ShareAccomplishmentToolbarProps {
   slug: string;
@@ -29,11 +30,14 @@ export function ShareAccomplishmentToolbar({
 }: ShareAccomplishmentToolbarProps) {
   const [copied, setCopied] = useState(false);
   const [tiktokNote, setTiktokNote] = useState(false);
-  const canWebShare =
-    typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const [origin, setOrigin] = useState<string | undefined>(undefined);
+  const [canWebShare, setCanWebShare] = useState(false);
 
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : undefined;
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    setCanWebShare(typeof navigator.share === "function");
+  }, []);
+
   const targets: AccomplishmentShareTargets = buildAccomplishmentShareTargets({
     slug,
     title,
@@ -244,16 +248,26 @@ export function ShareAccomplishmentModal({
     };
   }, [isOpen, matchId, preloaded]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
     <div
+      data-surface="dark"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-accomplishment-title"
     >
-      <div className="w-full max-w-xl rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 text-zinc-100 shadow-2xl">
+      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-amber-500/30 bg-[#121417] p-5 text-[#F4F6F8] shadow-2xl">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-amber-400" />
@@ -272,8 +286,8 @@ export function ShareAccomplishmentModal({
         </div>
 
         {loading && (
-          <div className="py-12 text-center text-sm text-zinc-400">
-            Generating verified server result card...
+          <div className="py-4">
+            <LoadingSkeleton rows={4} />
           </div>
         )}
 

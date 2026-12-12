@@ -27,6 +27,7 @@ import type {
   Profile,
 } from "@/types/database";
 import { isClanAdmin } from "@/lib/clan-config";
+import { StatusBanner } from "@/components/ui/StatePrimitives";
 
 interface RoleToolsWorkbenchProps {
   profile: Profile;
@@ -61,11 +62,17 @@ export function RoleToolsWorkbench({
   const [affMemberCount, setAffMemberCount] = useState(
     myAffiliate ? String(myAffiliate.community_member_count) : "0"
   );
-  const [toast, setToast] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
 
   async function toggleListingStatus(item: CoinListing) {
     if (item.status !== "active") {
-      setToast("Legacy coin listings are retired. Create active offers in Trader Desk (/trader/offers).");
+      setNotice({
+        tone: "info",
+        message: "Legacy coin listings are retired. Create active offers in Trader Desk (/trader/offers).",
+      });
       return;
     }
     const nextStatus = "paused";
@@ -75,7 +82,7 @@ export function RoleToolsWorkbench({
       .update({ status: nextStatus })
       .eq("id", item.id);
     if (error) {
-      setToast(error.message);
+      setNotice({ tone: "error", message: error.message });
       return;
     }
     setListings((prev) =>
@@ -85,18 +92,20 @@ export function RoleToolsWorkbench({
           : l
       )
     );
-    setToast("Legacy listing paused.");
+    setNotice({ tone: "success", message: "Legacy listing paused." });
     router.refresh();
   }
 
   async function deleteListing(id: string) {
     const supabase = createClient();
     const { error } = await supabase.from("coin_listings").delete().eq("id", id);
-    if (!error) {
-      setListings((prev) => prev.filter((l) => l.id !== id));
-      setToast("Coin listing removed.");
-      router.refresh();
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
     }
+    setListings((prev) => prev.filter((l) => l.id !== id));
+    setNotice({ tone: "success", message: "Coin listing removed." });
+    router.refresh();
   }
 
   async function addBusinessProduct(e: React.FormEvent) {
@@ -112,13 +121,15 @@ export function RoleToolsWorkbench({
       .update({ business_products: next })
       .eq("id", profile.id);
 
-    if (!error) {
-      setProducts(next);
-      setProdName("");
-      setProdPrice("");
-      setToast("Product added to your public TRC page!");
-      router.refresh();
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
     }
+    setProducts(next);
+    setProdName("");
+    setProdPrice("");
+    setNotice({ tone: "success", message: "Product added to your public TRC page." });
+    router.refresh();
   }
 
   async function removeBusinessProduct(idx: number) {
@@ -128,10 +139,12 @@ export function RoleToolsWorkbench({
       .from("profiles")
       .update({ business_products: next })
       .eq("id", profile.id);
-    if (!error) {
-      setProducts(next);
-      router.refresh();
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
     }
+    setProducts(next);
+    router.refresh();
   }
 
   async function saveAffiliateCount(e: React.FormEvent) {
@@ -144,10 +157,12 @@ export function RoleToolsWorkbench({
         community_member_count: Math.max(0, parseInt(affMemberCount, 10) || 0),
       })
       .eq("id", myAffiliate.id);
-    if (!error) {
-      setToast("Affiliate community member count updated!");
-      router.refresh();
+    if (error) {
+      setNotice({ tone: "error", message: error.message });
+      return;
     }
+    setNotice({ tone: "success", message: "Affiliate community member count updated." });
+    router.refresh();
   }
 
   const showPartnerGifterTools = ["partner", "gifter", "mumcy_imisi"].includes(
@@ -156,11 +171,7 @@ export function RoleToolsWorkbench({
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200">
-          {toast}
-        </div>
-      )}
+      {notice && <StatusBanner tone={notice.tone} message={notice.message} />}
 
       {/* 1. Executive Admin Operations Bar (Founder & Chief Moderators) */}
       {isClanAdmin(profile.role) && openAdminCounts && (
@@ -305,6 +316,7 @@ export function RoleToolsWorkbench({
                     onClick={() => deleteListing(item.id)}
                     className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
                     title="Delete listing"
+                    aria-label={`Delete listing ${item.title}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -367,6 +379,7 @@ export function RoleToolsWorkbench({
                   <button
                     type="button"
                     onClick={() => removeBusinessProduct(idx)}
+                    aria-label={`Remove product ${p.name}`}
                     className="text-zinc-500 hover:text-rose-400 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -376,21 +389,21 @@ export function RoleToolsWorkbench({
             </div>
           </div>
 
-          <div className="trc-card rounded-2xl p-5 space-y-3">
+          <div className="trc-sheet rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-emerald-400" /> Sponsor Campaign Analytics
+              <h2 className="text-sm font-extrabold text-[var(--trc-ink)] flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[var(--trc-mint)]" /> Sponsor Campaign Analytics
               </h2>
               <Link
                 href="/advertise"
-                className="text-xs font-bold text-amber-300 hover:underline"
+                className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
               >
                 New Campaign →
               </Link>
             </div>
 
             {myCampaigns.length === 0 ? (
-              <p className="trc-empty text-xs text-zinc-400">
+              <p className="trc-empty text-xs text-[var(--trc-ink-muted)]">
                 No active banner campaigns linked to your account yet. Visit Advertise to launch a spotlight!
               </p>
             ) : (
@@ -405,15 +418,15 @@ export function RoleToolsWorkbench({
                       key={c.id}
                       className="trc-row text-xs"
                     >
-                      <div className="font-bold text-white">{c.headline}</div>
+                      <div className="font-bold text-[var(--trc-ink)]">{c.headline}</div>
                       <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                        <div className="rounded-lg bg-white/5 py-1.5">
-                          <div className="font-black text-white">
+                        <div className="rounded-lg bg-[var(--trc-surface-elevated)] py-1.5">
+                          <div className="font-black text-[var(--trc-ink)] tabular-nums">
                             {Number(c.impressions_count).toLocaleString()}
                           </div>
-                          <div className="text-[10px] text-zinc-400">Views</div>
+                          <div className="text-[10px] text-[var(--trc-ink-muted)]">Views</div>
                         </div>
-                        <div className="rounded-lg bg-white/5 py-1.5">
+                        <div className="rounded-lg bg-[var(--trc-surface-elevated)] py-1.5">
                           <div className="font-black text-[var(--trc-mint)] tabular-nums">
                             {Number(c.clicks_count).toLocaleString()}
                           </div>
@@ -463,8 +476,15 @@ export function RoleToolsWorkbench({
                 type="button"
                 onClick={() => {
                   const shareUrl = `${window.location.origin}/affiliates/${myAffiliate.slug}?join=1`;
-                  navigator.clipboard.writeText(shareUrl);
-                  setToast(`Copied shareable landing URL: ${shareUrl}`);
+                  navigator.clipboard
+                    ?.writeText(shareUrl)
+                    .then(() =>
+                      setNotice({
+                        tone: "success",
+                        message: `Copied shareable landing URL: ${shareUrl}`,
+                      })
+                    )
+                    .catch(() => {});
                 }}
                 className="rounded-xl border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 hover:bg-[var(--trc-blue)]/18 px-3.5 py-2 text-xs font-bold text-[var(--trc-blue)] cursor-pointer"
               >

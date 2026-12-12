@@ -77,7 +77,7 @@ export function LiveShowReminder() {
             onClick={() => setChannel("push")}
             className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold cursor-pointer ${
               channel === "push"
-                ? "bg-[var(--trc-blue)] text-white"
+                ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                 : "trc-btn-quiet"
             }`}
           >
@@ -88,7 +88,7 @@ export function LiveShowReminder() {
             onClick={() => setChannel("whatsapp")}
             className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold cursor-pointer ${
               channel === "whatsapp"
-                ? "bg-[var(--trc-blue)] text-white"
+                ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                 : "trc-btn-quiet"
             }`}
           >

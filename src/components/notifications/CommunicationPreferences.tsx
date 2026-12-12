@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { StatusBanner } from "@/components/ui/StatePrimitives";
 
 const CATEGORIES = [
   {
@@ -48,7 +49,10 @@ export function CommunicationPreferences() {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -74,88 +78,137 @@ export function CommunicationPreferences() {
   }
 
   async function toggle(category: string, channel: string, optedIn: boolean) {
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_comm_set_preference", {
-      p_category: category,
-      p_channel: channel,
-      p_opted_in: optedIn,
-      p_source: "notifications",
-    });
-    if (error) {
-      setMsg(error.message);
-      return;
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_comm_set_preference", {
+        p_category: category,
+        p_channel: channel,
+        p_opted_in: optedIn,
+        p_source: "notifications",
+      });
+      if (error) {
+        setNotice({ tone: "error", message: error.message });
+        return;
+      }
+      setPrefs((prev) => {
+        const rest = prev.filter((p) => !(p.category === category && p.channel === channel));
+        return [...rest, { category, channel, opted_in: optedIn }];
+      });
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "Could not update preference.",
+      });
     }
-    setPrefs((prev) => {
-      const rest = prev.filter((p) => !(p.category === category && p.channel === channel));
-      return [...rest, { category, channel, opted_in: optedIn }];
-    });
   }
 
   async function requestOtp() {
+    if (!phone.trim()) {
+      setNotice({ tone: "error", message: "Enter your phone number in international format (e.g. +234...)." });
+      return;
+    }
     setBusy(true);
-    setMsg(null);
-    const response = await fetch("/api/communications/phone", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "request", phone }),
-    });
-    const data = await response.json().catch(() => ({}));
-    setBusy(false);
-    setVerifiedAt(null);
-    setMsg(
-      data.sent
-        ? "Code sent. This number stays unverified until the code is confirmed."
-        : data.error || "The code was not sent."
-    );
+    setNotice(null);
+    try {
+      const response = await fetch("/api/communications/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request", phone: phone.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.sent) {
+        setVerifiedAt(null);
+        setNotice({
+          tone: "success",
+          message: "Code sent. This number stays unverified until the code is confirmed.",
+        });
+      } else {
+        setNotice({
+          tone: "error",
+          message: data.error || "The code was not sent.",
+        });
+      }
+    } catch {
+      setNotice({ tone: "error", message: "Network error sending verification code." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function enablePush() {
     setBusy(true);
-    setMsg(null);
-    const key = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY;
-    if (!key || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    setNotice(null);
+    try {
+      const key = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY;
+      if (!key || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+        setNotice({ tone: "info", message: "Push is not configured on this browser." });
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setNotice({ tone: "error", message: "Push permission was not granted." });
+        return;
+      }
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: vapidKey(key),
+      });
+      const json = subscription.toJSON();
+      const response = await fetch("/api/communications/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(json),
+      });
+      const stored = await response.json().catch(() => ({}));
+      setNotice(
+        response.ok && stored.stored
+          ? { tone: "success", message: "Push subscription stored for this browser." }
+          : { tone: "error", message: stored.error || "Push subscription was not stored." }
+      );
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not register browser push notifications.",
+      });
+    } finally {
       setBusy(false);
-      setMsg("Push is not configured on this browser.");
-      return;
     }
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      setBusy(false);
-      setMsg("Push permission was not granted.");
-      return;
-    }
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: vapidKey(key),
-    });
-    const json = subscription.toJSON();
-    const response = await fetch("/api/communications/push/subscribe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(json),
-    });
-    const stored = await response.json().catch(() => ({}));
-    setBusy(false);
-    setMsg(stored.stored ? "Push subscription stored." : "Push subscription was not stored.");
   }
 
   async function confirmOtp() {
-    setBusy(true);
-    setMsg(null);
-    const response = await fetch("/api/communications/phone", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "confirm", phone, code }),
-    });
-    const data = await response.json().catch(() => ({}));
-    setBusy(false);
-    if (data.verified) {
-      setVerifiedAt(new Date().toISOString());
-      setMsg("Phone verified.");
+    if (!phone.trim() || !code.trim()) {
+      setNotice({ tone: "error", message: "Enter both your phone number and the 6-digit code." });
       return;
     }
-    setMsg(data.reason || data.error || "The code was not accepted.");
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/communications/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm", phone: phone.trim(), code: code.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.verified) {
+        setVerifiedAt(new Date().toISOString());
+        setCode("");
+        setNotice({ tone: "success", message: "Phone verified." });
+        return;
+      }
+      setNotice({
+        tone: "error",
+        message: data.reason || data.error || "The code was not accepted.",
+      });
+    } catch {
+      setNotice({ tone: "error", message: "Network error confirming verification code." });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -231,7 +284,9 @@ export function CommunicationPreferences() {
           Confirm code
         </button>
       </div>
-      {msg ? <p className="text-xs text-zinc-300">{msg}</p> : null}
+      {notice ? (
+        <StatusBanner tone={notice.tone} message={notice.message} />
+      ) : null}
     </section>
   );
 }

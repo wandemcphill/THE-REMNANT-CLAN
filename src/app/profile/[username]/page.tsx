@@ -455,7 +455,12 @@ export default async function ProfilePage({
         </div>
       </div>
 
-      {founderTikTokStats && <MumcyTikTokStatsBanner stats={founderTikTokStats} />}
+      {founderTikTokStats && (
+        <MumcyTikTokStatsBanner
+          stats={founderTikTokStats}
+          displayName={profile.display_name || profile.username}
+        />
+      )}
 
       {/* Individual Game Rankings & Public Activity */}
       {(gameRatings.length > 0 || recentActivity.length > 0) && (

@@ -49,6 +49,8 @@ export function ProfilePageActions({
         return;
       }
       setIsFavourite(!isFavourite);
+    } catch {
+      setError("Network error updating favourite.");
     } finally {
       setBusy(false);
     }

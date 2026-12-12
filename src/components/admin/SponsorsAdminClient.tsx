@@ -3,6 +3,8 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { StatusBanner } from "@/components/ui/StatePrimitives";
+import { feedbackTone } from "@/lib/ui/feedback-tone";
 import {
   canonicalPositiveCoin,
   resolveLedgerAttempt,
@@ -74,17 +76,27 @@ type TreasuryEvent = {
   created_at: string;
 };
 
+type RaffleDrawOption = {
+  id: string;
+  weekday?: string | null;
+  status: string;
+  draw_at?: string | null;
+  ticket_price?: number | string | null;
+};
+
 export function SponsorsAdminClient({
   initialSponsors,
   initialOperators,
   initialIntermediaryPermissions = [],
   initialTreasuryEvents = [],
+  initialRaffleDraws = [],
   isPlatformOwner = false,
 }: {
   initialSponsors: Sponsor[];
   initialOperators: Operator[];
   initialIntermediaryPermissions?: IntermediaryPermission[];
   initialTreasuryEvents?: TreasuryEvent[];
+  initialRaffleDraws?: RaffleDrawOption[];
   isPlatformOwner?: boolean;
 }) {
   const router = useRouter();
@@ -123,6 +135,7 @@ export function SponsorsAdminClient({
   const [fundNote, setFundNote] = useState("");
   const [treasuryMsg, setTreasuryMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [confirmRemoveOpKey, setConfirmRemoveOpKey] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const fundAttemptRef = useRef<LedgerAttempt | null>(null);
   const fundBusyRef = useRef(false);
@@ -308,6 +321,7 @@ export function SponsorsAdminClient({
 
   function removeOperator(sponsorId: string, userId: string) {
     start(async () => {
+      setMsg(null);
       const supabase = createClient();
       const { error } = await supabase.rpc("trc_sponsor_remove_operator", {
         p_sponsor_id: sponsorId,
@@ -317,7 +331,10 @@ export function SponsorsAdminClient({
         setMsg(error.message);
         return;
       }
+      setConfirmRemoveOpKey(null);
+      setMsg("Operator access revoked.");
       await reload();
+      router.refresh();
     });
   }
 
@@ -458,10 +475,11 @@ export function SponsorsAdminClient({
 
   return (
     <div className="space-y-8">
+      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
       <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
         <div>
           <p className="trc-eyebrow">Directory</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
             {editingId ? "Edit company sponsor" : "Create company sponsor"}
           </h2>
         </div>
@@ -640,26 +658,48 @@ export function SponsorsAdminClient({
         >
           Assign operator
         </button>
-        <ul className="space-y-2 text-sm text-zinc-300">
+        <ul className="space-y-2 text-sm text-[var(--trc-ink-soft)]">
           {operators.map((o) => {
             const sponsor = sponsors.find((s) => s.id === o.sponsor_id);
+            const opKey = `${o.sponsor_id}-${o.user_id}`;
             return (
               <li
-                key={`${o.sponsor_id}-${o.user_id}`}
+                key={opKey}
                 className="trc-row flex flex-wrap items-center justify-between gap-2"
               >
-                <span>
+                <span className="text-[var(--trc-ink)]">
                   {sponsor?.company_name || o.sponsor_id} ·{" "}
                   {o.username ? `@${o.username}` : o.user_id} · {o.role}
                   {o.can_spend_treasury ? " · spend" : ""}
                 </span>
-                <button
-                  type="button"
-                  className="text-xs text-rose-300 hover:underline"
-                  onClick={() => removeOperator(o.sponsor_id, o.user_id)}
-                >
-                  Revoke
-                </button>
+                {confirmRemoveOpKey === opKey ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-300 cursor-pointer disabled:opacity-50"
+                      onClick={() => removeOperator(o.sponsor_id, o.user_id)}
+                    >
+                      Confirm revoke
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className="trc-btn-quiet !min-h-0 !px-2 !py-1 text-xs"
+                      onClick={() => setConfirmRemoveOpKey(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-rose-400 hover:underline cursor-pointer"
+                    onClick={() => setConfirmRemoveOpKey(opKey)}
+                  >
+                    Revoke
+                  </button>
+                )}
               </li>
             );
           })}
@@ -670,17 +710,17 @@ export function SponsorsAdminClient({
         <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div>
             <p className="trc-eyebrow">Raffle intermediary</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
               Chief moderator sponsor posting
             </h2>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
               Chief moderators may post paid-raffle sponsorships only after an explicit{" "}
-              <code className="text-zinc-300">post_for_sponsor</code> grant. Grants and revokes
-              write <code className="text-zinc-300">trc_coin_audit_events</code>. This is separate
+              <code className="text-[var(--trc-ink)]">post_for_sponsor</code> grant. Grants and revokes
+              write <code className="text-[var(--trc-ink)]">trc_coin_audit_events</code>. This is separate
               from Live Stage wheel entertainment and legacy giveaways.
             </p>
           </div>
-          {permMsg ? <p className="text-sm text-amber-200">{permMsg}</p> : null}
+          {permMsg ? <StatusBanner tone={feedbackTone(permMsg)} message={permMsg} /> : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex gap-2">
               <input
@@ -714,18 +754,18 @@ export function SponsorsAdminClient({
                   <li key={h.id}>
                     <button
                       type="button"
-                      className="trc-row flex w-full items-center justify-between text-left hover:border-amber-400/40"
+                      className="trc-row flex w-full items-center justify-between text-left hover:border-[var(--trc-blue)]/40"
                       onClick={() => {
                         setPermActorId(h.id);
                         setPermSearch(h.username);
                         setPermHits([]);
                       }}
                     >
-                      <span className="text-zinc-100">
+                      <span className="text-[var(--trc-ink)]">
                         @{h.username}
                         {h.display_name ? ` · ${h.display_name}` : ""}
                       </span>
-                      <span className="text-xs text-zinc-500">{h.role}</span>
+                      <span className="text-xs text-[var(--trc-ink-muted)]">{h.role}</span>
                     </button>
                   </li>
                 ))}
@@ -738,12 +778,29 @@ export function SponsorsAdminClient({
               onChange={(e) => setPermActorId(e.target.value)}
             />
             {permScope === "draw" ? (
-              <input
-                className="trc-field px-3 py-2 text-sm font-mono"
-                placeholder="Raffle draw UUID"
-                value={permDrawId}
-                onChange={(e) => setPermDrawId(e.target.value)}
-              />
+              initialRaffleDraws.length > 0 ? (
+                <select
+                  aria-label="Select raffle draw"
+                  className="trc-field px-3 py-2 text-sm"
+                  value={permDrawId}
+                  onChange={(e) => setPermDrawId(e.target.value)}
+                >
+                  <option value="">Select raffle draw…</option>
+                  {initialRaffleDraws.map((draw) => (
+                    <option key={draw.id} value={draw.id}>
+                      {(draw.weekday || "Raffle").toUpperCase()} · {draw.status}
+                      {draw.draw_at ? ` · ${new Date(draw.draw_at).toLocaleDateString()}` : ""} ({draw.id.slice(0, 8)}…)
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className="trc-field px-3 py-2 text-sm font-mono"
+                  placeholder="Raffle draw UUID"
+                  value={permDrawId}
+                  onChange={(e) => setPermDrawId(e.target.value)}
+                />
+              )
             ) : null}
           </div>
           <button
@@ -793,7 +850,7 @@ export function SponsorsAdminClient({
           platform treasury only.
         </p>
         {treasuryMsg ? (
-          <p className="mt-3 text-sm text-amber-200">{treasuryMsg}</p>
+          <StatusBanner tone={feedbackTone(treasuryMsg)} message={treasuryMsg} />
         ) : null}
         <div className="trc-chip-row mt-4">
           {sponsors.map((s) => (
@@ -885,21 +942,20 @@ export function SponsorsAdminClient({
       <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div>
           <p className="trc-eyebrow">Roster</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Sponsors</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Sponsors</h2>
         </div>
-        {msg ? <p className="mt-2 text-sm text-amber-200">{msg}</p> : null}
         <ul className="space-y-2 text-sm">
           {sponsors.map((s) => (
             <li
               key={s.id}
-              className="trc-row flex flex-wrap items-center justify-between gap-2 text-zinc-300"
+              className="trc-row flex flex-wrap items-center justify-between gap-2 text-[var(--trc-ink-soft)]"
             >
               <div>
-                <p className="font-semibold text-zinc-100">
+                <p className="font-semibold text-[var(--trc-ink)]">
                   {s.company_name}{" "}
-                  <span className="text-xs font-normal text-zinc-500">/{s.slug}</span>
+                  <span className="text-xs font-normal text-[var(--trc-ink-muted)]">/{s.slug}</span>
                 </p>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[var(--trc-ink-muted)]">
                   {s.is_active ? "active" : "inactive"}
                   {Array.isArray(s.products) ? ` · ${s.products.length} products` : ""}
                 </p>
@@ -907,13 +963,13 @@ export function SponsorsAdminClient({
               <div className="flex gap-2">
                 <a
                   href={`/sponsors/${s.slug}`}
-                  className="text-xs text-amber-300 hover:underline"
+                  className="text-xs font-semibold text-[var(--trc-blue)] hover:underline"
                 >
                   Public page
                 </a>
                 <button
                   type="button"
-                  className="text-xs text-sky-300 hover:underline"
+                  className="text-xs font-semibold text-[var(--trc-mint)] hover:underline cursor-pointer"
                   onClick={() => loadSponsor(s)}
                 >
                   Edit

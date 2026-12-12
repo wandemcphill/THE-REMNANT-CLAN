@@ -21,7 +21,7 @@ export default async function RecapPage() {
     supabase.auth.getUser(),
     supabase
       .from("box_events")
-      .select("winner_name, winner_tiktok, created_at")
+      .select("id, winner_name, winner_tiktok, created_at")
       .eq("status", "completed")
       .order("created_at", { ascending: false })
       .limit(1)
@@ -41,6 +41,41 @@ export default async function RecapPage() {
       .limit(8),
   ]);
 
+  const recapKey = battle?.id ? `battle:${battle.id as string}` : "nightly:latest";
+
+  const [
+    { count: initialLikesCount },
+    { data: viewerLikeRow },
+    { data: initialComments },
+    { data: viewerProfile },
+  ] = await Promise.all([
+    supabase
+      .from("trc_recap_likes")
+      .select("id", { count: "exact", head: true })
+      .eq("recap_key", recapKey),
+    user
+      ? supabase
+          .from("trc_recap_likes")
+          .select("id")
+          .eq("recap_key", recapKey)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("trc_recap_comments")
+      .select("id, user_id, author_label, body, created_at")
+      .eq("recap_key", recapKey)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    user
+      ? supabase
+          .from("profiles")
+          .select("id, display_name, username")
+          .eq("id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
   const playable = (clip || []).find(
     (item) => item.media_url && !isFillerMedia(item.media_url as string)
   );
@@ -51,7 +86,24 @@ export default async function RecapPage() {
       <MediaHubNav activeTab="recap" />
     <div className="space-y-4">
       <NightlyRecap
+        recapKey={recapKey}
         isRegistered={Boolean(user)}
+        currentUserId={user?.id ?? null}
+        currentUserLabel={
+          (viewerProfile?.display_name as string | null) ||
+          (viewerProfile?.username ? `@${viewerProfile.username as string}` : null)
+        }
+        initialLikesCount={initialLikesCount ?? 0}
+        initialLiked={Boolean(viewerLikeRow)}
+        initialComments={
+          (initialComments || []) as Array<{
+            id: string;
+            user_id: string;
+            author_label: string;
+            body: string;
+            created_at: string;
+          }>
+        }
         winnerName={(battle?.winner_name as string | null) || (battle?.winner_tiktok as string | null) || null}
         winnerWhen={battle?.created_at ? formatWat(battle.created_at as string) : null}
         topGifterName={(gifter?.display_name as string | null) || null}

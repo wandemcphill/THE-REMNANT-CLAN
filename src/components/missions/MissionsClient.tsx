@@ -53,35 +53,50 @@ export function MissionsClient({
       router.push("/auth?mode=login&next=/missions");
       return;
     }
-    if (m.action_url) {
-      if (m.action_url.startsWith("http")) {
-        window.open(m.action_url, "_blank", "noopener,noreferrer");
-      } else {
-        router.push(m.action_url);
-      }
+    if (m.action_url && m.action_url.startsWith("http")) {
+      window.open(m.action_url, "_blank", "noopener,noreferrer");
     }
     setBusy(true);
     setFeedback(null);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("complete_clan_mission", {
-      p_mission_id: m.id,
-    });
-    setBusy(false);
-    if (error) {
-      setFeedback({ tone: "error", message: error.message });
-      return;
-    }
-    if (data) {
-      setCompleted((prev) => [...prev, m.id]);
-      setFeedback({
-        tone: "success",
-        message: `Mission completed! +${data.points_awarded} Points${
-          data.raffle_awarded > 0
-            ? ` & +${data.raffle_awarded} loyalty ticket!`
-            : "!"
-        }`,
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("complete_clan_mission", {
+        p_mission_id: m.id,
       });
-      router.refresh();
+      if (error) {
+        setFeedback({ tone: "error", message: error.message });
+        return;
+      }
+      if (data) {
+        setCompleted((prev) => (prev.includes(m.id) ? prev : [...prev, m.id]));
+        if (data.already_completed) {
+          setFeedback({
+            tone: "info",
+            message: "You already completed this mission today.",
+          });
+        } else {
+          const pts = Number(data.points_awarded ?? m.points_reward ?? 0);
+          const tix = Number(data.raffle_awarded ?? 0);
+          setFeedback({
+            tone: "success",
+            message: `Mission completed! +${pts} Points${
+              tix > 0 ? ` & +${tix} loyalty ticket!` : "!"
+            }`,
+          });
+        }
+        router.refresh();
+        if (m.action_url && !m.action_url.startsWith("http")) {
+          router.push(m.action_url);
+        }
+      }
+    } catch (err) {
+      setFeedback({
+        tone: "error",
+        message:
+          err instanceof Error ? err.message : "Could not complete mission.",
+      });
+    } finally {
+      setBusy(false);
     }
   }
 

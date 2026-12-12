@@ -14,6 +14,7 @@ import {
   Briefcase,
 } from "lucide-react";
 import type { Profile } from "@/types/database";
+import { EmptyState } from "@/components/ui/StatePrimitives";
 
 const AUTO_SWIPE_INTERVAL_MS = 4300;
 
@@ -140,6 +141,19 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
       </div>
 
       {/* Continuous Horizontal Page-to-Page Track */}
+      {filtered.length === 0 ? (
+        <EmptyState
+          eyebrow={filter === "partner" ? "Program Sponsors" : "Official Gifters"}
+          title={
+            filter === "partner"
+              ? "No featured program sponsors yet"
+              : "No official gifters in this filter yet"
+          }
+          description="Switch back to All Pillars or browse the full community directory."
+          actionLabel="Show All Pillars"
+          onAction={() => setFilter("all")}
+        />
+      ) : (
       <div
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -211,6 +225,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
                             <img
                               src={item.avatar_url}
                               alt={item.display_name}
+                              loading="lazy"
                               className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
                             />
                           ) : (
@@ -276,6 +291,7 @@ export function GiftersSponsorsSwiper({ pillars }: { pillars: Profile[] }) {
           ))}
         </div>
       </div>
+      )}
 
       {/* Page Dots + Quick Directory Links */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">

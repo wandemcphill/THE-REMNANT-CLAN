@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, CheckCircle2, BellRing, X, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { MemberAudienceCrm } from "@/types/database";
+import { StatusBanner } from "@/components/ui/StatePrimitives";
 
 interface SubtleAudiencePromptProps {
   existingCrm: MemberAudienceCrm | null;
@@ -29,73 +31,103 @@ export function SubtleAudiencePrompt({
     existingCrm?.whatsapp_phone || ""
   );
   const [email, setEmail] = useState<string>(existingCrm?.email || "");
+  const [optInWhatsapp, setOptInWhatsapp] = useState<boolean>(
+    Boolean(existingCrm?.opt_in_whatsapp)
+  );
+  const [optInEmail, setOptInEmail] = useState<boolean>(
+    Boolean(existingCrm?.opt_in_email)
+  );
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
 
   if (hidden && !alwaysExpanded) return null;
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setMsg(null);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("save_audience_preferences", {
-      p_gender: gender || null,
-      p_age_range: ageRange || null,
-      p_email: email.trim() || null,
-      p_whatsapp_phone: whatsapp.trim() || null,
-      p_opt_in_email: false,
-      p_opt_in_whatsapp: false,
-      p_dismissed: false,
-    });
-    setSaving(false);
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("save_audience_preferences", {
+        p_gender: gender || null,
+        p_age_range: ageRange || null,
+        p_email: email.trim() || null,
+        p_whatsapp_phone: whatsapp.trim() || null,
+        p_opt_in_email: Boolean(email.trim() && optInEmail),
+        p_opt_in_whatsapp: Boolean(whatsapp.trim() && optInWhatsapp),
+        p_dismissed: false,
+      });
 
-    if (error) {
-      setMsg(`Error: ${error.message}`);
-      return;
-    }
+      if (error) {
+        setNotice({ tone: "error", message: error.message });
+        return;
+      }
 
-    setMsg(
-      data?.bonus_awarded
-        ? "✓ Preferences saved! +50 Loyalty Points & +1 loyalty ticket credited!"
-        : "✓ Profile details saved. Communication consent is managed on the notifications page."
-    );
-    if (!alwaysExpanded) {
-      setEditing(false);
+      setNotice({
+        tone: "success",
+        message: data?.bonus_awarded
+          ? "Preferences saved! +50 Loyalty Points & +1 loyalty ticket credited!"
+          : "Alert & profile preferences saved.",
+      });
+      if (!alwaysExpanded) {
+        setEditing(false);
+      }
+      router.refresh();
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not save preferences right now.",
+      });
+    } finally {
+      setSaving(false);
     }
-    router.refresh();
   }
 
   async function handleDismiss() {
     setHidden(true);
-    const supabase = createClient();
-    await supabase.rpc("save_audience_preferences", {
-      p_gender: gender || null,
-      p_age_range: ageRange || null,
-      p_email: email.trim() || null,
-      p_whatsapp_phone: whatsapp.trim() || null,
-      p_opt_in_email: false,
-      p_opt_in_whatsapp: false,
-      p_dismissed: true,
-    });
+    try {
+      const supabase = createClient();
+      await supabase.rpc("save_audience_preferences", {
+        p_gender: gender || null,
+        p_age_range: ageRange || null,
+        p_email: email.trim() || null,
+        p_whatsapp_phone: whatsapp.trim() || null,
+        p_opt_in_email: optInEmail,
+        p_opt_in_whatsapp: optInWhatsapp,
+        p_dismissed: true,
+      });
+    } catch {
+      // Keep dismissed locally
+    }
   }
 
   if (!editing && !alwaysExpanded) {
     return (
-      <div className="trc-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 text-zinc-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>
-            Profile card saved. Consent for WhatsApp, SMS, and email is on the notifications page.
-          </span>
+      <div className="trc-card rounded-2xl p-4 space-y-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[var(--trc-ink)]">
+            <CheckCircle2 className="h-4 w-4 text-[var(--trc-mint)] shrink-0" />
+            <span>
+              Profile card saved. Manage channel consent here or on the notifications page.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="text-[var(--trc-blue)] font-bold hover:underline cursor-pointer"
+          >
+            Edit preferences →
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="text-amber-300 font-bold hover:underline cursor-pointer"
-        >
-          Edit profile →
-        </button>
+        {notice ? (
+          <StatusBanner tone={notice.tone} message={notice.message} />
+        ) : null}
       </div>
     );
   }
@@ -107,7 +139,8 @@ export function SubtleAudiencePrompt({
           type="button"
           onClick={handleDismiss}
           title="Maybe later"
-          className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
+          aria-label="Dismiss profile card prompt"
+          className="absolute right-4 top-4 rounded-full p-1.5 text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -118,25 +151,27 @@ export function SubtleAudiencePrompt({
           <BellRing className="h-3 w-3" /> VIP Direct LIVE Link &amp; Bonus Perks
         </span>
         {!existingCrm?.reward_claimed && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-300">
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--trc-mint)]">
             <Sparkles className="h-3.5 w-3.5" /> +50 Points &amp; +1 loyalty ticket
           </span>
         )}
       </div>
 
-      <h3 className="text-base sm:text-lg font-black text-white">
-        Complete your profile card
+      <h3 className="text-base sm:text-lg font-black text-[var(--trc-ink)]">
+        {alwaysExpanded ? "WhatsApp & Email Show Alert Preferences" : "Complete your profile card"}
       </h3>
-      <p className="mt-0.5 text-xs text-zinc-300 max-w-2xl">
-        Age and a contact method can earn the profile reward. Saving this card does not
-        subscribe you to WhatsApp, SMS, or email. Choose each category and channel on the{" "}
-        <a href="/notifications" className="text-amber-300 underline">notifications page</a>.
+      <p className="mt-0.5 text-xs text-[var(--trc-ink-muted)] max-w-2xl">
+        Save your contact details and explicitly choose whether to receive LIVE show alerts. You can also manage granular category toggles on the{" "}
+        <Link href="/notifications" className="text-[var(--trc-blue)] font-semibold underline">
+          notifications page
+        </Link>
+        .
       </p>
 
       <form onSubmit={handleSave} className="mt-4 space-y-3.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
               Gender
             </label>
             <select
@@ -152,7 +187,7 @@ export function SubtleAudiencePrompt({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
               Age Range
             </label>
             <select
@@ -170,7 +205,7 @@ export function SubtleAudiencePrompt({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
               WhatsApp Number (Preferred)
             </label>
             <input
@@ -183,7 +218,7 @@ export function SubtleAudiencePrompt({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+            <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
               Email Address
             </label>
             <input
@@ -196,30 +231,54 @@ export function SubtleAudiencePrompt({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/60 px-3.5 py-2.5 text-xs">
+          <label className="inline-flex items-center gap-2 font-semibold text-[var(--trc-ink)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={optInWhatsapp}
+              onChange={(e) => setOptInWhatsapp(e.target.checked)}
+              className="accent-[var(--trc-blue)]"
+            />
+            <span>Opt in to WhatsApp LIVE alerts</span>
+          </label>
+          <label className="inline-flex items-center gap-2 font-semibold text-[var(--trc-ink)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={optInEmail}
+              onChange={(e) => setOptInEmail(e.target.checked)}
+              className="accent-[var(--trc-blue)]"
+            />
+            <span>Opt in to Email LIVE alerts</span>
+          </label>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <p className="text-[11px] text-zinc-500 max-w-xl">
-            A saved phone number is not verified, and these fields do not opt you into messages.
+          <p className="text-[11px] text-[var(--trc-ink-muted)] max-w-xl">
+            Opt-in is strictly optional and you can turn off any channel anytime.
           </p>
           <button
             type="submit"
             disabled={saving}
             className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer disabled:opacity-60"
           >
-            {saving ? "Saving..." : existingCrm?.reward_claimed ? "Save profile" : "Save profile (+50 Pts & 1 Ticket)"}
+            {saving
+              ? "Saving..."
+              : existingCrm?.reward_claimed
+                ? "Save preferences"
+                : "Save preferences (+50 Pts & 1 Ticket)"}
           </button>
-
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-1.5 text-[11px] text-[var(--trc-ink-muted)]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--trc-mint)] shrink-0" />
           <span>
             Kept strictly private inside TRC HQ — never shown publicly on your profile.
           </span>
         </div>
 
-        {msg && (
-          <p className="text-xs font-bold text-emerald-300">{msg}</p>
-        )}
+        {notice ? (
+          <StatusBanner tone={notice.tone} message={notice.message} />
+        ) : null}
       </form>
     </section>
   );

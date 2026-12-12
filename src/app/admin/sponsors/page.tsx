@@ -46,6 +46,7 @@ export default async function AdminSponsorsPage() {
     { data: operators },
     { data: intermediaryPermissions },
     { data: treasuryEvents },
+    { data: raffleDraws },
   ] = await Promise.all([
     supabase
       .from("trc_sponsors")
@@ -70,6 +71,14 @@ export default async function AdminSponsorsPage() {
       .select("id, sponsor_id, event_type, amount, actor_user_id, reference, created_at")
       .order("created_at", { ascending: false })
       .limit(30),
+    owner
+      ? supabase
+          .from("trc_raffle_draws")
+          .select("id, weekday, status, draw_at, ticket_price")
+          .in("status", ["scheduled", "open", "closed"])
+          .order("draw_at", { ascending: false })
+          .limit(25)
+      : Promise.resolve({ data: [] as never[] }),
   ]);
 
   // Enrich operators & intermediary permissions with profile usernames on initial SSR load.
@@ -136,6 +145,7 @@ export default async function AdminSponsorsPage() {
         initialOperators={enrichedOperators}
         initialIntermediaryPermissions={enrichedPerms}
         initialTreasuryEvents={(treasuryEvents as never[]) || []}
+        initialRaffleDraws={(raffleDraws as never[]) || []}
         isPlatformOwner={owner}
       />
     </PageFrame>

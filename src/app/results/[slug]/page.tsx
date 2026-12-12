@@ -70,7 +70,10 @@ export default async function PublicResultPage({
   return (
     <PageFrame width="read">
       <div className="space-y-6">
-        <div className="rounded-3xl border border-amber-500/30 bg-zinc-950 p-6 shadow-2xl">
+        <div
+          data-surface="dark"
+          className="rounded-3xl border border-amber-500/30 bg-zinc-950 p-6 shadow-2xl text-zinc-100"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" /> Server-Verified Achievement
@@ -95,6 +98,7 @@ export default async function PublicResultPage({
                 <img
                   src={owner.avatar_url}
                   alt={owner.display_name || owner.username}
+                  loading="lazy"
                   className="h-full w-full object-cover"
                 />
               ) : (

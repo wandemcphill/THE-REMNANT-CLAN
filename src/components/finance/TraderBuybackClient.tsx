@@ -14,6 +14,13 @@ function stamp(value: string | null | undefined): string {
   return `${value.slice(0, 16).replace("T", " ")} UTC`;
 }
 
+function safeUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function TraderBuybackClient({
   rate,
   orders,
@@ -25,69 +32,81 @@ export function TraderBuybackClient({
 }) {
   const router = useRouter();
   const [qty, setQty] = useState("");
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
-  const [msg, setMsg] = useState<string | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => safeUuid());
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
   async function createOrder(e: React.FormEvent) {
     e.preventDefault();
     if (rate == null) {
-      setMsg("Buyback rate is not configured.");
+      setNotice({ tone: "error", message: "Buyback rate is not configured." });
       return;
     }
     if (!qty.trim()) {
-      setMsg("Enter a coin quantity.");
+      setNotice({ tone: "error", message: "Enter a coin quantity." });
       return;
     }
     setBusy(true);
-    setMsg(null);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("trc_coin_create_buyback_order", {
-      p_coin_qty: qty.trim(),
-      p_idempotency_key: idempotencyKey,
-    });
-    setBusy(false);
-    if (error) {
-      setMsg(error.message);
-      return;
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_coin_create_buyback_order", {
+        p_coin_qty: qty.trim(),
+        p_idempotency_key: idempotencyKey,
+      });
+      if (error) {
+        setNotice({ tone: "error", message: error.message });
+        return;
+      }
+      const row = data as TrcCoinBuybackOrder;
+      setNotice({
+        tone: "success",
+        message: `Buyback reserved. Status ${row.status}. Treasury pays ${formatNgn(row.fiat_amount)} at ${formatNgn(row.rate_snapshot)} per coin after the bank transfer.`,
+      });
+      setIdempotencyKey(safeUuid());
+      setQty("");
+      router.refresh();
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "Could not reserve buyback.",
+      });
+    } finally {
+      setBusy(false);
     }
-    const row = data as TrcCoinBuybackOrder;
-    setMsg(
-      `Buyback reserved. Status ${row.status}. Treasury pays ${formatNgn(row.fiat_amount)} at ${formatNgn(row.rate_snapshot)} per coin after the bank transfer.`
-    );
-    setIdempotencyKey(crypto.randomUUID());
-    setQty("");
-    router.refresh();
   }
 
   async function cancelOrder(orderId: string) {
     setBusy(true);
-    setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_coin_cancel_buyback_order", {
-      p_order_id: orderId,
-      p_reason: "Cancelled by trader",
-    });
-    setBusy(false);
-    if (error) {
-      setMsg(error.message);
-      return;
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_coin_cancel_buyback_order", {
+        p_order_id: orderId,
+        p_reason: "Cancelled by trader",
+      });
+      if (error) {
+        setNotice({ tone: "error", message: error.message });
+        return;
+      }
+      setConfirmCancelId(null);
+      setNotice({
+        tone: "success",
+        message: "Buyback order cancelled and escrowed TRC returned to your trader wallet.",
+      });
+      router.refresh();
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "Could not cancel buyback order.",
+      });
+    } finally {
+      setBusy(false);
     }
-    setMsg("Buyback order cancelled and escrowed TRC returned to your trader wallet.");
-    router.refresh();
-  }
-
-  function feedbackTone(text: string): "success" | "error" | "info" {
-    const lower = text.toLowerCase();
-    if (lower.includes("cancelled") || lower.includes("reserved")) return "success";
-    if (
-      lower.includes("required") ||
-      lower.includes("enter") ||
-      lower.includes("not configured")
-    ) {
-      return "error";
-    }
-    return "info";
   }
 
   return (
@@ -140,7 +159,7 @@ export function TraderBuybackClient({
           </button>
         </form>
 
-        {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
+        {notice ? <StatusBanner tone={notice.tone} message={notice.message} /> : null}
       </section>
 
       <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
@@ -166,14 +185,34 @@ export function TraderBuybackClient({
                   </p>
                 </div>
                 {order.status === "reserved" || order.status === "awaiting_bank_payment" ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void cancelOrder(order.id)}
-                    className="trc-btn-quiet text-xs disabled:opacity-50"
-                  >
-                    Cancel order
-                  </button>
+                  confirmCancelId === order.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void cancelOrder(order.id)}
+                        className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                      >
+                        Confirm cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmCancelId(null)}
+                        className="trc-btn-quiet text-xs cursor-pointer"
+                      >
+                        Keep
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmCancelId(order.id)}
+                      className="trc-btn-quiet text-xs disabled:opacity-50 cursor-pointer"
+                    >
+                      Cancel order
+                    </button>
+                  )
                 ) : null}
               </li>
             ))}

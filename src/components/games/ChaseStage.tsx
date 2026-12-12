@@ -394,8 +394,8 @@ export function ChaseStage({
                     </span>
                   ) : null}
                   {turn.revealed.scoringResult.misdirectionTriggered ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/25 border border-purple-400/50 px-2.5 py-0.5 text-xs font-bold text-purple-200">
-                      <Sparkles className="h-3.5 w-3.5" /> MISDIRECTION! (+
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-blue-soft)] border border-[var(--trc-blue)]/45 px-2.5 py-0.5 text-xs font-bold text-[var(--trc-ink)]">
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--trc-blue)]" /> MISDIRECTION! (+
                       {view.scoringRules.hotSeatMisdirectionBonus} Hot Seat)
                     </span>
                   ) : null}
@@ -409,11 +409,16 @@ export function ChaseStage({
                 {onAdvanceTurn && isViewerParticipant ? (
                   <button
                     type="button"
-                    disabled={actionBusy}
+                    disabled={
+                      actionBusy ||
+                      (!view.isPractice && secondsLeft !== null && secondsLeft > 0)
+                    }
                     onClick={onAdvanceTurn}
                     className="trc-btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold disabled:opacity-50"
                   >
-                    Next Turn
+                    {!view.isPractice && secondsLeft !== null && secondsLeft > 0
+                      ? `Next Turn (${secondsLeft}s)`
+                      : "Next Turn"}
                   </button>
                 ) : null}
               </div>

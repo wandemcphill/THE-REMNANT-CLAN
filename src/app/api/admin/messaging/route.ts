@@ -22,18 +22,58 @@ export async function GET() {
       .limit(30),
     svc
       .from("trc_dm_recipient_unlocks")
-      .select("id, buyer_user_id, target_recipient_id, duration_type, price_trc, status, created_at, expires_at")
+      .select("id, buyer_user_id, recipient_user_id, duration_type, price_trc, status, created_at, expires_at")
       .order("created_at", { ascending: false })
       .limit(40),
     svc.rpc("trc_coin_reconcile_supply"),
   ]);
 
+  const reportRows = (reports ?? []) as Array<Record<string, unknown>>;
+  const unlockRows = (unlocks ?? []) as Array<Record<string, unknown>>;
+
+  const userIds = new Set<string>();
+  for (const r of reportRows) {
+    if (typeof r.reporter_user_id === "string") userIds.add(r.reporter_user_id);
+    if (typeof r.reported_user_id === "string") userIds.add(r.reported_user_id);
+  }
+  for (const u of unlockRows) {
+    if (typeof u.buyer_user_id === "string") userIds.add(u.buyer_user_id);
+    if (typeof u.recipient_user_id === "string") userIds.add(u.recipient_user_id);
+  }
+
+  const usernameMap = new Map<string, string>();
+  if (userIds.size > 0) {
+    const { data: profiles } = await svc
+      .from("profiles")
+      .select("id, username")
+      .in("id", Array.from(userIds));
+    for (const p of (profiles ?? []) as Array<{ id: string; username: string | null }>) {
+      if (p.username) usernameMap.set(p.id, p.username);
+    }
+  }
+
+  const enrichedReports = reportRows.map((r) => ({
+    ...r,
+    reporter_username:
+      typeof r.reporter_user_id === "string" ? usernameMap.get(r.reporter_user_id) ?? null : null,
+    reported_username:
+      typeof r.reported_user_id === "string" ? usernameMap.get(r.reported_user_id) ?? null : null,
+  }));
+
+  const enrichedUnlocks = unlockRows.map((u) => ({
+    ...u,
+    buyer_username:
+      typeof u.buyer_user_id === "string" ? usernameMap.get(u.buyer_user_id) ?? null : null,
+    recipient_username:
+      typeof u.recipient_user_id === "string" ? usernameMap.get(u.recipient_user_id) ?? null : null,
+  }));
+
   return NextResponse.json({
     ok: true,
     config,
     products: products ?? [],
-    reports: reports ?? [],
-    unlocks: unlocks ?? [],
+    reports: enrichedReports,
+    unlocks: enrichedUnlocks,
     reconciliation: reconcile ?? null,
   });
 }

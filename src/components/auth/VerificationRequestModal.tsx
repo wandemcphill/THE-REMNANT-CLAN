@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, CheckCircle2, ShieldCheck, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -35,6 +35,15 @@ export function VerificationRequestTrigger({
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   if (requestType === "subscriber" && currentUser?.is_subscriber) {
     return (
@@ -108,25 +117,36 @@ export function VerificationRequestTrigger({
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-          <div className="trc-card-glow relative w-full max-w-xl rounded-2xl p-6 my-8 max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="trc-verify-modal-title"
+            className="trc-card-glow relative w-full max-w-xl rounded-2xl p-6 my-8 max-h-[90dvh] overflow-y-auto"
+          >
             <button
               type="button"
+              aria-label="Close verification dialog"
               onClick={() => setOpen(false)}
-              className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 cursor-pointer"
+              className="absolute right-4 top-4 rounded-full p-1.5 text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-elevated)] hover:text-[var(--trc-ink)] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
 
             {done ? (
               <div className="text-center py-4 space-y-2">
-                <CheckCircle2 className="h-9 w-9 text-emerald-400 mx-auto" />
-                <h3 className="text-base font-extrabold text-white">
+                <CheckCircle2 className="h-9 w-9 text-[var(--trc-mint)] mx-auto" />
+                <h3 id="trc-verify-modal-title" className="text-base font-extrabold text-[var(--trc-ink)]">
                   {requestType === "affiliate"
                     ? "Affiliate Hub Application Submitted!"
                     : "Verification Sent to Leadership!"}
                 </h3>
-                <p className="text-xs text-zinc-300 leading-relaxed">
+                <p className="text-xs text-[var(--trc-ink-soft)] leading-relaxed">
                   {requestType === "affiliate"
                     ? "Once Mumcy Imisi or a Chief Moderator approves your application, your dedicated Affiliate Landing Page, shareable URL, TikTok sync, and subscribed game tools will activate automatically."
                     : "Mumcy Imisi or a Chief Moderator will verify your TikTok handle and unlock your status & TRC Seal shortly."}
@@ -141,19 +161,19 @@ export function VerificationRequestTrigger({
               </div>
             ) : (
               <form onSubmit={submitRequest} className="space-y-3.5">
-                <h3 className="text-base font-extrabold text-white">
+                <h3 id="trc-verify-modal-title" className="text-base font-extrabold text-[var(--trc-ink)]">
                   {requestType === "subscriber"
                     ? "Verify Your Mumcy Imisi TikTok Subscription"
                     : "Apply as Official TRC Affiliate Host"}
                 </h3>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-xs text-[var(--trc-ink-muted)] leading-relaxed">
                   {requestType === "subscriber"
                     ? "Enter the exact TikTok @username you subscribed to Mumcy Imisi with so Chief Moderators can confirm you."
                     : "Get your own dedicated Landing Hub on TRC with a shareable URL, internal Box Games & voting, Follow-for-Follow train, Top Gifters, Moderators, and Community Directory."}
                 </p>
 
                 {err && (
-                  <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-200">
+                  <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-300">
                     {err}
                   </div>
                 )}
@@ -161,7 +181,7 @@ export function VerificationRequestTrigger({
                 {requestType === "affiliate" && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
+                      <label className="block text-[11px] text-[var(--trc-ink-muted)] mb-1">
                         Your Community / Arena Name *
                       </label>
                       <input
@@ -174,7 +194,7 @@ export function VerificationRequestTrigger({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-zinc-400 mb-1">
+                      <label className="block text-[11px] text-[var(--trc-ink-muted)] mb-1">
                         Estimated Community Size *
                       </label>
                       <input
@@ -190,7 +210,7 @@ export function VerificationRequestTrigger({
                 )}
 
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">
+                  <label className="block text-[11px] text-[var(--trc-ink-muted)] mb-1">
                     Your TikTok @Handle (Auto-Syncs Followers &amp; Likes) *
                   </label>
                   <input
@@ -205,10 +225,10 @@ export function VerificationRequestTrigger({
 
                 {requestType === "affiliate" && (
                   <div className="space-y-2 pt-1">
-                    <label className="block text-[11px] font-bold text-amber-300">
+                    <label className="block text-[11px] font-bold text-[var(--trc-blue)]">
                       Subscribe to the TikTok Box Games &amp; Formats You Host *
                     </label>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-[var(--trc-ink-muted)]">
                       Each format you subscribe to automatically unlocks its
                       interactive tools on your Affiliate Landing Page.
                     </p>
@@ -222,25 +242,25 @@ export function VerificationRequestTrigger({
                             onClick={() => toggleFormat(fmt.id)}
                             className={`text-left transition cursor-pointer ${
                               checked
-                                ? "rounded-xl border border-amber-400 bg-amber-400/15 p-2.5"
-                                : "trc-card rounded-xl p-2.5 hover:border-amber-400/40"
+                                ? "rounded-xl border border-[var(--trc-blue)] bg-[var(--trc-blue-soft)] p-2.5"
+                                : "trc-card rounded-xl p-2.5 hover:border-[var(--trc-blue)]/40"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-extrabold text-white">
+                              <span className="text-xs font-extrabold text-[var(--trc-ink)]">
                                 {fmt.shortLabel}
                               </span>
                               <span
                                 className={`h-4 w-4 rounded flex items-center justify-center border ${
                                   checked
-                                    ? "border-amber-400 bg-amber-400 text-black"
-                                    : "border-white/25"
+                                    ? "border-[var(--trc-blue)] bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
+                                    : "border-[var(--trc-border-strong)]"
                                 }`}
                               >
                                 {checked && <Check className="h-3 w-3" />}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-[10px] text-zinc-400 line-clamp-2">
+                            <p className="mt-0.5 text-[10px] text-[var(--trc-ink-muted)] line-clamp-2">
                               {fmt.tagline}
                             </p>
                           </button>
@@ -251,7 +271,7 @@ export function VerificationRequestTrigger({
                 )}
 
                 <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">
+                  <label className="block text-[11px] text-[var(--trc-ink-muted)] mb-1">
                     {requestType === "subscriber"
                       ? "Optional Note"
                       : "Weekly Show Schedule & Bio"}

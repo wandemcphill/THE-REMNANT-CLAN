@@ -151,7 +151,7 @@ export function CommunityDirectoryClient({
               countryFilter === "all" ? "trc-gold-btn" : "trc-btn-quiet"
             }`}
           >
-            All Countries ({entries.length})
+            All Countries ({publicEntries.length})
           </button>
           {countryBreakdown.map(([country, count]) => (
             <button
@@ -259,6 +259,7 @@ export function CommunityDirectoryClient({
                         <img
                           src={p.avatar_url}
                           alt={p.display_name}
+                          loading="lazy"
                           className="h-full w-full object-cover"
                         />
                       ) : (

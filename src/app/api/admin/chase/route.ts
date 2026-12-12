@@ -1,5 +1,8 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { logAdminAudit, requireClanAdminContext } from "@/lib/admin/admin-api-helpers";
+
+const OPTION_IDS = ["a", "b", "c", "d"] as const;
 
 export async function GET() {
   const ctx = await requireClanAdminContext();
@@ -39,12 +42,37 @@ export async function GET() {
       .limit(20),
   ]);
 
+  const reportRows = (challengeReports ?? []) as Array<Record<string, unknown>>;
+  const reporterIds = Array.from(
+    new Set(
+      reportRows
+        .map((r) => (typeof r.reporter_user_id === "string" ? r.reporter_user_id : null))
+        .filter((v): v is string => Boolean(v)),
+    ),
+  );
+  const reporterNameMap = new Map<string, string>();
+  if (reporterIds.length > 0) {
+    const { data: profiles } = await svc
+      .from("profiles")
+      .select("id, username")
+      .in("id", reporterIds);
+    for (const p of (profiles ?? []) as Array<{ id: string; username: string | null }>) {
+      if (p.username) reporterNameMap.set(p.id, p.username);
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     config,
     questions: questions ?? [],
     matches: matches ?? [],
-    challengeReports: challengeReports ?? [],
+    challengeReports: reportRows.map((r) => ({
+      ...r,
+      reporter_username:
+        typeof r.reporter_user_id === "string"
+          ? reporterNameMap.get(r.reporter_user_id) ?? null
+          : null,
+    })),
     auditLogs: auditLogs ?? [],
   });
 }
@@ -107,6 +135,129 @@ export async function POST(request: Request) {
       detail: patch,
     });
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "create_question") {
+    const prompt = typeof body?.prompt === "string" ? body.prompt.trim().slice(0, 500) : "";
+    const category = typeof body?.category === "string" ? body.category.trim().slice(0, 64) : "";
+    const subcategory =
+      typeof body?.subcategory === "string" && body.subcategory.trim()
+        ? body.subcategory.trim().slice(0, 64)
+        : category || "general";
+    const difficulty =
+      body?.difficulty === "easy" || body?.difficulty === "medium" || body?.difficulty === "hard"
+        ? body.difficulty
+        : "medium";
+    const explanation =
+      typeof body?.explanation === "string" ? body.explanation.trim().slice(0, 500) : "";
+    const reviewStatus =
+      body?.reviewStatus === "approved" || body?.reviewStatus === "in_review" || body?.reviewStatus === "draft"
+        ? body.reviewStatus
+        : "approved";
+    const rawOptions = Array.isArray(body?.options) ? body.options : [];
+    const options = rawOptions
+      .map((o: unknown) => (typeof o === "string" ? o.trim().slice(0, 200) : ""))
+      .filter(Boolean);
+    const correctIndex = Number(body?.correctIndex);
+
+    if (
+      prompt.length < 8 ||
+      !category ||
+      options.length !== 4 ||
+      !Number.isInteger(correctIndex) ||
+      correctIndex < 0 ||
+      correctIndex > 3
+    ) {
+      return NextResponse.json(
+        { error: "Prompt (min 8 chars), category, 4 options, and valid correctIndex (0-3) are required." },
+        { status: 400 },
+      );
+    }
+
+    const fingerprint = createHash("sha256")
+      .update(`${category.toLowerCase()}::${prompt.toLowerCase()}`)
+      .digest("hex")
+      .slice(0, 32);
+
+    const { data: existingFamily } = await svc
+      .from("trc_question_families")
+      .select("id")
+      .eq("fact_fingerprint", fingerprint)
+      .maybeSingle();
+
+    let familyId = existingFamily?.id as string | undefined;
+    if (!familyId) {
+      const { data: createdFamily, error: famErr } = await svc
+        .from("trc_question_families")
+        .insert({
+          fact_fingerprint: fingerprint,
+          canonical_fact: explanation || prompt,
+          primary_category: category,
+          subcategory,
+          created_by: userId,
+        })
+        .select("id")
+        .single();
+      if (famErr || !createdFamily) {
+        return NextResponse.json({ error: famErr?.message ?? "Could not create question family" }, { status: 400 });
+      }
+      familyId = createdFamily.id;
+    }
+
+    const optionsCanonical = options.map((text: string, i: number) => ({
+      id: OPTION_IDS[i],
+      text,
+    }));
+    const correctOptionId = OPTION_IDS[correctIndex];
+
+    const { data: inserted, error: insertErr } = await svc
+      .from("trc_questions")
+      .insert({
+        question_family_id: familyId,
+        prompt,
+        options,
+        options_canonical: optionsCanonical,
+        correct_index: correctIndex,
+        correct_option_id: correctOptionId,
+        explanation: explanation || `Verified answer: ${options[correctIndex]}.`,
+        category,
+        subcategory,
+        difficulty,
+        source: "admin_curated",
+        provenance: "TRC Admin CHASE Desk",
+        review_status: reviewStatus,
+        reviewed_by: reviewStatus === "approved" ? userId : null,
+        reviewed_at: reviewStatus === "approved" ? new Date().toISOString() : null,
+        created_by: userId,
+        language: "en",
+        ai_generated: false,
+      })
+      .select("id")
+      .single();
+
+    if (insertErr || !inserted) {
+      return NextResponse.json({ error: insertErr?.message ?? "Could not insert question" }, { status: 400 });
+    }
+
+    const { data: matchingCol } = await svc
+      .from("trc_question_collections")
+      .select("id")
+      .eq("id", category)
+      .maybeSingle();
+    if (matchingCol?.id) {
+      await svc
+        .from("trc_question_collection_items")
+        .upsert({ collection_id: matchingCol.id, question_id: inserted.id });
+    }
+
+    await logAdminAudit(svc, {
+      eventType: "chase_question_created",
+      actorUserId: userId,
+      entityType: "chase_admin",
+      entityId: inserted.id,
+      detail: { category, difficulty, reviewStatus },
+    });
+    return NextResponse.json({ ok: true, id: inserted.id });
   }
 
   if (action === "moderate_question") {

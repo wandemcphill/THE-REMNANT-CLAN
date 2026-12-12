@@ -214,6 +214,7 @@ export interface ChaseMatchState {
   matchId: string;
   mode: ChaseMode;
   isRanked: boolean;
+  isPractice?: boolean;
   seed: string;
   rules: ChaseRulesConfig;
   participantIds: string[];
@@ -407,11 +408,13 @@ export function createChaseMatch(input: {
 
   const isRanked =
     input.mode === "chase_solo_practice" ? false : (input.isRanked ?? true);
+  const isPractice = input.mode === "chase_solo_practice" || !isRanked;
 
   const base: ChaseMatchState = {
     matchId: input.matchId,
     mode: input.mode,
     isRanked,
+    isPractice,
     seed: input.seed,
     rules,
     participantIds: uniquePlayers,
@@ -857,6 +860,7 @@ export interface ProjectedChaseView {
   matchId: string;
   mode: ChaseMode;
   isRanked: boolean;
+  isPractice?: boolean;
   phase: ChasePhase;
   stageNumber: number;
   totalPlannedStages: number;
@@ -970,6 +974,9 @@ export function projectChaseForViewer(
     matchId: state.matchId,
     mode: state.mode,
     isRanked: state.isRanked,
+    isPractice: Boolean(
+      state.isPractice ?? (state.mode === "chase_solo_practice" || !state.isRanked),
+    ),
     phase: state.phase,
     stageNumber: state.stageNumber,
     totalPlannedStages: state.totalPlannedStages,

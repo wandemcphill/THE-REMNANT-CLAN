@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Flame, Loader2, ShieldCheck, Trophy } from "lucide-react";
+import { Flame, ShieldCheck, Trophy } from "lucide-react";
 import { PlayerAvatarBadge } from "@/components/profile/PlayerAvatarBadge";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
+import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { ClanRole } from "@/types/database";
 
 const GAME_TABS = [
@@ -17,7 +18,15 @@ const GAME_TABS = [
   { id: "quiz_game_show", label: "Game Show" },
 ] as const;
 
+type GameTabId = (typeof GAME_TABS)[number]["id"];
 type PeriodType = "weekly" | "seasonal" | "all_time";
+
+const VALID_GAME_IDS = new Set<string>(GAME_TABS.map((t) => t.id));
+
+function sanitizeGameId(raw?: string): GameTabId {
+  if (raw && VALID_GAME_IDS.has(raw)) return raw as GameTabId;
+  return "chase";
+}
 
 interface LeaderboardEntry {
   rank: number;
@@ -50,28 +59,51 @@ export function GameLeaderboardsClient({
   viewerLevel: number | null;
   initialGame?: string;
 }) {
-  const [gameType, setGameType] = useState(initialGame);
+  const [gameType, setGameType] = useState<GameTabId>(() => sanitizeGameId(initialGame));
   const [period, setPeriod] = useState<PeriodType>("seasonal");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [viewerEntry, setViewerEntry] = useState<LeaderboardEntry | null>(null);
   const [seasonTitle, setSeasonTitle] = useState<string>("Season 1");
   const [minMatches, setMinMatches] = useState<number>(3);
   const [algorithmVersion, setAlgorithmVersion] = useState<string>("trc_glicko2_v1");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
+
     fetch(`/api/leaderboards/${encodeURIComponent(gameType)}?period=${period}&limit=50`)
-      .then((r) => r.json())
+      .then(async (r) => {
+        const json = await r.json().catch(() => null);
+        if (!r.ok) {
+          throw new Error(json?.error || `Could not load standings (${r.status})`);
+        }
+        return json;
+      })
       .then((json) => {
         if (cancelled) return;
-        setEntries(Array.isArray(json.entries) ? json.entries : []);
-        if (json.season?.title) setSeasonTitle(json.season.title);
-        if (typeof json.minMatchesForQualification === "number") {
+        setEntries(Array.isArray(json?.entries) ? json.entries : []);
+        setViewerEntry(
+          json?.viewerEntry && typeof json.viewerEntry === "object"
+            ? (json.viewerEntry as LeaderboardEntry)
+            : null,
+        );
+        if (json?.season?.title) setSeasonTitle(json.season.title);
+        if (typeof json?.minMatchesForQualification === "number") {
           setMinMatches(json.minMatchesForQualification);
         }
-        if (json.algorithmVersion) setAlgorithmVersion(json.algorithmVersion);
+        if (json?.algorithmVersion) setAlgorithmVersion(json.algorithmVersion);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setEntries([]);
+        setViewerEntry(null);
+        setLoadError(
+          err instanceof Error ? err.message : "Network error while loading leaderboard.",
+        );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -80,6 +112,10 @@ export function GameLeaderboardsClient({
       cancelled = true;
     };
   }, [gameType, period]);
+
+  const viewerInTopList = Boolean(
+    viewerEntry && entries.some((e) => e.user_id === viewerEntry.user_id),
+  );
 
   return (
     <div className="space-y-5">
@@ -91,22 +127,22 @@ export function GameLeaderboardsClient({
       {/* Separation & Fairness Banner */}
       <div className="trc-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 text-xs">
-          <div className="inline-flex items-center gap-1.5 font-bold text-amber-300">
+          <div className="inline-flex items-center gap-1.5 font-bold text-[var(--trc-mint)]">
             <ShieldCheck className="h-4 w-4" />
             <span>Verified Competitive Standings · Separate Per-Game Tables</span>
           </div>
-          <p className="text-[11px] opacity-80">
+          <p className="text-[11px] text-[var(--trc-ink-muted)]">
             Every game maintains its own independent leaderboard and rating ({algorithmVersion}).
             Coins, gifts, stickers, and followers never boost competitive rank.
           </p>
         </div>
 
         {viewerLevel !== null ? (
-          <div className="rounded-2xl border border-indigo-400/40 bg-indigo-500/15 px-4 py-2 text-right">
-            <div className="text-[10px] uppercase tracking-wider text-indigo-200 font-bold">
+          <div className="rounded-2xl border border-[var(--trc-blue)]/40 bg-[var(--trc-blue-soft)] px-4 py-2 text-right">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--trc-ink-soft)] font-bold">
               Your TRC Player Level
             </div>
-            <div className="text-base font-black text-white">
+            <div className="text-base font-black text-[var(--trc-ink)]">
               {viewerLevel === 0 ? "Level 0 (Provisional)" : `Level ${viewerLevel} / 70`}
             </div>
           </div>
@@ -114,11 +150,13 @@ export function GameLeaderboardsClient({
       </div>
 
       {/* Game Selector Tabs (Strictly Separate Leaderboards) */}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Game leaderboards">
         {GAME_TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={gameType === tab.id}
             onClick={() => setGameType(tab.id)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
               gameType === tab.id ? "trc-btn-primary" : "trc-btn-quiet"
@@ -143,10 +181,10 @@ export function GameLeaderboardsClient({
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 period === p.id
-                  ? "bg-amber-400 text-black"
-                  : "border border-[var(--trc-border)] opacity-80"
+                  ? "trc-btn-primary !min-h-0"
+                  : "border border-[var(--trc-border)] text-[var(--trc-ink-soft)] hover:border-[var(--trc-flame)]/50"
               }`}
             >
               {p.label}
@@ -154,23 +192,49 @@ export function GameLeaderboardsClient({
           ))}
         </div>
 
-        <span className="text-[11px] opacity-70">
+        <span className="text-[11px] text-[var(--trc-ink-muted)]">
           Qualification: {minMatches}+ verified ranked matches
         </span>
       </div>
 
+      {loadError ? (
+        <StatusBanner tone="error" title="Could not load rankings" message={loadError} />
+      ) : null}
+
+      {/* Signed-in Viewer's Own Standing when outside top 50 */}
+      {!loading && viewerEntry && !viewerInTopList ? (
+        <div className="rounded-2xl border border-[var(--trc-mint)]/45 bg-[var(--trc-mint-soft)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-sm font-black text-[var(--trc-mint)]">
+              #{viewerEntry.rank}
+            </span>
+            <span className="font-bold text-[var(--trc-ink)]">
+              Your Standing ({GAME_TABS.find((t) => t.id === gameType)?.label ?? gameType})
+            </span>
+          </div>
+          <div className="flex items-center gap-4 tabular-nums">
+            <span className="font-bold text-[var(--trc-flame)]">
+              {Math.round(viewerEntry.rating)} Rating
+            </span>
+            <span className="text-[var(--trc-ink-soft)]">
+              {viewerEntry.wins}/{viewerEntry.matches_completed} ({Math.round(viewerEntry.win_rate * 100)}% WR)
+            </span>
+          </div>
+        </div>
+      ) : null}
+
       {/* Leaderboard List */}
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-xs opacity-75 gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Loading standings...</span>
-        </div>
+        <LoadingSkeleton rows={6} dense />
       ) : entries.length === 0 ? (
         <div className="trc-card rounded-3xl p-8 text-center space-y-2">
-          <Trophy className="mx-auto h-7 w-7 text-amber-400/70" />
-          <div className="text-sm font-bold">No verified matches yet for this period</div>
-          <p className="text-xs opacity-75">
-            Play ranked matches in {GAME_TABS.find((t) => t.id === gameType)?.label ?? gameType} to qualify for this leaderboard.
+          <Trophy className="mx-auto h-7 w-7 text-[var(--trc-flame)]" />
+          <div className="text-sm font-bold text-[var(--trc-ink)]">
+            No verified matches yet for this period
+          </div>
+          <p className="text-xs text-[var(--trc-ink-muted)]">
+            Play ranked matches in {GAME_TABS.find((t) => t.id === gameType)?.label ?? gameType} to
+            qualify for this leaderboard.
           </p>
         </div>
       ) : (
@@ -181,7 +245,7 @@ export function GameLeaderboardsClient({
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs hover:bg-white/[0.02]"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 text-center font-mono text-sm font-black text-amber-300 shrink-0">
+                <div className="w-8 text-center font-mono text-sm font-black text-[var(--trc-flame)] shrink-0">
                   #{entry.rank}
                 </div>
                 {entry.player ? (
@@ -202,28 +266,28 @@ export function GameLeaderboardsClient({
 
               <div className="flex flex-wrap items-center gap-4 tabular-nums">
                 <div className="text-right">
-                  <div className="font-bold text-amber-300 text-sm">
+                  <div className="font-bold text-[var(--trc-mint)] text-sm">
                     {Math.round(entry.rating)}
                   </div>
-                  <div className="text-[10px] opacity-65">Rating</div>
+                  <div className="text-[10px] text-[var(--trc-ink-muted)]">Rating</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-semibold">
+                  <div className="font-semibold text-[var(--trc-ink)]">
                     {entry.wins}/{entry.matches_completed}
                   </div>
-                  <div className="text-[10px] opacity-65">
+                  <div className="text-[10px] text-[var(--trc-ink-muted)]">
                     {Math.round(entry.win_rate * 100)}% WR
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="inline-flex items-center gap-0.5 font-semibold text-orange-300">
+                  <div className="inline-flex items-center gap-0.5 font-semibold text-[var(--trc-flame)]">
                     <Flame className="h-3 w-3" />
                     {entry.best_streak}
                   </div>
-                  <div className="text-[10px] opacity-65">Best streak</div>
+                  <div className="text-[10px] text-[var(--trc-ink-muted)]">Best streak</div>
                 </div>
                 {!entry.is_qualified ? (
-                  <span className="rounded-full border border-zinc-600 px-2 py-0.5 text-[10px] opacity-70">
+                  <span className="rounded-full border border-[var(--trc-border)] px-2 py-0.5 text-[10px] text-[var(--trc-ink-muted)]">
                     Provisional
                   </span>
                 ) : null}

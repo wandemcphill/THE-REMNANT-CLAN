@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { EmptyState } from "@/components/ui/StatePrimitives";
+import { useEffect, useState } from "react";
+import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import {
   Stethoscope,
@@ -70,7 +70,7 @@ const STATUS_BADGE: Record<CoachingBookingStatus, string> = {
   pending: "border-amber-400/40 bg-amber-400/15 text-amber-200",
   reviewing: "border-sky-400/40 bg-sky-500/15 text-sky-200",
   scheduled: "border-emerald-400/45 bg-emerald-500/20 text-emerald-200",
-  completed: "border-purple-400/45 bg-purple-500/20 text-purple-200",
+  completed: "border-[var(--trc-blue)]/45 bg-[var(--trc-blue-soft)] text-[var(--trc-blue)]",
   declined: "border-rose-400/40 bg-rose-500/15 text-rose-200",
 };
 
@@ -103,11 +103,24 @@ export function CreatorClinicClient({
   const [whatsappContact, setWhatsappContact] = useState("");
   const [challenge, setChallenge] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [formMsg, setFormMsg] = useState<string | null>(null);
+  const [formNotice, setFormNotice] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
 
   // Staff Coaching Review Drafts
   const [slotDrafts, setSlotDrafts] = useState<Record<string, string>>({});
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
+  const [staffBusyId, setStaffBusyId] = useState<string | null>(null);
+  const [staffNotice, setStaffNotice] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [origin, setOrigin] = useState("https://theremnantclan.com");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   // Staff 1-Tap LIVE NOW Push & WhatsApp Blast State
   const [alertSlot, setAlertSlot] = useState<LiveAlertSlot>("live_now");
@@ -118,7 +131,10 @@ export function CreatorClinicClient({
     "State & Church Box Battles + Flash Recharge Card Spin-the-Wheel starting right now on @mumcyimisiioluwa!"
   );
   const [blasting, setBlasting] = useState(false);
-  const [blastMsg, setBlastMsg] = useState<string | null>(null);
+  const [blastNotice, setBlastNotice] = useState<{
+    tone: "success" | "error" | "warning";
+    message: string;
+  } | null>(null);
 
   async function submitBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -131,7 +147,7 @@ export function CreatorClinicClient({
     }
 
     setSubmitting(true);
-    setFormMsg(null);
+    setFormNotice(null);
     const supabase = createClient();
     const cleanHandle = tiktokHandle.trim().startsWith("@")
       ? tiktokHandle.trim()
@@ -154,14 +170,15 @@ export function CreatorClinicClient({
 
     setSubmitting(false);
     if (error) {
-      setFormMsg(`Error: ${error.message}`);
+      setFormNotice({ tone: "error", message: error.message });
       return;
     }
 
     setChallenge("");
-    setFormMsg(
-      `✓ Clinic Booking ${data.reference_code} submitted! Track Mumcy Imisi's review & session slot below.`
-    );
+    setFormNotice({
+      tone: "success",
+      message: `Clinic Booking ${data.reference_code} submitted! Track Mumcy Imisi's review & session slot below.`,
+    });
     router.refresh();
   }
 
@@ -169,29 +186,46 @@ export function CreatorClinicClient({
     booking: CoachingBooking,
     nextStatus: CoachingBookingStatus
   ) {
-    if (!currentUser) return;
-    const supabase = createClient();
-    const slot =
-      slotDrafts[booking.id] !== undefined
-        ? slotDrafts[booking.id]
-        : booking.scheduled_slot;
-    const note =
-      feedbackDrafts[booking.id] !== undefined
-        ? feedbackDrafts[booking.id]
-        : booking.coach_feedback;
+    if (!currentUser || staffBusyId) return;
+    setStaffBusyId(booking.id);
+    setStaffNotice(null);
+    try {
+      const supabase = createClient();
+      const slot =
+        slotDrafts[booking.id] !== undefined
+          ? slotDrafts[booking.id]
+          : booking.scheduled_slot;
+      const note =
+        feedbackDrafts[booking.id] !== undefined
+          ? feedbackDrafts[booking.id]
+          : booking.coach_feedback;
 
-    const { error } = await supabase
-      .from("coaching_bookings")
-      .update({
-        status: nextStatus,
-        scheduled_slot: slot?.trim() || null,
-        coach_feedback: note?.trim() || null,
-        reviewed_by: currentUser.id,
-      })
-      .eq("id", booking.id);
+      const { error } = await supabase
+        .from("coaching_bookings")
+        .update({
+          status: nextStatus,
+          scheduled_slot: slot?.trim() || null,
+          coach_feedback: note?.trim() || null,
+          reviewed_by: currentUser.id,
+        })
+        .eq("id", booking.id);
 
-    if (!error) {
+      if (error) {
+        setStaffNotice({ tone: "error", message: error.message });
+        return;
+      }
+      setStaffNotice({
+        tone: "success",
+        message: `Updated ${booking.reference_code} to ${nextStatus}.`,
+      });
       router.refresh();
+    } catch (err) {
+      setStaffNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "Could not update booking.",
+      });
+    } finally {
+      setStaffBusyId(null);
     }
   }
 
@@ -199,7 +233,7 @@ export function CreatorClinicClient({
     e.preventDefault();
     if (!currentUser || !alertHeadline.trim() || !alertBody.trim()) return;
     setBlasting(true);
-    setBlastMsg(null);
+    setBlastNotice(null);
 
     try {
       const response = await fetch("/api/automation/go-live-blast", {
@@ -220,32 +254,36 @@ export function CreatorClinicClient({
         fanout?: { considered?: number; pending?: number; reason?: string };
       };
       if (!response.ok || !data.ok) {
-        setBlastMsg(
-          data.blocked
+        setBlastNotice({
+          tone: data.blocked ? "warning" : "error",
+          message: data.blocked
             ? `Broadcast paused: ${data.error || data.fanout?.reason || "delivery disabled in settings"}`
-            : `Error: ${data.error || "Unable to send LIVE broadcast"}`
-        );
+            : data.error || "Unable to send LIVE broadcast",
+        });
         return;
       }
       const pending = data.fanout?.pending ?? 0;
       const considered = data.fanout?.considered ?? bellSubscriberCount;
-      setBlastMsg(
-        `✓ LIVE alert posted & queued for ${pending.toLocaleString()} deliverable recipients (${considered.toLocaleString()} audience matches).`
-      );
+      setBlastNotice({
+        tone: "success",
+        message: `LIVE alert posted & queued for ${pending.toLocaleString()} deliverable recipients (${considered.toLocaleString()} audience matches).`,
+      });
       router.refresh();
     } catch (err) {
-      setBlastMsg(
-        `Error: ${err instanceof Error ? err.message : "Network error sending LIVE broadcast"}`
-      );
+      setBlastNotice({
+        tone: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Network error sending LIVE broadcast",
+      });
     } finally {
       setBlasting(false);
     }
   }
 
   const whatsappBlastHref = `https://wa.me/?text=${encodeURIComponent(
-    `🔴 *${alertHeadline}*\n\n${alertBody}\n\n👉 Join TikTok LIVE: https://www.tiktok.com/@mumcyimisiioluwa/live\n👉 Vote & Enter Spin-the-Wheel on TRC HQ: ${
-      typeof window !== "undefined" ? window.location.origin : "http://localhost:3000"
-    }/live`
+    `*${alertHeadline}*\n\n${alertBody}\n\nJoin TikTok LIVE: https://www.tiktok.com/@mumcyimisiioluwa/live\nVote & Enter Spin-the-Wheel on TRC HQ: ${origin}/live`
   )}`;
 
   return (
@@ -297,11 +335,11 @@ export function CreatorClinicClient({
               onChange={(e) => setAlertSlot(e.target.value as LiveAlertSlot)}
               className="trc-field md:col-span-3"
             >
-              <option value="live_now">🔴 LIVE Right Now</option>
-              <option value="afternoon_2pm">☀️ 2:00 PM Show Bell</option>
-              <option value="night_8pm">🌙 8:00 PM Arena Show</option>
-              <option value="box_battle">⚔️ Box Battle Starting</option>
-              <option value="flash_giveaway">🎁 Flash Recharge Drop</option>
+              <option value="live_now">LIVE Right Now</option>
+              <option value="afternoon_2pm">2:00 PM Show Bell</option>
+              <option value="night_8pm">8:00 PM Arena Show</option>
+              <option value="box_battle">Box Battle Starting</option>
+              <option value="flash_giveaway">Flash Recharge Drop</option>
             </select>
             <input
               type="text"
@@ -329,8 +367,8 @@ export function CreatorClinicClient({
             </button>
           </form>
 
-          {blastMsg && (
-            <p className="text-xs font-bold text-emerald-300">{blastMsg}</p>
+          {blastNotice && (
+            <StatusBanner tone={blastNotice.tone} message={blastNotice.message} />
           )}
         </section>
       )}
@@ -374,7 +412,7 @@ export function CreatorClinicClient({
         <section className="trc-card rounded-3xl p-5 sm:p-6" data-clinic-booking="empty">
           <div className="mb-4">
             <span className="trc-eyebrow">
-              Step 3 · Submit Your @Handle
+              Step 2 · Submit Your @Handle
             </span>
             <h2 className="font-display text-lg font-bold text-white">
               Book Your Coaching / LIVE Clinic Slot
@@ -470,10 +508,8 @@ export function CreatorClinicClient({
               </span>
             </button>
 
-            {formMsg && (
-              <div className="rounded-xl border border-[var(--trc-mint)]/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[var(--trc-mint)]">
-                {formMsg}
-              </div>
+            {formNotice && (
+              <StatusBanner tone={formNotice.tone} message={formNotice.message} />
             )}
           </form>
           <div className="mt-4 space-y-2" data-clinic-followup="booking">
@@ -560,6 +596,10 @@ export function CreatorClinicClient({
             </div>
           </div>
 
+          {staffNotice && (
+            <StatusBanner tone={staffNotice.tone} message={staffNotice.message} />
+          )}
+
           <div className="trc-hairline-list">
             {staffQueue.map((b) => (
               <div
@@ -623,24 +663,35 @@ export function CreatorClinicClient({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
+                    disabled={staffBusyId === b.id}
                     onClick={() => updateBookingStaff(b, "reviewing")}
-                    className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-[11px] font-bold text-sky-200 cursor-pointer"
+                    className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-[11px] font-bold text-sky-200 cursor-pointer disabled:opacity-50"
                   >
                     Mark Reviewing
                   </button>
                   <button
                     type="button"
+                    disabled={staffBusyId === b.id}
                     onClick={() => updateBookingStaff(b, "scheduled")}
-                    className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-bold text-emerald-200 cursor-pointer"
+                    className="rounded-lg border border-emerald-400/45 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-bold text-emerald-200 cursor-pointer disabled:opacity-50"
                   >
-                    Schedule Session ✓
+                    Schedule Session
                   </button>
                   <button
                     type="button"
+                    disabled={staffBusyId === b.id}
                     onClick={() => updateBookingStaff(b, "completed")}
-                    className="rounded-lg border border-purple-400/45 bg-purple-500/20 px-3 py-1.5 text-[11px] font-bold text-purple-200 cursor-pointer"
+                    className="rounded-lg border border-[var(--trc-blue)]/45 bg-[var(--trc-blue-soft)] px-3 py-1.5 text-[11px] font-bold text-[var(--trc-blue)] cursor-pointer disabled:opacity-50"
                   >
                     Complete
+                  </button>
+                  <button
+                    type="button"
+                    disabled={staffBusyId === b.id}
+                    onClick={() => updateBookingStaff(b, "declined")}
+                    className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[11px] font-bold text-rose-200 cursor-pointer disabled:opacity-50"
+                  >
+                    Decline
                   </button>
                 </div>
               </div>

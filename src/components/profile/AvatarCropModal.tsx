@@ -27,6 +27,8 @@ export function AvatarCropModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setBusy(false);
+    setError(null);
     if (!file) {
       setImageEl(null);
       return;
@@ -47,6 +49,17 @@ export function AvatarCropModal({
     img.src = url;
     return () => URL.revokeObjectURL(url);
   }, [file]);
+
+  useEffect(() => {
+    if (!file) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !busy) {
+        onCancel();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [file, busy, onCancel]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -104,6 +117,7 @@ export function AvatarCropModal({
       await onConfirm(croppedFile);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not crop image");
+    } finally {
       setBusy(false);
     }
   }
@@ -115,7 +129,7 @@ export function AvatarCropModal({
       aria-modal="true"
       aria-label="Crop profile photo"
     >
-      <div className="w-full max-w-sm rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-5 text-[var(--trc-ink)] shadow-2xl space-y-4">
+      <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-5 text-[var(--trc-ink)] shadow-2xl space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Crop className="h-4 w-4 text-[var(--trc-blue)]" />

@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { denyUnlessPrivilege } from "@/lib/auth/api-role-gates";
 import { createClient } from "@/lib/supabase/server";
-import { quizPackTitle, READY_QUIZ_BANKS } from "@/lib/quiz-banks";
+import { drawReadyQuizPack, quizPackTitle } from "@/lib/quiz-banks";
+import { ALL_QUIZ_PACK_IDS } from "@/lib/quiz-packs/catalog";
+import type { QuizPackDifficulty } from "@/lib/quiz-packs/types";
 import type { Profile, QuizTheme } from "@/types/database";
 
-const THEMES = new Set<QuizTheme>([
-  "bible_quiz",
-  "general_knowledge",
-  "naija_culture",
-  "clan_trivia",
+const THEMES = new Set<QuizTheme>(ALL_QUIZ_PACK_IDS);
+const DIFFICULTIES = new Set<QuizPackDifficulty | "mixed">([
+  "mixed",
+  "easy",
+  "medium",
+  "hard",
 ]);
 
 export async function POST(request: Request) {
@@ -23,9 +26,15 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const theme = body?.theme as QuizTheme;
-  if (!THEMES.has(theme) || !READY_QUIZ_BANKS[theme]) {
+  if (!THEMES.has(theme)) {
     return NextResponse.json({ error: "Unknown quiz pack" }, { status: 400 });
   }
+
+  const rawCount = Number(body?.count);
+  const count = Number.isFinite(rawCount) ? Math.max(4, Math.min(30, Math.trunc(rawCount))) : 10;
+  const difficulty: QuizPackDifficulty | "mixed" = DIFFICULTIES.has(body?.difficulty)
+    ? body.difficulty
+    : "mixed";
 
   const affiliateId =
     typeof body?.affiliateId === "string" && body.affiliateId ? body.affiliateId : null;
@@ -93,8 +102,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const drawnQuestions = drawReadyQuizPack({ theme, count, difficulty });
   const { error: questionError } = await supabase.from("quiz_questions").insert(
-    READY_QUIZ_BANKS[theme].questions.map((question, index) => ({
+    drawnQuestions.map((question, index) => ({
       session_id: created.id,
       sort_order: index,
       prompt: question.prompt,

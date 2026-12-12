@@ -60,7 +60,7 @@ export function ReferralsHubClient({
   const myCount = currentUser?.referrals_count ?? myInvites.length;
 
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(
-    `Join me inside The Remnant Clan (TRC) — Official Digital HQ of Mumcy Imisi (@mumcyimisiioluwa)! Register free in 10 seconds to get +25 Welcome Bonus Points, enter Recharge Card Giveaways, Vote in Box Battles & Buy Cheap TikTok Coins:\n\n${inviteUrl}`
+    `Join me inside The Remnant Clan (TRC) — Official Digital HQ of Mumcy Imisi (@mumcyimisiioluwa)! Register free in 10 seconds to get +25 Welcome Bonus Points, play CHASE & Quiz Packs, Vote in Box Games & trade TRC Coins on P2P Market:\n\n${inviteUrl}`
   )}`;
 
   async function handleCopy() {
@@ -111,8 +111,8 @@ export function ReferralsHubClient({
             </h1>
             <p className="text-sm text-[var(--trc-ink-soft)] leading-relaxed">
               {currentUser
-                ? "Send the link below on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a raffle ticket."
-                : "Sign in to get a link you can send on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a raffle ticket."}
+                ? "Send the link below on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a loyalty ticket."
+                : "Sign in to get a link you can send on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a loyalty ticket."}
             </p>
 
             {currentUser ? (
@@ -284,7 +284,7 @@ export function ReferralsHubClient({
                       <div
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
                           rank === 1
-                            ? "bg-[var(--trc-blue)] text-white"
+                            ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)]"
                             : rank === 2
                             ? "bg-[var(--trc-surface-2)] text-[var(--trc-ink)]"
                             : rank === 3
@@ -300,6 +300,7 @@ export function ReferralsHubClient({
                           <img
                             src={r.avatar_url}
                             alt={r.display_name}
+                            loading="lazy"
                             className="h-full w-full object-cover"
                           />
                         ) : (
@@ -377,6 +378,7 @@ export function ReferralsHubClient({
                         <img
                           src={inv.avatar_url}
                           alt={inv.display_name}
+                          loading="lazy"
                           className="h-full w-full object-cover"
                         />
                       ) : (

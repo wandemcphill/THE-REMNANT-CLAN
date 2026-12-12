@@ -88,9 +88,9 @@ export function PlayerAvatarBadge({
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
           ) : null}
         </span>
-        <span className="flex flex-wrap items-center gap-1.5 text-[11px] opacity-80">
+        <span className="flex flex-wrap items-center gap-1.5 text-[11px] opacity-85">
           <span className="truncate">@{username}</span>
-          <span className="inline-flex items-center gap-0.5 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-1.5 py-0 text-[10px] font-bold text-indigo-200">
+          <span className="inline-flex items-center gap-0.5 rounded-full border border-[var(--trc-blue)]/40 bg-[var(--trc-blue-soft)] px-1.5 py-0 text-[10px] font-bold text-[var(--trc-blue)]">
             <Trophy className="h-2.5 w-2.5" />
             Lv.{level}
           </span>
@@ -113,7 +113,7 @@ export function PlayerAvatarBadge({
       <button
         type="button"
         onClick={() => onOpenProfile(userId)}
-        className="group inline-flex min-w-0 items-center rounded-xl p-1 -m-1 hover:bg-white/5 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="group inline-flex min-w-0 items-center rounded-xl p-1 -m-1 hover:bg-[var(--trc-surface-elevated)] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--trc-blue)]"
         title={`View ${displayName}'s profile`}
       >
         {inner}
@@ -124,7 +124,7 @@ export function PlayerAvatarBadge({
   return (
     <Link
       href={`/profile/${encodeURIComponent(username)}`}
-      className="group inline-flex min-w-0 items-center rounded-xl p-1 -m-1 hover:bg-white/5 transition"
+      className="group inline-flex min-w-0 items-center rounded-xl p-1 -m-1 hover:bg-[var(--trc-surface-elevated)] transition"
     >
       {inner}
     </Link>

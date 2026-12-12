@@ -61,16 +61,48 @@ export function useMatchmakingPulse(options: {
   }, [options.enabled]);
 
   const broadcastJoinPulse = useCallback((mode: string) => {
-    const ch = channelRef.current;
-    if (!ch) return;
+    const existing = channelRef.current;
+    if (existing) {
+      try {
+        void existing.send({
+          type: "broadcast",
+          event: "queue_activity",
+          payload: { mode, ts: Date.now() },
+        });
+      } catch {
+        // Best-effort wakeup; HTTP polling remains authoritative fallback
+      }
+      return;
+    }
+
+    // One-shot broadcast fallback when joining from idle before the queued effect mounts
+    if (
+      typeof window === "undefined" ||
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    ) {
+      return;
+    }
     try {
-      void ch.send({
-        type: "broadcast",
-        event: "queue_activity",
-        payload: { mode, ts: Date.now() },
+      const supabase = createClient();
+      const ephemeral = supabase.channel("trc:matchmaking:pulse", {
+        config: { broadcast: { self: false } },
+      });
+      ephemeral.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void ephemeral
+            .send({
+              type: "broadcast",
+              event: "queue_activity",
+              payload: { mode, ts: Date.now() },
+            })
+            .finally(() => {
+              void supabase.removeChannel(ephemeral);
+            });
+        }
       });
     } catch {
-      // Best-effort wakeup; HTTP polling remains authoritative fallback
+      // Best-effort only
     }
   }, []);
 

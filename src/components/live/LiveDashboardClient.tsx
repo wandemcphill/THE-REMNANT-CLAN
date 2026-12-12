@@ -67,6 +67,12 @@ export function LiveDashboardClient({
   const router = useRouter();
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>(initialChat);
   const [chatInput, setChatInput] = useState("");
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [gifterFeedback, setGifterFeedback] = useState<{
+    tone: "error" | "success";
+    message: string;
+  } | null>(null);
   const [contestants, setContestants] = useState<BoxApplication[]>(initialContestants);
   const [votedAppId, setVotedAppId] = useState<string | null>(initialVote);
   const [voteError, setVoteError] = useState<string | null>(null);
@@ -134,6 +140,26 @@ export function LiveDashboardClient({
           });
         }
       )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "live_chat_messages" },
+        (payload) => {
+          const row = payload.new as ChatMsg;
+          if (!row?.id) return;
+          setChatMessages((prev) =>
+            prev.map((m) => (m.id === row.id ? { ...m, ...row, user: m.user } : m))
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "live_chat_messages" },
+        (payload) => {
+          const oldRow = payload.old as { id?: string };
+          if (!oldRow?.id) return;
+          setChatMessages((prev) => prev.filter((m) => m.id !== oldRow.id));
+        }
+      )
       .subscribe();
 
     return () => {
@@ -147,41 +173,61 @@ export function LiveDashboardClient({
       router.push("/auth");
       return;
     }
-    if (!chatInput.trim()) return;
-
-    const supabase = createClient();
     const text = chatInput.trim();
-    setChatInput("");
-    const { data, error } = await supabase
-      .from("live_chat_messages")
-      .insert({ user_id: currentUser.id, body: text })
-      .select("*")
-      .single();
+    if (!text || chatBusy) return;
 
-    if (!error && data) {
-      setChatMessages((prev) => {
-        if (prev.some((m) => m.id === data.id)) return prev;
-        return [
-          {
-            ...(data as ChatMsg),
-            user: {
-              username: currentUser.username,
-              display_name: currentUser.display_name,
-              role: currentUser.role,
+    setChatError(null);
+    setChatBusy(true);
+    const supabase = createClient();
+    try {
+      const { data, error } = await supabase
+        .from("live_chat_messages")
+        .insert({ user_id: currentUser.id, body: text })
+        .select("*")
+        .single();
+
+      if (error) {
+        setChatError(
+          error.message.toLowerCase().includes("row-level security")
+            ? "You are currently muted in LIVE chat or do not have permission to post."
+            : error.message,
+        );
+        return;
+      }
+
+      if (data) {
+        setChatInput("");
+        setChatMessages((prev) => {
+          if (prev.some((m) => m.id === data.id)) return prev;
+          return [
+            {
+              ...(data as ChatMsg),
+              user: {
+                username: currentUser.username,
+                display_name: currentUser.display_name,
+                role: currentUser.role,
+              },
             },
-          },
-          ...prev,
-        ];
-      });
+            ...prev,
+          ];
+        });
+      }
+    } catch {
+      setChatError("Network error while posting to LIVE chat.");
+    } finally {
+      setChatBusy(false);
     }
   }
 
   async function deleteChatMessage(id: string) {
+    setChatError(null);
     const supabase = createClient();
     const { error } = await supabase.from("live_chat_messages").delete().eq("id", id);
-    if (!error) {
-      setChatMessages((prev) => prev.filter((m) => m.id !== id));
+    if (error) {
+      setChatError(error.message);
+      return;
     }
+    setChatMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
   async function handleVote(appId: string) {
@@ -236,28 +282,40 @@ export function LiveDashboardClient({
     e.preventDefault();
     if (!selectedGifterId) return;
     setUpdatingGifter(true);
+    setGifterFeedback(null);
     const supabase = createClient();
     const target = gifters.find((g) => g.id === selectedGifterId);
     const delta = parseInt(manualCoinsDelta, 10) || 0;
 
-    if (target && delta > 0) {
-      const nextScore = Number(target.gifter_coins_manual || 0) + delta;
-      const { error } = await supabase
-        .from("profiles")
-        .update({ gifter_coins_manual: nextScore })
-        .eq("id", target.id);
+    try {
+      if (target && delta > 0) {
+        const nextScore = Number(target.gifter_coins_manual || 0) + delta;
+        const { error } = await supabase
+          .from("profiles")
+          .update({ gifter_coins_manual: nextScore })
+          .eq("id", target.id);
 
-      if (!error) {
-        setGifters((prev) =>
-          [...prev]
-            .map((g) =>
-              g.id === target.id ? { ...g, gifter_coins_manual: nextScore } : g
-            )
-            .sort((a, b) => Number(b.gifter_coins_manual) - Number(a.gifter_coins_manual))
-        );
+        if (error) {
+          setGifterFeedback({ tone: "error", message: error.message });
+        } else {
+          setGifters((prev) =>
+            [...prev]
+              .map((g) =>
+                g.id === target.id ? { ...g, gifter_coins_manual: nextScore } : g
+              )
+              .sort((a, b) => Number(b.gifter_coins_manual) - Number(a.gifter_coins_manual))
+          );
+          setGifterFeedback({
+            tone: "success",
+            message: `Updated ${target.display_name} (+${delta.toLocaleString()}).`,
+          });
+        }
       }
+    } catch {
+      setGifterFeedback({ tone: "error", message: "Network error updating gifter tally." });
+    } finally {
+      setUpdatingGifter(false);
     }
-    setUpdatingGifter(false);
   }
 
   const totalVotes = Math.max(
@@ -382,7 +440,8 @@ export function LiveDashboardClient({
                     {canRemove && (
                       <button
                         type="button"
-                        onClick={() => deleteChatMessage(msg.id)}
+                        aria-label="Delete chat message"
+                        onClick={() => void deleteChatMessage(msg.id)}
                         className="cursor-pointer text-[var(--trc-ink-muted)] hover:text-[var(--trc-flame)]"
                       >
                         <Trash2 className="h-3 w-3" />
@@ -412,6 +471,12 @@ export function LiveDashboardClient({
               </button>
             ))}
           </div>
+
+          {chatError ? (
+            <div className="px-3 pt-2">
+              <StatusBanner tone="error" message={chatError} />
+            </div>
+          ) : null}
 
           <form onSubmit={sendChat} className="flex items-center gap-2 p-3">
             <input
@@ -649,6 +714,9 @@ export function LiveDashboardClient({
                     Add
                   </button>
                 </div>
+                {gifterFeedback ? (
+                  <StatusBanner tone={gifterFeedback.tone} message={gifterFeedback.message} />
+                ) : null}
               </form>
             )}
 

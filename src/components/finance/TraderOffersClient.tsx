@@ -86,7 +86,10 @@ export function TraderOffersClient({
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   function patch<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -95,15 +98,19 @@ export function TraderOffersClient({
 
   function loadOffer(offer: TraderOfferRow) {
     if (offer.status === "admin_paused") {
-      setMsg(
-        "This offer is administrator-paused. You cannot resume it — contact platform operations."
-      );
+      setNotice({
+        tone: "error",
+        message:
+          "This offer is administrator-paused. You cannot resume it — contact platform operations.",
+      });
       return;
     }
     if (offer.admin_closed || offer.status === "closed") {
-      setMsg(
-        "This offer was closed by an administrator (or is closed). Traders cannot reopen administrator-closed offers."
-      );
+      setNotice({
+        tone: "error",
+        message:
+          "This offer was closed by an administrator (or is closed). Traders cannot reopen administrator-closed offers.",
+      });
       return;
     }
     setDraft({
@@ -126,14 +133,17 @@ export function TraderOffersClient({
           ? offer.status
           : "active",
     });
-    setMsg("Offer loaded into the form. Saving updates this side and asset.");
+    setNotice({
+      tone: "info",
+      message: "Offer loaded into the form. Saving updates this side and asset.",
+    });
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const rate = Number(draft.rate_ngn);
     if (!Number.isFinite(rate) || rate <= 0) {
-      setMsg("Enter a positive NGN rate.");
+      setNotice({ tone: "error", message: "Enter a positive NGN rate." });
       return;
     }
     if (
@@ -141,11 +151,14 @@ export function TraderOffersClient({
       draft.asset_unit === "trc_coin" &&
       draft.available_qty.trim() === ""
     ) {
-      setMsg("Available quantity is required for a TRC Coin sell offer.");
+      setNotice({
+        tone: "error",
+        message: "Available quantity is required for a TRC Coin sell offer.",
+      });
       return;
     }
     if (draft.side === "buy" && draft.buy_capacity.trim() === "") {
-      setMsg("Buy capacity is required.");
+      setNotice({ tone: "error", message: "Buy capacity is required." });
       return;
     }
 
@@ -177,33 +190,26 @@ export function TraderOffersClient({
     }
 
     setBusy(true);
-    setMsg(null);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_trader_upsert_offer", {
-      p_payload: payload,
-    });
-    setBusy(false);
-    if (error) {
-      setMsg(error.message);
-      return;
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_trader_upsert_offer", {
+        p_payload: payload,
+      });
+      if (error) {
+        setNotice({ tone: "error", message: error.message });
+        return;
+      }
+      setNotice({ tone: "success", message: "Offer saved." });
+      router.refresh();
+    } catch (err) {
+      setNotice({
+        tone: "error",
+        message: err instanceof Error ? err.message : "Could not save offer.",
+      });
+    } finally {
+      setBusy(false);
     }
-    setMsg("Offer saved.");
-    router.refresh();
-  }
-
-  function feedbackTone(text: string): "success" | "error" | "info" {
-    if (text === "Offer saved." || text.startsWith("Offer loaded")) return "success";
-    const lower = text.toLowerCase();
-    if (
-      lower.includes("cannot") ||
-      lower.includes("required") ||
-      lower.includes("enter a") ||
-      lower.includes("closed") ||
-      lower.includes("paused")
-    ) {
-      return "error";
-    }
-    return "info";
   }
 
   return (
@@ -224,7 +230,7 @@ export function TraderOffersClient({
           One live offer per side, asset, and NGN. Saving locks the rate for new orders.
         </p>
       </div>
-      {msg ? <StatusBanner tone={feedbackTone(msg)} message={msg} /> : null}
+      {notice ? <StatusBanner tone={notice.tone} message={notice.message} /> : null}
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <label className="text-xs text-zinc-400">
           Side

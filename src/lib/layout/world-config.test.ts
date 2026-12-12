@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   PREHYDRATION_WORLD_SCRIPT,
+  STAGE_RAIL_LINKS,
+  VAULT_RAIL_LINKS,
+  isNavLinkActive,
   resolveWorldForPath,
 } from "@/lib/layout/world-config";
 
@@ -118,5 +121,19 @@ describe("resolveWorldForPath", () => {
 
   it("keeps the prehydration script syntactically valid JS", () => {
     expect(() => new Function(PREHYDRATION_WORLD_SCRIPT)).not.toThrow();
+  });
+
+  it("enforces exact matching for /live and /wallet so sibling child routes do not double-highlight", () => {
+    const liveOverview = STAGE_RAIL_LINKS.find((l) => l.href === "/live")!;
+    const liveStage = STAGE_RAIL_LINKS.find((l) => l.href === "/live/stage")!;
+    expect(isNavLinkActive("/live", liveOverview)).toBe(true);
+    expect(isNavLinkActive("/live/stage", liveOverview)).toBe(false);
+    expect(isNavLinkActive("/live/stage", liveStage)).toBe(true);
+
+    const walletOverview = VAULT_RAIL_LINKS.find((l) => l.href === "/wallet")!;
+    const dailyClaim = VAULT_RAIL_LINKS.find((l) => l.href === "/wallet/claim")!;
+    expect(isNavLinkActive("/wallet", walletOverview)).toBe(true);
+    expect(isNavLinkActive("/wallet/claim", walletOverview)).toBe(false);
+    expect(isNavLinkActive("/wallet/claim", dailyClaim)).toBe(true);
   });
 });

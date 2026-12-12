@@ -71,7 +71,7 @@ export function OpsSidebar({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                         active
-                          ? "bg-[var(--trc-blue)] text-white shadow-sm"
+                          ? "bg-[var(--trc-blue)] text-[var(--trc-blue-ink)] shadow-sm"
                           : "text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)]"
                       }`}
                     >

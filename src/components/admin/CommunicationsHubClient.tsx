@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { EmptyState, LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
 import { renderTemplate, templateForEvent, TEMPLATES } from "@/lib/communications/templates";
 import { failureVisibilityNote } from "@/lib/communications/retry-policy";
@@ -174,6 +174,7 @@ export function CommunicationsHubClient({
 
   const [msg, setMsg] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
+  const [confirmCancelQueued, setConfirmCancelQueued] = useState(false);
 
   // Worker console & readiness state
   const [workerLimit, setWorkerLimit] = useState("25");
@@ -505,21 +506,19 @@ export function CommunicationsHubClient({
   async function cancelQueued() {
     const targetEvent = filterEvent || eventType;
     const targetContext = filterContext.trim() || contextId.trim() || null;
-    const confirmed = window.confirm(
-      `Cancel all pending messages for event "${targetEvent}"${
-        targetContext ? ` (context ${targetContext})` : " (ALL contexts)"
-      }? This marks them suppressed.`
-    );
-    if (!confirmed) return;
     setBusy(true);
-    const supabase = createClient();
-    const { data, error } = await supabase.rpc("trc_comm_cancel_pending", {
-      p_event_type: targetEvent,
-      p_context_id: targetContext,
-    });
-    setBusy(false);
-    setMsg(error ? error.message : `Cancelled ${data?.cancelled ?? 0} pending messages.`);
-    await Promise.all([refresh(), loadOutbox()]);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_comm_cancel_pending", {
+        p_event_type: targetEvent,
+        p_context_id: targetContext,
+      });
+      setConfirmCancelQueued(false);
+      setMsg(error ? error.message : `Cancelled ${data?.cancelled ?? 0} pending messages.`);
+      await Promise.all([refresh(), loadOutbox()]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveOperations(event: React.FormEvent) {
@@ -797,13 +796,13 @@ export function CommunicationsHubClient({
           </li>
           <li className="trc-row flex items-center justify-between gap-3">
             <p className="trc-eyebrow">Budget today</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">
               {overview.spent_today_minor ?? 0}/{overview.daily_budget_minor ?? 0}
             </p>
           </li>
           <li className="trc-row flex items-center justify-between gap-3">
             <p className="trc-eyebrow">Per member / day</p>
-            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">
               {overview.max_per_user_per_day ?? 0}
             </p>
           </li>
@@ -844,10 +843,10 @@ export function CommunicationsHubClient({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="trc-eyebrow">Inspector</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
               Outbox &amp; failure inspector
             </h2>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
               Inspect recent sanitized outbox rows without exposing member phone numbers or emails.
               Requeue checks active opt-in consent before resetting a row to pending.
             </p>
@@ -926,7 +925,7 @@ export function CommunicationsHubClient({
         </div>
 
         {outboxLoading ? (
-          <p className="text-xs text-zinc-500">Loading outbox rows…</p>
+          <LoadingSkeleton rows={3} />
         ) : outboxRows.length === 0 ? (
           <EmptyState
             eyebrow="Outbox"
@@ -1008,7 +1007,7 @@ export function CommunicationsHubClient({
       >
         <div>
           <p className="trc-eyebrow">Controls</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Safeguards &amp; rate card</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Safeguards &amp; rate card</h2>
         </div>
         <label className="trc-row flex items-center gap-2 text-xs text-zinc-200">
           <input
@@ -1184,7 +1183,7 @@ export function CommunicationsHubClient({
       >
         <div>
           <p className="trc-eyebrow">Ledger</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Filters</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Filters</h2>
         </div>
         <div className="grid gap-2 sm:grid-cols-5">
           <select
@@ -1250,7 +1249,7 @@ export function CommunicationsHubClient({
       >
         <div>
           <p className="trc-eyebrow">Compose</p>
-          <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Campaign builder</h2>
+          <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">Campaign builder</h2>
         </div>
         <p className="text-xs text-zinc-400">
           Dry run does not queue. Test delivery goes only to the administrator allowlist. A real
@@ -1346,14 +1345,35 @@ export function CommunicationsHubClient({
           >
             Queue eligible members
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void cancelQueued()}
-            className="trc-btn-quiet border-rose-400/40 text-rose-200 disabled:opacity-50"
-          >
-            Cancel pending
-          </button>
+          {confirmCancelQueued ? (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void cancelQueued()}
+                className="rounded-xl border border-rose-500/50 bg-rose-500/20 px-4 py-2 text-xs font-bold text-rose-200 disabled:opacity-50"
+              >
+                Confirm cancel pending ({filterEvent || eventType})
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmCancelQueued(false)}
+                className="trc-btn-quiet disabled:opacity-50"
+              >
+                Keep pending
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setConfirmCancelQueued(true)}
+              className="trc-btn-quiet border-rose-400/40 text-rose-400 disabled:opacity-50"
+            >
+              Cancel pending
+            </button>
+          )}
         </div>
       </form>
     </div>

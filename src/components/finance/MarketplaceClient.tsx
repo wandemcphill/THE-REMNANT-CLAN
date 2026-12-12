@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DetailDrawer } from "@/components/ui/DetailDrawer";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/client";
@@ -44,6 +45,7 @@ type Props = {
 };
 
 export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Props) {
+  const router = useRouter();
   const [nationality, setNationality] = useState("");
   const [country, setCountry] = useState("");
   const [asset, setAsset] = useState<"all" | "trc_coin" | "tiktok_coin">("trc_coin");
@@ -118,22 +120,30 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
     setBusy(offer.id);
     setMessage(null);
     setOrderOpened(false);
-    const supabase = createClient();
-    const { error } = await supabase.rpc("trc_p2p_create_order", {
-      p_offer_id: offer.id,
-      p_coin_qty: amount,
-      p_expected_rate: offer.rate_ngn,
-      p_idempotency_key: idempotencyKey,
-      p_payment_method: method,
-    });
-    setBusy(null);
-    if (error) {
-      setMessage(error.message);
-      return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("trc_p2p_create_order", {
+        p_offer_id: offer.id,
+        p_coin_qty: amount,
+        p_expected_rate: offer.rate_ngn,
+        p_idempotency_key: idempotencyKey,
+        p_payment_method: method,
+      });
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+      delete pendingOrderKeys.current[intentKey];
+      setOrderOpened(true);
+      setMessage(openedOrderMessage(mode, method));
+      router.refresh();
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "Network error opening order."
+      );
+    } finally {
+      setBusy(null);
     }
-    delete pendingOrderKeys.current[intentKey];
-    setOrderOpened(true);
-    setMessage(openedOrderMessage(mode, method));
   }
 
   if (loadError) {
@@ -272,7 +282,16 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold text-[var(--trc-ink)]">
-                      {traderLabel}
+                      {offer.trader?.username || offer.profile?.username ? (
+                        <Link
+                          href={`/profile/${offer.trader?.username || offer.profile?.username}`}
+                          className="hover:text-[var(--trc-blue)] hover:underline"
+                        >
+                          {traderLabel}
+                        </Link>
+                      ) : (
+                        traderLabel
+                      )}
                       {offer.profile?.status === "approved" ? (
                         <span className="ml-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-mint-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--trc-mint)]">
                           Verified

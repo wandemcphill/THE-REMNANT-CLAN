@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/StatePrimitives";
 import { useRouter } from "next/navigation";
 import {
@@ -42,9 +42,11 @@ export function TikTokAcademyClient({
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [tutorialItems, setTutorialItems] = useState<TikTokTutorial[]>(tutorials);
   const [activeTutorial, setActiveTutorial] = useState<TikTokTutorial | null>(
     tutorials[0] || null
   );
+  const viewedIdsRef = useRef<Set<string>>(new Set());
   const [regModalOpen, setRegModalOpen] = useState(false);
   const [showUploadForm, setShowUploadForm] = useState(false);
 
@@ -62,7 +64,7 @@ export function TikTokAcademyClient({
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const filtered = tutorials.filter((t) => {
+  const filtered = tutorialItems.filter((t) => {
     if (selectedCategory !== "All" && t.category !== selectedCategory) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
@@ -72,6 +74,31 @@ export function TikTokAcademyClient({
       (t.key_steps || []).some((s) => s.toLowerCase().includes(q))
     );
   });
+
+  useEffect(() => {
+    setTutorialItems(tutorials);
+  }, [tutorials]);
+
+  useEffect(() => {
+    if (!currentUser || !activeTutorial?.id) return;
+    if (viewedIdsRef.current.has(activeTutorial.id)) return;
+    viewedIdsRef.current.add(activeTutorial.id);
+    const targetId = activeTutorial.id;
+    const supabase = createClient();
+    void supabase
+      .rpc("trc_increment_media_view", { p_kind: "tutorial", p_id: targetId })
+      .then(({ data, error: rpcErr }) => {
+        if (rpcErr || typeof data !== "number") return;
+        setTutorialItems((prev) =>
+          prev.map((item) =>
+            item.id === targetId ? { ...item, views_count: data } : item
+          )
+        );
+        setActiveTutorial((prev) =>
+          prev && prev.id === targetId ? { ...prev, views_count: data } : prev
+        );
+      });
+  }, [currentUser, activeTutorial?.id]);
 
   useEffect(() => {
     try {
@@ -172,12 +199,16 @@ export function TikTokAcademyClient({
     }
 
     if (data) {
-      setActiveTutorial(data as TikTokTutorial);
+      const created = data as TikTokTutorial;
+      setTutorialItems((prev) => [created, ...prev]);
+      setActiveTutorial(created);
     }
     setTitle("");
     setSummary("");
     setStepsMultiline("");
     setVideoUrl("");
+    setThumbnailUrl(null);
+    setDurationLabel("05:00");
     setShowUploadForm(false);
     router.refresh();
   }
@@ -232,7 +263,8 @@ export function TikTokAcademyClient({
           <button
             type="button"
             onClick={() => setShowUploadForm(false)}
-            className="absolute right-4 top-4 rounded-full p-1 text-zinc-400 hover:bg-white/10"
+            aria-label="Close tutorial upload form"
+            className="absolute right-4 top-4 rounded-full p-1 text-zinc-400 hover:bg-white/10 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -473,8 +505,8 @@ export function TikTokAcademyClient({
           />
         </div>
         <span className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-extrabold text-[var(--trc-mint)] tabular-nums">
-          {completedIds.filter((id) => tutorials.some((t) => t.id === id)).length}/
-          {tutorials.length} Lessons Completed
+          {completedIds.filter((id) => tutorialItems.some((t) => t.id === id)).length}/
+          {tutorialItems.length} Lessons Completed
         </span>
       </div>
 
@@ -487,7 +519,7 @@ export function TikTokAcademyClient({
             onClick={() => setSelectedCategory(cat)}
             className={`shrink-0 cursor-pointer text-xs font-bold ${
               selectedCategory === cat
-                ? "rounded-xl bg-amber-400 px-4 py-2 text-black"
+                ? "rounded-xl bg-[var(--trc-blue)] px-4 py-2 text-[var(--trc-blue-ink)]"
                 : "trc-btn-quiet"
             }`}
           >
@@ -521,6 +553,7 @@ export function TikTokAcademyClient({
                   <img
                     src={tut.thumbnail_url}
                     alt=""
+                    loading="lazy"
                     className="h-full w-full object-cover opacity-80"
                   />
                 )}
