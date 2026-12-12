@@ -307,7 +307,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         }
         // Restrict force_timeout strictly to staff or actual participants of this match.
         if (
-          body.action.gameType === "quiz_arena" &&
+          (body.action.gameType === "quiz_arena" || body.action.gameType === "chase") &&
           body.action.type === "force_timeout" &&
           !auth.isStaff
         ) {

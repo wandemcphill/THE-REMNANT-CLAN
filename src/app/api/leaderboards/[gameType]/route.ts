@@ -58,26 +58,51 @@ export async function GET(
 
   const minMatches = Number(configRow?.min_matches_for_leaderboard ?? 3);
 
-  const { data: rowsRaw, error } = await withPublicProfileColumns((cols) =>
-    supabase
-      .from("trc_game_leaderboard_periods")
-      .select(
-        `user_id, rating, season_points, matches_completed, wins, current_streak, best_streak, total_performance, updated_at, player:profiles!trc_game_leaderboard_periods_user_id_fkey(${cols})`,
-      )
-      .eq("game_type", gameType)
-      .eq("period_type", periodType)
-      .eq("period_key", periodKey)
-      .order("rating", { ascending: false })
-      .order("season_points", { ascending: false })
-      .order("wins", { ascending: false })
-      .limit(limit),
-  );
+  const [{ data: qualRaw, error: qualErr }, { data: provRaw, error: provErr }] =
+    await Promise.all([
+      withPublicProfileColumns((cols) =>
+        supabase
+          .from("trc_game_leaderboard_periods")
+          .select(
+            `user_id, rating, season_points, matches_completed, wins, current_streak, best_streak, total_performance, updated_at, player:profiles!trc_game_leaderboard_periods_user_id_fkey(${cols})`,
+          )
+          .eq("game_type", gameType)
+          .eq("period_type", periodType)
+          .eq("period_key", periodKey)
+          .gte("matches_completed", minMatches)
+          .order("rating", { ascending: false })
+          .order("season_points", { ascending: false })
+          .order("wins", { ascending: false })
+          .limit(limit),
+      ),
+      withPublicProfileColumns((cols) =>
+        supabase
+          .from("trc_game_leaderboard_periods")
+          .select(
+            `user_id, rating, season_points, matches_completed, wins, current_streak, best_streak, total_performance, updated_at, player:profiles!trc_game_leaderboard_periods_user_id_fkey(${cols})`,
+          )
+          .eq("game_type", gameType)
+          .eq("period_type", periodType)
+          .eq("period_key", periodKey)
+          .lt("matches_completed", minMatches)
+          .order("rating", { ascending: false })
+          .order("season_points", { ascending: false })
+          .order("wins", { ascending: false })
+          .limit(limit),
+      ),
+    ]);
 
+  const error = qualErr ?? provErr;
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const rows = ((rowsRaw ?? []) as Array<Record<string, unknown>>).map((r, index) => {
+  const combinedRaw = [
+    ...((qualRaw ?? []) as Array<Record<string, unknown>>),
+    ...((provRaw ?? []) as Array<Record<string, unknown>>),
+  ].slice(0, limit);
+
+  const rows = combinedRaw.map((r, index) => {
     const matchesCompleted = Number(r.matches_completed ?? 0);
     const wins = Number(r.wins ?? 0);
     const totalPerf = Number(r.total_performance ?? 0);

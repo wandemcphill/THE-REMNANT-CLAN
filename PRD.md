@@ -69,7 +69,7 @@
 | **Partners (Sponsors / Advertisers)** | Featured on Home + Partners Hub + Brand/Business Page | **Post promotional photos, albums & 2-min videos** | **Mumcy Imisi ↔ Partner** | Advertise businesses/products, sponsor Box Games/Giveaways/Missions, view live ad analytics |
 | **Affiliate Community Owners** | Affiliate Creator Hub + Dedicated Host Page | Manage own Upcoming Box Games, Weekly Schedule, bio & **Community Member Count (number only)** | **Mumcy Imisi ↔ Affiliate Owner** | Promote their TikTok communities with one-click deep-links straight to TikTok |
 | **Subscribers** *(Mumcy Imisi's TikTok Subscribers)* | **Subscribers Page List ONLY** (**Picture + TikTok `@username` only** — no individual profile page) | Like & comment on posts; join events & vote | **No DMs** | Exclusive eligibility for **Subscriber-Only Giveaways, Raffles & Special Programs** |
-| **Community Members** | Counted in Top Live Registered Users Counter + Clan Passport | Like & comment on posts/albums/videos; register for Box Games; vote | **No DMs** *(uses public comments, LIVE chat & Help Segment)* | Join Giveaways & Raffles, earn Loyalty Points via Missions, request support in Help Segment |
+| **Community Members** | Counted in Top Live Registered Users Counter + Clan Passport + `/directory` | Like & comment on posts/albums/videos; register for Box Games & CHASE; vote | **Progressive Member-to-Member DMs** *(Stage 0–4 + Paid Recipient Passes; strictly blocked from Mumcy Imisi & protected roles — see §6.9)* | Join Giveaways & Raffles, earn Loyalty Points via Missions, compete in CHASE/Arena, request support in Help Segment |
 
 ---
 
@@ -87,10 +87,10 @@ Companion command screen active alongside TikTok LIVE sessions:
 - **Register for Box Games**
 - **Live Voting** (audience polls & battle round voting)
 - **Join Giveaways & Raffles**
-- **Community Chat** (moderated public live-room stream — zero private member-to-member DMs)
+- **Community Chat** (moderated public live-room stream; private member-to-member DMs live separately in `/messages` under §6.9 rules)
 - **LIVE Announcements**
 - **Mission Tracking** & **Loyalty Points** counter
-- **Manual Top Gifter Updates** leaderboard
+- **Manual Top Gifter Updates & Verified Gifter Tier 0–6** leaderboard
 
 ### 6.3 Events, Box Games & Voting (`/battles`)
 - **8 Pre-Configured Flagship Box Games**:

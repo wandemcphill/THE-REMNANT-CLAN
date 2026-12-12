@@ -22,14 +22,14 @@ export default async function CommunityDirectoryPage() {
       ? await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper, player_level, gifter_tier, follower_count"
+            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, state_of_origin, country, is_destiny_helper, privacy_settings, player_level, gifter_tier, follower_count"
           )
           .order("role", { ascending: true })
           .order("created_at", { ascending: true })
       : await supabase
           .from("profiles")
           .select(
-            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper, player_level, gifter_tier, follower_count"
+            "id, username, display_name, tiktok_handle, role, is_verified, avatar_url, city, country, is_destiny_helper, privacy_settings, player_level, gifter_tier, follower_count"
           )
           .order("role", { ascending: true })
           .order("created_at", { ascending: true });
@@ -95,8 +95,14 @@ export default async function CommunityDirectoryPage() {
   }
 
   // Show all Leadership/Gifters/Partners/Affiliates, Subscribed Community Members, and members with completed location profiles
-  const entries: DirectoryMemberCard[] = ((profilesRaw || []) as DirectoryProfile[])
+  // (excluding members who explicitly set discoverable = false).
+  const entries: DirectoryMemberCard[] = ((profilesRaw || []) as Array<
+    DirectoryProfile & { privacy_settings?: { discoverable?: boolean } | null }
+  >)
     .filter((p) => {
+      if (p.id !== user?.id && p.privacy_settings?.discoverable === false) {
+        return false;
+      }
       const comms = communitiesByUser.get(p.id) || [];
       return (
         p.role !== "member" ||

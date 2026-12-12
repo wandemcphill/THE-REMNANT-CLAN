@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { CheckCircle2, Gift, Lock, Search, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Gift, Lock, Search, Sparkles, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageChrome";
 import {
   type CatalogCategory,
@@ -32,7 +31,78 @@ export function StickerMarketplaceClient({
   const [search, setSearch] = useState("");
   const [ownedIds, setOwnedIds] = useState<string[]>(initialOwnedPackIds);
   const [busyPackId, setBusyPackId] = useState<string | null>(null);
+  const [giftPackTarget, setGiftPackTarget] = useState<CatalogPack | null>(null);
+  const [recipientQuery, setRecipientQuery] = useState("");
+  const [recipientResults, setRecipientResults] = useState<
+    Array<{ id: string; username: string; display_name: string }>
+  >([]);
+  const [selectedRecipient, setSelectedRecipient] = useState<{
+    id: string;
+    username: string;
+    display_name: string;
+  } | null>(null);
+  const [giftingBusy, setGiftingBusy] = useState(false);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!giftPackTarget) return;
+    let active = true;
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/discovery?tab=active&limit=12&q=${encodeURIComponent(recipientQuery.trim())}`,
+        );
+        const json = (await res.json().catch(() => ({}))) as {
+          items?: Array<{ id: string; username: string; display_name: string }>;
+        };
+        if (active && Array.isArray(json.items)) {
+          setRecipientResults(json.items);
+        }
+      } catch {
+        // ignore transient search failures
+      }
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [giftPackTarget, recipientQuery]);
+
+  async function handleConfirmGiftPack() {
+    if (!giftPackTarget || !selectedRecipient || giftingBusy) return;
+    setGiftingBusy(true);
+    setBanner(null);
+    try {
+      const idempotencyKey =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+      const res = await fetch("/api/stickers/gift", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packId: giftPackTarget.id,
+          recipientUserId: selectedRecipient.id,
+          contextType: "sticker_marketplace",
+          idempotencyKey,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setBanner({ tone: "error", text: data.error || "Could not gift sticker pack." });
+        return;
+      }
+      setBanner({
+        tone: "success",
+        text: `Gifted ${giftPackTarget.title} permanently to @${selectedRecipient.username}!`,
+      });
+      setGiftPackTarget(null);
+      setSelectedRecipient(null);
+      setRecipientQuery("");
+    } finally {
+      setGiftingBusy(false);
+    }
+  }
 
   const ownedSet = useMemo(() => {
     const s = new Set(ownedIds);
@@ -203,13 +273,25 @@ export function StickerMarketplaceClient({
                     )}
 
                     {pack.is_giftable ? (
-                      <Link
-                        href="/directory"
-                        title="Pick a member from Directory or a game to gift this pack"
-                        className="trc-btn-quiet inline-flex min-h-9 items-center gap-1 px-2.5 text-xs"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isAuthenticated) {
+                            setBanner({
+                              tone: "error",
+                              text: "Sign in to gift a sticker pack to another member.",
+                            });
+                            return;
+                          }
+                          setGiftPackTarget(pack);
+                          setSelectedRecipient(null);
+                          setRecipientQuery("");
+                        }}
+                        title="Gift this sticker pack permanently to a player"
+                        className="trc-btn-quiet inline-flex min-h-9 items-center gap-1 px-2.5 text-xs cursor-pointer"
                       >
                         <Gift className="h-3.5 w-3.5 text-amber-300" /> Gift
-                      </Link>
+                      </button>
                     ) : null}
                   </div>
                 </article>
@@ -302,6 +384,89 @@ export function StickerMarketplaceClient({
           })}
         </div>
       </section>
+
+      {giftPackTarget ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gift sticker pack"
+        >
+          <div className="trc-sheet w-full max-w-md rounded-2xl border border-amber-400/35 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-white truncate">
+                  Gift {giftPackTarget.title}
+                </h3>
+                <p className="text-xs text-amber-300">
+                  {giftPackTarget.price_trc} TRC · Permanent recipient unlock
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGiftPackTarget(null)}
+                className="rounded-lg p-1.5 text-zinc-400 hover:text-white cursor-pointer"
+                aria-label="Close gift modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <input
+              type="search"
+              value={recipientQuery}
+              onChange={(e) => setRecipientQuery(e.target.value)}
+              placeholder="Search member username or display name..."
+              className="trc-field w-full text-sm"
+            />
+
+            <div className="max-h-48 space-y-1.5 overflow-y-auto">
+              {recipientResults.length === 0 ? (
+                <p className="text-xs text-zinc-400">No matching members found.</p>
+              ) : (
+                recipientResults.map((member) => {
+                  const active = selectedRecipient?.id === member.id;
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() => setSelectedRecipient(member)}
+                      className={`w-full flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs cursor-pointer ${
+                        active
+                          ? "border-amber-400 bg-amber-500/15 text-amber-100"
+                          : "border-white/10 bg-white/[0.03] text-zinc-200 hover:border-white/25"
+                      }`}
+                    >
+                      <span className="font-semibold truncate">{member.display_name}</span>
+                      <span className="text-zinc-400">@{member.username}</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setGiftPackTarget(null)}
+                className="trc-btn-quiet rounded-xl px-4 py-2 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!selectedRecipient || giftingBusy}
+                onClick={() => void handleConfirmGiftPack()}
+                className="trc-gold-btn rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
+              >
+                {giftingBusy
+                  ? "Sending..."
+                  : `Gift Pack (${giftPackTarget.price_trc} TRC)`}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

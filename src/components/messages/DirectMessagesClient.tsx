@@ -518,16 +518,18 @@ export function DirectMessagesClient({
     [currentUser, contactByUserId]
   );
 
-  // Open ?partner=<uuid> deep link on arrival
+  // Open ?partner=<uuid> deep link on arrival (unless blocked behind member_social unlock modal)
   useEffect(() => {
     if (!canUseDirectMessages || !currentUser || !preselectedPartnerId) return;
     if (preselectedPartnerId === currentUser.id) return;
+    if (unlockTarget && unlockTarget.id === preselectedPartnerId) return;
     void ensureThreadWith(preselectedPartnerId, preselectedAffiliateId ?? null);
   }, [
     canUseDirectMessages,
     currentUser,
     preselectedPartnerId,
     preselectedAffiliateId,
+    unlockTarget,
     ensureThreadWith,
   ]);
 
@@ -602,6 +604,10 @@ export function DirectMessagesClient({
                           subject: raw.subject,
                           last_message_preview: raw.last_message_preview,
                           last_message_at: raw.last_message_at,
+                          request_status: raw.request_status,
+                          access_mode: raw.access_mode,
+                          access_expires_at: raw.access_expires_at,
+                          accepted_at: raw.accepted_at,
                         }
                       : t
                   )
@@ -2217,6 +2223,39 @@ export function DirectMessagesClient({
               ) : null}
 
               {activeThread?.thread_kind === "member_social" &&
+              activeThread.request_status !== "accepted" ? (
+                <div className="border-t border-white/10 bg-black/45 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  {activeThread.request_status === "declined" ? (
+                    <>
+                      <span className="text-zinc-300">
+                        This message request was declined or expired.
+                      </span>
+                      {activePartnerProfile ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUnlockTarget({
+                              id: activePartnerProfile.id,
+                              name:
+                                activePartnerProfile.display_name ||
+                                activePartnerProfile.username,
+                              role: activePartnerProfile.role,
+                            })
+                          }
+                          className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer"
+                        >
+                          Send New Request
+                        </button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-amber-200">
+                      <Lock className="h-3.5 w-3.5 text-amber-300" />
+                      Messaging unlocks once the recipient accepts this message request.
+                    </span>
+                  )}
+                </div>
+              ) : activeThread?.thread_kind === "member_social" &&
               activeThread.access_mode === "paid_timed" &&
               activeThread.access_expires_at &&
               Date.parse(activeThread.access_expires_at) <= Date.now() &&

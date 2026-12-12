@@ -7,6 +7,7 @@ import {
   type ArenaRequestAuth,
 } from "@/lib/arena/http-handlers";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
 import {
   allReadyGroups,
   buildQueuedMatch,
@@ -427,12 +428,28 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       }
 
       try {
+        const isChase = input.mode.startsWith("chase_");
+        const chaseRuntime = isChase
+          ? await loadChaseRuntimeConfigAndBank(input.db as unknown as { from: (t: string) => any })
+          : null;
+        if (chaseRuntime && !chaseRuntime.enabled) {
+          await restoreClaimedGroup(input.db, claimedRows, matchId);
+          return {
+            kind: "error",
+            response: NextResponse.json(
+              { error: "CHASE matchmaking is temporarily paused by moderators." },
+              { status: 403 },
+            ),
+          };
+        }
         const built = buildQueuedMatch({
           mode: input.mode,
           participantIds: group.participantIds,
           serverRngSalt: input.salt,
           nowMs: currentNow,
           matchId,
+          chaseBank: chaseRuntime?.bank,
+          chaseRules: chaseRuntime?.rules,
         });
         await input.service.registerMatch({
           matchId: built.matchId,
@@ -617,6 +634,18 @@ export function createArenaQueueHandlers(deps: ArenaQueueHandlerDeps = {}) {
       collectionId = body.collectionId
         ? normalizeQueueCollectionId(body.collectionId)
         : defaultCol;
+    }
+
+    if (mode.startsWith("chase_")) {
+      const chaseRuntime = await loadChaseRuntimeConfigAndBank(
+        runtime.db as unknown as { from: (t: string) => any },
+      );
+      if (!chaseRuntime.enabled) {
+        return NextResponse.json(
+          { error: "CHASE matchmaking is temporarily paused by moderators." },
+          { status: 403 },
+        );
+      }
     }
 
     const existing = await loadUserTicket(runtime.db, auth.userId);

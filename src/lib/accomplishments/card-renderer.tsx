@@ -177,8 +177,14 @@ export async function renderAccomplishmentCardImage(
   if (typeof snap.captures === "number") {
     statsEntries.push({ label: "Captures", value: String(snap.captures) });
   }
-  if (typeof snap.ratingAfter === "number") {
-    statsEntries.push({ label: "Rating", value: String(Math.round(snap.ratingAfter)) });
+  const rawRating =
+    typeof snap.ratingAfter === "number"
+      ? snap.ratingAfter
+      : typeof snap.rating === "number"
+        ? snap.rating
+        : null;
+  if (rawRating !== null) {
+    statsEntries.push({ label: "Rating", value: String(Math.round(rawRating)) });
   }
 
   return new ImageResponse(

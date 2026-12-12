@@ -45,14 +45,14 @@ export function AdminProgressionDeskClient() {
   return (
     <div className="space-y-6">
       {feedback && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-200">
+        <div className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-[var(--trc-mint)]">
           {feedback}
         </div>
       )}
 
       {config && (
-        <section className="trc-card space-y-4 rounded-2xl p-5">
-          <h2 className="text-base font-bold text-amber-100">
+        <section className="trc-sheet trc-texture-vault space-y-4 rounded-2xl p-5">
+          <h2 className="text-base font-bold text-[var(--trc-ink)]">
             Cross-Game Level 0-70 &amp; Anti-Boosting Settings ({String(config.algorithm_version)})
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -63,13 +63,13 @@ export function AdminProgressionDeskClient() {
               ["repeat_opponent_window_hours", "Repeat Opp Window (h)"],
               ["repeat_opponent_full_weight_cap", "Full-Weight Pair Cap"],
             ].map(([key, label]) => (
-              <label key={key} className="text-xs text-zinc-400">
+              <label key={key} className="text-xs text-[var(--trc-ink-muted)]">
                 {label}
                 <input
                   type="number"
                   value={Number(config[key] ?? 0)}
                   onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100"
+                  className="trc-field mt-1"
                 />
               </label>
             ))}
@@ -79,7 +79,7 @@ export function AdminProgressionDeskClient() {
             onClick={() =>
               postAction({ action: "update_progression_config", ...config }, "Saved progression rules.")
             }
-            className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+            className="trc-btn-primary rounded-xl px-4 py-2 text-xs font-bold"
           >
             Save Progression Rules
           </button>
@@ -87,15 +87,15 @@ export function AdminProgressionDeskClient() {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="trc-card space-y-3 rounded-2xl p-5">
-          <h2 className="text-base font-bold text-amber-100">Gifter Tier Thresholds (0-6)</h2>
-          <div className="space-y-2">
+        <section className="trc-sheet space-y-3 rounded-2xl p-5">
+          <h2 className="text-base font-bold text-[var(--trc-ink)]">Gifter Tier Thresholds (0-6)</h2>
+          <div className="trc-hairline-list">
             {tiers.map((t, idx) => (
               <div
                 key={String(t.tier)}
-                className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
+                className="trc-hairline-item flex items-center justify-between gap-2 px-1 py-2.5 text-xs"
               >
-                <span className="font-semibold text-amber-200">
+                <span className="font-semibold text-[var(--trc-blue)]">
                   T{String(t.tier)} · {String(t.badge_name)}
                 </span>
                 <div className="flex items-center gap-2">
@@ -107,7 +107,7 @@ export function AdminProgressionDeskClient() {
                       next[idx] = { ...t, min_spend_trc: Number(e.target.value) };
                       setTiers(next);
                     }}
-                    className="w-28 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-right text-xs text-zinc-100"
+                    className="trc-field !w-28 !min-h-0 px-2 py-1 text-right text-xs"
                   />
                   <button
                     type="button"
@@ -122,7 +122,7 @@ export function AdminProgressionDeskClient() {
                         `Saved Tier ${String(t.tier)} threshold.`,
                       )
                     }
-                    className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-amber-200"
+                    className="rounded-lg bg-[var(--trc-blue)]/12 border border-[var(--trc-blue)]/30 px-2.5 py-1 font-semibold text-[var(--trc-blue)] hover:bg-[var(--trc-blue)]/20 cursor-pointer"
                   >
                     Save
                   </button>
@@ -132,15 +132,15 @@ export function AdminProgressionDeskClient() {
           </div>
         </section>
 
-        <section className="trc-card space-y-3 rounded-2xl p-5">
-          <h2 className="text-base font-bold text-amber-100">
+        <section className="trc-sheet space-y-3 rounded-2xl p-5">
+          <h2 className="text-base font-bold text-[var(--trc-ink)]">
             Rating Anomalies &amp; Reversed Gifts
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[var(--trc-ink-muted)]">
             Active Seasons: {seasons.filter((s) => s.is_active).map((s) => String(s.title)).join(", ") || "None"} · Reversed/Failed Gifts: {failedGifts.length}
           </p>
           {anomalies.length === 0 ? (
-            <p className="text-xs text-zinc-400">No boosting or rating anomalies flagged.</p>
+            <p className="text-xs text-[var(--trc-ink-muted)]">No boosting or rating anomalies flagged.</p>
           ) : (
             <div className="space-y-2">
               {anomalies.map((a) => (
@@ -155,21 +155,68 @@ export function AdminProgressionDeskClient() {
                     <p className="text-[11px] text-zinc-400">Status: {String(a.status)}</p>
                   </div>
                   {a.status === "open" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        postAction(
-                          { action: "review_anomaly", anomalyId: a.id, status: "confirmed_abuse" },
-                          "Marked confirmed boosting.",
-                        )
-                      }
-                      className="rounded-lg bg-red-500/20 px-2.5 py-1 text-red-200"
-                    >
-                      Confirm Abuse
-                    </button>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          postAction(
+                            { action: "review_anomaly", anomalyId: a.id, status: "reviewed" },
+                            "Marked anomaly reviewed.",
+                          )
+                        }
+                        className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-sky-200 cursor-pointer"
+                      >
+                        Reviewed
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          postAction(
+                            { action: "review_anomaly", anomalyId: a.id, status: "dismissed" },
+                            "Anomaly dismissed.",
+                          )
+                        }
+                        className="rounded-lg bg-zinc-800 px-2.5 py-1 text-zinc-300 cursor-pointer"
+                      >
+                        Dismiss
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          postAction(
+                            { action: "review_anomaly", anomalyId: a.id, status: "confirmed_abuse" },
+                            "Marked confirmed boosting.",
+                          )
+                        }
+                        className="rounded-lg bg-red-500/20 px-2.5 py-1 text-red-200 cursor-pointer"
+                      >
+                        Confirm Abuse
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {failedGifts.length > 0 && (
+            <div className="pt-3 border-t border-white/10 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase text-[var(--trc-ink-muted)]">
+                Failed / Reversed Gifts Reconciliation ({failedGifts.length})
+              </p>
+              <div className="max-h-40 space-y-1 overflow-y-auto text-[11px]">
+                {failedGifts.map((fg) => (
+                  <div
+                    key={String(fg.id)}
+                    className="flex items-center justify-between rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5"
+                  >
+                    <span className="text-zinc-200">
+                      {String(fg.gift_kind)} · {Number(fg.gross_amount ?? 0)} TRC
+                    </span>
+                    <span className="text-rose-300">{String(fg.status)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </section>

@@ -316,6 +316,43 @@ it("rejects a non-string playerId alongside userId=self (actor smuggling)", asyn
     expect(service.dispatchCommand).toHaveBeenCalledTimes(1);
   });
 
+  it("blocks non-participants from chase force_timeout", async () => {
+    const service = {
+      getMatchRecord: vi.fn(async () => ({
+        matchId: "m-chase",
+        gameType: "chase",
+        status: "live",
+        broadcastDelayMs: 0,
+        engine: {
+          gameType: "chase",
+          state: { participantIds: ["u-alpha", "u-beta"], eliminatedUserIds: [] },
+        },
+        events: [],
+        processedActions: {},
+      })),
+      dispatchCommand: vi.fn(async () => ({
+        deduplicated: false,
+        highestSeq: 2,
+        status: "live",
+        emittedEvents: [],
+      })),
+    };
+    const outsiderHandlers = createArenaHttpHandlers({
+      service: service as unknown as ArenaServerService,
+      resolveAuth: async () => ({ userId: "u-outsider", isStaff: false }),
+      serverRngSalt: "test-salt",
+    });
+    const denied = await outsiderHandlers.dispatchAction(
+      jsonRequest({
+        clientActionId: "ft-chase-1",
+        action: { gameType: "chase", type: "force_timeout", userId: "u-outsider" },
+      }),
+      "m-chase"
+    );
+    expect(denied.status).toBe(403);
+    expect(service.dispatchCommand).not.toHaveBeenCalled();
+  });
+
   it("blocks non-staff from host-only lifecycle actions and startMatch", async () => {
     const { handlers, dispatchSpy } = setup({ userId: "u-alpha", isStaff: false });
     const hostActions = [

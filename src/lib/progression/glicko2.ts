@@ -39,11 +39,16 @@ function E(mu: number, muJ: number, phiJ: number): number {
  * Repeat-opponent weight decay to defeat match-farming / boosting between two
  * accounts within a rolling 24-hour window.
  */
-export function computeAntiBoostWeight(recentPairMatchesInWindow: number): number {
-  if (recentPairMatchesInWindow <= 2) return 1.0;
-  if (recentPairMatchesInWindow === 3) return 0.75;
-  if (recentPairMatchesInWindow === 4) return 0.4;
-  if (recentPairMatchesInWindow === 5) return 0.15;
+export function computeAntiBoostWeight(
+  recentPairMatchesInWindow: number,
+  fullWeightCap = 2,
+): number {
+  const safeCap = Math.max(1, Math.min(20, Math.round(fullWeightCap)));
+  if (recentPairMatchesInWindow <= safeCap) return 1.0;
+  const over = recentPairMatchesInWindow - safeCap;
+  if (over === 1) return 0.75;
+  if (over === 2) return 0.4;
+  if (over === 3) return 0.15;
   return 0;
 }
 
@@ -152,6 +157,7 @@ export interface MultiplayerStandingInput {
 export function computeMultiplayerPairwiseUpdates(input: {
   standings: ReadonlyArray<MultiplayerStandingInput>;
   pairRecentCounts?: ReadonlyMap<string, number>;
+  fullWeightCap?: number;
 }): Map<string, { next: PlayerRatingSnapshot; appliedWeight: number }> {
   const result = new Map<string, { next: PlayerRatingSnapshot; appliedWeight: number }>();
   const n = input.standings.length;
@@ -175,7 +181,7 @@ export function computeMultiplayerPairwiseUpdates(input: {
           ? `${player.userId}|${opp.userId}`
           : `${opp.userId}|${player.userId}`;
       const recentCount = input.pairRecentCounts?.get(key) ?? 0;
-      const antiBoost = computeAntiBoostWeight(recentCount);
+      const antiBoost = computeAntiBoostWeight(recentCount, input.fullWeightCap);
       const weight = baseScale * antiBoost;
       weightAccum += weight;
 

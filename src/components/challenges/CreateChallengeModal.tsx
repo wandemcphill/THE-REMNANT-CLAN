@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, ExternalLink, Flame, Share2, Swords, Users, X } from "lucide-react";
 import {
@@ -11,7 +11,7 @@ import {
 export interface CreateChallengeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultGameType?: "chase" | "quiz_arena";
+  defaultGameType?: "chase" | "quiz_arena" | "box_battle";
   defaultMode?: string;
   defaultTargetUsername?: string | null;
 }
@@ -23,7 +23,7 @@ export function CreateChallengeModal({
   defaultMode,
   defaultTargetUsername = null,
 }: CreateChallengeModalProps) {
-  const [gameType, setGameType] = useState<"chase" | "quiz_arena">(defaultGameType);
+  const [gameType, setGameType] = useState<"chase" | "quiz_arena" | "box_battle">(defaultGameType);
   const initialMode =
     defaultMode &&
     CHALLENGE_GAME_CONFIG[defaultGameType]?.modes.some((m) => m.id === defaultMode)
@@ -46,13 +46,30 @@ export function CreateChallengeModal({
   const [createdPath, setCreatedPath] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setGameType(defaultGameType);
+    const resolvedMode =
+      defaultMode &&
+      CHALLENGE_GAME_CONFIG[defaultGameType]?.modes.some((m) => m.id === defaultMode)
+        ? defaultMode
+        : CHALLENGE_GAME_CONFIG[defaultGameType].modes[0].id;
+    setMode(resolvedMode);
+    setChallengeType(defaultTargetUsername ? "direct" : "open");
+    setTargetUsername(defaultTargetUsername ?? "");
+    setError(null);
+    setCreatedUrl(null);
+    setCreatedPath(null);
+    setCopied(false);
+  }, [isOpen, defaultGameType, defaultMode, defaultTargetUsername]);
+
   if (!isOpen) return null;
 
   const modes = CHALLENGE_GAME_CONFIG[gameType]?.modes ?? [];
   const canWebShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  function handleGameChange(next: "chase" | "quiz_arena") {
+  function handleGameChange(next: "chase" | "quiz_arena" | "box_battle") {
     setGameType(next);
     const firstMode = CHALLENGE_GAME_CONFIG[next]?.modes[0]?.id ?? "";
     setMode(firstMode);
@@ -120,18 +137,21 @@ export function CreateChallengeModal({
       aria-modal="true"
       aria-labelledby="create-challenge-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-amber-500/30 bg-zinc-950 p-5 text-zinc-100 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
+      <div
+        data-surface="dark"
+        className="trc-sheet trc-texture-studio w-full max-w-lg rounded-2xl border-[var(--trc-flame)]/35 p-5 text-[var(--trc-ink)] shadow-2xl"
+      >
+        <div className="mb-4 flex items-center justify-between border-b border-[var(--trc-border)] pb-3">
           <div className="flex items-center gap-2">
-            <Swords className="h-5 w-5 text-amber-400" />
-            <h2 id="create-challenge-title" className="text-lg font-bold text-amber-100">
+            <Swords className="h-5 w-5 text-[var(--trc-flame)]" />
+            <h2 id="create-challenge-title" className="text-lg font-bold text-[var(--trc-ink)]">
               Send a Game Challenge
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            className="rounded-lg p-1.5 text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-elevated)] hover:text-[var(--trc-ink)] cursor-pointer"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -140,22 +160,22 @@ export function CreateChallengeModal({
 
         {createdUrl && createdPath ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+            <div className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--trc-mint)]">
                 Challenge Link Live
               </p>
-              <p className="mt-1 text-sm text-zinc-200">{daringMessage}</p>
-              <div className="mt-3 flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2">
+              <p className="mt-1 text-sm text-[var(--trc-ink)]">{daringMessage}</p>
+              <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-2">
                 <input
                   readOnly
                   value={createdUrl}
                   aria-label="Challenge share URL"
-                  className="w-full bg-transparent text-xs text-amber-200 focus:outline-none"
+                  className="w-full bg-transparent text-xs text-[var(--trc-ink)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={copyInvite}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+                  className="trc-btn-primary inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold"
                 >
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied ? "Copied" : "Copy"}
@@ -184,7 +204,7 @@ export function CreateChallengeModal({
                 href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(daringMessage)}&url=${encodeURIComponent(createdUrl)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-2 text-xs font-semibold text-[var(--trc-ink)] hover:border-[var(--trc-border-strong)]"
               >
                 Post on X
               </a>
@@ -192,7 +212,7 @@ export function CreateChallengeModal({
                 <button
                   type="button"
                   onClick={triggerNativeShare}
-                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 sm:col-span-3"
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-3 py-2 text-xs font-semibold text-[var(--trc-flame)] hover:bg-[var(--trc-flame)]/20 sm:col-span-3"
                 >
                   <Share2 className="h-3.5 w-3.5" /> Share via Device Sheet (TikTok / Instagram / More)
                 </button>
@@ -206,14 +226,14 @@ export function CreateChallengeModal({
                   setCreatedUrl(null);
                   setCreatedPath(null);
                 }}
-                className="text-xs text-zinc-400 hover:text-zinc-200"
+                className="text-xs text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               >
                 Create another invite
               </button>
               <Link
                 href={createdPath}
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+                className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
               >
                 Open Challenge Lobby <ExternalLink className="h-3.5 w-3.5" />
               </Link>
@@ -221,16 +241,16 @@ export function CreateChallengeModal({
           </div>
         ) : (
           <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              {(["chase", "quiz_arena"] as const).map((gt) => (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(["chase", "quiz_arena", "box_battle"] as const).map((gt) => (
                 <button
                   key={gt}
                   type="button"
                   onClick={() => handleGameChange(gt)}
                   className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
                     gameType === gt
-                      ? "border-amber-400 bg-amber-500/15 text-amber-100"
-                      : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                      ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/15 text-[var(--trc-ink)]"
+                      : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                   }`}
                 >
                   {CHALLENGE_GAME_CONFIG[gt].label}
@@ -239,7 +259,7 @@ export function CreateChallengeModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--trc-ink-muted)]">
                 Match Format
               </label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -250,8 +270,8 @@ export function CreateChallengeModal({
                     onClick={() => setMode(m.id)}
                     className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                       mode === m.id
-                        ? "border-amber-400 bg-amber-500/15 text-amber-100"
-                        : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                        ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/15 text-[var(--trc-ink)]"
+                        : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                     }`}
                   >
                     {m.label}
@@ -261,7 +281,7 @@ export function CreateChallengeModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--trc-ink-muted)]">
                 Invitation Type
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -270,8 +290,8 @@ export function CreateChallengeModal({
                   onClick={() => setChallengeType("open")}
                   className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
                     challengeType === "open"
-                      ? "border-amber-400 bg-amber-500/15 text-amber-100"
-                      : "border-zinc-800 bg-zinc-900 text-zinc-400"
+                      ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/15 text-[var(--trc-ink)]"
+                      : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" /> Open Link Invite
@@ -281,8 +301,8 @@ export function CreateChallengeModal({
                   onClick={() => setChallengeType("direct")}
                   className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
                     challengeType === "direct"
-                      ? "border-amber-400 bg-amber-500/15 text-amber-100"
-                      : "border-zinc-800 bg-zinc-900 text-zinc-400"
+                      ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/15 text-[var(--trc-ink)]"
+                      : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                   }`}
                 >
                   <Flame className="h-3.5 w-3.5" /> Direct 1-to-1
@@ -294,7 +314,7 @@ export function CreateChallengeModal({
               <div>
                 <label
                   htmlFor="challenge-target-username"
-                  className="mb-1 block text-xs font-medium text-zinc-400"
+                  className="mb-1 block text-xs font-medium text-[var(--trc-ink-muted)]"
                 >
                   Target Player Username
                 </label>
@@ -305,7 +325,7 @@ export function CreateChallengeModal({
                   value={targetUsername}
                   onChange={(e) => setTargetUsername(e.target.value)}
                   placeholder="e.g. ada_ng"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                  className="trc-field"
                 />
               </div>
             )}
@@ -313,7 +333,7 @@ export function CreateChallengeModal({
             <div>
               <label
                 htmlFor="challenge-daring-message"
-                className="mb-1.5 block text-xs font-medium text-zinc-400"
+                className="mb-1.5 block text-xs font-medium text-[var(--trc-ink-muted)]"
               >
                 Daring Message
               </label>
@@ -323,7 +343,7 @@ export function CreateChallengeModal({
                     key={preset}
                     type="button"
                     onClick={() => setDaringMessage(preset)}
-                    className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-300 hover:border-amber-500/50 hover:text-amber-200"
+                    className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-1 text-[11px] text-[var(--trc-ink-muted)] hover:border-[var(--trc-flame)]/50 hover:text-[var(--trc-ink)] cursor-pointer"
                   >
                     {preset.slice(0, 34)}...
                   </button>
@@ -336,19 +356,19 @@ export function CreateChallengeModal({
                 required
                 value={daringMessage}
                 onChange={(e) => setDaringMessage(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-amber-500 focus:outline-none"
+                className="trc-field"
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <label htmlFor="challenge-expiry" className="text-xs text-zinc-400">
+              <label htmlFor="challenge-expiry" className="text-xs text-[var(--trc-ink-muted)]">
                 Link Expires In
               </label>
               <select
                 id="challenge-expiry"
                 value={expiresHours}
                 onChange={(e) => setExpiresHours(Number(e.target.value))}
-                className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200"
+                className="trc-field !w-auto px-2.5 py-1.5 text-xs"
               >
                 <option value={24}>24 Hours</option>
                 <option value={48}>48 Hours</option>
@@ -365,7 +385,7 @@ export function CreateChallengeModal({
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60"
+              className="trc-btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60"
             >
               {submitting ? "Generating Challenge Link..." : "Create Shareable Challenge Link"}
             </button>

@@ -54,6 +54,8 @@ describe("Glicko-2 progression math", () => {
     expect(computeAntiBoostWeight(0)).toBe(1);
     expect(computeAntiBoostWeight(3)).toBe(0.75);
     expect(computeAntiBoostWeight(6)).toBe(0);
+    expect(computeAntiBoostWeight(4, 4)).toBe(1);
+    expect(computeAntiBoostWeight(5, 4)).toBe(0.75);
 
     const base = { rating: 1500, rd: 200, volatility: 0.06 };
     const pairCounts = new Map([["a|b", 8]]);

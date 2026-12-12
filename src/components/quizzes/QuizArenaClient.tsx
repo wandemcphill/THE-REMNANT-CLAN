@@ -28,7 +28,9 @@ import type {
 } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
 import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
+import { ReactionBar } from "@/components/stickers/ReactionBar";
 import { QUIZ_BANK_LABELS } from "@/lib/quiz-bank-labels";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import {
@@ -82,6 +84,7 @@ export function QuizArenaClient({
   const [revealedFact, setRevealedFact] = useState<string | null>(null);
   const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
   const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [challengeOpen, setChallengeOpen] = useState(false);
 
   // Host Tools: 1-Click Auto-Generate Quiz Pack or Add Custom Question or Score Box Guest
   const [showHostBuilder, setShowHostBuilder] = useState(false);
@@ -363,7 +366,7 @@ export function QuizArenaClient({
   return (
     <div className="space-y-7">
       {/* Hero — LIVE companion quiz (≠ competitive /arena matchmaking) */}
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-sheet trc-texture-studio trc-fade-in rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <BookOpen className="h-3.5 w-3.5" /> LIVE companion quiz &amp; scorekeeper
@@ -416,7 +419,7 @@ export function QuizArenaClient({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <form
             onSubmit={handleAutoCreatePack}
-            className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/40"
+            className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4 border-[var(--trc-flame)]/40"
           >
             <h3 className="trc-eyebrow">
               Auto-Load Ready Quiz Round (Zero Typing Required)
@@ -447,13 +450,13 @@ export function QuizArenaClient({
               className="trc-field"
               aria-label="Manual prize note"
             />
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-[var(--trc-ink-muted)]">
               Prize notes are display-only. Fulfill off-platform — they never post to member TRC
               wallets.
             </p>
             <button
               type="submit"
-              className="w-full trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl text-xs cursor-pointer"
+              className="w-full trc-btn-primary inline-flex min-h-11 items-center justify-center rounded-xl text-xs cursor-pointer"
             >
               Launch auto-loaded quiz pack live
             </button>
@@ -461,9 +464,9 @@ export function QuizArenaClient({
 
           <form
             onSubmit={handleAddCustomQuestion}
-            className="trc-card rounded-3xl p-5 sm:p-6 space-y-4"
+            className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4"
           >
-            <h3 className="text-sm font-display font-bold text-emerald-300 uppercase">
+            <h3 className="text-sm font-display font-bold text-[var(--trc-mint)] uppercase">
               Add custom question to current session
             </h3>
             <input
@@ -539,9 +542,9 @@ export function QuizArenaClient({
                 setSelectedSessionId(s.id);
                 setFeedback(null);
               }}
-              className={`inline-flex min-h-11 items-center rounded-2xl border px-4 text-xs font-extrabold transition cursor-pointer ${
+              className={`inline-flex min-h-11 items-center rounded-xl border px-4 text-xs font-extrabold transition cursor-pointer ${
                 activeSession?.id === s.id
-                  ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                  ? "border-[var(--trc-flame)] bg-[var(--trc-flame)] text-white"
                   : "trc-btn-quiet"
               }`}
             >
@@ -563,17 +566,17 @@ export function QuizArenaClient({
       {activeSession && (
         <div key={activeSession.id} className="trc-fade-in grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Question Card + Host Controls */}
-          <section className="lg:col-span-7 trc-card-glow rounded-3xl p-6 sm:p-8 space-y-5">
+          <section className="lg:col-span-7 trc-sheet trc-texture-studio rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-0.5 text-[10px] font-black uppercase text-amber-200">
+                <span className="rounded-full border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--trc-flame)]">
                   Question {(activeSession.current_question_index ?? 0) + 1} of{" "}
                   {Math.max(1, sessionQuestions.length)} · Keys A–D / 1–4
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-black/60 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-[var(--trc-canvas)] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
+                  className="h-full rounded-full bg-gradient-to-r from-[var(--trc-flame)] to-[var(--trc-mint)] transition-all duration-500"
                   style={{
                     width: `${Math.round(
                       (((activeSession.current_question_index ?? 0) + 1) /
@@ -587,7 +590,7 @@ export function QuizArenaClient({
 
             {currentQuestion ? (
               <>
-                <h2 className="text-lg sm:text-2xl font-display font-bold text-white leading-snug">
+                <h2 className="text-lg sm:text-2xl font-display font-bold text-[var(--trc-ink)] leading-snug">
                   {currentQuestion.prompt}
                 </h2>
 
@@ -600,12 +603,12 @@ export function QuizArenaClient({
                       revealedIndex !== null && idx === revealedIndex;
 
                     let style =
-                      "trc-row text-white hover:border-amber-400/60";
+                      "rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 text-[var(--trc-ink)] hover:border-[var(--trc-flame)]/60";
                     if (isRightOption || (isPicked && myPick?.isCorrect)) {
                       style =
-                        "rounded-2xl border border-emerald-400 bg-emerald-500/25 p-4 text-emerald-200";
+                        "rounded-xl border border-[var(--trc-mint)] bg-emerald-500/20 p-4 text-emerald-200";
                     } else if (isPicked && myPick && !myPick.isCorrect) {
-                      style = "rounded-2xl border border-rose-400 bg-rose-500/20 p-4 text-rose-200";
+                      style = "rounded-xl border border-rose-400 bg-rose-500/20 p-4 text-rose-200";
                     }
 
                     return (
@@ -620,12 +623,12 @@ export function QuizArenaClient({
                         onClick={() => void handleSelectOption(idx)}
                         className={`flex min-h-11 items-center gap-3 text-left text-xs sm:text-sm font-bold transition cursor-pointer disabled:cursor-default disabled:opacity-60 ${style}`}
                       >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400/20 border border-amber-400/40 text-xs font-black text-amber-200">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--trc-flame)]/15 border border-[var(--trc-flame)]/35 text-xs font-black text-[var(--trc-flame)]">
                           {letters[idx]}
                         </span>
                         <span className="flex-1">{opt}</span>
                         {(isRightOption || (isPicked && myPick?.isCorrect)) && (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
+                          <CheckCircle2 className="h-4 w-4 text-[var(--trc-mint)] shrink-0" />
                         )}
                       </button>
                     );
@@ -633,8 +636,8 @@ export function QuizArenaClient({
                 </div>
 
                 {revealedFact && (
-                    <div className="rounded-2xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs text-amber-100">
-                      <strong className="text-amber-300">Did You Know? </strong>
+                    <div className="rounded-xl border border-[var(--trc-flame)]/30 bg-[var(--trc-flame)]/8 p-3.5 text-xs text-[var(--trc-ink)]">
+                      <strong className="text-[var(--trc-flame)]">Did You Know? </strong>
                       {revealedFact}
                     </div>
                   )}
@@ -642,6 +645,7 @@ export function QuizArenaClient({
               </>
             ) : (
               <EmptyState
+                variant="inline"
                 title="No questions in this session yet"
                 description={
                   staff
@@ -653,7 +657,7 @@ export function QuizArenaClient({
 
             {/* Host Live Control Deck */}
             {staff && (
-              <div className="pt-4 border-t border-white/10 space-y-3">
+              <div className="pt-4 border-t border-[var(--trc-border)] space-y-3">
                 <div className="trc-eyebrow flex items-center gap-1.5">
                   <Zap className="h-3.5 w-3.5" /> Host Live Quiz Controls (Syncs to All Viewers)
                 </div>
@@ -686,7 +690,7 @@ export function QuizArenaClient({
                         question_open: true,
                       })
                     }
-                    className="trc-gold-btn inline-flex min-h-11 items-center gap-1 rounded-xl px-4 text-xs cursor-pointer"
+                    className="trc-btn-primary inline-flex min-h-11 items-center gap-1 rounded-xl px-4 text-xs cursor-pointer"
                   >
                     <span>Next Question</span>
                     <ChevronRight className="h-4 w-4" />
@@ -702,11 +706,11 @@ export function QuizArenaClient({
                   >
                     {activeSession.question_open ? (
                       <>
-                        <Lock className="h-3.5 w-3.5 text-rose-300" /> Lock Answers
+                        <Lock className="h-3.5 w-3.5 text-rose-400" /> Lock Answers
                       </>
                     ) : (
                       <>
-                        <Unlock className="h-3.5 w-3.5 text-emerald-300" /> Re-Open
+                        <Unlock className="h-3.5 w-3.5 text-[var(--trc-mint)]" /> Re-Open
                       </>
                     )}
                   </button>
@@ -717,7 +721,7 @@ export function QuizArenaClient({
                         reveal_answer: !activeSession.reveal_answer,
                       })
                     }
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 text-xs font-extrabold text-emerald-200 cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--trc-mint)]/40 bg-emerald-500/15 px-3 text-xs font-extrabold text-[var(--trc-mint)] cursor-pointer"
                   >
                     {activeSession.reveal_answer ? (
                       <>
@@ -735,21 +739,39 @@ export function QuizArenaClient({
           </section>
 
           {/* Realtime Quiz Scoreboard + Oral Box Contestant Scorer */}
-          <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between">
+          <section className="lg:col-span-5 trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="trc-eyebrow flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5" /> Automatic Live Scorekeeper
                 </div>
-                <h2 className="text-lg font-display font-bold text-white">
+                <h2 className="text-lg font-display font-bold text-[var(--trc-ink)]">
                   Quiz Leaderboard ({sessionLeaderboard.length})
                 </h2>
               </div>
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => setChallengeOpen(true)}
+                  className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold cursor-pointer"
+                >
+                  Challenge
+                </button>
+              ) : null}
             </div>
 
+            <ReactionBar
+              matchId={selectedSessionId || "trc-quizzes-live"}
+              viewerUserId={currentUser?.id}
+              initialMuted={Boolean(
+                (currentUser?.privacy_settings as { mute_reactions?: boolean } | null)
+                  ?.mute_reactions,
+              )}
+            />
+
             {staff && (
-              <div className="trc-row space-y-2">
-                <div className="text-[11px] font-bold text-amber-200">
+              <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3.5 space-y-2">
+                <div className="text-[11px] font-bold text-[var(--trc-flame)]">
                   Score Oral TikTok Box Guest (@handle)
                 </div>
                 <div className="flex gap-2">
@@ -763,7 +785,7 @@ export function QuizArenaClient({
                   <button
                     type="button"
                     onClick={() => void adjustOralGuestScore(oralGuestHandle, 10)}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-emerald-400/40 bg-emerald-500/25 px-3 text-xs font-black text-emerald-200 cursor-pointer"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-[var(--trc-mint)]/40 bg-emerald-500/20 px-3 text-xs font-black text-[var(--trc-mint)] cursor-pointer"
                   >
                     +10
                   </button>
@@ -771,9 +793,10 @@ export function QuizArenaClient({
               </div>
             )}
 
-            <div className="space-y-2.5">
+            <div className="trc-hairline-list">
               {sessionLeaderboard.length === 0 ? (
                 <EmptyState
+                  variant="inline"
                   title="No scores yet"
                   description="Scores appear here after a member answers. Sample names are not listed."
                 />
@@ -781,18 +804,18 @@ export function QuizArenaClient({
                 sessionLeaderboard.map((row, idx) => (
                   <div
                     key={row.id}
-                    className={`flex items-center justify-between text-xs ${
+                    className={`trc-hairline-item flex items-center justify-between text-xs ${
                       idx === 0
-                        ? "rounded-2xl border border-amber-400/50 bg-amber-400/10 px-3.5 py-2.5"
-                        : "trc-row"
+                        ? "rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/10 px-3.5 py-2.5"
+                        : "px-1 py-2.5"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span
                         className={`flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-black ${
                           idx === 0
-                            ? "bg-amber-400 text-black"
-                            : "bg-white/10 text-zinc-300"
+                            ? "bg-[var(--trc-flame)] text-white"
+                            : "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                         }`}
                       >
                         {idx === 0 ? <Crown className="h-3.5 w-3.5" /> : `#${idx + 1}`}
@@ -802,23 +825,23 @@ export function QuizArenaClient({
                           <button
                             type="button"
                             onClick={() => setDrawerUserId(row.user_id)}
-                            className="font-extrabold text-white hover:text-amber-300 cursor-pointer text-left"
+                            className="font-extrabold text-[var(--trc-ink)] hover:text-[var(--trc-flame)] cursor-pointer text-left"
                           >
                             {row.participant_label}
                           </button>
                         ) : (
-                          <div className="font-extrabold text-white">
+                          <div className="font-extrabold text-[var(--trc-ink)]">
                             {row.participant_label}
                           </div>
                         )}
-                        <div className="text-[10px] text-zinc-400">
+                        <div className="text-[10px] text-[var(--trc-ink-muted)]">
                           {row.correct_count} correct answers
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-black text-amber-300 tabular-nums">
+                      <span className="text-sm font-black text-[var(--trc-flame)] tabular-nums">
                         {row.total_points} pts
                       </span>
                       {staff && (
@@ -828,7 +851,7 @@ export function QuizArenaClient({
                             void adjustOralGuestScore(row.participant_label, 10)
                           }
                           title="Award +10 oral bonus"
-                          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded bg-emerald-500/20 px-2 text-[10px] font-bold text-emerald-200 cursor-pointer"
+                          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded bg-emerald-500/20 px-2 text-[10px] font-bold text-[var(--trc-mint)] cursor-pointer"
                         >
                           +10
                         </button>
@@ -874,6 +897,12 @@ export function QuizArenaClient({
           }}
         />
       ) : null}
+
+      <CreateChallengeModal
+        isOpen={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        defaultGameType="quiz_arena"
+      />
     </div>
   );
 }

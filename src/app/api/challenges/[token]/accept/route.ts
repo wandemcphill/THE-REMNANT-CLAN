@@ -7,6 +7,7 @@ import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards"
 import { buildQueuedMatch } from "@/lib/arena/queue-match";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath } from "@/lib/challenges/challenge-service";
+import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -234,11 +235,25 @@ export async function POST(
 
     try {
       const arenaService = getRuntimeArenaService();
+      const isChase = challenge.mode.startsWith("chase_");
+      const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;
+      if (chaseRuntime && !chaseRuntime.enabled) {
+        await svc
+          .from("trc_challenges")
+          .update({ status: "open" })
+          .eq("id", challenge.id);
+        return NextResponse.json(
+          { error: "CHASE matches are temporarily paused by moderators." },
+          { status: 403 },
+        );
+      }
       const built = buildQueuedMatch({
         mode: challenge.mode as MatchmakingQueueMode,
         participantIds: participantIds.slice(0, challenge.max_players),
         serverRngSalt: rngSalt,
         nowMs: Date.now(),
+        chaseBank: chaseRuntime?.bank,
+        chaseRules: chaseRuntime?.rules,
       });
       await arenaService.registerMatch({
         matchId: built.matchId,

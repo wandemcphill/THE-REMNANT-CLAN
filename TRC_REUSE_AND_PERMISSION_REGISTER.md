@@ -1,7 +1,7 @@
 # TRC Reuse & Permission Register
 
-**Branch:** `trc-gemini-handover-2026-12-10`  
-**Audit Date:** 2026-12-10  
+**Branch:** `feat/trc-social-gaming-expansion` *(originally audited on `trc-gemini-handover-2026-12-10`)*  
+**Audit Date:** 2026-12-10 · **Social Expansion Update:** 2026-12-12  
 **Evaluation Scratch Directory (Outside TRC Repo):** `C:\Users\ayomc\.gemini\antigravity\brain\f4b297d8-f7b9-472b-898f-b77046d75250\scratch\eval-repos\`
 
 > **Important Note on Integrity:** Every commit SHA, license string, file path, and dependency listed below was directly inspected from GitHub / cloned source trees during this session. No repository was cloned inside `c:\Users\ayomc\Desktop\TRC`.
@@ -144,6 +144,6 @@ The mission directive stated that the user had obtained owner permission for **s
 
 | Component / Candidate | License & Compliance Verdict | TRC Implementation |
 |---|---|---|
-| **Emoji Picker (`frimousse@^0.3.x` + `emojibase-data`)** | **MIT** (React 19 + Next 16 compatible, lightweight, zero third-party CDN leaks) | Self-hosted `data.json`, `compact.json`, `messages.json` copied via `scripts/copy-emoji-data.mjs` (`postinstall`) to `public/emoji-data/en/` (`TrcEmojiStickerPicker.tsx`). Competing pickers (`emoji-picker-react`, `emoji-mart`) rejected to avoid duplicate bundles. |
+| **Emoji Picker (`frimousse@^0.4.0` + `emojibase-data`)** | **MIT** (React 19 + Next 16 compatible, lightweight, zero third-party CDN leaks) | Self-hosted `data.json`, `compact.json`, `messages.json` copied via `scripts/copy-emoji-data.mjs` (`postinstall`) to `public/emoji-data/en/` (`TrcEmojiStickerPicker.tsx`). Competing pickers (`emoji-picker-react`, `emoji-mart`) rejected to avoid duplicate bundles. |
 | **Glicko-2 Skill Rating** | **Rejected GPL-3.0 (`animafps/glicko2.ts`)** -> Clean-room TRC implementation | `src/lib/progression/glicko2.ts` (`trc_glicko2_v1`) implemented natively under TRC proprietary codebase; verified by `glicko2.test.ts` & `player-level.test.ts`. |
 | **TRC Slang Stickers & Simple Gifts Artwork** | **Original TRC Illustrations** (`Proprietary TRC Rights`, zero OpenMoji SA or Twemoji attribution traps, zero copyrighted brands/celebrities) | `57` custom SVG slang stickers (`public/stickers/trc/*.svg`) + `12` gift SVGs (`public/gifts/trc/*.svg`) via `scripts/generate-trc-social-assets.mjs`; unverified slang phrases explicitly tagged `pending_native_review` for native review in `/admin/stickers`. |

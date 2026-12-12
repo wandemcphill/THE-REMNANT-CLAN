@@ -11,6 +11,7 @@ export async function GET() {
     { data: milestones },
     { data: topFollowerAccounts },
     { data: recentActivity },
+    { data: followAbuseFlags },
   ] = await Promise.all([
     svc
       .from("trc_profile_photo_reports")
@@ -31,6 +32,11 @@ export async function GET() {
       .select("id, actor_user_id, activity_type, title, visibility, created_at")
       .order("created_at", { ascending: false })
       .limit(25),
+    svc
+      .from("trc_social_follow_abuse_flags")
+      .select("id, user_id, flag_reason, event_count, window_minutes, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(30),
   ]);
 
   return NextResponse.json({
@@ -39,6 +45,7 @@ export async function GET() {
     milestones: milestones ?? [],
     topFollowerAccounts: topFollowerAccounts ?? [],
     recentActivity: recentActivity ?? [],
+    followAbuseFlags: followAbuseFlags ?? [],
   });
 }
 
@@ -105,6 +112,32 @@ export async function POST(request: Request) {
       entityType: "social_admin",
       entityId: code,
       detail: { minFollowers, isActive },
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "review_follow_abuse") {
+    const flagId = typeof body?.flagId === "string" ? body.flagId.trim() : "";
+    const status = body?.status === "reviewed" || body?.status === "dismissed" ? body.status : "";
+    if (!flagId || !status) {
+      return NextResponse.json({ error: "Valid flagId and status required" }, { status: 400 });
+    }
+    const { error } = await svc
+      .from("trc_social_follow_abuse_flags")
+      .update({
+        status,
+        reviewed_by: userId,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", flagId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    await logAdminAudit(svc, {
+      eventType: "follow_abuse_flag_reviewed",
+      actorUserId: userId,
+      entityType: "social_admin",
+      entityId: flagId,
+      detail: { status },
     });
     return NextResponse.json({ ok: true });
   }

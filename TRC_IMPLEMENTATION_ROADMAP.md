@@ -1,8 +1,8 @@
 # TRC Implementation Roadmap (Post-Handover)
 
-> **2026-12-11 correction.** Phase statuses below were written before `main` reached `bbdc218`. "Complete locally" does not mean the feature is integrated, browser-verified, or production-verified. See `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+> **2026-12-12 update.** Historical Phases 0–8 below document the 2026-12-10 stabilization baseline on `trc-gemini-handover-2026-12-10`; active work now lives on **`feat/trc-social-gaming-expansion`** (`20261293`–`20261300`). See **Social Gaming Expansion Phases** at the bottom and [docs/WHOLE_APPLICATION_INTEGRATION_MAP.md](docs/WHOLE_APPLICATION_INTEGRATION_MAP.md).
 
-**Branch:** `trc-gemini-handover-2026-12-10`  
+**Baseline Handover Branch (Superseded):** `trc-gemini-handover-2026-12-10` -> **Current Expansion Branch:** `feat/trc-social-gaming-expansion`  
 **Target Builder:** Grok in Cursor  
 **Core Rule:** Preserve existing TRC users, auth, financial ledger, Paystack/Korapay flows, permissions, and raffle business rules throughout every phase.
 
@@ -161,4 +161,4 @@
 - **Phase 5 (`20261297`)**: `frimousse` + self-hosted English emoji dataset (`public/emoji-data/en/`), 57 original TRC Nigerian slang stickers (`pending_native_review` flagged for native verification), 12 static appreciation gifts, `/stickers` marketplace, gift-a-sticker-pack, cross-game `ReactionBar`, and `GiftPickerModal`.
 - **Phase 6 (`20261298`, commit `3101069`)**: Reconciled `/messages` shared inbox, protected-role DM walls (`private.is_ordinary_member_role`), Stage `0–4` quotas & dual Stage 4 gate, 1/5/10-recipient 7d/permanent paid unlock passes, real `dm_escrow` -> `burned` Coin accounting (`trc_coin_reconcile_supply` balanced).
 - **Phases 7–8 (`20261299`, commit `e2f603f`)**: `/challenge/[token]` opaque invites preserved across username+password `/auth`, server-verified `/api/accomplishments/from-match`, `next/og` PNG cards, `/results/[slug]` OG pages, and WhatsApp/X/Telegram/Facebook/Web Share/TikTok export fallback.
-- **Phase 9 (`2cc15b5`, `e47401b`)**: 5 `clan_admin` operations desks, cross-game social wiring across Chase/Arena/Quizzes/Battles/Profiles, `npm test` (`121/121` files, `670/670` tests), `tsc --noEmit` (`0`), `next build` (`128/128`), desktop & `390px` browser verification. **Next release gates:** `supabase_mcp` sign-in -> apply `20261293`–`20261299` live, verify `get_advisors` + live `trc_coin_reconcile_supply()`, run multi-account staging smoke, and **rotate live Supabase DB password**.
+- **Phase 9 (`2cc15b5`, `e47401b`, `8904608`, `20261300`)**: 5 `clan_admin` operations desks (with full column-verified queries & inline pricing/moderation controls), live `trc_chase_config` + `trc_questions` DB runtime loading (`src/lib/games/chase-runtime.ts`), cross-game social/challenge/reaction wiring across Chase/Arena/Quizzes/Battles/Stickers, CORS-safe `/api/media/[provider]/[...key]` proxy, closest-skill Glicko-2 matchmaking + `useMatchmakingPulse`, responsive zero-overflow DMs + `trc_dm_expire_stale_requests()` cron/route (`20261300`), desktop & `390px` mobile browser verification. **Next release gates:** owner-confirmed live apply of `20261293`–`20261300` on `jjpuqygbteoqeutgvuab`, run `trc_coin_reconcile_supply()` + `get_advisors`, multi-account staging E2E, native review in `/admin/stickers`, and **rotate live Supabase DB password**.

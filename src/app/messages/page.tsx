@@ -257,15 +257,32 @@ export default async function MessagesPage({
         }
       }
 
-      // Ordinary member social contacts directory (strictly role = 'member', never protected roles)
+      // Ordinary member social contacts directory (strictly role = 'member', never protected roles,
+      // and honoring discoverable / allow_dm_requests / block boundaries).
       if (myRole === "member") {
+        const { data: blocksRaw } = await supabase
+          .from("trc_dm_blocks")
+          .select("blocker_user_id, blocked_user_id")
+          .or(`blocker_user_id.eq.${currentUser.id},blocked_user_id.eq.${currentUser.id}`)
+          .then((res) => (res.error ? { data: [] } : res));
+
+        const blockedIds = new Set<string>();
+        for (const b of (blocksRaw ?? []) as Array<{
+          blocker_user_id: string;
+          blocked_user_id: string;
+        }>) {
+          blockedIds.add(
+            b.blocker_user_id === currentUser.id ? b.blocked_user_id : b.blocker_user_id,
+          );
+        }
+
         let memberRes = await supabase
           .from("profiles")
           .select(PUBLIC_PROFILE_COLUMNS)
           .eq("role", "member")
           .neq("id", currentUser.id)
           .order("player_level", { ascending: false })
-          .limit(30);
+          .limit(50);
         if (isMissingProfileExpansionColumnError(memberRes.error)) {
           memberRes = (await supabase
             .from("profiles")
@@ -273,9 +290,15 @@ export default async function MessagesPage({
             .eq("role", "member")
             .neq("id", currentUser.id)
             .order("updated_at", { ascending: false })
-            .limit(30)) as typeof memberRes;
+            .limit(50)) as typeof memberRes;
         }
         for (const mp of (memberRes.data || []) as unknown as Profile[]) {
+          if (blockedIds.has(mp.id)) continue;
+          const priv = mp.privacy_settings as
+            | { discoverable?: boolean; allow_dm_requests?: boolean }
+            | null
+            | undefined;
+          if (priv?.discoverable === false || priv?.allow_dm_requests === false) continue;
           addContact(mp, `Level ${mp.player_level ?? 0} Member`, "community_member", null);
         }
       }

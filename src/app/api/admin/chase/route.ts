@@ -19,7 +19,7 @@ export async function GET() {
       .select("id, prompt, category, difficulty, review_status, source, language, created_at")
       .not("correct_option_id", "is", null)
       .order("created_at", { ascending: false })
-      .limit(40),
+      .limit(150),
     svc
       .from("trc_arena_matches")
       .select("id, game_type, status, round, winner_user_id, created_at")
@@ -82,6 +82,18 @@ export async function POST(request: Request) {
     }
     if (Number.isFinite(Number(body.chase_match_multiplier))) {
       patch.chase_match_multiplier = Math.max(2, Math.min(10, Math.round(Number(body.chase_match_multiplier))));
+    }
+    if (Number.isFinite(Number(body.hot_seat_capture_penalty))) {
+      patch.hot_seat_capture_penalty = Math.max(-20, Math.min(0, Math.round(Number(body.hot_seat_capture_penalty))));
+    }
+    if (Number.isFinite(Number(body.hot_seat_misdirection_bonus))) {
+      patch.hot_seat_misdirection_bonus = Math.max(0, Math.min(10, Math.round(Number(body.hot_seat_misdirection_bonus))));
+    }
+    if (Number.isFinite(Number(body.questions_per_player_per_stage))) {
+      patch.questions_per_player_per_stage = Math.max(3, Math.min(15, Math.round(Number(body.questions_per_player_per_stage))));
+    }
+    if (Number.isFinite(Number(body.reveal_hold_ms))) {
+      patch.reveal_hold_ms = Math.max(1000, Math.min(30000, Math.round(Number(body.reveal_hold_ms))));
     }
 
     const { error } = await svc.from("trc_chase_config").update(patch).eq("id", "default");

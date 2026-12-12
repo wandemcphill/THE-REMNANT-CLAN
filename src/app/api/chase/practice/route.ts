@@ -6,7 +6,8 @@ import {
   getRuntimeArenaService,
 } from "@/lib/arena/http-handlers";
 import type { ArenaServerService } from "@/lib/arena/server-service";
-import { CHASE_QUESTION_SEED_PACK } from "@/lib/games/chase-question-seed";
+import { createServiceRoleClient } from "@/lib/automation-auth";
+import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
 import { createChaseMatch } from "@/lib/games/chase";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,6 +28,14 @@ export async function POST() {
     return arenaStorageUnavailableResponse(err);
   }
 
+  const chaseRuntime = await loadChaseRuntimeConfigAndBank(createServiceRoleClient());
+  if (!chaseRuntime.enabled) {
+    return NextResponse.json(
+      { error: "CHASE is temporarily paused by moderators." },
+      { status: 403 },
+    );
+  }
+
   const nowMs = Date.now();
   const matchId = randomUUID();
   const seed = `${process.env.TRC_ARENA_RNG_SALT?.trim() || "trc-chase-practice"}:${user.id}:${matchId}`;
@@ -35,7 +44,8 @@ export async function POST() {
     matchId,
     mode: "chase_solo_practice",
     participantIds: [user.id],
-    bank: CHASE_QUESTION_SEED_PACK,
+    bank: chaseRuntime.bank,
+    rules: chaseRuntime.rules,
     seed,
     nowMs,
     isRanked: false,

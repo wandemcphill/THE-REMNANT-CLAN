@@ -22,7 +22,7 @@ export async function GET() {
       .limit(30),
     svc
       .from("trc_dm_recipient_unlocks")
-      .select("id, status, duration_type, amount_trc, created_at, expires_at")
+      .select("id, buyer_user_id, target_recipient_id, duration_type, price_trc, status, created_at, expires_at")
       .order("created_at", { ascending: false })
       .limit(40),
     svc.rpc("trc_coin_reconcile_supply"),
@@ -99,10 +99,15 @@ export async function POST(request: Request) {
     if (Number.isFinite(Number(body.price_trc)) && Number(body.price_trc) > 0) {
       patch.price_trc = Number(body.price_trc);
     }
-    if (body.promo_price_trc === null) {
+    if (body.promo_price_trc === null || body.promo_price_trc === "") {
       patch.promo_price_trc = null;
     } else if (Number.isFinite(Number(body.promo_price_trc)) && Number(body.promo_price_trc) > 0) {
       patch.promo_price_trc = Number(body.promo_price_trc);
+    }
+    if (body.duration_days === null || body.duration_days === "") {
+      patch.duration_days = null;
+    } else if (Number.isFinite(Number(body.duration_days)) && Number(body.duration_days) >= 1) {
+      patch.duration_days = Math.min(365, Math.round(Number(body.duration_days)));
     }
     if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
 
@@ -139,6 +144,20 @@ export async function POST(request: Request) {
       detail: { status },
     });
     return NextResponse.json({ ok: true });
+  }
+
+  if (action === "expire_stale_requests") {
+    const { data, error } = await svc.rpc("trc_dm_expire_stale_requests");
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    await logAdminAudit(svc, {
+      eventType: "dm_stale_requests_expired",
+      actorUserId: userId,
+      entityType: "messaging_admin",
+      entityId: "default",
+      detail: data ?? {},
+    });
+    return NextResponse.json({ ok: true, result: data ?? {} });
   }
 
   return NextResponse.json({ error: "Unsupported action" }, { status: 400 });

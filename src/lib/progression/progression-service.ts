@@ -107,6 +107,7 @@ export async function recordVerifiedMatchOutcome(
     ]);
 
   const windowHours = Number(configRow?.repeat_opponent_window_hours ?? 24);
+  const fullWeightCap = Number(configRow?.repeat_opponent_full_weight_cap ?? 2);
   const minForLevel1 = Number(
     configRow?.min_ranked_matches_for_level_1 ?? DEFAULT_PLAYER_LEVEL_CONFIG.minRankedMatchesForLevel1,
   );
@@ -181,6 +182,7 @@ export async function recordVerifiedMatchOutcome(
   const computed = computeMultiplayerPairwiseUpdates({
     standings,
     pairRecentCounts: pairCounts,
+    fullWeightCap,
   });
 
   const topPlacementCount = input.participants.filter((p) => p.placement === 1).length;
@@ -206,7 +208,7 @@ export async function recordVerifiedMatchOutcome(
         { onConflict: "user_a,user_b,game_type,match_id", ignoreDuplicates: true },
       );
 
-      if (computeAntiBoostWeight(priorCount) <= 0.4) {
+      if (computeAntiBoostWeight(priorCount, fullWeightCap) <= 0.4) {
         await db.from("trc_rating_anomalies").insert({
           user_id: a,
           counterparty_user_id: b,

@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { CORE_PUBLIC_PROFILE_COLUMNS, isMissingProfileExpansionColumnError, PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import {
+  CORE_PUBLIC_PROFILE_COLUMNS,
+  isMissingProfileExpansionColumnError,
+  projectPlayerProfileCard,
+  PUBLIC_PROFILE_COLUMNS,
+} from "@/lib/public-profile";
 import { isDemoAccount } from "@/lib/presentation";
+import type { ClanRole, Profile } from "@/types/database";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -139,7 +145,10 @@ export async function GET(request: Request) {
   return NextResponse.json({
     tab,
     items: sliced.map((p) => ({
-      ...p,
+      ...projectPlayerProfileCard(
+        p as Partial<Profile> & { id: string; username: string; display_name: string; role: ClanRole },
+        { viewerId: user?.id ?? null },
+      ),
       chaseStats: chaseRankMap.get(p.id) ?? null,
       isFollowing: followingIds.has(p.id),
       isFavourite: favouriteIds.has(p.id),

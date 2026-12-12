@@ -7,6 +7,8 @@ export function AdminSocialDeskClient() {
   const [reports, setReports] = useState<Array<Record<string, unknown>>>([]);
   const [milestones, setMilestones] = useState<Array<Record<string, unknown>>>([]);
   const [topAccounts, setTopAccounts] = useState<Array<Record<string, unknown>>>([]);
+  const [recentActivity, setRecentActivity] = useState<Array<Record<string, unknown>>>([]);
+  const [followAbuseFlags, setFollowAbuseFlags] = useState<Array<Record<string, unknown>>>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -17,6 +19,8 @@ export function AdminSocialDeskClient() {
       setReports(json.photoReports ?? []);
       setMilestones(json.milestones ?? []);
       setTopAccounts(json.topFollowerAccounts ?? []);
+      setRecentActivity(json.recentActivity ?? []);
+      setFollowAbuseFlags(json.followAbuseFlags ?? []);
     }
     setLoading(false);
   }, []);
@@ -103,36 +107,65 @@ export function AdminSocialDeskClient() {
         <section className="trc-card space-y-3 rounded-2xl p-5">
           <h2 className="text-base font-bold text-amber-100">Follower Milestones</h2>
           <div className="space-y-2">
-            {milestones.map((m) => (
+            {milestones.map((m, idx) => (
               <div
                 key={String(m.code)}
-                className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold text-zinc-100">{String(m.title)}</p>
-                  <p className="text-[11px] text-zinc-400">
-                    Threshold: {String(m.min_followers)} followers
-                  </p>
+                  <p className="text-[11px] text-zinc-400">Code: {String(m.code)}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    postAction(
-                      {
-                        action: "update_milestone",
-                        code: m.code,
-                        min_followers: m.min_followers,
-                        is_active: !m.is_active,
-                      },
-                      `Milestone ${m.code} updated.`,
-                    )
-                  }
-                  className={`rounded-lg px-2.5 py-1 font-semibold ${
-                    m.is_active ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-800 text-zinc-400"
-                  }`}
-                >
-                  {m.is_active ? "Active" : "Paused"}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={1}
+                    aria-label={`${String(m.title)} minimum followers`}
+                    value={Number(m.min_followers ?? 1)}
+                    onChange={(e) => {
+                      const next = [...milestones];
+                      next[idx] = { ...m, min_followers: Number(e.target.value) };
+                      setMilestones(next);
+                    }}
+                    className="w-20 rounded-lg border border-white/10 bg-black/50 px-2 py-1 text-right text-xs text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      postAction(
+                        {
+                          action: "update_milestone",
+                          code: m.code,
+                          min_followers: m.min_followers,
+                          is_active: m.is_active,
+                        },
+                        `Saved ${String(m.title)} threshold.`,
+                      )
+                    }
+                    className="rounded-lg bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-200 cursor-pointer"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      postAction(
+                        {
+                          action: "update_milestone",
+                          code: m.code,
+                          min_followers: m.min_followers,
+                          is_active: !m.is_active,
+                        },
+                        `Milestone ${m.code} updated.`,
+                      )
+                    }
+                    className={`rounded-lg px-2.5 py-1 font-semibold cursor-pointer ${
+                      m.is_active ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-800 text-zinc-400"
+                    }`}
+                  >
+                    {m.is_active ? "Active" : "Paused"}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -157,6 +190,86 @@ export function AdminSocialDeskClient() {
               </div>
             ))}
           </div>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="trc-card space-y-3 rounded-2xl p-5">
+          <h2 className="text-base font-bold text-amber-100">
+            Follow Abuse Flags ({followAbuseFlags.length})
+          </h2>
+          {followAbuseFlags.length === 0 ? (
+            <p className="text-xs text-zinc-400">No follow-churn flags raised.</p>
+          ) : (
+            <div className="max-h-64 space-y-2 overflow-y-auto">
+              {followAbuseFlags.map((flag) => (
+                <div
+                  key={String(flag.id)}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-zinc-100">
+                      {String(flag.flag_reason)} ({String(flag.event_count ?? 1)} events)
+                    </p>
+                    <p className="text-[11px] text-zinc-400">
+                      User: {String(flag.user_id)} · {String(flag.status)}
+                    </p>
+                  </div>
+                  {flag.status === "open" && (
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          postAction(
+                            { action: "review_follow_abuse", flagId: flag.id, status: "reviewed" },
+                            "Flag marked reviewed.",
+                          )
+                        }
+                        className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-amber-200 cursor-pointer"
+                      >
+                        Review
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          postAction(
+                            { action: "review_follow_abuse", flagId: flag.id, status: "dismissed" },
+                            "Flag dismissed.",
+                          )
+                        }
+                        className="rounded-lg bg-zinc-800 px-2.5 py-1 text-zinc-300 cursor-pointer"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="trc-card space-y-3 rounded-2xl p-5">
+          <h2 className="text-base font-bold text-amber-100">
+            Recent Public Activity Events ({recentActivity.length})
+          </h2>
+          {recentActivity.length === 0 ? (
+            <p className="text-xs text-zinc-400">No recent public activity events.</p>
+          ) : (
+            <div className="max-h-64 space-y-2 overflow-y-auto">
+              {recentActivity.map((ev) => (
+                <div
+                  key={String(ev.id)}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
+                >
+                  <span className="truncate font-semibold text-zinc-200">{String(ev.title)}</span>
+                  <span className="shrink-0 text-[11px] text-zinc-400">
+                    {String(ev.activity_type)} · {String(ev.visibility)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

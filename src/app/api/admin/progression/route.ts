@@ -23,7 +23,7 @@ export async function GET() {
       .limit(30),
     svc
       .from("trc_gifts")
-      .select("id, sender_id, recipient_id, amount_trc, gift_kind, status, created_at, refunded_at")
+      .select("id, sender_user_id, beneficiary_profile_id, gross_amount, gift_kind, status, created_at, refunded_at")
       .neq("status", "delivered")
       .order("created_at", { ascending: false })
       .limit(20),

@@ -206,6 +206,7 @@ export default async function ProfilePage({
     }
   }
 
+  const isOwner = Boolean(currentUser && currentUser.id === profile.id);
   const projectedCard = projectPlayerProfileCard(profile, {
     viewerId: currentUser?.id ?? null,
   });
@@ -259,10 +260,10 @@ export default async function ProfilePage({
           <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div className="flex items-end gap-3 sm:gap-4">
               <div className="-mt-12 sm:-mt-16 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-[var(--trc-surface)] bg-[var(--trc-surface-elevated)] text-xl font-black text-[var(--trc-blue)] shadow-xl sm:h-28 sm:w-28 sm:text-2xl">
-                {resolvePublicMediaUrl(profile.avatar_url) ? (
+                {resolvePublicMediaUrl(projectedCard.avatar_url) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={resolvePublicMediaUrl(profile.avatar_url)!}
+                    src={resolvePublicMediaUrl(projectedCard.avatar_url)!}
                     alt={profile.display_name}
                     className="h-full w-full object-cover"
                   />
@@ -380,13 +381,13 @@ export default async function ProfilePage({
                 </span>
               </span>
             )}
-            {profile.state_of_origin && (
+            {isOwner && profile.state_of_origin && (
               <span className="inline-flex items-center gap-1.5 text-[var(--trc-ink-soft)]">
                 <Compass className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
                 <span>Origin: {profile.state_of_origin}</span>
               </span>
             )}
-            {profile.birth_day && profile.birth_month && (
+            {isOwner && profile.birth_day && profile.birth_month && (
               <span className="inline-flex items-center gap-1.5">
                 <Cake className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
                 Birthday: {profile.birth_day}{" "}

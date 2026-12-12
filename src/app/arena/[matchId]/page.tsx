@@ -15,16 +15,21 @@ export default async function ArenaMatchRoomPage({
   const { tab } = await searchParams;
   const user = await getServerAuthUser();
   let isStaff = false;
+  let initialReactionsMuted = false;
 
   if (user) {
     const supabase = await createClient();
     const { data: me } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, privacy_settings")
       .eq("id", user.id)
       .maybeSingle();
     if (me) {
-      isStaff = isClanAdmin((me as Pick<Profile, "role">).role);
+      const row = me as Pick<Profile, "role" | "privacy_settings">;
+      isStaff = isClanAdmin(row.role);
+      initialReactionsMuted = Boolean(
+        (row.privacy_settings as { mute_reactions?: boolean } | null)?.mute_reactions,
+      );
     }
   }
 
@@ -35,6 +40,7 @@ export default async function ArenaMatchRoomPage({
         initialTab={tab === "replay" ? "replay" : "live"}
         viewerUserId={user?.id}
         isStaff={isStaff}
+        initialReactionsMuted={initialReactionsMuted}
       />
     </PageFrame>
   );
