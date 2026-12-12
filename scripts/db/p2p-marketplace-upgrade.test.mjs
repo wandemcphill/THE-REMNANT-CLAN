@@ -358,7 +358,9 @@ try {
       ])
     ).rows[0].buy_capacity
   );
-  const recon = (await admin.query("select * from public.trc_coin_reconcile_supply()")).rows[0];
+  const recon = (
+    await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
+  ).rows[0].r;
   const traderCards = (
     await admin.query("select * from public.trc_list_marketplace_traders(array[$1::uuid])", [
       profileRow.id,
@@ -369,10 +371,11 @@ try {
     "tiktok_coin: user_sells dispute refund + marketplace discovery + ledger conservation",
     resolvedAdmin.status === "admin_refunded" &&
       buyCapAfterRefund === 2000 &&
-      Number(recon.other_non_contra) === 0 &&
+      recon?.balanced === true &&
+      Number(recon?.other_non_contra) === 0 &&
       traderCards?.supports_tiktok_coin === true &&
       Number(traderCards?.completed_orders) >= 2,
-    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, other_non_contra=${recon.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
+    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, balanced=${recon?.balanced}, other_non_contra=${recon?.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
   );
 } catch (err) {
   pass("harness fatal", false, err?.message || String(err));
