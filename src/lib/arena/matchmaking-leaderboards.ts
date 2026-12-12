@@ -1,6 +1,17 @@
 import { createHash } from "node:crypto";
 
-export type MatchmakingQueueMode = "duel_1v1" | "three_player";
+export type MatchmakingQueueMode =
+  | "duel_1v1"
+  | "three_player"
+  | "chase_2p"
+  | "chase_3p"
+  | "chase_4p";
+
+export function requiredPlayersForQueueMode(mode: MatchmakingQueueMode): number {
+  if (mode === "chase_4p") return 4;
+  if (mode === "three_player" || mode === "chase_3p") return 3;
+  return 2;
+}
 
 export interface QueueTicket {
   userId: string;
@@ -23,11 +34,84 @@ const SPREAD_STEP_PER_5S = 50;
 const MAX_BOUNDED_SPREAD = 800;
 const UNRESTRICTED_WAIT_MS = 30_000;
 
-function allowedRatingSpread(waitedMs: number): number {
+export function computeAllowedRatingSpread(waitedMs: number): number {
   const safeWait = Math.max(0, waitedMs);
   if (safeWait >= UNRESTRICTED_WAIT_MS) return Number.POSITIVE_INFINITY;
   const steps = Math.floor(safeWait / 5_000);
   return Math.min(MAX_BOUNDED_SPREAD, BASE_RATING_SPREAD + steps * SPREAD_STEP_PER_5S);
+}
+
+function allowedRatingSpread(waitedMs: number): number {
+  return computeAllowedRatingSpread(waitedMs);
+}
+
+export type QuickMatchPreference = "any" | "chase" | "quiz_arena";
+
+export interface ModeBucketSnapshot {
+  mode: MatchmakingQueueMode;
+  collectionId: string;
+  waitingCount: number;
+}
+
+const DEFAULT_MODE_BUCKETS: ReadonlyArray<{
+  mode: MatchmakingQueueMode;
+  collectionId: string;
+  game: "chase" | "quiz_arena";
+}> = [
+  { mode: "duel_1v1", collectionId: "global", game: "quiz_arena" },
+  { mode: "chase_2p", collectionId: "chase_core", game: "chase" },
+  { mode: "three_player", collectionId: "global", game: "quiz_arena" },
+  { mode: "chase_3p", collectionId: "chase_core", game: "chase" },
+  { mode: "chase_4p", collectionId: "chase_core", game: "chase" },
+];
+
+/**
+ * Selects the best queue bucket for 1-tap Quick Match by prioritizing modes
+ * that already have waiting players closest to popping a live room.
+ */
+export function selectBestQuickMatchBucket(
+  buckets: readonly ModeBucketSnapshot[],
+  preference: QuickMatchPreference = "any",
+): { mode: MatchmakingQueueMode; collectionId: string } {
+  const countMap = new Map<string, number>();
+  for (const b of buckets) {
+    countMap.set(`${b.mode}:${b.collectionId}`, Math.max(0, b.waitingCount));
+  }
+
+  const candidates = DEFAULT_MODE_BUCKETS.filter((item) =>
+    preference === "any" ? true : item.game === preference,
+  );
+
+  let best = candidates[0] ?? DEFAULT_MODE_BUCKETS[0];
+  let bestScore = Number.NEGATIVE_INFINITY;
+
+  for (const candidate of candidates) {
+    const waiting = countMap.get(`${candidate.mode}:${candidate.collectionId}`) ?? 0;
+    const req = requiredPlayersForQueueMode(candidate.mode);
+    const neededAfterJoin = Math.max(0, req - (waiting + 1));
+    // Highest priority: joining immediately pops a match (neededAfterJoin === 0),
+    // followed by buckets with active waiting players and smaller required lobbies.
+    const score =
+      (waiting > 0 && neededAfterJoin === 0 ? 10_000 : 0) +
+      (waiting > 0 ? 1_000 - neededAfterJoin * 200 : 0) -
+      req * 10;
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+
+  return { mode: best.mode, collectionId: best.collectionId };
+}
+
+export function estimateMatchWaitSeconds(
+  slotsRemaining: number,
+  waitedMs: number,
+): number {
+  if (slotsRemaining <= 0) return 2;
+  const waitedSec = Math.max(0, Math.floor(waitedMs / 1000));
+  const baseEstimate = slotsRemaining * 14;
+  return Math.max(5, baseEstimate - Math.min(baseEstimate - 5, Math.floor(waitedSec * 0.4)));
 }
 
 /**
@@ -72,11 +156,11 @@ export class MatchmakingQueue {
       const anchor = ordered[i];
       if (consumed.has(anchor.userId)) continue;
 
-      const requiredPlayers = anchor.mode === "three_player" ? 3 : 2;
+      const requiredPlayers = requiredPlayersForQueueMode(anchor.mode);
       const anchorSpread = allowedRatingSpread(nowMs - anchor.enqueuedAtMs);
-      const group: QueueTicket[] = [anchor];
+      const eligibleCandidates: QueueTicket[] = [];
 
-      for (let j = i + 1; j < ordered.length && group.length < requiredPlayers; j += 1) {
+      for (let j = i + 1; j < ordered.length; j += 1) {
         const candidate = ordered[j];
         if (consumed.has(candidate.userId)) continue;
         if (candidate.mode !== anchor.mode) continue;
@@ -85,9 +169,24 @@ export class MatchmakingQueue {
         const candidateSpread = allowedRatingSpread(nowMs - candidate.enqueuedAtMs);
         const effectiveSpread = Math.max(anchorSpread, candidateSpread);
         if (Math.abs(candidate.rating - anchor.rating) <= effectiveSpread) {
-          group.push(candidate);
+          eligibleCandidates.push(candidate);
         }
       }
+
+      // Pair closest skill ratings first, breaking ties by earliest enqueue timestamp then userId.
+      eligibleCandidates.sort(
+        (a, b) =>
+          Math.abs(a.rating - anchor.rating) - Math.abs(b.rating - anchor.rating) ||
+          a.enqueuedAtMs - b.enqueuedAtMs ||
+          a.userId.localeCompare(b.userId),
+      );
+
+      const selectedPeers = eligibleCandidates
+        .slice(0, requiredPlayers - 1)
+        .sort(
+          (a, b) => a.enqueuedAtMs - b.enqueuedAtMs || a.userId.localeCompare(b.userId),
+        );
+      const group: QueueTicket[] = [anchor, ...selectedPeers];
 
       if (group.length === requiredPlayers) {
         for (const member of group) {

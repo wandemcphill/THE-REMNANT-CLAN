@@ -124,6 +124,7 @@ export async function POST(request: Request) {
     }
 
     const rawPurpose = formData.get("purpose");
+    const persistProfileAvatar = formData.get("persistProfile") === "1";
     const rawDuration = formData.get("durationSeconds");
     const durationSeconds =
       typeof rawDuration === "string" && rawDuration.trim()
@@ -540,11 +541,17 @@ export async function POST(request: Request) {
       const expectedPublicId = cloudinaryExpectedPublicId(folder, basename, publicId);
       const storedPublicId =
         typeof cloudAsset.public_id === "string" ? cloudAsset.public_id : "";
+      const storedBytesValid = isVideo
+        ? cloudAsset.bytes === expectedStoredByteSize
+        : typeof cloudAsset.bytes === "number" &&
+          Number.isFinite(cloudAsset.bytes) &&
+          cloudAsset.bytes > 0 &&
+          cloudAsset.bytes <= maxBytes;
 
       if (
         storedPublicId !== expectedPublicId ||
         cloudAsset.resource_type !== resourceType ||
-        cloudAsset.bytes !== expectedStoredByteSize ||
+        !storedBytesValid ||
         !validSecureUrl ||
         !videoMetadataValid
       ) {
@@ -599,9 +606,17 @@ export async function POST(request: Request) {
         }
       }
 
+      if (purpose === "avatar" && persistProfileAvatar) {
+        await supabase
+          .from("profiles")
+          .update({ avatar_url: secureUrl })
+          .eq("id", user.id);
+      }
+
       return NextResponse.json({
         provider: "cloudinary",
         url: secureUrl,
+        fallbackUrl: null,
         mediaType: resourceType,
         durationSeconds: authoritativeDuration,
         publicId: storedPublicId,
@@ -622,7 +637,7 @@ export async function POST(request: Request) {
     const r2Bucket = process.env.R2_BUCKET_NAME?.trim();
     const r2PublicUrl = process.env.R2_PUBLIC_URL?.trim();
 
-    if (r2AccountId && r2AccessKey && r2SecretKey && r2Bucket && r2PublicUrl) {
+    if (r2AccountId && r2AccessKey && r2SecretKey && r2Bucket) {
       const s3 = new S3Client({
         region: "auto",
         endpoint: `https://${r2AccountId}.r2.cloudflarestorage.com`,
@@ -638,6 +653,7 @@ export async function POST(request: Request) {
             Key: objectKey,
             Body: normalizedImageBytes ?? file,
             ContentType: contentType,
+            CacheControl: "public, max-age=31536000, immutable",
             IfNoneMatch: "*",
           })
         );
@@ -648,9 +664,26 @@ export async function POST(request: Request) {
         );
       }
 
+      const proxyUrl = `/api/media/r2/${objectKey}`;
+      const hasValidPublicCdn =
+        Boolean(r2PublicUrl) &&
+        r2PublicUrl!.startsWith("https://") &&
+        !r2PublicUrl!.includes("r2.cloudflarestorage.com");
+      const deliveryUrl = hasValidPublicCdn
+        ? `${r2PublicUrl!.replace(/\/$/, "")}/${objectKey}`
+        : proxyUrl;
+
+      if (purpose === "avatar" && persistProfileAvatar) {
+        await supabase
+          .from("profiles")
+          .update({ avatar_url: deliveryUrl })
+          .eq("id", user.id);
+      }
+
       return NextResponse.json({
         provider: "r2",
-        url: `${r2PublicUrl.replace(/\/$/, "")}/${objectKey}`,
+        url: deliveryUrl,
+        fallbackUrl: proxyUrl,
         mediaType: isVideo ? "video" : "image",
         durationSeconds: isVideo ? durationSeconds : null,
       });
@@ -669,7 +702,7 @@ export async function POST(request: Request) {
     const { error: storageError } = await service.storage
       .from("trc-media")
       .upload(objectKey, normalizedImageBytes ?? file, {
-        cacheControl: "3600",
+        cacheControl: "31536000",
         upsert: false,
         contentType,
       });
@@ -683,9 +716,17 @@ export async function POST(request: Request) {
       .from("trc-media")
       .getPublicUrl(objectKey);
 
+    if (purpose === "avatar" && persistProfileAvatar) {
+      await supabase
+        .from("profiles")
+        .update({ avatar_url: publicData.publicUrl })
+        .eq("id", user.id);
+    }
+
     return NextResponse.json({
       provider: "supabase",
       url: publicData.publicUrl,
+      fallbackUrl: `/api/media/supabase/${objectKey}`,
       mediaType: isVideo ? "video" : "image",
       durationSeconds: isVideo ? durationSeconds : null,
     });

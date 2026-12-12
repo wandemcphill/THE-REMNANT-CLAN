@@ -15,6 +15,8 @@ import type { ClanRole, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
 import { isDemoAccount } from "@/lib/presentation";
+import { getGifterTierBadge } from "@/lib/public-profile";
+import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
 
 export type DirectoryProfile = Pick<
   Profile,
@@ -28,6 +30,9 @@ export type DirectoryProfile = Pick<
   | "state_of_origin"
   | "city"
   | "country"
+  | "player_level"
+  | "gifter_tier"
+  | "follower_count"
 > & { is_destiny_helper?: boolean };
 
 export interface DirectoryMemberCard {
@@ -46,6 +51,7 @@ export function CommunityDirectoryClient({
   const [countryFilter, setCountryFilter] = useState<string>("all");
   const [communityFilter, setCommunityFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
   const publicEntries = useMemo(
     () => entries.filter((entry) => !isDemoAccount(entry.profile.username)),
     [entries]
@@ -100,6 +106,10 @@ export function CommunityDirectoryClient({
 
   return (
     <div className="space-y-6">
+      <PlayerProfileDrawer
+        userId={drawerUserId}
+        onClose={() => setDrawerUserId(null)}
+      />
       <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
@@ -117,13 +127,18 @@ export function CommunityDirectoryClient({
           </p>
         </div>
 
-        <Link
-          href="/affiliates"
-          className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs"
-        >
-          <Users className="h-4 w-4" />
-          <span>Join Affiliate Communities</span>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/feed" className="trc-btn-quiet inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs">
+            <span>Activity Feed &amp; Discover</span>
+          </Link>
+          <Link
+            href="/affiliates"
+            className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs"
+          >
+            <Users className="h-4 w-4" />
+            <span>Join Affiliate Communities</span>
+          </Link>
+        </div>
       </section>
 
       {/* Country / Diaspora Quick Filter Pills */}
@@ -224,15 +239,20 @@ export function CommunityDirectoryClient({
         );
       })() : (
         <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
-          {filtered.map(({ profile: p, communities }) => (
-            <Link
+          {filtered.map(({ profile: p, communities }) => {
+            const gifterBadge = getGifterTierBadge(p.gifter_tier);
+            return (
+            <div
               key={p.id}
-              href={`/profile/${p.username}`}
               className="trc-row flex flex-col justify-between gap-3 transition hover:border-amber-400/45"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerUserId(p.id)}
+                    className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                  >
                     <div className="h-12 w-12 shrink-0 rounded-2xl overflow-hidden border border-amber-400/45 bg-zinc-900 flex items-center justify-center text-xs font-black text-amber-300">
                       {p.avatar_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -256,8 +276,21 @@ export function CommunityDirectoryClient({
                         @{p.username}{" "}
                         {p.tiktok_handle ? `· ${p.tiktok_handle}` : ""}
                       </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <span className="rounded-full border border-indigo-400/35 bg-indigo-500/15 px-1.5 py-0 text-[9px] font-bold text-indigo-200">
+                          Lv.{p.player_level ?? 0}
+                        </span>
+                        {gifterBadge.tier > 0 && (
+                          <span className={`rounded-full border px-1.5 py-0 text-[9px] font-bold ${gifterBadge.badgeClass}`}>
+                            {gifterBadge.label}
+                          </span>
+                        )}
+                        <span className="text-[10px] text-zinc-400">
+                          {(p.follower_count ?? 0).toLocaleString()} followers
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  </button>
 
                   <span
                     className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold ${
@@ -305,11 +338,20 @@ export function CommunityDirectoryClient({
               </div>
 
               <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-amber-300 font-bold">
-                <span>View profile</span>
-                <span>→</span>
+                <button
+                  type="button"
+                  onClick={() => setDrawerUserId(p.id)}
+                  className="hover:underline cursor-pointer"
+                >
+                  Quick card
+                </button>
+                <Link href={`/profile/${p.username}`} className="hover:underline">
+                  Full profile →
+                </Link>
               </div>
-            </Link>
-          ))}
+            </div>
+            );
+          })}
         </section>
       )}
     </div>

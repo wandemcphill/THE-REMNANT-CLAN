@@ -1,8 +1,8 @@
 # TRC Implementation Roadmap (Post-Handover)
 
-> **2026-12-11 correction.** Phase statuses below were written before `main` reached `bbdc218`. "Complete locally" does not mean the feature is integrated, browser-verified, or production-verified. See `docs/WHOLE_APPLICATION_INTEGRATION_MAP.md`.
+> **2026-12-12 update.** Historical Phases 0–8 below document the 2026-12-10 stabilization baseline on `trc-gemini-handover-2026-12-10`; active work now lives on **`feat/trc-social-gaming-expansion`** (`20261293`–`20261300`). See **Social Gaming Expansion Phases** at the bottom and [docs/WHOLE_APPLICATION_INTEGRATION_MAP.md](docs/WHOLE_APPLICATION_INTEGRATION_MAP.md).
 
-**Branch:** `trc-gemini-handover-2026-12-10`  
+**Baseline Handover Branch (Superseded):** `trc-gemini-handover-2026-12-10` -> **Current Expansion Branch:** `feat/trc-social-gaming-expansion`  
 **Target Builder:** Grok in Cursor  
 **Core Rule:** Preserve existing TRC users, auth, financial ledger, Paystack/Korapay flows, permissions, and raffle business rules throughout every phase.
 
@@ -151,3 +151,14 @@
 - Close all items in `docs/finance/PRODUCTION_GO_LIVE_CHECKLIST.md` (Paystack & Korapay sandbox E2E, manual wholesale rehearsal, weekly cron verification, staging concurrency run).
 - Add Android release keystore signing (`signingConfigs`) + `.aab` build + release artifact publishing in `.github/workflows/android-apk-release.yml`; evaluate iOS Capacitor native push/offline polish before App Store submission.
 - Enable ESLint + `@testing-library/react` + Playwright CI gates.
+
+---
+
+## Social Gaming Expansion Phases (Implemented on `feat/trc-social-gaming-expansion`, 2026-12-11)
+
+- **Phases 0–3 (`20261293`–`20261295`, commit `edeb682`)**: Architectural reconciliation, canonical `profiles` social/privacy extension + image cropper + `PlayerProfileDrawer`, `/feed`, `/directory`, `trc_glicko2_v1` separate per-game `/leaderboards`, cross-game Player Level `0–70`, and Gifter Tier `0–6` foundation. **Local verification complete (`128/128` PG16 replay + `20/20` harness); live DB apply pending `supabase_mcp` sign-in.**
+- **Phase 4 (`20261296`, commit `a67b591`, fix `e47401b`)**: Server-authoritative 2P/3P/4P CHASE engine (`Rules A–E`, 7 hot-seat Qs/stage, `options_canonical`, sudden death, disconnect/timeout/forfeit), 72 approved curated questions, `/chase` hub + `ChaseStage` inside `/arena/[matchId]`.
+- **Phase 5 (`20261297`)**: `frimousse` + self-hosted English emoji dataset (`public/emoji-data/en/`), 57 original TRC Nigerian slang stickers (`pending_native_review` flagged for native verification), 12 static appreciation gifts, `/stickers` marketplace, gift-a-sticker-pack, cross-game `ReactionBar`, and `GiftPickerModal`.
+- **Phase 6 (`20261298`, commit `3101069`)**: Reconciled `/messages` shared inbox, protected-role DM walls (`private.is_ordinary_member_role`), Stage `0–4` quotas & dual Stage 4 gate, 1/5/10-recipient 7d/permanent paid unlock passes, real `dm_escrow` -> `burned` Coin accounting (`trc_coin_reconcile_supply` balanced).
+- **Phases 7–8 (`20261299`, commit `e2f603f`)**: `/challenge/[token]` opaque invites preserved across username+password `/auth`, server-verified `/api/accomplishments/from-match`, `next/og` PNG cards, `/results/[slug]` OG pages, and WhatsApp/X/Telegram/Facebook/Web Share/TikTok export fallback.
+- **Phase 9 (`2cc15b5`, `e47401b`, `8904608`, `20261300`)**: 5 `clan_admin` operations desks (with full column-verified queries & inline pricing/moderation controls), live `trc_chase_config` + `trc_questions` DB runtime loading (`src/lib/games/chase-runtime.ts`), cross-game social/challenge/reaction wiring across Chase/Arena/Quizzes/Battles/Stickers, CORS-safe `/api/media/[provider]/[...key]` proxy, closest-skill Glicko-2 matchmaking + `useMatchmakingPulse`, responsive zero-overflow DMs + `trc_dm_expire_stale_requests()` cron/route (`20261300`), desktop & `390px` mobile browser verification. **Next release gates:** owner-confirmed live apply of `20261293`–`20261300` on `jjpuqygbteoqeutgvuab`, run `trc_coin_reconcile_supply()` + `get_advisors`, multi-account staging E2E, native review in `/admin/stickers`, and **rotate live Supabase DB password**.

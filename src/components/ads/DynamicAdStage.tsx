@@ -158,34 +158,34 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
           }`}
         >
           {visible ? (
-            <div className="trc-card-glow relative overflow-hidden rounded-3xl">
+            <div className="trc-sheet relative overflow-hidden rounded-2xl">
               {/* Animated Top Auto-Dismiss Progress Bar */}
-              <div className="h-1 w-full bg-white/10 overflow-hidden">
+              <div className="h-1 w-full bg-[var(--trc-surface-2)] overflow-hidden">
                 {!hovered && (
                   <div
                     key={`${current.id}-${activeIdx}`}
                     style={{ animationDuration: `${DISPLAY_DURATION_MS}ms` }}
-                    className="h-full w-full bg-gradient-to-r from-amber-300 via-amber-500 to-rose-500 animate-ad-progress"
+                    className="h-full w-full bg-gradient-to-r from-[var(--trc-blue)] via-[var(--trc-flame)] to-[var(--trc-mint)] animate-ad-progress"
                   />
                 )}
               </div>
 
-              {/* Ambient Background Image Blur + Crisp Split View */}
-              <div className="relative grid grid-cols-1 md:grid-cols-12 items-center">
+              {/* Crisp Editorial Split View */}
+              <div className="relative grid grid-cols-1 md:grid-cols-12 items-stretch">
                 {current.media_url && (
-                  <div className="md:col-span-5 h-48 md:h-60 relative overflow-hidden bg-black">
+                  <div className="md:col-span-5 h-48 md:h-auto md:min-h-[220px] relative overflow-hidden bg-black">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={current.media_url}
                       alt={current.brand_name}
                       className="h-full w-full object-cover transition-transform duration-[6500ms] ease-out scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#0b0b12] hidden md:block" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b12] via-transparent to-transparent md:hidden" />
-
-                    <span className="trc-eyebrow absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1">
-                      <Sparkles className="h-3 w-3" /> Sponsored ·{" "}
-                      {(current.tier || "partner").toUpperCase()} SPOTLIGHT
+                    <span
+                      data-surface="dark"
+                      className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-lg bg-black/75 border border-white/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-sm"
+                    >
+                      <Sparkles className="h-3 w-3 text-[#2CEAA3]" /> Sponsored ·{" "}
+                      {(current.tier || "partner").toUpperCase()}
                     </span>
                   </div>
                 )}
@@ -193,7 +193,7 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
                 <div
                   className={`${
                     current.media_url ? "md:col-span-7" : "md:col-span-12"
-                  } p-5 sm:p-7 flex flex-col justify-between`}
+                  } p-5 sm:p-6 flex flex-col justify-between gap-4`}
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -201,36 +201,36 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
                         <span className="trc-eyebrow inline-flex items-center gap-1">
                           <Megaphone className="h-3 w-3" /> {currentLabel.badge}
                         </span>
-                        <span className="text-[10px] text-zinc-400">
-                          Auto-Rotating Billboard · {activeIdx + 1}/{count}
+                        <span className="text-[11px] text-[var(--trc-ink-muted)] tabular-nums">
+                          Spotlight · {activeIdx + 1}/{count}
                         </span>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => setVisible(false)}
-                        className="text-[10px] font-semibold text-zinc-400 hover:text-white cursor-pointer"
+                        className="text-[11px] font-semibold text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)] cursor-pointer"
                       >
-                        Hide Now ×
+                        Hide ×
                       </button>
                     </div>
 
-                    <h3 className="font-display text-lg font-bold leading-snug tracking-tight text-white sm:text-2xl">
+                    <h3 className="trc-editorial-title text-lg font-bold leading-snug tracking-tight text-[var(--trc-ink)] sm:text-2xl">
                       {current.headline}
                     </h3>
-                    <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2">
+                    <p className="mt-2 text-xs sm:text-sm text-[var(--trc-ink-soft)] leading-relaxed line-clamp-2">
                       {current.body}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <a
                         href={current.target_url}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => recordClick(current.id)}
-                        className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm"
+                        className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm"
                       >
                         <span>{current.cta_label}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -258,8 +258,8 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
                           aria-label={`View ad ${idx + 1}`}
                           className={`h-1.5 rounded-full transition-all cursor-pointer ${
                             idx === activeIdx % count
-                              ? "w-6 bg-amber-400"
-                              : "w-1.5 bg-white/25 hover:bg-white/50"
+                              ? "w-6 bg-[var(--trc-flame)]"
+                              : "w-1.5 bg-[var(--trc-border-strong)] hover:bg-[var(--trc-blue)]"
                           }`}
                         />
                       ))}
@@ -273,13 +273,13 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
             <button
               type="button"
               onClick={() => setVisible(true)}
-              className="trc-card flex w-full cursor-pointer items-center justify-between rounded-3xl px-4 py-2 text-xs text-zinc-300"
+              className="trc-sheet flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-2.5 text-xs text-[var(--trc-ink-muted)] hover:border-[var(--trc-blue)] transition"
             >
               <span className="inline-flex items-center gap-2 truncate">
-                <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />
-                <strong className="text-amber-200">TRC Brand Pulse:</strong> Next partner showcase loading automatically...
+                <span className="h-2 w-2 rounded-full bg-[var(--trc-flame)] animate-ping" />
+                <strong className="text-[var(--trc-ink)]">TRC Brand Pulse:</strong> Next partner showcase loading automatically...
               </span>
-              <span className="text-amber-300 font-bold shrink-0">Expand →</span>
+              <span className="text-[var(--trc-blue)] font-bold shrink-0">Expand →</span>
             </button>
           )}
         </div>
@@ -295,10 +295,10 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
               : "translate-y-8 opacity-0 pointer-events-none"
           }`}
         >
-          <div className="trc-card-glow rounded-2xl border border-white/15 bg-[#121417]/95 p-3.5 text-[#F4F6F8] shadow-2xl backdrop-blur-md">
+          <div className="rounded-2xl border border-white/15 bg-[#121417]/95 p-3.5 text-[#F4F6F8] shadow-2xl backdrop-blur-md">
             <div className="flex items-start gap-3">
               {toastAd.media_url && (
-                <div className="h-14 w-14 shrink-0 rounded-xl overflow-hidden border border-amber-400/30 bg-black">
+                <div className="h-14 w-14 shrink-0 rounded-xl overflow-hidden border border-white/20 bg-black">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={toastAd.media_url}
@@ -309,12 +309,14 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="trc-eyebrow">{toastLabel.badge}</span>
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#2CEAA3] truncate">
+                    {toastLabel.badge}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setToastMuted(true)}
                     aria-label="Dismiss flash ad"
-                    className="rounded p-0.5 text-zinc-500 hover:text-white cursor-pointer"
+                    className="rounded p-0.5 text-zinc-400 hover:text-white cursor-pointer shrink-0"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -322,18 +324,18 @@ export function DynamicAdStage({ campaigns }: { campaigns: AdCampaign[] }) {
                 <div className="mt-0.5 font-display text-sm font-bold text-white line-clamp-1">
                   {toastAd.headline}
                 </div>
-                <div className="mt-2 flex items-center justify-between">
+                <div className="mt-2 flex items-center justify-between gap-2">
                   <a
                     href={toastAd.target_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => recordClick(toastAd.id)}
-                    className="trc-gold-btn inline-flex items-center gap-1 rounded-xl px-3 text-xs"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-[#FF4D2E] px-2.5 py-1 text-[11px] font-bold text-white whitespace-nowrap shadow-sm transition hover:brightness-110"
                   >
-                    <span>{toastAd.cta_label}</span>
-                    <ArrowUpRight className="h-3 w-3" />
+                    <span className="truncate max-w-[130px]">{toastAd.cta_label}</span>
+                    <ArrowUpRight className="h-3 w-3 shrink-0" />
                   </a>
-                  <span className="text-[9px] text-zinc-500">Auto-closes</span>
+                  <span className="text-[10px] text-zinc-400 whitespace-nowrap shrink-0">Auto-closes</span>
                 </div>
               </div>
             </div>

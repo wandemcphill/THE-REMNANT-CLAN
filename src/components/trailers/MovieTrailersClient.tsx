@@ -325,7 +325,7 @@ export function MovieTrailersClient({
           <button
             type="button"
             onClick={() => setShowStudio((v) => !v)}
-            className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs cursor-pointer"
+            className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Upload Movie Trailer File</span>
@@ -337,7 +337,7 @@ export function MovieTrailersClient({
       {showStudio && canUpload && (
         <form
           onSubmit={handlePublishTrailer}
-          className="trc-card rounded-3xl p-5 sm:p-6 sm:p-7 space-y-4 border border-amber-400/45 relative"
+          className="trc-sheet rounded-2xl p-5 sm:p-7 space-y-4 border-[var(--trc-blue)]/35 relative"
         >
           <button
             type="button"

@@ -177,7 +177,7 @@ export function GiveawaysClient({
   return (
     <div className="space-y-7">
       {/* Header */}
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-sheet trc-texture-studio trc-fade-in rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Gift className="h-3.5 w-3.5" /> Giveaways
@@ -350,8 +350,8 @@ export function GiveawaysClient({
           </div>
 
           {giveawayType === "recharge_card" && (
-            <div className="trc-row space-y-3 p-4">
-              <div className="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] space-y-3 p-4">
+              <div className="text-xs font-bold text-[var(--trc-flame)] flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5" /> Encrypted Recharge PIN Upload (Hidden Until Drawn)
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -404,7 +404,7 @@ export function GiveawaysClient({
         </form>
       )}
 
-      <section className="trc-card trc-fade-in space-y-3 rounded-3xl p-5 sm:p-6">
+      <section className="trc-sheet trc-fade-in space-y-3 rounded-2xl p-5 sm:p-6">
         <h2 className="font-display text-lg font-bold text-white">Open giveaways</h2>
         {giveaways.length === 0 ? (
           <EmptyState
@@ -426,7 +426,7 @@ export function GiveawaysClient({
           return (
             <div
               key={ga.id}
-              className="trc-row flex flex-col justify-between"
+              className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
@@ -504,32 +504,33 @@ export function GiveawaysClient({
       </section>
 
       {/* Recent Winners Hall */}
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4" data-giveaway-winners="plain">
-          <div className="flex items-center gap-2 font-display text-sm font-bold text-white">
-            <Trophy className="h-4 w-4 text-amber-300" /> Who won
+      <section className="trc-sheet trc-texture-studio rounded-2xl p-5 sm:p-6 space-y-4" data-giveaway-winners="plain">
+          <div className="flex items-center gap-2 font-display text-sm font-bold text-[var(--trc-ink)]">
+            <Trophy className="h-4 w-4 text-[var(--trc-mint)]" /> Who won
           </div>
           {recentWinners.length === 0 ? (
             <EmptyState
+              variant="inline"
               eyebrow="Results"
               title="No giveaway winners yet"
               description="Drawn winners appear here. Paid weekday TRC Coin raffle winners settle on /raffle, not on this vault."
             />
           ) : (
-          <div>
+          <ul className="trc-hairline-list">
             {recentWinners.map((w) => (
-              <div
+              <li
                 key={w.id}
-                className="trc-row flex items-center justify-between text-xs"
+                className="trc-hairline-item flex items-center justify-between px-1 text-xs"
               >
-                <span className="font-bold text-amber-200">
+                <span className="font-semibold text-[var(--trc-ink)]">
                   {winnerSentence(
                     w.user?.display_name || `@${w.user?.username || "a member"}`,
                     w.created_at
                   )}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
           )}
         </section>
 

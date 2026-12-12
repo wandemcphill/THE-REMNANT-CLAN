@@ -233,15 +233,15 @@ export function InteractiveBoxToolsClient({
 
   return (
     <section className="space-y-4">
-      <div className="trc-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="trc-sheet trc-texture-studio rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Flame className="h-3.5 w-3.5" /> Subscribed LIVE Box Game Deck
           </div>
-          <h3 className="mt-0.5 text-lg font-display font-bold text-white">
+          <h3 className="mt-0.5 text-lg font-display font-bold text-[var(--trc-ink)]">
             Interactive Audience Stage (Pop the Balloon, Debates, Talent &amp; Throne)
           </h3>
-          <p className="mt-0.5 text-xs text-zinc-300">
+          <p className="mt-0.5 text-xs text-[var(--trc-ink-muted)]">
             Real-time audience participation boards powered by the formats this
             host subscribed to.
           </p>
@@ -251,7 +251,7 @@ export function InteractiveBoxToolsClient({
           {hasSpinWheel && (
             <Link
               href="/live/stage"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-3.5 py-2.5 text-xs font-bold text-[var(--trc-flame)] hover:bg-[var(--trc-flame)]/20"
             >
               <Tv className="h-4 w-4" />
               <span>Open Spin-the-Wheel Stage</span>
@@ -261,7 +261,7 @@ export function InteractiveBoxToolsClient({
             <button
               type="button"
               onClick={() => setShowBuilder((v) => !v)}
-              className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
+              className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Launch Live Interactive Round</span>
@@ -277,7 +277,7 @@ export function InteractiveBoxToolsClient({
       {showBuilder && canManage && (
         <form
           onSubmit={handleLaunchSession}
-          className="trc-card rounded-2xl p-5 space-y-3 border border-amber-400/40"
+          className="trc-sheet rounded-2xl p-5 space-y-3 border-[var(--trc-flame)]/40"
         >
           <div className="trc-eyebrow flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Start New Live Audience Round
@@ -380,11 +380,11 @@ export function InteractiveBoxToolsClient({
             return (
               <div
                 key={s.id}
-                className="trc-card rounded-2xl p-5 space-y-4 border border-white/10"
+                className="trc-sheet rounded-2xl p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-200">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-300">
                       {s.format_id === "hot_seat_debate" ? (
                         <Scale className="h-3 w-3" />
                       ) : s.format_id === "talent_showcase" ? (
@@ -394,20 +394,20 @@ export function InteractiveBoxToolsClient({
                       ) : null}
                       {FORMAT_DEFAULTS[s.format_id].label}
                     </span>
-                    <h4 className="mt-1.5 text-base font-extrabold text-white">
+                    <h4 className="mt-1.5 text-base font-extrabold text-[var(--trc-ink)]">
                       {s.title}
                     </h4>
-                    <p className="mt-0.5 text-xs text-amber-200 font-semibold">
+                    <p className="mt-0.5 text-xs text-[var(--trc-flame)] font-semibold">
                       {s.prompt_or_contestant}
                     </p>
                   </div>
 
                   {s.format_id === "king_of_the_box" && (
-                    <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-center shrink-0">
-                      <div className="text-sm font-black text-amber-300 tabular-nums">
+                    <div className="rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-3 py-1.5 text-center shrink-0">
+                      <div className="text-sm font-black text-[var(--trc-flame)] tabular-nums">
                         {s.streak_count}
                       </div>
-                      <div className="text-[9px] uppercase text-zinc-400 font-bold">
+                      <div className="text-[9px] uppercase text-[var(--trc-ink-muted)] font-bold">
                         Win Streak
                       </div>
                     </div>
@@ -416,10 +416,10 @@ export function InteractiveBoxToolsClient({
 
                 {/* 8-Box Red Balloon Visual Panel for Pop the Balloon */}
                 {s.format_id === "pop_the_balloon" && (
-                  <div className="rounded-xl bg-black/45 border border-white/5 p-3">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-300 mb-2">
+                  <div className="rounded-xl bg-[var(--trc-surface-elevated)] border border-[var(--trc-border)] p-3">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--trc-ink-muted)] mb-2">
                       <span>8-Box Panel Balloons Standing:</span>
-                      <span className="font-extrabold text-rose-300">
+                      <span className="font-extrabold text-rose-400">
                         {s.balloons_intact} / 8 Intact
                       </span>
                     </div>
@@ -442,7 +442,7 @@ export function InteractiveBoxToolsClient({
                             className={`rounded-lg py-1.5 text-sm border transition ${
                               intact
                                 ? "border-rose-400/40 bg-rose-500/20"
-                                : "border-white/5 bg-zinc-900/70 opacity-45"
+                                : "border-[var(--trc-border)] bg-[var(--trc-surface)] opacity-45"
                             } ${canManage ? "cursor-pointer" : ""}`}
                           >
                             {intact ? "🎈" : "💥"}
@@ -456,20 +456,20 @@ export function InteractiveBoxToolsClient({
                 {/* Live Tug-of-War Meter */}
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[11px] font-extrabold">
-                    <span className="text-emerald-300">
+                    <span className="text-[var(--trc-mint)]">
                       {s.option_a_label} ({pctA}% · {s.votes_a})
                     </span>
-                    <span className="text-rose-300">
+                    <span className="text-rose-400">
                       ({s.votes_b} · {pctB}%) {s.option_b_label}
                     </span>
                   </div>
-                  <div className="h-3 rounded-full bg-zinc-900 overflow-hidden flex border border-white/10">
+                  <div className="h-3 rounded-full bg-[var(--trc-surface-elevated)] overflow-hidden flex border border-[var(--trc-border)]">
                     <div
-                      className="bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-300"
+                      className="bg-gradient-to-r from-[var(--trc-mint)] to-emerald-400 transition-all duration-300"
                       style={{ width: `${pctA}%` }}
                     />
                     <div
-                      className="bg-gradient-to-r from-rose-400 to-rose-600 transition-all duration-300"
+                      className="bg-gradient-to-r from-[var(--trc-flame)] to-rose-500 transition-all duration-300"
                       style={{ width: `${pctB}%` }}
                     />
                   </div>

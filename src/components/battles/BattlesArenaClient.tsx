@@ -26,6 +26,10 @@ import {
   type BattleFlyerPreset,
 } from "@/components/battles/BattleFlyerModal";
 import { BattleNightKit } from "@/components/battles/BattleNightKit";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
+import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
+import { ReactionBar } from "@/components/stickers/ReactionBar";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 
 type OperatorSponsor = {
@@ -83,6 +87,9 @@ export function BattlesArenaClient({
   const [selectedCatSlug, setSelectedCatSlug] = useState<string>("all");
   const [applyingEvent, setApplyingEvent] = useState<BoxEvent | null>(null);
   const [flyerPreset, setFlyerPreset] = useState<BattleFlyerPreset | null>(null);
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
+  const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const [appliedIds, setAppliedIds] = useState<string[]>(initialApplied);
   const [votesByEvent, setVotesByEvent] = useState<Record<string, string>>(initialVotes);
 
@@ -436,7 +443,7 @@ export function BattlesArenaClient({
 
   return (
     <div className="space-y-7">
-      <section className="trc-card-glow flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 sm:p-8">
+      <section className="trc-sheet trc-texture-studio flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6 sm:p-8">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Swords className="h-3.5 w-3.5" />{" "}
@@ -452,13 +459,22 @@ export function BattlesArenaClient({
               ? `Apply to compete in ${affiliateScope.communityName}'s upcoming Box Games, read contestant Q&A spotlights, and cast live votes. Multiplayer Arena matchmaking is on /arena.`
               : "Apply for State, Church (C&S, CAC, CCC & more), Country, Most Beautiful, Most Handsome, Football, Akewi & Bible Quiz Box Games — or vote for finalists. Fair-play multiplayer Arena is separate on /arena."}
           </p>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <Link
               href="/arena"
               className="text-xs font-semibold text-amber-300 underline-offset-2 hover:underline"
             >
               Open Live Arena matchmaking →
             </Link>
+            {currentUser ? (
+              <button
+                type="button"
+                onClick={() => setChallengeOpen(true)}
+                className="trc-btn-quiet inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold cursor-pointer"
+              >
+                <Swords className="h-3.5 w-3.5 text-amber-300" /> Challenge Player
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -486,6 +502,15 @@ export function BattlesArenaClient({
           message={feedback}
         />
       ) : null}
+
+      <ReactionBar
+        matchId={events[0]?.id || "trc-box-battles-live"}
+        viewerUserId={currentUser?.id}
+        initialMuted={Boolean(
+          (currentUser?.privacy_settings as { mute_reactions?: boolean } | null)
+            ?.mute_reactions,
+        )}
+      />
 
       <BattleNightKit
         isRegistered={Boolean(currentUser)}
@@ -718,7 +743,7 @@ export function BattlesArenaClient({
               onClick={() => setSelectedCatSlug(cat.slug)}
               className={`rounded-full px-4 py-2 text-xs font-bold border transition cursor-pointer ${
                 selectedCatSlug === cat.slug
-                  ? "bg-amber-400 text-black border-amber-400"
+                  ? "bg-[var(--trc-flame)] text-white border-[var(--trc-flame)]"
                   : "trc-btn-quiet !rounded-full !min-h-0 !px-4 !py-2"
               }`}
             >
@@ -766,8 +791,8 @@ export function BattlesArenaClient({
               key={ev.id}
               className={
                 ev.id === featuredEvent?.id
-                  ? "trc-card rounded-3xl overflow-hidden flex flex-col justify-between border-amber-400/45"
-                  : "trc-row !p-0 overflow-hidden flex flex-col justify-between"
+                  ? "trc-sheet trc-texture-studio rounded-2xl overflow-hidden flex flex-col justify-between border-[var(--trc-flame)]/45"
+                  : "trc-sheet rounded-2xl overflow-hidden flex flex-col justify-between"
               }
             >
               <div>
@@ -812,14 +837,14 @@ export function BattlesArenaClient({
                     {ev.description}
                   </p>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-[var(--trc-ink-muted)]">
                     {ev.prize_pool && (
-                      <span className="inline-flex items-center gap-1 font-bold text-amber-300">
+                      <span className="inline-flex items-center gap-1 font-bold text-[var(--trc-flame)]">
                         <Trophy className="h-3.5 w-3.5" /> {ev.prize_pool}
                       </span>
                     )}
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                      <Calendar className="h-3.5 w-3.5 text-[var(--trc-ink-muted)]" />
                       {formatWat(ev.starts_at)}
                     </span>
                     <span>· {apps.length} Applied</span>
@@ -834,7 +859,7 @@ export function BattlesArenaClient({
                         <button
                           type="button"
                           onClick={() => void openEventVoting(ev.id)}
-                          className="rounded-lg border border-amber-400/40 px-2 py-1 text-[10px] font-bold text-amber-200 cursor-pointer"
+                          className="rounded-lg border border-[var(--trc-flame)]/40 px-2 py-1 text-[10px] font-bold text-[var(--trc-flame)] cursor-pointer"
                         >
                           Open voting
                         </button>
@@ -844,44 +869,49 @@ export function BattlesArenaClient({
 
                   {/* Contestant Voting & Staff Approval List */}
                   {approvedApps.length > 0 && (
-                    <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
+                    <div className="mt-4 pt-3 border-t border-[var(--trc-border)] space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1.5">
+                        <div className="text-[11px] font-bold text-[var(--trc-flame)] flex items-center gap-1.5">
                           <Vote className="h-3.5 w-3.5" /> Confirmed Contestants, Q&amp;A Profiles &amp; Live Votes
                         </div>
                         {canManageArena && (
                           <button
                             type="button"
                             onClick={() => publishAllEventProfiles(ev.id)}
-                            className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                            className="rounded-lg border border-[var(--trc-mint)]/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-mint)] hover:bg-emerald-500/25 cursor-pointer"
                           >
                             Publish All Profiles ✓
                           </button>
                         )}
                       </div>
+                      <div className="trc-hairline-list">
                       {approvedApps.map((app) => (
                         <div
                           key={app.id}
-                          className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs"
+                          className="trc-hairline-item flex flex-wrap items-center justify-between gap-2 px-1 text-xs"
                         >
                           <div className="min-w-0">
-                            <span className="font-bold text-white">
+                            <button
+                              type="button"
+                              onClick={() => setDrawerUserId(app.user_id)}
+                              className="font-bold text-[var(--trc-ink)] hover:text-[var(--trc-flame)] cursor-pointer text-left"
+                            >
                               {app.representing_group || app.tiktok_handle}
-                            </span>
-                            <span className="text-zinc-400 ml-1.5 text-[11px]">
+                            </button>
+                            <span className="text-[var(--trc-ink-muted)] ml-1.5 text-[11px]">
                               {app.tiktok_handle}
                             </span>
                             {(app.is_published || canManageArena) && (
                               <Link
                                 href={`/battles/contestant/${app.id}`}
-                                className="ml-2 inline-flex items-center rounded-md bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-200 hover:bg-amber-400/25"
+                                className="ml-2 inline-flex items-center rounded-md bg-[var(--trc-flame)]/12 border border-[var(--trc-flame)]/35 px-2 py-0.5 text-[10px] font-extrabold text-[var(--trc-flame)] hover:bg-[var(--trc-flame)]/20"
                               >
                                 Read Q&amp;A Profile →
                               </Link>
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-amber-300">
+                            <span className="font-extrabold text-[var(--trc-flame)] tabular-nums">
                               {app.votes_count} votes
                             </span>
                             <button
@@ -890,10 +920,10 @@ export function BattlesArenaClient({
                               onClick={() => castBattleVote(ev.id, app.id)}
                               className={`min-h-10 rounded-lg px-3 py-2 text-[11px] font-bold cursor-pointer ${
                                 myVotedApp === app.id
-                                  ? "border border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                                  ? "border border-[var(--trc-mint)]/40 bg-emerald-500/20 text-[var(--trc-mint)]"
                                   : myVotedApp
-                                    ? "bg-zinc-900 text-zinc-500"
-                                    : "bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
+                                    ? "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
+                                    : "bg-[var(--trc-flame)]/15 text-[var(--trc-flame)] hover:bg-[var(--trc-flame)]/25"
                               }`}
                             >
                               {myVotedApp === app.id ? "Voted ✓" : "Vote"}
@@ -914,7 +944,7 @@ export function BattlesArenaClient({
                                 })
                               }
                               title="Generate 9:16 TikTok Story / WhatsApp Status Flyer"
-                              className="text-sm font-semibold text-zinc-300 hover:text-amber-200 cursor-pointer"
+                              className="text-sm font-semibold text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)] cursor-pointer"
                             >
                               Flyer
                             </button>
@@ -931,6 +961,7 @@ export function BattlesArenaClient({
                           </div>
                         </div>
                       ))}
+                      </div>
                     </div>
                   )}
 
@@ -1033,8 +1064,8 @@ export function BattlesArenaClient({
               <>
                 {featuredNode}
                 {restNodes.length > 0 ? (
-                  <div className="trc-card rounded-3xl p-4 sm:p-5">
-                    <h3 className="mb-3 text-sm font-display font-bold text-white">
+                  <div className="trc-sheet rounded-2xl p-4 sm:p-5">
+                    <h3 className="mb-3 text-sm font-display font-bold text-[var(--trc-ink)]">
                       More open battles
                     </h3>
                     {restNodes}
@@ -1048,36 +1079,37 @@ export function BattlesArenaClient({
 
       {/* Hall of Champions — Completed Box Battle Winners Archive */}
       {completedChampions.length > 0 && (
-        <section className="trc-card rounded-3xl p-5 sm:p-6">
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6">
           <div className="mb-3 flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-amber-300" />
-            <h2 className="text-lg font-display font-bold text-white">
+            <Trophy className="h-4 w-4 text-[var(--trc-flame)]" />
+            <h2 className="text-lg font-display font-bold text-[var(--trc-ink)]">
               Hall of Champions — Past Box Battle Winners
             </h2>
           </div>
+          <div className="trc-hairline-list">
             {completedChampions.map((champ) => (
               <div
                 key={champ.id}
-                className="trc-row flex items-center justify-between gap-4"
+                className="trc-hairline-item flex items-center justify-between gap-4 px-1"
               >
                 <div>
-                  <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                  <span className="rounded-full bg-[var(--trc-flame)]/12 border border-[var(--trc-flame)]/35 px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-flame)]">
                     {champ.category?.name || "Championship"}
                   </span>
-                  <h3 className="mt-2 text-sm font-display font-bold text-white">
+                  <h3 className="mt-2 text-sm font-display font-bold text-[var(--trc-ink)]">
                     {champ.title}
                   </h3>
-                  <div className="mt-1 text-xs text-emerald-300 font-bold">
+                  <div className="mt-1 text-xs text-[var(--trc-mint)] font-bold">
                     Champion: {champ.winner_name || champ.winner_tiktok || "Crowned"}
                   </div>
                   {champ.prize_pool && (
-                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                    <div className="text-[11px] text-[var(--trc-ink-muted)] mt-0.5">
                       Prize Awarded: {champ.prize_pool}
                     </div>
                   )}
                 </div>
                 <div className="flex flex-col items-end gap-2 shrink-0">
-                  <Trophy className="h-8 w-8 text-amber-400 opacity-85" />
+                  <Trophy className="h-8 w-8 text-[var(--trc-flame)] opacity-85" />
                   <button
                     type="button"
                     onClick={() =>
@@ -1093,13 +1125,14 @@ export function BattlesArenaClient({
                         referralUsername: currentUser?.username,
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 hover:bg-amber-400/20 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-2.5 py-1 text-[10px] font-extrabold text-[var(--trc-flame)] hover:bg-[var(--trc-flame)]/20 cursor-pointer"
                   >
                     <Share2 className="h-3 w-3" /> Poster
                   </button>
                 </div>
               </div>
             ))}
+          </div>
         </section>
       )}
 
@@ -1289,6 +1322,36 @@ export function BattlesArenaClient({
           </form>
         </div>
       )}
+
+      <PlayerProfileDrawer
+        userId={drawerUserId}
+        onClose={() => setDrawerUserId(null)}
+        onOpenGift={(target) => {
+          setDrawerUserId(null);
+          setGiftTarget({
+            userId: target.id,
+            name: target.display_name || target.username,
+          });
+        }}
+      />
+
+      {giftTarget ? (
+        <GiftPickerModal
+          open={Boolean(giftTarget)}
+          onClose={() => setGiftTarget(null)}
+          recipientUserId={giftTarget.userId}
+          recipientName={giftTarget.name}
+          contextType="box_games"
+          contextId={giftTarget.userId}
+          onSuccess={(msg) => setFeedback(msg)}
+        />
+      ) : null}
+
+      <CreateChallengeModal
+        isOpen={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        defaultGameType="box_battle"
+      />
     </div>
   );
 }

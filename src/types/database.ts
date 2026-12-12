@@ -20,6 +20,17 @@ export interface SocialLinks {
   website?: string;
 }
 
+export interface ProfilePrivacySettings {
+  show_age: boolean;
+  show_education: boolean;
+  show_profession: boolean;
+  show_activity: boolean;
+  show_gifts: boolean;
+  discoverable: boolean;
+  allow_dm_requests: boolean;
+  mute_reactions: boolean;
+}
+
 export interface Profile {
   id: string;
   username: string;
@@ -61,6 +72,17 @@ export interface Profile {
   is_destiny_helper?: boolean;
   destiny_helper_coins?: number;
   destiny_helper_blessings_count?: number;
+  age_display?: string | null;
+  education_level?: string | null;
+  profession?: string | null;
+  interests?: string[];
+  privacy_settings?: Partial<ProfilePrivacySettings>;
+  player_level?: number;
+  gifter_tier?: number;
+  gifter_eligible_spend_trc?: number;
+  follower_count?: number;
+  following_count?: number;
+  profile_photo_flagged?: boolean;
   created_at: string;
 }
 
@@ -625,6 +647,14 @@ export interface DmThread {
   last_message_preview: string | null;
   last_message_at: string;
   created_at?: string;
+  thread_kind?: "protected_tier" | "member_social";
+  request_status?: "pending" | "accepted" | "declined";
+  requester_user_id?: string | null;
+  recipient_user_id?: string | null;
+  access_mode?: "protected_role" | "earned_stage" | "paid_timed" | "paid_permanent";
+  access_expires_at?: string | null;
+  accepted_at?: string | null;
+  declined_at?: string | null;
   founder?: Profile;
   counterpart?: Profile;
   affiliate?: Pick<AffiliateCommunity, "id" | "slug" | "community_name">;
@@ -637,6 +667,10 @@ export interface DmMessage {
   body: string;
   is_read: boolean;
   created_at: string;
+  message_kind?: "text" | "sticker" | "gift_notice" | "sticker_pack_gift_notice" | "system";
+  sticker_id?: string | null;
+  gift_id?: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 export interface FollowTrainEntry {

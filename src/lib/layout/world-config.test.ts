@@ -9,6 +9,9 @@ describe("resolveWorldForPath", () => {
     const clanPaths = [
       "/",
       "/directory",
+      "/feed",
+      "/stickers",
+      "/results/sample-win",
       "/gifters",
       "/subscribers",
       "/partners",
@@ -41,8 +44,11 @@ describe("resolveWorldForPath", () => {
     const stagePaths = [
       "/live",
       "/live/stage",
+      "/chase",
       "/arena",
       "/arena/match-123",
+      "/leaderboards",
+      "/challenge/token123",
       "/battles",
       "/battles/contestant/abc",
       "/quizzes",

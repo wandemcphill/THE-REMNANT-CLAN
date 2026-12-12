@@ -549,6 +549,61 @@ a:focus-visible {
     margin-top: 0.4rem;
   }
 
+  /* Clean hairline sheet & divider list (replaces nested bordered box stacks) */
+  .trc-sheet {
+    border-radius: 1rem;
+    background: var(--trc-surface);
+    border: 1px solid var(--trc-card-border);
+    box-shadow: var(--trc-ring);
+  }
+
+  .trc-hairline-list > * + * {
+    border-top: 1px solid color-mix(in srgb, var(--trc-border) 78%, transparent);
+  }
+
+  .trc-hairline-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.25rem;
+    transition: background-color 0.14s ease;
+  }
+
+  .trc-hairline-item:hover {
+    background: color-mix(in srgb, var(--trc-surface-2) 55%, transparent);
+  }
+
+  /* Subtle Cultural & Material Surface Textures (zero heavy noise) */
+  .trc-texture-adire {
+    background-image:
+      radial-gradient(color-mix(in srgb, var(--trc-blue) 12%, transparent) 1px, transparent 1px),
+      radial-gradient(color-mix(in srgb, var(--trc-flame) 7%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: 0 0, 12px 12px;
+  }
+
+  .trc-texture-studio {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .trc-texture-vault {
+    background-image:
+      linear-gradient(135deg, color-mix(in srgb, var(--trc-blue) 4%, transparent) 25%, transparent 25%),
+      linear-gradient(225deg, color-mix(in srgb, var(--trc-mint) 4%, transparent) 25%, transparent 25%);
+    background-size: 32px 32px;
+  }
+
+  .trc-passport-foil {
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.14), transparent 44%),
+      radial-gradient(circle at 86% 88%, rgba(44, 234, 163, 0.14), transparent 48%),
+      linear-gradient(135deg, #131c42 0%, #1b2a6b 46%, #0f152b 100%);
+  }
+
   @media (min-width: 640px) {
     .trc-empty {
       padding: 1.5rem;
@@ -560,6 +615,10 @@ a:focus-visible {
 
     .trc-row + .trc-row {
       margin-top: 0.5rem;
+    }
+
+    .trc-hairline-item {
+      padding: 0.85rem 0.5rem;
     }
   }
 }

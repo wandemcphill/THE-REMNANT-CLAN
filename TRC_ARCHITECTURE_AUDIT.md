@@ -1,7 +1,7 @@
 # TRC Architecture Audit & Integrated Target Design
 
-**Branch:** `trc-gemini-handover-2026-12-10` (branched from `main` @ `8e9531ed6a2200fd1fd36c3fea59f026572a3ba1`)  
-**Audit Date:** 2026-12-10  
+**Branch:** `feat/trc-social-gaming-expansion` *(superseded historical 2026-12-10 baseline in §§1–6 from `trc-gemini-handover-2026-12-10`; see §7 for 2026-12-11/12 social expansion integration)*  
+**Original Baseline Date:** 2026-12-10 · **Social Expansion Addendum:** 2026-12-12  
 **Scope:** Full-stack code-verified audit of `c:\Users\ayomc\Desktop\TRC` across application routing, auth/roles, Postgres/Supabase schema & RLS, financial ledger & payments, quizzes/battles/live/giveaways, advertising/sponsors/campaigns, communications/realtime, mobile/PWA/CI, and the integrated target architecture for the TRC interactive competition expansion.
 
 > **Fact vs. Recommendation Legend:** Sections 1–4 state **Verified Facts** directly observed in source files, SQL migrations, build/test outputs, and tool logs. Sections 5–6 provide **Engineering Recommendations** and target architectural contracts backed by our foundational TypeScript modules in `src/lib/{arena,games,tournaments,monetization,ai}/`.
@@ -28,7 +28,7 @@
 - **Column-Level Public Privacy (`20261247`, `20261249`, `src/lib/public-profile.ts`)**: `anon` has zero write grants and table-level `SELECT` revoked on `public.profiles`, re-granted strictly on 27 `PUBLIC_PROFILE_FIELDS` (hiding birthday day/month, loyalty points, raffle tickets, seal serial code, residence/origin state, referral data, and TikTok follower stats from `anon`). `/verify/[serial]` uses `SECURITY DEFINER` RPC `trc_verify_clan_seal` (`20261248`).
 - **Roles (`ClanRole` in `src/types/database.ts`)**: `mumcy_imisi` (Owner), `chief_moderator`, `moderator`, `gifter`, `partner`, `affiliate`, `member` (plus booleans `is_subscriber`, `is_verified`, `is_destiny_helper`). Patron & Matron do not exist.
 - **Profile Tamper Guard (`20261202`, `20261261`)**: Trigger `guard_profiles_before_update` silently reverts edits to 22 privileged profile columns unless `private.is_admin()` OR transaction GUC `trc.trusted_rpc = '1'`. *(Defect Alert: 4 RPCs/triggers omit this GUC — see §3.1!)*
-- **Strict DM Boundary (`20261246`)**: DB `private.can_dm_pair` restricts 1-on-1 DMs solely to `mumcy_imisi <-> (chief_moderator, moderator, gifter, partner, affiliate)`. Zero member-to-member DMs.
+- **Historical Pre-Expansion DM Boundary (`20261246`, superseded for member-to-member pairs by `20261298`)**: Restricted 1-on-1 DMs solely to `mumcy_imisi <-> (chief_moderator, moderator, gifter, partner, affiliate)`. **Update (§7):** Protected-role isolation remains enforced (`private.is_ordinary_member_role`), while ordinary member-to-member DMs now operate progressively via Stage 0–4 and paid passes.
 
 ### 1.3 Financial Ledger & Economy Architecture (Verified)
 - **Single Authoritative Double-Entry Ledger (`20261205_trc_coin_ledger_foundation.sql`, `20261209_trc_phase4`, `20261219`)**:
@@ -152,3 +152,17 @@ Browser / Capacitor WebView
 5. **Close Existing Screen Functional Gaps -> FIXED EXCEPT OPTIONAL POLISH (`f2e8e2b`, `7a456bf`, `2a226af`, `bbf0395`)**:
    - **DONE LOCALLY**: Fixed `/admin/finance` raffle columns (`D5`), owner 5/10/15/20% fee selector (`D3`), **`RaffleSponsorContributeCard` (`trc_raffle_sponsor_contribute`)**, **`POST /api/finance/wholesale/recover`**, `marketplace/{buy,sell}` safe trader card RPC (`D6`), `/api/finance/kyc/document-url` + `/api/upload` guard (`D12`), Korapay & Paystack webhook hardening & dynamic wholesale rate (`D8`), `D10` nonce idempotency keys, `D11` UIs, persisted `ModeratorDesk` mute/unmute (`20261271`), Tier 2/3 DM UI cleanup, `/directory` `state_of_origin` & privacy-preserving `affiliate_member_counts()`, `/clinic` Blast Push via `/api/automation/go-live-blast`, `/gifters` & `/profile` staff-only TikTok SSR sync, honest `NightlyRecap` session note, and 3 lazy `.then()` RPCs.
    - **REMAINING**: Optional `/recap` DB persistence, cron trigger for `/api/finance/wholesale/recover`, and ESLint + `@testing-library/react` + Playwright (`390x844`) CI checks.
+
+
+---
+
+## 7. Social Gaming Expansion Architecture Addendum (`2026-12-11` — updated `2026-12-12`, `feat/trc-social-gaming-expansion`)
+
+Verified against `main` (`37e408fba383f13c7dfd8f900902cc8b38de7217`), Next.js `16.4.6` / React `19.3.1` / TypeScript `5.8.0` (`130` migrations including `20261293`–`20261300`, `128/128` static/dynamic route build workers), and live read-only Supabase baseline (`jjpuqygbteoqeutgvuab` at `20261292`):
+
+1. **Shared Identity, Media Proxy & Discovery (`20261293`–`20261294`, `20261300`)**: Extends canonical `public.profiles`, adds CORS-safe `/api/media/[provider]/[...key]` proxy + `withPublicProfileColumns()` pre-`20261293` fallback + server-side privacy redactions in `/profile/[username]`, `/api/discovery`, and `/directory` (`discoverable`, `age_display`, `education_level`, `profession`, `profile_photo_flagged`).
+2. **Skill Progression vs. Generosity Separation (`20261295`)**: Separate per-game Glicko-2 ratings (`trc_glicko2_v1`, configurable `repeat_opponent_full_weight_cap`) + qualified-first weekly/seasonal/all-time `/leaderboards`, cross-game Player Level `0–70`, isolated from Gifter Tier `0–6`.
+3. **CHASE Engine & Canonical Bank (`20261296`)**: Server-authoritative 2P/3P/4P elimination + unranked solo practice (`src/lib/games/chase.ts`), live `trc_chase_config` + approved `trc_questions` DB runtime loader (`src/lib/games/chase-runtime.ts`), `force_timeout` participant/staff parity, and `/chase` + `/arena/[matchId]`.
+4. **Nigerian Slang Stickers & Simple Gifts (`20261297`, `20261300`)**: Self-hosted `frimousse@^0.4.0` + `emojibase-data`, 57 sticker SVGs, 12 gift SVGs, sender-scoped gift idempotency keys (`20261300`), cross-game `ReactionBar` (DB-persisted `mute_reactions`) + `GiftPickerModal` across Chase, Arena stages, Quizzes, Box Battles, and Stickers Marketplace.
+5. **Reconciled DM Boundaries, Stages & Coin Burn (`20261298`, `20261300`)**: Protected-role walls preserved (`private.is_ordinary_member_role`), Stage `0–4` + paid bundles, real `dm_escrow` -> `burned` ledger transitions, responsive zero-overflow DM image attachments + search + reply quotes + `trc:dm:presence` typing, plus scheduled `trc_dm_expire_stale_requests()` (`*/15` pg_cron + `/api/messages/requests/expire`).
+6. **Challenge Deep-Links, OG Share Cards & Admin Desks (`20261299` + Hardening)**: 144-bit `/challenge/[token]` URLs (`chase`, `quiz_arena`, `box_battle`) preserved across `/auth`, verified OG share cards (`rating`/`ratingAfter`), and 5 `clan_admin` operation desks. Live Supabase apply (`20261293`–`20261300`) remains **PENDING** owner-confirmed `apply_migration`.

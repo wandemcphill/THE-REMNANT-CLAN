@@ -49,7 +49,7 @@ export function TopAdvertiserBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--trc-border)] bg-[var(--trc-surface)]/92 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="mx-auto flex h-12 sm:h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
         {/* Left: Crest + Advertiser Live Reach Counter */}
         <div className="flex min-w-0 items-center gap-2.5">
           <Link href="/" className="shrink-0" aria-label="The Remnant Clan Home">
@@ -86,50 +86,53 @@ export function TopAdvertiserBar({
           <WorldSwitcherBar showOps={showOps} isLiveNow={isLiveNow} variant="desktop" />
         </div>
 
-        {/* Right: Quick Search + Event-First Wallet Drawer Pill + Badges + Profile */}
+        {/* Right: Command Input + Vault Chip + Icon Cluster + Profile */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Search TRC"
-            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 sm:px-3 py-1 text-xs font-bold text-[var(--trc-ink-muted)] hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] transition cursor-pointer"
+            className="inline-flex h-9 w-9 md:w-44 lg:w-40 xl:w-48 items-center justify-center md:justify-between gap-2 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/65 px-2.5 text-xs font-medium text-[var(--trc-ink-muted)] hover:border-[var(--trc-blue)] hover:text-[var(--trc-ink)] transition cursor-pointer"
           >
-            <Search className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
-            <span className="hidden md:inline">Search</span>
+            <span className="inline-flex items-center gap-2 truncate">
+              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
+              <span className="hidden md:inline truncate">Search TRC…</span>
+            </span>
             <kbd className="hidden xl:inline rounded border border-[var(--trc-border)] bg-[var(--trc-surface)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--trc-ink-muted)]">
               ⌘K
             </kbd>
           </button>
 
-          {/* Event-First Quick Wallet Drawer Pill */}
+          {/* Event-First Quick Wallet Drawer Chip */}
           <button
             type="button"
             onClick={onOpenWalletDrawer}
             aria-label="Open Quick TRC Coin Wallet"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2.5 py-1 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-mint)] transition cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/65 px-2.5 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-mint)] transition cursor-pointer"
           >
             <Wallet className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
             <span className="font-mono tabular-nums">
-              {walletTotal !== null ? formatTrcCoin(walletTotal) : "Vault"}
+              {walletTotal !== null ? formatTrcCoin(walletTotal) : "Wallet"}
             </span>
           </button>
 
-          <NotificationInboxBadge userId={currentUser?.id ?? null} />
-          <LiveAlertBell currentUserId={currentUser?.id ?? null} />
-
-          {world === "clan" ? (
-            <div className="hidden xl:block">
-              <ThemeSwitcher compact placement="bottom" align="right" />
-            </div>
-          ) : null}
+          <div className="flex items-center gap-0.5">
+            <NotificationInboxBadge userId={currentUser?.id ?? null} />
+            <LiveAlertBell currentUserId={currentUser?.id ?? null} />
+            {world === "clan" ? (
+              <div className="hidden xl:block">
+                <ThemeSwitcher iconOnly placement="bottom" align="right" />
+              </div>
+            ) : null}
+          </div>
 
           {currentUser ? (
             <Link
               href="/dashboard"
               aria-label={currentUser.display_name}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-1.5 py-1 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-blue)] sm:max-w-[14rem] sm:px-2.5"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-1.5 text-xs font-extrabold text-[var(--trc-ink)] hover:border-[var(--trc-blue)] sm:max-w-[14rem] sm:px-2.5"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--trc-blue)] text-[11px] font-black text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--trc-blue)] text-[11px] font-black text-white">
                 {currentUser.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -153,7 +156,7 @@ export function TopAdvertiserBar({
           ) : (
             <Link
               href="/auth?mode=login"
-              className="trc-btn-primary inline-flex min-h-9 items-center shrink-0 rounded-full px-3.5 py-1.5 text-xs"
+              className="trc-btn-primary !min-h-0 inline-flex h-9 items-center shrink-0 rounded-lg px-3.5 text-xs"
             >
               Sign in
             </Link>
@@ -162,7 +165,7 @@ export function TopAdvertiserBar({
           <button
             type="button"
             onClick={onOpenMenu}
-            className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] cursor-pointer"
+            className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] cursor-pointer"
             aria-label="Open quick menu"
           >
             <Menu className="h-4 w-4" />
@@ -199,7 +202,7 @@ export function TopAdvertiserBar({
       )}
 
       {/* Tier 2 Mobile (<lg): Compact World Switcher Pill */}
-      <div className="lg:hidden border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/95 px-3 py-2">
+      <div className="lg:hidden border-t border-[var(--trc-border)] bg-[var(--trc-surface)]/95 px-3 py-1.5">
         <WorldSwitcherBar showOps={showOps} isLiveNow={isLiveNow} variant="mobile" />
       </div>
     </header>

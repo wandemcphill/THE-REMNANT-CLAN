@@ -66,7 +66,7 @@ export function NotificationInboxBadge({ userId }: { userId: string | null }) {
           : "Notifications inbox"
       }
       title="Notifications inbox"
-      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] hover:border-[var(--trc-blue)] transition"
+      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-2)] hover:text-[var(--trc-ink)] transition"
     >
       <Inbox className="h-4 w-4" />
       {unread > 0 && (

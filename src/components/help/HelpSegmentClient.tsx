@@ -93,27 +93,29 @@ export function HelpSegmentClient({
 
   return (
     <div className="space-y-6">
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-sheet trc-texture-adire trc-fade-in rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <HeartHandshake className="h-3.5 w-3.5" /> Clan Welfare &amp; Outreach List
           </div>
-          <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="trc-editorial-title mt-1 font-display text-2xl font-bold text-[var(--trc-ink)] sm:text-3xl">
             Community Help Segment
           </h1>
-          <p className="mt-1.5 text-xs sm:text-sm text-zinc-300">
+          <p className="mt-1.5 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
             In The Remnant Clan, nobody stands alone. Registered members in genuine need can submit a request to join the transparent Clan Support List reviewed by Mumcy Imisi, Chief Moderators &amp; Gifters.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="trc-row px-4 py-2 text-center">
-            <div className="font-display text-lg font-bold text-emerald-300">{helpedTotal}</div>
-            <div className="trc-eyebrow">Fulfilled</div>
-          </div>
-          <div className="trc-row px-4 py-2 text-center">
-            <div className="font-display text-lg font-bold text-amber-200">{queuedTotal}</div>
-            <div className="trc-eyebrow">In queue</div>
+          <div className="flex items-center divide-x divide-[var(--trc-border)] rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)]">
+            <div className="px-4 py-2 text-center">
+              <div className="font-display text-lg font-bold text-[var(--trc-mint)] tabular-nums">{helpedTotal}</div>
+              <div className="trc-eyebrow">Fulfilled</div>
+            </div>
+            <div className="px-4 py-2 text-center">
+              <div className="font-display text-lg font-bold text-[var(--trc-blue)] tabular-nums">{queuedTotal}</div>
+              <div className="trc-eyebrow">In queue</div>
+            </div>
           </div>
           <button
             type="button"
@@ -124,7 +126,7 @@ export function HelpSegmentClient({
               }
               setShowForm(!showForm);
             }}
-            className="trc-gold-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-3 text-xs cursor-pointer"
+            className="trc-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-3 text-xs cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Request Help</span>
@@ -135,9 +137,9 @@ export function HelpSegmentClient({
       {showForm && (
         <form
           onSubmit={handleSubmitHelp}
-          className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/35"
+          className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4 border-[var(--trc-blue)]/35"
         >
-          <h2 className="font-display text-sm font-bold text-white">
+          <h2 className="font-display text-sm font-bold text-[var(--trc-ink)]">
             Submit a Clan Help Request
           </h2>
           {error && (
@@ -189,7 +191,7 @@ export function HelpSegmentClient({
           <button
             type="submit"
             disabled={submitting}
-            className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs cursor-pointer"
+            className="trc-btn-primary rounded-xl px-5 py-2.5 text-xs cursor-pointer"
           >
             {submitting ? "Submitting..." : "Add to Clan Help Queue"}
           </button>
@@ -216,8 +218,8 @@ export function HelpSegmentClient({
               onClick={() => setStatusFilter(f.id)}
               className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                 statusFilter === f.id
-                  ? "bg-amber-400 text-black"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-[var(--trc-blue)] text-white"
+                  : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
               {f.label}
@@ -225,66 +227,68 @@ export function HelpSegmentClient({
           ))}
         </div>
         {toast && (
-          <span className="text-xs font-bold text-emerald-300">{toast}</span>
+          <span className="text-xs font-bold text-[var(--trc-mint)]">{toast}</span>
         )}
       </div>
 
       {/* Structured Support List */}
-      <section className="trc-card rounded-3xl p-5 sm:p-6">
+      <section className="trc-sheet rounded-2xl p-5 sm:p-6">
         {filteredRequests.length === 0 ? (
           <EmptyState
+            variant="inline"
             eyebrow="Community Help"
             title="No requests in this filter"
             description="Switch filters to view queued or fulfilled outreach requests, or submit a new request."
           />
-        ) : null}
+        ) : (
+        <div className="trc-hairline-list">
         {filteredRequests.map((req, idx) => (
           <div
             key={req.id}
-            className="trc-row flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="trc-hairline-item flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1"
           >
             <div className="space-y-1.5 max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-black text-amber-300">
+                <span className="text-xs font-black text-[var(--trc-blue)] tabular-nums">
                   #{idx + 1}
                 </span>
-                <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-zinc-200">
+                <span className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-ink-muted)]">
                   {req.category}
                 </span>
                 {req.status === "helped" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-[var(--trc-mint)]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-mint)]">
                     <CheckCircle2 className="h-3 w-3" /> HELPED &amp; FULFILLED
                   </span>
                 ) : req.status === "queued" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-blue)]/12 border border-[var(--trc-blue)]/35 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-blue)]">
                     <Clock className="h-3 w-3" /> QUEUED FOR OUTREACH
                   </span>
                 ) : (
-                  <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-zinc-400">
+                  <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[var(--trc-ink-muted)]">
                     Pending Moderator Verification
                   </span>
                 )}
               </div>
 
-              <h3 className="font-display text-base font-bold text-white">{req.title}</h3>
-              <p className="text-xs text-zinc-300 leading-relaxed">{req.story}</p>
+              <h3 className="font-display text-base font-bold text-[var(--trc-ink)]">{req.title}</h3>
+              <p className="text-xs text-[var(--trc-ink-muted)] leading-relaxed">{req.story}</p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-zinc-400">
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[var(--trc-ink-muted)]">
                 <span>
                   Requested by{" "}
-                  <strong className="text-amber-200">
+                  <strong className="text-[var(--trc-blue)]">
                     @{req.requester?.username || "member"}
                   </strong>
                 </span>
                 {req.location && (
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3 text-zinc-500" /> {req.location}
+                    <MapPin className="h-3 w-3 text-[var(--trc-ink-muted)]" /> {req.location}
                   </span>
                 )}
               </div>
 
               {req.admin_note && (
-                <div className="mt-2 rounded-lg bg-amber-400/10 border border-amber-400/20 px-3 py-1.5 text-[11px] text-amber-200">
+                <div className="mt-2 rounded-lg bg-[var(--trc-blue)]/8 border border-[var(--trc-blue)]/25 px-3 py-1.5 text-[11px] text-[var(--trc-ink)]">
                   <strong>Leadership Note:</strong> {req.admin_note}
                 </div>
               )}
@@ -304,7 +308,7 @@ export function HelpSegmentClient({
                 <button
                   type="button"
                   onClick={() => updateHelpStatus(req.id, "helped")}
-                  className="trc-gold-btn cursor-pointer rounded-xl px-3.5 text-xs"
+                  className="trc-btn-primary cursor-pointer rounded-xl px-3.5 text-xs"
                 >
                   Mark Helped ✓
                 </button>
@@ -312,6 +316,8 @@ export function HelpSegmentClient({
             )}
           </div>
         ))}
+        </div>
+        )}
       </section>
 
       <RegistrationPromptModal

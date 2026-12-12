@@ -42,6 +42,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadClanMedia } from "@/lib/upload-media";
+import { resolvePublicMediaUrl } from "@/lib/public-profile";
+import { AvatarCropModal } from "@/components/profile/AvatarCropModal";
 import type {
   AdCampaign,
   AffiliateCommunity,
@@ -68,6 +70,7 @@ import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
+import { ProfileSocialEditor } from "@/components/profile/ProfileSocialEditor";
 import type { MumcyTikTokStats } from "@/lib/tiktok-stats";
 import {
   COUNTRIES_AND_DIASPORA,
@@ -188,6 +191,8 @@ export function DashboardWorkspaceClient({
 
   // Self-Service Profile & Avatar Editor State
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [pendingAvatarCropFile, setPendingAvatarCropFile] = useState<File | null>(null);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
   const [displayName, setDisplayName] = useState(initialProfile.display_name);
   const [tiktokHandle, setTiktokHandle] = useState(
     initialProfile.tiktok_handle || `@${initialProfile.username}`
@@ -250,24 +255,38 @@ export function DashboardWorkspaceClient({
     router.refresh();
   }
 
-  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+    setProfileMsg(null);
+    setPendingAvatarCropFile(file);
+  }
+
+  async function handleConfirmDashboardAvatarCrop(croppedFile: File) {
     setUploadingAvatar(true);
+    setProfileMsg(null);
     try {
-      const uploaded = await uploadClanMedia(file, "avatar");
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("profiles")
-        .update({ avatar_url: uploaded.url })
-        .eq("id", profile.id);
-      if (!error) {
-        setProfile((prev) => ({ ...prev, avatar_url: uploaded.url }));
-        setProfileMsg("✓ Profile photo updated!");
-        router.refresh();
+      const uploaded = await uploadClanMedia(croppedFile, "avatar", {
+        persistProfile: true,
+      });
+      const res = await fetch("/api/profile/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar_url: uploaded.url }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(body.error || "Could not save profile photo");
       }
+      setAvatarLoadError(false);
+      setProfile((prev) => ({ ...prev, avatar_url: uploaded.url }));
+      setPendingAvatarCropFile(null);
+      setProfileMsg("✓ Profile photo cropped & published across all TRC surfaces!");
+      router.refresh();
     } catch (err) {
       setProfileMsg(err instanceof Error ? err.message : "Avatar upload failed");
+      setPendingAvatarCropFile(null);
     } finally {
       setUploadingAvatar(false);
     }
@@ -368,11 +387,11 @@ export function DashboardWorkspaceClient({
     { href: "/arena", label: "Quiz Arena", sub: "1v1 / 3-player matchmaking", icon: Gamepad2, show: true },
     { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true },
     { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true },
-    { href: "/clinic", label: "TikTok Coach Clinic", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },
-    { href: "/live/stage", label: "TV Stage & Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true },
+    { href: "/clinic", label: "Creator Coaching", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },
+    { href: "/live/stage", label: "Prize Wheel", sub: "Spin wheel & scoreboard", icon: Tv, show: true },
     { href: "/battles", label: "Box Games", sub: "Apply, Q&A & 9:16 flyers", icon: Swords, show: true },
-    { href: "/passport", label: "Passport & Seal", sub: profile.seal_serial_code, icon: IdCard, show: true },
-    { href: "/help", label: "Help Segment", sub: "Community welfare", icon: HeartHandshake, show: true },
+    { href: "/passport", label: "Member ID Card", sub: profile.seal_serial_code, icon: IdCard, show: true },
+    { href: "/help", label: "Community Help", sub: "Support & requests", icon: HeartHandshake, show: true },
     { href: "/", label: "Publish Feed Post", sub: "Photos & ≤2m clips", icon: Megaphone, show: canPublishControlledPosts(profile.role) },
     {
       href: "/messages",
@@ -383,8 +402,8 @@ export function DashboardWorkspaceClient({
         canDirectMessageFounder(profile.role) ||
         mySubscribedCommunities.length > 0,
     },
-    { href: "/admin/audience", label: "Audience CRM & Blast", sub: "Gender/Age & LIVE URL", icon: BellRing, show: isClanAdmin(profile.role) },
-    { href: "/admin", label: "Command Center", sub: "Roles & verifications", icon: Crown, show: isClanAdmin(profile.role) },
+    { href: "/admin/audience", label: "Audience & Messages", sub: "Demographics & blasts", icon: BellRing, show: isClanAdmin(profile.role) },
+    { href: "/admin", label: "Admin Center", sub: "Roles & approvals", icon: Crown, show: isClanAdmin(profile.role) },
   ].filter((t) => t.show);
 
   const lifetimePaidNgn = myCashouts
@@ -455,28 +474,38 @@ export function DashboardWorkspaceClient({
     }
   }
 
+  const resolvedDashboardAvatar = avatarLoadError
+    ? null
+    : resolvePublicMediaUrl(profile.avatar_url);
+
   return (
     <div className="space-y-5 sm:space-y-6">
+      <AvatarCropModal
+        file={pendingAvatarCropFile}
+        onCancel={() => setPendingAvatarCropFile(null)}
+        onConfirm={handleConfirmDashboardAvatarCrop}
+      />
       {/* 1. Executive Identity, Streak & Invite Header */}
-      <section className="trc-card-glow space-y-4 rounded-3xl p-5 sm:space-y-5 sm:p-7">
+      <section className="trc-sheet trc-texture-adire space-y-4 rounded-2xl p-5 sm:space-y-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <label
-              title="Click to upload a new profile picture"
-              className="group relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-amber-400 bg-zinc-900 text-lg font-black text-amber-300 shadow-xl sm:h-20 sm:w-20 sm:text-xl"
+              title="Click to upload & crop a new profile picture"
+              className="group relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-[var(--trc-blue)] bg-[var(--trc-surface-elevated)] text-lg font-black text-[var(--trc-blue)] shadow-md sm:h-20 sm:w-20 sm:text-xl"
             >
-              {profile.avatar_url ? (
+              {resolvedDashboardAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={profile.avatar_url}
+                  src={resolvedDashboardAvatar}
                   alt={profile.display_name}
+                  onError={() => setAvatarLoadError(true)}
                   className="h-full w-full object-cover"
                 />
               ) : (
                 profile.display_name.slice(0, 2).toUpperCase()
               )}
-              <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                <Camera className="h-5 w-5 text-amber-300" />
+              <span className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                <Camera className="h-5 w-5 text-white" />
               </span>
               <input
                 type="file"
@@ -490,7 +519,7 @@ export function DashboardWorkspaceClient({
               <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <LayoutDashboard className="h-3.5 w-3.5" /> Personal Command Workspace
               </div>
-              <h1 className="font-display text-xl font-bold leading-tight text-white sm:text-3xl">
+              <h1 className="trc-editorial-title font-display text-xl font-bold leading-tight text-[var(--trc-ink)] sm:text-3xl">
                 {profile.display_name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -506,12 +535,12 @@ export function DashboardWorkspaceClient({
                 </span>
                 <Link
                   href={`/verify/${profile.seal_serial_code}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-mono font-bold text-emerald-300 hover:bg-emerald-500/20"
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-mono font-bold text-[var(--trc-mint)] hover:bg-emerald-500/18"
                 >
                   <ShieldCheck className="h-3 w-3" /> {profile.seal_serial_code}
                 </Link>
                 {uploadingAvatar && (
-                  <span className="text-[11px] text-amber-300 font-semibold">
+                  <span className="text-[11px] text-[var(--trc-blue)] font-semibold">
                     Uploading photo...
                   </span>
                 )}
@@ -650,12 +679,12 @@ export function DashboardWorkspaceClient({
             {kpiTiles.slice(0, 3).map((t) => {
               const Icon = t.icon;
               const inner = (
-                <div className="trc-card rounded-3xl p-5 sm:p-6 h-full text-left">
+                <div className="trc-sheet rounded-2xl p-5 sm:p-6 h-full text-left hover:border-[var(--trc-border-strong)] transition">
                   <Icon className={`h-5 w-5 ${t.tone}`} />
-                  <div className="mt-3 text-3xl font-black text-white tabular-nums">
+                  <div className="mt-3 text-3xl font-black text-[var(--trc-ink)] tabular-nums">
                     {t.value}
                   </div>
-                  <div className="text-sm text-zinc-300">{t.label}</div>
+                  <div className="text-sm text-[var(--trc-ink-muted)]">{t.label}</div>
                 </div>
               );
               if (t.href) {
@@ -678,16 +707,16 @@ export function DashboardWorkspaceClient({
             })}
           </section>
 
-          <section className="trc-card rounded-3xl p-4 sm:p-5">
+          <section className="trc-sheet trc-hairline-list rounded-2xl p-4 sm:p-5">
             {kpiTiles.slice(3).map((t) => {
               const Icon = t.icon;
               const row = (
                 <>
-                  <span className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-[var(--trc-ink)]">
                     <Icon className={`h-4 w-4 ${t.tone}`} />
                     {t.label}
                   </span>
-                  <span className="text-sm font-black tabular-nums text-amber-200">
+                  <span className="text-sm font-black tabular-nums text-[var(--trc-blue)]">
                     {t.value}
                   </span>
                 </>
@@ -697,7 +726,7 @@ export function DashboardWorkspaceClient({
                   <Link
                     key={t.label}
                     href={t.href}
-                    className="trc-row flex items-center justify-between gap-3"
+                    className="trc-hairline-item flex items-center justify-between gap-3 px-1 hover:text-[var(--trc-blue)] transition"
                   >
                     {row}
                   </Link>
@@ -708,7 +737,7 @@ export function DashboardWorkspaceClient({
                   key={t.label}
                   type="button"
                   onClick={t.onClick}
-                  className="trc-row flex w-full cursor-pointer items-center justify-between gap-3 text-left"
+                  className="trc-hairline-item flex w-full cursor-pointer items-center justify-between gap-3 px-1 text-left hover:text-[var(--trc-blue)] transition"
                 >
                   {row}
                 </button>
@@ -720,10 +749,10 @@ export function DashboardWorkspaceClient({
 
           {/* Affiliate Host Studio & Multi-Community Subscriptions */}
           {(myAffiliate || mySubscribedCommunities.length > 0) && (
-            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-indigo-400/30">
+            <section className="trc-sheet trc-texture-adire rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-black text-white flex items-center gap-2">
-                  <Crown className="h-4 w-4 text-amber-300" />
+                <div className="text-sm font-black text-[var(--trc-ink)] flex items-center gap-2">
+                  <Crown className="h-4 w-4 text-[var(--trc-blue)]" />
                   <span>
                     {myAffiliate
                       ? `My Affiliate Hub: ${myAffiliate.community_name}`
@@ -734,7 +763,7 @@ export function DashboardWorkspaceClient({
                   {myAffiliate && (
                     <Link
                       href={`/affiliates/${myAffiliate.slug}?tab=studio`}
-                      className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs"
+                      className="trc-btn-primary rounded-xl px-3.5 py-2 text-xs"
                     >
                       Open My Affiliate Studio →
                     </Link>
@@ -753,7 +782,7 @@ export function DashboardWorkspaceClient({
                     <Link
                       key={c.id}
                       href={`/affiliates/${c.slug}`}
-                      className="rounded-xl border border-indigo-400/35 bg-indigo-500/15 px-3 py-1.5 text-xs font-bold text-indigo-100 hover:bg-indigo-500/25 transition"
+                      className="rounded-xl border border-[var(--trc-blue)]/30 bg-[var(--trc-blue)]/10 px-3 py-1.5 text-xs font-bold text-[var(--trc-blue)] hover:bg-[var(--trc-blue)]/18 transition"
                     >
                       {c.community_name} ({c.host_name})
                     </Link>
@@ -765,13 +794,13 @@ export function DashboardWorkspaceClient({
 
           {/* Streak Milestone + Inline 1-Tap Daily Missions Deck */}
           {activeMissions.length > 0 && (
-            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm sm:text-base font-display font-bold text-white flex items-center gap-2">
-                    <Target className="h-4 w-4 text-sky-400" /> Today&apos;s Quick Missions ({doneMissionIds.length}/{activeMissions.length} Claimed)
+                  <h2 className="text-sm sm:text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                    <Target className="h-4 w-4 text-[var(--trc-blue)]" /> Today&apos;s Quick Missions ({doneMissionIds.length}/{activeMissions.length} Claimed)
                   </h2>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
                     {daysToNextTicket === 0
                       ? "Bonus loyalty ticket milestone reached. Keep your streak alive tomorrow."
                       : `Complete missions in 1 tap right here — ${daysToNextTicket} streak day${
@@ -780,13 +809,13 @@ export function DashboardWorkspaceClient({
                   </p>
                 </div>
                 <div className="w-40">
-                  <div className="flex justify-between text-[10px] font-bold text-amber-300 mb-1">
+                  <div className="flex justify-between text-[10px] font-bold text-[var(--trc-blue)] mb-1">
                     <span>Streak Ticket Cycle</span>
                     <span>{streakCycle}/5 days</span>
                   </div>
-                  <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+                  <div className="h-2 rounded-full bg-[var(--trc-surface-elevated)] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all"
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)] transition-all"
                       style={{ width: `${(streakCycle / 5) * 100}%` }}
                     />
                   </div>
@@ -799,17 +828,17 @@ export function DashboardWorkspaceClient({
                   return (
                     <div
                       key={m.id}
-                      className={`flex items-center justify-between gap-3 text-xs ${
+                      className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
                         done
-                          ? "rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-3.5"
-                          : "trc-row"
+                          ? "border-[var(--trc-mint)]/40 bg-emerald-500/10"
+                          : "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)]"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="font-extrabold text-white truncate">
+                        <div className="font-extrabold text-[var(--trc-ink)] truncate">
                           {m.title}
                         </div>
-                        <div className="text-[11px] text-amber-300 font-bold mt-0.5">
+                        <div className="text-[11px] text-[var(--trc-blue)] font-bold mt-0.5">
                           +{m.points_reward} pts
                           {m.raffle_reward ? ` · +${m.raffle_reward} Ticket` : ""}
                         </div>
@@ -820,8 +849,8 @@ export function DashboardWorkspaceClient({
                         onClick={() => handleQuickClaimMission(m)}
                         className={`shrink-0 rounded-xl px-3.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                           done
-                            ? "bg-emerald-500/20 text-emerald-300 cursor-default"
-                            : "trc-gold-btn"
+                            ? "bg-emerald-500/20 text-[var(--trc-mint)] cursor-default"
+                            : "trc-btn-primary"
                         }`}
                       >
                         {done
@@ -845,35 +874,37 @@ export function DashboardWorkspaceClient({
             openAdminCounts={openAdminCounts}
           />
 
-          <section className="trc-card rounded-3xl p-4 sm:p-5">
+          <section className="trc-sheet rounded-2xl p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-display font-bold text-white">
+              <h2 className="text-sm font-display font-bold text-[var(--trc-ink)]">
                 All Platform Tools
               </h2>
-              <span className="text-[11px] text-zinc-400">
-                Press <kbd className="font-mono text-amber-300">Ctrl+K</kbd> anytime to search
+              <span className="text-[11px] text-[var(--trc-ink-muted)]">
+                Press <kbd className="font-mono text-[var(--trc-blue)]">Ctrl+K</kbd> anytime to search
               </span>
             </div>
+            <div className="trc-hairline-list">
             {quickTools.map((t) => {
               const Icon = t.icon;
               return (
                 <Link
                   key={t.href + t.label}
                   href={t.href}
-                  className="trc-row flex items-center gap-3 transition hover:border-amber-400/50"
+                  className="trc-hairline-item flex items-center gap-3 px-1 transition hover:text-[var(--trc-blue)]"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-amber-300" />
+                  <Icon className="h-4 w-4 shrink-0 text-[var(--trc-blue)]" />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-extrabold text-white">
+                    <span className="block truncate text-sm font-extrabold text-[var(--trc-ink)]">
                       {t.label}
                     </span>
-                    <span className="block truncate text-xs text-zinc-400">
+                    <span className="block truncate text-xs text-[var(--trc-ink-muted)]">
                       {t.sub}
                     </span>
                   </span>
                 </Link>
               );
             })}
+            </div>
           </section>
 
           <MumcyTikTokStatsBanner stats={tiktokStats} />
@@ -884,20 +915,20 @@ export function DashboardWorkspaceClient({
       {tab === "wallet" && (
         <div className="space-y-5 trc-fade-in sm:space-y-6">
           <section
-            className="trc-card-glow rounded-3xl p-5 sm:p-6 space-y-4"
+            className="trc-sheet trc-texture-vault rounded-2xl p-5 sm:p-6 space-y-4"
             aria-label="TRC Coin wallet tools"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                  <Wallet className="h-4 w-4 text-amber-300" /> TRC Coin wallet
+                <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                  <Wallet className="h-4 w-4 text-[var(--trc-blue)]" /> TRC Coin wallet
                 </h2>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
                   Fund via daily claim or marketplace, enter raffle / Arena, then convert or sell
                   prize winnings.
                 </p>
               </div>
-              <Link href="/wallet" className="trc-gold-btn rounded-xl px-3.5 py-2 text-xs">
+              <Link href="/wallet" className="trc-btn-primary rounded-xl px-3.5 py-2 text-xs">
                 Open wallet
               </Link>
             </div>
@@ -908,26 +939,26 @@ export function DashboardWorkspaceClient({
                 message={walletSnapshot.error}
               />
             ) : walletSnapshot ? (
-              <div className="grid gap-2 sm:grid-cols-3">
-                <div className="trc-row">
+              <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-3.5">
+                <div>
                   <p className="trc-eyebrow">Ordinary</p>
-                  <p className="mt-1 font-mono text-sm tabular-nums text-amber-200">
+                  <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[var(--trc-blue)]">
                     {walletSnapshot.ordinary.toLocaleString("en-GB", {
                       maximumFractionDigits: 4,
                     })}
                   </p>
                 </div>
-                <div className="trc-row">
+                <div>
                   <p className="trc-eyebrow">Promotional</p>
-                  <p className="mt-1 font-mono text-sm tabular-nums text-zinc-200">
+                  <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[var(--trc-flame)]">
                     {walletSnapshot.promotional.toLocaleString("en-GB", {
                       maximumFractionDigits: 4,
                     })}
                   </p>
                 </div>
-                <div className="trc-row">
+                <div>
                   <p className="trc-eyebrow">Withdrawable prize</p>
-                  <p className="mt-1 font-mono text-sm tabular-nums text-emerald-200">
+                  <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[var(--trc-mint)]">
                     {walletSnapshot.withdrawablePrize.toLocaleString("en-GB", {
                       maximumFractionDigits: 4,
                     })}
@@ -936,6 +967,7 @@ export function DashboardWorkspaceClient({
               </div>
             ) : (
               <EmptyState
+                variant="inline"
                 title="Wallet balances not loaded"
                 description="Open the full wallet desk for Ordinary, Promotional, and Prize ledgers."
                 actionLabel="Open wallet"
@@ -967,14 +999,14 @@ export function DashboardWorkspaceClient({
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             {/* Legacy TikTok cash-out history (desk frozen) */}
-            <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                    <Banknote className="h-4 w-4 text-zinc-400" /> Legacy TikTok cash-outs
+                  <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                    <Banknote className="h-4 w-4 text-[var(--trc-ink-muted)]" /> Legacy TikTok cash-outs
                   </h2>
                   {lifetimePaidNgn > 0 && (
-                    <p className="text-xs font-bold text-emerald-300 mt-0.5">
+                    <p className="text-xs font-bold text-[var(--trc-mint)] mt-0.5">
                       Lifetime Paid Out: ₦{lifetimePaidNgn.toLocaleString()}
                     </p>
                   )}
@@ -990,6 +1022,7 @@ export function DashboardWorkspaceClient({
 
               {myCashouts.length === 0 ? (
                 <EmptyState
+                  variant="inline"
                   title="No legacy cash-out requests"
                   description="Prior TikTok desk history would appear here. Use Sell / cash out for TRC Coin."
                   actionLabel="Sell TRC"
@@ -997,28 +1030,28 @@ export function DashboardWorkspaceClient({
                   className="!p-4"
                 />
               ) : (
-                <div className="space-y-3">
+                <div className="trc-hairline-list">
                   {myCashouts.map((c) => {
                     const stepIdx = CASHOUT_STEPS.indexOf(c.status);
                     return (
                       <div
                         key={c.id}
-                        className="trc-row space-y-2.5 text-xs"
+                        className="trc-hairline-item space-y-2.5 px-1 text-xs"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-amber-300">
+                          <span className="font-mono font-bold text-[var(--trc-blue)]">
                             {c.reference_code}
                           </span>
-                          <span className="font-black text-white text-sm tabular-nums">
+                          <span className="font-black text-[var(--trc-ink)] text-sm tabular-nums">
                             {Number(c.net_payout_amount).toLocaleString()}{" "}
                             {c.payout_currency}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                        <div className="flex items-center justify-between text-[11px] text-[var(--trc-ink-muted)]">
                           <span>
                             {c.coins_amount.toLocaleString()} coins → {c.payout_bank_name}
                           </span>
-                          <span className="font-bold text-emerald-300">
+                          <span className="font-bold text-[var(--trc-mint)]">
                             {CASHOUT_LABEL[c.status]}
                           </span>
                         </div>
@@ -1029,8 +1062,8 @@ export function DashboardWorkspaceClient({
                                 key={st}
                                 className={`h-1.5 rounded-full ${
                                   idx <= stepIdx
-                                    ? "bg-emerald-400"
-                                    : "bg-white/10"
+                                    ? "bg-[var(--trc-mint)]"
+                                    : "bg-[var(--trc-surface-elevated)]"
                                 }`}
                               />
                             ))}
@@ -1045,14 +1078,14 @@ export function DashboardWorkspaceClient({
 
             {/* Won Recharge Card PIN Vault & Coin Marketplace Offers */}
             <div className="space-y-6">
-              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                    <Gift className="h-4 w-4 text-amber-300" /> Won Recharge Card PINs ({myWonPins.length})
+                  <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                    <Gift className="h-4 w-4 text-[var(--trc-blue)]" /> Won Recharge Card PINs ({myWonPins.length})
                   </h2>
                   <Link
                     href="/giveaways"
-                    className="text-xs font-bold text-amber-300 hover:underline"
+                    className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
                   >
                     Giveaways →
                   </Link>
@@ -1060,6 +1093,7 @@ export function DashboardWorkspaceClient({
 
                 {myWonPins.length === 0 ? (
                   <EmptyState
+                    variant="inline"
                     title="No won recharge PINs yet"
                     description="Enter active Recharge Card drops on Giveaways — winning PINs unlock privately right here."
                     actionLabel="Open giveaways"
@@ -1071,16 +1105,16 @@ export function DashboardWorkspaceClient({
                     {myWonPins.map((pin) => (
                       <div
                         key={pin.id}
-                        className="flex items-center justify-between rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-3.5 text-xs"
+                        className="flex items-center justify-between rounded-xl border border-[var(--trc-mint)]/40 bg-emerald-500/10 p-3.5 text-xs"
                       >
                         <div>
-                          <div className="font-extrabold text-white">
+                          <div className="font-extrabold text-[var(--trc-ink)]">
                             {pin.network} · {pin.denomination} Airtime PIN
                           </div>
-                          <code className="mt-1 block font-mono text-sm font-black tracking-wider text-emerald-100">
+                          <code className="mt-1 block font-mono text-sm font-black tracking-wider text-[var(--trc-mint)]">
                             {pin.secret_pin}
                           </code>
-                          <div className="font-mono text-emerald-200/80 mt-0.5 text-[11px]">
+                          <div className="font-mono text-[var(--trc-ink-muted)] mt-0.5 text-[11px]">
                             Dial: {pin.dial_code}
                           </div>
                         </div>
@@ -1093,7 +1127,7 @@ export function DashboardWorkspaceClient({
                             setCopiedPinId(pin.id);
                             setTimeout(() => setCopiedPinId(null), 2000);
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl bg-emerald-400 px-3 py-1.5 text-[11px] font-black text-black cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-xl bg-[var(--trc-mint)] px-3 py-1.5 text-[11px] font-black text-zinc-950 cursor-pointer"
                         >
                           {copiedPinId === pin.id ? (
                             <>
@@ -1111,19 +1145,19 @@ export function DashboardWorkspaceClient({
                 )}
               </section>
 
-              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-400/35">
+              <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4 border-[var(--trc-blue)]/35">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                    <Coins className="h-4 w-4 text-amber-300" /> TRC Coin marketplace
+                  <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                    <Coins className="h-4 w-4 text-[var(--trc-blue)]" /> TRC Coin marketplace
                   </h2>
                   <Link
                     href="/marketplace/buy"
-                    className="trc-gold-btn rounded-xl px-3 py-1.5 text-xs"
+                    className="trc-btn-primary rounded-xl px-3 py-1.5 text-xs"
                   >
                     Open marketplace
                   </Link>
                 </div>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-[var(--trc-ink-muted)]">
                   Buy and sell through verified trader offers. Coins move into escrow when an order opens.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1136,20 +1170,21 @@ export function DashboardWorkspaceClient({
                 </div>
               </section>
 
-              <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                    <Coins className="h-4 w-4 text-amber-300" /> My Coin Marketplace Offers ({myListings.length})
+                  <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                    <Coins className="h-4 w-4 text-[var(--trc-blue)]" /> My Coin Marketplace Offers ({myListings.length})
                   </h2>
                   <Link
                     href="/trader/offers"
-                    className="text-xs font-bold text-amber-300 hover:underline"
+                    className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
                   >
                     + Post Offer →
                   </Link>
                 </div>
                 {myListings.length === 0 ? (
                   <EmptyState
+                    variant="inline"
                     title="No active coin listings yet"
                     description="Buy or sell TRC Coin through verified marketplace offers."
                     actionLabel="Open marketplace"
@@ -1157,25 +1192,27 @@ export function DashboardWorkspaceClient({
                     className="!p-4"
                   />
                 ) : (
-                  myListings.map((l) => (
+                  <div className="trc-hairline-list">
+                  {myListings.map((l) => (
                     <div
                       key={l.id}
-                      className="trc-row flex items-center justify-between text-xs"
+                      className="trc-hairline-item flex items-center justify-between px-1 text-xs"
                     >
                       <div className="min-w-0 pr-2">
-                        <div className="font-bold text-white truncate">
+                        <div className="font-bold text-[var(--trc-ink)] truncate">
                           {l.title}
                         </div>
-                        <div className="text-[11px] text-zinc-400">
+                        <div className="text-[11px] text-[var(--trc-ink-muted)]">
                           {l.listing_type === "sell_coins" ? "Selling" : "Buying"} ·{" "}
                           {l.coins_amount.toLocaleString()} coins · {l.status}
                         </div>
                       </div>
-                      <span className="font-black text-amber-300 shrink-0 tabular-nums">
+                      <span className="font-black text-[var(--trc-blue)] shrink-0 tabular-nums">
                         ₦{Number(l.rate_per_1000).toLocaleString()}/1k
                       </span>
                     </div>
-                  ))
+                  ))}
+                  </div>
                 )}
               </section>
             </div>
@@ -1186,115 +1223,122 @@ export function DashboardWorkspaceClient({
       {/* TAB 3: MY ACTIVITY (BATTLES, CLINIC, HELP & WISHES) */}
       {tab === "activity" && (
         <div className="grid grid-cols-1 gap-4 trc-fade-in lg:grid-cols-2 lg:gap-5">
-          <section className="trc-card space-y-3 rounded-3xl p-4 sm:space-y-4 sm:p-5">
+          <section className="trc-sheet space-y-3 rounded-2xl p-4 sm:space-y-4 sm:p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                <Swords className="h-4 w-4 text-amber-300" /> My Box Battle Entries ({myBattleApps.length})
+              <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                <Swords className="h-4 w-4 text-[var(--trc-flame)]" /> My Box Battle Entries ({myBattleApps.length})
               </h2>
               <Link
                 href="/battles"
-                className="text-xs font-bold text-amber-300 hover:underline"
+                className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
               >
                 Box Games →
               </Link>
             </div>
             {myBattleApps.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="You haven't applied for a Box Battle yet."
                 description="Apply for a Box Battle to publish your Q&A Spotlight Profile."
                 actionLabel="Apply on Box Games"
                 actionHref="/battles"
               />
             ) : (
-              myBattleApps.map((app) => (
+              <div className="trc-hairline-list">
+              {myBattleApps.map((app) => (
                 <div
                   key={app.id}
-                  className="trc-row flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="trc-hairline-item flex flex-wrap items-center justify-between gap-2 px-1 text-xs"
                 >
                   <div>
-                    <div className="font-extrabold text-white">
+                    <div className="font-extrabold text-[var(--trc-ink)]">
                       {app.event?.title || "TRC Box Battle"}
                     </div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-[11px] text-[var(--trc-ink-muted)]">
                       {app.representing_group || app.tiktok_handle} ·{" "}
                       {app.votes_count} votes ·{" "}
-                      <strong className="uppercase text-amber-300">
+                      <strong className="uppercase text-[var(--trc-flame)]">
                         {app.status}
                       </strong>
                     </div>
                   </div>
                   <Link
                     href={`/battles/contestant/${app.id}`}
-                    className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-400/20"
+                    className="rounded-xl border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 px-3 py-1.5 text-[11px] font-bold text-[var(--trc-blue)] hover:bg-[var(--trc-blue)]/18"
                   >
                     Q&amp;A Profile →
                   </Link>
                 </div>
-              ))
+              ))}
+              </div>
             )}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-                <Stethoscope className="h-4 w-4 text-emerald-300" /> My TikTok Coach Clinic ({myClinicBookings.length})
+              <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+                <Stethoscope className="h-4 w-4 text-[var(--trc-mint)]" /> My TikTok Coach Clinic ({myClinicBookings.length})
               </h2>
               <Link
                 href="/clinic"
-                className="text-xs font-bold text-amber-300 hover:underline"
+                className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
               >
                 Book Clinic →
               </Link>
             </div>
             {myClinicBookings.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="No clinic bookings yet."
                 description="Need help unlocking TikTok LIVE or growing your views? Book a session in the clinic."
                 actionLabel="Open the clinic"
                 actionHref="/clinic"
               />
             ) : (
-              myClinicBookings.map((b) => (
+              <div className="trc-hairline-list">
+              {myClinicBookings.map((b) => (
                 <div
                   key={b.id}
-                  className="trc-row space-y-1.5 text-xs"
+                  className="trc-hairline-item space-y-1.5 px-1 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-amber-300">
+                    <span className="font-mono font-bold text-[var(--trc-blue)]">
                       {b.reference_code}
                     </span>
-                    <span className="uppercase text-[10px] font-extrabold text-emerald-300">
+                    <span className="uppercase text-[10px] font-extrabold text-[var(--trc-mint)]">
                       {b.status}
                     </span>
                   </div>
                   {b.scheduled_slot && (
-                    <div className="inline-flex items-center gap-1.5 font-bold text-emerald-200">
+                    <div className="inline-flex items-center gap-1.5 font-bold text-[var(--trc-mint)]">
                       <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       {b.scheduled_slot}
                     </div>
                   )}
                   {b.coach_feedback && (
-                    <p className="text-[11px] text-zinc-300">{b.coach_feedback}</p>
+                    <p className="text-[11px] text-[var(--trc-ink-muted)]">{b.coach_feedback}</p>
                   )}
                 </div>
-              ))
+              ))}
+              </div>
             )}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
+              <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
                 <HeartHandshake className="h-4 w-4 text-rose-400" /> My Help Requests ({myHelps.length})
               </h2>
               <Link
                 href="/help"
-                className="text-xs font-bold text-amber-300 hover:underline"
+                className="text-xs font-bold text-[var(--trc-blue)] hover:underline"
               >
                 Help Segment →
               </Link>
             </div>
             {myHelps.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="No help requests submitted"
                 description="Open the Help Segment when you need community welfare support."
                 actionLabel="Open Help Segment"
@@ -1302,28 +1346,31 @@ export function DashboardWorkspaceClient({
                 className="!p-4"
               />
             ) : (
-              myHelps.map((h) => (
+              <div className="trc-hairline-list">
+              {myHelps.map((h) => (
                 <div
                   key={h.id}
-                  className="trc-row flex items-center justify-between text-xs"
+                  className="trc-hairline-item flex items-center justify-between px-1 text-xs"
                 >
-                  <span className="font-bold text-white truncate pr-2">
+                  <span className="font-bold text-[var(--trc-ink)] truncate pr-2">
                     {h.title}
                   </span>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-200 shrink-0">
+                  <span className="rounded-full bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--trc-blue)] shrink-0">
                     {h.status}
                   </span>
                 </div>
-              ))
+              ))}
+              </div>
             )}
           </section>
 
-          <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <h2 className="text-base font-display font-bold text-white flex items-center gap-2">
-              <Cake className="h-4 w-4 text-rose-300" /> Birthday Wishes &amp; Posts ({postsCount} Posts)
+          <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+            <h2 className="text-base font-display font-bold text-[var(--trc-ink)] flex items-center gap-2">
+              <Cake className="h-4 w-4 text-rose-400" /> Birthday Wishes &amp; Posts ({postsCount} Posts)
             </h2>
             {myWishes.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title={
                   profile.birth_day
                     ? "No birthday wishes received yet this year."
@@ -1336,19 +1383,21 @@ export function DashboardWorkspaceClient({
                 }
               />
             ) : (
-              myWishes.map((w) => (
+              <div className="trc-hairline-list">
+              {myWishes.map((w) => (
                 <div
                   key={w.id}
-                  className="trc-row text-xs text-zinc-200"
+                  className="trc-hairline-item px-1 text-xs text-[var(--trc-ink)]"
                 >
                   &ldquo;{w.wish_message}&rdquo;{" "}
                   {w.sender?.username && (
-                    <span className="text-amber-300 font-bold">
+                    <span className="text-[var(--trc-blue)] font-bold">
                       — @{w.sender.username}
                     </span>
                   )}
                 </div>
-              ))
+              ))}
+              </div>
             )}
           </section>
         </div>
@@ -1357,7 +1406,7 @@ export function DashboardWorkspaceClient({
       {/* TAB 4: PASSPORT STUDIO, APPEARANCE & SETTINGS */}
       {tab === "settings" && (
         <div className="space-y-6 trc-fade-in">
-          <section className="trc-card-glow rounded-3xl p-5 sm:p-7">
+          <section className="trc-sheet trc-texture-adire rounded-2xl p-5 sm:p-7">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-2 max-w-2xl">
                 <p className="trc-eyebrow">Canonical Identity Studio</p>
@@ -1399,7 +1448,14 @@ export function DashboardWorkspaceClient({
             </div>
           </section>
 
-          <details className="trc-card rounded-3xl p-5 sm:p-6">
+          <ProfileSocialEditor
+            profile={profile}
+            onProfileUpdated={(updated) =>
+              setProfile((prev) => ({ ...prev, ...updated }))
+            }
+          />
+
+          <details className="trc-sheet rounded-2xl p-5 sm:p-6">
             <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-display font-bold text-[var(--trc-ink)]">

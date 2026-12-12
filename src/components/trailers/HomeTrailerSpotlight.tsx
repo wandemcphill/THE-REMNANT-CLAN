@@ -61,7 +61,7 @@ export function HomeTrailerSpotlight({
   }
 
   return (
-    <section className="trc-card-glow rounded-3xl overflow-hidden">
+    <section className="trc-sheet rounded-2xl overflow-hidden">
       <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)]">
         <div className="trc-eyebrow flex items-center gap-2">
           <Film className="h-4 w-4 text-[var(--trc-flame)]" />
@@ -86,7 +86,7 @@ export function HomeTrailerSpotlight({
                 : null
             }
             isRegistered={isRegistered}
-            className="w-full aspect-video max-h-[380px] object-contain bg-black"
+            className="w-full aspect-video max-h-[380px] object-cover bg-black"
           />
         </div>
 

@@ -96,20 +96,20 @@ export function ReferralsHubClient({
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {/* Hero & Personal Invite Link Card */}
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
+      <section className="trc-sheet trc-texture-vault trc-fade-in rounded-2xl p-5 sm:p-7">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
             <div className="trc-eyebrow inline-flex items-center gap-1.5">
               <UserPlus className="h-3.5 w-3.5" /> Viral Clan Growth Engine
             </div>
-            <h1 className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+            <h1 className="trc-editorial-title text-2xl font-bold leading-tight text-[var(--trc-ink)] sm:text-3xl">
               Invite Friends to TRC &amp; Earn{" "}
-              <span className="trc-gold-text">+50 Points + 1 loyalty ticket</span>{" "}
+              <span className="text-[var(--trc-blue)]">+50 Points + 1 loyalty ticket</span>{" "}
               Per Member
             </h1>
-            <p className="text-sm text-zinc-300 leading-relaxed">
+            <p className="text-sm text-[var(--trc-ink-soft)] leading-relaxed">
               {currentUser
                 ? "Send the link below on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a raffle ticket."
                 : "Sign in to get a link you can send on WhatsApp. A friend who joins from it gets 25 welcome points. You get 50 points and a raffle ticket."}
@@ -118,13 +118,13 @@ export function ReferralsHubClient({
             {currentUser ? (
               <div className="pt-2 space-y-3">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                  <div className="trc-row flex-1 truncate px-4 py-3 font-mono text-xs text-amber-200 select-all">
+                  <div className="flex-1 truncate rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-4 py-3 font-mono text-xs text-[var(--trc-blue)] select-all">
                     {inviteUrl}
                   </div>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="trc-gold-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-xs cursor-pointer shrink-0"
+                    className="trc-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-xs cursor-pointer shrink-0"
                   >
                     {copied ? (
                       <>
@@ -145,7 +145,7 @@ export function ReferralsHubClient({
                     href={whatsappShareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25 transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--trc-mint)]/40 bg-[var(--trc-mint-soft)] px-4 py-2 text-xs font-extrabold text-[var(--trc-mint)] hover:opacity-85 transition"
                   >
                     <span>Share to WhatsApp Status / Groups</span>
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -155,7 +155,7 @@ export function ReferralsHubClient({
                     onClick={handleNativeShare}
                     className="trc-btn-quiet cursor-pointer text-xs"
                   >
-                    <Share2 className="h-3.5 w-3.5 text-amber-300" />
+                    <Share2 className="h-3.5 w-3.5 text-[var(--trc-blue)]" />
                     <span>Share Anywhere</span>
                   </button>
                 </div>
@@ -164,7 +164,7 @@ export function ReferralsHubClient({
               <div className="pt-2">
                 <Link
                   href="/auth"
-                  className="trc-gold-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm"
+                  className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>Register Free to Unlock Your Personal Invite Link</span>
@@ -173,36 +173,36 @@ export function ReferralsHubClient({
             )}
           </div>
 
-          {/* Personal Recruiter Stats Card */}
+          {/* Personal Recruiter Stats Strip */}
           <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <div className="trc-row p-4">
-              <Users className="h-5 w-5 text-amber-300" />
-              <div className="mt-2 text-3xl font-black text-white tabular-nums">
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4">
+              <Users className="h-4 w-4 text-[var(--trc-blue)]" />
+              <div className="mt-2 text-3xl font-black text-[var(--trc-ink)] tabular-nums">
                 {myCount}
               </div>
-              <div className="text-[11px] font-semibold text-zinc-400">
+              <div className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
                 Members You Recruited
               </div>
             </div>
-            <div className="trc-row p-4">
-              <Ticket className="h-5 w-5 text-emerald-300" />
-              <div className="mt-2 text-3xl font-black text-emerald-300 tabular-nums">
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4">
+              <Ticket className="h-4 w-4 text-[var(--trc-mint)]" />
+              <div className="mt-2 text-3xl font-black text-[var(--trc-mint)] tabular-nums">
                 +{myCount}
               </div>
-              <div className="text-[11px] font-semibold text-zinc-400">
+              <div className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
                 Bonus loyalty tickets earned
               </div>
             </div>
-            <div className="trc-row col-span-2 flex items-center justify-between p-4">
+            <div className="col-span-2 flex items-center justify-between rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4">
               <div>
-                <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-amber-300" /> Referral Points Earned
+                <div className="text-xs font-extrabold text-[var(--trc-ink)] flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 text-[var(--trc-blue)]" /> Referral Points Earned
                 </div>
-                <div className="text-[11px] text-zinc-400">
+                <div className="text-[11px] text-[var(--trc-ink-muted)]">
                   50 points automatically credited per verified signup
                 </div>
               </div>
-              <div className="text-xl font-black text-amber-300 tabular-nums">
+              <div className="text-xl font-black text-[var(--trc-blue)] tabular-nums whitespace-nowrap shrink-0">
                 +{(myCount * 50).toLocaleString()} pts
               </div>
             </div>
@@ -211,58 +211,61 @@ export function ReferralsHubClient({
       </section>
 
       {/* Milestone Progress */}
-      <section className="trc-card trc-fade-in rounded-3xl p-5 sm:p-6">
+      <section className="trc-sheet trc-fade-in rounded-2xl p-5 sm:p-6">
         <p className="trc-eyebrow mb-3">Milestones</p>
-        {milestones.map((m) => {
-          const achieved = myCount >= m.target;
-          const pct = Math.min(100, Math.round((myCount / m.target) * 100));
-          return (
-            <div
-              key={m.title}
-              className={`trc-row space-y-3 ${
-                achieved ? "border-emerald-400/50" : ""
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-white flex items-center gap-1.5">
-                  <Gift className="h-4 w-4 text-amber-300" /> {m.title}
-                </span>
-                <span className="text-[11px] font-extrabold text-amber-300 tabular-nums">
-                  {Math.min(myCount, m.target)}/{m.target}
-                </span>
+        <div className="trc-hairline-list">
+          {milestones.map((m) => {
+            const achieved = myCount >= m.target;
+            const pct = Math.min(100, Math.round((myCount / m.target) * 100));
+            return (
+              <div
+                key={m.title}
+                className={`py-3.5 space-y-2 ${
+                  achieved ? "rounded-xl bg-[var(--trc-mint-soft)]/50 px-3" : "px-1"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-black text-[var(--trc-ink)] flex items-center gap-1.5">
+                    <Gift className="h-4 w-4 text-[var(--trc-blue)] shrink-0" /> {m.title}
+                  </span>
+                  <span className="text-xs font-extrabold text-[var(--trc-blue)] tabular-nums shrink-0">
+                    {Math.min(myCount, m.target)}/{m.target}
+                  </span>
+                </div>
+                <div className="text-xs text-[var(--trc-ink-muted)]">{m.reward}</div>
+                <div className="h-2 w-full rounded-full bg-[var(--trc-surface-2)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)] transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
               </div>
-              <div className="mt-1 text-[11px] text-zinc-300">{m.reward}</div>
-              <div className="mt-3 h-2 w-full rounded-full bg-black/60 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Top Recruiters Leaderboard */}
-        <section className="lg:col-span-7 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="lg:col-span-7 trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <div className="trc-eyebrow inline-flex items-center gap-1.5">
                 <Trophy className="h-3.5 w-3.5" /> Live Clan Leaderboard
               </div>
-              <h2 className="font-display text-lg font-bold text-white">
+              <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">
                 Top Clan Recruiters
               </h2>
             </div>
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-bold text-amber-200">
+            <span className="rounded-full border border-[var(--trc-border-strong)] bg-[var(--trc-blue-soft)] px-3 py-1 text-[10px] font-bold text-[var(--trc-blue)]">
               Weekly Crown
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="trc-hairline-list">
             {topRecruiters.filter((r) => !isDemoAccount(r.username)).length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="No recruiters on the board yet"
                 description="Be the first recruiter on the board — copy your link above!"
               />
@@ -273,25 +276,25 @@ export function ReferralsHubClient({
                 return (
                   <div
                     key={r.id}
-                    className={`trc-row flex items-center justify-between ${
-                      rank === 1 ? "border-amber-400/50 bg-amber-400/10" : ""
+                    className={`trc-hairline-item flex items-center justify-between px-2 ${
+                      rank === 1 ? "rounded-xl bg-[var(--trc-blue-soft)]/50" : ""
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
                           rank === 1
-                            ? "bg-amber-400 text-black"
+                            ? "bg-[var(--trc-blue)] text-white"
                             : rank === 2
-                            ? "bg-zinc-200 text-black"
+                            ? "bg-[var(--trc-surface-2)] text-[var(--trc-ink)]"
                             : rank === 3
-                            ? "bg-amber-700 text-white"
-                            : "bg-white/10 text-zinc-300"
+                            ? "bg-[var(--trc-flame)] text-white"
+                            : "bg-[var(--trc-surface-2)] text-[var(--trc-ink-muted)]"
                         }`}
                       >
                         {rank === 1 ? <Crown className="h-4 w-4" /> : `#${rank}`}
                       </div>
-                      <div className="h-10 w-10 shrink-0 rounded-full overflow-hidden border border-amber-400/40 bg-zinc-900 flex items-center justify-center text-xs font-bold text-amber-300">
+                      <div className="h-10 w-10 shrink-0 rounded-full overflow-hidden border border-[var(--trc-border-strong)] bg-[var(--trc-surface-2)] flex items-center justify-center text-xs font-bold text-[var(--trc-blue)]">
                         {r.avatar_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -305,7 +308,7 @@ export function ReferralsHubClient({
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs sm:text-sm font-extrabold text-white truncate">
+                          <span className="text-xs sm:text-sm font-extrabold text-[var(--trc-ink)] truncate">
                             {r.display_name}
                           </span>
                           <span
@@ -316,17 +319,17 @@ export function ReferralsHubClient({
                             {ROLE_META[r.role].shortBadge}
                           </span>
                         </div>
-                        <div className="text-[11px] text-zinc-400">
+                        <div className="text-[11px] text-[var(--trc-ink-muted)]">
                           @{r.username}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0 pl-3">
-                      <div className="text-sm sm:text-base font-black text-amber-300 tabular-nums">
+                      <div className="text-sm sm:text-base font-black text-[var(--trc-blue)] tabular-nums">
                         {count} {count === 1 ? "Recruit" : "Recruits"}
                       </div>
-                      <div className="text-[10px] text-emerald-300 font-semibold">
+                      <div className="text-[10px] text-[var(--trc-mint)] font-semibold">
                         +{(count * 50).toLocaleString()} pts earned
                       </div>
                     </div>
@@ -338,35 +341,37 @@ export function ReferralsHubClient({
         </section>
 
         {/* My Direct Recruits */}
-        <section className="lg:col-span-5 trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="lg:col-span-5 trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
             <div className="trc-eyebrow">
               Your Invite Network
             </div>
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">
               Members Joined Via Your Link
             </h2>
           </div>
 
           {!currentUser ? (
             <EmptyState
+              variant="inline"
               title="Sign in to see your sign-ups"
               description="Sign in to view everyone who registered using your personal referral link."
             />
           ) : myInvites.length === 0 ? (
             <EmptyState
+              variant="inline"
               title="No direct sign-ups recorded yet."
               description="Tip: Drop your link in your TikTok bio or WhatsApp status before Mumcy Imisi's 2PM & 8PM LIVE shows!"
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="trc-hairline-list">
               {myInvites.map((inv) => (
                 <div
                   key={inv.id}
-                  className="trc-row flex items-center justify-between text-xs"
+                  className="trc-hairline-item flex items-center justify-between text-xs px-1"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-8 w-8 rounded-full overflow-hidden border border-emerald-400/40 bg-zinc-900 flex items-center justify-center text-[11px] font-bold text-emerald-300 shrink-0">
+                    <div className="h-8 w-8 rounded-full overflow-hidden border border-[var(--trc-mint)]/40 bg-[var(--trc-surface-2)] flex items-center justify-center text-[11px] font-bold text-[var(--trc-mint)] shrink-0">
                       {inv.avatar_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -379,15 +384,15 @@ export function ReferralsHubClient({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <div className="font-bold text-white truncate">
+                      <div className="font-bold text-[var(--trc-ink)] truncate">
                         {inv.display_name}
                       </div>
-                      <div className="text-[11px] text-zinc-400">
+                      <div className="text-[11px] text-[var(--trc-ink-muted)]">
                         @{inv.username}
                       </div>
                     </div>
                   </div>
-                  <span className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 shrink-0">
+                  <span className="rounded-full bg-[var(--trc-mint-soft)] border border-[var(--trc-mint)]/35 px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-mint)] shrink-0">
                     +50 pts · +1 Ticket
                   </span>
                 </div>

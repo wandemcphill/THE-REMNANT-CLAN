@@ -1,5 +1,10 @@
 import { PageFrame } from "@/components/layout/PageChrome";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import {
+  CORE_PUBLIC_PROFILE_COLUMNS,
+  isMissingProfileExpansionColumnError,
+  PUBLIC_PROFILE_COLUMNS,
+  withPublicProfileColumns,
+} from "@/lib/public-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   DirectMessagesClient,
@@ -34,31 +39,39 @@ export default async function MessagesPage({
     { data: allAffMembersRaw },
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .eq("role", "mumcy_imisi")
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .in("role", [
-        "chief_moderator",
-        "moderator",
-        "gifter",
-        "partner",
-        "affiliate",
-      ])
-      .order("role", { ascending: true })
-      .order("display_name", { ascending: true }),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("profiles")
+        .select(cols)
+        .eq("role", "mumcy_imisi")
+        .limit(1)
+        .maybeSingle(),
+    ),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("profiles")
+        .select(cols)
+        .in("role", [
+          "chief_moderator",
+          "moderator",
+          "gifter",
+          "partner",
+          "affiliate",
+        ])
+        .order("role", { ascending: true })
+        .order("display_name", { ascending: true }),
+    ),
     supabase.from("affiliate_communities").select("*"),
-    supabase
-      .from("affiliate_moderators")
-      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
-    supabase
-      .from("affiliate_community_members")
-      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("affiliate_moderators")
+        .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${cols})`),
+    ),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("affiliate_community_members")
+        .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${cols})`),
+    ),
   ]);
 
   const founderProfile = (founder as Profile | null) ?? null;
@@ -79,10 +92,9 @@ export default async function MessagesPage({
 
   let extraOwnerProfiles: Profile[] = [];
   if (missingOwnerIds.length > 0) {
-    const { data: owners } = await supabase
-      .from("profiles")
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .in("id", missingOwnerIds);
+    const { data: owners } = await withPublicProfileColumns((cols) =>
+      supabase.from("profiles").select(cols).in("id", missingOwnerIds),
+    );
     extraOwnerProfiles = (owners || []) as unknown as Profile[];
   }
 
@@ -108,6 +120,7 @@ export default async function MessagesPage({
   let resolvedAffiliateId: string | undefined;
   let initialActiveThreadId: string | null = null;
   let initialMessages: DmMessage[] = [];
+  let preselectedMemberProfile: Profile | null = null;
 
   if (affiliateParam) {
     const foundAff = affiliates.find(
@@ -120,12 +133,33 @@ export default async function MessagesPage({
     const clean = partner.trim().replace(/^@/, "");
     if (UUID_RE.test(clean)) {
       resolvedPartnerId = clean;
+      const { data: partnerRow } = await supabase
+        .from("profiles")
+        .select(PUBLIC_PROFILE_COLUMNS)
+        .eq("id", clean)
+        .maybeSingle();
+      if (partnerRow) {
+        const prof = partnerRow as unknown as Profile;
+        if (prof.role === "member") preselectedMemberProfile = prof;
+      }
     } else {
       const lower = clean.toLowerCase();
       for (const p of profilePool.values()) {
         if (p.username.toLowerCase() === lower) {
           resolvedPartnerId = p.id;
           break;
+        }
+      }
+      if (!resolvedPartnerId) {
+        const { data: partnerRow } = await supabase
+          .from("profiles")
+          .select(PUBLIC_PROFILE_COLUMNS)
+          .ilike("username", clean)
+          .maybeSingle();
+        if (partnerRow) {
+          const prof = partnerRow as unknown as Profile;
+          resolvedPartnerId = prof.id;
+          if (prof.role === "member") preselectedMemberProfile = prof;
         }
       }
     }
@@ -135,13 +169,15 @@ export default async function MessagesPage({
     const [{ data: me }, { data: myThreads }, { data: unreadRows }] =
       await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        supabase
-          .from("dm_threads")
-          .select(
-            `*, founder:profiles!dm_threads_founder_id_fkey(${PUBLIC_PROFILE_COLUMNS}), counterpart:profiles!dm_threads_counterpart_id_fkey(${PUBLIC_PROFILE_COLUMNS}), affiliate:affiliate_communities(id, slug, community_name)`
-          )
-          .or(`founder_id.eq.${user.id},counterpart_id.eq.${user.id}`)
-          .order("last_message_at", { ascending: false }),
+        withPublicProfileColumns((cols) =>
+          supabase
+            .from("dm_threads")
+            .select(
+              `*, founder:profiles!dm_threads_founder_id_fkey(${cols}), counterpart:profiles!dm_threads_counterpart_id_fkey(${cols}), affiliate:affiliate_communities(id, slug, community_name)`
+            )
+            .or(`founder_id.eq.${user.id},counterpart_id.eq.${user.id}`)
+            .order("last_message_at", { ascending: false })
+        ),
         supabase
           .from("dm_messages")
           .select("id, thread_id")
@@ -221,6 +257,52 @@ export default async function MessagesPage({
         }
       }
 
+      // Ordinary member social contacts directory (strictly role = 'member', never protected roles,
+      // and honoring discoverable / allow_dm_requests / block boundaries).
+      if (myRole === "member") {
+        const { data: blocksRaw } = await supabase
+          .from("trc_dm_blocks")
+          .select("blocker_user_id, blocked_user_id")
+          .or(`blocker_user_id.eq.${currentUser.id},blocked_user_id.eq.${currentUser.id}`)
+          .then((res) => (res.error ? { data: [] } : res));
+
+        const blockedIds = new Set<string>();
+        for (const b of (blocksRaw ?? []) as Array<{
+          blocker_user_id: string;
+          blocked_user_id: string;
+        }>) {
+          blockedIds.add(
+            b.blocker_user_id === currentUser.id ? b.blocked_user_id : b.blocker_user_id,
+          );
+        }
+
+        let memberRes = await supabase
+          .from("profiles")
+          .select(PUBLIC_PROFILE_COLUMNS)
+          .eq("role", "member")
+          .neq("id", currentUser.id)
+          .order("player_level", { ascending: false })
+          .limit(50);
+        if (isMissingProfileExpansionColumnError(memberRes.error)) {
+          memberRes = (await supabase
+            .from("profiles")
+            .select(CORE_PUBLIC_PROFILE_COLUMNS)
+            .eq("role", "member")
+            .neq("id", currentUser.id)
+            .order("updated_at", { ascending: false })
+            .limit(50)) as typeof memberRes;
+        }
+        for (const mp of (memberRes.data || []) as unknown as Profile[]) {
+          if (blockedIds.has(mp.id)) continue;
+          const priv = mp.privacy_settings as
+            | { discoverable?: boolean; allow_dm_requests?: boolean }
+            | null
+            | undefined;
+          if (priv?.discoverable === false || priv?.allow_dm_requests === false) continue;
+          addContact(mp, `Level ${mp.player_level ?? 0} Member`, "community_member", null);
+        }
+      }
+
       directoryContacts.push(...contactMap.values());
       canUseDirectMessages =
         [
@@ -230,6 +312,7 @@ export default async function MessagesPage({
           "gifter",
           "partner",
           "affiliate",
+          "member",
         ].includes(myRole) || threads.length > 0;
 
       if (canUseDirectMessages) {
@@ -272,6 +355,7 @@ export default async function MessagesPage({
       initialUnreadByThread={initialUnreadByThread}
       preselectedPartnerId={resolvedPartnerId}
       preselectedAffiliateId={resolvedAffiliateId}
+      preselectedMemberProfile={preselectedMemberProfile}
     />
     </PageFrame>
   );

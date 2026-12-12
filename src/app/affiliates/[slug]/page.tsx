@@ -1,5 +1,5 @@
 import { PageFrame } from "@/components/layout/PageChrome";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { withPublicProfileColumns } from "@/lib/public-profile";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AffiliateDetailClient } from "@/components/affiliates/AffiliateDetailClient";
@@ -93,29 +93,35 @@ export default async function AffiliateDetailPage({
     { data: interactiveRaw },
     { data: quizSessionsRaw },
   ] = await Promise.all([
-    supabase
-      .from("affiliate_moderators")
-      .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
-      .eq("affiliate_id", affiliate.id)
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("affiliate_community_members")
-      .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${PUBLIC_PROFILE_COLUMNS})`)
-      .eq("affiliate_id", affiliate.id)
-      .order("created_at", { ascending: false }),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("affiliate_moderators")
+        .select(`*, moderator:profiles!affiliate_moderators_user_id_fkey(${cols})`)
+        .eq("affiliate_id", affiliate.id)
+        .order("created_at", { ascending: true })
+    ),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("affiliate_community_members")
+        .select(`*, member:profiles!affiliate_community_members_user_id_fkey(${cols})`)
+        .eq("affiliate_id", affiliate.id)
+        .order("created_at", { ascending: false })
+    ),
     supabase
       .from("box_events")
       .select("*, category:box_categories(*), applications:box_applications(*)")
       .eq("affiliate_id", affiliate.id)
       .order("starts_at", { ascending: true }),
-    supabase
-      .from("posts")
-      .select(
-        `*, author:profiles!posts_author_id_fkey(${PUBLIC_PROFILE_COLUMNS}), media:post_media(*), album:albums(id, title)`
-      )
-      .eq("affiliate_id", affiliate.id)
-      .order("created_at", { ascending: false })
-      .limit(20),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("posts")
+        .select(
+          `*, author:profiles!posts_author_id_fkey(${cols}), media:post_media(*), album:albums(id, title)`
+        )
+        .eq("affiliate_id", affiliate.id)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    ),
     supabase
       .from("tiktok_gift_events")
       .select("*")

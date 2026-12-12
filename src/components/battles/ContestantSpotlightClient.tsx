@@ -385,10 +385,10 @@ export function ContestantSpotlightClient({
       </div>
 
       {/* Candidate Spotlight Hero */}
-      <section className="trc-card-glow trc-fade-in rounded-3xl p-6 sm:p-8">
+      <section className="trc-sheet trc-texture-studio trc-fade-in rounded-2xl p-6 sm:p-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-4 flex flex-col items-center">
-            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-3xl overflow-hidden border-4 border-amber-400 bg-zinc-900 shadow-2xl flex items-center justify-center text-5xl font-black text-amber-300">
+            <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl overflow-hidden border-2 border-[var(--trc-flame)] bg-[var(--trc-surface-elevated)] shadow-2xl flex items-center justify-center text-5xl font-black text-[var(--trc-flame)]">
               {(() => {
                 const videoUrl =
                   (application as { intro_video_url?: string | null }).intro_video_url ||
@@ -432,19 +432,19 @@ export function ContestantSpotlightClient({
 
           <div className="md:col-span-8 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black uppercase text-black">
+              <span className="rounded-full bg-[var(--trc-flame)] px-3.5 py-1 text-xs font-black uppercase text-white">
                 Representing {groupLabel}
               </span>
-              <span className="rounded-full border border-amber-400/25 px-3 py-1 text-xs font-bold text-zinc-200">
+              <span className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-3 py-1 text-xs font-bold text-[var(--trc-ink-muted)]">
                 {event.category?.name} · {event.title}
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-display font-bold text-white">
-              Hi, I&apos;m <span className="trc-gold-text">{displayName}</span>
+            <h1 className="text-2xl sm:text-4xl font-display font-bold text-[var(--trc-ink)]">
+              Hi, I&apos;m <span className="text-[var(--trc-flame)]">{displayName}</span>
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--trc-ink-muted)]">
               <a
                 href={`https://www.tiktok.com/${
                   application.tiktok_handle.startsWith("@")
@@ -453,7 +453,7 @@ export function ContestantSpotlightClient({
                 }`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-amber-300 hover:underline inline-flex items-center gap-1"
+                className="font-bold text-[var(--trc-flame)] hover:underline inline-flex items-center gap-1"
               >
                 TikTok: {application.tiktok_handle}
                 <ExternalLink className="h-3 w-3" />
@@ -461,11 +461,11 @@ export function ContestantSpotlightClient({
 
               {syncedTikTok && syncedTikTok.followers > 0 && (
                 <>
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-amber-400/25 px-2.5 py-0.5 font-bold text-white">
-                    <Users className="h-3 w-3 text-amber-300" />
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 font-bold text-[var(--trc-ink)]">
+                    <Users className="h-3 w-3 text-[var(--trc-mint)]" />
                     {formatTikTokCompact(syncedTikTok.followers)} Followers
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 border border-rose-500/25 px-2.5 py-0.5 font-bold text-rose-200">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-rose-500/10 border border-rose-500/25 px-2.5 py-0.5 font-bold text-rose-300">
                     <Heart className="h-3 w-3 text-rose-400" />
                     {formatTikTokCompact(syncedTikTok.likes)} Likes
                   </span>
@@ -474,7 +474,7 @@ export function ContestantSpotlightClient({
             </div>
 
             {application.pitch_note && (
-              <p className="text-sm text-zinc-200 italic leading-relaxed">
+              <p className="text-sm text-[var(--trc-ink-muted)] italic leading-relaxed">
                 &ldquo;{application.pitch_note}&rdquo;
               </p>
             )}
@@ -550,11 +550,11 @@ export function ContestantSpotlightClient({
                 )}
               </button>
 
-              <div className="trc-row px-5 py-2.5 text-center">
-                <div className="text-xl font-black text-amber-300 tabular-nums">
+              <div className="border-l-2 border-[var(--trc-flame)] pl-4 py-1 text-left">
+                <div className="text-xl font-black text-[var(--trc-flame)] tabular-nums">
                   {votesCount.toLocaleString()}
                 </div>
-                <div className="text-[10px] font-bold uppercase text-zinc-400">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
                   Official TRC Votes
                 </div>
               </div>
@@ -582,18 +582,18 @@ export function ContestantSpotlightClient({
                   : null;
               return (
                 <div className="pt-3 space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[var(--trc-ink-muted)]">
                     Combined support target
                   </p>
-                  <p className="text-sm text-zinc-200">
+                  <p className="text-sm text-[var(--trc-ink)]">
                     TRC gifts {trc.toLocaleString()} · TikTok coins{" "}
                     {tiktok.toLocaleString()}
                     {target > 0 ? ` · target ${target.toLocaleString()}` : ""}
                   </p>
                   {pct != null ? (
-                    <div className="h-2 overflow-hidden rounded-full bg-black/40">
+                    <div className="h-2 overflow-hidden rounded-full bg-[var(--trc-surface-elevated)]">
                       <div
-                        className="h-full rounded-full bg-amber-400"
+                        className="h-full rounded-full bg-gradient-to-r from-[var(--trc-flame)] to-[var(--trc-mint)]"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -611,36 +611,39 @@ export function ContestantSpotlightClient({
           <span className="trc-eyebrow flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5" /> Contestant Intrigue Q&amp;A
           </span>
-          <h2 className="text-lg sm:text-2xl font-display font-bold text-white">
+          <h2 className="text-lg sm:text-2xl font-display font-bold text-[var(--trc-ink)]">
             Get to Know {displayName} &amp; {groupLabel}
           </h2>
         </div>
 
-        <div className="trc-card rounded-3xl p-5 sm:p-6">
+        <div className="trc-sheet rounded-2xl p-5 sm:p-6">
           {qaList.length === 0 ? (
-            <EmptyState title="No answers are posted yet." />
-          ) : null}
-          {qaList.map((qa, idx) => (
-            <div
-              key={idx}
-              className="trc-row space-y-2"
-            >
-              <div className="trc-eyebrow">
-                Question {idx + 1}
-              </div>
-              <h3 className="text-sm sm:text-base font-display font-bold text-white">
-                {qa.question}
-              </h3>
-              <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed pt-1">
-                {qa.answer}
-              </p>
+            <EmptyState variant="inline" title="No answers are posted yet." />
+          ) : (
+            <div className="trc-hairline-list">
+              {qaList.map((qa, idx) => (
+                <div
+                  key={idx}
+                  className="trc-hairline-item px-1 py-4 space-y-1.5"
+                >
+                  <div className="trc-eyebrow">
+                    Question {idx + 1}
+                  </div>
+                  <h3 className="text-sm sm:text-base font-display font-bold text-[var(--trc-ink)]">
+                    {qa.question}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[var(--trc-ink-muted)] leading-relaxed pt-0.5">
+                    {qa.answer}
+                  </p>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       </section>
 
       {/* Publish Profile Straight to TikTok Carousel Studio */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 space-y-4">
+      <section className="trc-sheet trc-texture-studio rounded-2xl p-6 sm:p-8 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="trc-eyebrow">

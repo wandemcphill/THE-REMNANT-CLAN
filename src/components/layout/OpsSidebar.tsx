@@ -45,10 +45,10 @@ export function OpsSidebar({
       <div className="space-y-4">
         <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/75 px-3 py-2">
           <p className="text-[10px] font-black uppercase tracking-wider text-[var(--trc-blue)]">
-            Executive Ops Console
+            Admin Controls
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
-            Role-gated desks &amp; treasury controls
+            Staff tools &amp; treasury controls
           </p>
         </div>
 

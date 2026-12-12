@@ -55,11 +55,11 @@ export function MobilePillDock({
 
   const slots = [
     { href: "/", label: "Home", icon: Home },
-    { href: "/directory", label: "Clan", icon: Users },
+    { href: "/directory", label: "Members", icon: Users },
     { href: "/live", label: "LIVE", icon: Radio, center: true },
     {
       href: moneyNav.href,
-      label: moneyNav.label === "Wallet" ? "Vault" : "Coins",
+      label: moneyNav.label === "Wallet" ? "Wallet" : "Coins",
       icon: MoneyIcon,
     },
     {
@@ -86,7 +86,7 @@ export function MobilePillDock({
                 aria-current={active ? "page" : undefined}
                 className="flex flex-col items-center -mt-5 px-1"
               >
-                <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-[var(--trc-flame)] text-white shadow-[0_8px_20px_rgba(232,76,43,0.45)] transition active:scale-95">
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-[#FF4D2E] text-white shadow-[0_8px_20px_rgba(255,77,46,0.45)] transition active:scale-95">
                   <Icon className="h-5 w-5" />
                   {isLiveNow ? (
                     <span
@@ -95,7 +95,7 @@ export function MobilePillDock({
                     />
                   ) : null}
                 </span>
-                <span className="mt-0.5 text-[11px] font-black text-[var(--trc-flame)]">
+                <span className="mt-0.5 text-[11px] font-black text-[#FF4D2E]">
                   {slot.label}
                 </span>
               </Link>

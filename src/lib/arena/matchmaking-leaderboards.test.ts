@@ -52,6 +52,18 @@ describe("MatchmakingQueue & PrivateRoomRegistry", () => {
     expect(paired3p[0].participantIds).toEqual(["p1", "p2", "p3"]);
   });
 
+  it("pairs closest skill ratings inside allowed spread instead of purely first-in-line", () => {
+    const queue = new MatchmakingQueue();
+    queue.enqueue({ userId: "anchor", rating: 1500, mode: "duel_1v1", collectionId: "global", enqueuedAtMs: 1_000 });
+    queue.enqueue({ userId: "wider", rating: 1620, mode: "duel_1v1", collectionId: "global", enqueuedAtMs: 1_100 });
+    queue.enqueue({ userId: "closest", rating: 1510, mode: "duel_1v1", collectionId: "global", enqueuedAtMs: 1_200 });
+
+    const matched = queue.matchReadyGroups(2_000);
+    expect(matched).toHaveLength(1);
+    expect(matched[0].participantIds).toEqual(["anchor", "closest"]);
+    expect(queue.size()).toBe(1);
+  });
+
   it("manages private friend rooms with 6-character invite codes and host-only start lock", () => {
     const rooms = new PrivateRoomRegistry();
     const created = rooms.createRoom({

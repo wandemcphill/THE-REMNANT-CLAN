@@ -8,15 +8,19 @@ import {
   Clock,
   Dices,
   Film,
+  Gauge,
   Radio,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Swords,
   Trophy,
+  Users,
   Wifi,
+  Zap,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageChrome";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
 import {
   EmptyState,
   LoadingSkeleton,
@@ -24,6 +28,9 @@ import {
 } from "@/components/ui/StatePrimitives";
 import type { ArenaMatchLifecycleStatus, ArenaMatchSummary } from "@/lib/arena/server-service";
 import type { CompetitionGameType } from "@/lib/arena/events";
+import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
+import type { QueueTelemetryPayload } from "@/lib/arena/queue-http";
+import { useMatchmakingPulse } from "@/lib/arena/use-matchmaking-pulse";
 
 interface ArenaLobbyClientProps {
   isAuthenticated: boolean;
@@ -39,6 +46,14 @@ const GAME_MODES: Array<{
   lowDataReady: boolean;
   queueOpen: boolean;
 }> = [
+  {
+    gameType: "chase",
+    title: "CHASE",
+    tagline: "Hot-seat & chaser strategy: predict opponent mistakes for +6 captures.",
+    format: "2P / 3P / 4P · Staged Elimination",
+    lowDataReady: true,
+    queueOpen: true,
+  },
   {
     gameType: "quiz_arena",
     title: "Naija Quiz Arena",
@@ -120,6 +135,29 @@ function formatElapsedSeconds(totalSeconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+type LobbyQueueSelection =
+  | MatchmakingQueueMode
+  | "quick_match"
+  | "quick_chase"
+  | "quick_quiz";
+
+const MODE_LABELS: Record<MatchmakingQueueMode, string> = {
+  duel_1v1: "Quiz Arena · 1v1 Duel",
+  three_player: "Quiz Arena · 3-Player",
+  chase_2p: "CHASE · 2P Duel",
+  chase_3p: "CHASE · 3P Knockout",
+  chase_4p: "CHASE · 4P Grand",
+};
+
+function describeDynamicSpread(elapsedSec: number, serverSpread?: number | "any"): string {
+  if (serverSpread === "any" || elapsedSec >= 30) {
+    return "Open Skill Match (Any Rating)";
+  }
+  const steps = Math.floor(Math.max(0, elapsedSec) / 5);
+  const spread = Math.min(800, 150 + steps * 50);
+  return `±${spread} Skill Rating`;
+}
+
 export function ArenaLobbyClient({
   isAuthenticated,
   isStaff,
@@ -133,9 +171,13 @@ export function ArenaLobbyClient({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [queueStatus, setQueueStatus] = useState<"idle" | "queued" | "matching" | "leaving">("idle");
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
-  const [queueMode, setQueueMode] = useState<"duel_1v1" | "three_player" | null>(null);
+  const [queueMode, setQueueMode] = useState<MatchmakingQueueMode | null>(null);
+  const [matchingSelection, setMatchingSelection] = useState<LobbyQueueSelection | null>(null);
   const [queueEnqueuedAt, setQueueEnqueuedAt] = useState<string | null>(null);
   const [queueElapsedSeconds, setQueueElapsedSeconds] = useState(0);
+  const [telemetry, setTelemetry] = useState<QueueTelemetryPayload | null>(null);
+  const [modeCounts, setModeCounts] = useState<Partial<Record<MatchmakingQueueMode, number>>>({});
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const [staffSweepBusy, setStaffSweepBusy] = useState(false);
   const [staffStartBusyId, setStaffStartBusyId] = useState<string | null>(null);
@@ -189,9 +231,11 @@ export function ArenaLobbyClient({
         const data = (await res.json()) as {
           status?: string;
           matchId?: string;
-          mode?: "duel_1v1" | "three_player";
+          mode?: MatchmakingQueueMode;
           enqueuedAt?: string | null;
           storageConfigured?: boolean;
+          telemetry?: QueueTelemetryPayload;
+          modeCounts?: Partial<Record<MatchmakingQueueMode, number>>;
         };
         if (cancelled) return;
         if (res.status === 503 && data.storageConfigured === false) {
@@ -199,6 +243,13 @@ export function ArenaLobbyClient({
           return;
         }
         if (!res.ok) return;
+        if (data.modeCounts) {
+          setModeCounts(data.modeCounts);
+        }
+        if (data.telemetry) {
+          setTelemetry(data.telemetry);
+          setModeCounts(data.telemetry.modeCounts);
+        }
         if (data.status === "matched" && data.matchId) {
           setActiveMatchId(data.matchId);
           setQueueStatus("idle");
@@ -207,14 +258,13 @@ export function ArenaLobbyClient({
           return;
         }
         if (data.status === "queued") {
+          const resolvedMode: MatchmakingQueueMode = data.mode ?? "duel_1v1";
           setActiveMatchId(null);
           setQueueStatus("queued");
-          setQueueMode(data.mode === "three_player" ? "three_player" : "duel_1v1");
+          setQueueMode(resolvedMode);
           setQueueEnqueuedAt(data.enqueuedAt ?? new Date().toISOString());
           setQueueMessage(
-            data.mode === "three_player"
-              ? "Still queued for 3-player Quiz Arena — waiting for two more players."
-              : "Still queued for 1v1 Quiz Arena — waiting for an opponent."
+            `Queued for ${MODE_LABELS[resolvedMode]} — matching real players by skill band.`
           );
         }
       } catch {
@@ -226,23 +276,90 @@ export function ArenaLobbyClient({
     };
   }, [isAuthenticated]);
 
+  const pollQueueOnce = useCallback(async () => {
+    if (!isAuthenticated || queueStatus !== "queued" || pollInFlightRef.current) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    pollInFlightRef.current = true;
+    try {
+      const res = await fetch("/api/arena/queue", { cache: "no-store" });
+      if (res.status === 401) {
+        router.push("/auth?mode=login&next=/arena");
+        return;
+      }
+      const data = (await res.json()) as {
+        status?: string;
+        matchId?: string;
+        mode?: MatchmakingQueueMode;
+        enqueuedAt?: string | null;
+        storageConfigured?: boolean;
+        telemetry?: QueueTelemetryPayload;
+        error?: string;
+      };
+      if (res.status === 503 && data.storageConfigured === false) {
+        setStorageConfigured(false);
+        setQueueStatus("idle");
+        setQueueMode(null);
+        setQueueEnqueuedAt(null);
+        setQueueMessage(data.error || "Arena matchmaking storage is currently paused.");
+        return;
+      }
+      if (!res.ok) {
+        setQueueMessage(data.error || "Temporary issue checking queue status — retrying…");
+        return;
+      }
+      if (data.status === "matched" && data.matchId) {
+        router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+        return;
+      }
+      if (data.status === "idle") {
+        setQueueStatus("idle");
+        setQueueMode(null);
+        setQueueEnqueuedAt(null);
+        setTelemetry(null);
+        setQueueMessage("Your queue ticket expired or was cleared. Re-queue anytime.");
+        return;
+      }
+      if (data.status === "queued") {
+        if (data.enqueuedAt) setQueueEnqueuedAt(data.enqueuedAt);
+        if (data.mode) setQueueMode(data.mode);
+        if (data.telemetry) {
+          setTelemetry(data.telemetry);
+          setModeCounts(data.telemetry.modeCounts);
+        }
+      }
+    } catch {
+      // The next poll retries.
+    } finally {
+      pollInFlightRef.current = false;
+    }
+  }, [isAuthenticated, queueStatus, router]);
+
+  const { broadcastJoinPulse } = useMatchmakingPulse({
+    enabled: isAuthenticated && queueStatus === "queued",
+    onPulse: () => {
+      void pollQueueOnce();
+    },
+  });
+
   const joinQueue = useCallback(
-    async (mode: "duel_1v1" | "three_player") => {
+    async (selection: LobbyQueueSelection) => {
       setQueueStatus("matching");
-      setQueueMode(mode);
+      setMatchingSelection(selection);
       setQueueMessage(null);
       setActiveMatchId(null);
       try {
         const res = await fetch("/api/arena/queue", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode }),
+          body: JSON.stringify({ mode: selection }),
         });
         const data = (await res.json()) as {
           status?: string;
           matchId?: string;
+          mode?: MatchmakingQueueMode;
           enqueuedAt?: string | null;
           storageConfigured?: boolean;
+          telemetry?: QueueTelemetryPayload;
           error?: string;
         };
         if (res.status === 401) {
@@ -253,31 +370,46 @@ export function ArenaLobbyClient({
           setStorageConfigured(false);
         }
         if (data.status === "matched" && data.matchId) {
+          broadcastJoinPulse(selection);
           router.push(`/arena/${encodeURIComponent(data.matchId)}`);
           return;
         }
         if (!res.ok) {
           setQueueStatus("idle");
           setQueueMode(null);
+          setMatchingSelection(null);
           setQueueEnqueuedAt(null);
           setQueueMessage(data.error || "Matchmaking is unavailable right now.");
           return;
         }
+        const resolvedMode: MatchmakingQueueMode =
+          data.mode ??
+          (selection === "quick_chase"
+            ? "chase_2p"
+            : selection === "quick_match" || selection === "quick_quiz"
+              ? "duel_1v1"
+              : selection);
+        setQueueMode(resolvedMode);
+        setMatchingSelection(null);
         setQueueStatus("queued");
         setQueueEnqueuedAt(data.enqueuedAt ?? new Date().toISOString());
+        if (data.telemetry) {
+          setTelemetry(data.telemetry);
+          setModeCounts(data.telemetry.modeCounts);
+        }
+        broadcastJoinPulse(resolvedMode);
         setQueueMessage(
-          mode === "three_player"
-            ? "Queued for 3-player Quiz Arena — waiting for two more players."
-            : "Queued for 1v1 Quiz Arena — waiting for an opponent."
+          `Queued for ${MODE_LABELS[resolvedMode]} — finding skill-matched players.`
         );
       } catch {
         setQueueStatus("idle");
         setQueueMode(null);
+        setMatchingSelection(null);
         setQueueEnqueuedAt(null);
         setQueueMessage("Network error while joining the Arena queue.");
       }
     },
-    [router]
+    [router, broadcastJoinPulse]
   );
 
   // Live elapsed wait clock while queued.
@@ -302,67 +434,13 @@ export function ArenaLobbyClient({
   // Poll queue while waiting (overlap-safe, visibility-aware, handles idle/401/errors).
   useEffect(() => {
     if (!isAuthenticated || queueStatus !== "queued") return;
-    let cancelled = false;
-    const poll = async () => {
-      if (cancelled || pollInFlightRef.current) return;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      pollInFlightRef.current = true;
-      try {
-        const res = await fetch("/api/arena/queue", { cache: "no-store" });
-        if (cancelled) return;
-        if (res.status === 401) {
-          router.push("/auth?mode=login&next=/arena");
-          return;
-        }
-        const data = (await res.json()) as {
-          status?: string;
-          matchId?: string;
-          enqueuedAt?: string | null;
-          storageConfigured?: boolean;
-          error?: string;
-        };
-        if (cancelled) return;
-        if (res.status === 503 && data.storageConfigured === false) {
-          setStorageConfigured(false);
-          setQueueStatus("idle");
-          setQueueMode(null);
-          setQueueEnqueuedAt(null);
-          setQueueMessage(data.error || "Arena matchmaking storage is currently paused.");
-          return;
-        }
-        if (!res.ok) {
-          setQueueMessage(data.error || "Temporary issue checking queue status — retrying…");
-          return;
-        }
-        if (data.status === "matched" && data.matchId) {
-          router.push(`/arena/${encodeURIComponent(data.matchId)}`);
-          return;
-        }
-        if (data.status === "idle") {
-          setQueueStatus("idle");
-          setQueueMode(null);
-          setQueueEnqueuedAt(null);
-          setQueueMessage("Your queue ticket expired or was cleared. Re-queue anytime.");
-          return;
-        }
-        if (data.status === "queued" && data.enqueuedAt) {
-          setQueueEnqueuedAt(data.enqueuedAt);
-        }
-      } catch {
-        // The next poll retries.
-      } finally {
-        pollInFlightRef.current = false;
-      }
-    };
     const timer = window.setInterval(() => {
-      void poll();
-    }, 3000);
+      void pollQueueOnce();
+    }, 2200);
     return () => {
-      cancelled = true;
-      pollInFlightRef.current = false;
       window.clearInterval(timer);
     };
-  }, [isAuthenticated, queueStatus, router]);
+  }, [isAuthenticated, queueStatus, pollQueueOnce]);
 
   const leaveQueue = useCallback(async () => {
     setQueueStatus("leaving");
@@ -470,7 +548,7 @@ export function ArenaLobbyClient({
               type="button"
               onClick={() => void loadMatches(statusFilter)}
               disabled={loading}
-              className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs disabled:opacity-50"
+              className="trc-btn-quiet !border-white/20 !bg-white/5 !text-[#F4F6F8] hover:!bg-white/12 inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs disabled:opacity-70"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
@@ -495,6 +573,13 @@ export function ArenaLobbyClient({
               </Link>
             ) : null}
             <Link
+              href="/chase"
+              className="trc-gold-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Play CHASE
+            </Link>
+            <Link
               href="/quizzes"
               className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs"
             >
@@ -511,7 +596,7 @@ export function ArenaLobbyClient({
 
       {/* Queue / compete strip — primary Operate task */}
       <section
-        className="trc-card rounded-3xl border border-[var(--trc-border)] p-4 sm:p-5 space-y-4"
+        className="trc-sheet trc-texture-studio rounded-2xl p-4 sm:p-5 space-y-4"
         aria-label="Arena matchmaking queue"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -519,16 +604,16 @@ export function ArenaLobbyClient({
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--trc-mint)]">
               Matchmaking
             </p>
-            <h2 className="font-display text-base font-bold text-white sm:text-lg">
+            <h2 className="font-display text-base font-bold text-[var(--trc-ink)] sm:text-lg">
               Naija Quiz Arena queue
             </h2>
-            <p className="text-xs text-zinc-400 leading-relaxed max-w-xl">
+            <p className="text-xs text-[var(--trc-ink-muted)] leading-relaxed max-w-xl">
               Join 1v1 or 3-player. When a match is found you enter the live room automatically.
               Other game modes below are catalog-only until their queues open.
             </p>
           </div>
           {isAuthenticated && username ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--trc-mint)]/35 bg-emerald-500/12 px-3 py-1 text-[11px] font-semibold text-[var(--trc-mint)]">
               @{username}
             </span>
           ) : null}
@@ -536,33 +621,33 @@ export function ArenaLobbyClient({
 
         {!isAuthenticated ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-zinc-300">Sign in to join the competitive queue.</p>
+            <p className="text-sm text-[var(--trc-ink-muted)]">Sign in to join the competitive queue.</p>
             <Link
               href="/auth?mode=login&next=/arena"
-              className="trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs"
+              className="trc-btn-primary inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs"
             >
               Sign in to compete
             </Link>
           </div>
         ) : activeMatchId ? (
-          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-emerald-100">
+              <p className="text-sm font-semibold text-[var(--trc-mint)]">
                 You have an active Arena match
               </p>
-              <p className="text-xs text-emerald-100/80">
+              <p className="text-xs text-[var(--trc-ink-muted)]">
                 Finish or abandon your current match before entering a new queue.
               </p>
             </div>
             <Link
               href={`/arena/${encodeURIComponent(activeMatchId)}`}
-              className="trc-gold-btn inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 text-xs"
+              className="trc-btn-primary inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 text-xs"
             >
               Resume active match
             </Link>
           </div>
         ) : queueStatus === "queued" || queueStatus === "leaving" ? (
-          <div className="space-y-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
+          <div className="space-y-3 rounded-2xl border border-[var(--trc-flame)]/35 bg-[var(--trc-flame)]/10 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
@@ -584,6 +669,20 @@ export function ArenaLobbyClient({
                 </span>
               ) : null}
             </div>
+            {telemetry ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-amber-100/90">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Users className="h-3.5 w-3.5 text-amber-300" />
+                    Players ready: {Math.min(telemetry.requiredPlayers, telemetry.playersInBucket)} / {telemetry.requiredPlayers}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Gauge className="h-3 w-3" />
+                    {describeDynamicSpread(queueElapsedSeconds, telemetry.ratingSpread)} · ~{telemetry.estimatedWaitSeconds}s
+                  </span>
+                </div>
+              </div>
+            ) : null}
             {queueMessage ? <p className="text-xs text-amber-100/90">{queueMessage}</p> : null}
             <button
               type="button"
@@ -595,27 +694,45 @@ export function ArenaLobbyClient({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={!storageConfigured || queueBusy}
-              onClick={() => void joinQueue("duel_1v1")}
-              className="trc-gold-btn inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-50"
-            >
-              {queueStatus === "matching" && queueMode === "duel_1v1"
-                ? "Finding opponent…"
-                : "Queue 1v1"}
-            </button>
-            <button
-              type="button"
-              disabled={!storageConfigured || queueBusy}
-              onClick={() => void joinQueue("three_player")}
-              className="trc-btn-quiet inline-flex min-h-11 items-center justify-center px-4 text-xs disabled:opacity-50"
-            >
-              {queueStatus === "matching" && queueMode === "three_player"
-                ? "Finding players…"
-                : "Queue 3-player"}
-            </button>
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <button
+                type="button"
+                disabled={!storageConfigured || queueBusy}
+                onClick={() => void joinQueue("quick_match")}
+                className="trc-gold-btn inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-extrabold disabled:opacity-55"
+              >
+                <Zap className="h-3.5 w-3.5" />
+                {queueStatus === "matching" && matchingSelection === "quick_match"
+                  ? "Matching…"
+                  : "Smart Quick Match"}
+              </button>
+              <button
+                type="button"
+                disabled={!storageConfigured || queueBusy}
+                onClick={() => void joinQueue("duel_1v1")}
+                className="trc-btn-quiet !border-white/20 !bg-white/5 !text-[#F4F6F8] hover:!bg-white/12 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-55 disabled:cursor-not-allowed"
+              >
+                {queueStatus === "matching" && queueMode === "duel_1v1"
+                  ? "Finding opponent…"
+                  : "Queue 1v1"}
+              </button>
+              <button
+                type="button"
+                disabled={!storageConfigured || queueBusy}
+                onClick={() => void joinQueue("three_player")}
+                className="trc-btn-quiet !border-white/20 !bg-white/5 !text-[#F4F6F8] hover:!bg-white/12 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-55 disabled:cursor-not-allowed"
+              >
+                {queueStatus === "matching" && queueMode === "three_player"
+                  ? "Finding players…"
+                  : "Queue 3-player"}
+              </button>
+            </div>
+            {!storageConfigured ? (
+              <p className="text-xs text-zinc-400">
+                Matchmaking queues are paused until tournament storage is enabled.
+              </p>
+            ) : null}
           </div>
         )}
 
@@ -654,8 +771,8 @@ export function ArenaLobbyClient({
                 onClick={() => setStatusFilter(tab)}
                 className={`min-h-10 rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${
                   statusFilter === tab
-                    ? "bg-amber-400 text-zinc-950"
-                    : "bg-white/5 text-zinc-300 hover:bg-white/10"
+                    ? "bg-[var(--trc-flame)] text-white shadow-sm"
+                    : "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)] hover:bg-[var(--trc-surface-strong)] hover:text-[var(--trc-ink)]"
                 }`}
               >
                 {tab}
@@ -685,10 +802,12 @@ export function ArenaLobbyClient({
         ) : null}
 
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="trc-sheet trc-texture-studio rounded-2xl p-6">
+            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--trc-ink-muted)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--trc-mint)] animate-pulse" />
+              Syncing live stage rooms
+            </div>
             <LoadingSkeleton rows={4} />
-            <LoadingSkeleton rows={4} className="hidden md:block" />
-            <LoadingSkeleton rows={4} className="hidden lg:block" />
           </div>
         ) : matches.length === 0 && storageConfigured ? (
           <EmptyState
@@ -711,7 +830,7 @@ export function ArenaLobbyClient({
             {matches.map((match) => (
               <li
                 key={match.matchId}
-                className="trc-card flex flex-col justify-between gap-4 rounded-2xl border border-white/10 p-5 transition hover:border-amber-400/40"
+                className="trc-sheet flex flex-col justify-between gap-4 rounded-2xl p-5 transition hover:border-[var(--trc-flame)]/50"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -730,37 +849,37 @@ export function ArenaLobbyClient({
                       Round {match.round} · Seq #{match.currentSeq}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-base font-bold text-[var(--trc-ink)]">
                     {formatGameLabel(match.gameType)}
                   </h3>
-                  <p className="truncate font-mono text-[11px] text-zinc-500" title={match.matchId}>
+                  <p className="truncate font-mono text-[11px] text-[var(--trc-ink-muted)]" title={match.matchId}>
                     {match.matchId}
                   </p>
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {match.status === "completed" ? (
-                      <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                      <span className="rounded-full border border-[var(--trc-mint)]/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--trc-mint)]">
                         {match.winnerId
                           ? `Winner · ${match.winnerId.slice(0, 8)}…`
                           : "Result ready · open for scoreboard & replay"}
                       </span>
                     ) : null}
                     {match.broadcastDelayMs > 0 ? (
-                      <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
+                      <span className="rounded-full bg-[var(--trc-surface-elevated)] px-2 py-0.5 text-[11px] text-[var(--trc-ink-muted)]">
                         {Math.round(match.broadcastDelayMs / 1000)}s fair delay
                       </span>
                     ) : null}
                     {match.prizeVerified ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--trc-mint)]">
                         <ShieldCheck className="h-3 w-3" /> Prize verified
                       </span>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 border-t border-white/10 pt-3">
+                <div className="flex items-center gap-2 border-t border-[var(--trc-border)] pt-3">
                   <Link
                     href={`/arena/${encodeURIComponent(match.matchId)}`}
-                    className="trc-gold-btn flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-xs"
+                    className="trc-btn-primary flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-xs"
                   >
                     {matchPrimaryCta(match.status)}
                   </Link>
@@ -791,40 +910,42 @@ export function ArenaLobbyClient({
 
       <section className="space-y-4">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white sm:text-xl">
-            <Dices className="h-5 w-5 text-amber-400" />
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--trc-ink)] sm:text-xl">
+            <Dices className="h-5 w-5 text-[var(--trc-flame)]" />
             Arena game modes
           </h2>
-          <p className="text-xs leading-relaxed text-zinc-400">
+          <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">
             Member queue opens Naija Quiz Arena. Other modes stay catalog-only until their
             competitive queues open.
           </p>
         </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="trc-sheet rounded-2xl p-2 sm:p-3 trc-hairline-list">
           {GAME_MODES.map((game) => (
-            <li key={game.gameType} className="trc-list-row rounded-2xl border border-white/10 p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-white">{game.title}</h3>
+            <li key={game.gameType} className="px-3 py-3.5 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[var(--trc-ink)]">{game.title}</h3>
                 {game.lowDataReady ? (
-                  <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                  <span className="rounded-full border border-[var(--trc-blue)]/35 bg-[var(--trc-blue)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--trc-blue)]">
                     Low-Data
                   </span>
                 ) : null}
               </div>
-              <p className="text-xs leading-relaxed text-zinc-300">{game.tagline}</p>
-              <p className="text-[11px] font-medium text-amber-300/90">{game.format}</p>
-              <p className="text-[11px] font-semibold text-zinc-400">
-                {game.queueOpen ? "In the member queue" : "Not in the member queue"}
-              </p>
+              <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">{game.tagline}</p>
+              <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                <span className="font-semibold text-[var(--trc-flame)]">{game.format}</span>
+                <span className="font-semibold text-[var(--trc-ink-muted)]">
+                  · {game.queueOpen ? "In the member queue" : "Not in the member queue"}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="trc-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 p-5">
+      <section className="trc-sheet flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div className="max-w-2xl space-y-1">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-            <Trophy className="h-4 w-4 text-amber-400" />
+          <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--trc-ink)]">
+            <Trophy className="h-4 w-4 text-[var(--trc-flame)]" />
             Sponsor-backed prize pools
           </h3>
           <p className="text-xs leading-relaxed text-zinc-400">
@@ -839,6 +960,12 @@ export function ArenaLobbyClient({
           Sponsor an Arena round
         </Link>
       </section>
+
+      <CreateChallengeModal
+        isOpen={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        defaultGameType="quiz_arena"
+      />
     </div>
   );
 }

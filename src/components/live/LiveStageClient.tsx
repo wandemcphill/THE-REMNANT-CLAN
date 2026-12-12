@@ -462,10 +462,10 @@ export function LiveStageClient({
   return (
     <div
       ref={stageRef}
-      className="trc-card-glow rounded-3xl p-6 sm:p-8 text-white space-y-6 relative overflow-hidden"
+      className="trc-sheet trc-texture-studio rounded-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden"
     >
       {/* Top Broadcast Control Ribbon */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/25 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--trc-border)] pb-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/live"
@@ -473,11 +473,11 @@ export function LiveStageClient({
           >
             <ArrowLeft className="h-3.5 w-3.5" /> LIVE Hub
           </Link>
-          <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/50 bg-rose-600/25 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-rose-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/50 bg-rose-600/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-rose-300">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-500 live-dot-ring" />
             TV STAGE · {tiktokStats.handle}
           </span>
-          <span className="rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-[11px] font-extrabold text-amber-200 tabular-nums">
+          <span className="rounded-full border border-[var(--trc-flame)]/35 bg-[var(--trc-flame)]/12 px-3 py-1 text-[11px] font-extrabold text-[var(--trc-flame)] tabular-nums">
             {formatTikTokCompact(tiktokStats.followerCount)} Followers ·{" "}
             {formatTikTokCompact(tiktokStats.heartCount)} Likes ·{" "}
             {registeredCount.toLocaleString()} TRC Accounts
@@ -527,9 +527,9 @@ export function LiveStageClient({
               key={m.id}
               type="button"
               onClick={() => setTab(m.id)}
-              className={`flex items-center justify-center gap-2 rounded-2xl border py-3 px-3 text-xs sm:text-sm font-black transition cursor-pointer ${
+              className={`flex items-center justify-center gap-2 rounded-xl border py-3 px-3 text-xs sm:text-sm font-black transition cursor-pointer ${
                 tab === m.id
-                  ? "border-amber-400 bg-amber-400/20 text-amber-200 shadow-lg"
+                  ? "border-[var(--trc-flame)] bg-[var(--trc-flame)]/15 text-[var(--trc-flame)] shadow-sm"
                   : "trc-btn-quiet"
               }`}
             >
@@ -630,7 +630,7 @@ export function LiveStageClient({
                 )}
               </div>
             ) : (
-              <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <div className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
                 <h3 className="trc-eyebrow">
                   1. Choose Entrant Pool ({activeSlices.length} on Wheel)
                 </h3>
@@ -664,7 +664,7 @@ export function LiveStageClient({
                   <button
                     type="button"
                     onClick={handleOfficialServerDraw}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 py-2.5 px-3 text-xs font-black text-emerald-200 cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/12 py-2.5 px-3 text-xs font-black text-[var(--trc-mint)] cursor-pointer"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Run Official Server Draw for this giveaway
@@ -680,7 +680,7 @@ export function LiveStageClient({
                 ) : null}
 
                 <form onSubmit={addCustomSlice} className="pt-2 space-y-2">
-                  <label className="block text-[11px] font-bold text-zinc-300">
+                  <label className="block text-[11px] font-bold text-[var(--trc-ink-muted)]">
                     Quick-Add Live TikTok Viewer @Handle (entertainment pool only)
                   </label>
                   <div className="flex gap-2">
@@ -693,7 +693,7 @@ export function LiveStageClient({
                     />
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-extrabold text-amber-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-3.5 py-2 text-xs font-extrabold text-[var(--trc-flame)] hover:bg-[var(--trc-flame)]/20 cursor-pointer transition"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
@@ -705,7 +705,7 @@ export function LiveStageClient({
                     {customEntries.map((c, idx) => (
                       <span
                         key={`${c.handle}-${idx}`}
-                        className="rounded-full border border-amber-400/25 px-2.5 py-0.5 text-xs text-zinc-200"
+                        className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-0.5 text-xs text-[var(--trc-ink-muted)]"
                       >
                         {c.handle}
                       </span>
@@ -713,7 +713,7 @@ export function LiveStageClient({
                     <button
                       type="button"
                       onClick={() => setCustomEntries([])}
-                      className="text-[11px] font-bold text-rose-300 underline ml-1 cursor-pointer"
+                      className="text-[11px] font-bold text-rose-400 underline ml-1 cursor-pointer"
                     >
                       Clear list
                     </button>
@@ -761,33 +761,33 @@ export function LiveStageClient({
           </div>
 
           {activeBattle && (
-            <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="trc-sheet trc-texture-studio rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="trc-eyebrow">
                     {activeBattle.category?.name}
                   </span>
-                  <h2 className="text-xl sm:text-3xl font-display font-bold text-white">
+                  <h2 className="text-xl sm:text-3xl font-display font-bold text-[var(--trc-ink)]">
                     {activeBattle.title}
                   </h2>
                 </div>
                 {activeBattle.prize_pool && (
-                  <span className="rounded-2xl border border-amber-400/50 bg-amber-400/15 px-4 py-2 text-sm font-black text-amber-200">
+                  <span className="rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/12 px-3.5 py-1.5 text-xs font-bold text-[var(--trc-flame)]">
                     {activeBattle.prize_pool}
                   </span>
                 )}
               </div>
 
               {spotlightLeader && sortedContestants[0] && (
-                <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-500/25 via-amber-400/10 to-rose-500/20 p-5 text-center">
+                <div className="rounded-2xl border border-[var(--trc-flame)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--trc-flame)_18%,transparent),color-mix(in_srgb,var(--trc-mint)_10%,transparent))] p-5 text-center">
                   <div className="trc-eyebrow">
                     CURRENT ARENA LEADER
                   </div>
-                  <div className="mt-1 text-3xl sm:text-4xl font-black text-white">
+                  <div className="mt-1 text-3xl sm:text-4xl font-black text-[var(--trc-ink)]">
                     {sortedContestants[0].representing_group ||
                       sortedContestants[0].tiktok_handle}
                   </div>
-                  <div className="text-sm font-bold text-amber-200">
+                  <div className="text-sm font-bold text-[var(--trc-flame)]">
                     {sortedContestants[0].tiktok_handle} ·{" "}
                     {sortedContestants[0].votes_count.toLocaleString()} Verified TRC Votes
                   </div>
@@ -796,6 +796,7 @@ export function LiveStageClient({
 
               {sortedContestants.length === 0 ? (
                 <EmptyState
+                  variant="inline"
                   eyebrow="Battle"
                   title="No approved finalists yet"
                   description="Approve applicants in the Box Games arena to display live vote bars on stage."
@@ -803,7 +804,7 @@ export function LiveStageClient({
                   actionHref="/battles"
                 />
               ) : (
-                <div className="space-y-3.5 pt-2">
+                <div className="trc-hairline-list pt-1">
                   {sortedContestants.map((c, idx) => {
                     const pct =
                       totalBattleVotes > 0
@@ -815,8 +816,8 @@ export function LiveStageClient({
                         key={c.id}
                         className={
                           isFirst
-                            ? "rounded-2xl border border-amber-400/60 bg-amber-400/10 p-4"
-                            : "trc-row"
+                            ? "trc-hairline-item rounded-xl border border-[var(--trc-flame)]/35 bg-[var(--trc-flame)]/8 px-3.5 py-3.5"
+                            : "trc-hairline-item px-1 py-3.5"
                         }
                       >
                         <div className="flex items-center justify-between gap-3 mb-2">
@@ -824,36 +825,36 @@ export function LiveStageClient({
                             <span
                               className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-black ${
                                 isFirst
-                                  ? "bg-amber-400 text-black"
-                                  : "bg-white/10 text-zinc-200"
+                                  ? "bg-[var(--trc-flame)] text-white"
+                                  : "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                               }`}
                             >
                               #{idx + 1}
                             </span>
                             <div>
-                              <div className="text-base sm:text-lg font-black text-white">
+                              <div className="text-base sm:text-lg font-black text-[var(--trc-ink)]">
                                 {c.representing_group || c.tiktok_handle}
                               </div>
-                              <div className="text-xs text-zinc-400">
+                              <div className="text-xs text-[var(--trc-ink-muted)]">
                                 {c.tiktok_handle}
                               </div>
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-xl sm:text-2xl font-black text-amber-300 tabular-nums">
+                            <div className="text-xl sm:text-2xl font-black text-[var(--trc-flame)] tabular-nums">
                               {c.votes_count.toLocaleString()}{" "}
-                              <span className="text-xs font-bold text-zinc-400">
+                              <span className="text-xs font-bold text-[var(--trc-ink-muted)]">
                                 ({pct}%)
                               </span>
                             </div>
                           </div>
                         </div>
-                        <div className="h-4 w-full rounded-full bg-black/70 overflow-hidden">
+                        <div className="h-3 w-full rounded-full bg-[var(--trc-canvas)] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-700 ${
                               isFirst
-                                ? "bg-gradient-to-r from-amber-300 via-amber-400 to-rose-500"
-                                : "bg-gradient-to-r from-sky-400 to-emerald-400"
+                                ? "bg-gradient-to-r from-[var(--trc-flame)] to-[var(--trc-mint)]"
+                                : "bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)]"
                             }`}
                             style={{ width: `${Math.max(4, pct)}%` }}
                           />
@@ -871,7 +872,7 @@ export function LiveStageClient({
       {/* TAB 3: STUDIO SOUNDBOARD & LOWER-THIRD TICKER */}
       {tab === "soundboard" && (
         <div className="trc-fade-in grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
             <h3 className="trc-eyebrow">
               Instant Live Show Sound Effects
             </h3>
@@ -888,7 +889,7 @@ export function LiveStageClient({
                   key={pad.id}
                   type="button"
                   onClick={() => playSoundCue(pad.id)}
-                  className="rounded-2xl border border-amber-400/35 bg-amber-400/10 py-5 px-3 text-xs sm:text-sm font-black text-amber-100 hover:bg-amber-400/25 active:scale-95 transition cursor-pointer"
+                  className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] py-4 px-3 text-xs sm:text-sm font-bold text-[var(--trc-ink)] hover:border-[var(--trc-flame)]/50 hover:bg-[var(--trc-flame)]/12 active:scale-95 transition cursor-pointer"
                 >
                   {pad.label}
                 </button>
@@ -896,7 +897,7 @@ export function LiveStageClient({
             </div>
           </div>
 
-          <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
             <h3 className="trc-eyebrow">
               On-Screen Broadcast Lower-Third Banner
             </h3>
@@ -927,11 +928,14 @@ export function LiveStageClient({
       )}
 
       {/* Persistent TV Lower-Third Ticker */}
-      <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-black/80 to-rose-500/20 px-4 py-3 flex items-center gap-3">
-        <span className="shrink-0 rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-black uppercase text-black">
+      <div
+        data-surface="dark"
+        className="rounded-xl border border-[var(--trc-flame)]/35 bg-[var(--trc-canvas-elevated)] px-4 py-3 flex items-center gap-3 text-[var(--trc-ink)]"
+      >
+        <span className="shrink-0 rounded-lg bg-[var(--trc-flame)] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white">
           LIVE STAGE
         </span>
-        <div className="text-xs sm:text-sm font-extrabold text-amber-100 truncate">
+        <div className="text-xs sm:text-sm font-extrabold text-[var(--trc-ink)] truncate">
           {tickerText}
         </div>
       </div>

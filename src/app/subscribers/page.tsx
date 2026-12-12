@@ -51,7 +51,7 @@ export default async function SubscribersPage() {
       <DirectoryHubNav activeTab="subscribers" />
     <div className="space-y-6">
       {/* Header */}
-      <section className="trc-card-glow rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="trc-sheet rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-2xl">
           <div className="trc-eyebrow inline-flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5" /> Official TikTok Subscribers Roll
@@ -82,8 +82,8 @@ export default async function SubscribersPage() {
 
       {/* Active Subscriber-Only Programs Banner */}
       {programs.length > 0 && (
-        <section className="rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+        <section className="rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm min-w-0">
             <Sparkles className="h-4 w-4 text-[var(--trc-flame)] shrink-0" />
             <div>
               <span className="font-extrabold text-[var(--trc-ink)]">
@@ -96,7 +96,7 @@ export default async function SubscribersPage() {
           </div>
           <Link
             href="/giveaways"
-            className="trc-btn-primary inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs"
+            className="trc-btn-primary inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs shrink-0 whitespace-nowrap"
           >
             Enter Draw →
           </Link>
@@ -104,15 +104,16 @@ export default async function SubscribersPage() {
       )}
 
       {/* Strict Subscribers List: ONLY Picture + TikTok Username (No Separate Profile Links) */}
-      <section className="trc-card space-y-3 rounded-3xl p-5 sm:p-6">
-        <div className="flex items-center justify-between text-xs font-bold text-[var(--trc-ink-muted)]">
+      <section className="trc-sheet trc-texture-adire space-y-3 rounded-2xl p-5 sm:p-6">
+        <div className="flex items-center justify-between border-b border-[var(--trc-border)] pb-3 text-xs font-bold text-[var(--trc-ink-muted)]">
           <span>Subscriber Picture &amp; TikTok Handle</span>
           <span>Verified Subscriber</span>
         </div>
 
-        <div>
+        <ul className="trc-hairline-list">
           {list.length === 0 ? (
             <EmptyState
+              variant="inline"
               eyebrow="Subscribers"
               title="No verified subscribers listed yet"
               description="Official TikTok subscriber handles will appear here when verified."
@@ -126,9 +127,9 @@ export default async function SubscribersPage() {
               : null;
 
             return (
-              <div
+              <li
                 key={sub.id}
-                className="trc-row flex items-center justify-between"
+                className="trc-hairline-item flex items-center justify-between px-1"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="h-11 w-11 rounded-full overflow-hidden border border-[var(--trc-border-strong)] bg-[var(--trc-surface-elevated)] flex items-center justify-center text-xs font-bold text-[var(--trc-blue)] shrink-0">
@@ -143,18 +144,18 @@ export default async function SubscribersPage() {
                       (handle ?? "SU").replace("@", "").slice(0, 2).toUpperCase()
                     )}
                   </div>
-                  <span className="text-sm font-bold text-white">
+                  <span className="text-sm font-bold text-[var(--trc-ink)]">
                     {handle ?? "TikTok handle not listed"}
                   </span>
                 </div>
 
-                <span className="rounded-full bg-amber-400/15 border border-amber-400/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+                <span className="rounded-full bg-[var(--trc-blue)]/10 border border-[var(--trc-blue)]/30 px-2.5 py-0.5 text-[10px] font-bold text-[var(--trc-blue)]">
                   ★ Subscriber
                 </span>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
     </div>
     </PageFrame>

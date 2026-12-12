@@ -177,7 +177,7 @@ export function AppShell({
           />
         ) : null}
 
-        <div className="min-w-0 flex-1 flex flex-col justify-between pb-[max(7rem,calc(5.5rem+env(safe-area-inset-bottom)))] lg:pb-10">
+        <div className="min-w-0 flex-1 flex flex-col justify-between pb-[max(8.5rem,calc(7rem+env(safe-area-inset-bottom)))] lg:pb-10">
           <main className="min-w-0 flex-1">{children}</main>
 
           <footer className="mx-auto w-full max-w-7xl px-4 sm:px-6 mt-12 pt-6 border-t border-[var(--trc-border)] flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
@@ -244,7 +244,7 @@ export function AppShell({
                   className="flex items-center gap-2.5 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/10 px-3.5 py-2.5 text-sm font-bold text-[var(--trc-flame)]"
                 >
                   <ShieldAlert className="h-4 w-4" />
-                  Executive Ops Console
+                  Admin Controls
                 </Link>
               )}
 
@@ -261,35 +261,35 @@ export function AppShell({
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
                 >
-                  6-Game Quiz Arena
+                  Game Arena
                 </Link>
                 <Link
                   href="/raffle"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
                 >
-                  Weekday TRC Raffle
+                  Weekly TRC Raffle
                 </Link>
                 <Link
                   href="/giveaways"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
                 >
-                  Giveaways &amp; Recharge PINs
+                  Giveaways &amp; Airtime PINs
                 </Link>
                 <Link
                   href="/clinic"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
                 >
-                  Clinic, Academy &amp; Help
+                  Help &amp; Guides
                 </Link>
                 <Link
                   href="/passport"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
                 >
-                  Clan Passport &amp; Seal
+                  Member ID Card
                 </Link>
               </div>
 

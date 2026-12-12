@@ -457,7 +457,7 @@ export function CreatorClinicClient({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full trc-gold-btn inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs sm:text-sm font-extrabold cursor-pointer disabled:opacity-60"
+              className="w-full trc-btn-primary inline-flex items-center justify-center gap-2 rounded-xl py-3 text-xs sm:text-sm font-extrabold cursor-pointer disabled:opacity-60"
             >
               {!currentUser && <Lock className="h-4 w-4" />}
               <Send className="h-4 w-4" />
@@ -471,18 +471,18 @@ export function CreatorClinicClient({
             </button>
 
             {formMsg && (
-              <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200">
+              <div className="rounded-xl border border-[var(--trc-mint)]/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[var(--trc-mint)]">
                 {formMsg}
               </div>
             )}
           </form>
           <div className="mt-4 space-y-2" data-clinic-followup="booking">
-            <p className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">
+            <p className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-3 py-2 text-sm text-[var(--trc-ink)]">
               Confirmed time:{" "}
               {myBookings.find((booking) => booking.scheduled_slot)?.scheduled_slot ||
                 "Not confirmed yet"}
             </p>
-            <p className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+            <p className="rounded-xl border border-[var(--trc-blue)]/30 bg-[var(--trc-blue)]/8 px-3 py-2 text-sm text-[var(--trc-ink)]">
               Follow-up note:{" "}
               {myBookings.find((booking) => booking.coach_feedback)?.coach_feedback ||
                 "No follow-up note yet"}
@@ -493,30 +493,31 @@ export function CreatorClinicClient({
 
       {/* Member's Own Bookings */}
       {currentUser && (
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-white sm:text-lg flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-amber-300" /> My Clinic Bookings ({myBookings.length})
+            <h2 className="font-display text-base font-bold text-[var(--trc-ink)] sm:text-lg flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-[var(--trc-blue)]" /> My Clinic Bookings ({myBookings.length})
             </h2>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-[var(--trc-ink-muted)]">
               Private between you &amp; TRC Coaching Staff
             </span>
           </div>
 
           {myBookings.length === 0 ? (
             <EmptyState
+              variant="inline"
               title="No bookings yet"
               description="You haven't submitted a coaching or LIVE unlock booking yet."
             />
           ) : (
-            <div>
+            <div className="trc-hairline-list">
               {myBookings.map((b) => (
                 <div
                   key={b.id}
-                  className="trc-row space-y-2.5 text-xs"
+                  className="trc-hairline-item space-y-2.5 px-1 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-amber-300">
+                    <span className="font-mono font-bold text-[var(--trc-blue)]">
                       {b.reference_code}
                     </span>
                     <span
@@ -527,15 +528,15 @@ export function CreatorClinicClient({
                       {b.status}
                     </span>
                   </div>
-                  <div className="font-extrabold text-white text-sm">
+                  <div className="font-extrabold text-[var(--trc-ink)] text-sm">
                     {SERVICE_TRACKS.find((t) => t.id === b.service_type)?.title} ·{" "}
                     {b.tiktok_handle}
                   </div>
-                  <p className="text-zinc-300">{b.current_challenge}</p>
-                  <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-100">
+                  <p className="text-[var(--trc-ink-muted)]">{b.current_challenge}</p>
+                  <div className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-3 py-2 text-sm text-[var(--trc-ink)]">
                     Confirmed time: {b.scheduled_slot || "Not confirmed yet"}
                   </div>
-                  <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+                  <div className="rounded-xl border border-[var(--trc-blue)]/30 bg-[var(--trc-blue)]/8 px-3 py-2 text-sm text-[var(--trc-ink)]">
                     Follow-up note: {b.coach_feedback || "No follow-up note yet"}
                   </div>
                 </div>
@@ -547,31 +548,31 @@ export function CreatorClinicClient({
 
       {/* Staff Clinic Operations Queue */}
       {staff && (
-        <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <section className="trc-sheet trc-texture-vault rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <span className="trc-eyebrow flex items-center gap-1.5">
                 <Award className="h-3.5 w-3.5" /> Coaching Staff Desk
               </span>
-              <h2 className="font-display text-lg font-bold text-white">
+              <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">
                 Creator Clinic Queue ({staffQueue.length})
               </h2>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="trc-hairline-list">
             {staffQueue.map((b) => (
               <div
                 key={b.id}
-                className="trc-row space-y-3 text-xs"
+                className="trc-hairline-item space-y-3 px-1 py-4 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono font-bold text-amber-300">
+                    <span className="font-mono font-bold text-[var(--trc-blue)]">
                       {b.reference_code}
                     </span>{" "}
-                    · <strong className="text-white">{b.tiktok_handle}</strong>{" "}
-                    <span className="text-zinc-400">
+                    · <strong className="text-[var(--trc-ink)]">{b.tiktok_handle}</strong>{" "}
+                    <span className="text-[var(--trc-ink-muted)]">
                       ({b.follower_count.toLocaleString()} followers)
                     </span>
                   </div>
@@ -584,14 +585,14 @@ export function CreatorClinicClient({
                   </span>
                 </div>
 
-                <div className="text-zinc-300">
-                  <strong className="text-amber-200">
+                <div className="text-[var(--trc-ink-muted)]">
+                  <strong className="text-[var(--trc-blue)]">
                     {SERVICE_TRACKS.find((t) => t.id === b.service_type)?.title}:
                   </strong>{" "}
                   {b.current_challenge}
                 </div>
-                <div className="text-[11px] text-zinc-400">
-                  Contact: <strong className="text-white">{b.whatsapp_or_contact}</strong>{" "}
+                <div className="text-[11px] text-[var(--trc-ink-muted)]">
+                  Contact: <strong className="text-[var(--trc-ink)]">{b.whatsapp_or_contact}</strong>{" "}
                   {b.preferred_schedule && `· Preferred: ${b.preferred_schedule}`}
                 </div>
 

@@ -1,9 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Trophy } from "lucide-react";
+import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Share2, Swords, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import { ShareAccomplishmentModal } from "@/components/accomplishments/ShareAccomplishmentModal";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
+import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
+import { ReactionBar } from "@/components/stickers/ReactionBar";
 import {
   EmptyState,
   LoadingSkeleton,
@@ -19,6 +25,7 @@ interface ArenaMatchRoomClientProps {
   initialTab?: "live" | "replay";
   viewerUserId?: string;
   isStaff: boolean;
+  initialReactionsMuted?: boolean;
 }
 
 interface SnapshotApiResponse {
@@ -42,6 +49,9 @@ interface ReplayApiResponse {
 }
 
 function buildStageFromSnapshot(snapshot: ProjectedMatchState): SpectatorStagePayload {
+  if (snapshot.gameType === "chase") {
+    return { gameType: "chase", projection: snapshot };
+  }
   if (snapshot.gameType === "penalty_clash") {
     return { gameType: "penalty_clash", projection: snapshot };
   }
@@ -56,6 +66,7 @@ export function ArenaMatchRoomClient({
   initialTab = "live",
   viewerUserId,
   isStaff,
+  initialReactionsMuted = false,
 }: ArenaMatchRoomClientProps) {
   const [tab, setTab] = useState<"live" | "replay">(initialTab);
   const [mode, setMode] = useState<SpectatorViewMode>("full_broadcast");
@@ -78,6 +89,11 @@ export function ArenaMatchRoomClient({
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [hostTargetPlayerId, setHostTargetPlayerId] = useState("");
+  const [profilesById, setProfilesById] = useState<Record<string, ChasePlayerIdentity>>({});
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
+  const [giftTarget, setGiftTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [challengeModalOpen, setChallengeModalOpen] = useState(false);
 
   const lastAckRef = useRef(0);
   const hasSnapshotRef = useRef(false);
@@ -163,9 +179,17 @@ export function ArenaMatchRoomClient({
   }, [tab, fetchReplay]);
 
   // Live question countdown & automatic one-shot resync after the question deadline closes.
-  const activeClosesAt = snapshot?.activeQuestion?.closesAtMs ?? 0;
-  const activeQuestionId = snapshot?.activeQuestion?.questionId ?? null;
-  const activeAnswerRevealed = Boolean(snapshot?.activeQuestion?.answerRevealed);
+  const activeClosesAt = snapshot?.chaseView
+    ? snapshot.chaseView.phase === "question_revealed"
+      ? (snapshot.chaseView.activeTurn?.revealed?.revealAutoAdvanceAtMs ?? 0)
+      : (snapshot.chaseView.activeTurn?.turnClosesAtMs ?? 0)
+    : (snapshot?.activeQuestion?.closesAtMs ?? 0);
+  const activeQuestionId = snapshot?.chaseView?.activeTurn
+    ? `chase-t${snapshot.chaseView.activeTurn.turnNumber}-${snapshot.chaseView.phase}`
+    : (snapshot?.activeQuestion?.questionId ?? null);
+  const activeAnswerRevealed = snapshot?.chaseView
+    ? snapshot.chaseView.phase === "completed"
+    : Boolean(snapshot?.activeQuestion?.answerRevealed);
   const snapshotStatus = snapshot?.status;
 
   useEffect(() => {
@@ -269,16 +293,55 @@ export function ArenaMatchRoomClient({
   const isParticipant = serverIsParticipant ?? inferredParticipant;
 
   // Keep default host target player populated for staff unlock/award controls.
-  const participantIds = snapshot
-    ? Array.from(
-        new Set([
-          ...Object.keys(snapshot.scores),
-          ...(snapshot.penaltyRound
-            ? [snapshot.penaltyRound.shooterId, snapshot.penaltyRound.keeperId]
-            : []),
-        ])
-      )
-    : [];
+  const participantIds = useMemo(
+    () =>
+      snapshot
+        ? Array.from(
+            new Set([
+              ...Object.keys(snapshot.scores),
+              ...Object.keys(snapshot.chaseView?.cumulativeScores ?? {}),
+              ...(snapshot.penaltyRound
+                ? [snapshot.penaltyRound.shooterId, snapshot.penaltyRound.keeperId]
+                : []),
+            ]),
+          )
+        : [],
+    [snapshot],
+  );
+
+  const playerNames = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [id, prof] of Object.entries(profilesById)) {
+      out[id] = prof.display_name || prof.username;
+    }
+    return out;
+  }, [profilesById]);
+
+  const participantKey = participantIds.join(",");
+  useEffect(() => {
+    if (!participantKey) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/profiles/batch?ids=${encodeURIComponent(participantKey)}`,
+          { cache: "no-store" },
+        );
+        const json = (await res.json()) as { profiles?: ChasePlayerIdentity[] };
+        if (cancelled || !Array.isArray(json.profiles)) return;
+        const map: Record<string, ChasePlayerIdentity> = {};
+        for (const prof of json.profiles) {
+          map[prof.id] = prof;
+        }
+        setProfilesById(map);
+      } catch {
+        // Keep fallback short IDs on transient fetch errors
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [participantKey]);
 
   useEffect(() => {
     if (!hostTargetPlayerId && participantIds.length > 0) {
@@ -371,7 +434,7 @@ export function ArenaMatchRoomClient({
               type="button"
               onClick={() => setTab("live")}
               className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 font-semibold transition ${
-                tab === "live" ? "bg-amber-400 text-zinc-950" : "text-zinc-300 hover:text-white"
+                tab === "live" ? "bg-[var(--trc-flame)] text-white" : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
               <Radio className="h-3.5 w-3.5" /> Live
@@ -380,7 +443,7 @@ export function ArenaMatchRoomClient({
               type="button"
               onClick={() => setTab("replay")}
               className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 font-semibold transition ${
-                tab === "replay" ? "bg-amber-400 text-zinc-950" : "text-zinc-300 hover:text-white"
+                tab === "replay" ? "bg-[var(--trc-flame)] text-white" : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
               }`}
             >
               <Film className="h-3.5 w-3.5" /> Replay
@@ -421,8 +484,8 @@ export function ArenaMatchRoomClient({
                   onClick={() => setRole("host")}
                   className={`min-h-10 rounded-lg px-2.5 py-2 font-semibold transition ${
                     role === "host"
-                      ? "bg-amber-400/20 text-amber-200"
-                      : "text-zinc-400 hover:text-white"
+                      ? "bg-[var(--trc-flame)]/20 text-[var(--trc-flame)]"
+                      : "text-[var(--trc-ink-muted)] hover:text-[var(--trc-ink)]"
                   }`}
                 >
                   Host
@@ -436,7 +499,7 @@ export function ArenaMatchRoomClient({
       {tab === "live" ? (
         <>
           {loading && !snapshot ? (
-            <LoadingSkeleton rows={5} className="rounded-3xl" />
+            <LoadingSkeleton rows={5} className="rounded-2xl" />
           ) : error && !snapshot ? (
             <div className="space-y-3">
               <StatusBanner tone="error" title="Match sync failed" message={error} />
@@ -452,17 +515,17 @@ export function ArenaMatchRoomClient({
             <div className="space-y-4">
               {matchScheduled ? (
                 <section
-                  className="trc-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-950/20 p-4"
+                  className="trc-sheet flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[var(--trc-flame)]/35 bg-[var(--trc-flame)]/8 p-4"
                   aria-label="Scheduled match status"
                 >
                   <div className="space-y-1">
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--trc-flame)]">
                       Scheduled match
                     </p>
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-sm font-semibold text-[var(--trc-ink)]">
                       Waiting for a host to start this Arena room
                     </p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-[var(--trc-ink-muted)]">
                       Questions and competitive actions remain locked until the match transitions to live.
                     </p>
                   </div>
@@ -471,7 +534,7 @@ export function ArenaMatchRoomClient({
                       type="button"
                       disabled={startBusy}
                       onClick={() => void handleStartMatch()}
-                      className="trc-gold-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs disabled:opacity-50"
+                      className="trc-btn-primary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs disabled:opacity-50"
                     >
                       <Play className="h-3.5 w-3.5" />
                       {startBusy ? "Starting…" : "Start match"}
@@ -482,10 +545,10 @@ export function ArenaMatchRoomClient({
 
               {matchTerminal ? (
                 <section
-                  className={`trc-card rounded-2xl p-4 sm:p-5 ${
+                  className={`trc-sheet rounded-2xl p-4 sm:p-5 ${
                     matchCancelled
-                      ? "border border-zinc-500/40 bg-zinc-900/40"
-                      : "border border-emerald-400/35 bg-emerald-950/25"
+                      ? "border-[var(--trc-border)] bg-[var(--trc-surface-elevated)]"
+                      : "border-[var(--trc-mint)]/35 bg-emerald-500/10"
                   }`}
                   aria-label="Match result"
                 >
@@ -513,9 +576,27 @@ export function ArenaMatchRoomClient({
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      {!matchCancelled && isParticipant ? (
+                        <button
+                          type="button"
+                          onClick={() => setShareModalOpen(true)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+                        >
+                          <Share2 className="h-3.5 w-3.5" /> Share Accomplishment
+                        </button>
+                      ) : null}
+                      {!matchCancelled && viewerUserId ? (
+                        <button
+                          type="button"
+                          onClick={() => setChallengeModalOpen(true)}
+                          className="trc-gold-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs"
+                        >
+                          <Swords className="h-3.5 w-3.5" /> Challenge Rematch
+                        </button>
+                      ) : null}
                       <Link
-                        href="/arena"
-                        className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
+                        href={snapshot?.gameType === "chase" ? "/chase" : "/arena"}
+                        className="trc-btn-quiet inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
                       >
                         Queue again
                       </Link>
@@ -580,26 +661,105 @@ export function ArenaMatchRoomClient({
                 lastAckSeq={lastAckSeq}
                 initialMode={mode}
                 viewerUserId={viewerUserId}
+                playerNames={playerNames}
+                profilesById={profilesById}
                 audienceCount={audienceCount}
+                secondsLeft={secondsLeft}
+                actionBusy={actionBusy}
                 onModeChange={setMode}
                 onRequestResync={() => void fetchSnapshot()}
+                onOpenProfile={(uid) => setDrawerUserId(uid)}
+                onChaseHotSeat={
+                  viewerUserId && role === "contestant" && isParticipant
+                    ? (optionId) =>
+                        void handleDispatchAction({
+                          gameType: "chase",
+                          type: "submit_hot_seat",
+                          userId: viewerUserId,
+                          optionId,
+                        })
+                    : undefined
+                }
+                onChaseChaser={
+                  viewerUserId && role === "contestant" && isParticipant
+                    ? (optionId) =>
+                        void handleDispatchAction({
+                          gameType: "chase",
+                          type: "submit_chaser",
+                          userId: viewerUserId,
+                          optionId,
+                        })
+                    : undefined
+                }
+                onChaseAdvance={
+                  viewerUserId && role === "contestant" && isParticipant
+                    ? () =>
+                        void handleDispatchAction({
+                          gameType: "chase",
+                          type: "advance_turn",
+                          userId: viewerUserId,
+                        })
+                    : undefined
+                }
+                chaseReactionSlot={
+                  <ReactionBar
+                    matchId={matchId}
+                    viewerUserId={viewerUserId}
+                    initialMuted={initialReactionsMuted}
+                    onOpenGiftModal={
+                      participantIds.some((id) => id !== viewerUserId)
+                        ? () => {
+                            const otherId = participantIds.find((id) => id !== viewerUserId);
+                            if (otherId) {
+                              setGiftTarget({
+                                userId: otherId,
+                                name: playerNames[otherId] || otherId.slice(0, 8),
+                              });
+                            }
+                          }
+                        : undefined
+                    }
+                  />
+                }
               />
+
+              {snapshot.gameType !== "chase" ? (
+                <ReactionBar
+                  matchId={matchId}
+                  viewerUserId={viewerUserId}
+                  initialMuted={initialReactionsMuted}
+                  onOpenGiftModal={
+                    participantIds.some((id) => id !== viewerUserId)
+                      ? () => {
+                          const otherId = participantIds.find((id) => id !== viewerUserId);
+                          if (otherId) {
+                            setGiftTarget({
+                              userId: otherId,
+                              name: playerNames[otherId] || otherId.slice(0, 8),
+                            });
+                          }
+                        }
+                      : undefined
+                  }
+                />
+              ) : null}
 
               {viewerUserId &&
               role === "contestant" &&
               isParticipant &&
-              snapshot.status === "live" ? (
-                <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
+              snapshot.status === "live" &&
+              snapshot.gameType !== "chase" ? (
+                <section className="trc-sheet trc-texture-studio space-y-3 rounded-2xl border-[var(--trc-flame)]/30 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--trc-flame)]">
                       Contestant actions
                     </h3>
                     {secondsLeft !== null ? (
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] tabular-nums ${
                           secondsLeft <= 5
-                            ? "bg-rose-500/20 text-rose-200"
-                            : "bg-white/10 text-zinc-200"
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-[var(--trc-surface-elevated)] text-[var(--trc-ink-muted)]"
                         }`}
                       >
                         <Clock className="h-3 w-3" /> {secondsLeft}s left
@@ -623,7 +783,7 @@ export function ArenaMatchRoomClient({
                   !snapshot.activeQuestion.answerRevealed ? (
                     <div className="space-y-2">
                       {snapshot.gameType === "quiz_arena" && hasSubmittedCurrentQuestion ? (
-                        <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
+                        <p className="rounded-xl border border-[var(--trc-mint)]/35 bg-emerald-500/10 px-3 py-2 text-xs text-[var(--trc-mint)]">
                           Answer locked in — waiting for opponents or timer reveal.
                         </p>
                       ) : null}
@@ -672,10 +832,10 @@ export function ArenaMatchRoomClient({
                                     }
                               )
                             }
-                            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-semibold text-white disabled:opacity-50 ${
+                            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-semibold transition disabled:opacity-50 ${
                               mySubmission?.selectedIndex === index
-                                ? "border border-amber-400 bg-amber-500/25"
-                                : "bg-white/10 hover:bg-white/15"
+                                ? "border border-[var(--trc-flame)] bg-[var(--trc-flame)]/20 text-[var(--trc-ink)]"
+                                : "border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] text-[var(--trc-ink)] hover:border-[var(--trc-flame)]/50"
                             }`}
                           >
                             {option}
@@ -759,8 +919,8 @@ export function ArenaMatchRoomClient({
               ) : null}
 
               {canActAsHost && role === "host" && !matchTerminal ? (
-                <section className="trc-card space-y-3 rounded-2xl border border-amber-400/20 p-4 sm:p-5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                <section className="trc-sheet space-y-3 rounded-2xl border-[var(--trc-flame)]/30 p-4 sm:p-5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--trc-flame)]">
                     Host / referee controls
                   </h3>
                   {actionFeedback ? (
@@ -780,7 +940,7 @@ export function ArenaMatchRoomClient({
                       type="button"
                       disabled={startBusy}
                       onClick={() => void handleStartMatch()}
-                      className="trc-gold-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs disabled:opacity-50"
+                      className="trc-btn-primary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 text-xs disabled:opacity-50"
                     >
                       <Play className="h-3.5 w-3.5" />
                       {startBusy ? "Starting…" : "Start scheduled match"}
@@ -798,7 +958,7 @@ export function ArenaMatchRoomClient({
                             type: "resolve_round",
                           })
                         }
-                        className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
+                        className="trc-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
                       >
                         {actionBusy ? "Resolving…" : "Resolve penalty round"}
                       </button>
@@ -830,7 +990,7 @@ export function ArenaMatchRoomClient({
                             ...(hostTargetPlayerId ? { turnUserId: hostTargetPlayerId } : {}),
                           })
                         }
-                        className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
+                        className="trc-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
                       >
                         Start turn question
                       </button>
@@ -860,7 +1020,7 @@ export function ArenaMatchRoomClient({
                           aria-label="Target participant"
                           value={hostTargetPlayerId}
                           onChange={(e) => setHostTargetPlayerId(e.target.value)}
-                          className="min-h-11 rounded-xl border border-white/10 bg-zinc-900 px-3 text-xs text-white"
+                          className="trc-field !w-auto min-h-11 px-3 text-xs"
                         >
                           {participantIds.map((pid) => (
                             <option key={pid} value={pid}>
@@ -931,9 +1091,9 @@ export function ArenaMatchRoomClient({
       ) : null}
 
       {tab === "replay" ? (
-        <section className="trc-card space-y-4 rounded-3xl p-5 sm:p-6">
+        <section className="trc-sheet space-y-4 rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold text-white">Fair match replay</h2>
+            <h2 className="font-display text-base font-bold text-[var(--trc-ink)]">Fair match replay</h2>
             <button
               type="button"
               onClick={() => void fetchReplay()}
@@ -963,26 +1123,63 @@ export function ArenaMatchRoomClient({
             />
           ) : (replayData?.events ?? []).length === 0 ? (
             <EmptyState
+              variant="inline"
               eyebrow="Replay"
               title="No released replay events yet"
               description="When the server releases the fair timeline, events appear here in sequence order."
             />
           ) : (
-            <ol className="space-y-2 text-xs">
+            <ol className="trc-hairline-list text-xs">
               {(replayData?.events ?? []).map((evt) => (
                 <li
                   key={evt.eventId}
-                  className="trc-list-row flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                  className="trc-hairline-item flex items-center justify-between gap-3 px-2 py-2.5"
                 >
-                  <span className="font-mono text-amber-300 tabular-nums">#{evt.seq}</span>
-                  <span className="flex-1 text-zinc-200">{evt.type.replace(/_/g, " ")}</span>
-                  <span className="text-zinc-500">{evt.visibility}</span>
+                  <span className="font-mono text-[var(--trc-flame)] tabular-nums">#{evt.seq}</span>
+                  <span className="flex-1 text-[var(--trc-ink)]">{evt.type.replace(/_/g, " ")}</span>
+                  <span className="text-[var(--trc-ink-muted)]">{evt.visibility}</span>
                 </li>
               ))}
             </ol>
           )}
         </section>
       ) : null}
+
+      <PlayerProfileDrawer
+        userId={drawerUserId}
+        onClose={() => setDrawerUserId(null)}
+        onOpenGift={(target) => {
+          setDrawerUserId(null);
+          setGiftTarget({
+            userId: target.id,
+            name: target.display_name || target.username,
+          });
+        }}
+      />
+
+      {giftTarget ? (
+        <GiftPickerModal
+          open={Boolean(giftTarget)}
+          onClose={() => setGiftTarget(null)}
+          recipientUserId={giftTarget.userId}
+          recipientName={giftTarget.name}
+          contextType={snapshot?.gameType ?? "arena"}
+          contextId={matchId}
+          onSuccess={(msg) => setActionFeedback(msg)}
+        />
+      ) : null}
+
+      <ShareAccomplishmentModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        matchId={matchId}
+      />
+
+      <CreateChallengeModal
+        isOpen={challengeModalOpen}
+        onClose={() => setChallengeModalOpen(false)}
+        defaultGameType={snapshot?.gameType === "chase" ? "chase" : "quiz_arena"}
+      />
     </div>
   );
 }

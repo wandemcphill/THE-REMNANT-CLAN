@@ -112,13 +112,13 @@ export function PublicClanPeople({
         connected={Boolean(host)}
       />
 
-      <div className="trc-card rounded-3xl p-4 sm:p-5">
+      <div className="trc-sheet rounded-2xl p-4 sm:p-5">
         <p className="trc-eyebrow">Moderators</p>
-        <div className="mt-3">
+        <div className="trc-hairline-list mt-2">
           {people.chiefModerator ? (
             <Link
               href={`/profile/${people.chiefModerator.username}`}
-              className="trc-row block transition hover:border-[var(--trc-border-strong)]"
+              className="trc-hairline-item flex-col !items-start transition"
             >
               <PersonRow
                 name={people.chiefModerator.display_name}
@@ -131,13 +131,14 @@ export function PublicClanPeople({
                 portraitClass="h-12 w-12"
               />
               {people.chiefModerator.bio && (
-                <p className="mt-2 line-clamp-2 text-sm text-[var(--trc-ink-soft)]">
+                <p className="mt-1 line-clamp-2 text-sm text-[var(--trc-ink-soft)]">
                   {people.chiefModerator.bio}
                 </p>
               )}
             </Link>
           ) : (
             <EmptyState
+              variant="inline"
               title="Chief moderator not named yet"
               description="The chief moderator's picture and profile appear here for everyone."
             />
@@ -146,7 +147,7 @@ export function PublicClanPeople({
             <Link
               key={moderator.id}
               href={`/profile/${moderator.username}`}
-              className="trc-row block transition hover:border-[var(--trc-border-strong)]"
+              className="trc-hairline-item transition"
             >
               <PersonRow
                 name={moderator.display_name}
@@ -168,23 +169,25 @@ export function PublicClanPeople({
             description="Top gifters will appear here when the clan names them. Their profiles stay public."
           />
         ) : (
-          <div className="trc-card rounded-3xl p-4 sm:p-5">
-            {people.topGifters.map((gifter) => (
-              <Link
-                key={gifter.id}
-                href={`/profile/${gifter.username}`}
-                className="trc-row flex items-center transition hover:border-[var(--trc-border-strong)]"
-              >
-                <PersonRow
-                  name={gifter.display_name}
-                  handle={gifter.tiktok_handle || `@${gifter.username}`}
-                  role="gifter"
-                  avatarUrl={gifter.avatar_url}
-                  portraitClass="h-11 w-11"
-                  rank={gifter.top_gifter_rank}
-                />
-              </Link>
-            ))}
+          <div className="trc-sheet rounded-2xl px-4 sm:px-5 py-1">
+            <div className="trc-hairline-list">
+              {people.topGifters.map((gifter) => (
+                <Link
+                  key={gifter.id}
+                  href={`/profile/${gifter.username}`}
+                  className="trc-hairline-item transition"
+                >
+                  <PersonRow
+                    name={gifter.display_name}
+                    handle={gifter.tiktok_handle || `@${gifter.username}`}
+                    role="gifter"
+                    avatarUrl={gifter.avatar_url}
+                    portraitClass="h-11 w-11"
+                    rank={gifter.top_gifter_rank}
+                  />
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -210,30 +213,37 @@ function HostShowcase({
   connected: boolean;
 }) {
   const body = (
-    <div className="flex flex-col items-center gap-5 p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
-      <HostMedallion name={name} avatarUrl={avatarUrl} />
-      <div className="min-w-0 text-center sm:text-left">
-        <p className="trc-eyebrow">Platform host</p>
-        <div className="mt-1 flex items-center justify-center gap-2 sm:justify-start">
-          <h3 className="trc-editorial-title text-3xl font-bold tracking-tight text-[var(--trc-ink)]">{name}</h3>
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--trc-blue)]" />
+    <div className="flex flex-col items-center gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-7">
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6 min-w-0">
+        <HostMedallion name={name} avatarUrl={avatarUrl} />
+        <div className="min-w-0 text-center sm:text-left">
+          <p className="trc-eyebrow">Platform host</p>
+          <div className="mt-1 flex items-center justify-center gap-2 sm:justify-start">
+            <h3 className="trc-editorial-title text-3xl font-bold tracking-tight text-[var(--trc-ink)]">{name}</h3>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--trc-blue)]" />
+          </div>
+          <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">{handle}</p>
+          <p className="mt-3 text-sm text-[var(--trc-ink-soft)]">
+            <Users className="inline h-3.5 w-3.5 text-[var(--trc-blue)]" /> {followers} followers
+            <span className="mx-2 text-[var(--trc-ink-muted)]">·</span>
+            <Heart className="inline h-3.5 w-3.5 text-[var(--trc-flame)]" /> {likes} likes
+          </p>
+          <p className="mt-2 text-sm text-[var(--trc-ink-muted)]">
+            {connected
+              ? "Official creator & daily show host."
+              : "Her public profile appears here when the directory is connected."}
+          </p>
         </div>
-        <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">{handle}</p>
-        <p className="mt-3 text-sm text-[var(--trc-ink-soft)]">
-          <Users className="inline h-3.5 w-3.5 text-[var(--trc-blue)]" /> {followers} followers
-          <span className="mx-2 text-[var(--trc-ink-muted)]">·</span>
-          <Heart className="inline h-3.5 w-3.5 text-[var(--trc-flame)]" /> {likes} likes
-        </p>
-        <p className="mt-2 text-sm text-[var(--trc-ink-muted)]">
-          {connected
-            ? "Open her clan profile. It stays public for guests and members."
-            : "Her clan profile appears here when the directory is connected."}
-        </p>
       </div>
+      {href ? (
+        <span className="trc-btn-quiet shrink-0 whitespace-nowrap">
+          View Host Profile →
+        </span>
+      ) : null}
     </div>
   );
   const className =
-    "trc-card block rounded-3xl border-[var(--trc-border-strong)]";
+    "trc-sheet trc-texture-adire block rounded-2xl border-[var(--trc-border-strong)]";
   if (!href) return <article className={className}>{body}</article>;
   return (
     <Link href={href} className={`${className} transition hover:border-[var(--trc-blue)]`}>

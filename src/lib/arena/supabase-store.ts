@@ -120,6 +120,11 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
         round: engine.state.rollCount,
         winnerUserId: engine.state.winnerId ?? null,
       };
+    case "chase":
+      return {
+        round: engine.state.stageNumber,
+        winnerUserId: engine.state.winnerId ?? null,
+      };
   }
 }
 

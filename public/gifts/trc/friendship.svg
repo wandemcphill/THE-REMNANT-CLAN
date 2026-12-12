@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" fill="none">
+  <rect x="12" y="12" width="176" height="176" rx="36" fill="#141418" fill-opacity="0.95" stroke="#ec4899" stroke-width="4"/>
+  <circle cx="100" cy="82" r="46" fill="#ec4899" fill-opacity="0.18" stroke="#ec4899" stroke-width="2.5"/>
+  <text x="100" y="96" text-anchor="middle" font-family="system-ui,Segoe UI Emoji,sans-serif" font-size="44" fill="#ec4899">💛</text>
+  <text x="100" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="14" fill="#ffffff">Friendship Seal</text>
+  <text x="100" y="168" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="700" font-size="12" fill="#ec4899">150 TRC</text>
+</svg>

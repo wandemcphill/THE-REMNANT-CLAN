@@ -12,6 +12,8 @@ import {
   Target,
   Sparkles,
   Search,
+  Trophy,
+  Flame,
 } from "lucide-react";
 import {
   STAGE_RAIL_LINKS,
@@ -21,9 +23,11 @@ import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 
 const ICON_BY_HREF: Record<string, typeof Radio> = {
   "/live": Radio,
+  "/chase": Flame,
+  "/arena": Gamepad2,
+  "/leaderboards": Trophy,
   "/live/stage": Tv,
   "/battles": Swords,
-  "/arena": Gamepad2,
   "/quizzes": BookOpen,
   "/giveaways": Gift,
   "/missions": Target,

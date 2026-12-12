@@ -268,16 +268,16 @@ export function LiveDashboardClient({
   return (
     <div className="space-y-6">
       {/* LIVE Header Banner */}
-      <section className="trc-card-glow flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-8">
+      <section className="trc-sheet trc-texture-studio flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-8">
         <div className="max-w-2xl min-w-0">
-          <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/50 bg-rose-600/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-rose-200">
-            <span className="relative h-2 w-2 rounded-full bg-rose-500 live-dot-ring" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--trc-flame)]/45 bg-[var(--trc-flame)]/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--trc-flame)]">
+            <span className="relative h-2 w-2 rounded-full bg-[var(--trc-flame)] live-dot-ring" />
             LIVE COMPANION DASHBOARD
           </div>
-          <h1 className="mt-2.5 font-display text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="mt-2.5 font-display text-2xl font-bold text-[var(--trc-ink)] sm:text-3xl">
             {settings.live_title}
           </h1>
-          <p className="mt-1 text-xs text-zinc-300 sm:text-sm">
+          <p className="mt-1 text-xs text-[var(--trc-ink-muted)] sm:text-sm">
             Watch on TikTok while you vote in Box Games, enter giveaways (not the paid raffle),
             track missions, and chat in the moderated lounge.
           </p>
@@ -288,7 +288,7 @@ export function LiveDashboardClient({
             href={settings.live_stream_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="trc-gold-btn inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:w-auto sm:text-sm"
+            className="trc-btn-primary inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:w-auto sm:text-sm"
           >
             <Radio className="h-4 w-4" />
             <span>Join TikTok LIVE</span>
@@ -298,7 +298,7 @@ export function LiveDashboardClient({
             href="/battles"
             className="trc-btn-quiet inline-flex w-full min-h-11 items-center justify-center gap-2 sm:w-auto"
           >
-            <Swords className="h-4 w-4 text-amber-300" />
+            <Swords className="h-4 w-4 text-[var(--trc-flame)]" />
             <span>Register for Box Game</span>
           </Link>
           <Link
@@ -312,7 +312,7 @@ export function LiveDashboardClient({
 
       {/* LIVE Announcements Strip */}
       {liveBroadcasts.length > 0 && (
-        <div className="rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)] px-4 py-3 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-xs">
+        <div className="rounded-2xl border border-white/12 border-l-4 border-l-[#FF4D2E] bg-[#1B1F24] px-4 py-3 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
             <span className="self-start shrink-0 rounded bg-[var(--trc-flame)] px-2 py-0.5 text-[10px] font-black text-white uppercase">
               LIVE ANNOUNCEMENT
@@ -329,22 +329,23 @@ export function LiveDashboardClient({
 
       {/* Chat is the stage. Voting, giveaways, and the clan rail sit quieter beside it. */}
       <div className="grid grid-cols-1 items-start gap-6 trc-fade-in lg:grid-cols-12">
-        <div className="trc-card order-1 flex h-[min(56dvh,480px)] min-h-[340px] flex-col rounded-3xl lg:order-2 lg:col-span-8 lg:h-[620px] lg:min-h-0">
-          <div className="flex items-center justify-between border-b border-white/10 p-4">
+        <div className="trc-sheet order-1 flex h-[min(56dvh,480px)] min-h-[340px] flex-col rounded-2xl lg:order-2 lg:col-span-8 lg:h-[620px] lg:min-h-0">
+          <div className="flex items-center justify-between border-b border-[var(--trc-border)] p-4">
             <div>
-              <h2 className="font-display text-base font-bold text-white">
+              <h2 className="font-display text-base font-bold text-[var(--trc-ink)]">
                 LIVE Community Chat Lounge
               </h2>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-[var(--trc-ink-muted)]">
                 Public event room · Moderated by TRC Staff (no private DMs)
               </p>
             </div>
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--trc-mint)]" aria-hidden />
           </div>
 
           <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-4">
             {chatMessages.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="Lounge is quiet"
                 description="Be the first to cheer Mumcy, lock a vote, or welcome guests. Messages appear here for everyone in the session."
               />
@@ -356,10 +357,10 @@ export function LiveDashboardClient({
               return (
                 <div
                   key={msg.id}
-                  className={`rounded-xl px-3 py-2 text-xs ${
+                  className={`text-xs transition ${
                     msg.is_pinned
-                      ? "border border-[var(--trc-border-strong)] bg-[var(--trc-flame-soft)]"
-                      : "trc-row"
+                      ? "rounded-xl border-l-2 border-l-[#FF4D2E] bg-[#FF4D2E]/10 px-3 py-2"
+                      : "border-b border-white/10 last:border-b-0 px-2 py-2 hover:bg-white/[0.03]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -436,11 +437,11 @@ export function LiveDashboardClient({
         </div>
 
         <div className="order-2 space-y-4 lg:order-1 lg:col-span-4">
-          <div className="trc-card rounded-3xl p-4">
+          <div className="trc-sheet rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Vote className="h-4 w-4 text-amber-300" />
-                <h2 className="font-display text-sm font-bold text-white">
+                <Vote className="h-4 w-4 text-[var(--trc-flame)]" />
+                <h2 className="font-display text-sm font-bold text-[var(--trc-ink)]">
                   Live Box Game voting
                 </h2>
               </div>
@@ -456,29 +457,29 @@ export function LiveDashboardClient({
             ) : null}
             {featuredBattle && contestants.length > 0 ? (
               <>
-                <p className="mb-3 text-xs font-semibold text-amber-200">
+                <p className="mb-3 text-xs font-semibold text-[var(--trc-flame)]">
                   {featuredBattle.title}
                 </p>
-                <div>
+                <div className="trc-hairline-list">
                   {contestants.map((c) => {
                     const pct = Math.round((c.votes_count / totalVotes) * 100);
                     const isMyVote = votedAppId === c.id;
                     return (
-                      <div key={c.id} className="trc-row">
-                        <div className="mb-1.5 flex items-center justify-between text-xs">
-                          <div>
-                            <span className="font-bold text-white">
+                      <div key={c.id} className="py-3 first:pt-1 last:pb-1 space-y-2 px-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0 truncate">
+                            <span className="font-bold text-[var(--trc-ink)]">
                               {c.representing_group || c.tiktok_handle}
                             </span>
-                            <span className="ml-1.5 text-[11px] text-zinc-400">
+                            <span className="ml-1.5 text-[11px] text-[var(--trc-ink-muted)]">
                               ({c.tiktok_handle})
                             </span>
                           </div>
-                          <span className="font-bold text-amber-300">
+                          <span className="shrink-0 font-bold text-[var(--trc-flame)] tabular-nums">
                             {pct}% ({c.votes_count})
                           </span>
                         </div>
-                        <div className="mb-2 h-2 w-full overflow-hidden rounded-full bg-zinc-900">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--trc-surface-elevated)]">
                           <div
                             style={{ width: `${pct}%` }}
                             className="h-full rounded-full bg-gradient-to-r from-[var(--trc-flame)] to-[var(--trc-mint)]"
@@ -488,7 +489,7 @@ export function LiveDashboardClient({
                           type="button"
                           disabled={Boolean(votedAppId)}
                           onClick={() => handleVote(c.id)}
-                          className={`w-full min-h-10 cursor-pointer rounded-lg py-2 text-[11px] font-bold transition ${
+                          className={`w-full min-h-10 cursor-pointer rounded-lg px-3 py-2 text-[11px] font-bold truncate transition ${
                             isMyVote
                               ? "border border-[var(--trc-border-strong)] bg-[var(--trc-mint-soft)] text-[var(--trc-mint)]"
                               : votedAppId
@@ -509,6 +510,7 @@ export function LiveDashboardClient({
               </>
             ) : (
               <EmptyState
+                variant="inline"
                 eyebrow="Box Games"
                 title="No live Box Game voting yet"
                 description="When a Box Game opens for votes, contestants appear here. Apply or browse schedules on /battles."
@@ -518,7 +520,7 @@ export function LiveDashboardClient({
             )}
           </div>
 
-          <div className="trc-card rounded-3xl p-4">
+          <div className="trc-sheet rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Gift className="h-4 w-4 text-[var(--trc-flame)]" />
@@ -530,24 +532,25 @@ export function LiveDashboardClient({
                 href="/giveaways"
                 className="text-[11px] font-bold text-[var(--trc-mint)] hover:underline"
               >
-                Full vault →
+                All giveaways →
               </Link>
             </div>
             {activeGiveaways.length === 0 ? (
               <EmptyState
+                variant="inline"
                 eyebrow="Giveaways"
                 title="No live giveaways open"
                 description="Recharge drops and lucky draws appear here. Paid TRC Coin raffles settle on /raffle."
-                actionLabel="Open giveaway vault"
+                actionLabel="Open giveaways"
                 actionHref="/giveaways"
               />
             ) : (
-              <div>
+              <div className="trc-hairline-list">
                 {activeGiveaways.map((g) => (
                   <Link
                     key={g.id}
                     href="/giveaways"
-                    className="trc-row block transition hover:border-[var(--trc-border-strong)]"
+                    className="trc-hairline-item block px-1 transition hover:text-[var(--trc-flame)]"
                   >
                     <div className="text-xs font-bold text-[var(--trc-ink)]">{g.title}</div>
                     <div className="mt-1 flex items-center justify-between text-[11px]">
@@ -562,7 +565,7 @@ export function LiveDashboardClient({
             )}
           </div>
 
-          <div className="trc-card rounded-3xl p-4">
+          <div className="trc-sheet rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-[var(--trc-ink)]">
                 <Crown className="h-4 w-4 text-[var(--trc-mint)]" />
@@ -576,33 +579,34 @@ export function LiveDashboardClient({
             <p className="trc-eyebrow mb-2">Top gifters</p>
             {gifters.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="No gifters on the board yet"
                 description="Top gifters appear here as LIVE support lands. Visit the hall for the full ranking."
                 actionLabel="Open gifters hall"
                 actionHref="/gifters"
               />
             ) : (
-              <div>
+              <div className="trc-hairline-list">
                 {gifters.map((g, i) => (
                   <Link
                     key={g.id}
                     href={`/profile/${g.username}`}
-                    className="trc-row flex items-center justify-between hover:border-amber-400/35"
+                    className="trc-hairline-item flex items-center justify-between px-1 hover:bg-[var(--trc-surface-elevated)] rounded-lg transition"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="w-4 text-xs font-bold text-amber-300">
+                      <span className="w-4 text-xs font-bold text-[var(--trc-flame)] tabular-nums">
                         #{i + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-bold text-white">
+                        <div className="truncate text-xs font-bold text-[var(--trc-ink)]">
                           {g.display_name}
                         </div>
-                        <div className="truncate text-[10px] text-zinc-400">
+                        <div className="truncate text-[10px] text-[var(--trc-ink-muted)]">
                           @{g.username}
                         </div>
                       </div>
                     </div>
-                    <span className="text-[11px] font-bold tabular-nums text-amber-300">
+                    <span className="text-[11px] font-bold tabular-nums text-[var(--trc-flame)]">
                       {Number(g.gifter_coins_manual || 0).toLocaleString()}
                     </span>
                   </Link>
@@ -613,7 +617,7 @@ export function LiveDashboardClient({
             {isClanAdmin(currentUser?.role) && gifters.length > 0 && (
               <form
                 onSubmit={handleManualGifterBoost}
-                className="mt-3 space-y-2 border-t border-white/10 pt-3"
+                className="mt-3 space-y-2 border-t border-[var(--trc-border)] pt-3"
               >
                 <div className="trc-eyebrow flex items-center gap-1">
                   <PlusCircle className="h-3 w-3" /> Manual Top Gifter Update
@@ -640,7 +644,7 @@ export function LiveDashboardClient({
                   <button
                     type="submit"
                     disabled={updatingGifter}
-                    className="trc-gold-btn shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-[11px]"
+                    className="trc-btn-primary shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-[11px]"
                   >
                     Add
                   </button>
@@ -648,13 +652,13 @@ export function LiveDashboardClient({
               </form>
             )}
 
-            <div className="mt-4 border-t border-white/10 pt-3">
+            <div className="mt-4 border-t border-[var(--trc-border)] pt-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-display text-sm font-bold text-white">
-                  <Flame className="h-4 w-4 text-orange-400" /> Loyalty and streaks
+                <span className="flex items-center gap-1.5 font-display text-sm font-bold text-[var(--trc-ink)]">
+                  <Flame className="h-4 w-4 text-[var(--trc-flame)]" /> Loyalty and streaks
                 </span>
                 {currentUser && (
-                  <span className="text-xs font-bold text-amber-300">
+                  <span className="text-xs font-bold text-[var(--trc-mint)] tabular-nums">
                     {currentUser.loyalty_points.toLocaleString()} pts
                   </span>
                 )}
@@ -663,7 +667,7 @@ export function LiveDashboardClient({
               <button
                 type="button"
                 onClick={handleDailyCheckin}
-                className="trc-gold-btn w-full cursor-pointer rounded-xl py-2.5 text-xs"
+                className="trc-btn-primary w-full cursor-pointer rounded-xl py-2.5 text-xs"
               >
                 Claim Daily Check-In (+20 Pts)
               </button>
@@ -675,36 +679,39 @@ export function LiveDashboardClient({
                 />
               ) : null}
 
-              <div className="mt-4 border-t border-white/10 pt-3">
-                <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-zinc-300">
+              <div className="mt-4 border-t border-[var(--trc-border)] pt-3">
+                <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-[var(--trc-ink-muted)]">
                   <span className="flex items-center gap-1">
-                    <Target className="h-3.5 w-3.5 text-amber-300" /> Active Missions
+                    <Target className="h-3.5 w-3.5 text-[var(--trc-flame)]" /> Active Missions
                   </span>
-                  <Link href="/missions" className="text-amber-300 hover:underline">
+                  <Link href="/missions" className="text-[var(--trc-mint)] hover:underline">
                     All →
                   </Link>
                 </div>
                 {missions.length === 0 ? (
                   <EmptyState
+                    variant="inline"
                     title="No active missions right now"
                     description="Daily loyalty missions post here and in Mission Center during LIVE."
                     actionLabel="Open Mission Center"
                     actionHref="/missions"
                   />
                 ) : (
-                  missions.slice(0, 3).map((m) => (
-                    <Link
-                      key={m.id}
-                      href="/missions"
-                      className="trc-row block text-xs hover:border-amber-400/30"
-                    >
-                      <div className="font-semibold text-zinc-200">{m.title}</div>
-                      <div className="text-[10px] font-bold text-amber-300">
-                        +{m.points_reward} pts{" "}
-                        {m.raffle_reward > 0 && `· +${m.raffle_reward} Ticket`}
-                      </div>
-                    </Link>
-                  ))
+                  <div className="trc-hairline-list">
+                    {missions.slice(0, 3).map((m) => (
+                      <Link
+                        key={m.id}
+                        href="/missions"
+                        className="trc-hairline-item block px-1 text-xs hover:text-[var(--trc-flame)] transition"
+                      >
+                        <div className="font-semibold text-[var(--trc-ink)]">{m.title}</div>
+                        <div className="text-[10px] font-bold text-[var(--trc-mint)]">
+                          +{m.points_reward} pts{" "}
+                          {m.raffle_reward > 0 && `· +${m.raffle_reward} Ticket`}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>

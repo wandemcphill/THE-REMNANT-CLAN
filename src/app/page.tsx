@@ -8,6 +8,8 @@ import {
   ExternalLink,
   ArrowRight,
   Sparkles,
+  CheckCircle2,
+  Users,
 } from "lucide-react";
 import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
@@ -35,7 +37,7 @@ import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
 import { HomeTrailerSpotlight } from "@/components/trailers/HomeTrailerSpotlight";
 import { nextClanStep } from "@/lib/clan-desk";
 import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
-import { PUBLIC_PROFILE_COLUMNS } from "@/lib/public-profile";
+import { PUBLIC_PROFILE_COLUMNS, withPublicProfileColumns } from "@/lib/public-profile";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
 import type { PublicHomeProfile } from "@/lib/public-home";
 import {
@@ -93,15 +95,17 @@ export default async function HomePage() {
       .eq("status", "active")
       .order("ends_at", { ascending: true })
       .limit(3),
-    supabase
-      .from("posts")
-      .select(
-        `*, author:profiles!posts_author_id_fkey(${PUBLIC_PROFILE_COLUMNS}), media:post_media(*), album:albums(id, title)`
-      )
-      .is("affiliate_id", null)
-      .order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(8),
+    withPublicProfileColumns((cols) =>
+      supabase
+        .from("posts")
+        .select(
+          `*, author:profiles!posts_author_id_fkey(${cols}), media:post_media(*), album:albums(id, title)`
+        )
+        .is("affiliate_id", null)
+        .order("is_pinned", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(8)
+    ),
     // Birthdays (day and month) are hidden from anon, so the celebrant list is for signed-in users only.
     user
       ? supabase
@@ -189,6 +193,14 @@ export default async function HomePage() {
     !!currentUser &&
     ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
   const clanPeople = (publicProfiles || []) as PublicHomeProfile[];
+  const heroHostProfile =
+    clanPeople.find((p) => p.role === "mumcy_imisi") ?? null;
+  const heroHostAvatar =
+    heroHostProfile?.avatar_url ||
+    (tiktokStats.avatarUrl && !isFillerMedia(tiktokStats.avatarUrl)
+      ? tiktokStats.avatarUrl
+      : null);
+  const heroFollowers = formatTikTokCompact(tiktokStats.followerCount);
   const swiperPillars = ((publicProfiles || []) as Profile[]).filter((p) =>
     p.role === "gifter" || p.role === "partner"
   );
@@ -196,49 +208,90 @@ export default async function HomePage() {
   return (
     <PageFrame width="wide">
     <div className="space-y-6 sm:space-y-8">
-      {/* LAGOS EDITORIAL BENTO ROW 1: Editorial Hero (8 cols) + Embedded Dark Stage Now Portal (4 cols) */}
+      {/* LAGOS EDITORIAL BENTO ROW 1: Editorial Hero with Framed Host Plate (8 cols) + Embedded Dark Stage Now Portal (4 cols) */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="trc-card-glow trc-fade-in relative overflow-hidden rounded-3xl p-5 sm:p-8 lg:col-span-8 flex flex-col justify-between gap-5">
-          <div className="relative z-10 max-w-2xl">
-            <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[var(--trc-flame)]">
-              <span className="relative h-2 w-2 rounded-full bg-[var(--trc-flame)] live-dot-ring" />
-              {clan.is_live_now
-                ? `${clan.founder_name} is live on TikTok`
-                : `${clan.founder_name} hosts tonight on TikTok`}
-            </p>
-            <h1 className="trc-editorial-title mt-3 text-3xl sm:text-5xl font-bold tracking-tight text-[var(--trc-ink)] leading-tight">
-              Tonight at <span className="text-[var(--trc-flame)]">2:00 PM</span> and{" "}
-              <span className="text-[var(--trc-blue)]">8:00 PM WAT</span>
-            </h1>
-            <p className="mt-3 text-sm sm:text-base text-[var(--trc-ink-muted)] leading-relaxed">
-              {clan.live_title}. The clan meets every day at those two hours. Join the
-              TikTok live, then come back here to vote.
-            </p>
+        <div className="trc-sheet trc-texture-adire trc-fade-in relative overflow-hidden rounded-2xl p-5 sm:p-7 lg:col-span-8 flex flex-col justify-between gap-5">
+          <div className="relative z-10 grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="max-w-xl min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em]">
+                <span className="inline-flex items-center gap-2 text-[var(--trc-flame)]">
+                  <span className="relative h-2 w-2 rounded-full bg-[var(--trc-flame)] live-dot-ring" />
+                  {clan.is_live_now
+                    ? `${clan.founder_name} is live on TikTok`
+                    : `${clan.founder_name} hosts tonight`}
+                </span>
+                <span className="text-[var(--trc-ink-muted)]">· Lagos &amp; Diaspora</span>
+              </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
-                href={clan.live_stream_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm"
-              >
-                <Radio className="h-4 w-4" />
-                <span>Join TikTok Live</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-              <Link
-                href="/live"
-                className="trc-btn-quiet"
-              >
-                Open Stage Workspace
-              </Link>
-              <Link
-                href="/directory"
-                className="trc-btn-quiet"
-              >
-                Clan Directory
-              </Link>
+              <h1 className="trc-editorial-title mt-3 text-3xl sm:text-5xl font-bold tracking-tight text-[var(--trc-ink)] leading-[1.08]">
+                Tonight at <span className="text-[var(--trc-flame)]">2:00 PM</span> and{" "}
+                <span className="text-[var(--trc-blue)]">8:00 PM WAT</span>
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-[var(--trc-ink-muted)] leading-relaxed">
+                {clan.live_title}. The clan meets every day at those two hours. Join the
+                TikTok live, then come back here to vote.
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <a
+                  href={clan.live_stream_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm"
+                >
+                  <Radio className="h-4 w-4" />
+                  <span>Join TikTok Live</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <Link
+                  href="/live"
+                  className="trc-btn-quiet"
+                >
+                  Open Live &amp; Games
+                </Link>
+                <Link
+                  href="/directory"
+                  className="trc-btn-quiet"
+                >
+                  Browse Members
+                </Link>
+              </div>
             </div>
+
+            {/* Framed Host Editorial Portrait Card */}
+            <Link
+              href={heroHostProfile ? `/profile/${heroHostProfile.username}` : "/directory"}
+              className="group flex sm:flex-col items-center sm:items-center gap-3.5 sm:gap-2.5 rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-surface)]/95 p-3.5 sm:p-4 sm:w-44 shadow-sm hover:border-[var(--trc-blue)] transition shrink-0"
+            >
+              <div className="relative h-16 w-16 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--trc-blue)]/30 bg-[var(--trc-surface-elevated)]">
+                {heroHostAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={heroHostAvatar}
+                    alt={clan.founder_name}
+                    className="h-full w-full object-cover object-top group-hover:scale-105 transition duration-500"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-xl font-black text-[var(--trc-blue)]">
+                    {clan.founder_name.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 sm:text-center">
+                <div className="flex items-center sm:justify-center gap-1">
+                  <span className="text-xs font-extrabold text-[var(--trc-ink)] truncate">
+                    {clan.founder_name}
+                  </span>
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
+                </div>
+                <p className="text-[11px] font-medium text-[var(--trc-ink-muted)] truncate">
+                  Official Clan Host
+                </p>
+                <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--trc-blue-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--trc-blue)] tabular-nums">
+                  <Users className="h-3 w-3" /> {heroFollowers} reach
+                </div>
+              </div>
+            </Link>
           </div>
 
           {currentUser && (
@@ -265,7 +318,7 @@ export default async function HomePage() {
         {/* Embedded Dark Stage Portal Card */}
         <aside
           data-surface="dark"
-          className="rounded-3xl bg-[#121417] text-[#F4F6F8] p-5 sm:p-6 lg:col-span-4 border border-white/10 shadow-2xl flex flex-col justify-between gap-4"
+          className="rounded-2xl bg-[#121417] trc-texture-studio text-[#F4F6F8] p-5 sm:p-6 lg:col-span-4 border border-white/10 shadow-2xl flex flex-col justify-between gap-4"
         >
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -281,7 +334,7 @@ export default async function HomePage() {
             </div>
 
             {battles.length === 0 || !featuredBattle ? (
-              <div className="rounded-2xl border border-white/10 bg-[#1B1F24] p-4 space-y-2">
+              <div className="border-t border-white/10 pt-3 space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#2CEAA3]">
                   Box Battles
                 </p>
@@ -293,15 +346,15 @@ export default async function HomePage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-white/10 border-t border-white/10">
                 <Link
                   href="/battles"
-                  className="block rounded-2xl border border-white/10 bg-[#1B1F24] p-4 transition hover:border-[#FF4D2E]/60"
+                  className="block py-3 transition hover:bg-white/5 rounded-lg px-1"
                 >
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2CEAA3]">
                     {featuredBattle.category?.name || "Box battle"}
                   </p>
-                  <h2 className="mt-1 font-display text-lg font-bold text-white leading-snug">
+                  <h2 className="mt-1 font-display text-lg font-bold text-white leading-snug line-clamp-2">
                     {featuredBattle.title}
                   </h2>
                   <p className="mt-1 text-xs text-zinc-400">
@@ -313,10 +366,10 @@ export default async function HomePage() {
                   <Link
                     key={ev.id}
                     href="/battles"
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#1B1F24]/80 px-3 py-2 text-xs hover:border-[#2CEAA3]/50 transition"
+                    className="flex items-start justify-between gap-3 py-2.5 px-1 text-xs hover:bg-white/5 rounded-lg transition"
                   >
-                    <span className="truncate font-bold text-white">{ev.title}</span>
-                    <span className="shrink-0 text-[11px] text-zinc-400">
+                    <span className="font-bold text-white line-clamp-2 leading-snug">{ev.title}</span>
+                    <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">
                       {formatWat(ev.starts_at) || "TBA"}
                     </span>
                   </Link>
@@ -327,13 +380,13 @@ export default async function HomePage() {
             {homeGiveaways[0] && (
               <Link
                 href="/giveaways"
-                className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#1B1F24] px-3 py-2.5 text-xs hover:border-[#FF4D2E]/50 transition"
+                className="flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs hover:text-[#FF4D2E] transition"
               >
                 <div className="min-w-0">
                   <span className="text-[10px] font-extrabold uppercase text-[#FF4D2E]">
                     Active Giveaway
                   </span>
-                  <p className="truncate font-bold text-white">
+                  <p className="line-clamp-2 font-bold text-white leading-snug">
                     {homeGiveaways[0].title}
                   </p>
                 </div>
@@ -347,13 +400,13 @@ export default async function HomePage() {
               href="/live"
               className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#FF4D2E] px-3 py-2 text-xs font-extrabold text-white transition hover:brightness-110"
             >
-              Open LIVE Lounge
+              Open Live Chat
             </Link>
             <Link
               href="/arena"
               className="inline-flex min-h-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-extrabold text-white transition hover:bg-white/10"
             >
-              6-Game Arena
+              Game Arena
             </Link>
           </div>
         </aside>
@@ -421,28 +474,30 @@ export default async function HomePage() {
                 </Link>
               )}
             </div>
-            <div className="trc-card rounded-3xl p-4 sm:p-5">
-              {homeBroadcasts.map((b) => (
-                <div key={b.id} className="trc-row">
-                  <p className="trc-eyebrow">{b.category}</p>
-                  <h3 className="mt-1 font-display text-sm font-bold text-[var(--trc-ink)]">{b.title}</h3>
-                  <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">{b.body}</p>
-                </div>
-              ))}
-              {homeGiveaways.map((ga) => (
-                <Link
-                  key={ga.id}
-                  href="/giveaways"
-                  className="trc-row flex items-center justify-between gap-3 transition hover:border-[var(--trc-blue)]"
-                >
-                  <div className="min-w-0">
-                    <p className="trc-eyebrow">Giveaway</p>
-                    <h3 className="mt-0.5 font-display font-bold text-[var(--trc-ink)]">{ga.title}</h3>
-                    <p className="text-sm font-semibold text-[var(--trc-flame)]">{ga.prize_summary}</p>
+            <div className="trc-sheet rounded-2xl px-4 sm:px-5 py-1">
+              <div className="trc-hairline-list">
+                {homeBroadcasts.map((b) => (
+                  <div key={b.id} className="py-3">
+                    <p className="trc-eyebrow">{b.category}</p>
+                    <h3 className="mt-1 font-display text-sm font-bold text-[var(--trc-ink)]">{b.title}</h3>
+                    <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">{b.body}</p>
                   </div>
-                  <Gift className="h-4 w-4 shrink-0 text-[var(--trc-flame)]" />
-                </Link>
-              ))}
+                ))}
+                {homeGiveaways.map((ga) => (
+                  <Link
+                    key={ga.id}
+                    href="/giveaways"
+                    className="trc-hairline-item transition"
+                  >
+                    <div className="min-w-0">
+                      <p className="trc-eyebrow">Giveaway</p>
+                      <h3 className="mt-0.5 font-display font-bold text-[var(--trc-ink)]">{ga.title}</h3>
+                      <p className="text-sm font-semibold text-[var(--trc-flame)]">{ga.prize_summary}</p>
+                    </div>
+                    <Gift className="h-4 w-4 shrink-0 text-[var(--trc-flame)]" />
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         )}

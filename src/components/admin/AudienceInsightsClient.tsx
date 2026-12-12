@@ -377,56 +377,56 @@ export function AudienceInsightsClient({
               <Users className="h-4 w-4 text-amber-300" />
               Total TRC Accounts (Incl. Affiliates)
             </p>
-            <p className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">
               {totalRegistered.toLocaleString()}
             </p>
           </li>
-          <li className="trc-row flex items-baseline justify-between gap-3">
-            <p className="inline-flex items-center gap-2 text-zinc-300">
-              <Globe2 className="h-4 w-4 text-indigo-300" />
+          <li className="trc-hairline-item flex items-baseline justify-between gap-3 px-1">
+            <p className="inline-flex items-center gap-2 text-[var(--trc-ink-muted)]">
+              <Globe2 className="h-4 w-4 text-[var(--trc-blue)]" />
               Based Abroad (UK/CA/US/EU)
             </p>
-            <p className="font-display text-2xl font-bold tabular-nums text-indigo-200">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-blue)]">
               {geoStats.diasporaBased}{" "}
-              <span className="text-sm text-indigo-300">({geoStats.diasporaPct}%)</span>
+              <span className="text-sm text-[var(--trc-blue)]">({geoStats.diasporaPct}%)</span>
             </p>
           </li>
-          <li className="trc-row flex items-baseline justify-between gap-3">
-            <p className="inline-flex items-center gap-2 text-zinc-300">
-              <MapPin className="h-4 w-4 text-emerald-400" />
+          <li className="trc-hairline-item flex items-baseline justify-between gap-3 px-1">
+            <p className="inline-flex items-center gap-2 text-[var(--trc-ink-muted)]">
+              <MapPin className="h-4 w-4 text-[var(--trc-mint)]" />
               Based in Nigeria
             </p>
-            <p className="font-display text-2xl font-bold tabular-nums text-emerald-200">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-mint)]">
               {geoStats.nigeriaBased}{" "}
-              <span className="text-sm text-emerald-300">({geoStats.lagosBased} Lagos)</span>
+              <span className="text-sm text-[var(--trc-mint)]">({geoStats.lagosBased} Lagos)</span>
             </p>
           </li>
-          <li className="trc-row flex items-baseline justify-between gap-3">
-            <p className="text-zinc-300">Female / Male</p>
+          <li className="trc-hairline-item flex items-baseline justify-between gap-3 px-1">
+            <p className="text-[var(--trc-ink-muted)]">Female / Male</p>
             <p className="text-right">
-              <span className="font-display text-2xl font-bold tabular-nums text-zinc-50">
+              <span className="font-display text-2xl font-bold tabular-nums text-[var(--trc-ink)]">
                 {stats.femalePct}% / {stats.malePct}%
               </span>
-              <span className="mt-0.5 block text-xs text-zinc-400">
+              <span className="mt-0.5 block text-xs text-[var(--trc-ink-muted)]">
                 {stats.female}F · {stats.male}M
               </span>
             </p>
           </li>
-          <li className="trc-row flex items-baseline justify-between gap-3">
-            <p className="inline-flex items-center gap-2 text-zinc-300">
-              <MessageCircle className="h-4 w-4 text-emerald-400" />
+          <li className="trc-hairline-item flex items-baseline justify-between gap-3 px-1">
+            <p className="inline-flex items-center gap-2 text-[var(--trc-ink-muted)]">
+              <MessageCircle className="h-4 w-4 text-[var(--trc-mint)]" />
               Opted-In WhatsApp
             </p>
-            <p className="font-display text-2xl font-bold tabular-nums text-emerald-300">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-mint)]">
               {stats.optWhatsapp}
             </p>
           </li>
-          <li className="trc-row flex items-baseline justify-between gap-3">
-            <p className="inline-flex items-center gap-2 text-zinc-300">
-              <Mail className="h-4 w-4 text-amber-300" />
+          <li className="trc-hairline-item flex items-baseline justify-between gap-3 px-1">
+            <p className="inline-flex items-center gap-2 text-[var(--trc-ink-muted)]">
+              <Mail className="h-4 w-4 text-[var(--trc-blue)]" />
               Opted-In Email
             </p>
-            <p className="font-display text-2xl font-bold tabular-nums text-amber-300">
+            <p className="font-display text-2xl font-bold tabular-nums text-[var(--trc-blue)]">
               {stats.optEmail}
             </p>
           </li>
@@ -434,21 +434,22 @@ export function AudienceInsightsClient({
       </section>
 
       {/* Denomination of Nationalities / Where Members Are Based */}
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-6">
+      <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-sm font-bold text-zinc-50 flex items-center gap-2">
-              <Globe2 className="h-4 w-4 text-amber-300" /> Where Members Are
+            <h2 className="font-display text-sm font-bold text-[var(--trc-ink)] flex items-center gap-2">
+              <Globe2 className="h-4 w-4 text-[var(--trc-blue)]" /> Where Members Are
               Based (Country / Diaspora)
             </h2>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-[var(--trc-ink-muted)]">
               {geoStats.countries.length} countries
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="trc-hairline-list">
             {geoStats.countries.length === 0 ? (
               <EmptyState
+                variant="inline"
                 title="No location data yet"
                 description="Location metrics populate automatically as members complete their profiles."
               />
@@ -458,18 +459,18 @@ export function AudienceInsightsClient({
                   (count / Math.max(1, geoStats.locatedTotal)) * 100
                 );
                 return (
-                  <div key={country} className="trc-row space-y-1">
+                  <div key={country} className="trc-hairline-item space-y-1.5 px-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-[var(--trc-ink)]">
                         {getCountryFlag(country)} {country}
                       </span>
-                      <span className="font-extrabold text-amber-300 tabular-nums">
+                      <span className="font-extrabold text-[var(--trc-blue)] tabular-nums">
                         {count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+                    <div className="h-2 rounded-full bg-[var(--trc-surface-elevated)] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-amber-300 to-emerald-400"
+                        className="h-full rounded-full bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)]"
                         style={{ width: `${Math.max(5, pct)}%` }}
                       />
                     </div>
@@ -481,8 +482,8 @@ export function AudienceInsightsClient({
         </div>
 
         <div className="space-y-4">
-          <h2 className="font-display text-sm font-bold text-zinc-50 flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-emerald-400" /> Top Cities &amp;
+          <h2 className="font-display text-sm font-bold text-[var(--trc-ink)] flex items-center gap-2">
+            <MapPin className="h-4 w-4 text-[var(--trc-mint)]" /> Top Cities &amp;
             States of Origin
           </h2>
 
@@ -492,10 +493,10 @@ export function AudienceInsightsClient({
               {geoStats.cities.map(([city, cnt]) => (
                 <span
                   key={city}
-                  className="rounded-full border border-[color:var(--trc-card-border)] px-2.5 py-1 text-xs text-zinc-200"
+                  className="rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-2.5 py-1 text-xs text-[var(--trc-ink)]"
                 >
                   <strong>{city}</strong> ·{" "}
-                  <span className="text-amber-300 font-bold">{cnt}</span>
+                  <span className="text-[var(--trc-blue)] font-bold">{cnt}</span>
                 </span>
               ))}
             </div>
@@ -503,14 +504,14 @@ export function AudienceInsightsClient({
 
           <div className="space-y-2">
             <p className="trc-eyebrow flex items-center gap-1">
-              <Compass className="h-3 w-3 text-emerald-400" /> States of Origin
+              <Compass className="h-3 w-3 text-[var(--trc-mint)]" /> States of Origin
               Represented
             </p>
             <div className="trc-chip-row">
               {geoStats.origins.map(([orig, cnt]) => (
                 <span
                   key={orig}
-                  className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-100"
+                  className="rounded-xl border border-[var(--trc-mint)]/30 bg-emerald-500/10 px-2.5 py-1 text-xs text-[var(--trc-mint)]"
                 >
                   {orig} · <strong>{cnt}</strong>
                 </span>
@@ -520,24 +521,24 @@ export function AudienceInsightsClient({
         </div>
 
         <div className="space-y-3">
-          <h2 className="font-display text-sm font-bold text-zinc-50">
+          <h2 className="font-display text-sm font-bold text-[var(--trc-ink)]">
             Affiliate Community Rollup
           </h2>
-          <p className="text-xs text-zinc-400">
-            <strong>{geoStats.uniqueCommunityMembers}</strong> distinct TRC
+          <p className="text-xs text-[var(--trc-ink-muted)]">
+            <strong className="text-[var(--trc-ink)]">{geoStats.uniqueCommunityMembers}</strong> distinct TRC
             members subscribed across{" "}
-            <strong>{geoStats.affiliates.length}</strong> Affiliate Hubs (all
+            <strong className="text-[var(--trc-ink)]">{geoStats.affiliates.length}</strong> Affiliate Hubs (all
             counted in Total TRC Accounts).
           </p>
-          <div className="space-y-2 pt-1">
+          <div className="trc-hairline-list pt-1">
             {geoStats.affiliates.map((a) => (
               <Link
                 key={a.slug}
                 href={`/affiliates/${a.slug}?tab=members`}
-                className="trc-row flex items-center justify-between text-xs transition hover:border-amber-400/40"
+                className="trc-hairline-item flex items-center justify-between px-1 text-xs transition hover:text-[var(--trc-blue)]"
               >
-                <span className="font-bold text-white truncate">{a.name}</span>
-                <span className="font-extrabold text-amber-300 shrink-0 ml-2">
+                <span className="font-bold text-[var(--trc-ink)] truncate">{a.name}</span>
+                <span className="font-extrabold text-[var(--trc-blue)] shrink-0 ml-2 tabular-nums">
                   {a.count}
                 </span>
               </Link>
@@ -546,27 +547,27 @@ export function AudienceInsightsClient({
         </div>
       </section>
 
-      <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-2 font-display text-sm font-bold text-zinc-50">
-            <BarChart3 className="h-4 w-4 text-amber-300" /> Audience Age Range
+      <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2 font-display text-sm font-bold text-[var(--trc-ink)]">
+            <BarChart3 className="h-4 w-4 text-[var(--trc-blue)]" /> Audience Age Range
             Distribution
           </div>
-          <div className="space-y-3">
+          <div className="trc-hairline-list">
             {AGE_BUCKETS.map((bucket) => {
               const count = stats.ages[bucket] || 0;
               const pct =
                 rows.length > 0 ? Math.round((count / rows.length) * 100) : 0;
               return (
-                <div key={bucket} className="trc-row space-y-1">
+                <div key={bucket} className="trc-hairline-item space-y-1.5 px-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-white">{bucket} years</span>
-                    <span className="font-extrabold text-amber-300 tabular-nums">
+                    <span className="font-bold text-[var(--trc-ink)]">{bucket} years</span>
+                    <span className="font-extrabold text-[var(--trc-blue)] tabular-nums">
                       {count} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-black/60 overflow-hidden">
+                  <div className="h-2.5 w-full rounded-full bg-[var(--trc-surface-elevated)] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
+                      className="h-full rounded-full bg-gradient-to-r from-[var(--trc-blue)] to-[var(--trc-mint)]"
                       style={{ width: `${Math.max(4, pct)}%` }}
                     />
                   </div>

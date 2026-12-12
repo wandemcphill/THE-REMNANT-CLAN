@@ -265,11 +265,11 @@ export function RaffleClient({
         title="Weekly TRC Coin raffle"
         description="Pay with Ordinary TRC, Promotional TRC, or a mix. Platform fee follows the draw fee setting. Africa/Lagos schedule. Max 10 tickets per draw."
       />
-      <p className="mt-2 text-xs text-zinc-400 sm:mt-3">
+      <p className="mt-2 text-xs text-[var(--trc-ink-muted)] sm:mt-3">
         {raffleBoardDisclaimer()}{" "}
         <Link
           href={PRODUCT_ROUTES.giveaways}
-          className="text-amber-300 underline-offset-2 hover:underline"
+          className="font-semibold text-[var(--trc-blue)] underline-offset-2 hover:underline"
         >
           Open legacy giveaways
         </Link>
@@ -281,30 +281,28 @@ export function RaffleClient({
           tone="info"
           title="Sign in to enter"
           message="Balances and ticket purchases require a member session."
+          action={
+            <Link
+              href="/auth?mode=login&next=/raffle"
+              className="trc-btn-primary inline-flex items-center rounded-xl px-4 py-2 text-xs"
+            >
+              Sign in
+            </Link>
+          }
           className="mt-4"
         />
       ) : null}
-      {!currentUser ? (
-        <div className="mt-3">
-          <Link
-            href="/auth?mode=login&next=/raffle"
-            className="trc-gold-btn inline-flex items-center rounded-xl px-4 text-sm"
-          >
-            Sign in
-          </Link>
-        </div>
-      ) : null}
 
-      <section className="trc-card trc-fade-in mt-4 space-y-3 rounded-3xl p-4 sm:mt-5 sm:space-y-4 sm:p-5">
-        <div>
-          <p className="trc-eyebrow">Wallet</p>
-          <p className="trc-row mt-2 text-sm tabular-nums text-zinc-300">
-            Ordinary {formatTrcCoin(ordinaryBalance)} · Promotional{" "}
+      <section className="trc-sheet trc-fade-in mt-4 space-y-4 rounded-2xl p-4 sm:mt-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)] pb-3">
+          <p className="trc-eyebrow">Available Balances</p>
+          <p className="text-sm font-semibold tabular-nums text-[var(--trc-ink)]">
+            Ordinary {formatTrcCoin(ordinaryBalance)} <span className="text-[var(--trc-ink-muted)]">·</span> Promotional{" "}
             {formatTrcCoin(promotionalBalance)}
           </p>
         </div>
-        <div className="space-y-2.5 text-sm text-zinc-300 sm:space-y-3">
-          <label htmlFor="raffle-consent" className="flex min-h-11 items-center gap-2">
+        <div className="space-y-1 text-sm text-[var(--trc-ink-soft)]">
+          <label htmlFor="raffle-consent" className="flex min-h-10 items-center gap-2.5 cursor-pointer">
             <input
               id="raffle-consent"
               type="checkbox"
@@ -313,7 +311,7 @@ export function RaffleClient({
             />
             I accept the raffle terms and consent to enter.
           </label>
-          <label htmlFor="raffle-age" className="flex min-h-11 items-center gap-2">
+          <label htmlFor="raffle-age" className="flex min-h-10 items-center gap-2.5 cursor-pointer">
             <input
               id="raffle-age"
               type="checkbox"
@@ -326,10 +324,11 @@ export function RaffleClient({
 
         {msg ? <StatusBanner tone={buyBannerTone(msg)} message={msg} /> : null}
 
-        <ul className="space-y-2">
+        <ul className="trc-hairline-list border-t border-[var(--trc-border)] pt-2">
           {drawState.length === 0 ? (
             <li className="list-none">
               <EmptyState
+                variant="inline"
                 eyebrow="Raffle board"
                 title="No raffle draws open"
                 description="Weekday draws (Mon–Sun entry amounts) appear here when a scheduled instance is on sale."
@@ -362,7 +361,7 @@ export function RaffleClient({
             return (
               <li
                 key={draw.id}
-                className="trc-row flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                className="py-3.5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <p className="font-medium text-[var(--trc-ink)]">
@@ -382,11 +381,21 @@ export function RaffleClient({
                       >
                         {draw.status === "settled" ? "Settled" : "Cancelled"}
                       </span>
-                    ) : null}
+                    ) : (
+                      <span
+                        className={`ml-2 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                          salesOpen
+                            ? "border-[var(--trc-mint)]/35 bg-[var(--trc-mint-soft)] text-[var(--trc-mint)]"
+                            : "border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink-muted)]"
+                        }`}
+                      >
+                        {salesOpen ? "Open" : "Scheduled"}
+                      </span>
+                    )}
                   </p>
                   <p className="text-sm text-[var(--trc-ink-muted)]">
                     {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count}{" "}
-                    winner(s) · {draw.draw_time_local} LAGOS · {draw.status}
+                    winner(s) · {draw.draw_time_local} LAGOS
                   </p>
                   <p className="text-xs text-[var(--trc-ink-muted)] tabular-nums">
                     Pool {formatTrcCoin(draw.gross_pool)} · Prize{" "}
@@ -423,16 +432,16 @@ export function RaffleClient({
                       ) : null}
                     </div>
                   ) : terminal && draw.status === "settled" && owned > 0 ? (
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
                       Settled — winner details will appear when results are posted.
                     </p>
                   ) : null}
                 </div>
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-end">
                   {!terminal ? (
                     <>
-                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-zinc-500 sm:flex-none">
-                        <span className="sm:sr-only">Ticket count</span>
+                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] font-semibold text-[var(--trc-ink-muted)] sm:flex-none">
+                        <span>Tickets</span>
                         <input
                           type="number"
                           min={1}
@@ -444,7 +453,7 @@ export function RaffleClient({
                           aria-label="Ticket count"
                         />
                       </label>
-                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] text-zinc-500 sm:flex-none">
+                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] font-semibold text-[var(--trc-ink-muted)] sm:flex-none">
                         <span>Promo TRC</span>
                         <input
                           type="number"
@@ -466,7 +475,7 @@ export function RaffleClient({
                       <button
                         type="button"
                         disabled={busy || !salesOpen || !consent || !ageOk || !currentUser}
-                        className="trc-gold-btn min-h-11 rounded-xl px-4 text-sm disabled:opacity-50 sm:min-h-0"
+                        className="trc-gold-btn min-h-11 rounded-xl px-4 text-sm disabled:opacity-100 disabled:bg-[var(--trc-surface-2)] disabled:text-[var(--trc-ink-muted)] disabled:border disabled:border-[var(--trc-border)] disabled:shadow-none disabled:cursor-not-allowed sm:min-h-[2.75rem]"
                         onClick={() => void buy(draw)}
                       >
                         {busy ? "Submitting…" : salesOpen ? "Enter" : "Sales closed"}

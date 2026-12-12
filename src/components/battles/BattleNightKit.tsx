@@ -31,38 +31,46 @@ export function BattleNightKit({
   const when = formatWat(whenIso);
 
   return (
-    <section className="trc-card rounded-3xl p-5 sm:p-6 space-y-4" data-battle-kit="night">
-      <div>
-        <p className="trc-eyebrow">Battle night kit</p>
-        <h2 className="mt-1 font-display text-xl font-bold text-white">{title}</h2>
-        {when && <p className="mt-1 text-sm text-zinc-300">{when}</p>}
+    <section className="trc-sheet rounded-2xl p-5 sm:p-6 space-y-4" data-battle-kit="night">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="trc-eyebrow">Battle night kit</p>
+          <h2 className="mt-1 font-display text-xl font-bold text-[var(--trc-ink)]">{title}</h2>
+          {when && <p className="mt-0.5 text-sm text-[var(--trc-ink-muted)]">{when}</p>}
+        </div>
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--trc-flame)] tabular-nums" data-vote-total="plain">
+          {voteTotalLabel(voteTotal)}
+        </p>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-amber-400/30 bg-[#120e09]">
-        {flyerUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={flyerUrl} alt="" className="max-h-72 w-full object-cover object-top" />
-        ) : (
-          <div className="px-6 py-10 text-center">
-            <p className="trc-eyebrow">Flyer</p>
-            <p className="mt-2 font-display text-2xl font-bold text-white">{title}</p>
-            <p className="mt-2 text-sm text-zinc-300">{when || "Time to be announced"}</p>
-          </div>
-        )}
-      </div>
-      <p className="text-sm font-semibold text-white" data-vote-total="plain">
-        {voteTotalLabel(voteTotal)}
-      </p>
+      {flyerUrl ? (
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#121417]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={flyerUrl} alt={title} className="max-h-72 w-full object-cover object-top" />
+        </div>
+      ) : (
+        <div
+          data-surface="dark"
+          className="rounded-2xl border border-white/10 bg-[#121417] trc-texture-studio px-5 py-6 text-center"
+        >
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#2CEAA3]">
+            Official Event Flyer · Coming Soon
+          </p>
+          <p className="mt-1.5 text-xs text-zinc-400">
+            Host artwork will appear here ahead of go-live broadcast.
+          </p>
+        </div>
+      )}
       <div>
-        <h3 className="text-sm font-bold text-white">Q&A thread</h3>
+        <h3 className="text-sm font-bold text-[var(--trc-ink)]">Q&amp;A thread</h3>
         {questions.length === 0 ? (
           <div className="mt-2">
-            <EmptyState title="No question yet. Ask one for the night." />
+            <EmptyState variant="inline" title="No question yet. Ask one for the night." />
           </div>
         ) : (
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2 trc-hairline-list">
             {questions.map((question) => (
-              <li key={question.id} className="text-sm text-zinc-200">
-                <span className="font-semibold text-amber-200">@{question.by}</span> {question.text}
+              <li key={question.id} className="py-2 text-sm text-[var(--trc-ink-soft)]">
+                <span className="font-semibold text-[var(--trc-flame)]">@{question.by}</span> {question.text}
               </li>
             ))}
           </ul>

@@ -213,28 +213,27 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
       </section>
 
       {message ? (
-        <div className="space-y-2">
-          <StatusBanner
-            tone={orderOpened ? "success" : "error"}
-            message={message}
-          />
-          {orderOpened ? (
-            <Link
-              href="/marketplace/orders"
-              className="inline-flex min-h-11 items-center text-sm text-amber-200 underline underline-offset-2"
-            >
-              Open your orders
-            </Link>
-          ) : null}
-          {!orderOpened && message.includes("Sign in") ? (
-            <Link
-              href={`/auth?mode=login&next=/marketplace/${mode}`}
-              className="inline-flex min-h-11 items-center text-sm text-amber-200 underline underline-offset-2"
-            >
-              Sign in to continue
-            </Link>
-          ) : null}
-        </div>
+        <StatusBanner
+          tone={orderOpened ? "success" : "error"}
+          message={message}
+          action={
+            orderOpened ? (
+              <Link
+                href="/marketplace/orders"
+                className="trc-btn-primary inline-flex items-center rounded-xl px-3.5 py-2 text-xs"
+              >
+                Open your orders
+              </Link>
+            ) : message.includes("Sign in") ? (
+              <Link
+                href={`/auth?mode=login&next=/marketplace/${mode}`}
+                className="trc-btn-primary inline-flex items-center rounded-xl px-3.5 py-2 text-xs"
+              >
+                Sign in to continue
+              </Link>
+            ) : null
+          }
+        />
       ) : null}
 
       {filtered.length === 0 ? (
@@ -256,8 +255,8 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
           actionHref={mode === "buy" ? "/marketplace/sell" : "/marketplace/buy"}
         />
       ) : (
-        <ul className="trc-card rounded-3xl p-5 sm:p-6">
-          <li className="mb-3 text-xs text-zinc-500">
+        <ul className="trc-sheet rounded-2xl p-5 sm:p-6 trc-hairline-list">
+          <li className="pb-3 text-xs font-semibold text-[var(--trc-ink-muted)]">
             {filtered.length} offer{filtered.length === 1 ? "" : "s"} · set qty and payment, then{" "}
             {mode === "buy" ? "Buy" : "Sell"}
           </li>
@@ -268,7 +267,7 @@ export function MarketplaceClient({ mode, currentUserId, offers, loadError }: Pr
             return (
               <li
                 key={offer.id}
-                className="trc-row grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)] md:items-start"
+                className="py-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)] md:items-start"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">

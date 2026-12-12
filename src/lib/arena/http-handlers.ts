@@ -49,6 +49,7 @@ const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string
   dice_race: ["roll", "unlock_roll"],
   drop_zone: ["drop", "award_tokens", "complete_match"],
   roll_and_drop: ["roll", "drop", "unlock_roll", "complete_match"],
+  chase: ["submit_hot_seat", "submit_chaser", "advance_turn", "force_timeout", "forfeit"],
 };
 
 /** Actor field the engine reads for each contestant command. */
@@ -59,6 +60,7 @@ const ACTOR_FIELD: Record<ArenaCommandAction["gameType"], "userId" | "playerId">
   dice_race: "playerId",
   drop_zone: "playerId",
   roll_and_drop: "playerId",
+  chase: "userId",
 };
 
 const ARENA_GAME_TYPES = Object.keys(ARENA_ACTION_TYPES) as ArenaCommandAction["gameType"][];
@@ -131,6 +133,9 @@ export function participantIdsForEngine(engine: OrchestratedEngineState): Set<st
       break;
     case "drop_zone":
       Object.keys(engine.state.scores).forEach((id) => ids.add(id));
+      break;
+    case "chase":
+      engine.state.participantIds.forEach((id) => ids.add(id));
       break;
   }
   return ids;
@@ -302,7 +307,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         }
         // Restrict force_timeout strictly to staff or actual participants of this match.
         if (
-          body.action.gameType === "quiz_arena" &&
+          (body.action.gameType === "quiz_arena" || body.action.gameType === "chase") &&
           body.action.type === "force_timeout" &&
           !auth.isStaff
         ) {

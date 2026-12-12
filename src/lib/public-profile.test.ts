@@ -2,14 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  deriveFallbackMediaUrl,
   HIDDEN_PROFILE_FIELDS,
+  isMissingProfileExpansionColumnError,
   PUBLIC_PROFILE_COLUMNS,
   PUBLIC_PROFILE_FIELDS,
+  projectPlayerProfileCard,
+  resolvePublicMediaUrl,
 } from "./public-profile";
 
-// Snapshot of public.profiles columns on the live database (2026-12-09).
-// If a column is added, this test fails until it is classified below, so no new
-// profile field becomes readable by anonymous visitors by accident.
 const DB_PROFILE_COLUMNS = [
   "id",
   "username",
@@ -53,6 +54,17 @@ const DB_PROFILE_COLUMNS = [
   "destiny_helper_blessings_count",
   "state_of_origin",
   "residence_state",
+  "age_display",
+  "education_level",
+  "profession",
+  "interests",
+  "privacy_settings",
+  "player_level",
+  "gifter_tier",
+  "gifter_eligible_spend_trc",
+  "follower_count",
+  "following_count",
+  "profile_photo_flagged",
 ];
 
 describe("public profile column classification", () => {
@@ -67,7 +79,7 @@ describe("public profile column classification", () => {
     }
   });
 
-  it("keeps the PRD-hidden personal fields hidden", () => {
+  it("keeps the PRD-hidden and sensitive fields hidden from anon table grants", () => {
     for (const field of [
       "birth_day",
       "birth_month",
@@ -80,20 +92,28 @@ describe("public profile column classification", () => {
       "seal_serial_code",
       "residence_state",
       "state_of_origin",
+      "age_display",
+      "gifter_eligible_spend_trc",
+      "profile_photo_flagged",
     ]) {
       expect(HIDDEN_PROFILE_FIELDS).toContain(field);
     }
   });
 
-  it("migration 20261249 grants anon exactly the public columns", () => {
-    const sql = readFileSync(
+  it("migrations 20261249 + 20261293 grant anon exactly the public columns", () => {
+    const sql20261249 = readFileSync(
       join(process.cwd(), "supabase", "migrations", "20261249_profiles_anon_public_columns.sql"),
       "utf8",
     );
-    const match = sql.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
-    expect(match).not.toBeNull();
-    const granted = match![1]
-      .split(",")
+    const sql20261293 = readFileSync(
+      join(process.cwd(), "supabase", "migrations", "20261293_trc_social_profile_and_privacy.sql"),
+      "utf8",
+    );
+    const m1 = sql20261249.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
+    const m2 = sql20261293.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
+    expect(m1).not.toBeNull();
+    expect(m2).not.toBeNull();
+    const granted = [...m1![1].split(","), ...m2![1].split(",")]
       .map((s) => s.trim())
       .filter(Boolean)
       .sort();
@@ -105,5 +125,71 @@ describe("public profile column classification", () => {
     expect(parts).not.toContain("*");
     expect(new Set(parts).size).toBe(parts.length);
     expect(parts.length).toBe(PUBLIC_PROFILE_FIELDS.length);
+  });
+
+  it("projects player profile cards honoring privacy flags and hiding birth fields", () => {
+    const base = {
+      id: "u-1",
+      username: "tunde",
+      display_name: "Tunde K.",
+      role: "member" as const,
+      age_display: "24",
+      education_level: "B.Sc. Engineering",
+      profession: "Product Designer",
+      birth_day: 14,
+      birth_month: 8,
+      privacy_settings: {
+        show_age: false,
+        show_education: true,
+        show_profession: false,
+        show_activity: true,
+        show_gifts: false,
+        discoverable: true,
+        allow_dm_requests: true,
+        mute_reactions: false,
+      },
+      player_level: 19,
+      gifter_tier: 2,
+      follower_count: 14,
+      following_count: 9,
+    };
+
+    const anonCard = projectPlayerProfileCard(base, { viewerId: null });
+    expect(anonCard.age_display).toBeNull();
+    expect(anonCard.education_level).toBe("B.Sc. Engineering");
+    expect(anonCard.profession).toBeNull();
+    expect((anonCard as unknown as Record<string, unknown>).birth_day).toBeUndefined();
+
+    const selfCard = projectPlayerProfileCard(base, { viewerId: "u-1" });
+    expect(selfCard.age_display).toBe("24");
+    expect(selfCard.profession).toBe("Product Designer");
+  });
+
+  it("rewrites private R2 S3 endpoints, drops blob URLs, and derives first-party fallbacks", () => {
+    expect(resolvePublicMediaUrl("blob:https://theremnantclan.com/123")).toBeNull();
+    expect(
+      resolvePublicMediaUrl(
+        "https://abc123.r2.cloudflarestorage.com/trc-media/4e06b4c8-9006-456e-8364-32526d418e69/avatar-1.webp",
+      ),
+    ).toBe("/api/media/r2/4e06b4c8-9006-456e-8364-32526d418e69/avatar-1.webp");
+
+    expect(
+      deriveFallbackMediaUrl(
+        "https://jjpuqygbteoqeutgvuab.supabase.co/storage/v1/object/public/trc-media/4e06b4c8-9006-456e-8364-32526d418e69/pic-2.webp",
+      ),
+    ).toBe("/api/media/supabase/4e06b4c8-9006-456e-8364-32526d418e69/pic-2.webp");
+
+    expect(
+      deriveFallbackMediaUrl(
+        "https://pub-123.r2.dev/4e06b4c8-9006-456e-8364-32526d418e69/pic-3.webp",
+      ),
+    ).toBe("/api/media/r2/4e06b4c8-9006-456e-8364-32526d418e69/pic-3.webp");
+
+    expect(
+      isMissingProfileExpansionColumnError({
+        code: "42703",
+        message: "column profiles_1.education_level does not exist",
+      }),
+    ).toBe(true);
   });
 });
