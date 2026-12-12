@@ -48,7 +48,7 @@ export default async function AdminFinancePage() {
     supabase
       .from("trc_p2p_orders")
       .select("id", { count: "exact", head: true })
-      .in("status", ["created", "payment_pending", "proof_submitted", "disputed"]),
+      .in("status", ["created", "payment_pending", "proof_submitted", "asset_transferred", "disputed"]),
     supabase
       .from("trc_p2p_disputes")
       .select("id", { count: "exact", head: true })

@@ -15,6 +15,7 @@ import { uploadClanMedia } from "@/lib/upload-media";
 import { normalizePrivacySettings } from "@/lib/public-profile";
 import { AvatarCropModal } from "@/components/profile/AvatarCropModal";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
+import { AGE_RANGE_OPTIONS, EDUCATION_LEVEL_OPTIONS } from "@/lib/geography";
 
 export interface ProfileSocialEditorProps {
   profile: Profile;
@@ -265,29 +266,43 @@ export function ProfileSocialEditor({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-[11px] font-semibold opacity-75 mb-1">
-              Optional Age or Range
+              Optional Age Range
             </label>
-            <input
-              type="text"
-              maxLength={16}
+            <select
               value={ageDisplay}
               onChange={(e) => setAgeDisplay(e.target.value)}
-              placeholder="e.g. 24 or 25-29"
               className="trc-field"
-            />
+            >
+              <option value="">Prefer not to share</option>
+              {ageDisplay && !AGE_RANGE_OPTIONS.includes(ageDisplay) ? (
+                <option value={ageDisplay}>{ageDisplay}</option>
+              ) : null}
+              {AGE_RANGE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="block text-[11px] font-semibold opacity-75 mb-1">
               Highest Educational Qualification
             </label>
-            <input
-              type="text"
-              maxLength={80}
+            <select
               value={educationLevel}
               onChange={(e) => setEducationLevel(e.target.value)}
-              placeholder="e.g. B.Sc. Computer Science"
               className="trc-field"
-            />
+            >
+              <option value="">Select qualification...</option>
+              {educationLevel && !EDUCATION_LEVEL_OPTIONS.includes(educationLevel) ? (
+                <option value={educationLevel}>{educationLevel}</option>
+              ) : null}
+              {EDUCATION_LEVEL_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="block text-[11px] font-semibold opacity-75 mb-1">

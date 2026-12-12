@@ -170,5 +170,93 @@ describe("MarketplaceClient", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Sign in to open an order.");
     expect(rpc).not.toHaveBeenCalled();
   });
+
+  it("supports TikTok Coin purchases with required recipient @handle", async () => {
+    const user = userEvent.setup();
+    rpc.mockResolvedValue({ data: { id: "ord-tt-1" }, error: null });
+
+    const tiktokOffer = {
+      ...offer,
+      id: "offer-tt-1",
+      asset_unit: "tiktok_coin" as const,
+      tiktok_inventory_status: "manually_verified",
+      rate_ngn: 24,
+      available_qty: 5000,
+    };
+
+    render(
+      <MarketplaceClient
+        mode="buy"
+        currentUserId="u-1"
+        offers={[tiktokOffer]}
+        loadError={null}
+      />
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText(/payment method for trader one/i),
+      "OPay"
+    );
+    await user.click(screen.getByRole("button", { name: "Buy" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Enter your TikTok @handle/i
+    );
+    expect(rpc).not.toHaveBeenCalled();
+
+    await user.type(
+      screen.getByPlaceholderText("@yourtiktokhandle"),
+      "ayomide_live"
+    );
+    await user.click(screen.getByRole("button", { name: "Buy" }));
+
+    await waitFor(() => {
+      expect(rpc).toHaveBeenCalledWith(
+        "trc_p2p_create_order",
+        expect.objectContaining({
+          p_offer_id: "offer-tt-1",
+          p_payment_method: "OPay",
+          p_trade_details: { recipient_tiktok_handle: "@ayomide_live" },
+        })
+      );
+    });
+  });
+
+  it("filters offers via structured Country and Nationality pickers", async () => {
+    const user = userEvent.setup();
+    const ukOffer = {
+      ...offer,
+      id: "offer-uk",
+      profile: {
+        nationality: "British",
+        country_of_operation: "United Kingdom",
+        status: "approved",
+        username: "london_desk",
+      },
+      trader: {
+        username: "london_desk",
+        display_name: "London Desk",
+        avatar_url: null,
+      },
+    };
+
+    render(
+      <MarketplaceClient
+        mode="buy"
+        currentUserId="u-1"
+        offers={[offer, ukOffer]}
+        loadError={null}
+      />
+    );
+
+    expect(screen.getByText("Trader One")).toBeInTheDocument();
+    expect(screen.getByText("London Desk")).toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByLabelText("Country of operation"),
+      "United Kingdom"
+    );
+    expect(screen.queryByText("Trader One")).not.toBeInTheDocument();
+    expect(screen.getByText("London Desk")).toBeInTheDocument();
+  });
 });
 

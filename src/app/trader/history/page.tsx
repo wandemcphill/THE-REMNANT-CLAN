@@ -2,7 +2,11 @@ import { PageHeader } from "@/components/layout/PageChrome";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/server";
 import { listWalletTransactions } from "@/lib/finance/ledger";
-import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
+import { formatNgn } from "@/lib/finance/money";
+import {
+  formatCurrencyAmount,
+  formatOrderAssetAmount,
+} from "@/lib/finance/p2p-party";
 
 function stamp(value: string | null | undefined): string {
   if (!value) return "—";
@@ -20,8 +24,10 @@ type RateAudit = {
 type ClosedOrder = {
   id: string;
   direction: string;
+  asset_unit?: string | null;
   coin_qty: string | number;
   fiat_total: string | number;
+  fiat_currency?: string | null;
   status: string;
   updated_at: string;
 };
@@ -43,7 +49,7 @@ export default async function TraderHistoryPage() {
         .limit(30),
       supabase
         .from("trc_p2p_orders")
-        .select("id, direction, coin_qty, fiat_total, status, updated_at")
+        .select("id, direction, asset_unit, coin_qty, fiat_total, fiat_currency, status, updated_at")
         .eq("trader_user_id", user.id)
         .in("status", ["released", "expired", "cancelled", "admin_released", "admin_refunded"])
         .order("updated_at", { ascending: false })
@@ -143,7 +149,8 @@ export default async function TraderHistoryPage() {
                 <li key={order.id} className="trc-row">
                   <p className="text-zinc-200">
                     {order.direction === "user_buys" ? "Customer buy" : "Customer sell"} ·{" "}
-                    {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_total)}
+                    {formatOrderAssetAmount(order.coin_qty, order.asset_unit)} ·{" "}
+                    {formatCurrencyAmount(order.fiat_total, order.fiat_currency || "NGN")}
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
                     <span className="trc-eyebrow">{order.status}</span>

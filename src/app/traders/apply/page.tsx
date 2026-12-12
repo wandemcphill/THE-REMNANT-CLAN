@@ -4,15 +4,30 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { LoadingSkeleton, StatusBanner } from "@/components/ui/StatePrimitives";
+import {
+  BankOrWalletSelect,
+  CitySelect,
+  CountrySelect,
+  NationalitySelect,
+} from "@/components/ui/LocationPickers";
+import {
+  COUNTRY_PAYMENT_RAILS,
+  normalizeCountryLabel,
+  normalizeNationalityLabel,
+} from "@/lib/geography";
 import { createClient } from "@/lib/supabase/client";
 
-const PAYMENT_RAIL_OPTIONS = [
-  { id: "bank_transfer", label: "Bank Transfer" },
-  { id: "opay", label: "OPay" },
-  { id: "palmpay", label: "PalmPay" },
-  { id: "moniepoint", label: "Moniepoint" },
-  { id: "usdt", label: "USDT" },
+const TRADING_EXPERIENCE_OPTIONS = [
+  "Under 1 year P2P / FX experience",
+  "1–3 years verified P2P / coin trading",
+  "3–5 years high-volume merchant",
+  "5+ years institutional / OTC desk",
 ] as const;
+
+const PAYMENT_RAIL_OPTIONS = COUNTRY_PAYMENT_RAILS.map((label) => ({
+  id: label.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+  label,
+}));
 
 export default function TraderApplyPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -24,8 +39,9 @@ export default function TraderApplyPage() {
   const [form, setForm] = useState({
     legal_name: "",
     username: "",
-    nationality: "",
-    country_of_operation: "",
+    nationality: "Nigerian",
+    country_of_operation: "Nigeria",
+    city: "",
     address_text: "",
     trading_experience: "",
     contact_email: "",
@@ -33,6 +49,7 @@ export default function TraderApplyPage() {
     bank_name: "",
     account_number: "",
     account_name: "",
+    tiktok_handle: "",
     document_url: "",
   });
   const [paymentMethods, setPaymentMethods] = useState<string[]>([
@@ -60,23 +77,26 @@ export default function TraderApplyPage() {
         const [{ data: profile }, { data: existing }] = await Promise.all([
           supabase
             .from("profiles")
-            .select("username, display_name, country")
+            .select("username, display_name, country, city, tiktok_handle")
             .eq("id", user.id)
             .maybeSingle(),
           supabase
             .from("trc_trader_profiles")
-            .select("status, rejection_reason, legal_name, username, nationality, country_of_operation, address, trading_experience")
+            .select("status, rejection_reason, legal_name, username, nationality, country_of_operation, address, trading_experience, settlement_json, contact_json")
             .eq("user_id", user.id)
             .maybeSingle(),
         ]);
         if (cancelled) return;
         if (profile) {
+          const normCountry = normalizeCountryLabel(profile.country as string);
           setForm((prev) => ({
             ...prev,
             username: prev.username || (profile.username as string) || "",
             legal_name: prev.legal_name || (profile.display_name as string) || "",
             country_of_operation:
-              prev.country_of_operation || (profile.country as string) || "",
+              normCountry !== "Unspecified" ? normCountry : prev.country_of_operation,
+            city: (profile.city as string) || prev.city,
+            tiktok_handle: (profile.tiktok_handle as string) || prev.tiktok_handle,
           }));
         }
         if (existing) {
@@ -84,16 +104,26 @@ export default function TraderApplyPage() {
             status: String(existing.status),
             rejection_reason: (existing.rejection_reason as string | null) ?? null,
           });
+          const exSettle = (existing.settlement_json || {}) as Record<string, unknown>;
+          const exContact = (existing.contact_json || {}) as Record<string, unknown>;
+          const normOpCountry = normalizeCountryLabel(existing.country_of_operation as string);
+          const normNat = normalizeNationalityLabel(existing.nationality as string);
           setForm((prev) => ({
             ...prev,
             legal_name: (existing.legal_name as string) || prev.legal_name,
             username: (existing.username as string) || prev.username,
-            nationality: (existing.nationality as string) || prev.nationality,
+            nationality: normNat !== "Unspecified" ? normNat : prev.nationality,
             country_of_operation:
-              (existing.country_of_operation as string) || prev.country_of_operation,
+              normOpCountry !== "Unspecified" ? normOpCountry : prev.country_of_operation,
             address_text: (existing.address as string) || prev.address_text,
             trading_experience:
               (existing.trading_experience as string) || prev.trading_experience,
+            contact_email: typeof exContact.email === "string" ? exContact.email : prev.contact_email,
+            contact_phone: typeof exContact.phone === "string" ? exContact.phone : prev.contact_phone,
+            bank_name: typeof exSettle.bank_name === "string" ? exSettle.bank_name : prev.bank_name,
+            account_number: typeof exSettle.account_number === "string" ? exSettle.account_number : prev.account_number,
+            account_name: typeof exSettle.account_name === "string" ? exSettle.account_name : prev.account_name,
+            tiktok_handle: typeof exSettle.tiktok_handle === "string" ? exSettle.tiktok_handle : prev.tiktok_handle,
           }));
         }
       } finally {
@@ -160,11 +190,14 @@ export default function TraderApplyPage() {
           username: form.username.trim(),
           nationality: form.nationality.trim(),
           country_of_operation: form.country_of_operation.trim(),
-          address_text: form.address_text.trim(),
+          address_text: [form.city.trim(), form.address_text.trim()]
+            .filter(Boolean)
+            .join(" — "),
           trading_experience: form.trading_experience.trim(),
           contact_json: {
             email: form.contact_email.trim(),
             phone: form.contact_phone.trim(),
+            tiktok_handle: form.tiktok_handle.trim() || null,
             // Private document ids only — never a public CDN URL.
             kyc_document_ref: form.document_url.trim() || null,
           },
@@ -173,6 +206,8 @@ export default function TraderApplyPage() {
             bank_name: form.bank_name.trim() || null,
             account_number: form.account_number.trim() || null,
             account_name: form.account_name.trim() || null,
+            tiktok_handle: form.tiktok_handle.trim() || null,
+            city: form.city.trim() || null,
           },
         },
       });
@@ -261,39 +296,140 @@ export default function TraderApplyPage() {
               Complete legal identity, operating country, settlement details, and KYC. Staff review before desk access.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
-              {(
-                [
-                  ["legal_name", "Legal name"],
-                  ["username", "Username"],
-                  ["nationality", "Nationality"],
-                  ["country_of_operation", "Country of operation"],
-                  ["address_text", "Address"],
-                  ["trading_experience", "Trading experience"],
-                  ["contact_email", "Contact email"],
-                  ["contact_phone", "Contact phone"],
-                ] as const
-              ).map(([key, label]) => (
-                <label
-                  key={key}
-                  className={`block text-xs font-medium text-[var(--trc-ink-soft)] ${
-                    key === "address_text" || key === "trading_experience"
-                      ? "sm:col-span-2"
-                      : ""
-                  }`}
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Legal name
+                <input
+                  required
+                  className="trc-field mt-1 min-h-11"
+                  value={form.legal_name}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, legal_name: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Username
+                <input
+                  required
+                  className="trc-field mt-1 min-h-11"
+                  value={form.username}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, username: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Nationality
+                <NationalitySelect
+                  required
+                  value={form.nationality}
+                  onChange={(nextNationality) =>
+                    setForm((prev) => ({ ...prev, nationality: nextNationality }))
+                  }
+                  className="trc-field mt-1 min-h-11"
+                  ariaLabel="Nationality"
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Country of operation
+                <CountrySelect
+                  required
+                  value={form.country_of_operation}
+                  onChange={(nextCountry) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      country_of_operation: nextCountry,
+                      city: "",
+                    }))
+                  }
+                  className="trc-field mt-1 min-h-11"
+                  ariaLabel="Country of operation"
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                City / State of operation
+                <CitySelect
+                  country={form.country_of_operation}
+                  value={form.city}
+                  onChange={(nextCity) =>
+                    setForm((prev) => ({ ...prev, city: nextCity }))
+                  }
+                  className="trc-field mt-1 min-h-11"
+                  ariaLabel="City or State of operation"
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Trading experience
+                <select
+                  className="trc-field mt-1 min-h-11"
+                  value={form.trading_experience}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      trading_experience: e.target.value,
+                    }))
+                  }
                 >
-                  {label}
-                  <input
-                    required={
-                      key !== "address_text" && key !== "trading_experience"
-                    }
-                    className="trc-field mt-1 min-h-11"
-                    value={form[key]}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, [key]: e.target.value }))
-                    }
-                  />
-                </label>
-              ))}
+                  <option value="">Select experience level...</option>
+                  {form.trading_experience &&
+                  !TRADING_EXPERIENCE_OPTIONS.includes(
+                    form.trading_experience as (typeof TRADING_EXPERIENCE_OPTIONS)[number]
+                  ) ? (
+                    <option value={form.trading_experience}>
+                      {form.trading_experience}
+                    </option>
+                  ) : null}
+                  {TRADING_EXPERIENCE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)] sm:col-span-2">
+                Street address (optional)
+                <input
+                  className="trc-field mt-1 min-h-11"
+                  value={form.address_text}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, address_text: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Contact email
+                <input
+                  required
+                  type="email"
+                  className="trc-field mt-1 min-h-11"
+                  value={form.contact_email}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, contact_email: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                Contact phone
+                <input
+                  required
+                  className="trc-field mt-1 min-h-11"
+                  value={form.contact_phone}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, contact_phone: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="block text-xs font-medium text-[var(--trc-ink-soft)] sm:col-span-2">
+                TikTok @Handle (used to receive &amp; deliver TikTok Coins)
+                <input
+                  className="trc-field mt-1 min-h-11"
+                  placeholder="@yourtiktokhandle"
+                  value={form.tiktok_handle}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, tiktok_handle: e.target.value }))
+                  }
+                />
+              </label>
             </div>
 
             <div className="space-y-2 border-t border-[var(--trc-border)] pt-4">
@@ -321,16 +457,18 @@ export default function TraderApplyPage() {
               </div>
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
                 <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-                  Settlement Bank Name
-                  <input
-                    required
-                    className="trc-field mt-1 min-h-11"
-                    placeholder="e.g. GTBank / OPay"
-                    value={form.bank_name}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, bank_name: e.target.value }))
-                    }
-                  />
+                  Settlement Bank / Wallet Name
+                  <div className="mt-1">
+                    <BankOrWalletSelect
+                      required
+                      value={form.bank_name}
+                      onChange={(nextBank) =>
+                        setForm((prev) => ({ ...prev, bank_name: nextBank }))
+                      }
+                      className="trc-field min-h-11"
+                      ariaLabel="Settlement Bank or Wallet Name"
+                    />
+                  </div>
                 </label>
                 <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
                   Account Number

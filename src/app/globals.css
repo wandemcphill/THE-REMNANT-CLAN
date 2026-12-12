@@ -569,6 +569,9 @@ a:focus-visible {
 
   .trc-btn-primary,
   .trc-gold-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: var(--trc-cta-bg);
     color: var(--trc-cta-ink);
     font-weight: 700;

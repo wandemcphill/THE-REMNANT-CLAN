@@ -73,9 +73,10 @@ import { SubtleAudiencePrompt } from "@/components/crm/SubtleAudiencePrompt";
 import { ProfileSocialEditor } from "@/components/profile/ProfileSocialEditor";
 import type { MumcyTikTokStats } from "@/lib/tiktok-stats";
 import {
-  COUNTRIES_AND_DIASPORA,
   NIGERIAN_STATES_OF_ORIGIN,
+  normalizeCountryLabel,
 } from "@/lib/geography";
+import { CitySelect, CountrySelect } from "@/components/ui/LocationPickers";
 
 type WorkspaceTab = "overview" | "wallet" | "activity" | "settings";
 
@@ -1510,28 +1511,26 @@ export function DashboardWorkspaceClient({
                   <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
                     Country (Where Based)
                   </label>
-                  <select
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                  <CountrySelect
+                    value={normalizeCountryLabel(country) === "Unspecified" ? country : normalizeCountryLabel(country)}
+                    onChange={(nextCountry) => {
+                      setCountry(nextCountry);
+                      setCity("");
+                    }}
                     className="trc-field"
-                  >
-                    {COUNTRIES_AND_DIASPORA.map((c) => (
-                      <option key={c.code} value={c.name}>
-                        {c.flag} {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Country Where Based"
+                  />
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[var(--trc-ink-soft)] mb-1">
                     City / State Where You Live
                   </label>
-                  <input
-                    type="text"
+                  <CitySelect
+                    country={country}
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. Lagos, London, Toronto"
+                    onChange={setCity}
                     className="trc-field"
+                    ariaLabel="City or State Where You Live"
                   />
                 </div>
                 <div>

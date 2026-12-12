@@ -3,35 +3,80 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { MarketplaceClient } from "@/components/finance/MarketplaceClient";
 import { MarketplaceSubNav } from "@/components/finance/MarketplaceSubNav";
-import { attachApprovedTraderCards } from "@/lib/finance/marketplace-offers";
+import {
+  attachApprovedTraderCards,
+  listApprovedMarketplaceTraders,
+} from "@/lib/finance/marketplace-offers";
 
-export default async function MarketplaceBuyPage() {
+export default async function MarketplaceBuyPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ asset?: string; country?: string }>;
+}) {
+  const sp = (await searchParams) || {};
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: rawOffers, error } = await supabase
-    .from("trc_trader_offers")
-    .select(
-      "*, trader:profiles!trc_trader_offers_trader_user_id_fkey(username, display_name, avatar_url)"
-    )
-    .eq("side", "sell")
-    .eq("status", "active")
-    .order("rate_ngn", { ascending: true });
+  const [
+    { data: rawOffers, error },
+    traders,
+    profileRes,
+    traderProfileRes,
+  ] = await Promise.all([
+    supabase
+      .from("trc_trader_offers")
+      .select(
+        "*, trader:profiles!trc_trader_offers_trader_user_id_fkey(username, display_name, avatar_url)"
+      )
+      .eq("side", "sell")
+      .eq("status", "active")
+      .order("rate_ngn", { ascending: true }),
+    listApprovedMarketplaceTraders(supabase),
+    user
+      ? supabase
+          .from("profiles")
+          .select("tiktok_handle, country")
+          .eq("id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    user
+      ? supabase
+          .from("trc_trader_profiles")
+          .select("status")
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   const offers = await attachApprovedTraderCards(supabase, rawOffers || []);
+  const initialAsset =
+    sp.asset === "trc_coin" || sp.asset === "tiktok_coin" ? sp.asset : "all";
+  const isApprovedTrader =
+    (traderProfileRes.data as { status?: string } | null)?.status === "approved";
 
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Marketplace"
-        title="Buy TRC Coins"
-        description="Browse the live trader book freely. Sign in to open an order — rates lock when you do."
+        eyebrow="Coin Traders Marketplace"
+        title="Buy TRC Coin & TikTok Coins"
+        description="Trade safely with KYC-approved TRC merchants. TRC Coin purchases lock into platform ledger escrow before fiat release; TikTok Coin purchases lock inventory with bilateral handle & delivery proof protection."
         action={
-          <Link href="/wallet" className="trc-btn-quiet">
-            Wallet
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {isApprovedTrader ? (
+              <Link href="/trader/offers" className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-xs">
+                Manage Offers
+              </Link>
+            ) : (
+              <Link href="/traders/apply" className="trc-btn-quiet text-xs">
+                Become a Trader
+              </Link>
+            )}
+            <Link href="/wallet" className="trc-btn-quiet text-xs">
+              Wallet
+            </Link>
+          </div>
         }
       />
       <MarketplaceSubNav />
@@ -39,6 +84,13 @@ export default async function MarketplaceBuyPage() {
         mode="buy"
         currentUserId={user?.id ?? null}
         offers={(offers as never[]) || []}
+        traders={traders}
+        defaultAsset={initialAsset}
+        initialCountry={sp.country || ""}
+        userTiktokHandle={
+          (profileRes.data as { tiktok_handle?: string | null } | null)
+            ?.tiktok_handle ?? null
+        }
         loadError={error?.message ?? null}
       />
     </PageFrame>

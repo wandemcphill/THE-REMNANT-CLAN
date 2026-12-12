@@ -4,6 +4,11 @@ import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { createClient } from "@/lib/supabase/server";
 import { listPurchaseOrdersForTrader } from "@/lib/finance/ledger";
 import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
+import {
+  formatCurrencyAmount,
+  formatOrderAssetAmount,
+} from "@/lib/finance/p2p-party";
+import { TraderSettlementEditor } from "@/components/finance/TraderSettlementEditor";
 import type { TrcTraderProfile } from "@/lib/finance/types";
 
 function asList(value: unknown): string[] {
@@ -11,13 +16,11 @@ function asList(value: unknown): string[] {
   return value.map((item) => String(item));
 }
 
-function settlementLines(value: unknown): string[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-  return Object.entries(value as Record<string, unknown>).map(([key, entry]) => {
-    const text =
-      entry == null ? "—" : typeof entry === "string" ? entry : JSON.stringify(entry);
-    return `${key.replace(/_/g, " ")}: ${text}`;
-  });
+function asRecord(value: unknown): Record<string, unknown> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
 }
 
 function stamp(value: string | null | undefined): string {
@@ -32,34 +35,48 @@ export default async function TraderPaymentsPage() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ data: profile, error: profileError }, purchaseOrders, { data: p2p, error: p2pError }] =
-    await Promise.all([
-      supabase
-        .from("trc_trader_profiles")
-        .select("payment_methods, settlement_json")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      listPurchaseOrdersForTrader(user.id),
-      supabase
-        .from("trc_p2p_orders")
-        .select("id, direction, fiat_total, payment_method, status, created_at")
-        .eq("trader_user_id", user.id)
-        .in("status", ["created", "payment_pending", "proof_submitted", "disputed"])
-        .order("created_at", { ascending: false })
-        .limit(30),
-    ]);
+  const [
+    { data: profile, error: profileError },
+    purchaseOrders,
+    { data: p2p, error: p2pError },
+  ] = await Promise.all([
+    supabase
+      .from("trc_trader_profiles")
+      .select("country_of_operation, payment_methods, settlement_json")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    listPurchaseOrdersForTrader(user.id),
+    supabase
+      .from("trc_p2p_orders")
+      .select(
+        "id, direction, asset_unit, coin_qty, fiat_total, fiat_currency, payment_method, status, created_at"
+      )
+      .eq("trader_user_id", user.id)
+      .in("status", [
+        "created",
+        "payment_pending",
+        "proof_submitted",
+        "asset_transferred",
+        "disputed",
+      ])
+      .order("created_at", { ascending: false })
+      .limit(30),
+  ]);
 
-  const trader = profile as Pick<TrcTraderProfile, "payment_methods" | "settlement_json"> | null;
+  const trader = profile as Pick<
+    TrcTraderProfile,
+    "country_of_operation" | "payment_methods" | "settlement_json"
+  > | null;
   const methods = asList(trader?.payment_methods);
-  const settlement = settlementLines(trader?.settlement_json);
-  const loadError = profileError?.message || purchaseOrders.error || p2pError?.message || null;
+  const settlementObj = asRecord(trader?.settlement_json);
+  const loadError =
+    profileError?.message || purchaseOrders.error || p2pError?.message || null;
 
   return (
-    
     <div>
       <PageHeader
-        title="Payments"
-        description="Methods saved on the trader application, wholesale checkouts, and fiat still in flight on marketplace orders."
+        title="Payments & Settlement"
+        description="Maintain the bank, digital wallet, and TikTok @handle instructions shared with customers inside P2P orders."
         action={
           <Link
             href="/trader/wholesale"
@@ -82,37 +99,24 @@ export default async function TraderPaymentsPage() {
       <div className="trc-card trc-fade-in space-y-6 rounded-3xl p-5 sm:p-6">
         <section className="space-y-4">
           <div>
-            <p className="trc-eyebrow">On file</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Application methods</h2>
+            <p className="trc-eyebrow">Payout &amp; Delivery Settings</p>
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
+              Bank account, payment rails &amp; TikTok @handle
+            </h2>
           </div>
-          {methods.length === 0 ? (
-            <EmptyState
-              title="No payment methods on the application"
-              description="Methods captured during trader KYC appear here after approval."
-            />
-          ) : (
-            <p className="trc-row text-zinc-300">{methods.join(", ")}</p>
-          )}
-          {settlement.length === 0 ? (
-            <EmptyState
-              title="No settlement details on file"
-              description="Bank or wallet settlement fields from your application will show here when present."
-            />
-          ) : (
-            <ul>
-              {settlement.map((line) => (
-                <li key={line} className="trc-row text-zinc-300">
-                  {line}
-                </li>
-              ))}
-            </ul>
-          )}
+          <TraderSettlementEditor
+            countryOfOperation={trader?.country_of_operation || "Nigeria"}
+            initialSettlement={settlementObj}
+            initialPaymentMethods={methods}
+          />
         </section>
 
-        <section className="space-y-4">
+        <section className="space-y-4 border-t border-[var(--trc-border)] pt-5">
           <div>
             <p className="trc-eyebrow">Treasury</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Wholesale payments</h2>
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
+              Wholesale payments
+            </h2>
           </div>
           {purchaseOrders.rows.length === 0 ? (
             <EmptyState
@@ -125,10 +129,12 @@ export default async function TraderPaymentsPage() {
             <ul>
               {purchaseOrders.rows.map((order) => (
                 <li key={order.id} className="trc-row">
-                  <p className="font-mono text-zinc-200">{order.internal_reference}</p>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)} · {order.provider}{" "}
-                    · {order.status} · {stamp(order.created_at)}
+                  <p className="font-mono text-[var(--trc-ink)]">
+                    {order.internal_reference}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
+                    {formatTrcCoin(order.coin_qty)} · {formatNgn(order.fiat_amount)} ·{" "}
+                    {order.provider} · {order.status} · {stamp(order.created_at)}
                   </p>
                 </li>
               ))}
@@ -136,10 +142,12 @@ export default async function TraderPaymentsPage() {
           )}
         </section>
 
-        <section className="space-y-4">
+        <section className="space-y-4 border-t border-[var(--trc-border)] pt-5">
           <div>
             <p className="trc-eyebrow">In flight</p>
-            <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Marketplace fiat in flight</h2>
+            <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
+              Marketplace fiat in flight
+            </h2>
           </div>
           {(p2p || []).length === 0 ? (
             <EmptyState
@@ -152,13 +160,21 @@ export default async function TraderPaymentsPage() {
             <ul>
               {(p2p || []).map((order) => (
                 <li key={order.id} className="trc-row">
-                  <p className="text-zinc-200">
+                  <p className="font-semibold text-[var(--trc-ink)]">
                     {order.direction === "user_buys" ? "Incoming fiat" : "Outgoing fiat"} ·{" "}
-                    {formatNgn(order.fiat_total as string | number)}
+                    {formatOrderAssetAmount(
+                      order.coin_qty as string | number,
+                      order.asset_unit as string | undefined
+                    )}{" "}
+                    ·{" "}
+                    {formatCurrencyAmount(
+                      order.fiat_total as string | number,
+                      (order.fiat_currency as string | undefined) || "NGN"
+                    )}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    {(order.payment_method as string | null) || "Method unset"} · {order.status as string}{" "}
-                    · {stamp(order.created_at as string)}
+                  <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
+                    {(order.payment_method as string | null) || "Method unset"} ·{" "}
+                    {String(order.status)} · {stamp(order.created_at as string)}
                   </p>
                 </li>
               ))}

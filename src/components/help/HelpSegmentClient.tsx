@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { HelpRequest, Profile } from "@/types/database";
 import { isClanStaff } from "@/lib/clan-config";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
+import { CitySelect, CountrySelect } from "@/components/ui/LocationPickers";
+import { normalizeCountryLabel } from "@/lib/geography";
 
 interface HelpSegmentClientProps {
   currentUser: Profile | null;
@@ -25,7 +27,15 @@ export function HelpSegmentClient({
     useState<HelpRequest["category"]>("Business Support");
   const [title, setTitle] = useState("");
   const [story, setStory] = useState("");
-  const [location, setLocation] = useState(currentUser?.city || "");
+  const [helpCountry, setHelpCountry] = useState(
+    currentUser?.country && normalizeCountryLabel(currentUser.country) !== "Unspecified"
+      ? normalizeCountryLabel(currentUser.country)
+      : "Nigeria"
+  );
+  const [helpCity, setHelpCity] = useState(currentUser?.city || "");
+  const [location, setLocation] = useState(
+    [currentUser?.city, currentUser?.country].filter(Boolean).join(", ")
+  );
   const [statusFilter, setStatusFilter] = useState<"all" | "helped" | "queued" | "pending">("all");
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -172,7 +182,7 @@ export function HelpSegmentClient({
               {error}
             </div>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <select
               value={category}
               onChange={(e) =>
@@ -187,12 +197,26 @@ export function HelpSegmentClient({
               <option value="Emergency Rent">Emergency Rent</option>
               <option value="Other">Other</option>
             </select>
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="City & State (e.g. Ibadan, Oyo State)"
+            <CountrySelect
+              value={helpCountry}
+              onChange={(nextCountry) => {
+                setHelpCountry(nextCountry);
+                setHelpCity("");
+                setLocation(nextCountry);
+              }}
               className="trc-field"
+              ariaLabel="Help Request Country"
+            />
+            <CitySelect
+              country={helpCountry}
+              value={helpCity}
+              onChange={(nextCity) => {
+                setHelpCity(nextCity);
+                setLocation([nextCity, helpCountry].filter(Boolean).join(", "));
+              }}
+              placeholder="City / State (Optional)"
+              className="trc-field"
+              ariaLabel="Help Request City or State"
             />
           </div>
           <input

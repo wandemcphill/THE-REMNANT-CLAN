@@ -31,6 +31,7 @@ import { memberCashoutLabel } from "@/lib/clan-desk";
 import { CASHOUT_PROOF_PURPOSE } from "@/lib/cashout/proof";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { PageHeader } from "@/components/layout/PageChrome";
+import { BankOrWalletSelect } from "@/components/ui/LocationPickers";
 
 type Currency = "NGN" | "USD" | "GBP";
 
@@ -578,12 +579,12 @@ export function CashoutHubClient({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] text-[var(--trc-ink-muted)] mb-1">Bank / Wallet Name *</label>
-                <input
+                <BankOrWalletSelect
                   required
                   value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  placeholder="GTBank, OPay, Wise..."
+                  onChange={setBankName}
                   className="trc-field"
+                  ariaLabel="Bank or Wallet Name"
                 />
               </div>
             <div>

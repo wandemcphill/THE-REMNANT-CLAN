@@ -23,7 +23,7 @@ export default async function AdminDisputesPage() {
   const { data, error } = await supabase
     .from("trc_p2p_disputes")
     .select(
-      "id, order_id, reason, status, evidence_json, created_at, order:trc_p2p_orders!trc_p2p_disputes_order_id_fkey(id, direction, coin_qty, fiat_total, status, payment_method, proof_json, trader_user_id, customer_user_id)"
+      "id, order_id, reason, status, evidence_json, created_at, order:trc_p2p_orders!trc_p2p_disputes_order_id_fkey(id, direction, asset_unit, coin_qty, fiat_total, fiat_currency, status, payment_method, proof_json, delivery_details, trader_user_id, customer_user_id)"
     )
     .in("status", ["open", "under_review"])
     .order("created_at", { ascending: false })

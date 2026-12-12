@@ -14,6 +14,7 @@ import {
 import type { ClanRole, Profile } from "@/types/database";
 import { ROLE_META } from "@/lib/clan-config";
 import { getCountryFlag, normalizeCountryLabel } from "@/lib/geography";
+import { CitySelect, CountrySelect } from "@/components/ui/LocationPickers";
 import { isDemoAccount } from "@/lib/presentation";
 import { getGifterTierBadge } from "@/lib/public-profile";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
@@ -49,6 +50,7 @@ export function CommunityDirectoryClient({
 }) {
   const [query, setQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState<string>("all");
+  const [cityFilter, setCityFilter] = useState<string>("");
   const [communityFilter, setCommunityFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
@@ -79,6 +81,12 @@ export function CommunityDirectoryClient({
         return false;
       }
       if (
+        cityFilter &&
+        (p.city || "").trim().toLowerCase() !== cityFilter.trim().toLowerCase()
+      ) {
+        return false;
+      }
+      if (
         communityFilter !== "all" &&
         !item.communities.some((c) => c.id === communityFilter)
       ) {
@@ -102,7 +110,7 @@ export function CommunityDirectoryClient({
         .toLowerCase()
         .includes(q);
     });
-  }, [publicEntries, countryFilter, communityFilter, roleFilter, query]);
+  }, [publicEntries, countryFilter, cityFilter, communityFilter, roleFilter, query]);
 
   return (
     <div className="space-y-6">
@@ -146,7 +154,10 @@ export function CommunityDirectoryClient({
         <div className="trc-chip-row">
           <button
             type="button"
-            onClick={() => setCountryFilter("all")}
+            onClick={() => {
+              setCountryFilter("all");
+              setCityFilter("");
+            }}
             className={`shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-bold ${
               countryFilter === "all" ? "trc-gold-btn" : "trc-btn-quiet"
             }`}
@@ -157,7 +168,10 @@ export function CommunityDirectoryClient({
             <button
               key={country}
               type="button"
-              onClick={() => setCountryFilter(country)}
+              onClick={() => {
+                setCountryFilter(country);
+                setCityFilter("");
+              }}
               className={`shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-bold ${
                 countryFilter === country ? "trc-gold-btn" : "trc-btn-quiet"
               }`}
@@ -168,20 +182,45 @@ export function CommunityDirectoryClient({
         </div>
       )}
 
-      {/* Search + Affiliate Community + Role Filter Bar */}
+      {/* Search + Country/City Pickers + Affiliate Community + Role Filter Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-        <div className="sm:col-span-6 relative">
+        <div className="sm:col-span-4 relative">
           <Search className="h-4 w-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, @username, Lagos, London, Toronto, State of Origin..."
+            placeholder="Search name, @username, State of Origin..."
             className="trc-field pl-10"
           />
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-2">
+          <CountrySelect
+            value={countryFilter === "all" ? "" : countryFilter}
+            onChange={(nextCountry) => {
+              setCountryFilter(nextCountry || "all");
+              setCityFilter("");
+            }}
+            includeAllOption
+            allOptionLabel="All Countries"
+            className="trc-field font-bold"
+            ariaLabel="Filter directory by country"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <CitySelect
+            country={countryFilter === "all" ? "" : countryFilter}
+            value={cityFilter}
+            onChange={setCityFilter}
+            placeholder="All Cities"
+            className="trc-field font-bold"
+            ariaLabel="Filter directory by city"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
           <select
             value={communityFilter}
             onChange={(e) => setCommunityFilter(e.target.value)}
@@ -196,7 +235,7 @@ export function CommunityDirectoryClient({
           </select>
         </div>
 
-        <div className="sm:col-span-3">
+        <div className="sm:col-span-2">
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}

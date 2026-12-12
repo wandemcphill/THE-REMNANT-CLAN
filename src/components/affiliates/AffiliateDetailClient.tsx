@@ -45,12 +45,12 @@ import {
   getFormatSpec,
 } from "@/lib/tiktok-formats";
 import {
-  COUNTRIES_AND_DIASPORA,
   NIGERIAN_STATES_OF_ORIGIN,
   getCountryFlag,
   hasCompletedCommunityProfile,
   normalizeCountryLabel,
 } from "@/lib/geography";
+import { CitySelect, CountrySelect } from "@/components/ui/LocationPickers";
 import { MediaComposer } from "@/components/feed/MediaComposer";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { BattlesArenaClient } from "@/components/battles/BattlesArenaClient";
@@ -270,13 +270,6 @@ export function AffiliateDetailClient({
   const [giftCoins, setGiftCoins] = useState("500");
   const [giftName, setGiftName] = useState("Galaxy");
   const [loggingGift, setLoggingGift] = useState(false);
-
-  const selectedCountryOption = useMemo(
-    () =>
-      COUNTRIES_AND_DIASPORA.find((c) => c.name === profCountry) ||
-      COUNTRIES_AND_DIASPORA[0],
-    [profCountry]
-  );
 
   const likedSet = useMemo(() => new Set(myLikedPostIds), [myLikedPostIds]);
 
@@ -2015,20 +2008,16 @@ export function AffiliateDetailClient({
                   <label className="block text-[11px] text-zinc-400 mb-1">
                     Country Where You Are Based *
                   </label>
-                  <select
+                  <CountrySelect
                     value={profCountry}
-                    onChange={(e) => {
-                      setProfCountry(e.target.value);
+                    onChange={(nextCountry) => {
+                      setProfCountry(nextCountry);
                       setProfCity("");
                     }}
                     className="trc-field w-full"
-                  >
-                    {COUNTRIES_AND_DIASPORA.map((c) => (
-                      <option key={c.code} value={c.name}>
-                        {c.flag} {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    required
+                    ariaLabel="Country Where You Are Based"
+                  />
                 </div>
 
                 <div>
@@ -2051,32 +2040,16 @@ export function AffiliateDetailClient({
 
               <div>
                 <label className="block text-[11px] text-zinc-400 mb-1">
-                  City / State Where You Live (e.g. Lagos, London, Toronto) *
+                  City / State Where You Live *
                 </label>
-                <input
-                  type="text"
-                  required
+                <CitySelect
+                  country={profCountry}
                   value={profCity}
-                  onChange={(e) => setProfCity(e.target.value)}
-                  placeholder="Enter your city or state..."
+                  onChange={setProfCity}
+                  required
                   className="trc-field w-full"
+                  ariaLabel="City or State Where You Live"
                 />
-                {selectedCountryOption.popularCities.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {selectedCountryOption.popularCities
-                      .slice(0, 6)
-                      .map((city) => (
-                        <button
-                          key={city}
-                          type="button"
-                          onClick={() => setProfCity(city)}
-                          className="trc-btn-quiet text-[10px] cursor-pointer"
-                        >
-                          {city}
-                        </button>
-                      ))}
-                  </div>
-                )}
               </div>
 
               <div>
