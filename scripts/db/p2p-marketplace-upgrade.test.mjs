@@ -3,7 +3,7 @@
 //   - TRC Coin user_sells create -> cancel returns locked withdrawable_prize & capacity immediately
 //   - TikTok Coin user_buys full 4-step bilateral flow + rating_avg recomputation
 //   - TikTok Coin user_sells full flow + dispute -> admin_resolve refund restores capacity
-//   - Ledger reconciliation keeps other_non_contra = 0 throughout
+//   - Ledger reconciliation keeps other_non_contra = 0 and circulating sum conserved throughout
 // Runs ONLY against a FRESH disposable local replay database!
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -89,6 +89,10 @@ try {
       ])
     );
   }
+
+  const reconBefore = (
+    await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
+  ).rows[0].r;
 
   // Create approved trader and fund from treasury (conserving ledger sum)
   const traderId = await makeUser("mp_trader");
@@ -361,6 +365,14 @@ try {
   const recon = (
     await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
   ).rows[0].r;
+  const traderFinalBal = await getBalance(`trader:${traderId}:trc_coin`);
+  const traderEscrowFinal = await getBalance(`trader:${traderId}:trc_coin:escrow`);
+  const buyerFinalBal = await getBalance(`user:${buyerId}:trc_coin`);
+  const conservedCirculating =
+    Number(recon?.circulating_plus_treasury) === Number(reconBefore?.circulating_plus_treasury) &&
+    Number(recon?.opening_contra) === Number(reconBefore?.opening_contra);
+  const conservedParticipants =
+    traderFinalBal + traderEscrowFinal + buyerFinalBal === 100 && traderEscrowFinal === 0;
   const traderCards = (
     await admin.query("select * from public.trc_list_marketplace_traders(array[$1::uuid])", [
       profileRow.id,
@@ -371,11 +383,12 @@ try {
     "tiktok_coin: user_sells dispute refund + marketplace discovery + ledger conservation",
     resolvedAdmin.status === "admin_refunded" &&
       buyCapAfterRefund === 2000 &&
-      recon?.balanced === true &&
+      conservedCirculating &&
+      conservedParticipants &&
       Number(recon?.other_non_contra) === 0 &&
       traderCards?.supports_tiktok_coin === true &&
       Number(traderCards?.completed_orders) >= 2,
-    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, balanced=${recon?.balanced}, other_non_contra=${recon?.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
+    `status=${resolvedAdmin.status}, buyCap=${buyCapAfterRefund}, conservedCirculating=${conservedCirculating}, conservedParticipants=${conservedParticipants}, other_non_contra=${recon?.other_non_contra}, supports_tt=${traderCards?.supports_tiktok_coin}`
   );
 } catch (err) {
   pass("harness fatal", false, err?.message || String(err));
