@@ -23,8 +23,8 @@ export async function POST(request: Request) {
   );
   if (denied) return denied;
 
-  const body = (await request.json()) as { drawId?: string };
-  if (!body.drawId) {
+  const body = (await request.json().catch(() => null)) as { drawId?: string } | null;
+  if (!body?.drawId) {
     return NextResponse.json({ error: "drawId required" }, { status: 400 });
   }
 

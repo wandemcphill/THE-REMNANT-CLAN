@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import { PageHeader } from "@/components/layout/PageChrome";
@@ -77,6 +77,40 @@ export function WalletClient({
   const [convertAmount, setConvertAmount] = useState("");
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertNotice, setConvertNotice] = useState<string | null>(null);
+  const [giftHistory, setGiftHistory] = useState<
+    Array<{
+      id: string;
+      gift_kind: string;
+      gross_amount: number;
+      beneficiary_amount: number;
+      public_anonymous: boolean;
+      status: string;
+      created_at: string;
+      sender_user_id: string | null;
+      beneficiary_profile_id: string;
+      sender?: { username?: string; display_name?: string } | null;
+      recipient?: { username?: string; display_name?: string } | null;
+    }>
+  >([]);
+  const [giftHistoryLoaded, setGiftHistoryLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/gifts/history", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { gifts: [] }))
+      .then((json: { gifts?: typeof giftHistory }) => {
+        if (!cancelled && Array.isArray(json.gifts)) {
+          setGiftHistory(json.gifts);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setGiftHistoryLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [converting, setConverting] = useState(false);
   const convertingRef = useRef(false);
   const convertAttemptRef = useRef<LedgerAttempt | null>(null);
@@ -299,9 +333,18 @@ export function WalletClient({
                 Convert prize to ordinary
               </h2>
               <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
-                Raffle and Arena winnings land as Withdrawable Prize. Convert 1:1 to
-                Ordinary for gifts and raffles, or sell Ordinary on the marketplace to
-                cash out via a verified trader.
+                Raffle, Arena, and Box Game winnings land as{" "}
+                <strong className="text-[var(--trc-ink)]">Withdrawable Prize TRC</strong>. To
+                cash out to fiat via a verified trader, keep your balance as Withdrawable Prize
+                and sell it directly on{" "}
+                <Link
+                  href="/marketplace/sell"
+                  className="font-semibold text-[var(--trc-blue)] underline-offset-2 hover:underline"
+                >
+                  Marketplace → Sell
+                </Link>
+                . Only convert 1:1 to Ordinary if you want to spend coins on gifts, raffles,
+                stickers, or DM passes — conversion to Ordinary is one-way and cannot be reversed.
               </p>
             </div>
             <div className="flex flex-wrap items-end gap-2">
@@ -420,6 +463,60 @@ export function WalletClient({
                 </p>
               </li>
             ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="trc-sheet space-y-3 rounded-2xl p-4 sm:space-y-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">Gift history</h2>
+          <Link href="/stickers" className="text-xs font-semibold text-[var(--trc-blue)] hover:underline">
+            Sticker Shop →
+          </Link>
+        </div>
+        {!giftHistoryLoaded ? (
+          <p className="text-xs text-[var(--trc-ink-muted)]">Loading gift history…</p>
+        ) : giftHistory.length === 0 ? (
+          <EmptyState
+            variant="inline"
+            eyebrow="Gifting"
+            title="No gifts sent or received yet"
+            description="Appreciation gifts, gifted sticker packs, and classic contestant coin gifts will appear here."
+          />
+        ) : (
+          <ul className="trc-hairline-list">
+            {giftHistory.map((g) => {
+              const senderLabel = g.public_anonymous && !g.sender_user_id
+                ? "Anonymous supporter"
+                : g.sender?.display_name || (g.sender?.username ? `@${g.sender.username}` : "Member");
+              const recipientLabel =
+                g.recipient?.display_name ||
+                (g.recipient?.username ? `@${g.recipient.username}` : "Member");
+              const kindLabel =
+                g.gift_kind === "sticker_pack_gift"
+                  ? "Sticker Pack Gift"
+                  : g.gift_kind === "simple_appreciation"
+                    ? "Appreciation Gift"
+                    : "Classic Coin Gift";
+              return (
+                <li key={g.id} className="trc-hairline-item flex-wrap">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--trc-ink)]">
+                      {kindLabel} · {formatTrcCoin(g.gross_amount)} TRC
+                    </p>
+                    <p className="text-xs text-[var(--trc-ink-muted)]">
+                      {senderLabel} → {recipientLabel}
+                      {Number(g.beneficiary_amount ?? 0) > 0
+                        ? ` · Recipient credited ${formatTrcCoin(g.beneficiary_amount)} Prize TRC`
+                        : ""}
+                    </p>
+                  </div>
+                  <p className="shrink-0 rounded-md border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--trc-ink-soft)]">
+                    {g.status}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

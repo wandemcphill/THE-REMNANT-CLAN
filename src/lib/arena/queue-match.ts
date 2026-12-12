@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createArenaEvent, type ArenaEventEnvelope } from "@/lib/arena/events";
+import type { QuestionRecord } from "@/lib/arena/question-bank";
 import { NAIJA_QUIZ_SEED_PACK } from "@/lib/arena/question-bank-naija-seed";
 import {
   MatchmakingQueue,
@@ -48,12 +49,72 @@ export function claimKeepsEveryTicket(
   );
 }
 
+export async function loadQuizArenaRuntimeBank(db: {
+  from: (table: string) => any;
+}): Promise<QuestionRecord[]> {
+  try {
+    const { data, error } = await db
+      .from("trc_questions")
+      .select(
+        "id, question_family_id, prompt, options, correct_index, explanation, category, subcategory, difficulty, source, provenance, review_status, language",
+      )
+      .eq("review_status", "approved")
+      .limit(200);
+    if (error || !Array.isArray(data) || data.length === 0) {
+      return [...NAIJA_QUIZ_SEED_PACK];
+    }
+    const dbRecords: QuestionRecord[] = [];
+    const seenPrompts = new Set<string>();
+    for (const row of data as Array<Record<string, unknown>>) {
+      const options = Array.isArray(row.options)
+        ? row.options.map((o) => String(o)).filter((o) => o.length > 0)
+        : [];
+      const correctIndex = Number(row.correct_index ?? -1);
+      const prompt = String(row.prompt ?? "").trim();
+      if (!prompt || options.length < 2 || correctIndex < 0 || correctIndex >= options.length) {
+        continue;
+      }
+      const normPrompt = prompt.toLowerCase();
+      if (seenPrompts.has(normPrompt)) continue;
+      seenPrompts.add(normPrompt);
+      const diff = String(row.difficulty ?? "medium");
+      dbRecords.push({
+        id: String(row.id),
+        questionFamilyId: String(row.question_family_id || row.id),
+        prompt,
+        options,
+        correctIndex,
+        explanation: String(row.explanation ?? ""),
+        category: String(row.category ?? "culture"),
+        subcategory: String(row.subcategory ?? "general"),
+        difficulty: diff === "easy" || diff === "hard" ? diff : "medium",
+        source: String(row.source ?? "TRC Editorial Question Bank"),
+        provenance: String(row.provenance ?? "trc_questions"),
+        reviewStatus: "approved",
+        language: String(row.language ?? "en"),
+        collections: ["naija_quiz", "global"],
+      });
+    }
+    // Merge with curated Naija Quiz seed pack so every category stays populated
+    for (const seed of NAIJA_QUIZ_SEED_PACK) {
+      if (!seenPrompts.has(seed.prompt.toLowerCase())) {
+        seenPrompts.add(seed.prompt.toLowerCase());
+        dbRecords.push(seed);
+      }
+    }
+    return dbRecords.length >= 5 ? dbRecords : [...NAIJA_QUIZ_SEED_PACK];
+  } catch {
+    return [...NAIJA_QUIZ_SEED_PACK];
+  }
+}
+
 export function buildQueuedQuizMatch(input: {
   mode: MatchmakingQueueMode;
   participantIds: readonly string[];
   serverRngSalt: string;
   nowMs: number;
   matchId?: string;
+  quizBank?: ReadonlyArray<QuestionRecord>;
 }): {
   matchId: string;
   initialEngine: OrchestratedEngineState;
@@ -65,12 +126,14 @@ export function buildQueuedQuizMatch(input: {
   }
   const matchId = input.matchId ?? randomUUID();
   const quizMode = input.mode === "three_player" ? "three_player" : "duel_1v1";
+  const bank =
+    input.quizBank && input.quizBank.length >= 5 ? input.quizBank : NAIJA_QUIZ_SEED_PACK;
   const { state, events } = createQuizArenaMatch({
     matchId,
     mode: quizMode,
     participantIds: [...input.participantIds],
     participantExposedFamilyIds: {},
-    bank: NAIJA_QUIZ_SEED_PACK,
+    bank,
     questionCount: 5,
     seed: `${salt}:${matchId}`,
     nowMs: input.nowMs,
@@ -90,6 +153,7 @@ export function buildQueuedMatch(input: {
   matchId?: string;
   chaseBank?: ReadonlyArray<ChaseQuestionItem>;
   chaseRules?: Partial<ChaseRulesConfig>;
+  quizBank?: ReadonlyArray<QuestionRecord>;
 }): {
   matchId: string;
   initialEngine: OrchestratedEngineState;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Gift, Lock, Search, Sparkles, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageChrome";
 import {
@@ -43,6 +43,18 @@ export function StickerMarketplaceClient({
   } | null>(null);
   const [giftingBusy, setGiftingBusy] = useState(false);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const attemptKeysRef = useRef<Map<string, string>>(new Map());
+
+  const getAttemptKey = (sig: string) => {
+    const existing = attemptKeysRef.current.get(sig);
+    if (existing) return existing;
+    const key =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    attemptKeysRef.current.set(sig, key);
+    return key;
+  };
 
   useEffect(() => {
     if (!giftPackTarget) return;
@@ -70,13 +82,11 @@ export function StickerMarketplaceClient({
 
   async function handleConfirmGiftPack() {
     if (!giftPackTarget || !selectedRecipient || giftingBusy) return;
+    const sig = `gift:${giftPackTarget.id}:${selectedRecipient.id}`;
+    const idempotencyKey = getAttemptKey(sig);
     setGiftingBusy(true);
     setBanner(null);
     try {
-      const idempotencyKey =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
       const res = await fetch("/api/stickers/gift", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -89,9 +99,11 @@ export function StickerMarketplaceClient({
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
+        if (res.status >= 400 && res.status < 500) attemptKeysRef.current.delete(sig);
         setBanner({ tone: "error", text: data.error || "Could not gift sticker pack." });
         return;
       }
+      attemptKeysRef.current.delete(sig);
       setBanner({
         tone: "success",
         text: `Gifted ${giftPackTarget.title} permanently to @${selectedRecipient.username}!`,
@@ -99,6 +111,8 @@ export function StickerMarketplaceClient({
       setGiftPackTarget(null);
       setSelectedRecipient(null);
       setRecipientQuery("");
+    } catch {
+      setBanner({ tone: "error", text: "Network error gifting sticker pack. Retry safely." });
     } finally {
       setGiftingBusy(false);
     }
@@ -141,30 +155,34 @@ export function StickerMarketplaceClient({
       setBanner({ tone: "error", text: "Sign in to unlock TRC sticker packs." });
       return;
     }
+    const sig = `buy:${pack.id}`;
+    const idempotencyKey = getAttemptKey(sig);
     setBusyPackId(pack.id);
     setBanner(null);
     try {
-      const idempotencyKey =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `mkt-${pack.id}-${Date.now()}`;
       const res = await fetch("/api/stickers/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ packId: pack.id, idempotencyKey }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok) {
-        setBanner({ tone: "error", text: json.error || "Purchase failed." });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        purchase?: { ownership_id?: string | null };
+      };
+      if (!res.ok || (json.purchase && !json.purchase.ownership_id)) {
+        if (res.status >= 400 && res.status < 500) attemptKeysRef.current.delete(sig);
+        setBanner({ tone: "error", text: json.error || "Purchase did not confirm ownership. Please retry." });
         return;
       }
+      attemptKeysRef.current.delete(sig);
       setOwnedIds((prev) => Array.from(new Set([...prev, pack.id])));
       setBanner({
         tone: "success",
         text: `Unlocked "${pack.title}" permanently! Use it across Chase, Arena, and DMs with no extra per-send cost.`,
       });
     } catch {
-      setBanner({ tone: "error", text: "Network error purchasing sticker pack." });
+      setBanner({ tone: "error", text: "Network error purchasing sticker pack. Retry safely." });
     } finally {
       setBusyPackId(null);
     }

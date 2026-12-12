@@ -1,5 +1,16 @@
 import type { ArenaEventEnvelope, CompetitionGameType } from "./events";
 import type { ProjectedChaseView } from "@/lib/games/chase";
+import type { DiceRaceState } from "@/lib/games/dice-race";
+import type { DropZoneState } from "@/lib/games/drop-zone";
+import type { ProjectedGameShowView } from "@/lib/games/game-show";
+import type { RollAndDropState } from "@/lib/games/roll-and-drop";
+
+export interface LastRoundRevealSummary {
+  round: number;
+  prompt: string;
+  correctOption: string;
+  explanation?: string;
+}
 
 export type SpectatorViewMode = "full_broadcast" | "low_data";
 export type ViewerRole = "spectator" | "contestant" | "host" | "commentator";
@@ -67,6 +78,11 @@ export interface AuthoritativeMatchState {
     finalBracketResults?: Record<string, string>;
   };
   chaseView?: ProjectedChaseView;
+  lastRoundReveal?: LastRoundRevealSummary | null;
+  gameShowView?: ProjectedGameShowView;
+  diceRaceState?: DiceRaceState;
+  dropZoneState?: DropZoneState;
+  rollAndDropState?: RollAndDropState;
 }
 
 export interface ProjectMatchViewOptions {
@@ -136,6 +152,11 @@ export interface ProjectedMatchState {
     finalBracketResults?: Record<string, string>;
   };
   chaseView?: ProjectedChaseView;
+  lastRoundReveal?: LastRoundRevealSummary | null;
+  gameShowView?: ProjectedGameShowView;
+  diceRaceState?: DiceRaceState;
+  dropZoneState?: DropZoneState;
+  rollAndDropState?: RollAndDropState;
 }
 
 /**
@@ -232,6 +253,11 @@ export function projectMatchStateForViewer(
     upcomingQuestionCount: state.upcomingQuestions.length,
     ...(state.gameShowMeta ? { gameShowMeta: state.gameShowMeta } : {}),
     ...(state.chaseView ? { chaseView: state.chaseView } : {}),
+    ...(state.lastRoundReveal ? { lastRoundReveal: state.lastRoundReveal } : {}),
+    ...(state.gameShowView ? { gameShowView: state.gameShowView } : {}),
+    ...(state.diceRaceState ? { diceRaceState: state.diceRaceState } : {}),
+    ...(state.dropZoneState ? { dropZoneState: state.dropZoneState } : {}),
+    ...(state.rollAndDropState ? { rollAndDropState: state.rollAndDropState } : {}),
   };
 
   if (!isLowData && state.recentAnimationHistory) {

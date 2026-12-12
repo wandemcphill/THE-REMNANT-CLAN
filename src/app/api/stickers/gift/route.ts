@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { broadcastLiveRoomGift } from "@/lib/gifts/room-gift-broadcast";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -39,6 +40,28 @@ export async function POST(request: Request) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  const giftRow = data as {
+    gift_id?: string;
+    idempotent?: boolean;
+    pack_title?: string;
+    cover_asset_url?: string;
+    price_trc?: number;
+  } | null;
+
+  if (giftRow && !giftRow.idempotent && giftRow.gift_id) {
+    void broadcastLiveRoomGift({
+      contextType,
+      contextId,
+      senderUserId: user.id,
+      recipientUserId,
+      giftId: giftRow.gift_id,
+      kind: "sticker_pack_gift",
+      title: giftRow.pack_title || "Sticker Pack",
+      priceTrc: Number(giftRow.price_trc ?? 0),
+      assetUrl: giftRow.cover_asset_url ?? null,
+    });
   }
 
   return NextResponse.json({ ok: true, gift: data });

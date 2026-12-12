@@ -17,21 +17,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Match QuizArenaClient host builder (clan_staff). RLS also enforces this;
-  // fail closed here so a broken policy cannot open packs for ordinary members.
-  const { data: me } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
-  const denied = denyUnlessPrivilege(
-    { userId: user?.id ?? null, role: (me as Profile | null)?.role },
-    "clan_staff",
-    {
-      unauth: "Sign in required",
-      forbid: "Only TRC staff can open a quiz pack",
-    }
-  );
-  if (denied || !user) {
-    return denied ?? NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  if (!user) {
+    return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null);
@@ -42,6 +29,46 @@ export async function POST(request: Request) {
 
   const affiliateId =
     typeof body?.affiliateId === "string" && body.affiliateId ? body.affiliateId : null;
+
+  // Allow global clan_staff OR authorised affiliate host/moderator when launching inside an affiliate hub
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const staffDenied = denyUnlessPrivilege(
+    { userId: user.id, role: (me as Profile | null)?.role },
+    "clan_staff",
+    {
+      unauth: "Sign in required",
+      forbid: "Only TRC staff or authorised affiliate hosts can open a quiz pack",
+    },
+  );
+
+  if (staffDenied) {
+    let affiliateAllowed = false;
+    if (affiliateId) {
+      const [{ data: aff }, { data: affMod }] = await Promise.all([
+        supabase
+          .from("affiliate_communities")
+          .select("id")
+          .eq("id", affiliateId)
+          .eq("owner_id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("affiliate_moderators")
+          .select("id")
+          .eq("affiliate_id", affiliateId)
+          .eq("user_id", user.id)
+          .maybeSingle(),
+      ]);
+      affiliateAllowed = Boolean(aff || affMod);
+    }
+    if (!affiliateAllowed) {
+      return staffDenied;
+    }
+  }
 
   const { data: created, error } = await supabase
     .from("quiz_sessions")
