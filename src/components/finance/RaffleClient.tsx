@@ -28,6 +28,8 @@ type Draw = {
   seed_reveal?: string | null;
   gross_pool: number | string;
   prize_pool: number | string;
+  sponsorship_pool?: number | string | null;
+  lead_sponsors?: string[];
   config_frozen: boolean;
   audience_scope?: "all" | "subscribers_only";
 };
@@ -48,7 +50,40 @@ type Props = {
   ordinaryBalance?: number;
   promotionalBalance?: number;
   winners?: RaffleWinnerRow[];
+  serverNowMs?: number;
 };
+
+function formatLagosDate(iso: string | null | undefined) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Lagos",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+function formatLagosTime(iso: string | null | undefined) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Lagos",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(11, 16);
+  }
+}
 
 function newPurchaseKey(drawId: string, userId: string, qty: number) {
   const rand =
@@ -79,6 +114,7 @@ export function RaffleClient({
   ordinaryBalance = 0,
   promotionalBalance = 0,
   winners = [],
+  serverNowMs,
 }: Props) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [promoSpend, setPromoSpend] = useState<Record<string, number>>({});
@@ -89,10 +125,16 @@ export function RaffleClient({
   const [ticketCounts, setTicketCounts] = useState(myTickets);
   const [drawState, setDrawState] = useState(draws);
   const [winnerRows, setWinnerRows] = useState(winners);
-  /** Stable key per in-flight / retryable purchase intent (drawId+qty). */
+  const [ordBal, setOrdBal] = useState(ordinaryBalance);
+  const [promoBal, setPromoBal] = useState(promotionalBalance);
+  const [nowMs, setNowMs] = useState<number>(() => serverNowMs ?? Date.now());
+  /** Stable key per in-flight / retryable purchase intent (drawId+qty+promo). */
   const pendingKeys = useRef<Record<string, string>>({});
 
-  const intentKey = useCallback((drawId: string, qty: number) => `${drawId}:${qty}`, []);
+  const intentKey = useCallback(
+    (drawId: string, qty: number, promo: number) => `${drawId}:${qty}:${promo.toFixed(4)}`,
+    [],
+  );
 
   useEffect(() => {
     setDrawState(draws);
@@ -106,13 +148,26 @@ export function RaffleClient({
     setWinnerRows(winners);
   }, [winners]);
 
+  useEffect(() => {
+    setOrdBal(ordinaryBalance);
+  }, [ordinaryBalance]);
+
+  useEffect(() => {
+    setPromoBal(promotionalBalance);
+  }, [promotionalBalance]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   async function refreshAfterPurchase(drawId: string) {
     const supabase = createClient();
-    const [{ data: drawRow }, { data: tickets }] = await Promise.all([
+    const [{ data: drawRow }, { data: tickets }, walletRes] = await Promise.all([
       supabase
         .from("trc_raffle_draws")
         .select(
-          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, seed_reveal, gross_pool, prize_pool, config_frozen, audience_scope"
+          "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, seed_reveal, gross_pool, prize_pool, sponsorship_pool, config_frozen, audience_scope"
         )
         .eq("id", drawId)
         .maybeSingle(),
@@ -123,6 +178,9 @@ export function RaffleClient({
             .eq("draw_id", drawId)
             .eq("user_id", currentUser.id)
         : Promise.resolve({ data: [] as Array<{ draw_id: string }> }),
+      currentUser
+        ? supabase.rpc("trc_coin_wallet_summary")
+        : Promise.resolve({ data: null }),
     ]);
 
     if (drawRow) {
@@ -135,6 +193,13 @@ export function RaffleClient({
         const others = prev.filter((t) => t.draw_id !== drawId);
         return [...others, { draw_id: drawId, count: tickets.length }];
       });
+    }
+    const walletData = walletRes?.data as {
+      classifications?: { ordinary?: number; promotional?: number };
+    } | null;
+    if (walletData?.classifications) {
+      setOrdBal(Number(walletData.classifications.ordinary ?? 0));
+      setPromoBal(Number(walletData.classifications.promotional ?? 0));
     }
   }
 
@@ -177,17 +242,17 @@ export function RaffleClient({
     const promo = Math.min(
       Math.max(0, Number(promoSpend[draw.id] || 0)),
       total,
-      promotionalBalance
+      promoBal
     );
     const ordinary = total - promo;
-    if (ordinary > ordinaryBalance) {
+    if (ordinary > ordBal) {
       setMsg(
         `Need ${formatTrcCoin(ordinary)} Ordinary TRC (after ${formatTrcCoin(promo)} Promotional).`
       );
       return;
     }
 
-    const ik = intentKey(draw.id, n);
+    const ik = intentKey(draw.id, n, promo);
     if (!pendingKeys.current[ik]) {
       pendingKeys.current[ik] = newPurchaseKey(draw.id, currentUser.id, n);
     }
@@ -229,14 +294,25 @@ export function RaffleClient({
     }
   }
 
-  function onQtyChange(drawId: string, qty: number) {
-    setCounts((prev) => ({ ...prev, [drawId]: qty }));
-    // Changing quantity is a new intended purchase — drop old pending key for other qtys
+  function clearStalePendingKeys(drawId: string, keepKey?: string) {
     for (const key of Object.keys(pendingKeys.current)) {
-      if (key.startsWith(`${drawId}:`) && key !== intentKey(drawId, qty)) {
+      if (key.startsWith(`${drawId}:`) && key !== keepKey) {
         delete pendingKeys.current[key];
       }
     }
+  }
+
+  function onQtyChange(drawId: string, qty: number) {
+    setCounts((prev) => ({ ...prev, [drawId]: qty }));
+    const curPromo = Math.max(0, Number(promoSpend[drawId] || 0));
+    clearStalePendingKeys(drawId, intentKey(drawId, qty, curPromo));
+  }
+
+  function onPromoChange(drawId: string, nextPromo: number) {
+    const clean = Number.isFinite(nextPromo) ? Math.max(0, nextPromo) : 0;
+    setPromoSpend((prev) => ({ ...prev, [drawId]: clean }));
+    const curQty = counts[drawId] || 1;
+    clearStalePendingKeys(drawId, intentKey(drawId, curQty, clean));
   }
 
   if (loadError) {
@@ -297,8 +373,8 @@ export function RaffleClient({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--trc-border)] pb-3">
           <p className="trc-eyebrow">Available Balances</p>
           <p className="text-sm font-semibold tabular-nums text-[var(--trc-ink)]">
-            Ordinary {formatTrcCoin(ordinaryBalance)} <span className="text-[var(--trc-ink-muted)]">·</span> Promotional{" "}
-            {formatTrcCoin(promotionalBalance)}
+            Ordinary {formatTrcCoin(ordBal)} <span className="text-[var(--trc-ink-muted)]">·</span> Promotional{" "}
+            {formatTrcCoin(promoBal)}
           </p>
         </div>
         <div className="space-y-1 text-sm text-[var(--trc-ink-soft)]">
@@ -348,9 +424,19 @@ export function RaffleClient({
                     draw.seed_commit &&
                       draw.sales_close_at &&
                       draw.draw_at &&
-                      new Date(draw.sales_close_at).getTime() > Date.now()
+                      new Date(draw.sales_close_at).getTime() > nowMs
                   )
                 : false;
+            const audienceAllowed =
+              draw.audience_scope !== "subscribers_only" ||
+              !currentUser ||
+              Boolean(currentUser.is_subscriber) ||
+              currentUser.role === "mumcy_imisi" ||
+              currentUser.role === "chief_moderator";
+            const atTicketLimit = owned >= 10;
+            const drawDateLabel = formatLagosDate(draw.draw_at);
+            const closeTimeLabel = formatLagosTime(draw.sales_close_at);
+            const sponsorPoolAmt = Number(draw.sponsorship_pool ?? 0);
             const drawWinners = (winnersByDraw[draw.id] || []).sort(
               (a, b) => a.rank - b.rank
             );
@@ -366,6 +452,11 @@ export function RaffleClient({
                 <div className="min-w-0">
                   <p className="font-medium text-[var(--trc-ink)]">
                     {WEEKDAYS[draw.weekday]}
+                    {drawDateLabel ? (
+                      <span className="ml-1.5 text-xs font-normal text-[var(--trc-ink-muted)]">
+                        · {drawDateLabel}
+                      </span>
+                    ) : null}
                     {draw.audience_scope === "subscribers_only" ? (
                       <span className="ml-2 rounded-full border border-[var(--trc-border-strong)] bg-[var(--trc-blue-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--trc-blue)]">
                         Subscribers only
@@ -395,14 +486,21 @@ export function RaffleClient({
                   </p>
                   <p className="text-sm text-[var(--trc-ink-muted)]">
                     {formatTrcCoin(draw.ticket_price)} TRC / ticket · {draw.winner_count}{" "}
-                    winner(s) · {draw.draw_time_local} LAGOS
+                    winner(s) · Draw {draw.draw_time_local} WAT
+                    {closeTimeLabel ? ` (closes ${closeTimeLabel} WAT)` : ""}
                   </p>
                   <p className="text-xs text-[var(--trc-ink-muted)] tabular-nums">
                     Pool {formatTrcCoin(draw.gross_pool)} · Prize{" "}
-                    {formatTrcCoin(draw.prize_pool)} · You hold {owned}/10
+                    {formatTrcCoin(draw.prize_pool)}
+                    {sponsorPoolAmt > 0 ? ` · Sponsored ${formatTrcCoin(sponsorPoolAmt)}` : ""} · You hold {owned}/10
                     {draw.seed_commit ? " · commit published" : " · awaiting commit"}
                     {reveal ? ` · reveal ${reveal}` : ""}
                   </p>
+                  {draw.lead_sponsors && draw.lead_sponsors.length > 0 ? (
+                    <p className="mt-0.5 text-xs font-medium text-[var(--trc-gold)]">
+                      Sponsored by {draw.lead_sponsors.join(", ")}
+                    </p>
+                  ) : null}
                   {drawWinners.length > 0 ? (
                     <div className="mt-1 space-y-1">
                       <p
@@ -446,7 +544,7 @@ export function RaffleClient({
                           type="number"
                           min={1}
                           max={Math.max(1, 10 - owned)}
-                          disabled={busy || !salesOpen || !currentUser}
+                          disabled={busy || !salesOpen || !currentUser || !audienceAllowed || atTicketLimit}
                           className="trc-field w-full sm:w-20 disabled:opacity-50"
                           value={counts[draw.id] || 1}
                           onChange={(e) => onQtyChange(draw.id, Number(e.target.value))}
@@ -459,26 +557,37 @@ export function RaffleClient({
                           type="number"
                           min={0}
                           step={1}
-                          disabled={busy || !salesOpen || !currentUser}
+                          disabled={busy || !salesOpen || !currentUser || !audienceAllowed || atTicketLimit}
                           className="trc-field w-full sm:w-28 disabled:opacity-50"
                           value={promoSpend[draw.id] ?? 0}
-                          onChange={(e) =>
-                            setPromoSpend((prev) => ({
-                              ...prev,
-                              [draw.id]: Number(e.target.value),
-                            }))
-                          }
+                          onChange={(e) => onPromoChange(draw.id, Number(e.target.value))}
                           aria-label="Promotional TRC to spend"
                           title="Promotional TRC to apply"
                         />
                       </label>
                       <button
                         type="button"
-                        disabled={busy || !salesOpen || !consent || !ageOk || !currentUser}
+                        disabled={
+                          busy ||
+                          !salesOpen ||
+                          !consent ||
+                          !ageOk ||
+                          !currentUser ||
+                          !audienceAllowed ||
+                          atTicketLimit
+                        }
                         className="trc-gold-btn min-h-11 rounded-xl px-4 text-sm disabled:opacity-100 disabled:bg-[var(--trc-surface-2)] disabled:text-[var(--trc-ink-muted)] disabled:border disabled:border-[var(--trc-border)] disabled:shadow-none disabled:cursor-not-allowed sm:min-h-[2.75rem]"
                         onClick={() => void buy(draw)}
                       >
-                        {busy ? "Submitting…" : salesOpen ? "Enter" : "Sales closed"}
+                        {busy
+                          ? "Submitting…"
+                          : !audienceAllowed
+                            ? "Subscribers only"
+                            : atTicketLimit
+                              ? "Max 10/10"
+                              : salesOpen
+                                ? "Enter"
+                                : "Sales closed"}
                       </button>
                     </>
                   ) : (

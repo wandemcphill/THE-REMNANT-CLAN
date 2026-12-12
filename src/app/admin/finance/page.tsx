@@ -67,7 +67,8 @@ export default async function AdminFinancePage() {
         "id, weekday, ticket_price, status, sales_close_at, draw_at, seed_commit, selection_algorithm_version, winner_count, audience_scope, config_frozen, platform_fee_bps, fee_frozen_at"
       )
       .not("draw_at", "is", null)
-      .order("draw_at", { ascending: true }),
+      .order("draw_at", { ascending: false })
+      .limit(45),
     supabase
       .from("trc_raffle_draws")
       .select("id, weekday, ticket_price, status, sales_close_at, draw_at")

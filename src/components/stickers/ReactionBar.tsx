@@ -19,6 +19,19 @@ export interface LiveReactionEvent {
   sentAtMs: number;
 }
 
+export interface LiveRoomGiftEvent {
+  id: string;
+  senderUserId: string;
+  senderName: string;
+  recipientUserId: string;
+  recipientName: string;
+  kind: "simple_appreciation" | "sticker_pack_gift";
+  title: string;
+  priceTrc: number;
+  assetUrl: string | null;
+  sentAtMs: number;
+}
+
 export interface ReactionBarProps {
   matchId: string;
   viewerUserId?: string;
@@ -39,8 +52,9 @@ export function ReactionBar({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feed, setFeed] = useState<LiveReactionEvent[]>([]);
+  const [giftFeed, setGiftFeed] = useState<LiveRoomGiftEvent[]>([]);
 
-  // Subscribe to lightweight match reaction broadcasts on canonical arena channel
+  // Subscribe to lightweight match reaction & gift broadcasts on canonical arena channel
   useEffect(() => {
     if (!matchId || muted) return;
     let active = true;
@@ -53,6 +67,14 @@ export function ReactionBar({
           if (!active || !payload) return;
           const evt = payload as LiveReactionEvent;
           setFeed((prev) => [...prev.slice(-4), evt]);
+        })
+        .on("broadcast", { event: "match_gift" }, ({ payload }) => {
+          if (!active || !payload) return;
+          const evt = payload as LiveRoomGiftEvent;
+          setGiftFeed((prev) => {
+            if (prev.some((g) => g.id === evt.id)) return prev;
+            return [...prev.slice(-2), evt];
+          });
         })
         .subscribe();
       cleanup = () => {
@@ -105,6 +127,7 @@ export function ReactionBar({
     setMuted(next);
     if (next) {
       setFeed([]);
+      setGiftFeed([]);
       setPickerOpen(false);
     }
     if (!viewerUserId) return;
@@ -123,6 +146,32 @@ export function ReactionBar({
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 space-y-2.5">
+      {!muted && giftFeed.length > 0 ? (
+        <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-xs">
+          {giftFeed.map((g) => (
+            <span
+              key={g.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-400/20 px-3 py-1 text-amber-100 font-semibold"
+            >
+              {g.assetUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={g.assetUrl}
+                  alt={g.title}
+                  className="h-5 w-5 object-contain"
+                />
+              ) : (
+                <Gift className="h-3.5 w-3.5 text-amber-300" />
+              )}
+              <span>
+                {g.senderName} gifted <strong>{g.title}</strong> to {g.recipientName}
+                {g.priceTrc > 0 ? ` (${g.priceTrc} TRC)` : ""}
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
       {!muted && feed.length > 0 ? (
         <div
           aria-live="polite"

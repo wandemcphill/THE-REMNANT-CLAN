@@ -15,6 +15,7 @@ import { ChaseStage, type ChasePlayerIdentity } from "@/components/games/ChaseSt
 import { DiceRaceStage } from "@/components/games/DiceRaceStage";
 import { DropZoneStage } from "@/components/games/DropZoneStage";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
+import type { PenaltyZone } from "@/lib/games/penalty-clash";
 import { QuizGameShowStage } from "@/components/games/QuizGameShowStage";
 import { TournamentBracketView } from "@/components/tournaments/TournamentBracketView";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
@@ -44,6 +45,7 @@ export interface LiveArenaSpectatorShellProps {
   onChaseHotSeat?: (optionId: string) => void;
   onChaseChaser?: (optionId: string) => void;
   onChaseAdvance?: () => void;
+  onPenaltySelectZone?: (zone: PenaltyZone) => void;
   onOpenProfile?: (userId: string) => void;
   chaseReactionSlot?: ReactNode;
   chasePostMatchSlot?: ReactNode;
@@ -77,6 +79,7 @@ export function LiveArenaSpectatorShell({
   onChaseHotSeat,
   onChaseChaser,
   onChaseAdvance,
+  onPenaltySelectZone,
   onOpenProfile,
   chaseReactionSlot,
   chasePostMatchSlot,
@@ -344,6 +347,8 @@ export function LiveArenaSpectatorShell({
             mode={mode}
             viewerUserId={viewerUserId}
             playerLabels={playerNames}
+            onSelectZone={onPenaltySelectZone}
+            disabled={actionBusy}
           />
         ) : stage.gameType === "dice_race" && !("board" in stage) ? (
           <DiceRaceStage
@@ -420,6 +425,19 @@ export function LiveArenaSpectatorShell({
                   {stage.projection.activeQuestion.explanation}
                 </p>
               )}
+            {stage.projection.lastRoundReveal && !stage.projection.activeQuestion.answerRevealed && (
+              <div className="rounded-xl border border-emerald-400/25 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-100 space-y-0.5">
+                <p className="font-semibold">
+                  Previous Q{stage.projection.lastRoundReveal.round} Answer:{" "}
+                  <span className="text-white">{stage.projection.lastRoundReveal.correctOption}</span>
+                </p>
+                {stage.projection.lastRoundReveal.explanation ? (
+                  <p className="text-[11px] text-emerald-200/85">
+                    {stage.projection.lastRoundReveal.explanation}
+                  </p>
+                ) : null}
+              </div>
+            )}
           </div>
         ) : (
           <EmptyState

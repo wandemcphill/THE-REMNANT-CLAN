@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 220" width="256" height="220" fill="none">
-  <rect x="14" y="14" width="228" height="192" rx="34" fill="#121216" fill-opacity="0.92" stroke="#38bdf8" stroke-width="4"/>
-  <rect x="22" y="22" width="212" height="176" rx="28" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
-  <circle cx="128" cy="70" r="42" fill="#38bdf8" opacity="0.22" stroke="#38bdf8" stroke-width="3"/>
-  <text x="128" y="81" text-anchor="middle" font-family="system-ui,Segoe UI Emoji,sans-serif" font-weight="900" font-size="34" fill="#38bdf8">✈</text>
-  <text x="128" y="156" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="21" fill="#ffffff">Japa</text>
-  <rect x="78" y="182" width="100" height="16" rx="8" fill="#38bdf8" fill-opacity="0.2"/>
-  <text x="128" y="193" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="9" letter-spacing="1.8" fill="#38bdf8">TRC SLANG</text>
+  <defs>
+    <radialGradient id="g-japa" cx="50%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0d0d12" stop-opacity="0.96"/>
+    </radialGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="196" rx="34" fill="url(#g-japa)" stroke="#38bdf8" stroke-width="3.5"/>
+  <rect x="20" y="20" width="216" height="180" rx="28" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5"/>
+  <g transform="translate(128, 74) scale(1.08)">
+    
+        <polygon points="-28,6 28,-20 8,24 -2,8" fill="#38bdf8" stroke="#fef3c7" stroke-width="2.5" stroke-linejoin="round"/>
+        <line x1="28" y1="-20" x2="-2" y2="8" stroke="#0c0c10" stroke-width="2.5"/>
+        <path d="M-28 20 Q-16 18 -8 24" fill="none" stroke="#fef3c7" stroke-width="2.5" stroke-dasharray="4 4"/>
+  </g>
+  <text x="128" y="156" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="20" fill="#ffffff">Japa</text>
+  <rect x="74" y="182" width="108" height="16" rx="8" fill="#38bdf8" fill-opacity="0.22"/>
+  <text x="128" y="193" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="9" letter-spacing="1.6" fill="#38bdf8">TRC STICKER</text>
 </svg>

@@ -93,6 +93,8 @@ export interface ArenaMatchSummary {
   prizeVerified: boolean;
   /** Public lobby scoreboard hint; null while live / delayed / unknown. */
   winnerId: string | null;
+  /** Participant user IDs for public lobby discovery (display names resolved client-side). */
+  participantIds?: string[];
 }
 
 export interface ArenaStoreAdapter {
@@ -158,6 +160,20 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
       prizeVerified: Boolean(rec.prizeFunding && canAdvertisePrizePool(rec.prizeFunding)),
       winnerId:
         rec.status === "completed" ? extractArenaWinnerUserId(rec.engine) : null,
+      participantIds:
+        rec.engine.gameType === "quiz_arena"
+          ? [...rec.engine.state.participantIds]
+          : rec.engine.gameType === "chase"
+            ? [...rec.engine.state.participantIds]
+            : rec.engine.gameType === "penalty_clash"
+              ? [rec.engine.state.shooterId, rec.engine.state.keeperId]
+              : rec.engine.gameType === "quiz_game_show"
+                ? rec.engine.state.contestants.map((c) => c.userId)
+                : rec.engine.gameType === "dice_race"
+                  ? [...rec.engine.state.playerIds]
+                  : rec.engine.gameType === "drop_zone"
+                    ? Object.keys(rec.engine.state.scores)
+                    : Object.keys(rec.engine.state.deck.scores),
     }));
   }
 
@@ -712,7 +728,7 @@ export class ArenaServerService {
     mode: SpectatorViewMode;
     viewerRole: ViewerRole;
     viewerUserId?: string;
-  }): Promise<ReconnectSyncResponse & { payloadBytes: number }> {
+  }): Promise<ReconnectSyncResponse & { payloadBytes: number; broadcastDelayMs: number }> {
     let record = await this.store.getMatch(input.matchId);
     if (!record) {
       throw new Error(`Arena match ${input.matchId} not found`);
@@ -763,8 +779,19 @@ export class ArenaServerService {
         broadcastPending: true,
         recentAnimationHistory: undefined,
         tournamentBracketSpoiler: undefined,
+        chaseView: undefined,
+        gameShowMeta: undefined,
+        gameShowView: undefined,
+        diceRaceState: undefined,
+        dropZoneState: undefined,
+        rollAndDropState: undefined,
+        lastRoundReveal: undefined,
       };
-      const safeResponse = { ...sync, snapshot: safeSnapshot };
+      const safeResponse = {
+        ...sync,
+        snapshot: safeSnapshot,
+        broadcastDelayMs: record.broadcastDelayMs,
+      };
       return {
         ...safeResponse,
         payloadBytes: measureSerializedBytes(safeResponse),
@@ -773,6 +800,7 @@ export class ArenaServerService {
 
     return {
       ...sync,
+      broadcastDelayMs: record.broadcastDelayMs,
       payloadBytes: measureSerializedBytes(sync),
     };
   }

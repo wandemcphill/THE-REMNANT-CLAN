@@ -35,6 +35,7 @@ interface SnapshotApiResponse {
   highestSeq?: number;
   requiresFullSnapshot?: boolean;
   payloadBytes?: number;
+  broadcastDelayMs?: number;
   resolvedViewerRole?: ViewerRole;
   isParticipant?: boolean;
   error?: string;
@@ -58,6 +59,34 @@ function buildStageFromSnapshot(snapshot: ProjectedMatchState): SpectatorStagePa
   if (snapshot.gameType === "quiz_arena") {
     return { gameType: "quiz_arena", projection: snapshot };
   }
+  if (snapshot.gameType === "quiz_game_show" && snapshot.gameShowView) {
+    return {
+      gameType: "quiz_game_show",
+      projection: snapshot,
+      view: snapshot.gameShowView,
+    };
+  }
+  if (snapshot.gameType === "dice_race" && snapshot.diceRaceState) {
+    return {
+      gameType: "dice_race",
+      projection: snapshot,
+      state: snapshot.diceRaceState,
+    };
+  }
+  if (snapshot.gameType === "drop_zone" && snapshot.dropZoneState) {
+    return {
+      gameType: "drop_zone",
+      projection: snapshot,
+      state: snapshot.dropZoneState,
+    };
+  }
+  if (snapshot.gameType === "roll_and_drop" && snapshot.rollAndDropState) {
+    return {
+      gameType: "roll_and_drop",
+      projection: snapshot,
+      state: snapshot.rollAndDropState,
+    };
+  }
   return { gameType: snapshot.gameType, projection: snapshot, board: "projection_only" };
 }
 
@@ -74,6 +103,7 @@ export function ArenaMatchRoomClient({
     isStaff ? "host" : viewerUserId ? "contestant" : "spectator"
   );
   const [snapshot, setSnapshot] = useState<ProjectedMatchState | null>(null);
+  const [broadcastDelayMs, setBroadcastDelayMs] = useState(0);
   const [serverIsParticipant, setServerIsParticipant] = useState<boolean | null>(null);
   const [events, setEvents] = useState<ArenaEventEnvelope[]>([]);
   const [lastAckSeq, setLastAckSeq] = useState(0);
@@ -124,6 +154,9 @@ export function ArenaMatchRoomClient({
         hasSnapshotRef.current = true;
         setError(null);
         setSnapshot(data.snapshot);
+        if (typeof data.broadcastDelayMs === "number") {
+          setBroadcastDelayMs(data.broadcastDelayMs);
+        }
         if (typeof data.isParticipant === "boolean") {
           setServerIsParticipant(data.isParticipant);
         }
@@ -343,16 +376,59 @@ export function ArenaMatchRoomClient({
     };
   }, [participantKey]);
 
+  const activeHostCandidates = useMemo(
+    () =>
+      participantIds.filter(
+        (pid) => !(snapshot?.eliminatedUserIds ?? []).includes(pid),
+      ),
+    [participantIds, snapshot?.eliminatedUserIds],
+  );
+
   useEffect(() => {
-    if (!hostTargetPlayerId && participantIds.length > 0) {
-      setHostTargetPlayerId(participantIds[0]);
+    const pool = activeHostCandidates.length > 0 ? activeHostCandidates : participantIds;
+    if (pool.length > 0 && (!hostTargetPlayerId || !pool.includes(hostTargetPlayerId))) {
+      setHostTargetPlayerId(pool[0]);
     }
-  }, [hostTargetPlayerId, participantIds]);
+  }, [hostTargetPlayerId, activeHostCandidates, participantIds]);
+
+  const giftRecipients = useMemo(
+    () =>
+      participantIds
+        .filter((id) => id !== viewerUserId)
+        .map((id) => ({
+          userId: id,
+          name: playerNames[id] || id.slice(0, 8),
+        })),
+    [participantIds, viewerUserId, playerNames],
+  );
 
   const canCancelMatch = Boolean(viewerUserId && matchOpen && (isStaff || isParticipant));
-  const winnerLabel = snapshot?.winnerId ? snapshot.winnerId.slice(0, 10) : null;
+  const canForfeitChase = Boolean(
+    viewerUserId &&
+      snapshot?.gameType === "chase" &&
+      snapshot.status === "live" &&
+      isParticipant &&
+      !snapshot.eliminatedUserIds.includes(viewerUserId),
+  );
+  const winnerLabel = snapshot?.winnerId
+    ? playerNames[snapshot.winnerId] || snapshot.winnerId.slice(0, 10)
+    : null;
   const mySubmission = viewerUserId ? snapshot?.submissions?.[viewerUserId] : undefined;
   const hasSubmittedCurrentQuestion = Boolean(mySubmission?.hasSubmitted);
+  const isTurnAnsweringMe = Boolean(
+    viewerUserId &&
+      snapshot?.gameType === "quiz_game_show" &&
+      (snapshot.gameShowMeta?.phase === "turn_question" ||
+        snapshot.gameShowMeta?.phase === "final_duel") &&
+      snapshot.gameShowMeta.activeTurnUserId === viewerUserId,
+  );
+  const isBuzzWindowOpen = Boolean(
+    viewerUserId &&
+      snapshot?.gameType === "quiz_game_show" &&
+      snapshot.gameShowMeta?.phase === "buzz_open" &&
+      snapshot.gameShowMeta.activeTurnUserId !== viewerUserId &&
+      !(snapshot.eliminatedUserIds ?? []).includes(viewerUserId),
+  );
   const isBuzzAnsweringMe = Boolean(
     viewerUserId &&
       snapshot?.gameType === "quiz_game_show" &&
@@ -626,26 +702,67 @@ export function ArenaMatchRoomClient({
                 />
               ) : null}
 
+              {actionFeedback ? (
+                <StatusBanner
+                  tone={
+                    actionFeedback.startsWith("Action accepted") ||
+                    actionFeedback.startsWith("Match is live") ||
+                    actionFeedback.startsWith("Sent ") ||
+                    actionFeedback.startsWith("Gifted ")
+                      ? "success"
+                      : "error"
+                  }
+                  message={actionFeedback}
+                />
+              ) : null}
+
               {canCancelMatch ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/25 bg-rose-950/20 p-3 sm:p-4">
                   <p className="max-w-xl text-xs leading-relaxed text-zinc-300">
                     Stuck or leaving early?{" "}
                     {isStaff && !isParticipant
                       ? "Staff can cancel the match for everyone."
-                      : "Abandon releases your queue hold so you can join a new Quiz Arena match."}
+                      : canForfeitChase
+                        ? "Forfeit concedes your seat cleanly without interrupting other CHASE players, or abandon cancels the room."
+                        : "Abandon releases your queue hold so you can join a new Arena match."}
                   </p>
-                  <button
-                    type="button"
-                    disabled={cancelBusy}
-                    onClick={() => void handleCancelMatch()}
-                    className="trc-btn-quiet inline-flex min-h-11 items-center border-rose-400/40 px-4 text-xs text-rose-100 disabled:opacity-50"
-                  >
-                    {cancelBusy
-                      ? "Cancelling…"
-                      : isStaff && !isParticipant
-                        ? "Cancel match"
-                        : "Abandon match"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canForfeitChase && viewerUserId ? (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => {
+                          if (
+                            !window.confirm(
+                              "Forfeit your seat in this CHASE match? Remaining players continue and standings update.",
+                            )
+                          ) {
+                            return;
+                          }
+                          void handleDispatchAction({
+                            gameType: "chase",
+                            type: "forfeit",
+                            userId: viewerUserId,
+                          });
+                        }}
+                        className="trc-btn-quiet inline-flex min-h-11 items-center border-amber-400/40 px-4 text-xs text-amber-100 disabled:opacity-50"
+                      >
+                        Forfeit CHASE seat
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={cancelBusy}
+                      onClick={() => void handleCancelMatch()}
+                      className="trc-btn-quiet inline-flex min-h-11 items-center border-rose-400/40 px-4 text-xs text-rose-100 disabled:opacity-50"
+                    >
+                      {cancelBusy
+                        ? "Cancelling…"
+                        : isStaff && !isParticipant
+                          ? "Cancel match"
+                          : "Abandon match"}
+                    </button>
+                  </div>
                 </div>
               ) : null}
 
@@ -664,11 +781,27 @@ export function ArenaMatchRoomClient({
                 playerNames={playerNames}
                 profilesById={profilesById}
                 audienceCount={audienceCount}
+                broadcastDelayMs={broadcastDelayMs}
                 secondsLeft={secondsLeft}
                 actionBusy={actionBusy}
                 onModeChange={setMode}
                 onRequestResync={() => void fetchSnapshot()}
                 onOpenProfile={(uid) => setDrawerUserId(uid)}
+                onPenaltySelectZone={
+                  viewerUserId &&
+                  role === "contestant" &&
+                  isParticipant &&
+                  snapshot.gameType === "penalty_clash" &&
+                  snapshot.status === "live"
+                    ? (zone) =>
+                        void handleDispatchAction({
+                          gameType: "penalty_clash",
+                          type: "lock_choice",
+                          userId: viewerUserId,
+                          zone,
+                        })
+                    : undefined
+                }
                 onChaseHotSeat={
                   viewerUserId && role === "contestant" && isParticipant
                     ? (optionId) =>
@@ -707,16 +840,8 @@ export function ArenaMatchRoomClient({
                     viewerUserId={viewerUserId}
                     initialMuted={initialReactionsMuted}
                     onOpenGiftModal={
-                      participantIds.some((id) => id !== viewerUserId)
-                        ? () => {
-                            const otherId = participantIds.find((id) => id !== viewerUserId);
-                            if (otherId) {
-                              setGiftTarget({
-                                userId: otherId,
-                                name: playerNames[otherId] || otherId.slice(0, 8),
-                              });
-                            }
-                          }
+                      giftRecipients.length > 0
+                        ? () => setGiftTarget(giftRecipients[0])
                         : undefined
                     }
                   />
@@ -729,16 +854,8 @@ export function ArenaMatchRoomClient({
                   viewerUserId={viewerUserId}
                   initialMuted={initialReactionsMuted}
                   onOpenGiftModal={
-                    participantIds.some((id) => id !== viewerUserId)
-                      ? () => {
-                          const otherId = participantIds.find((id) => id !== viewerUserId);
-                          if (otherId) {
-                            setGiftTarget({
-                              userId: otherId,
-                              name: playerNames[otherId] || otherId.slice(0, 8),
-                            });
-                          }
-                        }
+                    giftRecipients.length > 0
+                      ? () => setGiftTarget(giftRecipients[0])
                       : undefined
                   }
                 />
@@ -766,17 +883,6 @@ export function ArenaMatchRoomClient({
                       </span>
                     ) : null}
                   </div>
-                  {actionFeedback ? (
-                    <StatusBanner
-                      tone={
-                        actionFeedback.startsWith("Action accepted") ||
-                        actionFeedback.startsWith("Match is live")
-                          ? "success"
-                          : "error"
-                      }
-                      message={actionFeedback}
-                    />
-                  ) : null}
                   {(snapshot.gameType === "quiz_arena" ||
                     snapshot.gameType === "quiz_game_show") &&
                   snapshot.activeQuestion &&
@@ -791,7 +897,7 @@ export function ArenaMatchRoomClient({
                         {snapshot.gameType === "quiz_game_show" ? (
                           <button
                             type="button"
-                            disabled={actionBusy}
+                            disabled={actionBusy || !isBuzzWindowOpen}
                             onClick={() =>
                               void handleDispatchAction({
                                 gameType: "quiz_game_show",
@@ -801,7 +907,7 @@ export function ArenaMatchRoomClient({
                             }
                             className="trc-btn-quiet col-span-full inline-flex min-h-11 items-center justify-center px-3 text-xs font-bold disabled:opacity-50"
                           >
-                            Press buzzer
+                            {isBuzzWindowOpen ? "Press steal buzzer!" : "Buzzer locked"}
                           </button>
                         ) : null}
                         {snapshot.activeQuestion.options.map((option, index) => (
@@ -810,7 +916,10 @@ export function ArenaMatchRoomClient({
                             type="button"
                             disabled={
                               actionBusy ||
-                              (snapshot.gameType === "quiz_arena" && hasSubmittedCurrentQuestion)
+                              (snapshot.gameType === "quiz_arena" && hasSubmittedCurrentQuestion) ||
+                              (snapshot.gameType === "quiz_game_show" &&
+                                !isTurnAnsweringMe &&
+                                !isBuzzAnsweringMe)
                             }
                             onClick={() =>
                               void handleDispatchAction(
@@ -845,25 +954,42 @@ export function ArenaMatchRoomClient({
                     </div>
                   ) : null}
                   {snapshot.gameType === "penalty_clash" ? (
-                    <div className="grid grid-cols-3 gap-2">
-                      {([0, 1, 2, 3, 4, 5, 6, 7, 8] as const).map((zone) => (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-3 gap-2">
+                        {([0, 1, 2, 3, 4, 5, 6, 7, 8] as const).map((zone) => (
+                          <button
+                            key={zone}
+                            type="button"
+                            disabled={actionBusy || Boolean(snapshot.penaltyRound?.revealed)}
+                            onClick={() =>
+                              void handleDispatchAction({
+                                gameType: "penalty_clash",
+                                type: "lock_choice",
+                                userId: viewerUserId,
+                                zone,
+                              })
+                            }
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-3 text-xs font-semibold text-white disabled:opacity-50"
+                          >
+                            Zone {zone + 1}
+                          </button>
+                        ))}
+                      </div>
+                      {snapshot.penaltyRound?.revealed && snapshot.status === "live" ? (
                         <button
-                          key={zone}
                           type="button"
-                          disabled={actionBusy || Boolean(snapshot.penaltyRound?.revealed)}
+                          disabled={actionBusy}
                           onClick={() =>
                             void handleDispatchAction({
                               gameType: "penalty_clash",
-                              type: "lock_choice",
-                              userId: viewerUserId,
-                              zone,
+                              type: "next_round",
                             })
                           }
-                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-3 text-xs font-semibold text-white disabled:opacity-50"
+                          className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
                         >
-                          Zone {zone + 1}
+                          {actionBusy ? "Advancing…" : "Next kick (swap roles)"}
                         </button>
-                      ))}
+                      ) : null}
                     </div>
                   ) : null}
                   {snapshot.gameType === "dice_race" || snapshot.gameType === "roll_and_drop" ? (
@@ -979,10 +1105,24 @@ export function ArenaMatchRoomClient({
                   ) : null}
 
                   {snapshot.status === "live" && snapshot.gameType === "quiz_game_show" ? (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {activeHostCandidates.length > 0 ? (
+                        <select
+                          aria-label="Active turn contestant"
+                          value={hostTargetPlayerId}
+                          onChange={(e) => setHostTargetPlayerId(e.target.value)}
+                          className="trc-field !w-auto min-h-11 px-3 text-xs"
+                        >
+                          {activeHostCandidates.map((pid) => (
+                            <option key={pid} value={pid}>
+                              {playerNames[pid] || pid.slice(0, 12)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : null}
                       <button
                         type="button"
-                        disabled={actionBusy}
+                        disabled={actionBusy || !hostTargetPlayerId}
                         onClick={() =>
                           void handleDispatchAction({
                             gameType: "quiz_game_show",
@@ -1024,7 +1164,7 @@ export function ArenaMatchRoomClient({
                         >
                           {participantIds.map((pid) => (
                             <option key={pid} value={pid}>
-                              {pid.slice(0, 12)}
+                              {playerNames[pid] || pid.slice(0, 12)}
                             </option>
                           ))}
                         </select>
@@ -1163,6 +1303,7 @@ export function ArenaMatchRoomClient({
           onClose={() => setGiftTarget(null)}
           recipientUserId={giftTarget.userId}
           recipientName={giftTarget.name}
+          recipients={giftRecipients}
           contextType={snapshot?.gameType ?? "arena"}
           contextId={matchId}
           onSuccess={(msg) => setActionFeedback(msg)}

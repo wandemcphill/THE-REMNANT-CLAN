@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { EmojiPicker } from "frimousse";
 import { Lock, Search, Smile, Sparkles } from "lucide-react";
@@ -72,6 +72,7 @@ export function TrcEmojiStickerPicker({
   const [selectedPackId, setSelectedPackId] = useState<string>("all");
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const attemptKeysRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
     if (initialCatalog) {
@@ -137,23 +138,32 @@ export function TrcEmojiStickerPicker({
   }, [catalog, query, selectedPackId, ownedSet]);
 
   const handleQuickUnlock = async (pack: CatalogPack) => {
+    const existing = attemptKeysRef.current.get(pack.id);
+    const idempotencyKey =
+      existing ??
+      (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `buy-${pack.id}-${Date.now()}`);
+    attemptKeysRef.current.set(pack.id, idempotencyKey);
     setBuyingPackId(pack.id);
     setNotice(null);
     try {
-      const idempotencyKey =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `buy-${pack.id}-${Date.now()}`;
       const res = await fetch("/api/stickers/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ packId: pack.id, idempotencyKey }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok) {
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        purchase?: { ownership_id?: string | null };
+      };
+      if (!res.ok || (json.purchase && !json.purchase.ownership_id)) {
+        if (res.status >= 400 && res.status < 500) attemptKeysRef.current.delete(pack.id);
         setNotice(json.error || "Unable to unlock pack.");
         return;
       }
+      attemptKeysRef.current.delete(pack.id);
       setCatalog((prev) =>
         prev
           ? {
@@ -164,7 +174,7 @@ export function TrcEmojiStickerPicker({
       );
       setNotice(`Unlocked "${pack.title}" permanently!`);
     } catch {
-      setNotice("Network error unlocking pack.");
+      setNotice("Network error unlocking pack. Retry safely.");
     } finally {
       setBuyingPackId(null);
     }

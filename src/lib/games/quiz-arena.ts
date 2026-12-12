@@ -489,6 +489,15 @@ export function projectQuizArenaForViewer(
 ): ProjectedMatchState {
   const q = state.questions[state.roundIndex] ?? null;
   const answerRevealed = state.phase === "round_revealed" || state.phase === "completed";
+  const prevQ = state.roundIndex > 0 ? (state.questions[state.roundIndex - 1] ?? null) : null;
+  const lastRoundReveal = prevQ
+    ? {
+        round: state.roundIndex,
+        prompt: prevQ.prompt,
+        correctOption: prevQ.options[prevQ.correctIndex] ?? "",
+        explanation: prevQ.explanation,
+      }
+    : null;
 
   const authState: AuthoritativeMatchState = {
     matchId: state.matchId,
@@ -524,6 +533,7 @@ export function projectQuizArenaForViewer(
     submissionsByUser: state.submissions,
     penaltyRound: null,
     winnerId: state.winnerId,
+    lastRoundReveal,
   };
 
   return projectMatchStateForViewer(authState, opts);

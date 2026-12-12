@@ -142,7 +142,7 @@ export const STICKER_PACKS_SEED: ReadonlyArray<StickerPackSeed> = [
   {
     slug: "football-hustle-love-vol-1",
     title: "Hustle, Banter & Friendship",
-    description: "Lifestyle classics spanning Soft Life, Japa, Packaging, and HOH vibes.",
+    description: "Football banter, hustle motivation, clan friendship, Soft Life, Japa, and Packaging.",
     categorySlug: "hustle-and-lifestyle",
     priceTrc: 250,
     isFree: false,
@@ -153,13 +153,13 @@ export const STICKER_PACKS_SEED: ReadonlyArray<StickerPackSeed> = [
   {
     slug: "trc-gold-limited-ed",
     title: "TRC Gold Crown Collector Pack",
-    description: "Limited Obsidian Gold edition celebrating champions and big moments.",
+    description: "Limited Obsidian Gold collector edition celebrating TRC champions, clutch streaks, and hot-seat royalty.",
     categorySlug: "premium-limited-editions",
     priceTrc: 400,
     isFree: false,
     isGiftable: true,
     isLimitedEdition: true,
-    coverAssetUrl: "/stickers/trc/aura.svg",
+    coverAssetUrl: "/stickers/trc/trc-crown-mvp.svg",
   },
 ];
 
@@ -228,6 +228,10 @@ const RAW_STICKERS: RawStickerRow[] = [
   ["sapa", "Sapa", "igbo-regional-gems-vol-1", "hustle-and-lifestyle", "Nigerian Pop Slang", "Humorous slang describing being broke or low on spending money.", "Before payday vs after payday: goodbye Sapa!", ["Sapa catch me"], ["wallet", "humor", "lifestyle"], "editorial_verified", "#64748b", "₦"],
   ["kundusi", "Kundusi", "igbo-regional-gems-vol-1", "other-regional", "Nigerian Pop Slang (pending native review)", "Owner-submitted Nigerian slang expression pending cultural and linguistic verification.", "Pending verified usage example.", ["Kundus"], ["slang", "pending-review"], "pending_native_review", "#a855f7", "◈"],
   ["atasa", "Atasa / Ataasa", "igbo-regional-gems-vol-1", "other-regional", "Nigerian Regional Slang (pending native review)", "Owner-submitted expression pending verified spelling, language attribution and definition.", "Pending verified usage example.", ["Ataasa"], ["regional", "pending-review"], "pending_native_review", "#ec4899", "◇"],
+  ["sannu-da-zuwa", "Sannu da zuwa", "igbo-regional-gems-vol-1", "hausa-expressions", "Hausa (pending native review)", "Warm Hausa welcome greeting ('Welcome'); regional orthography and usage example pending native-speaker verification.", "Pending verified usage example.", ["Sanu da zuwa"], ["hausa", "welcome", "greeting", "pending-review"], "pending_native_review", "#10b981", "HC"],
+  ["nagode", "Nagode", "igbo-regional-gems-vol-1", "hausa-expressions", "Hausa (pending native review)", "Hausa expression of gratitude ('Thank you'); tone and usage example pending native-speaker verification.", "Pending verified usage example.", ["Na gode"], ["hausa", "thanks", "gratitude", "pending-review"], "pending_native_review", "#eab308", "TH"],
+  ["lafiya-lau", "Lafiya lau", "igbo-regional-gems-vol-1", "hausa-expressions", "Hausa (pending native review)", "Hausa expression meaning 'All is well / Very well'; usage example pending native-speaker verification.", "Pending verified usage example.", ["Lafiya qalau"], ["hausa", "peace", "well", "pending-review"], "pending_native_review", "#38bdf8", "OK"],
+  ["madalla", "Madalla!", "igbo-regional-gems-vol-1", "hausa-expressions", "Hausa (pending native review)", "Hausa exclamation of approval ('Great! / Well done!'); usage example pending native-speaker verification.", "Pending verified usage example.", ["Masha Allah"], ["hausa", "hype", "approval", "pending-review"], "pending_native_review", "#f59e0b", "!!"],
 
   // Gen Z, Wahala & Friendly Roast (13)
   ["wahala", "Wahala", "genz-wahala-roast-vol-1", "wahala-collection", "Nigerian Pidgin", "Trouble, drama, or chaotic excitement.", "4-player knockout stage just got intense — wahala!", ["Wahala be like"], ["trouble", "drama", "classic"], "editorial_verified", "#ef4444", "!"],
@@ -244,13 +248,23 @@ const RAW_STICKERS: RawStickerRow[] = [
   ["everywhere-go-first-blurr", "Everywhere Go First Blurr", "genz-wahala-roast-vol-1", "wahala-collection", "Nigerian Pop Slang (pending native review)", "Humorous exaggeration for shock or dizziness after an unexpected turn; pending verification.", "Pending verified usage example.", ["Everywhere blurr"], ["shock", "blur", "pending-review"], "pending_native_review", "#8b5cf6", "◎"],
   ["aura", "Aura", "genz-wahala-roast-vol-1", "gen-z-naija", "Global / Nigerian Gen Z Slang", "Charisma, effortless cool, or commanding presence.", "Winning without losing a single misdirection — +1000 aura.", ["Pure aura"], ["cool", "presence", "genz"], "editorial_verified", "#eab308", "☼"],
 
-  // Hustle, Banter & Love Vol. 1 (3 core + plus collector pack)
-  ["soft-life", "Soft life", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Nigerian Lifestyle Slang", "Comfortable, stress-free living earned with ease.", "Victory secured early — soft life unlocked.", ["Softlife"], ["lifestyle", "chill", "comfort"], "editorial_verified", "#f59e0b", "✨"],
-  ["japa", "Japa", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Yoruba origin / Nigerian Slang", "To flee swiftly, escape trouble, or relocate abroad.", "Saw two chasers predicting me and had to japa cleanly.", ["Japa mood"], ["escape", "travel", "yoruba"], "editorial_verified", "#38bdf8", "✈"],
-  ["packaging", "Packaging", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Nigerian Pop Slang", "Presentation, style, confidence, or clever bluffing.", "All that hot-seat packaging still couldn't fool Chaser B!", ["Pure packaging"], ["style", "presentation", "banter"], "editorial_verified", "#ec4899", "🎁"],
+  // Hustle, Banter & Friendship Vol. 1 (8 verified)
+  ["soft-life", "Soft life", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Nigerian Lifestyle Slang", "Comfortable, stress-free living earned with ease.", "Victory secured early — soft life unlocked.", ["Softlife"], ["lifestyle", "chill", "comfort"], "editorial_verified", "#f59e0b", "SL"],
+  ["japa", "Japa", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Yoruba origin / Nigerian Slang", "To flee swiftly, escape trouble, or relocate abroad.", "Saw two chasers predicting me and had to japa cleanly.", ["Japa mood"], ["escape", "travel", "yoruba"], "editorial_verified", "#38bdf8", "JP"],
+  ["packaging", "Packaging", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Nigerian Pop Slang", "Presentation, style, confidence, or clever bluffing.", "All that hot-seat packaging still couldn't fool Chaser B!", ["Pure packaging"], ["style", "presentation", "banter"], "editorial_verified", "#ec4899", "PK"],
+  ["top-bins", "Top Bins!", "football-hustle-love-vol-1", "football-banter", "Nigerian Football Banter", "An unstoppable top-corner finish or pinpoint winning play.", "Top-right zone past the keeper — absolute top bins!", ["Top corner", "Banger"], ["football", "goal", "penalty", "banter"], "editorial_verified", "#22c55e", "TB"],
+  ["clean-sheet", "Clean Sheet!", "football-hustle-love-vol-1", "football-banter", "Nigerian Football Banter", "Flawless defence without conceding a single goal or capture.", "Zero captures all stage — clean sheet mentality!", ["No goals conceded"], ["football", "defense", "keeper", "banter"], "editorial_verified", "#10b981", "CS"],
+  ["offside-banter", "Offside!", "football-hustle-love-vol-1", "football-banter", "Nigerian Football Banter", "Calling out a wild guess, premature brag, or bold bluff.", "Celebrating before the final reveal? That's offside!", ["VAR check"], ["football", "banter", "tease", "var"], "editorial_verified", "#ef4444", "OF"],
+  ["hustle-pays", "Hustle Pays", "football-hustle-love-vol-1", "hustle-and-lifestyle", "Nigerian English", "Steady discipline and grind turning into real results.", "Climbed from Level 1 to Level 30 — hustle pays!", ["Grind", "Work hard"], ["hustle", "motivation", "success"], "editorial_verified", "#eab308", "HP"],
+  ["clan-family", "Clan Family", "football-hustle-love-vol-1", "love-and-friendship", "English / TRC Community", "Warm salute celebrating loyal TRC community bonds.", "Win or lose, we back each other — Clan Family!", ["Remnant family", "Crew"], ["friendship", "love", "community", "clan"], "editorial_verified", "#f43f5e", "CF"],
 
-  // TRC Gold Collector Pack (1 additional submitted slang + collector HOH)
-  ["hoh-body", "HOH body", "trc-gold-limited-ed", "premium-limited-editions", "Nigerian Pop Slang (pending native review)", "Pop-culture Head-of-House confidence vibe; full usage context pending review.", "Pending verified usage example.", ["HOH"], ["hoh", "limited", "pending-review"], "pending_native_review", "#fbbf24", "👑"],
+  // TRC Gold Crown Collector Pack (5 verified + 1 pending native review)
+  ["trc-crown-mvp", "Obsidian Crown", "trc-gold-limited-ed", "premium-limited-editions", "English / TRC Collector", "Collector Obsidian Gold emblem saluting the match MVP.", "Clean sweep in the Final — Obsidian Crown earned!", ["Crown MVP"], ["gold", "crown", "limited", "mvp"], "editorial_verified", "#fbbf24", "CR"],
+  ["trc-grand-champion", "Grand Champion", "trc-gold-limited-ed", "premium-limited-editions", "English / TRC Collector", "Prestigious collector badge for tournament and stage winners.", "Undisputed Grand Champion of tonight's Arena!", ["Champ"], ["champion", "trophy", "limited", "gold"], "editorial_verified", "#f59e0b", "GC"],
+  ["trc-hot-seat-king", "Hot-Seat Royalty", "trc-gold-limited-ed", "premium-limited-editions", "English / TRC Collector", "Celebrating calm dominance and clever misdirections from the hot seat.", "Seven straight questions without a capture — Hot-Seat Royalty!", ["Hot Seat"], ["chase", "hot-seat", "limited", "gold"], "editorial_verified", "#eab308", "HS"],
+  ["trc-clutch-legend", "Clutch Legend", "trc-gold-limited-ed", "premium-limited-editions", "English / TRC Collector", "For last-second tie-breakers, sudden-death wins, and decisive reads.", "Won sudden death by one point — pure Clutch Legend!", ["Clutch"], ["clutch", "sudden-death", "limited", "gold"], "editorial_verified", "#fb923c", "CL"],
+  ["trc-unbeaten-streak", "Unbeaten Streak", "trc-gold-limited-ed", "premium-limited-editions", "English / TRC Collector", "Honouring a blazing competitive win streak across ranked matches.", "Five ranked wins back-to-back — Unbeaten Streak!", ["Win Streak"], ["streak", "unbeaten", "limited", "gold"], "editorial_verified", "#fcd34d", "US"],
+  ["hoh-body", "HOH body", "trc-gold-limited-ed", "premium-limited-editions", "Nigerian Pop Slang (pending native review)", "Pop-culture Head-of-House confidence vibe; full usage context pending review.", "Pending verified usage example.", ["HOH"], ["hoh", "limited", "pending-review"], "pending_native_review", "#fbbf24", "HH"],
 ];
 
 export const STICKER_ITEMS_SEED: ReadonlyArray<StickerItemSeed> = RAW_STICKERS.map(
@@ -285,8 +299,9 @@ export const STICKER_ITEMS_SEED: ReadonlyArray<StickerItemSeed> = RAW_STICKERS.m
     sourceNotes:
       "TRC Nigerian Expression Catalogue (custom-illustrated original asset; cultural review tracked).",
     licenceInfo: "Original TRC Illustration (Proprietary TRC Rights)",
-    approvalStatus: "approved",
-    version: 1,
+    approvalStatus:
+      culturalVerificationStatus === "editorial_verified" ? "approved" : "in_review",
+    version: 2,
     accentHex,
     glyph,
   }),

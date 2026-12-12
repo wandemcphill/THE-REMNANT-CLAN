@@ -510,6 +510,28 @@ export function BattlesArenaClient({
           (currentUser?.privacy_settings as { mute_reactions?: boolean } | null)
             ?.mute_reactions,
         )}
+        onOpenGiftModal={
+          (events[0]?.applications ?? []).some(
+            (a) =>
+              (a.beneficiary_profile_id || a.user_id) &&
+              (a.beneficiary_profile_id || a.user_id) !== currentUser?.id,
+          )
+            ? () => {
+                const first = (events[0]?.applications ?? []).find(
+                  (a) =>
+                    (a.beneficiary_profile_id || a.user_id) &&
+                    (a.beneficiary_profile_id || a.user_id) !== currentUser?.id,
+                );
+                const targetId = first?.beneficiary_profile_id || first?.user_id;
+                if (first && targetId) {
+                  setGiftTarget({
+                    userId: targetId,
+                    name: first.tiktok_handle || "Contestant",
+                  });
+                }
+              }
+            : undefined
+        }
       />
 
       <BattleNightKit
@@ -1341,8 +1363,19 @@ export function BattlesArenaClient({
           onClose={() => setGiftTarget(null)}
           recipientUserId={giftTarget.userId}
           recipientName={giftTarget.name}
+          recipients={Array.from(
+            new Map(
+              (events[0]?.applications ?? [])
+                .map((a) => ({
+                  userId: a.beneficiary_profile_id || a.user_id || "",
+                  name: a.tiktok_handle || "Contestant",
+                }))
+                .filter((r) => r.userId && r.userId !== currentUser?.id)
+                .map((r) => [r.userId, r] as const),
+            ).values(),
+          )}
           contextType="box_games"
-          contextId={giftTarget.userId}
+          contextId={events[0]?.id || "trc-box-battles-live"}
           onSuccess={(msg) => setFeedback(msg)}
         />
       ) : null}
@@ -1350,7 +1383,7 @@ export function BattlesArenaClient({
       <CreateChallengeModal
         isOpen={challengeOpen}
         onClose={() => setChallengeOpen(false)}
-        defaultGameType="box_battle"
+        defaultGameType="chase"
       />
     </div>
   );

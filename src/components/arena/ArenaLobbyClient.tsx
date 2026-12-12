@@ -182,6 +182,14 @@ export function ArenaLobbyClient({
   const [staffSweepBusy, setStaffSweepBusy] = useState(false);
   const [staffStartBusyId, setStaffStartBusyId] = useState<string | null>(null);
   const [staffMessage, setStaffMessage] = useState<string | null>(null);
+  const [playerNamesById, setPlayerNamesById] = useState<Record<string, string>>({});
+  const [launchOpen, setLaunchOpen] = useState(false);
+  const [launchGame, setLaunchGame] = useState<
+    "penalty_clash" | "quiz_game_show" | "dice_race" | "drop_zone" | "roll_and_drop"
+  >("penalty_clash");
+  const [launchUsernames, setLaunchUsernames] = useState("");
+  const [launchDelaySec, setLaunchDelaySec] = useState(0);
+  const [launchBusy, setLaunchBusy] = useState(false);
   const pollInFlightRef = useRef(false);
 
   const loadMatches = useCallback(async (filter: "all" | ArenaMatchLifecycleStatus) => {
@@ -536,6 +544,91 @@ export function ArenaLobbyClient({
     [isStaff, staffStartBusyId, loadMatches, statusFilter]
   );
 
+  // Batch-resolve participant & winner display names so lobby cards never display raw UUIDs
+  useEffect(() => {
+    const ids = Array.from(
+      new Set(
+        matches.flatMap((m) => [
+          ...(m.participantIds ?? []),
+          ...(m.winnerId ? [m.winnerId] : []),
+        ]),
+      ),
+    ).filter((id) => Boolean(id) && !playerNamesById[id]);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    fetch(`/api/profiles/batch?ids=${encodeURIComponent(ids.slice(0, 40).join(","))}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : { profiles: [] }))
+      .then((json: { profiles?: Array<{ id: string; username: string; display_name: string }> }) => {
+        if (cancelled || !Array.isArray(json.profiles)) return;
+        setPlayerNamesById((prev) => {
+          const next = { ...prev };
+          for (const p of json.profiles ?? []) {
+            next[p.id] = p.display_name || `@${p.username}`;
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [matches, playerNamesById]);
+
+  // Lightweight 20s periodic lobby refresh so spectators discover newly started rooms
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadMatches(statusFilter);
+      }
+    }, 20_000);
+    return () => window.clearInterval(id);
+  }, [loadMatches, statusFilter]);
+
+  const handleStaffLaunchMatch = useCallback(async () => {
+    if (!isStaff || launchBusy) return;
+    const usernames = launchUsernames
+      .split(/[,\s]+/)
+      .map((s) => s.replace(/^@+/, "").trim())
+      .filter(Boolean);
+    if (usernames.length < 2) {
+      setStaffMessage("Enter at least 2 registered member usernames separated by commas.");
+      return;
+    }
+    setLaunchBusy(true);
+    setStaffMessage(null);
+    try {
+      const res = await fetch("/api/arena/matches/launch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gameType: launchGame,
+          usernames,
+          broadcastDelaySec: launchDelaySec,
+          status: "live",
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        matchId?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.matchId) {
+        setStaffMessage(data.error || "Could not launch Arena stage match.");
+        return;
+      }
+      setStaffMessage(`Started ${launchGame.replace(/_/g, " ")} room!`);
+      setLaunchOpen(false);
+      setLaunchUsernames("");
+      router.push(`/arena/${encodeURIComponent(data.matchId)}`);
+    } catch {
+      setStaffMessage("Network error while launching Arena stage.");
+    } finally {
+      setLaunchBusy(false);
+    }
+  }, [isStaff, launchBusy, launchGame, launchUsernames, launchDelaySec, router]);
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -553,6 +646,16 @@ export function ArenaLobbyClient({
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
             </button>
+            {isStaff && storageConfigured ? (
+              <button
+                type="button"
+                onClick={() => setLaunchOpen((o) => !o)}
+                className="trc-btn-primary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs"
+              >
+                <Dices className="h-3.5 w-3.5" />
+                {launchOpen ? "Close launcher" : "Launch stage match"}
+              </button>
+            ) : null}
             {isStaff && storageConfigured ? (
               <button
                 type="button"
@@ -656,11 +759,7 @@ export function ArenaLobbyClient({
                 </span>
                 <p className="text-sm font-semibold text-amber-100">
                   In queue
-                  {queueMode === "three_player"
-                    ? " · 3-player"
-                    : queueMode === "duel_1v1"
-                      ? " · 1v1"
-                      : ""}
+                  {queueMode ? ` · ${MODE_LABELS[queueMode]}` : ""}
                 </p>
               </div>
               {queueEnqueuedAt ? (
@@ -695,7 +794,7 @@ export function ArenaLobbyClient({
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
               <button
                 type="button"
                 disabled={!storageConfigured || queueBusy}
@@ -713,7 +812,7 @@ export function ArenaLobbyClient({
                 onClick={() => void joinQueue("duel_1v1")}
                 className="trc-btn-quiet !border-white/20 !bg-white/5 !text-[#F4F6F8] hover:!bg-white/12 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-55 disabled:cursor-not-allowed"
               >
-                {queueStatus === "matching" && queueMode === "duel_1v1"
+                {queueStatus === "matching" && matchingSelection === "duel_1v1"
                   ? "Finding opponent…"
                   : "Queue 1v1"}
               </button>
@@ -723,9 +822,17 @@ export function ArenaLobbyClient({
                 onClick={() => void joinQueue("three_player")}
                 className="trc-btn-quiet !border-white/20 !bg-white/5 !text-[#F4F6F8] hover:!bg-white/12 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs disabled:opacity-55 disabled:cursor-not-allowed"
               >
-                {queueStatus === "matching" && queueMode === "three_player"
+                {queueStatus === "matching" && matchingSelection === "three_player"
                   ? "Finding players…"
                   : "Queue 3-player"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setChallengeOpen(true)}
+                className="trc-btn-quiet !border-amber-400/35 !bg-amber-400/10 !text-amber-100 hover:!bg-amber-400/20 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+              >
+                <Swords className="h-3.5 w-3.5" />
+                Challenge Friends
               </button>
             </div>
             {!storageConfigured ? (
@@ -751,6 +858,67 @@ export function ArenaLobbyClient({
           </span>
         </div>
       </section>
+
+      {isStaff && storageConfigured && launchOpen ? (
+        <section className="trc-sheet rounded-2xl border border-amber-400/35 p-4 sm:p-5 space-y-3">
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+              Staff Live Arena Launcher
+            </p>
+            <h2 className="font-display text-base font-bold text-white">
+              Start any Arena stage match with real members
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="text-xs text-zinc-300 space-y-1">
+              <span>Game Stage</span>
+              <select
+                value={launchGame}
+                onChange={(e) => setLaunchGame(e.target.value as typeof launchGame)}
+                className="trc-field"
+              >
+                <option value="penalty_clash">Penalty Clash (2P · 9-Zone)</option>
+                <option value="quiz_game_show">Quiz Game Show (2–5P)</option>
+                <option value="dice_race">Dice Race (2–4P)</option>
+                <option value="drop_zone">Drop Zone (2P)</option>
+                <option value="roll_and_drop">Roll &amp; Drop (2P Hybrid)</option>
+              </select>
+            </label>
+            <label className="text-xs text-zinc-300 space-y-1">
+              <span>Member Usernames (comma-separated)</span>
+              <input
+                type="text"
+                value={launchUsernames}
+                onChange={(e) => setLaunchUsernames(e.target.value)}
+                placeholder="@adewale, @tunde"
+                className="trc-field"
+              />
+            </label>
+            <label className="text-xs text-zinc-300 space-y-1">
+              <span>Fair Spectator Delay</span>
+              <select
+                value={launchDelaySec}
+                onChange={(e) => setLaunchDelaySec(Number(e.target.value))}
+                className="trc-field"
+              >
+                <option value={0}>0s (Instant)</option>
+                <option value={15}>15s fair delay</option>
+                <option value={30}>30s fair delay</option>
+              </select>
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={launchBusy}
+              onClick={() => void handleStaffLaunchMatch()}
+              className="trc-gold-btn min-h-11 rounded-xl px-5 text-xs font-bold disabled:opacity-50"
+            >
+              {launchBusy ? "Creating room…" : "Launch Live Room"}
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {/* Live & Scheduled Matches */}
       <section className="space-y-4">
@@ -852,14 +1020,22 @@ export function ArenaLobbyClient({
                   <h3 className="text-base font-bold text-[var(--trc-ink)]">
                     {formatGameLabel(match.gameType)}
                   </h3>
-                  <p className="truncate font-mono text-[11px] text-[var(--trc-ink-muted)]" title={match.matchId}>
-                    {match.matchId}
-                  </p>
+                  {match.participantIds && match.participantIds.length > 0 ? (
+                    <p className="truncate text-xs font-medium text-zinc-200">
+                      {match.participantIds
+                        .map((pid) => playerNamesById[pid] || pid.slice(0, 8))
+                        .join(" vs ")}
+                    </p>
+                  ) : (
+                    <p className="truncate font-mono text-[11px] text-[var(--trc-ink-muted)]" title={match.matchId}>
+                      {match.matchId}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {match.status === "completed" ? (
                       <span className="rounded-full border border-[var(--trc-mint)]/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--trc-mint)]">
                         {match.winnerId
-                          ? `Winner · ${match.winnerId.slice(0, 8)}…`
+                          ? `Winner · ${playerNamesById[match.winnerId] || `${match.winnerId.slice(0, 8)}…`}`
                           : "Result ready · open for scoreboard & replay"}
                       </span>
                     ) : null}
@@ -915,8 +1091,8 @@ export function ArenaLobbyClient({
             Arena game modes
           </h2>
           <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">
-            Member queue opens Naija Quiz Arena. Other modes stay catalog-only until their
-            competitive queues open.
+            CHASE and Naija Quiz Arena run instant matchmaking queues; Penalty Clash supports
+            direct friend challenges; and all live broadcast stages run in real time inside Arena rooms.
           </p>
         </div>
         <ul className="trc-sheet rounded-2xl p-2 sm:p-3 trc-hairline-list">
@@ -934,7 +1110,12 @@ export function ArenaLobbyClient({
               <div className="flex flex-wrap items-center gap-3 text-[11px]">
                 <span className="font-semibold text-[var(--trc-flame)]">{game.format}</span>
                 <span className="font-semibold text-[var(--trc-ink-muted)]">
-                  · {game.queueOpen ? "In the member queue" : "Not in the member queue"}
+                  ·{" "}
+                  {game.queueOpen
+                    ? "Member queue & challenges live"
+                    : game.gameType === "penalty_clash"
+                      ? "Friend challenges & live stage ready"
+                      : "Host-launched live broadcast stage ready"}
                 </span>
               </div>
             </li>

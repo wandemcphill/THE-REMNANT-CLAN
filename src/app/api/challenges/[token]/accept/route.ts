@@ -1,13 +1,16 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { createArenaEvent } from "@/lib/arena/events";
 import {
   arenaStorageUnavailableResponse,
   getRuntimeArenaService,
 } from "@/lib/arena/http-handlers";
 import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
-import { buildQueuedMatch } from "@/lib/arena/queue-match";
+import { buildQueuedMatch, loadQuizArenaRuntimeBank } from "@/lib/arena/queue-match";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath } from "@/lib/challenges/challenge-service";
 import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
+import { createPenaltyRound } from "@/lib/games/penalty-clash";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -234,38 +237,103 @@ export async function POST(
     }
 
     try {
-      const arenaService = getRuntimeArenaService();
-      const isChase = challenge.mode.startsWith("chase_");
-      const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;
-      if (chaseRuntime && !chaseRuntime.enabled) {
+      // Legacy box_battle challenges route directly to /battles (never silently spawn quiz_arena)
+      if (challenge.game_type === "box_battle") {
         await svc
           .from("trc_challenges")
-          .update({ status: "open" })
+          .update({ status: "started" })
           .eq("id", challenge.id);
-        return NextResponse.json(
-          { error: "CHASE matches are temporarily paused by moderators." },
-          { status: 403 },
-        );
+        return NextResponse.json({
+          ok: true,
+          status: "started",
+          joinedCount: participantIds.length,
+          maxPlayers: challenge.max_players,
+          matchId: null,
+          redirectTo: "/battles",
+        });
       }
-      const built = buildQueuedMatch({
-        mode: challenge.mode as MatchmakingQueueMode,
-        participantIds: participantIds.slice(0, challenge.max_players),
-        serverRngSalt: rngSalt,
-        nowMs: Date.now(),
-        chaseBank: chaseRuntime?.bank,
-        chaseRules: chaseRuntime?.rules,
-      });
-      await arenaService.registerMatch({
-        matchId: built.matchId,
-        status: "live",
-        broadcastDelayMs: 0,
-        initialEngine: built.initialEngine,
-        initialEvents: built.initialEvents,
-      });
+
+      const arenaService = getRuntimeArenaService();
+      const nowMs = Date.now();
+      let matchId: string;
+
+      if (challenge.game_type === "penalty_clash") {
+        const players = participantIds.slice(0, 2);
+        matchId = randomUUID();
+        const initialRound = createPenaltyRound({
+          matchId,
+          round: 1,
+          shooterId: players[0],
+          keeperId: players[1],
+        });
+        const startEvent = createArenaEvent({
+          matchId,
+          gameType: "penalty_clash",
+          type: "match.started",
+          seq: 1,
+          occurredAtMs: nowMs,
+          broadcastDelayMs: 0,
+          visibility: "public",
+          idempotencyKey: `${matchId}:start`,
+          payload: {
+            round: 1,
+            shooterId: players[0],
+            keeperId: players[1],
+            maxRounds: 5,
+          },
+        });
+        await arenaService.registerMatch({
+          matchId,
+          status: "live",
+          broadcastDelayMs: 0,
+          initialEngine: {
+            gameType: "penalty_clash",
+            state: initialRound,
+            scores: { [players[0]]: 0, [players[1]]: 0 },
+            seq: 1,
+            maxRounds: 5,
+            autoResolve: true,
+            status: "live",
+            winnerId: null,
+          },
+          initialEvents: [startEvent],
+        });
+      } else {
+        const isChase = challenge.game_type === "chase" || challenge.mode.startsWith("chase_");
+        const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;
+        const quizBank = !isChase ? await loadQuizArenaRuntimeBank(svc) : undefined;
+        if (chaseRuntime && !chaseRuntime.enabled) {
+          await svc
+            .from("trc_challenges")
+            .update({ status: "open" })
+            .eq("id", challenge.id);
+          return NextResponse.json(
+            { error: "CHASE matches are temporarily paused by moderators." },
+            { status: 403 },
+          );
+        }
+        const built = buildQueuedMatch({
+          mode: challenge.mode as MatchmakingQueueMode,
+          participantIds: participantIds.slice(0, challenge.max_players),
+          serverRngSalt: rngSalt,
+          nowMs,
+          chaseBank: chaseRuntime?.bank,
+          chaseRules: chaseRuntime?.rules,
+          quizBank,
+        });
+        matchId = built.matchId;
+        await arenaService.registerMatch({
+          matchId: built.matchId,
+          status: "live",
+          broadcastDelayMs: 0,
+          initialEngine: built.initialEngine,
+          initialEvents: built.initialEvents,
+        });
+      }
 
       await svc
         .from("trc_challenges")
-        .update({ status: "started", arena_match_id: built.matchId })
+        .update({ status: "started", arena_match_id: matchId })
         .eq("id", challenge.id);
 
       // Notify participants other than caller
@@ -280,8 +348,8 @@ export async function POST(
               p_title: "Challenge match ready!",
               p_body: "Your challenge lobby is full and live. Jump into the arena.",
               p_context_type: "arena_match",
-              p_context_id: built.matchId,
-              p_payload: { url: `/arena/${built.matchId}`, matchId: built.matchId },
+              p_context_id: matchId,
+              p_payload: { url: `/arena/${matchId}`, matchId },
             }),
           ),
       );
@@ -291,8 +359,8 @@ export async function POST(
         status: "started",
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
-        matchId: built.matchId,
-        redirectTo: `/arena/${built.matchId}`,
+        matchId,
+        redirectTo: `/arena/${matchId}`,
       });
     } catch (err) {
       // Revert clean state so another player can join once service recovers

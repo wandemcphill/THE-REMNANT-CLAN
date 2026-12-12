@@ -146,4 +146,40 @@ describe("RaffleClient", () => {
     );
     expect(screen.getByRole("button", { name: "Enter" })).toBeDisabled();
   });
+
+  it("displays calendar date, sponsorship pool, lead sponsor and disables subscribers_only for non-subscribers", () => {
+    const subDraw = {
+      ...openDraw,
+      id: "draw-sub",
+      audience_scope: "subscribers_only" as const,
+      sponsorship_pool: 500,
+      lead_sponsors: ["Apex Sponsors"],
+    };
+    render(
+      <RaffleClient
+        currentUser={member}
+        draws={[subDraw]}
+        loadError={null}
+        myTickets={[]}
+        ordinaryBalance={100}
+      />
+    );
+    expect(screen.getByText(/11 Dec 2099/)).toBeInTheDocument();
+    expect(screen.getByText(/Sponsored 500/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sponsored by Apex Sponsors/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Subscribers only" })).toBeDisabled();
+  });
+
+  it("disables entry button cleanly at 10/10 tickets", () => {
+    render(
+      <RaffleClient
+        currentUser={member}
+        draws={[openDraw]}
+        loadError={null}
+        myTickets={[{ draw_id: openDraw.id, count: 10 }]}
+        ordinaryBalance={500}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Max 10/10" })).toBeDisabled();
+  });
 });
