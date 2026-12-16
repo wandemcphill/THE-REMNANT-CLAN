@@ -99,6 +99,8 @@ export function generateRoomCode(): string {
 export class PropertyTycoonService {
   private readonly now: () => number;
   private readonly intentHits = new Map<string, number[]>();
+  /** Per-instance approximate spectator presence (match -> viewer key -> last seen ms). */
+  private readonly presence = new Map<string, Map<string, number>>();
 
   constructor(private readonly deps: TycoonServiceDeps) {
     this.now = deps.now ?? (() => Date.now());
@@ -652,8 +654,8 @@ export class PropertyTycoonService {
     matchId: string,
     userId: string | null,
     sinceSeq: number,
-    opts: { isStaff?: boolean } = {}
-  ): Promise<ServiceResult<{ snapshot: TycoonSnapshot; events: unknown[]; highestSeq: number; role: "player" | "spectator" }>> {
+    opts: { isStaff?: boolean; viewerKey?: string } = {}
+  ): Promise<ServiceResult<{ snapshot: TycoonSnapshot; events: unknown[]; highestSeq: number; role: "player" | "spectator"; presence: { players: number; spectators: number } }>> {
     const room = await this.deps.rooms.getRoomByMatchId(matchId);
     if (!room) return fail(404, "NOT_FOUND", "Match not found");
     if (!(await this.mayView(room, userId, Boolean(opts.isStaff)))) return fail(404, "NOT_FOUND", "Match not found");
@@ -684,7 +686,23 @@ export class PropertyTycoonService {
         return { seq: e.seq, ...rest };
       });
     const highestSeq = record.events.reduce((m, e) => Math.max(m, e.seq), 0);
-    return { ok: true, snapshot, events, highestSeq, role: isPlayer ? "player" : "spectator" };
+    const nowMs = this.now();
+    if (!isPlayer) {
+      const seen = this.presence.get(matchId) ?? new Map<string, number>();
+      seen.set(opts.viewerKey ?? userId ?? "anon", nowMs);
+      this.presence.set(matchId, seen);
+      if (this.presence.size > 2000) this.presence.delete(this.presence.keys().next().value as string);
+    }
+    const seenNow = this.presence.get(matchId);
+    let spectators = 0;
+    if (seenNow) {
+      for (const [k, t] of seenNow) {
+        if (nowMs - t > 30_000) seenNow.delete(k);
+        else spectators += 1;
+      }
+    }
+    const players = state.players.filter((p) => p.connected && !p.isBankrupt).length;
+    return { ok: true, snapshot, events, highestSeq, role: isPlayer ? "player" : "spectator", presence: { players, spectators } };
   }
 
   /** Issues a fresh seat session for reconnect after a reload (revokes the previous token). */

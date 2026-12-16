@@ -222,7 +222,7 @@ create index if not exists idx_trc_arena_chat_channel
   on public.trc_arena_chat_messages (match_id, channel, created_at desc);
 
 -- 'players' chat is visible ONLY to seated participants (and staff): never to spectators or anon.
--- 'spectators' chat is visible to signed-in users; 'public' keeps the pre-existing behaviour.
+-- 'spectators' chat is visible to signed-in NON-participants only; 'public' keeps the pre-existing behaviour.
 drop policy if exists trc_arena_chat_read on public.trc_arena_chat_messages;
 create policy trc_arena_chat_read on public.trc_arena_chat_messages
   for select to anon, authenticated
@@ -230,7 +230,10 @@ create policy trc_arena_chat_read on public.trc_arena_chat_messages
     (is_deleted = false or (select private.is_staff()))
     and (
       channel = 'public'
-      or (channel = 'spectators' and (select auth.uid()) is not null)
+      or (channel = 'spectators' and (select auth.uid()) is not null and not exists (
+        select 1 from public.trc_arena_participants p2
+        where p2.match_id = trc_arena_chat_messages.match_id and p2.user_id = (select auth.uid())
+      ))
       or (channel = 'players' and (
         (select private.is_staff())
         or exists (
