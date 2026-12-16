@@ -417,7 +417,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Executive City Sedan',
         colorHex: 0x1f3c5c,
         accentHex: 0xd8dee6,
-        position: { x: -3.2, y: 0, z: 12 },
+        position: { x: -5.1, y: 0, z: 12 },
         heading: Math.PI,
         ownershipStatus: 'available_shared',
         araVehicle: {
@@ -436,7 +436,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Lagos Danfo Commuter',
         colorHex: 0xf2c22e,
         accentHex: 0x1b1b1b,
-        position: { x: 3.3, y: 0, z: -6 },
+        position: { x: 5.1, y: 0, z: -6 },
         heading: 0,
         ownershipStatus: 'city_transit',
         araVehicle: {
@@ -456,7 +456,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Lagos Keke Napep',
         colorHex: 0x2f8f4e,
         accentHex: 0xf2c22e,
-        position: { x: 3.4, y: 0, z: 14 },
+        position: { x: 5.2, y: 0, z: 14 },
         heading: Math.PI,
         ownershipStatus: 'city_transit',
         araVehicle: {
@@ -639,7 +639,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'London Black Cab',
         colorHex: 0x1c2026,
         accentHex: 0xc7ced6,
-        position: { x: -3.2, y: 0, z: 12 },
+        position: { x: -5.1, y: 0, z: 12 },
         heading: Math.PI,
         ownershipStatus: 'available_shared',
         araVehicle: {
@@ -660,7 +660,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Route 38 Red Bus',
         colorHex: 0xb82222,
         accentHex: 0xe6dfd3,
-        position: { x: 3.3, y: 0, z: -7 },
+        position: { x: 5.05, y: 0, z: -7 },
         heading: 0,
         ownershipStatus: 'city_transit',
         araVehicle: {
@@ -680,7 +680,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Shoreditch Courier Bike',
         colorHex: 0xc8312f,
         accentHex: 0x1b1d22,
-        position: { x: 3.4, y: 0, z: 13 },
+        position: { x: 5.25, y: 0, z: 13 },
         heading: Math.PI,
         ownershipStatus: 'available_shared',
         araVehicle: {
@@ -862,7 +862,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Piedmont Crossover SUV',
         colorHex: 0x374c5c,
         accentHex: 0xd4dbe2,
-        position: { x: -3.2, y: 0, z: 12 },
+        position: { x: -5.1, y: 0, z: 12 },
         heading: Math.PI,
         ownershipStatus: 'available_shared',
         araVehicle: {
@@ -881,7 +881,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Midtown Muscle Coupe',
         colorHex: 0xa82824,
         accentHex: 0x1b1d22,
-        position: { x: 3.3, y: 0, z: -6 },
+        position: { x: 5.1, y: 0, z: -6 },
         heading: 0,
         ownershipStatus: 'available_shared',
         araVehicle: {
@@ -902,7 +902,7 @@ export const CITY_CATALOGUE: CityConfig[] = [
         displayName: 'Peachtree Sport Cruiser',
         colorHex: 0x252c36,
         accentHex: 0xd99b43,
-        position: { x: 3.4, y: 0, z: 13 },
+        position: { x: 5.25, y: 0, z: 13 },
         heading: Math.PI,
         ownershipStatus: 'available_shared',
         araVehicle: {

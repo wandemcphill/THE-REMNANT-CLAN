@@ -1,9 +1,9 @@
 # JAPA ↔ Google AI Studio Compatibility Manifest
 
-**Version:** 0.9.0-phase4-6-social-favor (Studio) / TRC mount  
-**Status:** ACCEPTED — Phase 0–6 handoff from https://github.com/wandemcphill/JAPA  
-**Visual acceptance:** **PASS** (vitals + identity + relationships + phone + soft Favor at `/japa`)  
-**Handoff evidence:** `japa/reports/studio-phase4-6-handoff.md`
+**Version:** 1.0.0-phase9-complete (Studio `7fa5c0c`) / TRC mount  
+**Status:** ACCEPTED — Phase 0–9 handoff from https://github.com/wandemcphill/JAPA  
+**Visual acceptance:** pending owner pass at `/japa` for Phases 7–9 (automated checks green)  
+**Handoff evidence:** `japa/reports/studio-phase7-9-handoff.md`, `japa/reports/phase7-9-acceptance.md`
 
 ## Live TRC mount
 
@@ -11,13 +11,15 @@
 | --- | --- |
 | Host route | `/japa` (auth-gated, TRC AppShell) |
 | Module | `src/games/japa/studio/JapaWorldModule.tsx` |
-| Host adapter | `TrcJapaHostAdapter` + `TrcPhase2`…`TrcPhase6HostPort` (local predictive until HTTP ports) |
+| Host adapter | `TrcJapaHostAdapter` + `TrcPhase2`…`TrcPhase9HostPort` (local predictive until HTTP ports) |
 | Runtime | Three.js `0.187` WebGL2 + Ara 3D Gen `0.29` |
 | Units | Metres, +Y up, −Z North, pivots bottom-center (`y = 0`) |
 | Cities | Lagos, London, Atlanta (`tokyo` coming soon in Studio catalogue) |
 | World models | `/japa/models/quaternius/*`, `/japa/models/mint/*` |
-| Persistence | `saveBlob` mirrors: studioSave / phase2Vitals / phase3Identity / phase4Relationships / phase5Social / phase6Shared |
-| Economy | Soft **Favor** only — no TRC Coin / wallet / raffle / salary |
+| Persistence | `saveBlob` mirrors: studioSave / phase2Vitals / phase3Identity / phase4Relationships / phase5Social / phase6Shared / phase7Ventures / phase8Consequences / phase9Production |
+| Economy | Soft ledgers only: **Favor**, **Venture Equity**, **Support Units**, civic/legacy standing — no TRC Coin / wallet / raffle / salary / tuition / money fines |
+| Telemetry | Opt-in, default OFF |
+| Vehicles | Parked/drivable and ambient traffic both use cached Ara 3D vehicle clones (procedural rig as instant fallback); concurrency cap 2 (1 on software WebGL) |
 
 ## Interim proof (retained)
 
@@ -30,11 +32,19 @@
 | Move / drive | WASD / arrows · Shift sprint |
 | Interact | E |
 | Camera cycle | V |
+| Vitals HUD | N |
+| Identity & career | J |
+| Relationships | B |
+| Phone | K |
+| Shared events & Favor | G |
+| Property, ventures & migration | U |
+| Civic, safety & legacy | I |
+| Settings, notices & readiness | O |
 | Character panel | C |
 | Environment | L |
 | Travel | T |
 | Mute | M |
-| Pause | Esc / P |
+| Pause / close panel | Esc / P |
 
 ## Performance notes
 
@@ -45,4 +55,4 @@
 
 - Authoritative TRC Coin, salary, tuition, or wallet rails
 - Separate login outside TRC
-- Phase 7–9 (await TRC contracts)
+- Real HTTP authority for Phases 2–9 (ports stay `local_predictive` until routes ship)

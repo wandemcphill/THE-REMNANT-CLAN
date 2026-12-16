@@ -22,6 +22,31 @@ export interface PedestrianAppearanceSpec {
   araPreset?: string;
 }
 
+export type WaypointNodeId =
+  | 'w_north_plaza'
+  | 'w_cw_north'
+  | 'w_shop_north'
+  | 'w_shop_mid'
+  | 'w_shop_south'
+  | 'w_cw_south'
+  | 'w_south_plaza'
+  | 'e_north_plaza'
+  | 'e_cw_north'
+  | 'e_shop_north'
+  | 'e_shop_mid'
+  | 'e_shop_south'
+  | 'e_cw_south'
+  | 'e_south_plaza';
+
+export interface WaypointNode {
+  id: WaypointNodeId;
+  side: SidewalkSide;
+  x: number;
+  z: number;
+  kind: 'plaza' | 'crosswalk_curb' | 'storefront';
+  neighbors: readonly WaypointNodeId[];
+}
+
 export interface PedestrianAgent {
   id: string;
   cityId: CityId;
@@ -44,6 +69,9 @@ export interface PedestrianAgent {
   targetSide: SidewalkSide;
   crosswalkZ: number | null;
   storefrontFaceHeading: number | null;
+  /** Waypoint graph pathfinding state */
+  currentWaypointId: WaypointNodeId;
+  routeQueue: WaypointNodeId[];
   greetWaveTimer: number;
   /** Smooth 0..1 visibility blend for edge spawn/despawn */
   visibilityBlend: number;
@@ -108,6 +136,99 @@ export const SIDEWALK_SPAWN_MAX_Z = 33.5;
 export const SIDEWALK_DESPAWN_LIMIT_Z = 36.2;
 
 const STOREFRONT_STOP_ZS = [-12, 0, 12];
+
+export const PEDESTRIAN_WAYPOINT_GRAPH: Readonly<Record<WaypointNodeId, WaypointNode>> = Object.freeze({
+  w_north_plaza: { id: 'w_north_plaza', side: 'west', x: -9.2, z: -27, kind: 'plaza', neighbors: ['w_cw_north'] },
+  w_cw_north: { id: 'w_cw_north', side: 'west', x: -7.75, z: CROSSWALK_NORTH_Z, kind: 'crosswalk_curb', neighbors: ['w_north_plaza', 'w_shop_north', 'e_cw_north'] },
+  w_shop_north: { id: 'w_shop_north', side: 'west', x: -9.85, z: -12, kind: 'storefront', neighbors: ['w_cw_north', 'w_shop_mid'] },
+  w_shop_mid: { id: 'w_shop_mid', side: 'west', x: -9.85, z: 0, kind: 'storefront', neighbors: ['w_shop_north', 'w_shop_south'] },
+  w_shop_south: { id: 'w_shop_south', side: 'west', x: -9.85, z: 12, kind: 'storefront', neighbors: ['w_shop_mid', 'w_cw_south'] },
+  w_cw_south: { id: 'w_cw_south', side: 'west', x: -7.75, z: CROSSWALK_SOUTH_Z, kind: 'crosswalk_curb', neighbors: ['w_shop_south', 'w_south_plaza', 'e_cw_south'] },
+  w_south_plaza: { id: 'w_south_plaza', side: 'west', x: -9.2, z: 29, kind: 'plaza', neighbors: ['w_cw_south'] },
+  e_north_plaza: { id: 'e_north_plaza', side: 'east', x: 9.2, z: -27, kind: 'plaza', neighbors: ['e_cw_north'] },
+  e_cw_north: { id: 'e_cw_north', side: 'east', x: 7.75, z: CROSSWALK_NORTH_Z, kind: 'crosswalk_curb', neighbors: ['e_north_plaza', 'e_shop_north', 'w_cw_north'] },
+  e_shop_north: { id: 'e_shop_north', side: 'east', x: 9.85, z: -12, kind: 'storefront', neighbors: ['e_cw_north', 'e_shop_mid'] },
+  e_shop_mid: { id: 'e_shop_mid', side: 'east', x: 9.85, z: 0, kind: 'storefront', neighbors: ['e_shop_north', 'e_shop_south'] },
+  e_shop_south: { id: 'e_shop_south', side: 'east', x: 9.85, z: 12, kind: 'storefront', neighbors: ['e_shop_mid', 'e_cw_south'] },
+  e_cw_south: { id: 'e_cw_south', side: 'east', x: 7.75, z: CROSSWALK_SOUTH_Z, kind: 'crosswalk_curb', neighbors: ['e_shop_south', 'e_south_plaza', 'w_cw_south'] },
+  e_south_plaza: { id: 'e_south_plaza', side: 'east', x: 9.2, z: 29, kind: 'plaza', neighbors: ['e_cw_south'] },
+});
+
+const ALL_WAYPOINT_IDS = Object.keys(PEDESTRIAN_WAYPOINT_GRAPH) as WaypointNodeId[];
+
+export function findNearestWaypointNode(
+  x: number,
+  z: number,
+  preferredSide?: SidewalkSide,
+): WaypointNodeId {
+  let bestId: WaypointNodeId = preferredSide === 'east' ? 'e_shop_mid' : 'w_shop_mid';
+  let bestDist = Infinity;
+  for (const id of ALL_WAYPOINT_IDS) {
+    const node = PEDESTRIAN_WAYPOINT_GRAPH[id];
+    if (preferredSide && node.side !== preferredSide) continue;
+    const d = Math.hypot(node.x - x, node.z - z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = id;
+    }
+  }
+  return bestId;
+}
+
+/**
+ * Deterministic Dijkstra shortest-path solver over the district sidewalk &
+ * zebra-crosswalk waypoint graph. Routes pedestrians cleanly along sidewalks
+ * and through the nearest zebra crosswalk when changing sides.
+ */
+export function findShortestWaypointPath(
+  startId: WaypointNodeId,
+  goalId: WaypointNodeId,
+): WaypointNodeId[] {
+  if (startId === goalId) return [startId];
+  const dist = new Map<WaypointNodeId, number>();
+  const prev = new Map<WaypointNodeId, WaypointNodeId>();
+  const unvisited = new Set<WaypointNodeId>(ALL_WAYPOINT_IDS);
+
+  for (const id of ALL_WAYPOINT_IDS) {
+    dist.set(id, id === startId ? 0 : Infinity);
+  }
+
+  while (unvisited.size > 0) {
+    let curr: WaypointNodeId | null = null;
+    let currDist = Infinity;
+    for (const id of unvisited) {
+      const d = dist.get(id) ?? Infinity;
+      if (d < currDist) {
+        currDist = d;
+        curr = id;
+      }
+    }
+    if (!curr || !Number.isFinite(currDist)) break;
+    if (curr === goalId) break;
+    unvisited.delete(curr);
+
+    const node = PEDESTRIAN_WAYPOINT_GRAPH[curr];
+    for (const nbId of node.neighbors) {
+      if (!unvisited.has(nbId)) continue;
+      const nb = PEDESTRIAN_WAYPOINT_GRAPH[nbId];
+      const edgeCost = Math.hypot(nb.x - node.x, nb.z - node.z);
+      const alt = currDist + edgeCost;
+      if (alt < (dist.get(nbId) ?? Infinity)) {
+        dist.set(nbId, alt);
+        prev.set(nbId, curr);
+      }
+    }
+  }
+
+  const path: WaypointNodeId[] = [];
+  let step: WaypointNodeId | undefined = goalId;
+  while (step) {
+    path.unshift(step);
+    if (step === startId) break;
+    step = prev.get(step);
+  }
+  return path[0] === startId ? path : [startId, goalId];
+}
 
 export const CITY_CROWD_PROFILES: Record<'lagos' | 'london' | 'atlanta', CityCrowdProfile> = {
   lagos: {
@@ -368,6 +489,48 @@ function buildRandomAppearance(
   };
 }
 
+function applyNextWaypointTarget(
+  agent: PedestrianAgent,
+  nextNodeId: WaypointNodeId,
+): void {
+  const currNode = PEDESTRIAN_WAYPOINT_GRAPH[agent.currentWaypointId];
+  const nextNode = PEDESTRIAN_WAYPOINT_GRAPH[nextNodeId];
+
+  // Crosswalk transition between opposite curbs
+  if (currNode.side !== nextNode.side && currNode.kind === 'crosswalk_curb' && nextNode.kind === 'crosswalk_curb') {
+    agent.targetSide = nextNode.side;
+    agent.crosswalkZ = nextNode.z;
+    agent.targetX = currNode.x;
+    agent.targetZ = currNode.z;
+    agent.storefrontFaceHeading = null;
+    agent.aiState = 'walking';
+    return;
+  }
+
+  agent.directionZ = nextNode.z >= agent.z ? 1 : -1;
+  const laneX =
+    nextNode.kind === 'storefront'
+      ? nextNode.side === 'west'
+        ? SIDEWALK_WEST_OUTER_X - 0.1
+        : SIDEWALK_EAST_OUTER_X + 0.1
+      : nextNode.kind === 'crosswalk_curb'
+        ? nextNode.x
+        : getLaneX(nextNode.side, agent.directionZ);
+
+  agent.laneX = laneX;
+  agent.targetX = laneX;
+  agent.targetZ = nextNode.z;
+  agent.targetSide = nextNode.side;
+  agent.crosswalkZ = null;
+  agent.storefrontFaceHeading =
+    agent.routeQueue.length === 0 && nextNode.kind === 'storefront'
+      ? nextNode.side === 'west'
+        ? -Math.PI / 2
+        : Math.PI / 2
+      : null;
+  agent.aiState = 'walking';
+}
+
 function chooseNextSidewalkGoal(
   agent: PedestrianAgent,
   rng: { rngState: number },
@@ -375,6 +538,7 @@ function chooseNextSidewalkGoal(
 ): void {
   if (shouldDespawnSoon || agent.legsRemaining <= 0) {
     agent.aiState = 'despawning';
+    agent.routeQueue = [];
     agent.directionZ = agent.z >= 0 ? 1 : -1;
     agent.laneX = getLaneX(agent.side, agent.directionZ);
     agent.targetX = agent.laneX;
@@ -384,46 +548,64 @@ function chooseNextSidewalkGoal(
     return;
   }
 
-  agent.legsRemaining -= 1;
-  const roll = nextRand(rng);
+  // Advance along existing multi-hop waypoint path if queued
+  if (agent.routeQueue.length > 0) {
+    const nextId = agent.routeQueue.shift()!;
+    applyNextWaypointTarget(agent, nextId);
+    agent.currentWaypointId = nextId;
+    return;
+  }
 
-  // 28% chance to walk to a zebra crosswalk and cross to the opposite sidewalk
-  if (roll < 0.28) {
-    const cwZ = nextRand(rng) < 0.5 ? CROSSWALK_NORTH_Z : CROSSWALK_SOUTH_Z;
-    agent.directionZ = cwZ >= agent.z ? 1 : -1;
+  agent.legsRemaining -= 1;
+  const currentId = findNearestWaypointNode(agent.x, agent.z, agent.side);
+  agent.currentWaypointId = currentId;
+
+  const roll = nextRand(rng);
+  let goalId: WaypointNodeId;
+
+  // 34% chance to route across the boulevard to a destination on the opposite sidewalk via shortest crosswalk
+  if (roll < 0.34) {
+    const oppositeSide: SidewalkSide = agent.side === 'west' ? 'east' : 'west';
+    const oppositeNodes = ALL_WAYPOINT_IDS.filter(
+      (id) => PEDESTRIAN_WAYPOINT_GRAPH[id].side === oppositeSide && id !== currentId,
+    );
+    goalId = pick(oppositeNodes, rng);
+  } else if (roll < 0.72) {
+    // 38% chance to pick a storefront along the current sidewalk to window-shop
+    const sameSideShops = ALL_WAYPOINT_IDS.filter(
+      (id) =>
+        PEDESTRIAN_WAYPOINT_GRAPH[id].side === agent.side &&
+        PEDESTRIAN_WAYPOINT_GRAPH[id].kind === 'storefront' &&
+        id !== currentId,
+    );
+    goalId = sameSideShops.length > 0 ? pick(sameSideShops, rng) : pick(ALL_WAYPOINT_IDS, rng);
+  } else {
+    // Otherwise stroll to a plaza or far sidewalk waypoint
+    const sameSideNodes = ALL_WAYPOINT_IDS.filter(
+      (id) => PEDESTRIAN_WAYPOINT_GRAPH[id].side === agent.side && id !== currentId,
+    );
+    goalId = pick(sameSideNodes, rng);
+  }
+
+  const path = findShortestWaypointPath(currentId, goalId);
+  // Drop starting node (we are already near it) and queue remaining path legs
+  const hops = path.slice(1);
+  if (hops.length === 0) {
+    const fallbackZ = pick(STOREFRONT_STOP_ZS, rng);
+    agent.directionZ = fallbackZ >= agent.z ? 1 : -1;
     agent.laneX = getLaneX(agent.side, agent.directionZ);
-    agent.targetX = agent.side === 'west' ? -7.65 : 7.65;
-    agent.targetZ = cwZ;
-    agent.targetSide = agent.side === 'west' ? 'east' : 'west';
-    agent.crosswalkZ = cwZ;
+    agent.targetX = agent.laneX;
+    agent.targetZ = fallbackZ;
+    agent.crosswalkZ = null;
     agent.storefrontFaceHeading = null;
     agent.aiState = 'walking';
     return;
   }
 
-  // 34% chance to stroll to a storefront along this sidewalk and window-shop
-  if (roll < 0.62) {
-    const stopZ = pick(STOREFRONT_STOP_ZS, rng) + (nextRand(rng) - 0.5) * 3.0;
-    agent.directionZ = stopZ >= agent.z ? 1 : -1;
-    agent.laneX = agent.side === 'west' ? SIDEWALK_WEST_OUTER_X - 0.15 : SIDEWALK_EAST_OUTER_X + 0.15;
-    agent.targetX = agent.laneX;
-    agent.targetZ = stopZ;
-    agent.crosswalkZ = null;
-    // Turn toward building facade (-PI/2 faces west buildings, +PI/2 faces east buildings)
-    agent.storefrontFaceHeading = agent.side === 'west' ? -Math.PI / 2 : Math.PI / 2;
-    agent.aiState = 'walking';
-    return;
-  }
-
-  // Otherwise stroll along the boulevard sidewalk to a new Z coordinate
-  const nextZ = -24 + nextRand(rng) * 50;
-  agent.directionZ = nextZ >= agent.z ? 1 : -1;
-  agent.laneX = getLaneX(agent.side, agent.directionZ);
-  agent.targetX = agent.laneX;
-  agent.targetZ = nextZ;
-  agent.crosswalkZ = null;
-  agent.storefrontFaceHeading = null;
-  agent.aiState = 'walking';
+  const firstHop = hops.shift()!;
+  agent.routeQueue = hops;
+  applyNextWaypointTarget(agent, firstHop);
+  agent.currentWaypointId = firstHop;
 }
 
 function createPedestrianAgent(
@@ -466,6 +648,8 @@ function createPedestrianAgent(
     targetSide: side,
     crosswalkZ: null,
     storefrontFaceHeading: null,
+    currentWaypointId: findNearestWaypointNode(clampedX, resolved.z, side),
+    routeQueue: [],
     greetWaveTimer: 0,
     visibilityBlend: initialBlend,
     legsRemaining: 2 + Math.floor(nextRand(state) * 3),

@@ -3,6 +3,9 @@ import { PHASE2_INTERACTION_IDS } from '@/lib/japa/phase2/hostAdapter';
 import { PHASE3_INTERACTION_IDS } from '@/lib/japa/phase3/hostAdapter';
 import { PHASE4_INTERACTION_IDS } from '@/lib/japa/phase4/hostAdapter';
 import { PHASE5_INTERACTION_IDS } from '@/lib/japa/phase5/hostAdapter';
+import { PHASE7_INTERACTION_IDS } from '@/lib/japa/phase7/hostAdapter';
+import { PHASE8_INTERACTION_IDS } from '@/lib/japa/phase8/hostAdapter';
+import { PHASE9_INTERACTION_IDS } from '@/lib/japa/phase9/hostAdapter';
 import {
   AABB2D,
   AraVehicleSpec,
@@ -1138,6 +1141,204 @@ export function buildCityDistrict(
     radius: 2.1,
     facingAngle: -Math.PI / 2,
     metadata: { venueId: 'venue.global.plaza_promenade' },
+  });
+
+  // 6g. Phase 7 Property Board, Venture Counter & Travel Terminal (East promenade x = 11.45, z = 22.0)
+  const ventureGroup = new THREE.Group();
+  ventureGroup.position.set(11.45, 0.14, 22.0);
+  const venturePad = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.04, 4.1),
+    new THREE.MeshStandardMaterial({ color: 0x333a42, roughness: 0.84 }),
+  );
+  venturePad.position.y = 0.02;
+  venturePad.receiveShadow = true;
+
+  const ventureTex = createStorefrontSignTexture(
+    `${city.displayName.toUpperCase()} VENTURES`,
+    'PROPERTY · ENTERPRISE · TRAVEL',
+    '#141a24',
+    '#e8be72',
+  );
+  disposableTex.push(ventureTex);
+
+  const vPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 2.3, 8), gymSteelMat);
+  vPostL.position.set(0.24, 1.15, -1.05);
+  const vPostR = vPostL.clone();
+  vPostR.position.z = 0.75;
+  const vBoard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.12, 1.9), gymSteelMat);
+  vBoard.position.set(0.24, 1.66, -0.15);
+  const vFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.74, 0.96),
+    new THREE.MeshStandardMaterial({ map: ventureTex, roughness: 0.34 }),
+  );
+  vFace.rotation.y = -Math.PI / 2;
+  vFace.position.set(0.15, 1.66, -0.15);
+
+  const travelDesk = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.02, 1.05), benchWoodMat);
+  travelDesk.position.set(0.18, 0.52, 1.25);
+  const travelScreen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.44, 0.62),
+    new THREE.MeshStandardMaterial({
+      color: 0x162436,
+      emissive: 0xd99b43,
+      emissiveIntensity: 0.65,
+      roughness: 0.22,
+    }),
+  );
+  travelScreen.position.set(0.24, 1.26, 1.25);
+  travelScreen.rotation.z = 0.22;
+
+  ventureGroup.add(venturePad, vPostL, vPostR, vBoard, vFace, travelDesk, travelScreen);
+  group.add(ventureGroup);
+  colliders.push(makeBuildingAABB('phase7_venture_terminal', 11.65, 22.0, 0.8, 3.8));
+
+  staticInteractables.push({
+    interactionId: PHASE7_INTERACTION_IDS.propertyBoard(city.cityId, city.districtId),
+    type: 'property_board',
+    label: `${city.displayName} Property Board`,
+    actionVerb: 'Browse Properties',
+    position: { x: 10.2, y: 0, z: 20.9 },
+    radius: 2.25,
+    facingAngle: Math.PI / 2,
+  });
+  staticInteractables.push({
+    interactionId: PHASE7_INTERACTION_IDS.ventureCounter(city.cityId, city.districtId),
+    type: 'venture_counter',
+    label: `${city.displayName} Venture Counter`,
+    actionVerb: 'Manage Ventures',
+    position: { x: 10.2, y: 0, z: 22.0 },
+    radius: 2.25,
+    facingAngle: Math.PI / 2,
+  });
+  staticInteractables.push({
+    interactionId: PHASE7_INTERACTION_IDS.travelTerminal(city.cityId, city.districtId),
+    type: 'travel_terminal',
+    label: 'Migration & Travel Terminal',
+    actionVerb: 'Permits & Remittances',
+    position: { x: 10.2, y: 0, z: 23.25 },
+    radius: 2.25,
+    facingAngle: Math.PI / 2,
+  });
+
+  // 6h. Phase 8 Civic Desk, Safety Kiosk & Legacy Pavilion (West promenade x = -11.45, z = 22.0)
+  const civicGroup = new THREE.Group();
+  civicGroup.position.set(-11.45, 0.14, 22.0);
+  const civicPad = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.04, 4.1),
+    new THREE.MeshStandardMaterial({ color: 0x353b42, roughness: 0.84 }),
+  );
+  civicPad.position.y = 0.02;
+  civicPad.receiveShadow = true;
+
+  const civicTex = createStorefrontSignTexture(
+    'CIVIC & LEGACY DESK',
+    'HEARINGS · SAFETY · SUCCESSION',
+    '#151c26',
+    '#d99b43',
+  );
+  disposableTex.push(civicTex);
+
+  const cPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 2.3, 8), gymSteelMat);
+  cPostL.position.set(-0.24, 1.15, -1.05);
+  const cPostR = cPostL.clone();
+  cPostR.position.z = 0.75;
+  const cBoard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.12, 1.9), gymSteelMat);
+  cBoard.position.set(-0.24, 1.66, -0.15);
+  const cFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.74, 0.96),
+    new THREE.MeshStandardMaterial({ map: civicTex, roughness: 0.34 }),
+  );
+  cFace.rotation.y = Math.PI / 2;
+  cFace.position.set(-0.15, 1.66, -0.15);
+
+  const legacyPodium = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.02, 1.05), benchWoodMat);
+  legacyPodium.position.set(-0.18, 0.52, 1.25);
+  const safetyBeacon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.44, 0.62),
+    new THREE.MeshStandardMaterial({
+      color: 0x162436,
+      emissive: 0x4ca186,
+      emissiveIntensity: 0.65,
+      roughness: 0.22,
+    }),
+  );
+  safetyBeacon.position.set(-0.24, 1.26, 1.25);
+  safetyBeacon.rotation.z = -0.22;
+
+  civicGroup.add(civicPad, cPostL, cPostR, cBoard, cFace, legacyPodium, safetyBeacon);
+  group.add(civicGroup);
+  colliders.push(makeBuildingAABB('phase8_civic_pavilion', -11.65, 22.0, 0.8, 3.8));
+
+  staticInteractables.push({
+    interactionId: PHASE8_INTERACTION_IDS.civicDesk(city.cityId, city.districtId),
+    type: 'civic_desk',
+    label: 'District Civic & Hearing Desk',
+    actionVerb: 'Open Civic Desk',
+    position: { x: -10.2, y: 0, z: 20.9 },
+    radius: 2.25,
+    facingAngle: -Math.PI / 2,
+  });
+  staticInteractables.push({
+    interactionId: PHASE8_INTERACTION_IDS.safetyKiosk(city.cityId, city.districtId),
+    type: 'safety_kiosk',
+    label: 'Preparedness & Safety Kiosk',
+    actionVerb: 'Safety Workshops',
+    position: { x: -10.2, y: 0, z: 22.0 },
+    radius: 2.25,
+    facingAngle: -Math.PI / 2,
+  });
+  staticInteractables.push({
+    interactionId: PHASE8_INTERACTION_IDS.legacyDesk(city.cityId, city.districtId),
+    type: 'legacy_desk',
+    label: 'Life-Stage & Legacy Desk',
+    actionVerb: 'Plan Legacy',
+    position: { x: -10.2, y: 0, z: 23.25 },
+    radius: 2.25,
+    facingAngle: -Math.PI / 2,
+  });
+
+  // 6i. Phase 9 District Notice Board & Feedback Kiosk (East promenade x = 11.45, z = 26.8)
+  const noticeGroup = new THREE.Group();
+  noticeGroup.position.set(11.45, 0.14, 26.8);
+  const noticeTex = createStorefrontSignTexture(
+    'NOTICES & FEEDBACK',
+    'WORLD DIRECTORY · LAUNCH STATUS',
+    '#141a24',
+    '#8ec4e8',
+  );
+  disposableTex.push(noticeTex);
+  const nBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 1.82, 1.85),
+    new THREE.MeshStandardMaterial({ color: 0x222a34, roughness: 0.44, metalness: 0.48 }),
+  );
+  nBody.position.y = 0.92;
+  const nSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.66, 0.72),
+    new THREE.MeshStandardMaterial({ map: noticeTex, roughness: 0.34 }),
+  );
+  nSign.rotation.y = -Math.PI / 2;
+  nSign.position.set(-0.27, 1.32, 0);
+  noticeGroup.add(nBody, nSign);
+  group.add(noticeGroup);
+  colliders.push(makeBuildingAABB('phase9_notice_kiosk', 11.45, 26.8, 0.7, 2.0));
+
+  staticInteractables.push({
+    interactionId: PHASE9_INTERACTION_IDS.noticeBoard(city.cityId, city.districtId),
+    type: 'notice_board',
+    label: `${city.displayName} Notice Board`,
+    actionVerb: 'Read Notices',
+    position: { x: 10.2, y: 0, z: 26.2 },
+    radius: 2.25,
+    facingAngle: Math.PI / 2,
+  });
+  staticInteractables.push({
+    interactionId: PHASE9_INTERACTION_IDS.feedbackKiosk(city.cityId, city.districtId),
+    type: 'feedback_kiosk',
+    label: 'District Feedback Kiosk',
+    actionVerb: 'Leave Feedback',
+    position: { x: 10.2, y: 0, z: 27.4 },
+    radius: 2.25,
+    facingAngle: Math.PI / 2,
   });
 
   // 7. Drivable Vehicles

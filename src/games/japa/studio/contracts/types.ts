@@ -1,4 +1,9 @@
 import type { Phase2HudVitalsSlice } from '@/lib/japa/phase2/types';
+import type {
+  ActiveQuestHudSummary,
+  QuestDispatchState,
+  QuestDispatchTab,
+} from '../sim/questDispatch';
 import type { IdentityState, Phase3HudIdentitySlice } from '@/lib/japa/phase3/types';
 import type {
   Phase4HudRelationshipsSlice,
@@ -14,6 +19,28 @@ import type {
   SharedSocialHubTab,
   SharedSocialState,
 } from '@/lib/japa/phase6/types';
+import type {
+  Phase7HubTab,
+  Phase7HudVenturesSlice,
+  VenturesState,
+} from '@/lib/japa/phase7/types';
+import type {
+  ConsequencesState,
+  Phase8HubTab,
+  Phase8HudConsequencesSlice,
+} from '@/lib/japa/phase8/types';
+import type {
+  Phase9HubTab,
+  Phase9HudProductionSlice,
+  ProductionState,
+} from '@/lib/japa/phase9/types';
+import type {
+  DayNightCycleMode,
+  DayPhaseLabel,
+  WeatherCondition,
+} from '../sim/weatherCycle';
+
+export type { DayNightCycleMode, DayPhaseLabel, WeatherCondition };
 
 export type GameScreenState = 'title' | 'playing' | 'paused';
 
@@ -239,6 +266,16 @@ export type InteractionType =
   | 'social_venue'
   | 'plaza_board'
   | 'lobby_node'
+  | 'property_board'
+  | 'venture_counter'
+  | 'travel_terminal'
+  | 'civic_desk'
+  | 'hearing_room'
+  | 'service_board'
+  | 'safety_kiosk'
+  | 'legacy_desk'
+  | 'notice_board'
+  | 'feedback_kiosk'
   | 'greet_npc';
 
 export type Phase3HubTab =
@@ -255,7 +292,14 @@ export type Phase4HubTab =
   | 'boundaries'
   | 'memories';
 
-export type { PhoneSectionTab, SharedSocialHubTab };
+export type {
+  PhoneSectionTab,
+  SharedSocialHubTab,
+  Phase7HubTab,
+  Phase8HubTab,
+  Phase9HubTab,
+  QuestDispatchTab,
+};
 
 export type DailyLifeMenuVenue =
   | 'cafe_counter'
@@ -312,6 +356,10 @@ export interface PlayerSaveState {
   timeOfDay: number;
   weather: WeatherMode;
   fogEnabled: boolean;
+  heatHazeEnabled?: boolean;
+  weatherCondition?: WeatherCondition;
+  dayNightCycleMode?: DayNightCycleMode;
+  dynamicWeatherEnabled?: boolean;
   playerCharacterPreset?: string;
   playerCarryProp?: AraCarryPropId;
   playerExpression?: AraExpressionId;
@@ -345,6 +393,52 @@ export interface JapaHostAdapter {
   requestCityTravel(fromCity: CityId, toCity: CityId): { allowed: boolean; reason?: string };
 }
 
+export interface MinimapBuildingItem {
+  id: string;
+  name: string;
+  type: InteriorType;
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  isActiveInterior: boolean;
+}
+
+export interface MinimapDrivableVehicleItem {
+  id: string;
+  label: string;
+  category: VehicleCategory;
+  x: number;
+  z: number;
+  heading: number;
+  speedKmh: number;
+  isPlayerDriving: boolean;
+}
+
+export interface MinimapTrafficVehicleItem {
+  id: string;
+  x: number;
+  z: number;
+  heading: number;
+  isBraking: boolean;
+}
+
+export interface MinimapQuestWaypointItem {
+  x: number;
+  z: number;
+  label: string;
+}
+
+export interface MinimapSnapshot {
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  playerHeading: number;
+  roadMarkingStyle: 'lagos_white_curb' | 'uk_dashed_zebra' | 'us_double_yellow';
+  buildings: MinimapBuildingItem[];
+  drivableVehicles: MinimapDrivableVehicleItem[];
+  trafficVehicles: MinimapTrafficVehicleItem[];
+  questWaypoint?: MinimapQuestWaypointItem | null;
+}
+
 export interface EngineHudSnapshot {
   screenState: GameScreenState;
   cityId: CityId;
@@ -357,8 +451,14 @@ export interface EngineHudSnapshot {
   gearLabel: 'P' | 'D' | 'R' | 'FOOT';
   pose: CharacterPose;
   timeOfDay: number;
+  dayPhaseLabel: DayPhaseLabel;
+  dayNightCycleMode: DayNightCycleMode;
+  dynamicWeatherEnabled: boolean;
   weather: WeatherMode;
   fogEnabled: boolean;
+  heatHazeEnabled: boolean;
+  weatherCondition: WeatherCondition;
+  weatherConditionLabel: string;
   cameraMode: CameraMode;
   nearbyInteractable: {
     interactionId: string;
@@ -367,6 +467,7 @@ export interface EngineHudSnapshot {
     type: InteractionType;
   } | null;
   playerPos: Vec3;
+  minimap: MinimapSnapshot;
   playerAvatarName: string;
   playerAvatarPreset: string;
   playerAvatarSource: 'ara3d' | 'loading_ara3d' | 'fallback';
@@ -377,6 +478,8 @@ export interface EngineHudSnapshot {
   araVehiclesLoaded: number;
   araVehiclesTotal: number;
   activePedestrianCount: number;
+  activeTrafficCount: number;
+  trafficSignalPhase: 'ns_green' | 'ns_yellow' | 'ew_green' | 'ew_yellow';
   worldModelsLoaded: number;
   worldModelsTotal: number;
   vitals: Phase2HudVitalsSlice;
@@ -389,6 +492,14 @@ export interface EngineHudSnapshot {
   socialState: SocialPhoneState;
   shared: Phase6HudSharedSlice;
   sharedState: SharedSocialState;
+  ventures: Phase7HudVenturesSlice;
+  venturesState: VenturesState;
+  consequences: Phase8HudConsequencesSlice;
+  consequencesState: ConsequencesState;
+  production: Phase9HudProductionSlice;
+  productionState: ProductionState;
+  questDispatchState: QuestDispatchState;
+  activeQuest: ActiveQuestHudSummary | null;
   toastMessage: string | null;
   isSoftwareGl: boolean;
   fpsEstimate: number;

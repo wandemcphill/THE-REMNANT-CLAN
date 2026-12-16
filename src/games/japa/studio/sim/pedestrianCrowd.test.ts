@@ -1,11 +1,14 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { test } from 'vitest';
+import assert from './vitestAssert';
 import {
   CITY_CROWD_PROFILES,
   computePedestrianGroundY,
   computeTargetPedestrianCount,
   CROSSWALK_NORTH_Z,
+  findNearestWaypointNode,
+  findShortestWaypointPath,
   isCrosswalkSafeForPedestrian,
+  PEDESTRIAN_WAYPOINT_GRAPH,
   seedInitialCrowd,
   SIDEWALK_DESPAWN_LIMIT_Z,
   stepPedestrianCrowd,
@@ -127,4 +130,22 @@ test('all city crowd Ara 3D preset names exist in ara3d PRESET_NAMES', async () 
       assert.ok(valid.has(preset), `Crowd Ara preset "${preset}" for ${cityKey} must exist in PRESET_NAMES`);
     }
   }
+});
+
+test('waypoint pathfinding computes shortest sidewalk and zebra-crosswalk routes across both sides', () => {
+  assert.equal(Object.keys(PEDESTRIAN_WAYPOINT_GRAPH).length, 14);
+  assert.equal(findNearestWaypointNode(-9.5, -11.2, 'west'), 'w_shop_north');
+  assert.equal(findNearestWaypointNode(9.5, 11.8, 'east'), 'e_shop_south');
+
+  // Same-sidewalk shortest path
+  const sameSide = findShortestWaypointPath('w_north_plaza', 'w_shop_south');
+  assert.deepEqual(sameSide, ['w_north_plaza', 'w_cw_north', 'w_shop_north', 'w_shop_mid', 'w_shop_south']);
+
+  // Cross-boulevard route from north west storefront to north east storefront uses north crosswalk
+  const crossNorth = findShortestWaypointPath('w_shop_north', 'e_shop_north');
+  assert.deepEqual(crossNorth, ['w_shop_north', 'w_cw_north', 'e_cw_north', 'e_shop_north']);
+
+  // Cross-boulevard route from south west storefront to south east storefront uses south crosswalk
+  const crossSouth = findShortestWaypointPath('w_shop_south', 'e_shop_south');
+  assert.deepEqual(crossSouth, ['w_shop_south', 'w_cw_south', 'e_cw_south', 'e_shop_south']);
 });
