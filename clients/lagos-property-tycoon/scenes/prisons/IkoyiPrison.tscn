@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/prison_system/prison_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://assets/prisons/ikoyi_prison.glb" id="2_mesh"]
+
+[node name="IkoyiPrison" type="Node3D"]
+script = ExtResource("1_ctrl")
+prison_id = "ikoyi_prison"
+display_name = "IKOYI PRISON"
+
+[node name="PrisonCompound" parent="." instance=ExtResource("2_mesh")]

@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0.0",
+  "players": [
+    {
+      "id": "plr_tunde",
+      "seat": 1,
+      "name": "Chief Tunde Adeyemi",
+      "role_archetype": "Wealthy Investor",
+      "attire": "Royal Gold Embroidered Agbada & Fila",
+      "color_hex": "#F5C542",
+      "skin_tone_hex": "#5C3824",
+      "ara3dgen_asset_id": "char_investor_tunde_glb",
+      "is_human_demo": true,
+      "starting_capital_capitalist": 2100000
+    },
+    {
+      "id": "plr_amaka",
+      "seat": 2,
+      "name": "Amaka Okafor",
+      "role_archetype": "Business Executive",
+      "attire": "Tailored Emerald Ankara Corporate Blazer",
+      "color_hex": "#2CEAA3",
+      "skin_tone_hex": "#6E432B",
+      "ara3dgen_asset_id": "char_executive_amaka_glb",
+      "is_human_demo": false,
+      "starting_capital_capitalist": 1850000
+    },
+    {
+      "id": "plr_sadiq",
+      "seat": 3,
+      "name": "Alhaji Sadiq Bello",
+      "role_archetype": "Property Developer",
+      "attire": "Crisp Ivory Kaftan & Coral Accent Cap",
+      "color_hex": "#FF4D2E",
+      "skin_tone_hex": "#4E2E1C",
+      "ara3dgen_asset_id": "char_developer_sadiq_glb",
+      "is_human_demo": false,
+      "starting_capital_capitalist": 1650000
+    },
+    {
+      "id": "plr_funke",
+      "seat": 4,
+      "name": "Funke Williams",
+      "role_archetype": "Tech Founder & Estate Resident",
+      "attire": "Modern Lagos Streetwear Jacket & Aso-Oke Scarf",
+      "color_hex": "#38BDF8",
+      "skin_tone_hex": "#7A4B31",
+      "ara3dgen_asset_id": "char_founder_funke_glb",
+      "is_human_demo": false,
+      "starting_capital_capitalist": 1500000
+    },
+    {
+      "id": "plr_chidi",
+      "seat": 5,
+      "name": "Chidi Nwosu",
+      "role_archetype": "Port Logistics Tycoon",
+      "attire": "Deep Indigo Senator Suit & Gold Watch",
+      "color_hex": "#A855F7",
+      "skin_tone_hex": "#52311E",
+      "ara3dgen_asset_id": "char_logistics_chidi_glb",
+      "is_human_demo": false,
+      "starting_capital_capitalist": 1750000
+    },
+    {
+      "id": "plr_zainab",
+      "seat": 6,
+      "name": "Zainab Danjuma",
+      "role_archetype": "Hospitality Magnate",
+      "attire": "Festive Gold-Trimmed Aso-Ebi & Gele",
+      "color_hex": "#EC4899",
+      "skin_tone_hex": "#663D26",
+      "ara3dgen_asset_id": "char_hospitality_zainab_glb",
+      "is_human_demo": false,
+      "starting_capital_capitalist": 1950000
+    }
+  ]
+}

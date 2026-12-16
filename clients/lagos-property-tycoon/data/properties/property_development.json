@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "tiers": [
+    { "level": 0, "code": "VACANT", "label": "Fenced Plot", "rent_multiplier": 1.0, "valuation_bonus": 0, "construction_duration_sec": 0 },
+    { "level": 1, "code": "HOUSE", "label": "Bungalow / Starter Unit", "rent_multiplier": 1.8, "valuation_bonus": 80000, "construction_duration_sec": 2.4 },
+    { "level": 2, "code": "DUPLEX", "label": "Modern Duplex / Apartments", "rent_multiplier": 2.8, "valuation_bonus": 180000, "construction_duration_sec": 2.8 },
+    { "level": 3, "code": "COMMERCIAL", "label": "Commercial / Luxury Complex", "rent_multiplier": 4.2, "valuation_bonus": 320000, "construction_duration_sec": 3.2 },
+    { "level": 4, "code": "ICONIC_TOWER", "label": "Lagos Landmark Skyscraper", "rent_multiplier": 6.0, "valuation_bonus": 520000, "construction_duration_sec": 3.8 }
+  ]
+}

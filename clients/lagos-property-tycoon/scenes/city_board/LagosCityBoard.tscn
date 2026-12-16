@@ -1,0 +1,43 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/city_board/lagos_board_controller.gd" id="1_board"]
+[ext_resource type="PackedScene" path="res://assets/city_models/third_mainland_bridge.glb" id="2_bridge"]
+[ext_resource type="PackedScene" path="res://scenes/prisons/KirikiriPrison.tscn" id="3_kirikiri"]
+[ext_resource type="PackedScene" path="res://scenes/prisons/IkoyiPrison.tscn" id="4_ikoyi"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoints/PoliceCheckpoint.tscn" id="5_police"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoints/AgberoTollGate.tscn" id="6_agbero"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_island"]
+size = Vector3(41, 0.5, 41)
+
+[sub_resource type="StandardMaterial3D" id="Mat_island"]
+albedo_color = Color(0.0784314, 0.0980392, 0.137255, 1)
+roughness = 0.85
+
+[node name="LagosCityBoard" type="Node3D"]
+script = ExtResource("1_board")
+
+[node name="LagosPeninsulaBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+mesh = SubResource("BoxMesh_island")
+surface_material_override/0 = SubResource("Mat_island")
+
+[node name="ThirdMainlandBridge" parent="." instance=ExtResource("2_bridge")]
+
+[node name="KirikiriPrisonSector" parent="." instance=ExtResource("3_kirikiri")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.8, 0.04, 16.8)
+
+[node name="IkoyiPrisonSector" parent="." instance=ExtResource("4_ikoyi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8, 0.04, -16.8)
+
+[node name="PoliceCheckpointApapa" parent="." instance=ExtResource("5_police")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0.04, 16.8)
+
+[node name="PoliceCheckpointVIBridge" parent="." instance=ExtResource("5_police")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.8, 0.04, 0)
+
+[node name="AgberoTollGateOshodi" parent="." instance=ExtResource("6_agbero")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 0.04, 16.8)
+
+[node name="AgberoTollGateMarina" parent="." instance=ExtResource("6_agbero")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.2, 0.04, -16.8)

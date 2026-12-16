@@ -1,0 +1,37 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tournament_client/tournament_bracket_controller.gd" id="1_tourney"]
+
+[node name="TournamentCentreUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tourney")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = 48.0
+offset_right = -48.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "TRC LAGOS 32-PLAYER CUP — 8 TABLES -> 4 SEMIS -> FINAL"
+
+[node name="BracketSummary" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "Awaiting tournament snapshot from TRC Platform backend..."
+autowrap_mode = 3

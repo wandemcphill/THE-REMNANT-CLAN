@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "disclaimer": "Fictional board-game checkpoint encounters without official law-enforcement insignia.",
+  "checkpoints": [
+    {
+      "checkpoint_id": "police_apapa_corridor",
+      "tile_index": 6,
+      "district_id": "apapa",
+      "title": "POLICE CHECKPOINT AHEAD!",
+      "dialogue": "Your route has encountered a temporary document verification checkpoint.",
+      "light_pattern": "ALTERNATING_RED_BLUE",
+      "flash_hz": 3.5,
+      "model_ref": "res://assets/checkpoints/police_checkpoint.glb",
+      "audio_ref": "res://assets/audio/police_checkpoint_siren.wav",
+      "choices": [
+        { "id": "verify_papers", "label": "Present Vehicle & Title Papers", "cash_delta": -15000, "turn_delay": 0, "outcome_text": "Papers verified promptly. Barrier arm lifts cleanly." },
+        { "id": "wait_inspection", "label": "Wait for Full Convoy Inspection", "cash_delta": 0, "turn_delay": 1, "outcome_text": "Full check clears after one turn delay." },
+        { "id": "alt_route", "label": "Take Authorised Detour Corridor", "cash_delta": -30000, "turn_delay": 0, "outcome_text": "You bypass the bottleneck via the waterfront link." }
+      ]
+    },
+    {
+      "checkpoint_id": "police_vi_bridge",
+      "tile_index": 28,
+      "district_id": "ikoyi",
+      "title": "POLICE CHECKPOINT AHEAD!",
+      "dialogue": "Red and blue beacon lights flash across the bridge approach. Temporary roadblock active.",
+      "light_pattern": "ALTERNATING_RED_BLUE",
+      "flash_hz": 3.5,
+      "model_ref": "res://assets/checkpoints/police_checkpoint.glb",
+      "audio_ref": "res://assets/audio/police_checkpoint_siren.wav",
+      "choices": [
+        { "id": "express_verify", "label": "Complete Express Document Check", "cash_delta": -25000, "turn_delay": 0, "outcome_text": "Cleared across the Ikoyi Link Bridge." },
+        { "id": "standard_queue", "label": "Hold in Checkpoint Queue (1 Turn)", "cash_delta": 0, "turn_delay": 1, "outcome_text": "Queue clears by next round." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "tournament_id": "trc_lagos_open_32_demo",
+  "name": "TRC Lagos Property Open (32-Entrant Demo)",
+  "max_entrants": 32,
+  "players_per_table": 4,
+  "objective": "TIMED_CHAMPIONSHIP",
+  "prize_structure": "TOP_THREE_SPLIT",
+  "prize_distribution": [
+    { "place": 1, "share_pct": 55, "label": "1st Place — Lagos Grand Tycoon" },
+    { "place": 2, "share_pct": 30, "label": "2nd Place — Island Magnate" },
+    { "place": 3, "share_pct": 15, "label": "3rd Place — Mainland Mogul" }
+  ],
+  "rounds": [
+    { "round_number": 1, "name": "Quarter-Final Tables (32 Entrants · 8 Tables)", "table_count": 8, "advancing_per_table": 2 },
+    { "round_number": 2, "name": "Semi-Final Tables (16 Entrants · 4 Tables)", "table_count": 4, "advancing_per_table": 1 },
+    { "round_number": 3, "name": "Grand Final Table (4 Finalists · 1 Table)", "table_count": 1, "advancing_per_table": 1 }
+  ]
+}

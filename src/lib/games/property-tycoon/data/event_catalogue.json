@@ -1,0 +1,441 @@
+{
+  "schema_version": "1.0.0",
+  "events": [
+    {
+      "id": "evt_omo_onile_initial",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Initial Development Levy",
+      "dialogue": "You want to start building without settling the community development contribution?",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief", "char_construction_foreman"],
+      "choices": [
+        { "id": "pay_levy", "label": "Pay Community Levy", "cash_delta": -75000, "outcome_text": "Receipts stamped. The site workers resume pouring concrete." },
+        { "id": "negotiate", "label": "Negotiate with Elders", "cash_delta": -45000, "turn_delay": 0, "outcome_text": "After animated Lagos bargaining, the elders accept a reduced settlement." },
+        { "id": "delay_build", "label": "Delay Construction (1 Turn)", "cash_delta": -15000, "turn_delay": 1, "outcome_text": "Materials stay stacked while paperwork is verified." }
+      ]
+    },
+    {
+      "id": "evt_omo_onile_foundation",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Foundation-Stage Contribution",
+      "dialogue": "Foundation concrete just landed on site — the youth committee has arrived with their register!",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief", "char_construction_foreman"],
+      "choices": [
+        { "id": "pay_foundation", "label": "Settle Foundation Levy", "cash_delta": -60000, "outcome_text": "Foundation work continues smoothly without interruption." },
+        { "id": "show_docs", "label": "Present C-of-O Documentation", "cash_delta": -20000, "outcome_text": "Your verified paperwork trims the claim to a token goodwill fee." }
+      ]
+    },
+    {
+      "id": "evt_omo_onile_extension",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Building Extension & Decking Charge",
+      "dialogue": "Decking day! The community insists every new floor attracts a fresh celebration levy.",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief"],
+      "choices": [
+        { "id": "pay_decking", "label": "Pay Decking Contribution", "cash_delta": -85000, "outcome_text": "Cement mixer rolls in and the second floor rises." },
+        { "id": "negotiate_decking", "label": "Negotiate Phased Settlement", "cash_delta": -50000, "outcome_text": "Agreement signed on a carton lid. Work resumes." }
+      ]
+    },
+    {
+      "id": "evt_omo_onile_fence",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Fence & Gate Charge",
+      "dialogue": "New perimeter gate going up! Local representatives request the traditional gate-opening fee.",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief"],
+      "choices": [
+        { "id": "settle_gate", "label": "Pay Gate Charge", "cash_delta": -55000, "outcome_text": "Iron gates installed and painted in royal gold trim." },
+        { "id": "dispute_gate", "label": "Escalate to Estate Association", "cash_delta": -25000, "outcome_text": "Estate chairman mediates a moderate compromise." }
+      ]
+    },
+    {
+      "id": "evt_omo_onile_luxury",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Luxury Development Contribution",
+      "dialogue": "Glass curtain walls in Lekki? The neighbourhood committee says luxury requires a luxury handshake!",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief"],
+      "choices": [
+        { "id": "pay_luxury", "label": "Pay Luxury Levy", "cash_delta": -110000, "outcome_text": "Cranes swing back into motion across the estate." },
+        { "id": "negotiate_luxury", "label": "Negotiate Community Road Pact", "cash_delta": -70000, "outcome_text": "You fund street drainage instead and earn local goodwill." }
+      ]
+    },
+    {
+      "id": "evt_omo_onile_neighbourhood",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Neighbourhood Settlement Demand",
+      "dialogue": "Two rival family factions both claim signage rights at your plot boundary!",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief"],
+      "choices": [
+        { "id": "settle_joint", "label": "Joint Family Settlement", "cash_delta": -90000, "outcome_text": "Both elders sign your survey plan." },
+        { "id": "survey_audit", "label": "Commission Official Survey Audit", "cash_delta": -45000, "outcome_text": "Official survey beacons resolve the boundary cleanly." }
+      ]
+    },
+    {
+      "id": "evt_doc_dispute",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Documentation Dispute",
+      "dialogue": "Someone painted 'THIS LAND IS NOT FOR SALE' on your freshly plastered perimeter wall!",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief"],
+      "choices": [
+        { "id": "legal_clearance", "label": "File Express Land Registry Clearance", "cash_delta": -80000, "outcome_text": "Fresh paint goes up and title deed is confirmed." },
+        { "id": "mediated_settle", "label": "Mediate Directly", "cash_delta": -50000, "outcome_text": "Misunderstanding cleared after tense phone calls." }
+      ]
+    },
+    {
+      "id": "evt_omo_onile_delay",
+      "category": "OMO_ONILE",
+      "title": "OMO ONILE WAHALA!",
+      "subtitle": "Construction-Delay Standstill",
+      "dialogue": "Sand tipper trucks are parked at the junction waiting for route clearance.",
+      "scene_ref": "res://scenes/events/OmoOnileEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_omo_onile_chief"],
+      "choices": [
+        { "id": "expedite", "label": "Expedite Tipper Clearance", "cash_delta": -55000, "outcome_text": "Tipper trucks roll onto site immediately." },
+        { "id": "wait_out", "label": "Wait Out the Hold", "cash_delta": -20000, "turn_delay": 1, "outcome_text": "Project slips one turn, saving upfront cash." }
+      ]
+    },
+    {
+      "id": "evt_agbero_unexpected",
+      "category": "AGBERO",
+      "title": "AGBERO CHECKPOINT!",
+      "subtitle": "Unexpected Street Collection",
+      "dialogue": "Your route has encountered an unexpected roadside collection beside a row of yellow Danfos.",
+      "scene_ref": "res://scenes/events/AgberoEvent.tscn",
+      "audio_ref": "res://assets/audio/danfo_horn.wav",
+      "character_refs": ["char_agbero_boss", "char_danfo_conductor"],
+      "choices": [
+        { "id": "pay_agbero", "label": "Pay Street Levy", "cash_delta": -35000, "outcome_text": "Barrier lifts with a dramatic salute: 'Safe journey, Chairman!'" },
+        { "id": "negotiate_agbero", "label": "Charm & Negotiate", "cash_delta": -18000, "outcome_text": "Your Lagos street wisdom trims the toll in half." }
+      ]
+    },
+    {
+      "id": "evt_agbero_route_levy",
+      "category": "AGBERO",
+      "title": "AGBERO UNION CHECKPOINT!",
+      "subtitle": "Commercial Corridor Route Levy",
+      "dialogue": "Boss, this logistics route has its own daily union ticket. How do we settle this?",
+      "scene_ref": "res://scenes/events/AgberoEvent.tscn",
+      "audio_ref": "res://assets/audio/danfo_horn.wav",
+      "character_refs": ["char_agbero_boss"],
+      "choices": [
+        { "id": "buy_ticket", "label": "Purchase Union Pass", "cash_delta": -45000, "outcome_text": "Stamped ticket tucked on the windshield. Clear passage!" },
+        { "id": "detour", "label": "Take Alternative Backstreet", "cash_delta": -22000, "outcome_text": "Extra fuel burned weaving through mainland side streets." }
+      ]
+    },
+    {
+      "id": "evt_agbero_dispute",
+      "category": "AGBERO",
+      "title": "AGBERO CHECKPOINT!",
+      "subtitle": "Roadside Loading-Bay Dispute",
+      "dialogue": "Danfo conductors and union wardens have blocked the market lane in a heated debate!",
+      "scene_ref": "res://scenes/events/AgberoEvent.tscn",
+      "audio_ref": "res://assets/audio/danfo_horn.wav",
+      "character_refs": ["char_agbero_boss", "char_market_trader"],
+      "choices": [
+        { "id": "clear_lane", "label": "Sponsor Quick Clearance", "cash_delta": -40000, "outcome_text": "Cheers erupt and the convoy parts like the Red Sea." },
+        { "id": "wait_dispute", "label": "Wait for Temp Tempers to Cool", "cash_delta": -15000, "outcome_text": "Minor delay before traffic trickles forward." }
+      ]
+    },
+    {
+      "id": "evt_babe_tax_dinner",
+      "category": "LAGOS_BABE_TAX",
+      "title": "LAGOS BABE TAX!",
+      "subtitle": "Victoria Island Rooftop Dinner",
+      "dialogue": "Your soft-life plans have just become expensive — rooftop table, mocktails, and waterfront views!",
+      "scene_ref": "res://scenes/events/LagosBabeTaxEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_vi_socialite"],
+      "choices": [
+        { "id": "full_vip", "label": "Pick Up the VIP Tab", "cash_delta": -95000, "outcome_text": "Unforgettable VI evening; your Lagos social prestige soars!" },
+        { "id": "smart_brunch", "label": "Switch to Boutique Café", "cash_delta": -45000, "outcome_text": "Classy ambiance at half the burn rate." }
+      ]
+    },
+    {
+      "id": "evt_babe_tax_softlife",
+      "category": "LAGOS_BABE_TAX",
+      "title": "LAGOS BABE TAX!",
+      "subtitle": "Weekend Soft-Life Boat Cruise",
+      "dialogue": "Sunsets on the Lagos Lagoon and matching linen outfits were somehow billed to your portfolio!",
+      "scene_ref": "res://scenes/events/LagosBabeTaxEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_vi_socialite"],
+      "choices": [
+        { "id": "sponsor_cruise", "label": "Sponsor the Sunset Cruise", "cash_delta": -110000, "outcome_text": "Everyone posts golden-hour photos from the yacht deck." },
+        { "id": "split_bill", "label": "Propose Shared Yacht Split", "cash_delta": -55000, "outcome_text": "Diplomatic charm saves your liquid capital." }
+      ]
+    },
+    {
+      "id": "evt_babe_tax_shopping",
+      "category": "LAGOS_BABE_TAX",
+      "title": "LAGOS BABE TAX!",
+      "subtitle": "Lekki Fashion & Boutique Haul",
+      "dialogue": "A quick Lekki Phase 1 boutique stop turned into custom couture and luxury fragrance bags.",
+      "scene_ref": "res://scenes/events/LagosBabeTaxEvent.tscn",
+      "audio_ref": "res://assets/audio/ui_confirm.wav",
+      "character_refs": ["char_vi_socialite"],
+      "choices": [
+        { "id": "swipe_card", "label": "Settle Boutique Invoice", "cash_delta": -80000, "outcome_text": "Designer bags packed neatly in the trunk." },
+        { "id": "cap_budget", "label": "Pick One Signature Piece", "cash_delta": -40000, "outcome_text": "Style preserved without touching property reserves." }
+      ]
+    },
+    {
+      "id": "evt_babe_tax_birthday",
+      "category": "LAGOS_BABE_TAX",
+      "title": "LAGOS BABE TAX!",
+      "subtitle": "Surprise Birthday Lounge Contribution",
+      "dialogue": "Sparklers, tiered cake, and live saxophonist — the VIP birthday group chat tagged you as Chief Host!",
+      "scene_ref": "res://scenes/events/LagosBabeTaxEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_vi_socialite"],
+      "choices": [
+        { "id": "chief_host", "label": "Cover Sparklers & Cake", "cash_delta": -85000, "outcome_text": "Standing ovation as the saxophonist plays." },
+        { "id": "send_gift", "label": "Send Curated Gift Box", "cash_delta": -42000, "outcome_text": "Thoughtful gesture keeps your cashflow intact." }
+      ]
+    },
+    {
+      "id": "evt_family_ileya",
+      "category": "FAMILY_ILEYA",
+      "title": "ILEYA FAMILY CONTRIBUTION",
+      "subtitle": "Seasonal Family Obligation — Sallah Ram",
+      "dialogue": "Your family expects you to provide a ram for Ileya. The family group has already started asking questions!",
+      "scene_ref": "res://scenes/events/IleyaFamilyEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_family_matriarch", "char_family_uncle"],
+      "props": ["res://assets/city_models/festive_ram.glb"],
+      "choices": [
+        { "id": "standard_ram", "label": "Provide Standard Festive Ram", "cash_delta": -85000, "outcome_text": "Family compound erupts in blessings and celebratory drums!" },
+        { "id": "jumbo_ram", "label": "Provide Champion Big Ram (+Prestige)", "cash_delta": -145000, "outcome_text": "Uncle calls you the undisputed Chairman of the compound!" },
+        { "id": "shared_family", "label": "Contribute to Shared Family Pot", "cash_delta": -50000, "outcome_text": "Cousins pool funds together for a joyous Ileya feast." }
+      ]
+    },
+    {
+      "id": "evt_family_christmas",
+      "category": "FAMILY_CHRISTMAS",
+      "title": "CHRISTMAS FAMILY CONTRIBUTION",
+      "subtitle": "Seasonal Family Obligation — Festive Feast",
+      "dialogue": "Christmas is approaching. Your family has decided that somebody must provide the cow or chicken!",
+      "scene_ref": "res://scenes/events/ChristmasFamilyEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_family_matriarch", "char_family_uncle"],
+      "props": ["res://assets/city_models/festive_cow.glb", "res://assets/city_models/festive_chicken.glb"],
+      "choices": [
+        { "id": "provide_cow", "label": "Sponsor the Christmas Cow", "cash_delta": -160000, "outcome_text": "The whole street celebrates with smokey party jollof and music!" },
+        { "id": "provide_chicken", "label": "Sponsor Festive Chickens & Hampers", "cash_delta": -75000, "outcome_text": "Festive kitchen runs full speed; everyone leaves smiling." },
+        { "id": "shared_christmas", "label": "Join Sibling Shared Contribution", "cash_delta": -45000, "outcome_text": "Balanced contribution keeps the holiday bright." }
+      ]
+    },
+    {
+      "id": "evt_owambe_december",
+      "category": "OWAMBE",
+      "title": "OWAMBE ALERT!",
+      "subtitle": "December Owambe Invitation & Aso-Ebi",
+      "dialogue": "You have been invited. Unfortunately, your presence comes with Aso-Ebi fabric, tailoring, and a crisp gift envelope!",
+      "scene_ref": "res://scenes/events/OwambePartyEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_party_host", "char_vi_socialite"],
+      "props": ["res://assets/city_models/owambe_stage.glb"],
+      "choices": [
+        { "id": "full_aso_ebi", "label": "Full Aso-Ebi + VIP Table", "cash_delta": -120000, "outcome_text": "Camera flashes and talking drums greet your grand entrance!" },
+        { "id": "envelope_only", "label": "Send Wedding Envelope Contribution", "cash_delta": -65000, "outcome_text": "Graceful presence with a dignified envelope." },
+        { "id": "brief_appearance", "label": "Brief Courtesy Appearance", "cash_delta": -35000, "outcome_text": "You greet the celebrants and head back to close deals." }
+      ]
+    },
+    {
+      "id": "evt_owambe_wedding",
+      "category": "OWAMBE",
+      "title": "OWAMBE ALERT!",
+      "subtitle": "Traditional Marriage Ceremony",
+      "dialogue": "Gold lace, live band, and overflowing small chops — the MC just announced your name on the microphone!",
+      "scene_ref": "res://scenes/events/OwambePartyEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_party_host"],
+      "choices": [
+        { "id": "celebrate_big", "label": "Present Royal Gold Envelope", "cash_delta": -95000, "outcome_text": "The live band composes an instant praise chorus in your honour." },
+        { "id": "modest_gift", "label": "Present Standard Gift Envelope", "cash_delta": -50000, "outcome_text": "Warm smiles and souvenir takeaway packs secured." }
+      ]
+    },
+    {
+      "id": "evt_owambe_weekend",
+      "category": "OWAMBE",
+      "title": "OWAMBE ALERT!",
+      "subtitle": "Detty December Weekend Celebration",
+      "dialogue": "Three Lagos parties in one Saturday — Surulere, Lekki, and Victoria Island!",
+      "scene_ref": "res://scenes/events/OwambePartyEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_party_host"],
+      "choices": [
+        { "id": "all_three", "label": "Attend All Three Parties", "cash_delta": -90000, "outcome_text": "Legendary Lagos networking night." },
+        { "id": "pick_one", "label": "Attend Primary Reception Only", "cash_delta": -40000, "outcome_text": "Smart pacing saves energy and capital." }
+      ]
+    },
+    {
+      "id": "evt_owambe_premium_table",
+      "category": "OWAMBE",
+      "title": "OWAMBE ALERT!",
+      "subtitle": "Premium Table Reservation",
+      "dialogue": "Your business circle reserved a front-row gold table beside the DJ stage.",
+      "scene_ref": "res://scenes/events/OwambePartyEvent.tscn",
+      "audio_ref": "res://assets/audio/owambe_celebration.wav",
+      "character_refs": ["char_party_host"],
+      "choices": [
+        { "id": "gold_table", "label": "Confirm Front-Row Gold Seat", "cash_delta": -105000, "outcome_text": "Prime connections made with top Lagos developers." },
+        { "id": "regular_seat", "label": "Join General Banquet Seating", "cash_delta": -45000, "outcome_text": "Great jollof rice at a sensible price." }
+      ]
+    },
+    {
+      "id": "evt_nepa_light",
+      "category": "UTILITY_WAHALA",
+      "title": "NEPA TAKE LIGHT!",
+      "subtitle": "Grid Outage & Prepaid Meter Alert",
+      "dialogue": "The transformer tripped just as tenants settled in! Time to fire up the backup power or top up prepaid units.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_construction_foreman"],
+      "mitigated_by_utility": "util_solar_inverter",
+      "choices": [
+        { "id": "buy_diesel", "label": "Buy Diesel & Prepaid Units", "cash_delta": -55000, "outcome_text": "Estate lights flicker back to life across every balcony." },
+        { "id": "solar_discount", "label": "Use Solar Mitigation (Reduced Cost)", "cash_delta": -15000, "requires_utility": "util_solar_inverter", "outcome_text": "Your rooftop solar array keeps power steady effortlessly!" }
+      ]
+    },
+    {
+      "id": "evt_electricity_reconnect",
+      "category": "UTILITY_WAHALA",
+      "title": "ELECTRICITY RECONNECTION",
+      "subtitle": "Distribution Feeder Upgrade",
+      "dialogue": "Technicians are on the pole upgrading estate phase lines. Reconnection fee due.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/ui_confirm.wav",
+      "character_refs": ["char_construction_foreman"],
+      "choices": [
+        { "id": "pay_reconnect", "label": "Pay Reconnection Fee", "cash_delta": -48000, "outcome_text": "Three-phase power restored with clean voltage." }
+      ]
+    },
+    {
+      "id": "evt_solar_investment",
+      "category": "UTILITY_WAHALA",
+      "title": "GREEN SOLAR REBATE!",
+      "subtitle": "Clean Energy Dividend",
+      "dialogue": "Tenants applaud steady clean power across your Lagos holdings — receive an efficiency bonus!",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/property_purchase.wav",
+      "character_refs": ["char_construction_foreman"],
+      "choices": [
+        { "id": "collect_bonus", "label": "Collect Clean Energy Dividend", "cash_delta": 95000, "outcome_text": "Bonus credited to your match balance!" }
+      ]
+    },
+    {
+      "id": "evt_generator_breakdown",
+      "category": "UTILITY_WAHALA",
+      "title": "GENERATOR BREAKDOWN!",
+      "subtitle": "Emergency Alternator Servicing",
+      "dialogue": "The estate standby generator coughed smoke right before evening rush hour.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/construction_site.wav",
+      "character_refs": ["char_construction_foreman"],
+      "choices": [
+        { "id": "full_service", "label": "Overhaul Alternator & Filters", "cash_delta": -65000, "outcome_text": "Purring quietly like brand new." },
+        { "id": "patch_repair", "label": "Quick Technician Patch", "cash_delta": -32000, "outcome_text": "Back online for the night." }
+      ]
+    },
+    {
+      "id": "evt_water_tanker",
+      "category": "UTILITY_WAHALA",
+      "title": "WATER TANKER WAHALA!",
+      "subtitle": "Emergency Borehole & Tanker Supply",
+      "dialogue": "Overhead storage tanks ran dry during peak dry season! A water tanker is parked outside.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav",
+      "character_refs": ["char_construction_foreman"],
+      "mitigated_by_utility": "util_borehole_tank",
+      "choices": [
+        { "id": "order_tanker", "label": "Order Full Water Tanker", "cash_delta": -52000, "outcome_text": "All rooftop tanks topped up to capacity." },
+        { "id": "borehole_bypass", "label": "Switch to Estate Borehole", "cash_delta": -10000, "requires_utility": "util_borehole_tank", "outcome_text": "Your independent borehole saves the day!" }
+      ]
+    },
+    {
+      "id": "evt_lawma_visit",
+      "category": "UTILITY_WAHALA",
+      "title": "SANITATION & WASTE INSPECTION",
+      "subtitle": "Environmental Compliance Visit",
+      "dialogue": "Environmental inspectors reviewed waste bins and gutter drainage across your properties.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/ui_confirm.wav",
+      "character_refs": ["char_construction_foreman"],
+      "choices": [
+        { "id": "pay_sanitation", "label": "Settle Waste Collection Levy", "cash_delta": -38000, "outcome_text": "Green compliance sticker placed at the estate gate." }
+      ]
+    },
+    {
+      "id": "evt_estate_dues",
+      "category": "UTILITY_WAHALA",
+      "title": "ESTATE ASSOCIATION DUES",
+      "subtitle": "Quarterly Security & Lighting Contribution",
+      "dialogue": "The Residents Association voted for solar streetlights and upgraded access gates.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/ui_confirm.wav",
+      "character_refs": ["char_family_uncle"],
+      "choices": [
+        { "id": "pay_dues", "label": "Pay Association Dues", "cash_delta": -45000, "outcome_text": "Your estates shine brightest on the block." }
+      ]
+    },
+    {
+      "id": "evt_fuel_wahala",
+      "category": "UTILITY_WAHALA",
+      "title": "FUEL PRICE WAHALA!",
+      "subtitle": "Logistics & Generator Fuel Surge",
+      "dialogue": "Queues stretch around the filling station and transport logistics rates spiked overnight.",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav",
+      "character_refs": ["char_danfo_conductor"],
+      "choices": [
+        { "id": "bulk_fuel", "label": "Secure Bulk Reserve", "cash_delta": -58000, "outcome_text": "Logistics fleet keeps moving across Lagos." }
+      ]
+    },
+    {
+      "id": "evt_property_docs",
+      "category": "CITY_OPPORTUNITY",
+      "title": "PROPERTY DOCUMENTATION BONUS",
+      "subtitle": "Governor's Consent Approved",
+      "dialogue": "Your perfected land title attracted institutional investors eager for a stake!",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/property_purchase.wav",
+      "character_refs": ["char_family_uncle"],
+      "choices": [
+        { "id": "claim_grant", "label": "Accept Institutional Dividend", "cash_delta": 120000, "outcome_text": "Title appreciation boosts your liquidity!" }
+      ]
+    },
+    {
+      "id": "evt_new_road",
+      "category": "CITY_OPPORTUNITY",
+      "title": "NEW ROAD CONSTRUCTION!",
+      "subtitle": "Expressway Interchange Completed",
+      "dialogue": "Fresh asphalt and streetlamps just connected your district to the bridge — property appeal skyrockets!",
+      "scene_ref": "res://scenes/events/UtilityWahalaEvent.tscn",
+      "audio_ref": "res://assets/audio/property_purchase.wav",
+      "character_refs": ["char_construction_foreman"],
+      "choices": [
+        { "id": "celebrate_road", "label": "Collect Appreciation Dividend", "cash_delta": 110000, "outcome_text": "Commute times drop and tenants line up!" }
+      ]
+    }
+  ]
+}

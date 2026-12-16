@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0.0",
+  "min_players": 2,
+  "max_players": 6,
+  "room_visibilities": ["PUBLIC", "PRIVATE", "INVITE_ONLY"],
+  "economy_modes": [
+    {
+      "mode_id": "FRIENDLY",
+      "name": "Friendly Property Game",
+      "currency_label": "Demo Naira (₦)",
+      "real_value_trc_coin": false,
+      "starting_balance_demo": 1500000,
+      "allow_topup": false,
+      "platform_fee_pct": 0,
+      "description": "Fictional in-game cash with full buying, rent, development, trades, and Lagos events. No real TRC Coin required."
+    },
+    {
+      "mode_id": "EQUAL_CAPITAL",
+      "name": "Equal Capital (TRC Coin)",
+      "currency_label": "TRC Coin (Authorised)",
+      "real_value_trc_coin": true,
+      "starting_balance_demo": 1200000,
+      "allow_topup": false,
+      "platform_fee_pct": 5,
+      "production_notice": "Real TRC Coin contributions, escrow, and platform fees are authorised exclusively by the TRC backend.",
+      "description": "Competitive real-value match where every player starts with an identical TRC-supplied contribution."
+    },
+    {
+      "mode_id": "CAPITALIST",
+      "name": "Capitalist Property Game (TRC Coin)",
+      "currency_label": "TRC Coin (Variable Capital)",
+      "real_value_trc_coin": true,
+      "starting_balance_demo": 1800000,
+      "allow_topup": true,
+      "permitted_topup_packs_demo": [
+        { "pack_id": "topup_small", "label": "Capital Injection I", "amount": 300000, "trc_fee_note": "Supplied by TRC backend" },
+        { "pack_id": "topup_large", "label": "Capital Injection II", "amount": 750000, "trc_fee_note": "Supplied by TRC backend" }
+      ],
+      "platform_fee_pct": 5,
+      "production_notice": "Variable starting capital and top-ups require live TRC backend wallet authorisation; demo values are isolated.",
+      "description": "High-stakes Lagos tycoon format with variable starting capital and authorised mid-match capital top-ups."
+    }
+  ],
+  "completion_objectives": [
+    {
+      "objective_id": "TIMED_CHAMPIONSHIP",
+      "name": "Timed Property Championship",
+      "default_duration_sec": 900,
+      "prize_structures": ["WINNER_TAKES_ALL", "TOP_THREE_SPLIT"],
+      "description": "Compete until countdown expiry. Official net-worth rankings (cash + property + buildings - debt) decide 1st, 2nd, and 3rd place."
+    },
+    {
+      "objective_id": "BANKRUPTCY_CHAMPIONSHIP",
+      "name": "Bankruptcy Championship",
+      "default_duration_sec": 0,
+      "prize_structures": ["WINNER_TAKES_ALL", "TOP_THREE_SPLIT"],
+      "description": "Classic survival trading until the TRC backend confirms liquidation of opponents and crowns the final surviving tycoon."
+    }
+  ]
+}

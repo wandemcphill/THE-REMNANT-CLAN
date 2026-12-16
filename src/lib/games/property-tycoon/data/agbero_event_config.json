@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "checkpoints": [
+    {
+      "checkpoint_id": "agbero_oshodi_gate",
+      "tile_index": 2,
+      "district_id": "badagry",
+      "title": "AGBERO UNION CHECKPOINT!",
+      "dialogue": "Boss, this route has its own collection. How do we settle this?",
+      "model_ref": "res://assets/checkpoints/agbero_toll_gate.glb",
+      "audio_ref": "res://assets/audio/danfo_horn.wav",
+      "choices": [
+        { "id": "pay_levy", "label": "Pay Union Levy (₦35,000)", "cash_delta": -35000, "outcome_text": "Wooden pole lifts with cheers: 'Correct Chairman!'" },
+        { "id": "negotiate", "label": "Negotiate Street Discount (₦18,000)", "cash_delta": -18000, "outcome_text": "Warm banter wins you a half-price union ticket." },
+        { "id": "route_pass", "label": "Take Mainland Detour (1 Turn Delay)", "cash_delta": -10000, "turn_delay": 1, "outcome_text": "Detour avoids the gate but costs time." }
+      ]
+    },
+    {
+      "checkpoint_id": "agbero_marina_toll",
+      "tile_index": 19,
+      "district_id": "lagos_island",
+      "title": "AGBERO UNION CHECKPOINT!",
+      "dialogue": "Trading Quarter express pass! Danfo union wardens hold up the receipt book.",
+      "model_ref": "res://assets/checkpoints/agbero_toll_gate.glb",
+      "audio_ref": "res://assets/audio/danfo_horn.wav",
+      "choices": [
+        { "id": "pay_marina_levy", "label": "Pay Market Corridor Levy (₦48,000)", "cash_delta": -48000, "outcome_text": "Immediate clearance through Balogun junction." },
+        { "id": "negotiate_marina", "label": "Negotiate Trader Rate (₦24,000)", "cash_delta": -24000, "outcome_text": "Settled smoothly with local market rapport." }
+      ]
+    }
+  ]
+}

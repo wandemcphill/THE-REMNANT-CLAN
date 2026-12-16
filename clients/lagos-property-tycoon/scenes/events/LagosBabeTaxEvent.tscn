@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/city_models/owambe_stage.glb" id="1_lounge"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_confirm.wav" id="2_sfx"]
+
+[node name="LagosBabeTaxEvent" type="Node3D"]
+
+[node name="SoftLifeLounge" parent="." instance=ExtResource("1_lounge")]
+
+[node name="LoungeAudio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_sfx")
+autoplay = true

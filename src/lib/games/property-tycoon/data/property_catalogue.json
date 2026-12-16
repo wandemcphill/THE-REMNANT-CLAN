@@ -1,0 +1,226 @@
+{
+  "schema_version": "1.0.0",
+  "disclaimer": "Fictionalised game valuations for Lagos Property Tycoon demonstration.",
+  "properties": [
+    {
+      "id": "prop_badagry_heritage",
+      "name": "Badagry Coastal Plot",
+      "district_id": "badagry",
+      "category": "VACANT_LAND",
+      "purchase_value": 120000,
+      "base_rent": 18000,
+      "development_cost": 80000,
+      "model_ref": "res://assets/buildings/lagos_bungalow.glb",
+      "applicable_events": ["evt_omo_onile_initial", "evt_nepa_light"]
+    },
+    {
+      "id": "prop_epe_resort_land",
+      "name": "Epe Lagoon Parcel",
+      "district_id": "epe",
+      "category": "RESIDENTIAL_PLOT",
+      "purchase_value": 140000,
+      "base_rent": 22000,
+      "development_cost": 90000,
+      "model_ref": "res://assets/buildings/lagos_bungalow.glb",
+      "applicable_events": ["evt_omo_onile_foundation", "evt_water_tanker"]
+    },
+    {
+      "id": "prop_apapa_logistics",
+      "name": "Apapa Port Logistics Yard",
+      "district_id": "apapa",
+      "category": "TRANSPORT_LOGISTICS",
+      "purchase_value": 180000,
+      "base_rent": 30000,
+      "development_cost": 110000,
+      "model_ref": "res://assets/buildings/apapa_warehouse.glb",
+      "applicable_events": ["evt_agbero_route_levy", "evt_traffic_apapa"]
+    },
+    {
+      "id": "prop_apapa_warehouse",
+      "name": "Apapa Industrial Depot",
+      "district_id": "apapa",
+      "category": "INDUSTRIAL",
+      "purchase_value": 200000,
+      "base_rent": 34000,
+      "development_cost": 120000,
+      "model_ref": "res://assets/buildings/apapa_warehouse.glb",
+      "applicable_events": ["evt_generator_breakdown", "evt_fuel_wahala"]
+    },
+    {
+      "id": "prop_surulere_plaza",
+      "name": "Surulere Entertainment Plaza",
+      "district_id": "surulere",
+      "category": "ENTERTAINMENT",
+      "purchase_value": 220000,
+      "base_rent": 38000,
+      "development_cost": 130000,
+      "model_ref": "res://assets/buildings/lekki_duplex.glb",
+      "applicable_events": ["evt_owambe_weekend", "evt_lawma_visit"]
+    },
+    {
+      "id": "prop_surulere_residences",
+      "name": "Surulere Stadium Residences",
+      "district_id": "surulere",
+      "category": "APARTMENTS",
+      "purchase_value": 240000,
+      "base_rent": 42000,
+      "development_cost": 140000,
+      "model_ref": "res://assets/buildings/lekki_duplex.glb",
+      "applicable_events": ["evt_estate_dues", "evt_omo_onile_extension"]
+    },
+    {
+      "id": "prop_yaba_tech_hub",
+      "name": "Yaba Innovation Campus",
+      "district_id": "yaba",
+      "category": "OFFICE",
+      "purchase_value": 270000,
+      "base_rent": 48000,
+      "development_cost": 160000,
+      "model_ref": "res://assets/buildings/vi_office_tower.glb",
+      "applicable_events": ["evt_solar_investment", "evt_nepa_light"]
+    },
+    {
+      "id": "prop_yaba_digital_labs",
+      "name": "Yaba Technology Suites",
+      "district_id": "yaba",
+      "category": "COMMERCIAL",
+      "purchase_value": 290000,
+      "base_rent": 52000,
+      "development_cost": 170000,
+      "model_ref": "res://assets/buildings/vi_office_tower.glb",
+      "applicable_events": ["evt_electricity_reconnect", "evt_doc_dispute"]
+    },
+    {
+      "id": "prop_ikeja_commercial",
+      "name": "Ikeja Commercial Centre",
+      "district_id": "ikeja",
+      "category": "SHOPPING_COMPLEX",
+      "purchase_value": 310000,
+      "base_rent": 58000,
+      "development_cost": 180000,
+      "model_ref": "res://assets/buildings/vi_office_tower.glb",
+      "applicable_events": ["evt_agbero_unexpected", "evt_lawma_visit"]
+    },
+    {
+      "id": "prop_ikeja_gra_villa",
+      "name": "Ikeja GRA Executive Court",
+      "district_id": "ikeja",
+      "category": "LUXURY_ESTATE",
+      "purchase_value": 340000,
+      "base_rent": 64000,
+      "development_cost": 200000,
+      "model_ref": "res://assets/buildings/lekki_duplex.glb",
+      "applicable_events": ["evt_estate_dues", "evt_omo_onile_fence"]
+    },
+    {
+      "id": "prop_balogun_exchange",
+      "name": "Lagos Island Trading Quarter",
+      "district_id": "lagos_island",
+      "category": "COMMERCIAL",
+      "purchase_value": 360000,
+      "base_rent": 68000,
+      "development_cost": 210000,
+      "model_ref": "res://assets/buildings/vi_office_tower.glb",
+      "applicable_events": ["evt_agbero_dispute", "evt_traffic_island"]
+    },
+    {
+      "id": "prop_marina_towers",
+      "name": "Marina Heritage Towers",
+      "district_id": "lagos_island",
+      "category": "OFFICE",
+      "purchase_value": 390000,
+      "base_rent": 75000,
+      "development_cost": 220000,
+      "model_ref": "res://assets/buildings/vi_office_tower.glb",
+      "applicable_events": ["evt_property_docs", "evt_nepa_light"]
+    },
+    {
+      "id": "prop_ajah_gardens",
+      "name": "Ajah Palm Gardens",
+      "district_id": "ajah",
+      "category": "RESIDENTIAL_PLOT",
+      "purchase_value": 350000,
+      "base_rent": 66000,
+      "development_cost": 190000,
+      "model_ref": "res://assets/buildings/lekki_duplex.glb",
+      "applicable_events": ["evt_omo_onile_neighbourhood", "evt_new_road"]
+    },
+    {
+      "id": "prop_lekki_phase1",
+      "name": "Lekki Luxury Residences",
+      "district_id": "lekki",
+      "category": "LUXURY_ESTATE",
+      "purchase_value": 440000,
+      "base_rent": 86000,
+      "development_cost": 250000,
+      "model_ref": "res://assets/buildings/lekki_duplex.glb",
+      "applicable_events": ["evt_omo_onile_luxury", "evt_traffic_lekki"]
+    },
+    {
+      "id": "prop_lekki_mall",
+      "name": "Lekki Promenade Mall",
+      "district_id": "lekki",
+      "category": "SHOPPING_COMPLEX",
+      "purchase_value": 470000,
+      "base_rent": 92000,
+      "development_cost": 260000,
+      "model_ref": "res://assets/buildings/vi_office_tower.glb",
+      "applicable_events": ["evt_babe_tax_shopping", "evt_owambe_december"]
+    },
+    {
+      "id": "prop_vi_financial",
+      "name": "Victoria Island Financial District",
+      "district_id": "victoria_island",
+      "category": "OFFICE",
+      "purchase_value": 520000,
+      "base_rent": 105000,
+      "development_cost": 300000,
+      "model_ref": "res://assets/buildings/eko_atlantic_skyscraper.glb",
+      "applicable_events": ["evt_babe_tax_dinner", "evt_solar_investment"]
+    },
+    {
+      "id": "prop_vi_grand_hotel",
+      "name": "Victoria Island Grand Hotel",
+      "district_id": "victoria_island",
+      "category": "HOSPITALITY",
+      "purchase_value": 560000,
+      "base_rent": 115000,
+      "development_cost": 320000,
+      "model_ref": "res://assets/buildings/eko_atlantic_skyscraper.glb",
+      "applicable_events": ["evt_babe_tax_softlife", "evt_owambe_premium_table"]
+    },
+    {
+      "id": "prop_ikoyi_waterfront",
+      "name": "Ikoyi Waterfront Estate",
+      "district_id": "ikoyi",
+      "category": "WATERFRONT",
+      "purchase_value": 600000,
+      "base_rent": 125000,
+      "development_cost": 350000,
+      "model_ref": "res://assets/buildings/lekki_duplex.glb",
+      "applicable_events": ["evt_estate_dues", "evt_babe_tax_birthday"]
+    },
+    {
+      "id": "prop_ikoyi_sanctuary",
+      "name": "Old Ikoyi Private Sanctuary",
+      "district_id": "ikoyi",
+      "category": "LUXURY_ESTATE",
+      "purchase_value": 640000,
+      "base_rent": 135000,
+      "development_cost": 370000,
+      "model_ref": "res://assets/buildings/eko_atlantic_skyscraper.glb",
+      "applicable_events": ["evt_owambe_wedding", "evt_property_docs"]
+    },
+    {
+      "id": "prop_eko_atlantic_spire",
+      "name": "Eko Atlantic Development Zone",
+      "district_id": "eko_atlantic",
+      "category": "WATERFRONT",
+      "purchase_value": 720000,
+      "base_rent": 160000,
+      "development_cost": 420000,
+      "model_ref": "res://assets/buildings/eko_atlantic_skyscraper.glb",
+      "applicable_events": ["evt_new_road", "evt_solar_investment"]
+    }
+  ]
+}
