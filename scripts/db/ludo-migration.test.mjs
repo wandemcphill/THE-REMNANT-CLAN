@@ -189,6 +189,18 @@ try {
   });
   assert.equal(await balance(w(users[3])), 60);
 
+  // ── queue claim works before the match row exists (20261318 drops the informational FK) ──
+  const ghost = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee9";
+  await tk(users[4], "classic", "classic-1.0", 2);
+  const ghostClaim = (await c.query("select public.trc_ludo_claim_queue('classic','classic-1.0',2,$1) as r", [ghost])).rows[0].r;
+  assert.deepEqual([...ghostClaim].sort(), [users[0], users[4]].sort());
+
+  // ── tournament counters ───────────────────────────────────────────────────────────
+  await c.query("select public.trc_ludo_bump_tournament_stats($1, true)", [users[4]]);
+  await c.query("select public.trc_ludo_bump_tournament_stats($1, false)", [users[4]]);
+  const ts = (await c.query("select tournaments_played, tournaments_won from public.trc_ludo_player_stats where user_id = $1", [users[4]])).rows[0];
+  assert.deepEqual({ p: Number(ts.tournaments_played), w: Number(ts.tournaments_won) }, { p: 2, w: 1 });
+
   // ── stats ───────────────────────────────────────────────────────────────────────
   await c.query("select public.trc_ludo_bump_stats($1,'naija',true,false,3,4)", [users[0]]);
   await c.query("select public.trc_ludo_bump_stats($1,'naija',false,true,1,0)", [users[0]]);
