@@ -62,7 +62,7 @@ const expectOk = (name, r) => check(name, r.ok, r.err);
     const prof = await c.query("select count(*)::int n from public.profiles where id = any($1)", [[u1, u2, u3]]);
     check("test users + profiles created (trigger)", prof.rows[0].n === 3, `profiles=${prof.rows[0].n}`);
 
-    if (process.env.FIX_SQL) { const fx = require('fs').readFileSync(process.env.FIX_SQL, 'utf8'); await c.query(fx); console.log('applied fix SQL inside txn: ' + process.env.FIX_SQL); }
+    if (process.env.FIX_SQL) { for (const p of process.env.FIX_SQL.split(';')) { await c.query(require('fs').readFileSync(p, 'utf8')); console.log('applied fix SQL inside txn: ' + p); } }
     // ---- constraints
     const code = () => crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 7);
     const roomIns = (over) => {
@@ -135,6 +135,15 @@ const expectOk = (name, r) => check(name, r.ok, r.err);
       expectFail("chat RLS: spectator cannot write to players channel", await asRole("authenticated", u3, "insert into public.trc_arena_chat_messages (match_id,user_id,body,channel) values ($1,$2,'leak','players')", [matchId, u3]), /row-level|violates/i);
       expectFail("chat RLS: spectator cannot write to spectators channel directly", await asRole("authenticated", u3, "insert into public.trc_arena_chat_messages (match_id,user_id,body,channel) values ($1,$2,'x','spectators')", [matchId, u3]), /row-level|violates/i);
       expectOk("chat RLS: user can still write to public channel", await asRole("authenticated", u3, "insert into public.trc_arena_chat_messages (match_id,user_id,body,channel) values ($1,$2,'hi','public')", [matchId, u3]));
+      // Tycoon matches have NO trc_arena_participants rows (registerMatch never writes them): roles must come from room seats
+      await c.query("delete from public.trc_arena_participants where match_id = $1", [matchId]);
+      await c.query("update public.trc_property_rooms set match_id = $1 where id = $2", [matchId, pubId]);
+      {
+        const s2 = async (role, user) => { const q = await asRole(role, user, "select distinct channel from public.trc_arena_chat_messages where match_id=$1 order by channel", [matchId]); return q.ok ? q.rows.map((x) => x.channel).join(",") : "ERR " + q.err; };
+        const sp = await s2("authenticated", u2), ss = await s2("authenticated", u3);
+        check("chat RLS (seat-based, no participants rows): seated player sees public + players, not spectators", sp === "players,public", sp);
+        check("chat RLS (seat-based): spectator still never sees players chat", ss === "public,spectators" || ss === "public,spectators", ss);
+      }
     } else check("chat RLS tests (needs arena match)", false, "no match id");
 
     // ---- ledger gate: trc_property_tycoon_post

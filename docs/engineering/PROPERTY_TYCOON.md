@@ -158,10 +158,29 @@ and `godot --headless --path clients/lagos-property-tycoon res://tests/TestMain.
    account outside settlement, unfunded wallets; funded entry, idempotent replay, and settlement returning
    escrow to 0 all work).
 
-   **Still not exercised:** the TypeScript Supabase stores (they need the service-role key, which this
-   environment does not have), so a real room-to-settlement pass through the API has not run. The ledger
-   gate was tested with balances set inside the rolled-back transaction, not with real funds.
-   `TRC_PROPERTY_TYCOON_ENABLED` stays `0`.
+   **Second defect found and fixed (chat RLS):** `trc_arena_chat_read` decided "player" from
+   `trc_arena_participants`, but Tycoon matches are registered without participant rows (only the queue and
+   tournament paths write them). For direct client reads a seated player could not read `players` chat and was
+   treated as a spectator. The API routes use the service role and enforce the split in code, so the app was not
+   affected. Fixed by `20261341_trc_property_tycoon_chat_rls_seats.sql` (a helper that also recognises an active
+   room seat), applied live after a dry run. The SQL check now has 47 checks, including this case.
+
+   **Service layer against the live database (2026-12-16):** `src/lib/property-tycoon/live-db.test.ts` (skipped
+   unless `PTT_LIVE=1`) drives the real `PropertyTycoonService` and chat service over the Supabase stores with
+   throwaway users and Friendly rooms only. **15/15 pass:** room create/join/ready/start persisted to
+   `trc_property_rooms`/`seats`/`trc_arena_matches` (`game_type = property_tycoon`); only the seat-token hash is
+   stored; a user cannot hold two seats; a repeat host start returns the same match; missing/foreign seat tokens
+   are rejected; `ROLL_DICE` persists (sequence and events written) and a duplicate `clientActionId` is
+   deduplicated; a spectator can watch a public match but not act; snapshots never contain the seed, token or
+   hash; chat is split by role in the real table; reconnect revokes the old token; real-value rooms are refused
+   with the flag off and `trc_property_ledger_refs` stays empty; `processDue` runs. All created rows were removed
+   (`scripts/tycoon/db-live-cleanup.cjs`, which only touches `ptt-live-*@example.invalid` users; deleting a profile
+   is blocked by the platform's mandatory-follow guard, so it deletes those users' follow rows with the guard
+   trigger disabled and re-enabled inside one transaction). Row counts were verified back to baseline.
+
+   **Still not exercised:** a full match played to completion, and the real-value ledger path with real funds
+   (the ledger gate was tested with balances set inside a rolled-back transaction). HTTP route handlers and the
+   Godot client were not driven against the live database. `TRC_PROPERTY_TYCOON_ENABLED` stays `0`.
 2. **Production build: green in CI on the merged branch** (PR #317: install, unit tests, typecheck and `next build`
    all passed). An earlier `ara3d` "Can't resolve `<dynamic>`" failure came from the then-unmerged JAPA work and
    was gone once JAPA phases 7-9 (#318) were on `main`; this feature did not change it.
