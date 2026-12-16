@@ -17,7 +17,7 @@ const MODES = [
 ] as const;
 const OBJECTIVES = [
   { id: "TIMED_CHAMPIONSHIP", label: "Timed championship" },
-  { id: "LAST_PLAYER_STANDING", label: "Last player standing" },
+  { id: "BANKRUPTCY_CHAMPIONSHIP", label: "Bankruptcy championship" },
 ] as const;
 const VISIBILITIES = [
   { id: "public", label: "Public" },
