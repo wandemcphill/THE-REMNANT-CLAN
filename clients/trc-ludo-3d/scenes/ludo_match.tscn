@@ -11,7 +11,7 @@ ambient_light_color = Color(0.95, 0.94, 0.92, 1)
 ambient_light_energy = 0.44
 tonemap_mode = 4
 
-[node name="LudoMatch" type="Node3D" groups=["pf_scene"]]
+[node name="LudoMatch" type="Node3D"]
 script = ExtResource("1_ctrl")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -35,7 +35,7 @@ transform = Transform3D(1, 0, 0, 0, 0.573576, 0.819152, 0, -0.819152, 0.573576, 
 fov = 44.0
 far = 100.0
 
-[node name="Board3D" type="Node3D" parent="." groups=["pf_entity"]]
+[node name="Board3D" type="Node3D" parent="."]
 script = ExtResource("2_board")
 
 [node name="TokensRoot" type="Node3D" parent="."]

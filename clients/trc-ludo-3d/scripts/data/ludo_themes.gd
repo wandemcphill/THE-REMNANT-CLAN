@@ -57,8 +57,8 @@ const THEMES: Array[Dictionary] = [
 		"id": "marble",
 		"name": "Marble",
 		"subtitle": "Polished Carrara stone & obsidian slate",
-		"tier": "Starter",
-		"free": true,
+		"tier": "Premium",
+		"free": false,
 		"table_color": Color(0.11, 0.12, 0.14),
 		"frame_color": Color(0.18, 0.19, 0.22),
 		"frame_metallic": 0.25,
@@ -105,7 +105,7 @@ const THEMES: Array[Dictionary] = [
 		"id": "royal_gold",
 		"name": "Royal Gold",
 		"subtitle": "Deep obsidian surface with brushed gold trim",
-		"tier": "Premium Preview",
+		"tier": "Premium",
 		"free": false,
 		"table_color": Color(0.08, 0.08, 0.10),
 		"frame_color": Color(0.82, 0.65, 0.22),
@@ -129,7 +129,7 @@ const THEMES: Array[Dictionary] = [
 		"id": "neon",
 		"name": "Neon",
 		"subtitle": "Midnight carbon board with luminous accents",
-		"tier": "Premium Preview",
+		"tier": "Premium",
 		"free": false,
 		"table_color": Color(0.06, 0.07, 0.12),
 		"frame_color": Color(0.12, 0.14, 0.22),
@@ -153,7 +153,7 @@ const THEMES: Array[Dictionary] = [
 		"id": "luxury",
 		"name": "Luxury",
 		"subtitle": "Emerald baize table, pearl inlay & rose gold",
-		"tier": "Premium Preview",
+		"tier": "Premium",
 		"free": false,
 		"table_color": Color(0.07, 0.22, 0.17),
 		"frame_color": Color(0.76, 0.52, 0.46),
@@ -177,7 +177,7 @@ const THEMES: Array[Dictionary] = [
 		"id": "seasonal",
 		"name": "Seasonal",
 		"subtitle": "Festive cedar wood, warm crimson & gilded gold",
-		"tier": "Premium Preview",
+		"tier": "Premium",
 		"free": false,
 		"table_color": Color(0.16, 0.10, 0.12),
 		"frame_color": Color(0.46, 0.14, 0.16),
@@ -219,3 +219,38 @@ static func get_player_color(theme: Dictionary, color: int) -> Color:
 			return theme["blue"]
 		_:
 			return Color.WHITE
+
+## Resolves a theme id to a visual theme. Catalogue ids use the hand-tuned looks above; an id the client does
+## not know (a theme an admin created) is built from the palette the server sent for it.
+static func resolve(theme_id: String, server_palettes: Dictionary = {}) -> Dictionary:
+	for t in THEMES:
+		if t["id"] == theme_id:
+			return t
+	if server_palettes.has(theme_id) and typeof(server_palettes[theme_id]) == TYPE_DICTIONARY:
+		return from_palette(server_palettes[theme_id])
+	return THEMES[0]
+
+
+static func from_palette(p: Dictionary) -> Dictionary:
+	var base: Dictionary = THEMES[0].duplicate()
+	base["id"] = "custom"
+	if p.has("board") and _is_hex(str(p["board"])):
+		var b := Color.html(str(p["board"]))
+		base["board_base_color"] = b
+		base["tile_color"] = b.lightened(0.04)
+		base["tile_alt_color"] = b.darkened(0.05)
+		base["dice_body"] = b.lightened(0.05)
+	if p.has("frame") and _is_hex(str(p["frame"])):
+		var f := Color.html(str(p["frame"]))
+		base["frame_color"] = f
+		base["table_color"] = f.darkened(0.7)
+	for key in ["red", "green", "yellow", "blue"]:
+		if p.has(key) and _is_hex(str(p[key])):
+			base[key] = Color.html(str(p[key]))
+	return base
+
+
+static func _is_hex(s: String) -> bool:
+	var re := RegEx.new()
+	re.compile("^#[0-9a-fA-F]{6}$")
+	return re.search(s) != null

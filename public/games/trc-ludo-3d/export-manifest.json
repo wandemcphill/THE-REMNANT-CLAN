@@ -1,0 +1,49 @@
+{
+  "game": "trc-ludo-3d",
+  "godot": "4.3.stable.official.77dcf97d8",
+  "threads": false,
+  "renderer": "gl_compatibility",
+  "exportedAt": "2026-12-16T14:44:58.921Z",
+  "files": [
+    {
+      "name": "index.apple-touch-icon.png",
+      "bytes": 12153,
+      "sha256": "23da881fef0392ef6c3b417368502450ff17953a4b18d054beacb79433d4452a"
+    },
+    {
+      "name": "index.audio.worklet.js",
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+    },
+    {
+      "name": "index.html",
+      "bytes": 4891,
+      "sha256": "151554dae6381e70b05c0dcf0065e275c7d8c41fbbcae5e8cf98da7a6388cfc9"
+    },
+    {
+      "name": "index.icon.png",
+      "bytes": 5678,
+      "sha256": "44e7564ec837660c7e25b924d17a0375819ffad005927aeff47e310f2c727f45"
+    },
+    {
+      "name": "index.js",
+      "bytes": 331495,
+      "sha256": "8b649683883a8be172e229a0479503d50cd5245ebf87aa71fda70bf720824075"
+    },
+    {
+      "name": "index.pck",
+      "bytes": 1957360,
+      "sha256": "1e92d3e56823dd6c927848d2ef253a0e40d490a00a193a630cf30c63281c9004"
+    },
+    {
+      "name": "index.png",
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+    },
+    {
+      "name": "index.wasm",
+      "bytes": 35376909,
+      "sha256": "fe5cebc590758c10bc4469be5a591e28edbde5ec8f458f21baeb83db50d028b9"
+    }
+  ]
+}

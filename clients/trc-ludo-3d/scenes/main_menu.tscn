@@ -11,7 +11,7 @@ ambient_light_color = Color(0.95, 0.94, 0.92, 1)
 ambient_light_energy = 0.44
 tonemap_mode = 4
 
-[node name="MainMenu" type="Node3D" groups=["pf_scene"]]
+[node name="MainMenu" type="Node3D"]
 script = ExtResource("1_menu")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -29,7 +29,7 @@ fov = 42.0
 
 [node name="PreviewPivot" type="Node3D" parent="."]
 
-[node name="PreviewBoard" type="Node3D" parent="PreviewPivot" groups=["pf_entity"]]
+[node name="PreviewBoard" type="Node3D" parent="PreviewPivot"]
 script = ExtResource("2_board")
 
 [node name="UILayer" type="CanvasLayer" parent="."]

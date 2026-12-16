@@ -72,6 +72,8 @@ class RulesetConfig extends RefCounted:
 	var extra_roll_on_capture: bool = false
 	var exact_home_finish: bool = true
 	var capture_on_start_entry: bool = false
+	## Naija: both dice must be used whenever any legal sequence uses them (mirrors the server engine).
+	var must_use_all_dice: bool = false
 
 	static func create_classic() -> RulesetConfig:
 		var cfg := RulesetConfig.new()
@@ -89,6 +91,7 @@ class RulesetConfig extends RefCounted:
 		cfg.extra_roll_on_capture = false
 		cfg.exact_home_finish = true
 		cfg.capture_on_start_entry = false
+		cfg.must_use_all_dice = false
 		return cfg
 
 	static func create_naija() -> RulesetConfig:
@@ -107,6 +110,7 @@ class RulesetConfig extends RefCounted:
 		cfg.extra_roll_on_capture = false
 		cfg.exact_home_finish = true
 		cfg.capture_on_start_entry = true
+		cfg.must_use_all_dice = true
 		return cfg
 
 	static func from_id(id: int) -> RulesetConfig:
@@ -133,6 +137,7 @@ class RulesetConfig extends RefCounted:
 			"extra_roll_on_capture": extra_roll_on_capture,
 			"exact_home_finish": exact_home_finish,
 			"capture_on_start_entry": capture_on_start_entry,
+			"must_use_all_dice": must_use_all_dice,
 		}
 
 

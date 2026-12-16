@@ -1,22 +1,32 @@
 extends Node
 ## Global state & persistence autoload for TRC Ludo 3D.
-## Uses PillowfortStorage to persist player statistics, theme ownership,
-## avatar choice, audio settings, and animation speed across reloads.
+##
+## Two worlds meet here:
+##  * Offline / standalone: profile, settings and practice statistics are stored on this device (user://).
+##  * Hosted by TRC: the web app is the single source of truth for identity, owned themes, loadouts and
+##    every online result. The game only ever receives them through the verified host bridge and never
+##    grants itself ownership or records an online result.
 
 signal settings_changed
 signal theme_changed(theme_id: String)
 
-const STORAGE_KEY := "trc_ludo_profile_v1"
+const STORAGE_PATH := "user://trc_ludo_profile_v2.json"
+const MATCH_SCENE := "res://scenes/ludo_match.tscn"
+
+## Free starters. Mirrors is_free_starter in the server catalogue (trc_ludo_themes).
+const STARTER_THEMES: Array[String] = ["classic", "wooden", "african_heritage"]
 
 var player_name: String = "Player 1"
 var selected_avatar: int = 0 # 0 = avatar_1.png, 1 = avatar_2.png
 var selected_theme_id: String = "classic"
-var owned_themes: Array[String] = ["classic", "wooden", "marble", "african_heritage"]
+var owned_themes: Array[String] = ["classic", "wooden", "african_heritage"]
 var sound_enabled: bool = true
 var anim_speed_index: int = 1 # 0 = Normal (1.0x), 1 = Fast (1.4x), 2 = Turbo (2.2x)
 var anim_speed_multipliers: Array[float] = [1.0, 1.45, 2.2]
+## Quality tier chosen by the host ("LOW_MOBILE" / "MEDIUM" / "HIGH"). Standalone picks from the platform.
+var quality_tier: String = "MEDIUM"
 
-# Persistent statistics
+# Offline practice statistics (never mixed with the server-side online record)
 var stats: Dictionary = {
 	"games_played": 0,
 	"wins": 0,
@@ -26,25 +36,40 @@ var stats: Dictionary = {
 	"recent_matches": [], # Array of dicts (up to 15)
 }
 
-# Active match configuration passed from MainMenu -> LudoMatch scene
+# Active match configuration passed from the menu / host -> LudoMatch scene
 var pending_match_config: Dictionary = {
-	"mode": "computer", # "quick", "computer", "private", "tournament"
+	"mode": "computer", # "computer" (offline) or "online" (host-driven, server-authoritative)
 	"ruleset_id": LudoTypes.RulesetId.NAIJA,
 	"player_count": 4,
 	"human_color": LudoTypes.PlayerColor.RED,
 	"ai_difficulty": LudoTypes.Difficulty.NORMAL,
 	"all_human_local": false,
 	"custom_names": [],
-	"tournament_match_id": "",
 }
 
-# Active tournament instance (persists in memory while navigating menu <-> match)
-var active_tournament: LudoTournament = null
+## Last authoritative snapshot payload handed over by the host before the match scene was ready.
+var pending_snapshot: Dictionary = {}
+## Loadouts per seat colour for the current online match: {"0": {"board": "classic", ...}}
+var seat_loadouts: Dictionary = {}
+## Palettes for themes the server says are in use at this table (covers admin-created themes).
+var server_theme_palettes: Dictionary = {}
+
 var _loaded: bool = false
 
 
 func _ready() -> void:
 	_load_profile()
+	if OS.has_feature("web"):
+		quality_tier = "LOW_MOBILE" if _is_mobile_web() else "MEDIUM"
+	TrcBridge.host_init_received.connect(_on_host_init)
+	TrcBridge.runtime_settings_changed.connect(_on_runtime_settings)
+	TrcBridge.match_snapshot_received.connect(_on_match_snapshot)
+
+
+func _is_mobile_web() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	return bool(JavaScriptBridge.eval("(('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) && Math.min(screen.width, screen.height) < 900", true))
 
 
 func get_anim_speed() -> float:
@@ -79,14 +104,6 @@ func select_theme(theme_id: String) -> void:
 	save_profile()
 
 
-func demo_unlock_theme(theme_id: String) -> void:
-	if not owned_themes.has(theme_id):
-		owned_themes.append(theme_id)
-	selected_theme_id = theme_id
-	theme_changed.emit(theme_id)
-	save_profile()
-
-
 func is_theme_owned(theme_id: String) -> bool:
 	return owned_themes.has(theme_id)
 
@@ -98,6 +115,7 @@ func get_avatar_texture(idx: int) -> Texture2D:
 	return null
 
 
+## Offline practice result only. Online results are recorded by the server.
 func record_match_result(ruleset_id: int, ruleset_version: String, player_count: int, human_won: bool, winner_name: String, mode_label: String) -> void:
 	stats["games_played"] = int(stats.get("games_played", 0)) + 1
 	if human_won:
@@ -173,31 +191,109 @@ func build_players_from_pending_config() -> Array[LudoTypes.PlayerConfig]:
 	return result
 
 
+# ----------------------------- host bridge -----------------------------
+
+func _on_host_init(data: Dictionary) -> void:
+	var profile: Variant = data.get("profile", {})
+	if typeof(profile) == TYPE_DICTIONARY:
+		var nm: String = str(profile.get("displayName", "")).strip_edges()
+		if nm != "":
+			player_name = nm.substr(0, 24)
+	# The server is the only authority on ownership. Starters are always available.
+	var owned: Array[String] = STARTER_THEMES.duplicate()
+	if typeof(data.get("ownedThemeIds")) == TYPE_ARRAY:
+		for tid in data["ownedThemeIds"]:
+			var s := str(tid)
+			if not owned.has(s):
+				owned.append(s)
+	owned_themes = owned
+	var equipped: Variant = data.get("equipped", {})
+	if typeof(equipped) == TYPE_DICTIONARY:
+		var board_id: String = str(equipped.get("board", ""))
+		if board_id != "" and owned_themes.has(board_id):
+			selected_theme_id = board_id
+	_merge_palettes(data.get("themes", []))
+	theme_changed.emit(selected_theme_id)
+
+	var mode: String = str(data.get("mode", "menu"))
+	if mode == "offline" and typeof(data.get("offline")) == TYPE_DICTIONARY:
+		var off: Dictionary = data["offline"]
+		pending_match_config = {
+			"mode": "computer",
+			"ruleset_id": LudoTypes.RulesetId.CLASSIC if str(off.get("rulesetId", "naija")) == "classic" else LudoTypes.RulesetId.NAIJA,
+			"player_count": clampi(int(off.get("playerCount", 2)), 2, 4),
+			"human_color": LudoTypes.PlayerColor.RED,
+			"ai_difficulty": int(LudoServerAdapter.DIFFICULTIES.get(str(off.get("difficulty", "normal")), 1)),
+			"all_human_local": false,
+			"custom_names": [],
+		}
+		_go_to_match()
+	elif mode == "online":
+		pending_match_config = {"mode": "online"}
+		_go_to_match()
+
+
+func _on_match_snapshot(data: Dictionary) -> void:
+	# Cache the latest payload so a match scene that is still loading never misses its first snapshot.
+	pending_snapshot = data
+	_merge_palettes(data.get("themes", []))
+	if typeof(data.get("seatThemes")) == TYPE_DICTIONARY:
+		seat_loadouts = data["seatThemes"]
+	if str(pending_match_config.get("mode", "")) != "online":
+		pending_match_config = {"mode": "online"}
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path != MATCH_SCENE:
+		_go_to_match()
+
+
+func _on_runtime_settings(settings: Dictionary) -> void:
+	if settings.has("muted"):
+		sound_enabled = not bool(settings["muted"])
+		AudioManager.set_muted(not sound_enabled)
+	if settings.has("qualityTier"):
+		var tier := str(settings["qualityTier"])
+		if ["LOW_MOBILE", "MEDIUM", "HIGH"].has(tier):
+			quality_tier = tier
+	settings_changed.emit()
+
+
+func _merge_palettes(themes: Variant) -> void:
+	if typeof(themes) != TYPE_ARRAY:
+		return
+	for t in themes:
+		if typeof(t) == TYPE_DICTIONARY and t.has("id") and typeof(t.get("palette")) == TYPE_DICTIONARY:
+			server_theme_palettes[str(t["id"])] = t["palette"]
+
+
+func _go_to_match() -> void:
+	call_deferred("_deferred_go_to_match")
+
+
+func _deferred_go_to_match() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MATCH_SCENE)
+
+
+# ----------------------------- persistence (device only) -----------------------------
+
 func _load_profile() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	if not has_node("/root/PillowfortStorage"):
+	if not FileAccess.file_exists(STORAGE_PATH):
 		return
-	var res: Dictionary = await PillowfortStorage.get_value(STORAGE_KEY, null)
-	if not res.get("ok", false) or not (res.get("data") is Dictionary):
+	var raw_text: String = FileAccess.get_file_as_string(STORAGE_PATH)
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if typeof(parsed) != TYPE_DICTIONARY:
 		return
-	var raw: Dictionary = res["data"]
+	var raw: Dictionary = parsed
 	if raw.has("player_name") and str(raw["player_name"]).strip_edges() != "":
 		player_name = str(raw["player_name"])
 	if raw.has("selected_avatar"):
 		selected_avatar = int(raw["selected_avatar"]) % 2
-	if raw.has("owned_themes") and raw["owned_themes"] is Array:
-		owned_themes.clear()
-		for tid in raw["owned_themes"]:
-			owned_themes.append(str(tid))
-		for starter in ["classic", "wooden", "marble", "african_heritage"]:
-			if not owned_themes.has(starter):
-				owned_themes.append(starter)
-	if raw.has("selected_theme_id"):
-		var tid_sel: String = str(raw["selected_theme_id"])
-		if owned_themes.has(tid_sel):
-			selected_theme_id = tid_sel
+	# Ownership is never read back from disk: a tampered file must not unlock paid themes.
+	if raw.has("selected_theme_id") and STARTER_THEMES.has(str(raw["selected_theme_id"])):
+		selected_theme_id = str(raw["selected_theme_id"])
 	if raw.has("sound_enabled"):
 		sound_enabled = bool(raw["sound_enabled"])
 		AudioManager.set_muted(not sound_enabled)
@@ -216,15 +312,16 @@ func _load_profile() -> void:
 
 
 func save_profile() -> void:
-	if not has_node("/root/PillowfortStorage"):
-		return
 	var payload: Dictionary = {
 		"player_name": player_name,
 		"selected_avatar": selected_avatar,
-		"selected_theme_id": selected_theme_id,
-		"owned_themes": owned_themes.duplicate(),
+		"selected_theme_id": selected_theme_id if STARTER_THEMES.has(selected_theme_id) else "classic",
 		"sound_enabled": sound_enabled,
 		"anim_speed_index": anim_speed_index,
 		"stats": stats.duplicate(true),
 	}
-	PillowfortStorage.set_value(STORAGE_KEY, payload)
+	var f := FileAccess.open(STORAGE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(payload))
+	f.close()

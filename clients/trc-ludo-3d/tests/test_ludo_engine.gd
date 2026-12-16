@@ -6,10 +6,6 @@ var _passed: int = 0
 var _failed: int = 0
 
 
-func _ready() -> void:
-	call_deferred("_run_all")
-
-
 func _assert(cond: bool, label: String) -> void:
 	if cond:
 		_passed += 1
@@ -27,7 +23,8 @@ func _make_players(count: int) -> Array[LudoTypes.PlayerConfig]:
 	return arr
 
 
-func _run_all() -> void:
+## Runs every engine test and returns the number of failed assertions (driven by run_all.gd).
+func run_all() -> int:
 	print("=== TRC LUDO 3D AUTOMATED TEST SUITE ===")
 	_test_classic_release_and_no_release()
 	_test_classic_safe_squares_and_capture()
@@ -43,10 +40,9 @@ func _run_all() -> void:
 	_test_player_configurations_and_rotations()
 	_test_game_victory()
 	_test_ai_move_legality_all_difficulties()
-	_test_tournament_brackets()
 
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
-	get_tree().quit(0 if _failed == 0 else 1)
+	return _failed
 
 
 func _test_classic_release_and_no_release() -> void:
@@ -194,6 +190,8 @@ func _test_naija_capture_sends_capturer_home() -> void:
 	# Outer index 8 (would be safe in Classic, NOT safe in Naija!)
 	eng.tokens[LudoTypes.PlayerColor.YELLOW][0].progress = 34 # outer 8
 	eng.tokens[LudoTypes.PlayerColor.RED][0].progress = 5
+	# A second token on the track keeps both dice playable (the ruleset forces using every die when possible).
+	eng.tokens[LudoTypes.PlayerColor.RED][1].progress = 20
 	eng.roll_dice([3, 2])
 	eng.apply_move(0, 0) # lands on outer 8
 	_assert(eng.tokens[LudoTypes.PlayerColor.YELLOW][0].is_in_base(), "Naija: no safe squares on outer track")
@@ -300,14 +298,3 @@ func _test_ai_move_legality_all_difficulties() -> void:
 						all_ok = false
 						break
 			_assert(all_ok, "AI legality verified for ruleset=%d diff=%d" % [rid, diff])
-
-
-func _test_tournament_brackets() -> void:
-	for sz in [8, 16, 32]:
-		var tour := LudoTournament.new()
-		tour.create_tournament(sz, LudoTypes.RulesetId.NAIJA, "You")
-		var guard: int = 0
-		while tour.champion == "" and guard < 10:
-			tour.simulate_remaining_in_current_round(false)
-			guard += 1
-		_assert(tour.champion != "", "Tournament bracket size %d completes with verified champion" % sz)

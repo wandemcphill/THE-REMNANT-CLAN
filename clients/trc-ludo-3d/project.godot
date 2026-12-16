@@ -12,8 +12,9 @@ boot_splash/bg_color=Color(0.027451, 0.027451, 0.0352941, 1)
 
 [autoload]
 
-GameState="*res://scripts/autoload/game_state.gd"
+TrcBridge="*res://scripts/bridge/trc_web_bridge.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+GameState="*res://scripts/autoload/game_state.gd"
 
 [display]
 

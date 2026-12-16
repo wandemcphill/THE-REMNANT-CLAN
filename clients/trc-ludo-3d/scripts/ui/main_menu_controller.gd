@@ -1,13 +1,13 @@
 extends Node3D
-## Main Menu & Lobby Hub for TRC Ludo 3D.
-## Features a live 3D Ludo board preview backdrop and 6 complete navigation tabs:
-## Quick Play, Play Computer, Private Rooms, Tournaments, Themes, and Statistics.
+## Offline menu for TRC Ludo 3D (standalone / vs Computer).
+## Online play (Quick Play, Private Rooms, Tournaments, shop purchases) lives in the TRC web app and drives the
+## match scene through the host bridge, so it is deliberately not duplicated here.
 
 @onready var preview_pivot: Node3D = $PreviewPivot
 @onready var preview_board: LudoBoard3D = $PreviewPivot/PreviewBoard
 @onready var ui_layer: CanvasLayer = $UILayer
 
-var _active_tab: String = "quick"
+var _active_tab: String = "computer"
 var _tab_buttons: Dictionary = {}
 var _content_holder: Control
 var _avatar_rect: TextureRect
@@ -18,27 +18,37 @@ var _ruleset_id: int = LudoTypes.RulesetId.NAIJA
 var _player_count: int = 4
 var _human_color: int = LudoTypes.PlayerColor.RED
 var _ai_difficulty: int = LudoTypes.Difficulty.NORMAL
-var _quick_local_pass_play: bool = false
-
-# Private room prototype state
-var _room_name: String = "Lagos Weekend Table"
-var _room_seats: int = 4
-var _room_invites: Array[Dictionary] = [
-	{"id": "TRC-Tunde88", "ready": true},
-	{"id": "TRC-AmakaNG", "ready": true},
-	{"id": "TRC-ChidiPro", "ready": false},
-]
-
-# Tournament selector state
-var _tour_size: int = 8
-
 
 func _ready() -> void:
 	GameState.theme_changed.connect(_on_theme_changed)
 	preview_board.apply_theme(LudoThemes.get_theme(GameState.selected_theme_id))
 	_spawn_preview_tokens()
 	_build_ui()
-	_switch_tab("quick")
+	_switch_tab("computer")
+	_build_connecting_splash()
+
+
+## While the TRC host handshake is in flight the web app is about to tell us what to show (online table or
+## vs-computer game). A splash avoids flashing the standalone menu in that window.
+func _build_connecting_splash() -> void:
+	var splash := ColorRect.new()
+	splash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash.color = Color(0.03, 0.04, 0.06, 0.94)
+	splash.visible = TrcBridge.state == "handshaking"
+	var label := Label.new()
+	label.text = "Connecting to TRC..."
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", UIThemeHelper.ACCENT_GOLD)
+	label.add_theme_font_size_override("font_size", 22)
+	splash.add_child(label)
+	ui_layer.add_child(splash)
+	TrcBridge.bridge_state_changed.connect(func(state: String):
+		# "connected" = host will route us; "blocked" falls back to the standalone menu.
+		if is_instance_valid(splash):
+			splash.visible = state == "handshaking" or state == "connected"
+	)
 
 
 func _process(delta: float) -> void:
@@ -89,11 +99,6 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	root_vbox.add_child(header)
-
-	# Safe clearance for Pillowfort host play button on top-left
-	var left_pad := Control.new()
-	left_pad.custom_minimum_size = Vector2(46, 1)
-	header.add_child(left_pad)
 
 	var title_box := VBoxContainer.new()
 	title_box.add_theme_constant_override("separation", 0)
@@ -158,10 +163,7 @@ func _build_ui() -> void:
 	root_vbox.add_child(nav_flow)
 
 	var tabs: Array = [
-		["quick", "Quick Play"],
 		["computer", "Play Computer"],
-		["private", "Private Rooms"],
-		["tournaments", "Tournaments"],
 		["themes", "Themes"],
 		["stats", "Statistics"],
 	]
@@ -203,10 +205,7 @@ func _switch_tab(tab_id: String) -> void:
 		child.queue_free()
 
 	match tab_id:
-		"quick": _build_quick_play_tab()
 		"computer": _build_computer_tab()
-		"private": _build_private_rooms_tab()
-		"tournaments": _build_tournaments_tab()
 		"themes": _build_themes_tab()
 		"stats": _build_stats_tab()
 
@@ -324,55 +323,10 @@ func _add_choice_row(parent: Control, label_text: String, options: Array, curren
 		flow.add_child(btn)
 
 
-# --- TAB 1: QUICK PLAY ---
-
-func _build_quick_play_tab() -> void:
-	_add_section_title(_content_holder, "Quick Play", "Jump straight into a 2, 3, or 4-player Ludo match. Players are never mixed across different rulesets.")
-	_add_ruleset_selector(_content_holder, func(): _switch_tab("quick"))
-
-	_add_choice_row(_content_holder, "Players:", [
-		[2, "2 Players (Opposite)"],
-		[3, "3 Players"],
-		[4, "4 Players"],
-	], _player_count, func(v): _player_count = v; _switch_tab("quick"))
-
-	_add_choice_row(_content_holder, "Your Colour:", [
-		[LudoTypes.PlayerColor.RED, "Red"],
-		[LudoTypes.PlayerColor.GREEN, "Green"],
-		[LudoTypes.PlayerColor.YELLOW, "Yellow"],
-		[LudoTypes.PlayerColor.BLUE, "Blue"],
-	], _human_color, func(v): _human_color = v; _switch_tab("quick"))
-
-	_add_choice_row(_content_holder, "Table Type:", [
-		[false, "Quick Match (CPU Fill)"],
-		[true, "Local Pass & Play"],
-	], _quick_local_pass_play, func(v): _quick_local_pass_play = v; _switch_tab("quick"))
-
-	var launch := Button.new()
-	launch.text = "START QUICK MATCH"
-	launch.custom_minimum_size = Vector2(240, 50)
-	UIThemeHelper.style_primary_button(launch, UIThemeHelper.ACCENT_EMERALD)
-	launch.pressed.connect(func():
-		AudioManager.play_sfx("ui_click")
-		GameState.pending_match_config = {
-			"mode": "quick",
-			"ruleset_id": _ruleset_id,
-			"player_count": _player_count,
-			"human_color": _human_color,
-			"ai_difficulty": LudoTypes.Difficulty.NORMAL,
-			"all_human_local": _quick_local_pass_play,
-			"custom_names": [],
-			"tournament_match_id": "",
-		}
-		get_tree().change_scene_to_file("res://scenes/ludo_match.tscn")
-	)
-	_content_holder.add_child(launch)
-
-
 # --- TAB 2: PLAY COMPUTER ---
 
 func _build_computer_tab() -> void:
-	_add_section_title(_content_holder, "Play Computer", "Play offline against 1 to 3 local CPU opponents using pure local strategy — no external APIs, strictly obeying the same rules.")
+	_add_section_title(_content_holder, "Play Computer", "Practice offline against 1 to 3 local CPU opponents. Same rules engine as online matches, no wallet, no ranking. Online play is in the TRC app.")
 	_add_ruleset_selector(_content_holder, func(): _switch_tab("computer"))
 
 	_add_choice_row(_content_holder, "Opponents:", [
@@ -408,257 +362,17 @@ func _build_computer_tab() -> void:
 			"ai_difficulty": _ai_difficulty,
 			"all_human_local": false,
 			"custom_names": [],
-			"tournament_match_id": "",
+			
 		}
 		get_tree().change_scene_to_file("res://scenes/ludo_match.tscn")
 	)
 	_content_holder.add_child(launch)
 
 
-# --- TAB 3: PRIVATE ROOMS (MOCKED BACKEND ADAPTER PROTOTYPE) ---
-
-func _build_private_rooms_tab() -> void:
-	_add_section_title(_content_holder, "Private Rooms (Mock Lobby Prototype)", "Configure a private TRC room, invite player IDs, and check ready status. Uses mock lobby data ready for TRC backend integration.")
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 10)
-	_content_holder.add_child(name_row)
-
-	var nl := Label.new()
-	nl.text = "Room Name:"
-	nl.custom_minimum_size = Vector2(145, 0)
-	nl.add_theme_font_override("font", UIThemeHelper.get_bold_font())
-	name_row.add_child(nl)
-
-	var name_edit := LineEdit.new()
-	name_edit.text = _room_name
-	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit.text_changed.connect(func(t): _room_name = t)
-	name_row.add_child(name_edit)
-
-	_add_choice_row(_content_holder, "Room Seats:", [
-		[2, "2 Seats"],
-		[3, "3 Seats"],
-		[4, "4 Seats"],
-	], _room_seats, func(v): _room_seats = v; _switch_tab("private"))
-
-	_add_choice_row(_content_holder, "Ruleset:", [
-		[LudoTypes.RulesetId.NAIJA, "Naija (2 Dice)"],
-		[LudoTypes.RulesetId.CLASSIC, "Classic (1 Die)"],
-	], _ruleset_id, func(v): _ruleset_id = v; _switch_tab("private"))
-
-	# Invite TRC Player ID row
-	var inv_row := HBoxContainer.new()
-	inv_row.add_theme_constant_override("separation", 10)
-	_content_holder.add_child(inv_row)
-
-	var il := Label.new()
-	il.text = "Invite TRC ID:"
-	il.custom_minimum_size = Vector2(145, 0)
-	il.add_theme_font_override("font", UIThemeHelper.get_bold_font())
-	inv_row.add_child(il)
-
-	var id_edit := LineEdit.new()
-	id_edit.placeholder_text = "e.g. TRC-KolaKing"
-	id_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inv_row.add_child(id_edit)
-
-	var add_btn := Button.new()
-	add_btn.text = "Send Invite"
-	add_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click")
-		var clean: String = id_edit.text.strip_edges()
-		if clean != "":
-			_room_invites.append({"id": clean, "ready": true})
-			_switch_tab("private")
-	)
-	inv_row.add_child(add_btn)
-
-	# Seated & Invited list
-	var seat_box := VBoxContainer.new()
-	seat_box.add_theme_constant_override("separation", 6)
-	_content_holder.add_child(seat_box)
-
-	var host_lbl := Label.new()
-	host_lbl.text = "Seat 1 (Host): %s  —  READY" % GameState.player_name
-	host_lbl.add_theme_color_override("font_color", UIThemeHelper.ACCENT_EMERALD)
-	seat_box.add_child(host_lbl)
-
-	var max_guests: int = _room_seats - 1
-	for i in range(min(max_guests, _room_invites.size())):
-		var inv: Dictionary = _room_invites[i]
-		var g_row := HBoxContainer.new()
-		g_row.add_theme_constant_override("separation", 10)
-		seat_box.add_child(g_row)
-
-		var gl := Label.new()
-		gl.text = "Seat %d: %s  —  %s" % [i + 2, inv["id"], "READY" if inv["ready"] else "WAITING"]
-		gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gl.add_theme_color_override("font_color", UIThemeHelper.ACCENT_EMERALD if inv["ready"] else UIThemeHelper.ACCENT_GOLD)
-		g_row.add_child(gl)
-
-		var tog := Button.new()
-		tog.text = "Toggle Ready"
-		var cap_i: int = i
-		tog.pressed.connect(func():
-			AudioManager.play_sfx("ui_click")
-			_room_invites[cap_i]["ready"] = not _room_invites[cap_i]["ready"]
-			_switch_tab("private")
-		)
-		g_row.add_child(tog)
-
-	var start_room_btn := Button.new()
-	start_room_btn.text = "START PRIVATE ROOM MATCH"
-	start_room_btn.custom_minimum_size = Vector2(260, 48)
-	UIThemeHelper.style_primary_button(start_room_btn, UIThemeHelper.ACCENT_EMERALD)
-	start_room_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click")
-		var names: Array = [GameState.player_name]
-		for i in range(min(_room_seats - 1, _room_invites.size())):
-			names.append(_room_invites[i]["id"])
-		GameState.pending_match_config = {
-			"mode": "private",
-			"ruleset_id": _ruleset_id,
-			"player_count": _room_seats,
-			"human_color": _human_color,
-			"ai_difficulty": LudoTypes.Difficulty.NORMAL,
-			"all_human_local": false,
-			"custom_names": names,
-			"tournament_match_id": "",
-		}
-		get_tree().change_scene_to_file("res://scenes/ludo_match.tscn")
-	)
-	_content_holder.add_child(start_room_btn)
-
-
-# --- TAB 4: TOURNAMENTS (8, 16, 32 KNOCKOUT BRACKETS) ---
-
-func _build_tournaments_tab() -> void:
-	_add_section_title(_content_holder, "Tournaments (Knockout Bracket Prototype)", "8, 16, or 32-player knockout brackets. Max 4 players per match. Play your own live 3D match and advance verified winners!")
-
-	_add_choice_row(_content_holder, "Bracket Size:", [
-		[8, "8 Players (2 -> Final)"],
-		[16, "16 Players (4 -> Final)"],
-		[32, "32 Players (8 -> 2 -> Final)"],
-	], _tour_size, func(v): _tour_size = v; _switch_tab("tournaments"))
-
-	_add_choice_row(_content_holder, "Ruleset:", [
-		[LudoTypes.RulesetId.NAIJA, "Naija (2 Dice)"],
-		[LudoTypes.RulesetId.CLASSIC, "Classic (1 Die)"],
-	], _ruleset_id, func(v): _ruleset_id = v; _switch_tab("tournaments"))
-
-	var action_row := HBoxContainer.new()
-	action_row.add_theme_constant_override("separation", 10)
-	_content_holder.add_child(action_row)
-
-	var create_btn := Button.new()
-	create_btn.text = "Create New Bracket"
-	UIThemeHelper.style_primary_button(create_btn, UIThemeHelper.ACCENT_GOLD)
-	create_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click")
-		GameState.active_tournament = LudoTournament.new()
-		GameState.active_tournament.create_tournament(_tour_size, _ruleset_id, GameState.player_name)
-		_switch_tab("tournaments")
-	)
-	action_row.add_child(create_btn)
-
-	if GameState.active_tournament == null:
-		GameState.active_tournament = LudoTournament.new()
-		GameState.active_tournament.create_tournament(_tour_size, _ruleset_id, GameState.player_name)
-
-	var tour: LudoTournament = GameState.active_tournament
-	var my_match: Dictionary = tour.get_human_active_match()
-
-	if not my_match.is_empty():
-		var play_m_btn := Button.new()
-		play_m_btn.text = "PLAY MY MATCH (%s)" % my_match["label"]
-		UIThemeHelper.style_primary_button(play_m_btn, UIThemeHelper.ACCENT_EMERALD)
-		play_m_btn.pressed.connect(func():
-			AudioManager.play_sfx("ui_click")
-			var plist: Array = my_match["players"]
-			GameState.pending_match_config = {
-				"mode": "tournament",
-				"ruleset_id": tour.ruleset_id,
-				"player_count": plist.size(),
-				"human_color": _human_color,
-				"ai_difficulty": LudoTypes.Difficulty.NORMAL,
-				"all_human_local": false,
-				"custom_names": plist.duplicate(),
-				"tournament_match_id": my_match["match_id"],
-			}
-			get_tree().change_scene_to_file("res://scenes/ludo_match.tscn")
-		)
-		action_row.add_child(play_m_btn)
-
-	var sim_btn := Button.new()
-	sim_btn.text = "Simulate Other Matches"
-	sim_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click")
-		tour.simulate_remaining_in_current_round(false if my_match.is_empty() else true)
-		_switch_tab("tournaments")
-	)
-	action_row.add_child(sim_btn)
-
-	if tour.champion != "":
-		var champ_lbl := Label.new()
-		champ_lbl.text = "TOURNAMENT CHAMPION: %s" % tour.champion
-		champ_lbl.add_theme_font_override("font", UIThemeHelper.get_bold_font())
-		champ_lbl.add_theme_font_size_override("font_size", 20)
-		champ_lbl.add_theme_color_override("font_color", UIThemeHelper.ACCENT_GOLD)
-		_content_holder.add_child(champ_lbl)
-
-	# Render bracket rounds side-by-side
-	var rounds_hbox := HBoxContainer.new()
-	rounds_hbox.add_theme_constant_override("separation", 14)
-	_content_holder.add_child(rounds_hbox)
-
-	for r_idx in range(tour.rounds.size()):
-		var r_col := VBoxContainer.new()
-		r_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r_col.add_theme_constant_override("separation", 8)
-		rounds_hbox.add_child(r_col)
-
-		var r_title := Label.new()
-		r_title.text = "ROUND %d" % (r_idx + 1) if r_idx < tour.rounds.size() - 1 else "FINAL"
-		r_title.add_theme_font_override("font", UIThemeHelper.get_bold_font())
-		r_title.add_theme_color_override("font_color", UIThemeHelper.ACCENT_GOLD)
-		r_col.add_child(r_title)
-
-		for m in tour.rounds[r_idx]:
-			var m_card := PanelContainer.new()
-			var is_mine: bool = m["has_human"]
-			m_card.add_theme_stylebox_override("panel", UIThemeHelper.make_panel_style(Color(0.14, 0.17, 0.23), UIThemeHelper.ACCENT_GOLD if is_mine else UIThemeHelper.BORDER_SUBTLE, 10, 10, 8, 2 if is_mine else 1))
-			r_col.add_child(m_card)
-
-			var mv := VBoxContainer.new()
-			mv.add_theme_constant_override("separation", 3)
-			m_card.add_child(mv)
-
-			var ml := Label.new()
-			ml.text = "%s  [%s]" % [m["label"], m["status"]]
-			ml.add_theme_font_override("font", UIThemeHelper.get_bold_font())
-			ml.add_theme_font_size_override("font_size", 13)
-			mv.add_child(ml)
-
-			var pl := Label.new()
-			pl.text = ", ".join(m["players"])
-			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			pl.add_theme_font_size_override("font_size", 12)
-			pl.add_theme_color_override("font_color", UIThemeHelper.TEXT_MUTED)
-			mv.add_child(pl)
-
-			if m["winner"] != "":
-				var wl := Label.new()
-				wl.text = "Winner: %s" % m["winner"]
-				wl.add_theme_font_size_override("font_size", 12)
-				wl.add_theme_color_override("font_color", UIThemeHelper.ACCENT_EMERALD)
-				mv.add_child(wl)
-
-
 # --- TAB 5: THEMES & COSMETIC SHOP PREVIEW ---
 
 func _build_themes_tab() -> void:
-	_add_section_title(_content_holder, "Board Themes & Cosmetic Preview", "Cosmetic only — board layout and rules never change. Click Preview to inspect live on the 3D board behind this panel. (Demo ownership; no real TRC wallet.)")
+	_add_section_title(_content_holder, "Board Themes & Cosmetic Preview", "Cosmetic only; board layout and rules never change. Preview any theme on the 3D board. Themes you own are equipped here and online; the rest are bought or rented in the TRC Themes shop.")
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -742,12 +456,13 @@ func _build_themes_tab() -> void:
 				_switch_tab("themes")
 			)
 		else:
-			act_btn.text = "Demo Unlock"
+			# Purchases and rentals are server-side TRC Coin transactions in the web app; the game never grants ownership.
+			act_btn.text = "Get in TRC Shop" if TrcBridge.is_connected_to_host() else "Locked"
+			act_btn.disabled = not TrcBridge.is_connected_to_host()
 			UIThemeHelper.style_primary_button(act_btn, UIThemeHelper.ACCENT_GOLD)
 			act_btn.pressed.connect(func():
-				AudioManager.play_sfx("token_release")
-				GameState.demo_unlock_theme(tid)
-				_switch_tab("themes")
+				AudioManager.play_sfx("ui_click")
+				TrcBridge.send_ui_request("LEAVE_MATCH", {"destination": "themes", "themeId": tid})
 			)
 		btns.add_child(act_btn)
 
@@ -755,7 +470,7 @@ func _build_themes_tab() -> void:
 # --- TAB 6: STATISTICS ---
 
 func _build_stats_tab() -> void:
-	_add_section_title(_content_holder, "Player Statistics", "Saved persistently across sessions via Pillowfort Storage.")
+	_add_section_title(_content_holder, "Player Statistics", "Offline practice results, saved on this device. Your ranked and online record lives in the TRC app.")
 
 	var stat_grid := GridContainer.new()
 	stat_grid.columns = 5
@@ -796,7 +511,7 @@ func _build_stats_tab() -> void:
 	var recent: Array = GameState.stats.get("recent_matches", [])
 	if recent.is_empty():
 		var empty := Label.new()
-		empty.text = "No completed matches yet. Start a Quick Play or Computer match to record your history!"
+		empty.text = "No practice matches yet. Play the computer to start your offline history."
 		empty.add_theme_color_override("font_color", UIThemeHelper.TEXT_MUTED)
 		_content_holder.add_child(empty)
 	else:

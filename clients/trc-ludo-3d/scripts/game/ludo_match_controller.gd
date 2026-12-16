@@ -1,7 +1,12 @@
 extends Node3D
 ## Main 3D match controller for TRC Ludo 3D.
-## Bridges the pure decoupled LudoEngine with the 3D board, tokens, dice,
-## responsive touch/mouse raycasting, computer opponents, and HUD.
+##
+## Two modes share one renderer:
+##  * "computer" (offline): the local LudoEngine owns the rules and rolls local dice.
+##  * "online": the SERVER owns the rules and the dice. This node only (1) sends intents over the host
+##    bridge (REQUEST_ROLL / SELECT_MOVE / RESIGN), (2) mirrors every authoritative snapshot into a
+##    LudoEngine for rendering helpers, and (3) animates the server's events. It never assumes an
+##    action succeeded; the board changes only when a snapshot arrives.
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board_3d: LudoBoard3D = $Board3D
@@ -10,6 +15,8 @@ extends Node3D
 @onready var hud_layer: CanvasLayer = $HUDLayer
 @onready var modal_layer: CanvasLayer = $ModalLayer
 
+const ACTION_TIMEOUT_SEC := 6.0
+
 var engine: LudoEngine
 var _token_nodes: Dictionary = {} # "color_idx" -> LudoToken3D
 var _dice_nodes: Array[LudoDice3D] = []
@@ -17,6 +24,21 @@ var _is_animating: bool = false
 var _selected_die_idx: int = 0
 var _top_down_cam: bool = false
 var _match_recorded: bool = false
+
+# Online state
+var _online: bool = false
+var _world_ready: bool = false
+var _my_color: int = -1
+var _remote_seq: int = -1
+var _awaiting_server: bool = false
+var _await_token: int = 0
+var _remote_queue: Array = []
+var _remote_draining: bool = false
+var _seat_flags: Dictionary = {}
+var _deadline_local_ms: int = 0
+var _board_theme: Dictionary = {}
+var _timer_label: Label
+var _conn_label: Label
 
 # HUD references
 var _hud_root: MarginContainer
@@ -31,56 +53,112 @@ var _speed_btn: Button
 var _cam_btn: Button
 var _pause_overlay: Control
 var _winner_overlay: Control
+var _resign_btn: Button
+var _restart_btn: Button
 
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_camera_framing)
 	GameState.theme_changed.connect(_on_theme_changed)
+	TrcBridge.match_snapshot_received.connect(_on_remote_snapshot)
+	TrcBridge.action_result_received.connect(_on_action_result)
+	TrcBridge.bridge_state_changed.connect(_on_bridge_state)
+	_apply_quality_tier()
 	_build_hud()
 	_build_pause_modal()
 	_start_new_match()
 	_update_camera_framing()
 
 
+func _process(_delta: float) -> void:
+	if _online and _timer_label != null and _deadline_local_ms > 0:
+		var left_ms: int = _deadline_local_ms - Time.get_ticks_msec()
+		_timer_label.text = "%d:%02d" % [maxi(0, left_ms) / 60000, (maxi(0, left_ms) / 1000) % 60] if left_ms > 0 else "0:00"
+
+
+## Mobile / low-end tiers: cheaper shadows and no MSAA so the match stays smooth on phones.
+func _apply_quality_tier() -> void:
+	var low: bool = GameState.quality_tier == "LOW_MOBILE"
+	var vp := get_viewport()
+	vp.msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+	for child in get_children():
+		if child is DirectionalLight3D:
+			var l: DirectionalLight3D = child
+			if l.name == "FillLight":
+				l.shadow_enabled = false
+			else:
+				l.shadow_enabled = true
+				l.directional_shadow_max_distance = 40.0 if low else 80.0
+	RenderingServer.directional_shadow_atlas_set_size(1024 if low else 2048, false)
+
+
 func _start_new_match() -> void:
 	_is_animating = false
 	_match_recorded = false
+	_awaiting_server = false
 	if _winner_overlay != null and is_instance_valid(_winner_overlay):
 		_winner_overlay.queue_free()
 		_winner_overlay = null
 
 	var cfg: Dictionary = GameState.pending_match_config
+	_online = str(cfg.get("mode", "computer")) == "online"
+	_resign_btn.visible = _online
+	_restart_btn.visible = not _online
+	if _online:
+		_start_online_match()
+		return
+
 	var ruleset_id: int = int(cfg.get("ruleset_id", LudoTypes.RulesetId.NAIJA))
 	var ruleset: LudoTypes.RulesetConfig = LudoTypes.RulesetConfig.from_id(ruleset_id)
 	var players: Array[LudoTypes.PlayerConfig] = GameState.build_players_from_pending_config()
-	var match_id: String = str(cfg.get("tournament_match_id", ""))
 
 	engine = LudoEngine.new()
-	engine.setup_match(players, ruleset, -1, match_id)
+	engine.setup_match(players, ruleset, -1, "")
+	_my_color = players[0].color
 
-	var theme: Dictionary = LudoThemes.get_theme(GameState.selected_theme_id)
-	board_3d.apply_theme(theme)
+	_board_theme = LudoThemes.resolve(GameState.selected_theme_id, GameState.server_theme_palettes)
+	board_3d.apply_theme(_board_theme)
 	board_3d.set_safe_squares_visible(not ruleset.safe_squares.is_empty())
 
-	_spawn_tokens(theme)
-	_spawn_dice(theme)
+	_spawn_tokens()
+	_spawn_dice(_board_theme)
 	_rebuild_player_cards()
+	_world_ready = true
 	_update_hud_state("Tap Roll Dice to start!")
 	_check_ai_turn()
 
 
-func _spawn_tokens(theme: Dictionary) -> void:
+# ----------------------------- world construction -----------------------------
+
+## Theme used for one seat's tokens: that player's equipped tokens theme, else the viewer's board theme.
+func _theme_for_seat(color: int) -> Dictionary:
+	if _online:
+		var loadout: Variant = GameState.seat_loadouts.get(str(color), {})
+		if typeof(loadout) == TYPE_DICTIONARY:
+			var tid: String = str(loadout.get("tokens", ""))
+			if tid != "":
+				return LudoThemes.resolve(tid, GameState.server_theme_palettes)
+	return _board_theme
+
+
+func _spawn_tokens() -> void:
 	for child in tokens_root.get_children():
 		child.queue_free()
 	_token_nodes.clear()
 
 	for p in engine.players:
+		var seat_theme: Dictionary = _theme_for_seat(p.color)
 		for i in range(LudoTypes.TOKENS_PER_PLAYER):
 			var tok := LudoToken3D.new()
-			tok.setup(p.color, i, theme)
-			tok.position = LudoBoardCoords.get_token_world_pos(p.color, i, LudoTypes.BASE_PROGRESS)
+			tok.setup(p.color, i, seat_theme)
+			var prog: int = LudoTypes.BASE_PROGRESS
+			if _online:
+				prog = engine.get_player_tokens(p.color)[i].progress
+			tok.position = LudoBoardCoords.get_token_world_pos(p.color, i, prog)
 			tokens_root.add_child(tok)
 			_token_nodes[_tok_key(p.color, i)] = tok
+	if _online:
+		_relayout_all_tokens()
 
 
 func _spawn_dice(theme: Dictionary) -> void:
@@ -111,12 +189,15 @@ func _tok_key(color: int, idx: int) -> String:
 
 
 func _on_theme_changed(theme_id: String) -> void:
-	var theme: Dictionary = LudoThemes.get_theme(theme_id)
-	board_3d.apply_theme(theme)
-	for tok in _token_nodes.values():
-		tok.apply_theme(theme)
+	if not _world_ready:
+		return
+	_board_theme = LudoThemes.resolve(theme_id, GameState.server_theme_palettes)
+	board_3d.apply_theme(_board_theme)
+	for key in _token_nodes.keys():
+		var tok: LudoToken3D = _token_nodes[key]
+		tok.apply_theme(_theme_for_seat(tok.player_color))
 	for d in _dice_nodes:
-		d.apply_theme(theme)
+		d.apply_theme(_board_theme)
 
 
 func _update_camera_framing() -> void:
@@ -139,23 +220,37 @@ func _update_camera_framing() -> void:
 		camera.look_at(Vector3(0.0, 0.0, 1.55), Vector3.UP)
 
 
+# ----------------------------- input -----------------------------
+
+## True when the person at this screen may act right now.
+func _is_human_turn() -> bool:
+	if engine == null or engine.phase == LudoTypes.TurnPhase.GAME_OVER:
+		return false
+	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
+	if cur_p == null:
+		return false
+	if _online:
+		return _my_color >= 0 and cur_p.color == _my_color and not _awaiting_server and not bool(_seat_flags.get(cur_p.color, {}).get("forfeited", false))
+	return not cur_p.is_ai
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_animating or engine == null or engine.phase == LudoTypes.TurnPhase.GAME_OVER:
 		return
 	if get_tree().paused:
 		return
-	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
-	if cur_p == null or cur_p.is_ai:
-		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:
-			if engine.phase == LudoTypes.TurnPhase.WAITING_ROLL:
-				_trigger_roll()
-				get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_ESCAPE:
+		if event.keycode == KEY_ESCAPE:
 			_toggle_pause_modal(true)
 			get_viewport().set_input_as_handled()
+			return
+		if (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER) and _is_human_turn() and engine.phase == LudoTypes.TurnPhase.WAITING_ROLL:
+			_trigger_roll()
+			get_viewport().set_input_as_handled()
+		return
+
+	if not _is_human_turn():
 		return
 
 	var screen_pos := Vector2(-1, -1)
@@ -209,9 +304,15 @@ func _try_select_human_token(color: int, token_idx: int) -> void:
 			return
 
 
+# ----------------------------- actions -----------------------------
+
 func _trigger_roll() -> void:
 	if _is_animating or engine.phase != LudoTypes.TurnPhase.WAITING_ROLL:
 		return
+	if _online:
+		_send_intent("REQUEST_ROLL", {})
+		return
+
 	_is_animating = true
 	_roll_button.disabled = true
 	_clear_token_highlights()
@@ -222,36 +323,13 @@ func _trigger_roll() -> void:
 		return
 
 	var dice: Array = result["dice"]
-	var events: Array = result["events"]
-	var speed: float = GameState.get_anim_speed()
-
-	AudioManager.play_sfx("dice_roll", 0.05)
-
-	# Animate all rolled 3D dice simultaneously
-	if dice.size() == 1:
-		await _dice_nodes[0].animate_roll(dice[0], speed)
-	else:
-		_dice_nodes[0].animate_roll(dice[0], speed)
-		await _dice_nodes[1].animate_roll(dice[1], speed)
-
+	var outcome: Dictionary = await _play_events(result["events"])
 	if not is_inside_tree():
 		return
+	if outcome["game_over"]:
+		return
 
-	# Process roll events for clear feedback
-	var msg: String = ""
-	for ev in events:
-		match ev["type"]:
-			"THREE_SIXES_PENALTY":
-				AudioManager.play_sfx("turn_skip")
-				msg = "Three 6s in a row! Turn forfeited."
-			"DOUBLE_SIX_BONUS":
-				msg = "Double 6! Bonus roll earned after moves."
-			"NO_LEGAL_MOVES":
-				AudioManager.play_sfx("turn_skip")
-				msg = "No legal moves available. Turn passes."
-			"EXTRA_ROLL_GRANTED":
-				msg = "Bonus roll! Roll again."
-
+	var msg: String = str(outcome["msg"])
 	if msg == "":
 		if engine.phase == LudoTypes.TurnPhase.SELECT_MOVE:
 			var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
@@ -270,6 +348,10 @@ func _trigger_roll() -> void:
 func _execute_move(token_idx: int, die_idx: int) -> void:
 	if _is_animating or engine.phase != LudoTypes.TurnPhase.SELECT_MOVE:
 		return
+	if _online:
+		_send_intent("SELECT_MOVE", {"tokenIndex": token_idx, "dieIndex": die_idx})
+		return
+
 	_is_animating = true
 	_clear_token_highlights()
 
@@ -279,22 +361,55 @@ func _execute_move(token_idx: int, die_idx: int) -> void:
 		_refresh_token_highlights()
 		return
 
-	var events: Array = result["events"]
+	var outcome: Dictionary = await _play_events(result["events"])
+	if not is_inside_tree() or outcome["game_over"]:
+		return
+
+	_relayout_all_tokens()
+	_select_first_usable_die()
+	_is_animating = false
+	_update_hud_state(str(outcome["msg"]))
+	_refresh_token_highlights()
+	_check_ai_turn()
+
+
+## Animates a list of engine / server events (identical vocabulary). Returns {"msg": String, "game_over": bool}.
+func _play_events(events: Array) -> Dictionary:
 	var speed: float = GameState.get_anim_speed()
 	var msg: String = ""
-
 	for ev in events:
 		if not is_inside_tree():
-			return
+			return {"msg": msg, "game_over": false}
 		match ev["type"]:
+			"DICE_ROLLED":
+				AudioManager.play_sfx("dice_roll", 0.05)
+				var dice: Array = ev["dice"]
+				_clear_token_highlights()
+				for d in _dice_nodes:
+					d.set_used(false)
+				if dice.size() == 1 and _dice_nodes.size() >= 1:
+					await _dice_nodes[0].animate_roll(int(dice[0]), speed)
+				elif dice.size() >= 2 and _dice_nodes.size() >= 2:
+					_dice_nodes[0].animate_roll(int(dice[0]), speed)
+					await _dice_nodes[1].animate_roll(int(dice[1]), speed)
+			"THREE_SIXES_PENALTY":
+				AudioManager.play_sfx("turn_skip")
+				msg = "Three 6s in a row! Turn forfeited."
+			"DOUBLE_SIX_BONUS":
+				msg = "Double 6! Bonus roll earned after moves."
+			"NO_LEGAL_MOVES":
+				AudioManager.play_sfx("turn_skip")
+				msg = "No legal moves available. Turn passes."
 			"TOKEN_MOVED":
-				var col: int = ev["color"]
-				var tidx: int = ev["token_index"]
-				var from_p: int = ev["from_progress"]
-				var to_p: int = ev["to_progress"]
-				var tok_node: LudoToken3D = _token_nodes[_tok_key(col, tidx)]
+				var col: int = int(ev["color"])
+				var tidx: int = int(ev["token_index"])
+				var from_p: int = int(ev["from_progress"])
+				var to_p: int = int(ev["to_progress"])
+				var tok_node: LudoToken3D = _token_nodes.get(_tok_key(col, tidx))
+				if tok_node == null:
+					continue
 				var path: Array[Vector3] = LudoBoardCoords.get_step_world_path(col, tidx, from_p, to_p)
-				if ev["is_release"]:
+				if bool(ev.get("is_release", false)):
 					AudioManager.play_sfx("token_release")
 					await tok_node.animate_hop_to(path[0], 0.30 / speed, 1.0)
 				else:
@@ -302,55 +417,48 @@ func _execute_move(token_idx: int, die_idx: int) -> void:
 						AudioManager.play_sfx("token_hop", 0.08)
 						await tok_node.animate_hop_to(pt, 0.14 / speed, 0.45)
 				_relayout_all_tokens()
-
 			"TOKEN_CAPTURED":
 				AudioManager.play_sfx("token_capture")
-				var cap_list: Array = ev["captured"]
-				for item in cap_list:
-					var oc: int = item["color"]
-					var oi: int = item["token_index"]
-					var opp_tok: LudoToken3D = _token_nodes[_tok_key(oc, oi)]
+				for item in ev["captured"]:
+					var oc: int = int(item["color"])
+					var oi: int = int(item["token_index"])
+					var opp_tok: LudoToken3D = _token_nodes.get(_tok_key(oc, oi))
+					if opp_tok == null:
+						continue
 					var base_pos: Vector3 = LudoBoardCoords.get_token_world_pos(oc, oi, LudoTypes.BASE_PROGRESS)
 					await opp_tok.animate_return_to_base(base_pos, speed)
-				if ev["capturer_goes_home"]:
+				if bool(ev.get("capturer_goes_home", false)):
 					msg = "Naija Capture! Opponent returned to base & capturer goes Home!"
 				else:
 					msg = "Captured! Opponent token sent back to base."
-
 			"TOKEN_FINISHED":
 				AudioManager.play_sfx("token_home")
-				var fc: int = ev["color"]
-				var fi: int = ev["token_index"]
-				var f_tok: LudoToken3D = _token_nodes[_tok_key(fc, fi)]
-				var home_pos: Vector3 = LudoBoardCoords.get_token_world_pos(fc, fi, LudoTypes.HOME_FINISH_PROGRESS)
-				await f_tok.animate_home_celebration(home_pos, speed)
+				var fc: int = int(ev["color"])
+				var fi: int = int(ev["token_index"])
+				var f_tok: LudoToken3D = _token_nodes.get(_tok_key(fc, fi))
+				if f_tok != null:
+					var home_pos: Vector3 = LudoBoardCoords.get_token_world_pos(fc, fi, LudoTypes.HOME_FINISH_PROGRESS)
+					await f_tok.animate_home_celebration(home_pos, speed)
 				if msg == "":
 					msg = "%s brought a token Home!" % LudoTypes.COLOR_NAMES[fc]
-
 			"DICE_FORFEITED":
 				AudioManager.play_sfx("turn_skip")
 				msg = "Remaining die could not be played and was forfeited."
-
 			"EXTRA_ROLL_GRANTED":
 				msg = "Extra roll earned! Roll again."
-
+			"PLAYER_FORFEITED":
+				AudioManager.play_sfx("turn_skip")
+				var fp: LudoTypes.PlayerConfig = engine.get_player_by_color(int(ev["color"]))
+				msg = "%s left the match." % (fp.name if fp != null else "A player")
+				_relayout_all_tokens()
 			"GAME_OVER":
 				AudioManager.play_sfx("victory")
 				_relayout_all_tokens()
 				_is_animating = false
 				_update_hud_state("%s wins the match!" % ev["winner_name"])
-				_handle_game_over(ev["winner_color"], ev["winner_name"])
-				return
-
-	if not is_inside_tree():
-		return
-
-	_relayout_all_tokens()
-	_select_first_usable_die()
-	_is_animating = false
-	_update_hud_state(msg)
-	_refresh_token_highlights()
-	_check_ai_turn()
+				_handle_game_over(int(ev["winner_color"]), str(ev["winner_name"]))
+				return {"msg": msg, "game_over": true}
+	return {"msg": msg, "game_over": false}
 
 
 func _relayout_all_tokens() -> void:
@@ -386,8 +494,7 @@ func _refresh_token_highlights() -> void:
 	_clear_token_highlights()
 	if engine == null or engine.phase != LudoTypes.TurnPhase.SELECT_MOVE:
 		return
-	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
-	if cur_p == null or cur_p.is_ai:
+	if not _is_human_turn():
 		return
 	var legal: Array[LudoTypes.LegalMove] = engine.get_legal_moves()
 	for mv in legal:
@@ -398,6 +505,8 @@ func _refresh_token_highlights() -> void:
 
 
 func _check_ai_turn() -> void:
+	if _online:
+		return # computer seats are played by the server
 	if _is_animating or engine == null or engine.phase == LudoTypes.TurnPhase.GAME_OVER:
 		return
 	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
@@ -430,30 +539,187 @@ func _format_dice(dice: Array) -> String:
 func _handle_game_over(win_color: int, win_name: String) -> void:
 	if not _match_recorded:
 		_match_recorded = true
-		var human_won: bool = false
-		var win_p: LudoTypes.PlayerConfig = engine.get_player_by_color(win_color)
-		if win_p != null and not win_p.is_ai:
-			human_won = true
-		var mode_str: String = str(GameState.pending_match_config.get("mode", "computer")).capitalize()
-		GameState.record_match_result(
-			engine.ruleset.ruleset_id,
-			engine.ruleset.version,
-			engine.players.size(),
-			human_won,
-			win_name,
-			mode_str
-		)
-		# Advance tournament bracket if this was a tournament match
-		var t_mid: String = str(GameState.pending_match_config.get("tournament_match_id", ""))
-		if t_mid != "" and GameState.active_tournament != null:
-			GameState.active_tournament.record_match_winner(t_mid, win_name)
-
+		# Only offline practice is recorded on the device. Online results are recorded by the server.
+		if not _online:
+			var win_p: LudoTypes.PlayerConfig = engine.get_player_by_color(win_color)
+			var human_won: bool = win_p != null and not win_p.is_ai
+			GameState.record_match_result(
+				engine.ruleset.ruleset_id,
+				engine.ruleset.version,
+				engine.players.size(),
+				human_won,
+				win_name,
+				"Practice"
+			)
 	_show_winner_modal(win_color, win_name)
 
 
-# ==============================================================================
-# HUD & MODALS
-# ==============================================================================
+# ----------------------------- online (server-authoritative) -----------------------------
+
+func _start_online_match() -> void:
+	_status_label.text = "Connecting to your match..."
+	_roll_button.disabled = true
+	if not GameState.pending_snapshot.is_empty():
+		_on_remote_snapshot(GameState.pending_snapshot)
+	elif TrcBridge.is_connected_to_host():
+		TrcBridge.send_ui_request("REQUEST_SNAPSHOT", {})
+
+
+func _on_bridge_state(state: String) -> void:
+	if _online and _conn_label != null:
+		_conn_label.visible = state != "connected"
+		_conn_label.text = "Reconnecting..." if state != "connected" else ""
+
+
+func _on_remote_snapshot(data: Dictionary) -> void:
+	if not _online:
+		return
+	_remote_queue.append(data)
+	if not _remote_draining:
+		_drain_remote_queue()
+
+
+func _drain_remote_queue() -> void:
+	_remote_draining = true
+	while not _remote_queue.is_empty():
+		var data: Dictionary = _remote_queue.pop_front()
+		# Collapse a burst: only the newest snapshot matters for state, but events must still play in order.
+		await _apply_remote(data)
+		if not is_inside_tree():
+			return
+	_remote_draining = false
+
+
+func _apply_remote(data: Dictionary) -> void:
+	var snap: Variant = data.get("snapshot", null)
+	if typeof(snap) != TYPE_DICTIONARY:
+		return
+	var snapshot: Dictionary = snap
+	var state: Variant = snapshot.get("state", null)
+	if typeof(state) != TYPE_DICTIONARY:
+		return
+	var new_seq: int = int(state.get("actionSeq", 0))
+
+	_seat_flags = LudoServerAdapter.seat_flags(snapshot)
+	var yc: Variant = snapshot.get("yourColor", null)
+	_my_color = -1 if yc == null else int(yc)
+	_update_deadline(snapshot)
+
+	if not _world_ready:
+		_init_online_world(snapshot)
+		return
+
+	if new_seq < _remote_seq:
+		return # stale snapshot
+	var events: Array[Dictionary] = LudoServerAdapter.convert_events(data.get("events", []))
+	var animate: bool = new_seq > _remote_seq and not events.is_empty() and not bool(data.get("resync", false))
+
+	if not LudoServerAdapter.load_snapshot(engine, snapshot):
+		return
+	_awaiting_server = false
+	_await_token += 1
+
+	var msg: String = ""
+	if animate:
+		_is_animating = true
+		_clear_token_highlights()
+		var outcome: Dictionary = await _play_events(events)
+		if not is_inside_tree():
+			return
+		msg = str(outcome["msg"])
+		_is_animating = false
+		if outcome["game_over"]:
+			_remote_seq = new_seq
+			return
+	_remote_seq = new_seq
+	_relayout_all_tokens()
+	_after_remote_state(snapshot, msg)
+
+
+func _init_online_world(snapshot: Dictionary) -> void:
+	engine = LudoEngine.new()
+	if not LudoServerAdapter.load_snapshot(engine, snapshot):
+		_status_label.text = "Could not read the match state. Try reconnecting."
+		return
+	_remote_seq = int(snapshot["state"].get("actionSeq", 0))
+	var my_loadout: Variant = GameState.seat_loadouts.get(str(_my_color), {})
+	var board_id: String = GameState.selected_theme_id
+	if typeof(my_loadout) == TYPE_DICTIONARY and str(my_loadout.get("board", "")) != "" and GameState.owned_themes.has(str(my_loadout["board"])):
+		board_id = str(my_loadout["board"])
+	_board_theme = LudoThemes.resolve(board_id, GameState.server_theme_palettes)
+	board_3d.apply_theme(_board_theme)
+	board_3d.set_safe_squares_visible(not engine.ruleset.safe_squares.is_empty())
+	_spawn_tokens()
+	_spawn_dice(_board_theme)
+	_rebuild_player_cards()
+	_world_ready = true
+	_relayout_all_tokens()
+	if engine.phase == LudoTypes.TurnPhase.GAME_OVER:
+		var wp: LudoTypes.PlayerConfig = engine.get_player_by_color(engine.winner_color)
+		_handle_game_over(engine.winner_color, wp.name if wp != null else "Winner")
+		return
+	_after_remote_state(snapshot, "")
+
+
+func _after_remote_state(snapshot: Dictionary, msg: String) -> void:
+	_select_first_usable_die()
+	_update_hud_state(msg)
+	_refresh_token_highlights()
+	if engine.phase == LudoTypes.TurnPhase.GAME_OVER and not _match_recorded:
+		var wp: LudoTypes.PlayerConfig = engine.get_player_by_color(engine.winner_color)
+		_handle_game_over(engine.winner_color, wp.name if wp != null else "Winner")
+
+
+func _update_deadline(snapshot: Dictionary) -> void:
+	var deadline: Variant = snapshot.get("turnDeadlineAtMs", null)
+	var server_now: Variant = snapshot.get("serverTimeMs", null)
+	if deadline == null or server_now == null:
+		_deadline_local_ms = 0
+		if _timer_label != null:
+			_timer_label.text = ""
+		return
+	_deadline_local_ms = Time.get_ticks_msec() + int(float(deadline) - float(server_now))
+
+
+func _send_intent(intent: String, payload: Dictionary) -> void:
+	if not TrcBridge.is_connected_to_host():
+		_status_label.text = "Not connected to TRC. Reconnecting..."
+		return
+	payload["expectedSeq"] = _remote_seq
+	if TrcBridge.send_game_action(intent, payload) == "":
+		return
+	_awaiting_server = true
+	_await_token += 1
+	_clear_token_highlights()
+	_roll_button.disabled = true
+	var my_token: int = _await_token
+	# If neither a snapshot nor an ACTION_RESULT arrives, ask the host to resync instead of hanging.
+	await get_tree().create_timer(ACTION_TIMEOUT_SEC).timeout
+	if is_inside_tree() and _awaiting_server and my_token == _await_token:
+		_awaiting_server = false
+		TrcBridge.send_ui_request("REQUEST_SNAPSHOT", {})
+		_update_hud_state("Checking the table...")
+		_refresh_token_highlights()
+
+
+func _on_action_result(data: Dictionary) -> void:
+	if not _online or bool(data.get("ok", false)):
+		return
+	# The server refused: nothing changed. Show why, then re-sync so the board matches the server.
+	_awaiting_server = false
+	_await_token += 1
+	var code: String = str(data.get("code", ""))
+	var text: String = str(data.get("message", "That move was not accepted."))
+	if code == "STALE_STATE" or code == "CONFLICT":
+		text = "The table moved on. Refreshing..."
+		TrcBridge.send_ui_request("REQUEST_SNAPSHOT", {})
+	elif code == "NOT_YOUR_TURN":
+		text = "It is not your turn."
+	_update_hud_state(text)
+	_refresh_token_highlights()
+
+
+# ----------------------------- HUD & MODALS -----------------------------
 
 func _build_hud() -> void:
 	_hud_root = MarginContainer.new()
@@ -477,12 +743,6 @@ func _build_hud() -> void:
 	top_bar.add_theme_constant_override("separation", 10)
 	root_vbox.add_child(top_bar)
 
-	# Left spacer so top-left stays clear of Pillowfort host menu
-	var left_pad := Control.new()
-	left_pad.custom_minimum_size = Vector2(56, 1)
-	left_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_child(left_pad)
-
 	# Center Match / Turn Pill
 	var info_panel := PanelContainer.new()
 	info_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -504,6 +764,17 @@ func _build_hud() -> void:
 	_turn_banner_label.add_theme_font_override("font", UIThemeHelper.get_bold_font())
 	_turn_banner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info_hbox.add_child(_turn_banner_label)
+
+	_timer_label = Label.new()
+	_timer_label.add_theme_color_override("font_color", UIThemeHelper.ACCENT_EMERALD)
+	_timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_hbox.add_child(_timer_label)
+
+	_conn_label = Label.new()
+	_conn_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.2))
+	_conn_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_conn_label.visible = false
+	info_hbox.add_child(_conn_label)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -629,12 +900,11 @@ func _rebuild_player_cards() -> void:
 		c.queue_free()
 	_player_cards.clear()
 
-	var theme: Dictionary = LudoThemes.get_theme(GameState.selected_theme_id)
 	for p in engine.players:
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(176, 68)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var p_col: Color = LudoThemes.get_player_color(theme, p.color)
+		var p_col: Color = LudoThemes.get_player_color(_theme_for_seat(p.color), p.color)
 		card.add_theme_stylebox_override("panel", UIThemeHelper.make_panel_style(Color(0.11, 0.13, 0.18, 0.90), p_col.darkened(0.35), 12, 10, 8, 2))
 
 		var hbox := HBoxContainer.new()
@@ -658,6 +928,8 @@ func _rebuild_player_cards() -> void:
 
 		var name_lbl := Label.new()
 		name_lbl.text = p.name
+		name_lbl.clip_text = true
+		name_lbl.custom_minimum_size = Vector2(96, 0)
 		name_lbl.add_theme_font_override("font", UIThemeHelper.get_bold_font())
 		name_lbl.add_theme_font_size_override("font_size", 14)
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -688,40 +960,49 @@ func _update_hud_state(status_msg: String = "") -> void:
 		return
 	_ruleset_label.text = engine.ruleset.display_name.to_upper()
 	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
-	if cur_p != null:
-		_turn_banner_label.text = "%s's Turn (%s)" % [cur_p.name, LudoTypes.COLOR_NAMES[cur_p.color]]
+	if cur_p != null and engine.phase != LudoTypes.TurnPhase.GAME_OVER:
+		var you: String = " - YOU" if (_online and cur_p.color == _my_color) else ""
+		_turn_banner_label.text = "%s's Turn (%s)%s" % [cur_p.name, LudoTypes.COLOR_NAMES[cur_p.color], you]
+	if _timer_label != null and (not _online or engine.phase == LudoTypes.TurnPhase.GAME_OVER):
+		_timer_label.text = ""
 
+	var human_turn: bool = _is_human_turn()
 	if status_msg != "":
 		_status_label.text = status_msg
 	elif cur_p != null:
-		if cur_p.is_ai:
-			_status_label.text = "%s is thinking..." % cur_p.name
+		if engine.phase == LudoTypes.TurnPhase.GAME_OVER:
+			_status_label.text = "Match over."
+		elif _online and _my_color < 0:
+			_status_label.text = "Watching %s's turn." % cur_p.name
+		elif not human_turn:
+			_status_label.text = ("%s is playing..." if _online else "%s is thinking...") % cur_p.name
 		elif engine.phase == LudoTypes.TurnPhase.WAITING_ROLL:
 			_status_label.text = "Your turn — roll the dice!"
 		elif engine.phase == LudoTypes.TurnPhase.SELECT_MOVE:
 			_status_label.text = "Select a glowing token to move."
 
-	# Update player cards active border & home counts
+	# Update player cards active border, home counts and connection state
 	for col in _player_cards.keys():
 		var info: Dictionary = _player_cards[col]
 		var card: PanelContainer = info["panel"]
 		var sub_lbl: Label = info["sub_lbl"]
 		var p_col: Color = info["color"]
 		var finished: int = engine.get_finished_count(col)
-		sub_lbl.text = "%s • %d/4 Home" % [LudoTypes.COLOR_NAMES[col], finished]
-		var is_active: bool = (cur_p != null and cur_p.color == col)
+		var flags: Dictionary = _seat_flags.get(col, {})
+		var tag: String = ""
+		if bool(flags.get("forfeited", false)):
+			tag = " • Left"
+		elif _online and not bool(flags.get("is_ai", false)) and not bool(flags.get("connected", true)):
+			tag = " • Offline"
+		sub_lbl.text = "%s • %d/4 Home%s" % [LudoTypes.COLOR_NAMES[col], finished, tag]
+		var is_active: bool = (cur_p != null and cur_p.color == col and engine.phase != LudoTypes.TurnPhase.GAME_OVER)
 		if is_active:
 			card.add_theme_stylebox_override("panel", UIThemeHelper.make_panel_style(Color(0.16, 0.19, 0.26, 0.96), UIThemeHelper.ACCENT_GOLD, 12, 10, 8, 3))
 		else:
 			card.add_theme_stylebox_override("panel", UIThemeHelper.make_panel_style(Color(0.10, 0.12, 0.16, 0.84), p_col.darkened(0.45), 12, 10, 8, 1))
 
 	# Roll button availability
-	var can_roll: bool = (
-		not _is_animating
-		and engine.phase == LudoTypes.TurnPhase.WAITING_ROLL
-		and cur_p != null
-		and not cur_p.is_ai
-	)
+	var can_roll: bool = not _is_animating and human_turn and engine.phase == LudoTypes.TurnPhase.WAITING_ROLL
 	_roll_button.disabled = not can_roll
 
 	# Update 3D dice visual states and HUD die selector chips
@@ -744,7 +1025,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 			var chip := Button.new()
 			chip.text = "Die: %d" % dval
 			chip.focus_mode = Control.FOCUS_NONE
-			chip.disabled = not has_move_for_die or (cur_p != null and cur_p.is_ai)
+			chip.disabled = not has_move_for_die or not human_turn
 			chip.custom_minimum_size = Vector2(78, 42)
 			UIThemeHelper.style_tab_button(chip, di == _selected_die_idx)
 			var captured_di: int = di
@@ -797,7 +1078,7 @@ func _build_pause_modal() -> void:
 	vbox.add_child(resume_btn)
 
 	var cycle_theme_btn := Button.new()
-	cycle_theme_btn.text = "Cycle Board Theme"
+	cycle_theme_btn.text = "Cycle My Board Theme"
 	cycle_theme_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_click")
 		var idx: int = GameState.owned_themes.find(GameState.selected_theme_id)
@@ -806,31 +1087,52 @@ func _build_pause_modal() -> void:
 	)
 	vbox.add_child(cycle_theme_btn)
 
-	var restart_btn := Button.new()
-	restart_btn.text = "Restart Match"
-	restart_btn.pressed.connect(func():
+	_restart_btn = Button.new()
+	_restart_btn.text = "Restart Match"
+	_restart_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_click")
 		_toggle_pause_modal(false)
 		_start_new_match()
 	)
-	vbox.add_child(restart_btn)
+	vbox.add_child(_restart_btn)
+
+	_resign_btn = Button.new()
+	_resign_btn.text = "Resign Match"
+	_resign_btn.visible = false
+	_resign_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_click")
+		_toggle_pause_modal(false)
+		_send_intent("RESIGN", {})
+	)
+	vbox.add_child(_resign_btn)
 
 	var lobby_btn := Button.new()
-	lobby_btn.text = "Return to Lobby"
+	lobby_btn.text = "Leave Table" if _online else "Return to Lobby"
 	lobby_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_click")
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		_leave_to_lobby()
 	)
 	vbox.add_child(lobby_btn)
 
 
+func _leave_to_lobby() -> void:
+	get_tree().paused = false
+	if TrcBridge.is_connected_to_host():
+		# The web app owns navigation (hub, room, tournament); the game never navigates the page itself.
+		TrcBridge.send_ui_request("LEAVE_MATCH", {"destination": "auto"})
+		return
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
 func _toggle_pause_modal(show_modal: bool) -> void:
 	_pause_overlay.visible = show_modal
-	get_tree().paused = show_modal
+	# Online matches run on the server clock; pausing the local tree only freezes this view.
+	get_tree().paused = show_modal and not _online
 
 
 func _show_winner_modal(win_color: int, win_name: String) -> void:
+	if _winner_overlay != null and is_instance_valid(_winner_overlay):
+		_winner_overlay.queue_free()
 	_winner_overlay = ColorRect.new()
 	_winner_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_winner_overlay.color = Color(0.03, 0.04, 0.07, 0.78)
@@ -877,22 +1179,32 @@ func _show_winner_modal(win_color: int, win_name: String) -> void:
 	btn_row.add_theme_constant_override("separation", 12)
 	vbox.add_child(btn_row)
 
-	var rematch_btn := Button.new()
-	rematch_btn.text = "Rematch"
-	rematch_btn.custom_minimum_size = Vector2(140, 46)
-	UIThemeHelper.style_primary_button(rematch_btn, UIThemeHelper.ACCENT_EMERALD)
-	rematch_btn.pressed.connect(func():
-		AudioManager.play_sfx("ui_click")
-		_start_new_match()
-	)
-	btn_row.add_child(rematch_btn)
+	if not _online:
+		var rematch_btn := Button.new()
+		rematch_btn.text = "Rematch"
+		rematch_btn.custom_minimum_size = Vector2(140, 46)
+		UIThemeHelper.style_primary_button(rematch_btn, UIThemeHelper.ACCENT_EMERALD)
+		rematch_btn.pressed.connect(func():
+			AudioManager.play_sfx("ui_click")
+			_start_new_match()
+		)
+		btn_row.add_child(rematch_btn)
+	elif TrcBridge.is_connected_to_host():
+		var rematch_online := Button.new()
+		rematch_online.text = "Rematch"
+		rematch_online.custom_minimum_size = Vector2(140, 46)
+		UIThemeHelper.style_primary_button(rematch_online, UIThemeHelper.ACCENT_EMERALD)
+		rematch_online.pressed.connect(func():
+			AudioManager.play_sfx("ui_click")
+			TrcBridge.send_ui_request("REMATCH", {})
+		)
+		btn_row.add_child(rematch_online)
 
 	var lobby_btn := Button.new()
-	var is_tour: bool = str(GameState.pending_match_config.get("tournament_match_id", "")) != ""
-	lobby_btn.text = "Bracket" if is_tour else "Return to Lobby"
+	lobby_btn.text = "Back to TRC" if _online else "Return to Lobby"
 	lobby_btn.custom_minimum_size = Vector2(150, 46)
 	lobby_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_click")
-		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		_leave_to_lobby()
 	)
 	btn_row.add_child(lobby_btn)
