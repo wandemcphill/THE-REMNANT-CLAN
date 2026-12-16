@@ -60,12 +60,15 @@ Money: fees and theme sales post to the TRC ledger through the existing idempote
 | Godot headless suites (`res://tests/run_all.tscn`: engine, golden parity vs TS, bridge protocol + adapter, scene smoke for both modes) | all pass |
 | DB harness `scripts/db/ludo-migration.test.mjs` against a Postgres replay of every migration (RLS, grants, functions) | all checks passed |
 | `tsc --noEmit` | clean |
+| `next build` (Turbopack, isolated checkout of the branch) | passes, all 21 Ludo routes and pages in the route table |
 | Browser at 390px: hub, Play Computer in Naija and Classic, roll dice | game loads, plays, controls visible above the bottom nav |
 | Full `vitest run` | 1203 pass; 5 files fail, none touch Ludo (arena-chase, danfo, `CommunicationsHubClient`, `MarketplaceClient`, from other in-progress work in the shared tree) |
 
 Two real defects were found and fixed by the browser pass: a server page was calling a client-module export (`parseTab`), and the WebGL check ran during SSR and wrongly reported "cannot run the 3D game".
 
-Not verified here: authenticated online flows in a browser (live Supabase auth cannot be used from the dev box without signing in as a real user), `next build` (the production build could not run next to another dev server sharing `.next`; type-check and dev compilation of every `/ludo` route passed), and real-device mobile frame rate. The Godot build is configured for it (gl_compatibility, single thread, quality tiers, low-data mode), but it has not been profiled on hardware.
+The branch's `next build` was failing on the Japa `ara3d` package (its worker URL form is opaque to Turbopack); `scripts/turbopack/ara3d-worker-loader.cjs` plus a `turbopack.rules` entry in `next.config.ts` rewrite it, with no runtime change.
+
+Not verified here: authenticated online flows in a browser (live Supabase auth cannot be used from the dev box without signing in as a real user) and real-device mobile frame rate. The Godot build is configured for it (gl_compatibility, single thread, quality tiers, low-data mode), but it has not been profiled on hardware.
 
 ## Live-deploy blockers
 
@@ -73,4 +76,4 @@ Not verified here: authenticated online flows in a browser (live Supabase auth c
 2. Audio and avatar provenance is unverified (see `LUDO_ASSET_LICENSES.md`): confirm or replace before public launch.
 3. Set `TRC_ARENA_DB_ENABLED=1` plus `TRC_LUDO_ENABLED=1` on Render and add the repo secrets for the sweeper. Leave `TRC_LUDO_REAL_VALUE=0` until finance approves the revenue/treasury/burn split.
 4. Run an authenticated two-account smoke test on staging (quick match, private room, a 8-player tournament) before announcing.
-5. Run `next build` in CI.
+5. Keep `next build` in CI; it relies on the ara3d loader above.
