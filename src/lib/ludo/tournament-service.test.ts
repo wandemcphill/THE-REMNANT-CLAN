@@ -309,3 +309,14 @@ describe("tournament fees (real value on)", () => {
     expect(t.feeState).toBe("none");
   });
 });
+
+describe("staff cancellation", () => {
+  it("adminCancel closes a registering tournament and refuses a started one", async () => {
+    const ctx = setup({ userCount: 8 });
+    const t = await newTournament(ctx, 8);
+    expect(await ctx.tournaments.adminCancel(t.id)).toMatchObject({ ok: true });
+    expect((await ctx.store.getTournament(t.id))!.status).toBe("cancelled");
+    expect(await ctx.tournaments.adminCancel(t.id)).toMatchObject({ ok: false, code: "ALREADY_STARTED" });
+    expect(await ctx.tournaments.adminCancel("missing")).toMatchObject({ ok: false, code: "TOURNAMENT_NOT_FOUND" });
+  });
+});

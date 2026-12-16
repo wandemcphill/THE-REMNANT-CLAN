@@ -9,6 +9,7 @@ import {
   Radio,
   Tv,
   Swords,
+  Dices,
   BookOpen,
   Gift,
   Coins,
@@ -529,6 +530,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Admin",
     keywords: "admin arena preview rehearsal quiz penalty clash dice race drop zone",
     icon: Target,
+    adminOnly: true,
+  },
+  {
+    href: "/admin/ludo",
+    title: "Ludo Operations Desk",
+    subtitle: "Rulesets, fees, themes, live matches, rooms, tournaments & ledger trail",
+    section: "Admin",
+    keywords: "admin ludo dice rooms tournaments themes revenue treasury burn",
+    icon: Dices,
     adminOnly: true,
   },
   {

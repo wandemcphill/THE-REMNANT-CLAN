@@ -280,6 +280,14 @@ export class LudoTournamentService {
     return this.closeUnstarted(t, settings.cancelRefundBps);
   }
 
+  /** Staff intervention: cancel a tournament that has not started. Refunds the organiser per the cancel policy. */
+  async adminCancel(tournamentId: string): Promise<ServiceResult<{ refunded: string }>> {
+    const t = await this.store.getTournament(tournamentId);
+    if (!t) return fail(404, "TOURNAMENT_NOT_FOUND", "Tournament not found");
+    if (t.status !== "registration") return fail(409, "ALREADY_STARTED", "A running tournament cannot be cancelled");
+    const settings = await this.deps.matches.settings();
+    return this.closeUnstarted(t, settings.cancelRefundBps);
+  }
   private async closeUnstarted(t: TournamentRecord, refundBps: number): Promise<ServiceResult<{ refunded: string }>> {
     if (!(await this.store.claimTournamentStatus(t.id, "registration", "cancelled"))) return fail(409, "ALREADY_CLOSED", "Already closed");
     for (const e of await this.store.listEntries(t.id)) {

@@ -357,6 +357,24 @@ export class LudoRoomService {
     return { ok: true, refunded: refunded.refundedTrc };
   }
 
+  /** Staff intervention: cancel a lobby (refund per policy) or abandon a running room match (refund per abandoned policy). */
+  async adminCancel(roomId: string): Promise<ServiceResult<{ status: string }>> {
+    const room = await this.store.getRoom(roomId);
+    if (!room) return fail(404, "ROOM_NOT_FOUND", "Room not found");
+    if (room.status === "lobby") {
+      if (!(await this.store.claimRoomStatus(roomId, "lobby", "cancelled"))) return fail(409, "ROOM_CLOSED", "Already closed");
+      const settings = await this.deps.matches.settings();
+      const out = await this.closeFee(room, settings.cancelRefundBps);
+      await this.store.updateRoom(roomId, { closedAtMs: this.now(), feeState: out.feeState });
+      await this.releaseInvites(roomId);
+      return { ok: true, status: "cancelled" };
+    }
+    if (room.status === "in_progress" && room.matchId) {
+      await this.deps.matches.cancelMatch(room.matchId, "abandoned"); // the match hook refunds and closes the room
+      return { ok: true, status: "cancelled" };
+    }
+    return fail(409, "ROOM_CLOSED", "This room is already closed");
+  }
   private async releaseInvites(roomId: string): Promise<void> {
     for (const i of await this.store.listInvites(roomId)) {
       if (i.status === "pending") await this.store.updateInvite(i.id, { status: "expired", respondedAtMs: this.now() });

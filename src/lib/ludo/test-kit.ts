@@ -39,10 +39,11 @@ export class FakeCoin implements CoinPoster {
     const total = input.postings.reduce((a, p) => a + Number(p.amount), 0);
     if (Math.abs(total) > 1e-9) throw new Error(`unbalanced transaction (${total})`);
     for (const p of input.postings) {
-      const next = this.bal(p.account_code) + Number(p.amount);
-      if (p.account_code.startsWith("user:") && next < 0) throw new Error("insufficient balance");
+      const code = p.account_code ?? "";
+      const next = this.bal(code) + Number(p.amount);
+      if (code.startsWith("user:") && next < 0) throw new Error("insufficient balance");
     }
-    for (const p of input.postings) this.balances.set(p.account_code, this.bal(p.account_code) + Number(p.amount));
+    for (const p of input.postings) this.balances.set(p.account_code ?? "", this.bal(p.account_code ?? "") + Number(p.amount));
     const id = randomUUID();
     this.txns.set(input.idempotency_key, { id, input });
     return { ok: true, replayed: false, transaction_id: id, reference: input.reference, status: "posted" as never };

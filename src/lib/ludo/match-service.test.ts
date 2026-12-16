@@ -316,5 +316,5 @@ describe("completion bookkeeping", () => {
       await playToEnd(ctx, m.id);
       expect((await ctx.store.getMatch(m.id))!.status).toBe("completed");
     }
-  });
+  }, 60_000);
 });

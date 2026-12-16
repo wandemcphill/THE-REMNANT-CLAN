@@ -226,3 +226,27 @@ describe("room hosting fee (real value on)", () => {
     expect((await ctx.store.getRoom(room.id))!.status).toBe("cancelled");
   });
 });
+
+describe("staff cancellation", () => {
+  it("adminCancel closes a lobby and a running room match", async () => {
+    const ctx = setup();
+    const room = await lobby(ctx, 2);
+    await fillAndReady(ctx, room.id, 1);
+    expect(await ctx.rooms.adminCancel(room.id)).toMatchObject({ ok: true });
+    expect((await ctx.store.getRoom(room.id))!.status).toBe("cancelled");
+    expect(await ctx.rooms.adminCancel(room.id)).toMatchObject({ ok: false, code: "ROOM_CLOSED" });
+    expect(await ctx.rooms.adminCancel("missing")).toMatchObject({ ok: false, code: "ROOM_NOT_FOUND" });
+  });
+
+  it("adminCancel abandons a started room match and closes the room", async () => {
+    const ctx = setup();
+    const room = await lobby(ctx, 2);
+    await fillAndReady(ctx, room.id, 1);
+    const started = await ctx.rooms.start(ctx.users[0].id, room.id);
+    expect(started.ok).toBe(true);
+    expect(await ctx.rooms.adminCancel(room.id)).toMatchObject({ ok: true });
+    const after = (await ctx.store.getRoom(room.id))!;
+    expect(["cancelled", "completed"]).toContain(after.status);
+    expect((await ctx.store.getMatch(after.matchId!))!.status).toBe("abandoned");
+  });
+});
