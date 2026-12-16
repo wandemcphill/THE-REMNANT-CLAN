@@ -24,11 +24,17 @@ export class JapaAuthorityClient<S extends AuthorityState, Res extends Authority
     private readonly endpoint: string,
     private readonly createFallbackState: () => S,
     private readonly fetchImpl: typeof fetch = (...args) => fetch(...args),
+    /** Start values suggested on the first load only (for example the chosen character preset). */
+    private readonly loadParams: Record<string, string> = {},
   ) {}
 
   async load(): Promise<S> {
     try {
-      const res = await this.fetchImpl(this.endpoint, { method: 'GET', cache: 'no-store' });
+      const query = new URLSearchParams(this.loadParams).toString();
+      const res = await this.fetchImpl(query ? `?` : this.endpoint, {
+        method: 'GET',
+        cache: 'no-store',
+      });
       if (res.ok) {
         const json = (await res.json()) as { state?: S };
         if (json.state) {

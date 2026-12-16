@@ -7,6 +7,47 @@
  * each other. Soft ledgers only: nothing here touches TRC Coin or wallets.
  */
 
+import { applyDailyLifeActionLocal } from '@/lib/japa/phase2/applyAction';
+import { advanceVitalState } from '@/lib/japa/phase2/decay';
+import { createInitialVitalState } from '@/lib/japa/phase2/hostAdapter';
+import {
+  PHASE2_VITALS_SCHEMA,
+  type DailyLifeActionRequest,
+  type DailyLifeActionResult,
+  type VitalState,
+} from '@/lib/japa/phase2/types';
+import { applyPhase3ActionLocal } from '@/lib/japa/phase3/applyAction';
+import { createInitialIdentityState } from '@/lib/japa/phase3/hostAdapter';
+import {
+  PHASE3_IDENTITY_SCHEMA,
+  type IdentityState,
+  type Phase3ActionRequest,
+  type Phase3ActionResult,
+} from '@/lib/japa/phase3/types';
+import { applyPhase4ActionLocal } from '@/lib/japa/phase4/applyAction';
+import { createInitialRelationshipsState } from '@/lib/japa/phase4/hostAdapter';
+import {
+  PHASE4_RELATIONSHIPS_SCHEMA,
+  type Phase4ActionRequest,
+  type Phase4ActionResult,
+  type RelationshipsState,
+} from '@/lib/japa/phase4/types';
+import { applyPhase5ActionLocal } from '@/lib/japa/phase5/applyAction';
+import { createInitialSocialPhoneState } from '@/lib/japa/phase5/hostAdapter';
+import {
+  PHASE5_SOCIAL_SCHEMA,
+  type Phase5ActionRequest,
+  type Phase5ActionResult,
+  type SocialPhoneState,
+} from '@/lib/japa/phase5/types';
+import { applyPhase6ActionLocal } from '@/lib/japa/phase6/applyAction';
+import { createInitialSharedSocialState } from '@/lib/japa/phase6/hostAdapter';
+import {
+  PHASE6_SHARED_SCHEMA,
+  type Phase6ActionRequest,
+  type Phase6ActionResult,
+  type SharedSocialState,
+} from '@/lib/japa/phase6/types';
 import { applyPhase7ActionLocal } from '@/lib/japa/phase7/applyAction';
 import { createInitialVenturesState } from '@/lib/japa/phase7/hostAdapter';
 import {
@@ -34,7 +75,27 @@ import {
 } from '@/lib/japa/phase9/types';
 import type { CityId } from '@/games/japa/studio/contracts/types';
 
-export type PhaseKey = 'phase7Ventures' | 'phase8Consequences' | 'phase9Production';
+export type PhaseKey =
+  | 'phase2Vitals'
+  | 'phase3Identity'
+  | 'phase4Relationships'
+  | 'phase5Social'
+  | 'phase6Shared'
+  | 'phase7Ventures'
+  | 'phase8Consequences'
+  | 'phase9Production';
+
+/** Everything the server knows when it creates a phase's first state. */
+export interface PhaseInitContext {
+  characterId: string;
+  cityId: CityId;
+  /** Whole years from the member's locked, server-held date of birth. Always 18 or over. */
+  ageYears: number;
+  displayName: string;
+  /** Optional, client-suggested cosmetic or start values, validated by the route. */
+  timeOfDay?: number;
+  appearancePreset?: string;
+}
 
 /** Where a phase state lives. The Supabase implementation sits in `characterStore.ts`. */
 export interface PhaseAuthorityStore {
@@ -42,8 +103,7 @@ export interface PhaseAuthorityStore {
   readBlob(): Promise<Record<string, unknown>>;
   /** Atomically replace `key` when its stored revision still equals `prevRevision` (null when absent). */
   compareAndSwap(key: PhaseKey, prevRevision: number | null, next: unknown): Promise<boolean>;
-  characterId: string;
-  cityId: CityId;
+  init: PhaseInitContext;
 }
 
 interface PhaseState {
@@ -58,13 +118,15 @@ interface PhaseResult<S extends PhaseState> {
   authorityMode: 'local_predictive' | 'trc_authoritative';
 }
 
-export interface PhaseSpec<S extends PhaseState, Req extends { characterId: string; schema: string }, Res extends PhaseResult<S>> {
+export interface PhaseSpec<S extends PhaseState, Req extends object, Res extends PhaseResult<S>> {
   key: PhaseKey;
   schema: string;
-  createInitial(characterId: string, cityId: CityId): S;
+  createInitial(init: PhaseInitContext): S;
   apply(state: S, req: Req): Res;
   /** Server-side rewrite of the request before it is applied (identity, derived context). */
-  prepare(req: Req, state: S, blob: Record<string, unknown>): Req;
+  prepare(req: Req, state: S, blob: Record<string, unknown>, init: PhaseInitContext): Req;
+  /** Optional time-based catch-up applied when the state is loaded (for example vitals decay). */
+  advanceOnLoad?(state: S, nowIso: string): S;
 }
 
 const MAX_ATTEMPTS = 4;
@@ -80,7 +142,7 @@ function readStored<S extends PhaseState>(blob: Record<string, unknown>, spec: {
   return raw as unknown as S;
 }
 
-async function loadOrInit<S extends PhaseState, Req extends { characterId: string; schema: string }, Res extends PhaseResult<S>>(
+async function loadOrInit<S extends PhaseState, Req extends object, Res extends PhaseResult<S>>(
   spec: PhaseSpec<S, Req, Res>,
   store: PhaseAuthorityStore,
 ): Promise<{ state: S; blob: Record<string, unknown> }> {
@@ -89,7 +151,7 @@ async function loadOrInit<S extends PhaseState, Req extends { characterId: strin
     const stored = readStored<S>(blob, spec);
     if (stored) return { state: stored, blob };
 
-    const initial = spec.createInitial(store.characterId, store.cityId);
+    const initial = spec.createInitial(store.init);
     const prevRevision = isObject(blob[spec.key]) ? (blob[spec.key] as { revision?: unknown }).revision : null;
     const swapped = await store.compareAndSwap(
       spec.key,
@@ -111,14 +173,20 @@ export class PhaseAuthorityError extends Error {
   }
 }
 
-export async function loadPhaseState<S extends PhaseState, Req extends { characterId: string; schema: string }, Res extends PhaseResult<S>>(
+export async function loadPhaseState<S extends PhaseState, Req extends object, Res extends PhaseResult<S>>(
   spec: PhaseSpec<S, Req, Res>,
   store: PhaseAuthorityStore,
 ): Promise<S> {
-  return (await loadOrInit(spec, store)).state;
+  const { state } = await loadOrInit(spec, store);
+  if (!spec.advanceOnLoad) return state;
+
+  const advanced = spec.advanceOnLoad(state, new Date().toISOString());
+  const next = { ...advanced, revision: state.revision + 1 };
+  // A lost race just means someone else already moved the state on; return what we read.
+  return (await store.compareAndSwap(spec.key, state.revision, next)) ? next : state;
 }
 
-export async function applyPhaseAction<S extends PhaseState, Req extends { characterId: string; schema: string }, Res extends PhaseResult<S>>(
+export async function applyPhaseAction<S extends PhaseState, Req extends object, Res extends PhaseResult<S>>(
   spec: PhaseSpec<S, Req, Res>,
   store: PhaseAuthorityStore,
   rawRequest: unknown,
@@ -130,9 +198,16 @@ export async function applyPhaseAction<S extends PhaseState, Req extends { chara
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const { state, blob } = await loadOrInit(spec, store);
     const prepared = spec.prepare(
-      { ...(rawRequest as unknown as Req), schema: spec.schema, characterId: state.characterId },
+      {
+        ...(rawRequest as unknown as Req),
+        schema: spec.schema,
+        characterId: state.characterId,
+        // The server clock decides when an action happened, so decay and cooldowns cannot be dodged.
+        clientAtIso: new Date().toISOString(),
+      },
       state,
       blob,
+      store.init,
     );
     const result = spec.apply(state, prepared);
     const authoritative = { ...result, authorityMode: 'trc_authoritative' as const };
@@ -170,7 +245,7 @@ export function deriveVenturesContext(blob: Record<string, unknown>): Phase7Cros
 export const PHASE7_SPEC: PhaseSpec<VenturesState, Phase7ActionRequest, Phase7ActionResult> = {
   key: 'phase7Ventures',
   schema: PHASE7_VENTURES_SCHEMA,
-  createInitial: (characterId, cityId) => createInitialVenturesState(characterId, cityId),
+  createInitial: (i) => createInitialVenturesState(i.characterId, i.cityId),
   apply: applyPhase7ActionLocal,
   prepare: (req, _state, blob) => ({ ...req, context: deriveVenturesContext(blob) }),
 };
@@ -178,7 +253,7 @@ export const PHASE7_SPEC: PhaseSpec<VenturesState, Phase7ActionRequest, Phase7Ac
 export const PHASE8_SPEC: PhaseSpec<ConsequencesState, Phase8ActionRequest, Phase8ActionResult> = {
   key: 'phase8Consequences',
   schema: PHASE8_CONSEQUENCES_SCHEMA,
-  createInitial: (characterId, cityId) => createInitialConsequencesState(characterId, cityId),
+  createInitial: (i) => createInitialConsequencesState(i.characterId, i.cityId),
   apply: applyPhase8ActionLocal,
   prepare: (req) => req,
 };
@@ -186,7 +261,56 @@ export const PHASE8_SPEC: PhaseSpec<ConsequencesState, Phase8ActionRequest, Phas
 export const PHASE9_SPEC: PhaseSpec<ProductionState, Phase9ActionRequest, Phase9ActionResult> = {
   key: 'phase9Production',
   schema: PHASE9_PRODUCTION_SCHEMA,
-  createInitial: (characterId, cityId) => createInitialProductionState(characterId, cityId),
+  createInitial: (i) => createInitialProductionState(i.characterId, i.cityId),
   apply: applyPhase9ActionLocal,
+  prepare: (req) => req,
+};
+
+// ---- Phases 2-6 ----------------------------------------------------------------------
+
+function sanitizeTimeOfDay(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? ((value % 24) + 24) % 24 : 16.2;
+}
+
+export const PHASE2_SPEC: PhaseSpec<VitalState, DailyLifeActionRequest, DailyLifeActionResult> = {
+  key: 'phase2Vitals',
+  schema: PHASE2_VITALS_SCHEMA,
+  createInitial: (i) => createInitialVitalState(i.characterId, i.cityId, sanitizeTimeOfDay(i.timeOfDay)),
+  apply: applyDailyLifeActionLocal,
+  prepare: (req) => req,
+  advanceOnLoad: (state, nowIso) => advanceVitalState(state, nowIso),
+};
+
+export const PHASE3_SPEC: PhaseSpec<IdentityState, Phase3ActionRequest, Phase3ActionResult> = {
+  key: 'phase3Identity',
+  schema: PHASE3_IDENTITY_SCHEMA,
+  createInitial: (i) =>
+    createInitialIdentityState(i.characterId, i.displayName, i.cityId, i.appearancePreset ?? 'david_kalu'),
+  apply: applyPhase3ActionLocal,
+  prepare: (req) => req,
+};
+
+/** The member's real age always wins over whatever the browser sends. */
+export const PHASE4_SPEC: PhaseSpec<RelationshipsState, Phase4ActionRequest, Phase4ActionResult> = {
+  key: 'phase4Relationships',
+  schema: PHASE4_RELATIONSHIPS_SCHEMA,
+  createInitial: (i) => createInitialRelationshipsState(i.characterId, i.cityId, i.ageYears),
+  apply: applyPhase4ActionLocal,
+  prepare: (req, _state, _blob, init) => ({ ...req, playerAgeYears: init.ageYears }),
+};
+
+export const PHASE5_SPEC: PhaseSpec<SocialPhoneState, Phase5ActionRequest, Phase5ActionResult> = {
+  key: 'phase5Social',
+  schema: PHASE5_SOCIAL_SCHEMA,
+  createInitial: (i) => createInitialSocialPhoneState(i.characterId, i.displayName, i.cityId, i.ageYears),
+  apply: applyPhase5ActionLocal,
+  prepare: (req, _state, _blob, init) => ({ ...req, playerAgeYears: init.ageYears }),
+};
+
+export const PHASE6_SPEC: PhaseSpec<SharedSocialState, Phase6ActionRequest, Phase6ActionResult> = {
+  key: 'phase6Shared',
+  schema: PHASE6_SHARED_SCHEMA,
+  createInitial: (i) => createInitialSharedSocialState(i.characterId, i.cityId),
+  apply: applyPhase6ActionLocal,
   prepare: (req) => req,
 };
