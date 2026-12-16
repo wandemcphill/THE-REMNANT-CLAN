@@ -111,7 +111,7 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     icon: Goal,
     group: "live_community",
     adminOnly: true,
-  },diff --git a/src/components/arena/ArenaLobbyClient.tsx b/src/components/arena/ArenaLobbyClient.tsx
+  },
   {
     href: "/admin/social",
     label: "Social & Photos",

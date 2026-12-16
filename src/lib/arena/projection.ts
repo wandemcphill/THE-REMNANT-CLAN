@@ -262,7 +262,7 @@ export function projectMatchStateForViewer(
     ...(state.diceRaceState ? { diceRaceState: state.diceRaceState } : {}),
     ...(state.dropZoneState ? { dropZoneState: state.dropZoneState } : {}),
     ...(state.rollAndDropState ? { rollAndDropState: state.rollAndDropState } : {}),
-    ...(state.penaltyShootoutView ? { penaltyShootout: state.penaltyShootoutView } : {}),diff --git a/src/lib/arena/server-service.test.ts b/src/lib/arena/server-service.test.ts
+    ...(state.penaltyShootoutView ? { penaltyShootout: state.penaltyShootoutView } : {}),
   };
 
   if (!isLowData && state.recentAnimationHistory) {

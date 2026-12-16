@@ -30,7 +30,7 @@ const ICON_BY_HREF: Record<string, typeof Radio> = {
   "/arena": Gamepad2,
   "/property-tycoon": Building2,
   "/ludo": Dices,
-  "/penalty-clash": Goal,diff --git a/src/lib/arena/events.ts b/src/lib/arena/events.ts
+  "/penalty-clash": Goal,
   "/leaderboards": Trophy,
   "/live/stage": Tv,
   "/battles": Swords,

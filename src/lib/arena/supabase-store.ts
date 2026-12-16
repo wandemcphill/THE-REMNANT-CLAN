@@ -107,7 +107,7 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
           round: state.attempts.length + 1,
           winnerUserId: state.winner ? state.seats[state.winner].userId : null,
         };
-      }diff --git a/src/lib/games/penalty-clash.ts b/src/lib/games/penalty-clash.ts
+      }
       return {
         round: engine.state.round,
         winnerUserId: engine.winnerId ?? null,

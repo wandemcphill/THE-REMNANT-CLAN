@@ -132,7 +132,7 @@ export async function POST(request: Request) {
   let initialEngine: OrchestratedEngineState;
   let initialEvents: ArenaEventEnvelope[] = [];
 
-  if (gameType === "quiz_game_show") {diff --git a/src/app/api/challenges/[token]/accept/route.ts b/src/app/api/challenges/[token]/accept/route.ts
+  if (gameType === "quiz_game_show") {
     const bank = await loadQuizArenaRuntimeBank(svc);
     const questions = bank.slice(0, 12).map((q) => ({
       questionId: q.id,

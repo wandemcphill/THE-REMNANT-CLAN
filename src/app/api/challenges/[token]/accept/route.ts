@@ -326,7 +326,7 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId,
-        redirectTo: penaltyChallenge ? `/penalty-clash/matches/${matchId}` : `/arena/${matchId}`,diff --git a/src/components/admin/ops-nav-config.ts b/src/components/admin/ops-nav-config.ts
+        redirectTo: penaltyChallenge ? `/penalty-clash/matches/${matchId}` : `/arena/${matchId}`,
       });
     } catch (err) {
       // Revert clean state so another player can join once service recovers
