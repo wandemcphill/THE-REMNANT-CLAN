@@ -552,39 +552,9 @@ export class LudoMatchService {
 
     const due = await this.store.listDueMatches(now, 100);
     for (const m of due) {
-      for (let attempt = 0; attempt < MAX_ACTION_RETRIES; attempt += 1) {
-        const match = await this.store.getMatch(m.id);
-        if (!match || match.status !== "live" || match.state.phase === "game_over") break;
-        if (match.turnDeadlineAtMs === null || match.turnDeadlineAtMs > now) break;
-        const players = await this.store.getPlayers(m.id);
-        const color = activeColor(match.state);
-        const seat = players.find((p) => p.color === color);
-        if (!seat || seat.isAi) break;
-        const missed = seat.missedTurns + 1;
-        if (missed >= MAX_MISSED_TURNS) {
-          const out = forfeitSeat(match.state, seat.color as LudoColor, "missed_turns");
-          const r = await this.progress({
-            match, players, state: out.state, humanEvents: out.events,
-            humanRow: { type: "forfeit", actorUserId: null, clientActionId: `sweep-${match.stateVersion}-${seat.seat}` },
-            settings, forfeitSeats: [seat.seat],
-          });
-          if (r === "conflict") continue;
-          forfeits += 1;
-        } else {
-          const auto = this.autoPlayTurn(match);
-          if (!auto) break;
-          const r = await this.progress({
-            match, players, state: auto.state, humanEvents: auto.events,
-            humanRow: { type: "timeout", actorUserId: null, clientActionId: `sweep-${match.stateVersion}-${seat.seat}` },
-            settings,
-          });
-          if (r === "conflict") continue;
-          await this.store.updatePlayer(m.id, seat.seat, { missedTurns: missed });
-          autoPlayed += 1;
-        }
-        await this.finalize(m.id);
-        break;
-      }
+      const out = await this.settleTurn(m.id, settings, now);
+      if (out === "auto") autoPlayed += 1;
+      else if (out === "forfeit") forfeits += 1;
     }
 
     // Disconnect grace: a human who has not been seen for the grace period forfeits.
@@ -623,6 +593,51 @@ export class LudoMatchService {
     return { autoPlayed, forfeits, finalized };
   }
 
+  /**
+   * Settles one match whose turn timer has expired (idempotent, compare-and-set). Called by the sweeper and,
+   * opportunistically, when a client reads a live match, so a stalled opponent never waits for the next cron tick.
+   */
+  async settleDueMatch(matchId: string): Promise<"auto" | "forfeit" | null> {
+    return this.settleTurn(matchId, await this.settings(), this.now());
+  }
+
+  private async settleTurn(matchId: string, settings: LudoSettings, now: number): Promise<"auto" | "forfeit" | null> {
+    for (let attempt = 0; attempt < MAX_ACTION_RETRIES; attempt += 1) {
+      const match = await this.store.getMatch(matchId);
+      if (!match || match.status !== "live" || match.state.phase === "game_over") return null;
+      if (match.turnDeadlineAtMs === null || match.turnDeadlineAtMs > now) return null;
+      const players = await this.store.getPlayers(matchId);
+      const color = activeColor(match.state);
+      const seat = players.find((p) => p.color === color);
+      if (!seat || seat.isAi) return null;
+      const missed = seat.missedTurns + 1;
+      let result: "auto" | "forfeit";
+      if (missed >= MAX_MISSED_TURNS) {
+        const out = forfeitSeat(match.state, seat.color as LudoColor, "missed_turns");
+        const r = await this.progress({
+          match, players, state: out.state, humanEvents: out.events,
+          humanRow: { type: "forfeit", actorUserId: null, clientActionId: `sweep-${match.stateVersion}-${seat.seat}` },
+          settings, forfeitSeats: [seat.seat],
+        });
+        if (r === "conflict") continue;
+        result = "forfeit";
+      } else {
+        const auto = this.autoPlayTurn(match);
+        if (!auto) return null;
+        const r = await this.progress({
+          match, players, state: auto.state, humanEvents: auto.events,
+          humanRow: { type: "timeout", actorUserId: null, clientActionId: `sweep-${match.stateVersion}-${seat.seat}` },
+          settings,
+        });
+        if (r === "conflict") continue;
+        await this.store.updatePlayer(matchId, seat.seat, { missedTurns: missed });
+        result = "auto";
+      }
+      await this.finalize(matchId);
+      return result;
+    }
+    return null;
+  }
   /** One automatic turn for an idle human (deterministic, Easy-level; never more than the rules allow). */
   private autoPlayTurn(match: MatchRecord): { state: LudoState; events: LudoEvent[] } | null {
     let state = match.state;

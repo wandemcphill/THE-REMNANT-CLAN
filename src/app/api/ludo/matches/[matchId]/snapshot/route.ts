@@ -7,7 +7,13 @@ export const runtime = "nodejs";
 export async function GET(request: Request, context: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await context.params;
   return withLudo(request, {}, async (rt, user) => {
-    const res = await rt.matches.snapshot(matchId, user.userId, user.isStaff);
+    let res = await rt.matches.snapshot(matchId, user.userId, user.isStaff);
+    // A stalled opponent must not wait for the next cron tick: settle an expired turn timer on read (idempotent).
+    if (res.ok && res.snapshot.status === "live" && res.snapshot.turnDeadlineAtMs !== null && res.snapshot.serverTimeMs >= res.snapshot.turnDeadlineAtMs) {
+      if ((await rt.matches.settleDueMatch(matchId).catch(() => null)) !== null) {
+        res = await rt.matches.snapshot(matchId, user.userId, user.isStaff);
+      }
+    }
     if (!res.ok) return NextResponse.json({ ok: false, code: res.code, error: res.message }, { status: res.status });
     const userIds = res.snapshot.players.map((p) => p.userId).filter((x): x is string => Boolean(x));
     const loadouts = await rt.themes.equippedFor(userIds);

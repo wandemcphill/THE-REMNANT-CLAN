@@ -48,7 +48,11 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
   const { status, gameReady, bootReady, settings, updateSettings, reconnect, frameKey } = useLudoSession();
   const shell = useRef<HTMLDivElement | null>(null);
   const [timedOut, setTimedOut] = useState(false);
-  const [supported] = useState(() => webglAvailable());
+  const [supported, setSupported] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setSupported(webglAvailable());
+  }, []);
 
   useEffect(() => {
     if (gameReady) return;
@@ -76,38 +80,39 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
           {status.role ? <span className="rounded-full bg-black/30 px-2 py-0.5 font-semibold uppercase tracking-wide">{status.role}</span> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3" onClick={() => updateSettings({ muted: !settings.muted })} aria-pressed={settings.muted}>
+          <button type="button" className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3" onClick={() => updateSettings({ muted: !settings.muted })} aria-pressed={settings.muted} aria-label={settings.muted ? "Unmute" : "Mute"}>
             {settings.muted ? <VolumeX className="h-4 w-4" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
-            {settings.muted ? "Unmute" : "Mute"}
+            <span className="hidden sm:inline">{settings.muted ? "Unmute" : "Mute"}</span>
           </button>
           <button
             type="button"
             className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3"
             onClick={() => updateSettings({ lowData: !settings.lowData, qualityTier: !settings.lowData ? "LOW_MOBILE" : "MEDIUM" })}
             aria-pressed={settings.lowData}
+            aria-label={settings.lowData ? "Low data: on" : "Low data"}
             title="Lowers graphics quality and polls less often"
           >
             <Zap className="h-4 w-4" aria-hidden />
-            {settings.lowData ? "Low data: on" : "Low data"}
+            <span className="hidden sm:inline">{settings.lowData ? "Low data: on" : "Low data"}</span>
           </button>
-          <button type="button" className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3" onClick={fullscreen}>
-            <Expand className="h-4 w-4" aria-hidden /> Fullscreen
+          <button type="button" className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3" onClick={fullscreen} aria-label="Fullscreen">
+            <Expand className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Fullscreen</span>
           </button>
-          <button type="button" className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3" onClick={reconnect}>
-            <RefreshCw className="h-4 w-4" aria-hidden /> Reconnect
+          <button type="button" className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 px-3" onClick={reconnect} aria-label="Reconnect">
+            <RefreshCw className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Reconnect</span>
           </button>
         </div>
       </div>
 
-      <div ref={shell} className="relative h-[calc(100dvh-13rem)] min-h-[420px] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
-        {supported && bootReady ? <LudoGameFrame /> : null}
-        {!supported ? (
+      <div ref={shell} className="relative h-[calc(100dvh-21rem)] min-h-[360px] sm:h-[calc(100dvh-14rem)] sm:min-h-[420px] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
+        {supported === true && bootReady ? <LudoGameFrame /> : null}
+        {supported === false ? (
           <Overlay>
             <p className="text-base font-bold">This browser cannot run the 3D game.</p>
             <p className="max-w-md text-[var(--trc-ink-muted)]">Ludo 3D needs WebGL 2. Try an up-to-date Chrome, Edge, Firefox or Safari, and make sure hardware acceleration is on.</p>
           </Overlay>
         ) : null}
-        {supported && !gameReady && !showError ? (
+        {supported === true && !gameReady && !showError ? (
           <Overlay>
             {timedOut ? (
               <>

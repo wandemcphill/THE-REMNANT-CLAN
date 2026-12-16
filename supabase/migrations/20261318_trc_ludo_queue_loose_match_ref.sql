@@ -6,6 +6,7 @@
 -- Rollback: alter table public.trc_ludo_queue_tickets
 --   add constraint trc_ludo_queue_tickets_match_id_fkey foreign key (match_id)
 --   references public.trc_ludo_matches(id) on delete set null;  -- only valid while no orphan ids exist
+--   drop function if exists public.trc_ludo_bump_tournament_stats(uuid, boolean);
 
 alter table public.trc_ludo_queue_tickets drop constraint if exists trc_ludo_queue_tickets_match_id_fkey;
 

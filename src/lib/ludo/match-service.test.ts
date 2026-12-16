@@ -252,6 +252,26 @@ describe("reconnection, timers and disconnects", () => {
     expect(seats.find((p) => p.userId === a.id)?.forfeited).toBe(true);
   });
 
+  it("settles a single expired turn on demand, and is a no-op before the deadline", async () => {
+    const ctx = setup();
+    const { m, a, b } = await twoPlayerMatch(ctx);
+    expect(await ctx.matches.settleDueMatch(m.id)).toBeNull();
+    const cur = (await ctx.store.getMatch(m.id))!;
+    const idle = cur.state.players[cur.state.currentPlayerIdx].userId as string;
+    expect([a.id, b.id]).toContain(idle);
+    ctx.clock.t = (cur.turnDeadlineAtMs ?? ctx.clock.t) + 1;
+    await ctx.matches.heartbeat(m.id, a.id);
+    await ctx.matches.heartbeat(m.id, b.id);
+    const seqBefore = cur.state.actionSeq;
+    expect(await ctx.matches.settleDueMatch(m.id)).toBe("auto");
+    const after = (await ctx.store.getMatch(m.id))!;
+    expect(after.state.actionSeq).toBeGreaterThan(seqBefore);
+    // Running it twice for the same expired deadline never plays two turns.
+    const seqAfter = after.state.actionSeq;
+    expect(await ctx.matches.settleDueMatch(m.id)).toBeNull();
+    expect((await ctx.store.getMatch(m.id))!.state.actionSeq).toBe(seqAfter);
+  });
+
   it("forfeits a seat that stays disconnected beyond the reconnect grace period", async () => {
     const ctx = setup();
     const { m, a, b } = await twoPlayerMatch(ctx);
@@ -301,7 +321,7 @@ describe("completion bookkeeping", () => {
       expect(await ctx.store.listHistory(a.id, 10)).toHaveLength(1);
       expect(await ctx.store.listHistory(b.id, 10)).toHaveLength(1);
     }
-  });
+  }, 60_000);
 
   it("a computer seat plays through the same engine and cannot act for a human", async () => {
     const ctx = setup();

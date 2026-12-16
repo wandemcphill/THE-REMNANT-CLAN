@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bot, Crown, History, Palette, Swords, Trophy, Users, BarChart3 } from "lucide-react";
 import type { PublicConfig } from "@/lib/ludo/client/api";
+import type { LudoTabId } from "@/lib/ludo/client/tabs";
 import { ComputerTab } from "./hub/ComputerTab";
 import { QuickPlayTab } from "./hub/QuickPlayTab";
 import { RoomsTab } from "./hub/RoomsTab";
@@ -21,12 +22,6 @@ export const LUDO_TABS = [
   { id: "stats", label: "Statistics", icon: BarChart3, needsAuth: true },
   { id: "history", label: "Match History", icon: History, needsAuth: true },
 ] as const;
-export type LudoTabId = (typeof LUDO_TABS)[number]["id"];
-
-export function parseTab(raw: string | undefined | null): LudoTabId {
-  return (LUDO_TABS.find((t) => t.id === raw)?.id ?? "quick") as LudoTabId;
-}
-
 export function LudoHubClient({ isAuthenticated, initialEnabled, initialTab }: { isAuthenticated: boolean; initialEnabled: boolean; initialTab: LudoTabId }) {
   const [tab, setTab] = useState<LudoTabId>(isAuthenticated ? initialTab : "computer");
   const [enabled, setEnabled] = useState(initialEnabled);

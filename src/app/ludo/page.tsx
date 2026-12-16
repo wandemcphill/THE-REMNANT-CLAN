@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
-import { LudoHubClient, parseTab } from "@/components/ludo/LudoHubClient";
+import { LudoHubClient } from "@/components/ludo/LudoHubClient";
+import { parseTab } from "@/lib/ludo/client/tabs";
 import { ludoEnabled } from "@/lib/ludo/http";
 import { getServerAuthUser } from "@/lib/supabase/server";
 
