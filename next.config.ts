@@ -5,10 +5,10 @@ const nextConfig: NextConfig = {
   // Pin Turbopack/file-tracing to this app. Game module + public/assets live in-repo.
   turbopack: {
     root: path.join(__dirname),
-    // ara3d's worker URL form is opaque to Turbopack and breaks `next build`; see the loader for details.
+    // ara3d builds its model worker from a dynamic URL that Turbopack cannot resolve.
     rules: {
-      "**/ara3d/dist/index.js": {
-        loaders: [path.join(__dirname, "scripts", "turbopack", "ara3d-worker-loader.cjs")],
+      "**/node_modules/ara3d/dist/index.js": {
+        loaders: [path.join(__dirname, "scripts", "ara3d-worker-url-loader.cjs")],
         as: "*.js",
       },
     },
