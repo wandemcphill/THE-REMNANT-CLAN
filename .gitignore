@@ -64,3 +64,6 @@ public/assets/animations/universal/glb/*
 clients/lagos-property-tycoon/.godot/
 clients/lagos-property-tycoon/**/*.import
 
+
+# TRC Ludo 3D Godot editor cache
+clients/trc-ludo-3d/.godot/
