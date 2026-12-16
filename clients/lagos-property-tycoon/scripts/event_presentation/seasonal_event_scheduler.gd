@@ -1,18 +1,30 @@
 class_name SeasonalEventScheduler
 extends Node
-## Data-driven seasonal family & festive Owambe scheduler reading res://data/events/seasonal_event_schedule.json.
-## Strictly ignores client local OS clock; relies on authoritative round & TRC server schedule.
+## Display-only mirror of the server's seasonal clock (Ileya ram / Christmas cow & chicken / Owambe windows).
+## The server opens seasonal windows and charges obligations; this node never schedules anything itself.
 
-var _schedule_entries: Array = []
+signal season_changed(label: String, event_id: String)
 
-func _ready() -> void:
-	if FileAccess.file_exists("res://data/events/seasonal_event_schedule.json"):
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/events/seasonal_event_schedule.json"))
-		if typeof(parsed) == TYPE_DICTIONARY:
-			_schedule_entries = parsed.get("rotation_order", [])
+var current_label: String = ""
+var next_window_ms: int = 0
+var obligation_due: bool = false
 
-func get_scheduled_event_for_round(round_number: int) -> Dictionary:
-	for entry in _schedule_entries:
-		if int(entry.get("trigger_round", -1)) == round_number:
-			return entry
-	return {}
+func apply_season(season: Dictionary) -> void:
+	var cur: Variant = season.get("current", null)
+	var label := ""
+	var event_id := ""
+	if typeof(cur) == TYPE_DICTIONARY:
+		label = str((cur as Dictionary).get("label", ""))
+		event_id = str((cur as Dictionary).get("eventId", ""))
+	next_window_ms = int(season.get("nextWindowInMs", 0))
+	obligation_due = bool(season.get("myObligationDue", false))
+	if label != current_label:
+		current_label = label
+		season_changed.emit(label, event_id)
+
+func summary() -> String:
+	if current_label != "":
+		return "%s window open%s" % [current_label, " - your levy is due" if obligation_due else ""]
+	if next_window_ms > 0:
+		return "Next seasonal window in %s" % SnapshotModel.fmt_clock(next_window_ms)
+	return ""
