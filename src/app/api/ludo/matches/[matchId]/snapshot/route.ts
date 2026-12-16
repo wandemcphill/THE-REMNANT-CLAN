@@ -13,9 +13,14 @@ export async function GET(request: Request, context: { params: Promise<{ matchId
     const loadouts = await rt.themes.equippedFor(userIds);
     const themes = await rt.store.listThemes(true);
     const used = new Set(Object.values(loadouts).flatMap((s) => Object.values(s)));
+    const sinceRaw = new URL(request.url).searchParams.get("sinceSeq");
+    const since = sinceRaw === null || sinceRaw === "" ? null : Number(sinceRaw);
+    const replay = await rt.matches.eventsSince(matchId, since, res.snapshot.state.actionSeq);
     return NextResponse.json({
       ok: true,
       snapshot: res.snapshot,
+      events: replay.events,
+      resync: replay.resync,
       loadouts,
       // Only palettes for themes actually in use at this table.
       themes: themes.filter((t) => used.has(t.id)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, palette: t.palette })),

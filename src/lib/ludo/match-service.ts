@@ -52,6 +52,7 @@ export interface MatchServiceDeps {
 const CLIENT_ACTION_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const MAX_ACTION_RETRIES = 4;
 const MAX_MISSED_TURNS = 3;
+const MAX_REPLAY_EVENTS = 120;
 const TERMINAL: MatchStatus[] = ["completed", "cancelled", "abandoned"];
 
 export type ClientAction =
@@ -211,6 +212,27 @@ export class LudoMatchService {
       return fail(403, "NOT_A_PLAYER", "You are not seated in this match");
     }
     return { ok: true, snapshot: this.toSnapshot(match, players, me) };
+  }
+
+  /**
+   * Engine events committed after `sinceSeq`, in order, so a client can animate what happened since its last view.
+   * `resync` is true when the client should simply redraw from the snapshot (unknown/ahead cursor, or too many to replay).
+   * Contains no hidden information: events are exactly what the snapshot's state transitions already reveal.
+   */
+  async eventsSince(matchId: string, sinceSeq: number | null | undefined, currentSeq: number): Promise<{ events: LudoEvent[]; resync: boolean }> {
+    if (typeof sinceSeq !== "number" || !Number.isInteger(sinceSeq) || sinceSeq < 0 || sinceSeq > currentSeq) {
+      return { events: [], resync: true };
+    }
+    if (sinceSeq === currentSeq) return { events: [], resync: false };
+    const rows = (await this.store.listEvents(matchId)).filter((r) => r.seq > sinceSeq && r.seq <= currentSeq);
+    rows.sort((a, b) => a.seq - b.seq);
+    const events: LudoEvent[] = [];
+    for (const r of rows) {
+      const list = (r.payload as { events?: LudoEvent[] }).events;
+      if (Array.isArray(list)) events.push(...list);
+    }
+    if (events.length > MAX_REPLAY_EVENTS) return { events: [], resync: true };
+    return { events, resync: false };
   }
 
   private toSnapshot(match: MatchRecord, players: MatchPlayerRecord[], me: MatchPlayerRecord | null): MatchSnapshot {

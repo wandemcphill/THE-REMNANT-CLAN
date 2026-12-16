@@ -20,15 +20,18 @@ export async function POST(request: Request, context: { params: Promise<{ matchI
       a.type === "move"
         ? { type: "move", tokenIndex: Number(a.tokenIndex), dieIndex: Number(a.dieIndex) }
         : ({ type: String(a.type) } as ClientAction);
-    return respond(
-      await rt.matches.act({
-        matchId,
-        userId: user.userId,
-        token: str(body.seatToken) ?? request.headers.get("x-ludo-seat-token"),
-        clientActionId: str(body.clientActionId) ?? "",
-        action,
-        expectedSeq: typeof body.expectedSeq === "number" ? body.expectedSeq : undefined,
-      })
-    );
+    const expectedSeq = typeof body.expectedSeq === "number" ? body.expectedSeq : undefined;
+    const result = await rt.matches.act({
+      matchId,
+      userId: user.userId,
+      token: str(body.seatToken) ?? request.headers.get("x-ludo-seat-token"),
+      clientActionId: str(body.clientActionId) ?? "",
+      action,
+      expectedSeq,
+    });
+    if (!result.ok) return respond(result);
+    // The events between the caller's last known sequence and the new state, so the client can animate the turn.
+    const replay = await rt.matches.eventsSince(matchId, expectedSeq, result.snapshot.state.actionSeq);
+    return NextResponse.json({ ...result, events: replay.events, resync: replay.resync });
   });
 }

@@ -298,6 +298,13 @@ export function AppShell({
                   Property Tycoon
                 </Link>
                 <Link
+                  href="/ludo"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Ludo 3D
+                </Link>
+                <Link
                   href="/danfo"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"

@@ -264,6 +264,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Building2,
   },
   {
+    href: "/ludo",
+    title: "Ludo 3D",
+    subtitle: "Classic and Naija Ludo: quick play, computer, private rooms, tournaments and themes",
+    section: "Live & Games",
+    keywords: "ludo dice naija classic board game quick play computer rooms tournament themes statistics history",
+    icon: Dices,
+  },
+  {
     href: "/leaderboards",
     title: "Per-Game Leaderboards & Player Level",
     subtitle: "Weekly, seasonal & all-time rankings for Chase, Quiz Arena & Box Games",

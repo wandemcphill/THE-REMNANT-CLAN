@@ -52,6 +52,23 @@ describe("server authority", () => {
     expect(done.ok && done.snapshot.result?.diceSeed).toBe((await ctx.store.getMatch(m.id))!.diceSeed);
   });
 
+  it("returns the committed events since a client's last sequence, and asks for a resync when the cursor is unusable", async () => {
+    const ctx = setup();
+    const { m } = await twoPlayerMatch(ctx);
+    const who = await onTurn(ctx, m.id);
+    const seqBefore = (await ctx.store.getMatch(m.id))!.state.actionSeq;
+    const res = await actAs(ctx, m.id, who, { type: "roll" });
+    expect(res.ok).toBe(true);
+    const seqAfter = (await ctx.store.getMatch(m.id))!.state.actionSeq;
+    const since = await ctx.matches.eventsSince(m.id, seqBefore, seqAfter);
+    expect(since.resync).toBe(false);
+    expect(since.events.some((e) => e.type === "DICE_ROLLED")).toBe(true);
+    expect(await ctx.matches.eventsSince(m.id, seqAfter, seqAfter)).toEqual({ events: [], resync: false });
+    expect((await ctx.matches.eventsSince(m.id, null, seqAfter)).resync).toBe(true);
+    expect((await ctx.matches.eventsSince(m.id, seqAfter + 5, seqAfter)).resync).toBe(true);
+    expect((await ctx.matches.eventsSince(m.id, -1, seqAfter)).resync).toBe(true);
+  });
+
   it("rejects out-of-turn actions", async () => {
     const ctx = setup();
     const { m, a, b } = await twoPlayerMatch(ctx);
