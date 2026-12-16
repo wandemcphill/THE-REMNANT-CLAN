@@ -21,6 +21,7 @@ boot_splash/bg_color=Color(0.027451, 0.027451, 0.0352941, 1)
 
 TrcWebBridge="*res://scripts/bridge/trc_web_bridge.gd"
 QualitySettings="*res://scripts/presentation/quality_settings_manager.gd"
+AssetStreamer="*res://scripts/core/asset_streamer.gd"
 
 [display]
 

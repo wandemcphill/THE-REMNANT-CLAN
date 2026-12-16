@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/lagos_property_tycoon_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/presentation/camera_rig_controller.gd" id="2_cam"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/event_presentation/theatrical_event_director.gd" id="6_events"]
 [ext_resource type="Script" path="res://scripts/event_presentation/seasonal_event_scheduler.gd" id="7_seasonal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/GameHUD.tscn" id="8_hud"]
+[ext_resource type="Script" path="res://scripts/presentation/audio_director.gd" id="9_audio"]
 
 [sub_resource type="Environment" id="Environment_lagos"]
 background_mode = 1
@@ -53,6 +54,9 @@ script = ExtResource("6_events")
 
 [node name="SeasonalEventScheduler" type="Node" parent="."]
 script = ExtResource("7_seasonal")
+
+[node name="AudioDirector" type="Node" parent="."]
+script = ExtResource("9_audio")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
