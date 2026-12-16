@@ -14,28 +14,40 @@ import {
   GraduationCap,
   Heart,
   HeartHandshake,
+  Landmark,
   MapPin,
   Pause,
+  Radio,
+  Settings,
   SlidersHorizontal,
   Smartphone,
+  Store,
   Sun,
   UserRound,
   Volume2,
   VolumeX,
+  Waves,
 } from 'lucide-react';
 import { getCityById } from '../contracts/cityCatalogue';
 import {
   AraCarryPropId,
   AraEmoteId,
   AraExpressionId,
+  CityId,
+  DayNightCycleMode,
   EngineHudSnapshot,
   EnvironmentPresetId,
   InteriorType,
   Phase3HubTab,
   Phase4HubTab,
+  Phase7HubTab,
+  Phase8HubTab,
+  Phase9HubTab,
   PhoneSectionTab,
+  QuestDispatchTab,
   SharedSocialHubTab,
   VehicleSpawnConfig,
+  WeatherCondition,
   WeatherMode,
 } from '../contracts/types';
 import type { BiographyPatch, Phase3ActionResult } from '@/lib/japa/phase3';
@@ -51,15 +63,24 @@ import type {
   PresenceStatus,
 } from '@/lib/japa/phase5';
 import type { Phase6ActionResult, SharedEventCategory } from '@/lib/japa/phase6';
+import type { FeedbackCategory, GraphicsQualityTier, ProductionSettings } from '@/lib/japa/phase9';
 import { computeTimeOfDayState } from '../sim/interactionSystem';
 import { CharacterPanel } from './CharacterPanel';
+import { ConsequencesPanel } from './ConsequencesPanel';
 import { DailyLifeMenuModal } from './DailyLifeMenuModal';
 import { EnvironmentPanel } from './EnvironmentPanel';
+import { HudMinimap } from './HudMinimap';
 import { IdentityCareerPanel } from './IdentityCareerPanel';
 import { JapaPhonePanel } from './JapaPhonePanel';
+import { ProductionPanel } from './ProductionPanel';
+import { QuestDispatchPanel } from './QuestDispatchPanel';
+import { QuestTrackerStrip } from './QuestTrackerStrip';
 import { RelationshipsPanel } from './RelationshipsPanel';
 import { SharedSocialPanel, SoftGiftRecipientOption } from './SharedSocialPanel';
+import { VenturesPanel } from './VenturesPanel';
 import { VitalsHud } from './VitalsHud';
+import type { MinimapMode } from '../sim/minimapProjection';
+import { TRC_QUEST_CATALOGUE } from '../sim/questDispatch';
 
 function getShortVehicleLabel(v: VehicleSpawnConfig): string {
   const n = v.displayName.toLowerCase();
@@ -84,10 +105,18 @@ interface HudOverlayProps {
   relationshipsHubTab: Phase4HubTab | null;
   phoneTab: PhoneSectionTab | null;
   sharedHubTab: SharedSocialHubTab | null;
+  venturesHubTab: Phase7HubTab | null;
+  consequencesHubTab: Phase8HubTab | null;
+  productionHubTab: Phase9HubTab | null;
+  dispatchHubTab: QuestDispatchTab | null;
   envPanelOpen: boolean;
   charPanelOpen: boolean;
+  minimapExpanded: boolean;
+  minimapMode: MinimapMode;
   onToggleDock: () => void;
   onToggleVitals: () => void;
+  onToggleMinimapExpanded: () => void;
+  onToggleMinimapMode: () => void;
   onOpenIdentityHub: (tab: Phase3HubTab) => void;
   onCloseIdentityHub: () => void;
   onOpenRelationshipsHub: (tab: Phase4HubTab) => void;
@@ -96,6 +125,18 @@ interface HudOverlayProps {
   onClosePhone: () => void;
   onOpenSharedHub: (tab: SharedSocialHubTab) => void;
   onCloseSharedHub: () => void;
+  onOpenVenturesHub: (tab: Phase7HubTab) => void;
+  onCloseVenturesHub: () => void;
+  onOpenConsequencesHub: (tab: Phase8HubTab) => void;
+  onCloseConsequencesHub: () => void;
+  onOpenProductionHub: (tab: Phase9HubTab) => void;
+  onCloseProductionHub: () => void;
+  onOpenDispatchHub: (tab: QuestDispatchTab) => void;
+  onCloseDispatchHub: () => void;
+  onAcceptAndTrackQuest: (questId: string) => void;
+  onResolveQuestDecision: (questId: string, choiceId: string) => void;
+  onNavigateQuestWaypoint: (questId?: string) => void;
+  onTravelToCityDirect: (cityId: CityId) => void;
   onUpdateBiography: (patch: BiographyPatch) => Promise<Phase3ActionResult | null>;
   onEnrollCourse: (courseId: string) => Promise<Phase3ActionResult | null>;
   onStudySession: () => Promise<Phase3ActionResult | null>;
@@ -185,11 +226,60 @@ interface HudOverlayProps {
   onQuickFitness: () => void;
   onSelectPreset: (presetId: EnvironmentPresetId) => void;
   onSetTimeOfDay: (hours: number) => void;
+  onSetCycleMode: (mode: DayNightCycleMode) => void;
+  onToggleDynamicWeather: () => void;
   onSetWeather: (weather: WeatherMode) => void;
   onToggleFog: () => void;
+  onToggleHeatHaze: () => void;
+  onSelectWeatherCondition: (condition: WeatherCondition) => void;
   onQuickDrive: (vehicleIndex?: number) => void;
   onQuickInterior: (type: InteriorType) => void;
   onExitInterior: () => void;
+  onQuickVentures: () => void;
+  onQuickCivic: () => void;
+  // Phase 7 handlers
+  onLeaseProperty: (propertyId: string) => void;
+  onAcquireProperty: (propertyId: string) => void;
+  onMaintainProperty: (propertyId: string) => void;
+  onLaunchVenture: (ventureId: string) => void;
+  onRunVentureCycle: (ventureId: string) => void;
+  onHireStaff: (ventureId: string) => void;
+  onApplyPermit: (targetCityId: CityId) => void;
+  onRelocateCity: (targetCityId: CityId) => void;
+  onSendRemittance: (channelId: string, recipientLabel: string, note: string) => void;
+  // Phase 8 handlers
+  onOpenCivicCase: (caseTemplateId: string) => void;
+  onAttendHearing: (
+    caseId: string,
+    response: 'mediate_amicably' | 'submit_documentation' | 'accept_community_service',
+  ) => void;
+  onCompleteService: (serviceId: string) => void;
+  onCompleteSafetyCourse: (courseId: string) => void;
+  onAdvanceLifeStage: () => void;
+  onUpdateLegacyPlan: (payload: {
+    beneficiaryName: string;
+    estateDirective: string;
+    memorialNote: string;
+  }) => void;
+  onRetirePermanently: (confirmPermanent: boolean, note?: string) => void;
+  onRecordCanonicalDeath: (confirmPermanent: boolean, note?: string) => void;
+  // Phase 9 handlers
+  onUpdateProductionSettings: (patch: {
+    audioVolume?: number;
+    audioMuted?: boolean;
+    graphicsQuality?: GraphicsQualityTier;
+    reducedMotion?: boolean;
+    highContrast?: boolean;
+    fontScale?: ProductionSettings['fontScale'];
+    contentComfort?: Partial<ProductionSettings['contentComfort']>;
+  }) => void;
+  onSetTelemetryConsent: (consented: boolean) => void;
+  onDismissTelemetryPrompt: () => void;
+  onAcknowledgeNotice: (noticeId: string) => void;
+  onToggleFollowWorldCharacter: (characterId: string) => void;
+  onMeetWorldCharacter: (characterId: string) => void;
+  onAdvanceWorldSim: () => void;
+  onSubmitFeedback: (category: FeedbackCategory, summary: string) => void;
 }
 
 export const HudOverlay: React.FC<HudOverlayProps> = ({
@@ -201,10 +291,18 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   relationshipsHubTab,
   phoneTab,
   sharedHubTab,
+  venturesHubTab,
+  consequencesHubTab,
+  productionHubTab,
+  dispatchHubTab,
   envPanelOpen,
   charPanelOpen,
+  minimapExpanded,
+  minimapMode,
   onToggleDock,
   onToggleVitals,
+  onToggleMinimapExpanded,
+  onToggleMinimapMode,
   onOpenIdentityHub,
   onCloseIdentityHub,
   onOpenRelationshipsHub,
@@ -213,6 +311,18 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   onClosePhone,
   onOpenSharedHub,
   onCloseSharedHub,
+  onOpenVenturesHub,
+  onCloseVenturesHub,
+  onOpenConsequencesHub,
+  onCloseConsequencesHub,
+  onOpenProductionHub,
+  onCloseProductionHub,
+  onOpenDispatchHub,
+  onCloseDispatchHub,
+  onAcceptAndTrackQuest,
+  onResolveQuestDecision,
+  onNavigateQuestWaypoint,
+  onTravelToCityDirect,
   onUpdateBiography,
   onEnrollCourse,
   onStudySession,
@@ -261,15 +371,61 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   onQuickFitness,
   onSelectPreset,
   onSetTimeOfDay,
+  onSetCycleMode,
+  onToggleDynamicWeather,
   onSetWeather,
   onToggleFog,
+  onToggleHeatHaze,
+  onSelectWeatherCondition,
   onQuickDrive,
   onQuickInterior,
   onExitInterior,
+  onQuickVentures,
+  onQuickCivic,
+  onLeaseProperty,
+  onAcquireProperty,
+  onMaintainProperty,
+  onLaunchVenture,
+  onRunVentureCycle,
+  onHireStaff,
+  onApplyPermit,
+  onRelocateCity,
+  onSendRemittance,
+  onOpenCivicCase,
+  onAttendHearing,
+  onCompleteService,
+  onCompleteSafetyCourse,
+  onAdvanceLifeStage,
+  onUpdateLegacyPlan,
+  onRetirePermanently,
+  onRecordCanonicalDeath,
+  onUpdateProductionSettings,
+  onSetTelemetryConsent,
+  onDismissTelemetryPrompt,
+  onAcknowledgeNotice,
+  onToggleFollowWorldCharacter,
+  onMeetWorldCharacter,
+  onAdvanceWorldSim,
+  onSubmitFeedback,
 }) => {
   const tod = computeTimeOfDayState(hud.timeOfDay);
   const cityVehicles = getCityById(hud.cityId)?.vehicles ?? [];
-  const anyHubOpen = Boolean(identityHubTab || relationshipsHubTab || phoneTab || sharedHubTab);
+  const anyHubOpen = Boolean(
+    identityHubTab ||
+      relationshipsHubTab ||
+      phoneTab ||
+      sharedHubTab ||
+      venturesHubTab ||
+      consequencesHubTab ||
+      productionHubTab ||
+      dispatchHubTab,
+  );
+  const completedQuestCount = Object.values(hud.questDispatchState.records).filter(
+    (r) => r.status === 'completed',
+  ).length;
+  const activeQuestCount = Object.values(hud.questDispatchState.records).filter(
+    (r) => r.status === 'active',
+  ).length;
   const phoneAlerts = hud.social.unreadMessageCount + hud.social.pendingInvitationCount;
 
   const softGiftRecipients: SoftGiftRecipientOption[] = React.useMemo(() => {
@@ -305,7 +461,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
   const atmosphereSummary = hud.activeInteriorName
     ? hud.activeInteriorName
-    : [hud.weather === 'rain' ? 'Rain' : 'Clear', hud.fogEnabled ? 'Fog' : null]
+    : [
+        hud.dayPhaseLabel,
+        hud.weatherCondition !== 'clear' ? hud.weatherConditionLabel : null,
+      ]
         .filter(Boolean)
         .join(' · ');
 
@@ -423,6 +582,57 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             </button>
           </div>
 
+          {/* Compact Life-Stage & Venture Equity Strip (Phase 7 & 8 HUD slices) */}
+          <div
+            data-testid="japa-lifestage-ventures-strip"
+            className={`${anyHubOpen ? 'hidden md:grid' : 'grid'} w-[232px] rounded-md border border-white/12 pointer-events-auto grid-cols-2 divide-x divide-white/10 overflow-hidden`}
+            style={{ backgroundColor: 'rgba(13, 16, 22, 0.84)' }}
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="hud-lifestage-btn"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                if (consequencesHubTab) {
+                  onCloseConsequencesHub();
+                } else {
+                  onOpenConsequencesHub('legacy');
+                }
+              }}
+              className="px-2 py-1.5 text-left hover:bg-white/[0.05] transition-colors cursor-pointer"
+            >
+              <div className="text-[10px] uppercase tracking-[0.09em] text-[#a59f92] truncate">
+                {hud.consequences.lifeStageLabel}
+              </div>
+              <div className="font-mono-num text-[10.5px] text-[#f5f2eb] whitespace-nowrap">
+                {hud.consequences.ageYears}y · Civ {hud.consequences.civicStanding}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="hud-ventures-strip-btn"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                if (venturesHubTab) {
+                  onCloseVenturesHub();
+                } else {
+                  onOpenVenturesHub('properties');
+                }
+              }}
+              className="px-2 py-1.5 text-left hover:bg-white/[0.05] transition-colors cursor-pointer"
+            >
+              <div className="text-[10px] uppercase tracking-[0.09em] text-[#a59f92] truncate">
+                Ventures
+              </div>
+              <div className="font-mono-num text-[10.5px] font-semibold text-[#e6b15c] whitespace-nowrap">
+                {hud.ventures.ventureEquity} Eq · {hud.ventures.supportUnits} Sup
+              </div>
+            </button>
+          </div>
+
           {vitalsOpen && (
             <div className={anyHubOpen ? 'hidden md:block' : 'block'}>
               <VitalsHud vitalsSlice={hud.vitals} />
@@ -430,10 +640,47 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           )}
         </div>
 
-        {/* Top-Right Compact Utility Buttons */}
+        {/* Top-Right Utility Row + Real-Time District Minimap Column */}
+        <div className="flex flex-col items-end gap-2">
         <div
           className={`${anyHubOpen ? 'hidden md:flex' : 'flex'} items-center justify-end flex-wrap gap-1 sm:gap-1.5 pointer-events-auto max-w-[160px] sm:max-w-none`}
         >
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="hud-dispatch-btn"
+            aria-expanded={Boolean(dispatchHubTab)}
+            aria-label="Open TRC Storyline Dispatch Hub"
+            title="TRC Storyline Dispatch (Q)"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              if (dispatchHubTab) {
+                onCloseDispatchHub();
+              } else {
+                onOpenDispatchHub(hud.activeQuest?.isDecisionReady ? 'active' : 'dispatches');
+              }
+            }}
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+              dispatchHubTab || hud.activeQuest?.isDecisionReady
+                ? 'border-[#d99b43] text-[#f7f4ec]'
+                : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
+            }`}
+            style={{
+              backgroundColor:
+                dispatchHubTab || hud.activeQuest?.isDecisionReady
+                  ? 'rgba(34, 28, 20, 0.92)'
+                  : 'rgba(13, 16, 22, 0.84)',
+            }}
+          >
+            <Radio className="w-3.5 h-3.5 text-[#d99b43]" />
+            <span className="hidden xl:inline">Dispatch</span>
+            {activeQuestCount > 0 && (
+              <span className="font-mono-num text-[11px] font-semibold text-[#e6b15c]">
+                {activeQuestCount}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             tabIndex={-1}
@@ -448,7 +695,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 onOpenIdentityHub('overview');
               }
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               identityHubTab
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -458,7 +705,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }}
           >
             <Briefcase className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Career</span>
+            <span className="hidden xl:inline">Career</span>
           </button>
 
           <button
@@ -476,7 +723,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 onOpenRelationshipsHub('bonds');
               }
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               relationshipsHubTab
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -488,7 +735,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }}
           >
             <Heart className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Bonds</span>
+            <span className="hidden xl:inline">Bonds</span>
           </button>
 
           <button
@@ -506,7 +753,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 onOpenPhone('contacts');
               }
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               phoneTab
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -516,7 +763,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }}
           >
             <Smartphone className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Phone</span>
+            <span className="hidden xl:inline">Phone</span>
             {phoneAlerts > 0 && (
               <span className="font-mono-num text-[11px] font-semibold text-[#e6b15c]">
                 {phoneAlerts}
@@ -539,7 +786,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 onOpenSharedHub('events');
               }
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               sharedHubTab
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -551,7 +798,97 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }}
           >
             <HeartHandshake className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Shared</span>
+            <span className="hidden xl:inline">Shared</span>
+          </button>
+
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="hud-ventures-btn"
+            aria-expanded={Boolean(venturesHubTab)}
+            aria-label="Open Property, Ventures and Migration Terminal"
+            title="Ventures, Property & Migration (U)"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              if (venturesHubTab) {
+                onCloseVenturesHub();
+              } else {
+                onOpenVenturesHub('properties');
+              }
+            }}
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+              venturesHubTab
+                ? 'border-[#d99b43] text-[#f7f4ec]'
+                : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
+            }`}
+            style={{
+              backgroundColor: venturesHubTab
+                ? 'rgba(34, 28, 20, 0.92)'
+                : 'rgba(13, 16, 22, 0.84)',
+            }}
+          >
+            <Store className="w-3.5 h-3.5 text-[#d99b43]" />
+            <span className="hidden xl:inline">Ventures</span>
+          </button>
+
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="hud-civic-btn"
+            aria-expanded={Boolean(consequencesHubTab)}
+            aria-label="Open Civic Standing, Safety and Legacy Desk"
+            title="Civic, Safety & Legacy (I)"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              if (consequencesHubTab) {
+                onCloseConsequencesHub();
+              } else {
+                onOpenConsequencesHub('civic');
+              }
+            }}
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+              consequencesHubTab
+                ? 'border-[#d99b43] text-[#f7f4ec]'
+                : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
+            }`}
+            style={{
+              backgroundColor: consequencesHubTab
+                ? 'rgba(34, 28, 20, 0.92)'
+                : 'rgba(13, 16, 22, 0.84)',
+            }}
+          >
+            <Landmark className="w-3.5 h-3.5 text-[#d99b43]" />
+            <span className="hidden xl:inline">Civic</span>
+          </button>
+
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="hud-settings-btn"
+            aria-expanded={Boolean(productionHubTab)}
+            aria-label="Open Settings, Notices, World Directory and Launch Readiness"
+            title="Settings, Notices & Readiness (O)"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              if (productionHubTab) {
+                onCloseProductionHub();
+              } else {
+                onOpenProductionHub('settings');
+              }
+            }}
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+              productionHubTab
+                ? 'border-[#d99b43] text-[#f7f4ec]'
+                : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
+            }`}
+            style={{
+              backgroundColor: productionHubTab
+                ? 'rgba(34, 28, 20, 0.92)'
+                : 'rgba(13, 16, 22, 0.84)',
+            }}
+          >
+            <Settings className="w-3.5 h-3.5 text-[#d99b43]" />
+            <span className="hidden xl:inline">Settings</span>
           </button>
 
           <button
@@ -564,7 +901,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               e.currentTarget.blur();
               onToggleVitals();
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               vitalsOpen
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -572,7 +909,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             style={{ backgroundColor: vitalsOpen ? 'rgba(34, 28, 20, 0.92)' : 'rgba(13, 16, 22, 0.84)' }}
           >
             <Activity className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Vitals</span>
+            <span className="hidden 2xl:inline">Vitals</span>
           </button>
 
           <button
@@ -585,7 +922,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               e.currentTarget.blur();
               onToggleCharPanel();
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               charPanelOpen
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -593,12 +930,13 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             style={{ backgroundColor: charPanelOpen ? 'rgba(34, 28, 20, 0.92)' : 'rgba(13, 16, 22, 0.84)' }}
           >
             <UserRound className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Character</span>
+            <span className="hidden 2xl:inline">Character</span>
           </button>
 
           <button
             type="button"
             tabIndex={-1}
+            data-testid="hud-env-btn"
             aria-expanded={envPanelOpen}
             aria-label="Open environmental controls"
             title="Environment Controls (L)"
@@ -606,7 +944,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               e.currentTarget.blur();
               onToggleEnvPanel();
             }}
-            className={`h-9 px-2.5 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+            className={`h-9 px-2 rounded-md border flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
               envPanelOpen
                 ? 'border-[#d99b43] text-[#f7f4ec]'
                 : 'border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white'
@@ -614,7 +952,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             style={{ backgroundColor: envPanelOpen ? 'rgba(34, 28, 20, 0.92)' : 'rgba(13, 16, 22, 0.84)' }}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Environment</span>
+            <span className="hidden 2xl:inline">Environment</span>
           </button>
 
           <button
@@ -626,11 +964,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               e.currentTarget.blur();
               onOpenTravel();
             }}
-            className="h-9 px-2.5 rounded-md border border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
+            className="h-9 px-2 rounded-md border border-white/12 text-[#ebe7de] hover:border-[#d99b43] hover:text-white flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
             style={{ backgroundColor: 'rgba(13, 16, 22, 0.84)' }}
           >
             <Globe className="w-3.5 h-3.5 text-[#d99b43]" />
-            <span className="hidden lg:inline">Cities</span>
+            <span className="hidden 2xl:inline">Cities</span>
           </button>
 
           <button
@@ -677,6 +1015,25 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           >
             <Pause className="w-4 h-4" />
           </button>
+        </div>
+
+        <HudMinimap
+          hud={hud}
+          expanded={minimapExpanded}
+          mode={minimapMode}
+          hiddenByHub={anyHubOpen}
+          onToggleExpanded={onToggleMinimapExpanded}
+          onToggleMode={onToggleMinimapMode}
+        />
+
+        <QuestTrackerStrip
+          activeQuest={hud.activeQuest}
+          completedCount={completedQuestCount}
+          totalCount={TRC_QUEST_CATALOGUE.length}
+          hiddenByHub={anyHubOpen}
+          onOpenDispatchHub={onOpenDispatchHub}
+          onNavigateWaypoint={() => onNavigateQuestWaypoint()}
+        />
         </div>
       </div>
 
@@ -763,6 +1120,97 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           />
         )}
 
+        <VenturesPanel
+          open={Boolean(venturesHubTab)}
+          activeTab={venturesHubTab ?? 'properties'}
+          onChangeTab={onOpenVenturesHub}
+          onClose={onCloseVenturesHub}
+          cityId={hud.cityId}
+          cityName={hud.cityName}
+          venturesState={hud.venturesState}
+          careerStanding={hud.identity.careerStanding}
+          credentialCount={hud.identity.earnedCredentialCount}
+          favorBalance={hud.shared.favorBalance}
+          onLeaseProperty={onLeaseProperty}
+          onAcquireProperty={onAcquireProperty}
+          onMaintainProperty={onMaintainProperty}
+          onLaunchVenture={onLaunchVenture}
+          onRunVentureCycle={onRunVentureCycle}
+          onHireStaff={onHireStaff}
+          onApplyPermit={onApplyPermit}
+          onRelocateCity={onRelocateCity}
+          onSendRemittance={onSendRemittance}
+        />
+
+        <ConsequencesPanel
+          open={Boolean(consequencesHubTab)}
+          activeTab={consequencesHubTab ?? 'civic'}
+          onChangeTab={onOpenConsequencesHub}
+          onClose={onCloseConsequencesHub}
+          cityId={hud.cityId}
+          cityName={hud.cityName}
+          consequencesState={hud.consequencesState}
+          onOpenCase={onOpenCivicCase}
+          onAttendHearing={onAttendHearing}
+          onCompleteService={onCompleteService}
+          onCompleteSafetyCourse={onCompleteSafetyCourse}
+          onAdvanceLifeStage={onAdvanceLifeStage}
+          onUpdateLegacyPlan={onUpdateLegacyPlan}
+          onRetirePermanently={onRetirePermanently}
+          onRecordCanonicalDeath={onRecordCanonicalDeath}
+        />
+
+        <ProductionPanel
+          open={Boolean(productionHubTab)}
+          activeTab={productionHubTab ?? 'settings'}
+          onChangeTab={onOpenProductionHub}
+          onClose={onCloseProductionHub}
+          cityId={hud.cityId}
+          cityName={hud.cityName}
+          productionState={hud.productionState}
+          diagnostics={{
+            araLoadedCount: hud.araLoadedCount,
+            araTotalCount: hud.araTotalCount,
+            araVehiclesLoaded: hud.araVehiclesLoaded,
+            araVehiclesTotal: hud.araVehiclesTotal,
+            worldModelsLoaded: hud.worldModelsLoaded,
+            worldModelsTotal: hud.worldModelsTotal,
+            authoritySummary:
+              hud.production.authorityMode === 'trc_authoritative'
+                ? 'TRC Authoritative'
+                : 'Local Predictive (TRC-Ready)',
+          }}
+          onUpdateSettings={onUpdateProductionSettings}
+          onSetTelemetryConsent={onSetTelemetryConsent}
+          onDismissTelemetryPrompt={onDismissTelemetryPrompt}
+          onAcknowledgeNotice={onAcknowledgeNotice}
+          onToggleFollowCharacter={onToggleFollowWorldCharacter}
+          onMeetWorldCharacter={onMeetWorldCharacter}
+          onAdvanceWorldSim={onAdvanceWorldSim}
+          onSubmitFeedback={onSubmitFeedback}
+        />
+
+        {dispatchHubTab && (
+          <QuestDispatchPanel
+            cityId={hud.cityId}
+            activeTab={dispatchHubTab}
+            dispatchState={hud.questDispatchState}
+            activeQuest={hud.activeQuest}
+            onSelectTab={onOpenDispatchHub}
+            onAcceptAndTrack={onAcceptAndTrackQuest}
+            onResolveDecision={onResolveQuestDecision}
+            onNavigateQuestWaypoint={(qId) => {
+              onCloseDispatchHub();
+              onNavigateQuestWaypoint(qId);
+            }}
+            onTravelToCity={(targetCity) => {
+              onCloseDispatchHub();
+              onTravelToCityDirect(targetCity);
+            }}
+            onClose={onCloseDispatchHub}
+          />
+        )}
+
         {!anyHubOpen && hud.activeDailyLifeMenu && (
           <DailyLifeMenuModal
             menu={hud.activeDailyLifeMenu}
@@ -832,13 +1280,23 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         {envPanelOpen && (
           <EnvironmentPanel
             timeOfDay={hud.timeOfDay}
+            dayPhaseLabel={hud.dayPhaseLabel}
+            dayNightCycleMode={hud.dayNightCycleMode}
+            dynamicWeatherEnabled={hud.dynamicWeatherEnabled}
             weather={hud.weather}
             fogEnabled={hud.fogEnabled}
+            heatHazeEnabled={hud.heatHazeEnabled}
+            weatherCondition={hud.weatherCondition}
+            weatherConditionLabel={hud.weatherConditionLabel}
             isIndoors={Boolean(hud.activeInteriorName)}
             onSelectPreset={onSelectPreset}
             onSetTimeOfDay={onSetTimeOfDay}
+            onSetCycleMode={onSetCycleMode}
+            onToggleDynamicWeather={onToggleDynamicWeather}
             onToggleRain={() => onSetWeather(hud.weather === 'clear' ? 'rain' : 'clear')}
             onToggleFog={onToggleFog}
+            onToggleHeatHaze={onToggleHeatHaze}
+            onSelectWeatherCondition={onSelectWeatherCondition}
             onClose={onToggleEnvPanel}
           />
         )}
@@ -870,9 +1328,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 <Sun className="w-3.5 h-3.5 text-[#d99b43] mr-1 shrink-0" />
                 {(
                   [
-                    { id: 'golden_hour', label: 'Golden Hour', h: 18.25 },
-                    { id: 'midnight', label: 'Midnight', h: 0.0 },
-                    { id: 'midday', label: 'Midday', h: 12.5 },
+                    { id: 'golden_hour', label: 'Sunset', h: 18.25, testId: 'dock-preset-sunset' },
+                    { id: 'midnight', label: 'Midnight', h: 0.0, testId: 'dock-preset-midnight' },
+                    { id: 'midday', label: 'Midday', h: 12.5, testId: 'dock-preset-midday' },
                   ] as const
                 ).map((preset) => {
                   const diff = Math.abs(hud.timeOfDay - preset.h);
@@ -882,6 +1340,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                       key={preset.id}
                       type="button"
                       tabIndex={-1}
+                      data-testid={preset.testId}
                       onClick={(e) => {
                         e.currentTarget.blur();
                         onSelectPreset(preset.id);
@@ -898,11 +1357,12 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 })}
               </div>
 
-              {/* Rain & Fog Quick Toggles */}
+              {/* Regional Weather Quick Toggles (Storm/Rain, Fog, Heat Haze) */}
               <div className="flex items-center gap-1 pr-2 border-r border-white/12">
                 <button
                   type="button"
                   tabIndex={-1}
+                  data-testid="dock-rain-btn"
                   aria-pressed={hud.weather === 'rain'}
                   onClick={(e) => {
                     e.currentTarget.blur();
@@ -915,11 +1375,12 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                   }`}
                 >
                   <CloudRain className="w-3.5 h-3.5" />
-                  <span>Rain</span>
+                  <span>{hud.cityId === 'lagos' ? 'Storm' : 'Rain'}</span>
                 </button>
                 <button
                   type="button"
                   tabIndex={-1}
+                  data-testid="dock-fog-btn"
                   aria-pressed={hud.fogEnabled}
                   onClick={(e) => {
                     e.currentTarget.blur();
@@ -933,6 +1394,24 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 >
                   <CloudFog className="w-3.5 h-3.5" />
                   <span>Fog</span>
+                </button>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  data-testid="dock-haze-btn"
+                  aria-pressed={hud.heatHazeEnabled}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    onToggleHeatHaze();
+                  }}
+                  className={`px-2 py-1 text-xs rounded flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                    hud.heatHazeEnabled
+                      ? 'bg-[#6b431f] text-white font-medium'
+                      : 'text-[#cfc9bc] hover:text-white hover:bg-white/8'
+                  }`}
+                >
+                  <Waves className="w-3.5 h-3.5" />
+                  <span>Haze</span>
                 </button>
               </div>
 
@@ -1059,6 +1538,34 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                     >
                       <MapPin className="w-3.5 h-3.5" />
                       <span>Plaza</span>
+                    </button>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      data-testid="dock-ventures-btn"
+                      title="Visit district Property Board, Venture Counter & Travel Terminal"
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        onQuickVentures();
+                      }}
+                      className="px-2 py-1 text-xs rounded text-[#e5be78] hover:text-white hover:bg-white/8 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Store className="w-3.5 h-3.5" />
+                      <span>Ventures</span>
+                    </button>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      data-testid="dock-civic-btn"
+                      title="Visit district Civic Desk, Safety Kiosk & Legacy Pavilion"
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        onQuickCivic();
+                      }}
+                      className="px-2 py-1 text-xs rounded text-[#e5be78] hover:text-white hover:bg-white/8 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Landmark className="w-3.5 h-3.5" />
+                      <span>Civic</span>
                     </button>
                   </>
                 )}

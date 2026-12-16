@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   // Pin Turbopack/file-tracing to this app. Game module + public/assets live in-repo.
   turbopack: {
     root: path.join(__dirname),
+    // ara3d builds its model worker from a dynamic URL that Turbopack cannot resolve.
+    rules: {
+      "**/node_modules/ara3d/dist/index.js": {
+        loaders: [path.join(__dirname, "scripts", "ara3d-worker-url-loader.cjs")],
+        as: "*.js",
+      },
+    },
   },
   // Ara 3D Gen ships ESM that Next must transpile for the JAPA Studio module.
   transpilePackages: ["ara3d"],

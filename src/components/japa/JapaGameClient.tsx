@@ -9,6 +9,9 @@ import { TrcPhase3HostPort } from '@/lib/japa/trcPhase3HostPort';
 import { TrcPhase4HostPort } from '@/lib/japa/trcPhase4HostPort';
 import { TrcPhase5HostPort } from '@/lib/japa/trcPhase5HostPort';
 import { TrcPhase6HostPort } from '@/lib/japa/trcPhase6HostPort';
+import { TrcPhase7HostPort } from '@/lib/japa/trcPhase7HostPort';
+import { TrcPhase8HostPort } from '@/lib/japa/trcPhase8HostPort';
+import { TrcPhase9HostPort } from '@/lib/japa/trcPhase9HostPort';
 
 const JapaWorldModule = dynamic(
   () => import('@/games/japa/studio/JapaWorldModule').then((mod) => mod.JapaWorldModule),
@@ -104,6 +107,24 @@ export function JapaGameClient({
     );
   }, [identity, bridge, hostAdapter]);
 
+  const phase7HostPort = useMemo(() => {
+    const id = hostAdapter.getAuthenticatedIdentity();
+    const saved = hostAdapter.loadPlayerState();
+    return new TrcPhase7HostPort(identity, bridge, id.playerCharacterId, saved?.cityId ?? 'lagos');
+  }, [identity, bridge, hostAdapter]);
+
+  const phase8HostPort = useMemo(() => {
+    const id = hostAdapter.getAuthenticatedIdentity();
+    const saved = hostAdapter.loadPlayerState();
+    return new TrcPhase8HostPort(identity, bridge, id.playerCharacterId, saved?.cityId ?? 'lagos');
+  }, [identity, bridge, hostAdapter]);
+
+  const phase9HostPort = useMemo(() => {
+    const id = hostAdapter.getAuthenticatedIdentity();
+    const saved = hostAdapter.loadPlayerState();
+    return new TrcPhase9HostPort(identity, bridge, id.playerCharacterId, saved?.cityId ?? 'lagos');
+  }, [identity, bridge, hostAdapter]);
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-neutral-950">
       <JapaWorldModule
@@ -113,6 +134,9 @@ export function JapaGameClient({
         phase4HostPort={phase4HostPort}
         phase5HostPort={phase5HostPort}
         phase6HostPort={phase6HostPort}
+        phase7HostPort={phase7HostPort}
+        phase8HostPort={phase8HostPort}
+        phase9HostPort={phase9HostPort}
       />
     </div>
   );

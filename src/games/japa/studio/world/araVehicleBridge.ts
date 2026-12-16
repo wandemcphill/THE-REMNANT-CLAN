@@ -1,13 +1,28 @@
 import * as THREE from 'three';
 import { createCharacter } from 'ara3d';
 import { AraVehicleSpec } from '../contracts/types';
+import { AraVehiclePrototypeCache, getAraVehicleCacheKey } from '../sim/trafficAraSpecs';
+
+export { getAraVehicleCacheKey };
+
+export const MAX_CONCURRENT_ARA_VEHICLE_BUILDS = 2;
 
 export interface LoadedAraVehicle {
   scene: THREE.Group;
   driverSeatLocal: THREE.Vector3;
   exitOffsetLocal: THREE.Vector3;
   size: THREE.Vector3;
+  /** True when backed by a module-cached Ara prototype whose GPU buffers must not be disposed per instance. */
+  isSharedPrototypeClone?: boolean;
   dispose: () => void;
+}
+
+export interface AraVehiclePrototype {
+  rawScene: THREE.Object3D;
+  meshOffset: { x: number; y: number; z: number };
+  driverSeatLocal: { x: number; y: number; z: number };
+  exitOffsetLocal: { x: number; y: number; z: number };
+  size: { x: number; y: number; z: number };
 }
 
 /**
@@ -51,6 +66,7 @@ export function computeAraVehicleAlignment(
 
 function disposeObjectTree(root: THREE.Object3D): void {
   root.traverse((obj) => {
+    if (obj.userData?.sharedAssetMesh) return;
     if ((obj as THREE.Mesh).isMesh) {
       const mesh = obj as THREE.Mesh;
       mesh.geometry?.dispose();
@@ -58,7 +74,12 @@ function disposeObjectTree(root: THREE.Object3D): void {
       for (const mat of mats) {
         if (!mat) continue;
         for (const val of Object.values(mat)) {
-          if (val && typeof val === 'object' && 'isTexture' in val && typeof (val as THREE.Texture).dispose === 'function') {
+          if (
+            val &&
+            typeof val === 'object' &&
+            'isTexture' in val &&
+            typeof (val as THREE.Texture).dispose === 'function'
+          ) {
             (val as THREE.Texture).dispose();
           }
         }
@@ -69,14 +90,88 @@ function disposeObjectTree(root: THREE.Object3D): void {
 }
 
 /**
- * Builds a real Ara 3D vehicle GLB (danfo, keke, bus, saloon, suv, car, motorcycle, etc.)
- * via ara3d's background worker and returns a centered, ground-flush Three.js Group
- * together with the exact millimeter-aligned driver seat offset.
+ * Wraps a raw Ara vehicle prop scene into an aligned prototype ready to be
+ * cloned across any number of parked, drivable, or ambient traffic vehicles.
  */
-export async function loadAraVehicleProp(
+export function buildAraVehiclePrototypeFromScene(rawScene: THREE.Object3D): AraVehiclePrototype {
+  rawScene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(rawScene);
+  if (!isFinite(box.min.x) || !isFinite(box.max.x)) {
+    box.set(new THREE.Vector3(-0.9, 0, -2.1), new THREE.Vector3(0.9, 1.5, 2.1));
+  }
+  const aligned = computeAraVehicleAlignment(box.min, box.max);
+  rawScene.position.set(aligned.meshOffset.x, aligned.meshOffset.y, aligned.meshOffset.z);
+
+  rawScene.traverse((obj) => {
+    obj.userData.sharedAssetMesh = true;
+  });
+
+  return {
+    rawScene,
+    meshOffset: aligned.meshOffset,
+    driverSeatLocal: aligned.driverSeatLocal,
+    exitOffsetLocal: aligned.exitOffsetLocal,
+    size: aligned.size,
+  };
+}
+
+/**
+ * Clones a cached Ara vehicle prototype into an independent scene-graph instance
+ * sharing its prototype geometries, materials, and textures.
+ *
+ * Every node is tagged `userData.sharedAssetMesh = true` and `dispose()` only
+ * detaches the clone from its parent, keeping cached GPU buffers safely outside
+ * district and traffic disposal paths.
+ */
+export function cloneAraVehiclePrototype(
+  prototype: AraVehiclePrototype,
   spec: AraVehicleSpec,
   isSoftwareGl: boolean,
-): Promise<LoadedAraVehicle> {
+): LoadedAraVehicle {
+  const wrapper = new THREE.Group();
+  wrapper.name = `ara_vehicle:${spec.body ?? spec.vehicle}`;
+  wrapper.userData.sharedAssetMesh = true;
+
+  const clonedScene = prototype.rawScene.clone(true);
+  clonedScene.position.set(
+    prototype.meshOffset.x,
+    prototype.meshOffset.y,
+    prototype.meshOffset.z,
+  );
+  clonedScene.traverse((obj) => {
+    obj.userData.sharedAssetMesh = true;
+    if ((obj as THREE.Mesh).isMesh) {
+      const mesh = obj as THREE.Mesh;
+      mesh.castShadow = !isSoftwareGl;
+      mesh.receiveShadow = true;
+    }
+  });
+  wrapper.add(clonedScene);
+
+  return {
+    scene: wrapper,
+    driverSeatLocal: new THREE.Vector3(
+      prototype.driverSeatLocal.x,
+      prototype.driverSeatLocal.y,
+      prototype.driverSeatLocal.z,
+    ),
+    exitOffsetLocal: new THREE.Vector3(
+      prototype.exitOffsetLocal.x,
+      prototype.exitOffsetLocal.y,
+      prototype.exitOffsetLocal.z,
+    ),
+    size: new THREE.Vector3(prototype.size.x, prototype.size.y, prototype.size.z),
+    isSharedPrototypeClone: true,
+    dispose: () => {
+      // Detach this clone only; never dispose shared cached prototype GPU buffers.
+      if (wrapper.parent) {
+        wrapper.parent.remove(wrapper);
+      }
+    },
+  };
+}
+
+async function buildAraVehiclePrototype(spec: AraVehicleSpec): Promise<AraVehiclePrototype> {
   const vehicleStyle: Record<string, unknown> = {
     color: spec.color,
     accentColor: spec.accentColor,
@@ -113,42 +208,43 @@ export async function loadAraVehicleProp(
     throw new Error(`Ara did not export vehicle prop for ${spec.vehicle}/${spec.body ?? 'base'}`);
   }
 
-  const wrapper = new THREE.Group();
-  wrapper.name = `ara_vehicle:${spec.body ?? spec.vehicle}`;
+  return buildAraVehiclePrototypeFromScene(prop.scene);
+}
 
-  const rawScene = prop.scene;
-  rawScene.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(rawScene);
-  const aligned = computeAraVehicleAlignment(box.min, box.max);
+let sharedAraVehicleCache: AraVehiclePrototypeCache<
+  AraVehiclePrototype,
+  LoadedAraVehicle,
+  boolean
+> | null = null;
 
-  rawScene.position.set(aligned.meshOffset.x, aligned.meshOffset.y, aligned.meshOffset.z);
-  rawScene.traverse((obj) => {
-    if ((obj as THREE.Mesh).isMesh) {
-      const mesh = obj as THREE.Mesh;
-      mesh.castShadow = !isSoftwareGl;
-      mesh.receiveShadow = true;
-    }
-  });
-  wrapper.add(rawScene);
+function getSharedAraVehicleCache(
+  isSoftwareGl: boolean,
+): AraVehiclePrototypeCache<AraVehiclePrototype, LoadedAraVehicle, boolean> {
+  if (!sharedAraVehicleCache) {
+    sharedAraVehicleCache = new AraVehiclePrototypeCache<
+      AraVehiclePrototype,
+      LoadedAraVehicle,
+      boolean
+    >({
+      maxConcurrentBuilds: isSoftwareGl ? 1 : MAX_CONCURRENT_ARA_VEHICLE_BUILDS,
+      buildPrototype: buildAraVehiclePrototype,
+      clonePrototype: cloneAraVehiclePrototype,
+    });
+  }
+  return sharedAraVehicleCache;
+}
 
-  return {
-    scene: wrapper,
-    driverSeatLocal: new THREE.Vector3(
-      aligned.driverSeatLocal.x,
-      aligned.driverSeatLocal.y,
-      aligned.driverSeatLocal.z,
-    ),
-    exitOffsetLocal: new THREE.Vector3(
-      aligned.exitOffsetLocal.x,
-      aligned.exitOffsetLocal.y,
-      aligned.exitOffsetLocal.z,
-    ),
-    size: new THREE.Vector3(aligned.size.x, aligned.size.y, aligned.size.z),
-    dispose: () => {
-      if (wrapper.parent) {
-        wrapper.parent.remove(wrapper);
-      }
-      disposeObjectTree(wrapper);
-    },
-  };
+/**
+ * Loads (or clones from the module-level concurrency-capped cache) a real Ara 3D
+ * vehicle GLB (danfo, keke, bus, saloon, suv, muscle, car, motorcycle, etc.).
+ *
+ * Each unique (vehicle, body, colour, accent, livery, variant) prototype is built
+ * once and cached outside district disposal paths, then cloned for every parked,
+ * drivable, or ambient traffic vehicle.
+ */
+export async function loadAraVehicleProp(
+  spec: AraVehicleSpec,
+  isSoftwareGl: boolean,
+): Promise<LoadedAraVehicle> {
+  return getSharedAraVehicleCache(isSoftwareGl).acquireClone(spec, isSoftwareGl);
 }
