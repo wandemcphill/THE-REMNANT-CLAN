@@ -3,6 +3,7 @@ import { getRuntimeArenaService, resolveNextRequestArenaAuth, type ArenaRequestA
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import { productionTycoonLedgerDeps } from "@/lib/finance/property-tycoon-ledger-supabase";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { InMemoryChatStore, supabaseChatStore, TycoonChatService } from "./chat";
 import { InMemoryRoomStore } from "./memory-store";
 import { PropertyTycoonService, type ServiceResult } from "./service";
 import { supabaseRoomStore } from "./supabase-room-store";
@@ -52,6 +53,18 @@ export function getRuntimeTycoonService(): PropertyTycoonService {
     },
   });
   return singleton;
+}
+
+let chatSingleton: TycoonChatService | null = null;
+let rehearsalChat: InMemoryChatStore | null = null;
+
+export function getRuntimeChatService(): TycoonChatService {
+  getRuntimeTycoonService(); // feature gate + room store initialisation
+  if (chatSingleton) return chatSingleton;
+  const persistent = process.env.TRC_ARENA_DB_ENABLED === "1";
+  rehearsalChat ??= new InMemoryChatStore();
+  chatSingleton = new TycoonChatService({ rooms: runtimeRooms as RoomStore, store: persistent ? supabaseChatStore() : rehearsalChat });
+  return chatSingleton;
 }
 
 export class TycoonUnavailableError extends Error {}
