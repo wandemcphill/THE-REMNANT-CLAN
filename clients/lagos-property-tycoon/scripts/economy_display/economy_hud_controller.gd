@@ -193,7 +193,7 @@ func _apply_layout() -> void:
 	_side.offset_right = -10
 	_side.offset_left = -10 - w
 	_side.offset_top = 64
-	_side.offset_bottom = maxf(260.0, size.y - 150.0)
+	_side.offset_bottom = minf(64.0 + 400.0, maxf(260.0, size.y - 150.0))
 	_side.visible = not compact or _tabs.current_tab >= 0
 	var left := get_node_or_null("PlayersPanel") as Control
 	if left:
@@ -230,11 +230,11 @@ func toast(text: String, color: Color = UiKit.TEXT) -> void:
 	l.custom_minimum_size = Vector2(300, 0)
 	l.add_theme_stylebox_override("normal", UiKit.style(Color(0.05, 0.06, 0.1, 0.9), 8, PANEL_BORDER_FALLBACK, 8))
 	_toasts.add_child(l)
-	while _toasts.get_child_count() > 5:
+	while _toasts.get_child_count() > 3:
 		var old := _toasts.get_child(0)
 		_toasts.remove_child(old)
 		old.queue_free()
-	get_tree().create_timer(5.0).timeout.connect(func():
+	get_tree().create_timer(4.0).timeout.connect(func():
 		if is_instance_valid(l):
 			l.queue_free())
 
