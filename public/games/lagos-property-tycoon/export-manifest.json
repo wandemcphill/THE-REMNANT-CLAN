@@ -1,0 +1,49 @@
+{
+  "game": "lagos-property-tycoon",
+  "godot": "4.3.stable.official.77dcf97d8",
+  "threads": false,
+  "renderer": "gl_compatibility",
+  "exportedAt": "2026-12-16T11:42:44.743Z",
+  "files": [
+    {
+      "name": "index.apple-touch-icon.png",
+      "bytes": 12153,
+      "sha256": "23da881fef0392ef6c3b417368502450ff17953a4b18d054beacb79433d4452a"
+    },
+    {
+      "name": "index.audio.worklet.js",
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+    },
+    {
+      "name": "index.html",
+      "bytes": 4904,
+      "sha256": "53915e98afd42c96af89222a4b07276f53ea051d9d9d8d0a6ced3295d9856843"
+    },
+    {
+      "name": "index.icon.png",
+      "bytes": 5678,
+      "sha256": "44e7564ec837660c7e25b924d17a0375819ffad005927aeff47e310f2c727f45"
+    },
+    {
+      "name": "index.js",
+      "bytes": 331495,
+      "sha256": "8b649683883a8be172e229a0479503d50cd5245ebf87aa71fda70bf720824075"
+    },
+    {
+      "name": "index.pck",
+      "bytes": 591744,
+      "sha256": "397827b98b140602c486125feb61f920ab13fbf1e1bcbd8142e7ee7d9994822a"
+    },
+    {
+      "name": "index.png",
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+    },
+    {
+      "name": "index.wasm",
+      "bytes": 35376909,
+      "sha256": "fe5cebc590758c10bc4469be5a591e28edbde5ec8f458f21baeb83db50d028b9"
+    }
+  ]
+}
