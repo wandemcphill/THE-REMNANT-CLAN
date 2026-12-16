@@ -53,7 +53,7 @@ export type SpectatorStagePayload =
       projection: ProjectedMatchState;
     }
   | {
-      gameType: "dice_race" | "drop_zone" | "roll_and_drop" | "quiz_game_show" | "box_battle";
+      gameType: "dice_race" | "drop_zone" | "roll_and_drop" | "quiz_game_show" | "box_battle" | "property_tycoon";
       projection: ProjectedMatchState;
       board: "projection_only";
     };

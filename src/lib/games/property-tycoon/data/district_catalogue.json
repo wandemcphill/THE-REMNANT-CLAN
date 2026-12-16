@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "districts": [
+    { "id": "badagry", "name": "Badagry", "color_hex": "#8D6E63", "accent_hex": "#D7CCC8", "architecture_style": "coastal_heritage", "tier": 1, "description": "Historic coastal corridor with emerging resort land." },
+    { "id": "epe", "name": "Epe", "color_hex": "#2E7D32", "accent_hex": "#A5D6A7", "architecture_style": "lagoon_eco", "tier": 1, "description": "Lush lagoon frontier ripe for master-planned estates." },
+    { "id": "apapa", "name": "Apapa", "color_hex": "#546E7A", "accent_hex": "#B0BEC5", "architecture_style": "industrial_port", "tier": 2, "description": "Heavy logistics, warehousing, and maritime transport corridor." },
+    { "id": "surulere", "name": "Surulere", "color_hex": "#E65100", "accent_hex": "#FFCC80", "architecture_style": "urban_vibrant", "tier": 2, "description": "Lagos entertainment heartland and stadium residential blocks." },
+    { "id": "yaba", "name": "Yaba", "color_hex": "#00838F", "accent_hex": "#80DEEA", "architecture_style": "tech_campus", "tier": 3, "description": "Innovation hubs, startups, and modern digital campuses." },
+    { "id": "ikeja", "name": "Ikeja", "color_hex": "#283593", "accent_hex": "#9FA8DA", "architecture_style": "commercial_capital", "tier": 3, "description": "Mainland commercial powerhouse and GRA executive villas." },
+    { "id": "lagos_island", "name": "Lagos Island", "color_hex": "#B71C1C", "accent_hex": "#EF9A9A", "architecture_style": "dense_trading", "tier": 3, "description": "Bustling trading quarters, historic markets, and marina towers." },
+    { "id": "ajah", "name": "Ajah", "color_hex": "#558B2F", "accent_hex": "#C5E1A5", "architecture_style": "suburban_estate", "tier": 3, "description": "Rapidly expanding palm-lined residential communities." },
+    { "id": "lekki", "name": "Lekki", "color_hex": "#00ACC1", "accent_hex": "#80DEEA", "architecture_style": "contemporary_luxury", "tier": 4, "description": "Contemporary waterfront apartments, malls, and expressway estates." },
+    { "id": "victoria_island", "name": "Victoria Island", "color_hex": "#F5C542", "accent_hex": "#FFF59D", "architecture_style": "financial_highrise", "tier": 5, "description": "Premier financial district, upscale dining, and corporate towers." },
+    { "id": "ikoyi", "name": "Ikoyi", "color_hex": "#2CEAA3", "accent_hex": "#B9F6CA", "architecture_style": "ultra_luxury_estate", "tier": 5, "description": "Tree-lined private sanctuaries and exclusive waterfront residences." },
+    { "id": "eko_atlantic", "name": "Eko Atlantic", "color_hex": "#FF4D2E", "accent_hex": "#FFAB91", "architecture_style": "futuristic_skyline", "tier": 6, "description": "Flagship oceanfront skyline with iconic architectural spires." }
+  ]
+}

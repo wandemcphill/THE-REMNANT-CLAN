@@ -50,6 +50,9 @@ const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string
   drop_zone: ["drop", "award_tokens", "complete_match"],
   roll_and_drop: ["roll", "drop", "unlock_roll", "complete_match"],
   chase: ["submit_hot_seat", "submit_chaser", "advance_turn", "force_timeout", "forfeit"],
+  // Property Tycoon is deliberately NOT dispatchable through the generic actions route: its
+  // intents carry per-seat tokens, rate limits and ledger gates and go through /api/property-tycoon/*.
+  property_tycoon: [],
 };
 
 /** Actor field the engine reads for each contestant command. */
@@ -61,6 +64,7 @@ const ACTOR_FIELD: Record<ArenaCommandAction["gameType"], "userId" | "playerId">
   drop_zone: "playerId",
   roll_and_drop: "playerId",
   chase: "userId",
+  property_tycoon: "userId",
 };
 
 const ARENA_GAME_TYPES = Object.keys(ARENA_ACTION_TYPES) as ArenaCommandAction["gameType"][];
@@ -136,6 +140,9 @@ export function participantIdsForEngine(engine: OrchestratedEngineState): Set<st
       break;
     case "chase":
       engine.state.participantIds.forEach((id) => ids.add(id));
+      break;
+    case "property_tycoon":
+      engine.state.players.forEach((p) => ids.add(p.id));
       break;
   }
   return ids;

@@ -1,7 +1,8 @@
 import { createServiceRoleClient } from "@/lib/automation-auth";
 
-const ROOM_GIFT_CONTEXT_TYPES = new Set([
+export const ROOM_GIFT_CONTEXT_TYPES = new Set([
   "chase",
+  "property_tycoon",
   "quiz_arena",
   "penalty_clash",
   "quiz_game_show",

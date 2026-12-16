@@ -35,6 +35,11 @@ kaly.txt
 Kingdom Family App Prototype.html
 Kingdom Family Founder Documents.html
 
+# Godot raffle client local editor cache / exports
+clients/trc-raffle-platform/.godot/
+clients/trc-raffle-platform/**/*.import
+clients/trc-raffle-platform/export/
+
 # JAPA asset pipeline — large originals / staging stay local
 japa/staging/
 japa/studio-handoff/
@@ -54,3 +59,8 @@ public/assets/animations/universal/*
 !public/assets/animations/universal/glb/
 public/assets/animations/universal/glb/*
 !public/assets/animations/universal/glb/*.glb
+
+# Lagos Property Tycoon Godot editor cache
+clients/lagos-property-tycoon/.godot/
+clients/lagos-property-tycoon/**/*.import
+

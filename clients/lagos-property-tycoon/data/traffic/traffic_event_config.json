@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0.0",
+  "traffic_zones": [
+    {
+      "zone_id": "gridlock_lekki_expressway",
+      "district_id": "lekki",
+      "title": "LAGOS TRAFFIC WAHALA!",
+      "message": "Welcome to Lekki traffic. Your property tour has become a waiting exercise.",
+      "affected_tile_indices": [21, 22, 23],
+      "intensity": "SEVERE",
+      "vehicle_queue_count": 10,
+      "turn_delay": 1,
+      "alternative_route_cost": 40000,
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav"
+    },
+    {
+      "zone_id": "gridlock_apapa_port",
+      "district_id": "apapa",
+      "title": "APAPA TRANSPORT CONGESTION!",
+      "message": "Heavy container trailers have locked down the Apapa corridor.",
+      "affected_tile_indices": [4, 5, 6],
+      "intensity": "HIGH",
+      "vehicle_queue_count": 9,
+      "turn_delay": 1,
+      "alternative_route_cost": 35000,
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav"
+    },
+    {
+      "zone_id": "gridlock_vi_bridge",
+      "district_id": "victoria_island",
+      "title": "VICTORIA ISLAND RUSH-HOUR GRIDLOCK!",
+      "message": "Evening bridge traffic has frozen the financial corridor.",
+      "affected_tile_indices": [25, 26, 27],
+      "intensity": "HIGH",
+      "vehicle_queue_count": 8,
+      "turn_delay": 1,
+      "alternative_route_cost": 55000,
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav"
+    },
+    {
+      "zone_id": "gridlock_lagos_island",
+      "district_id": "lagos_island",
+      "title": "LAGOS ISLAND MARKET CONGESTION!",
+      "message": "Trading carts and commercial buses have slowed Marina to a crawl.",
+      "affected_tile_indices": [17, 18, 19],
+      "intensity": "MODERATE",
+      "vehicle_queue_count": 7,
+      "turn_delay": 1,
+      "alternative_route_cost": 30000,
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav"
+    },
+    {
+      "zone_id": "gridlock_ikeja_allen",
+      "district_id": "ikeja",
+      "title": "IKEJA COMMERCIAL GRIDLOCK!",
+      "message": "Roundabout bottlenecks have temporarily restricted mainland express lanes.",
+      "affected_tile_indices": [13, 14, 15],
+      "intensity": "MODERATE",
+      "vehicle_queue_count": 7,
+      "turn_delay": 1,
+      "alternative_route_cost": 32000,
+      "audio_ref": "res://assets/audio/traffic_gridlock.wav"
+    }
+  ]
+}

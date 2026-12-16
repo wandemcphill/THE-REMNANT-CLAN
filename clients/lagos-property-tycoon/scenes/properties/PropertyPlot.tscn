@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/property_display/property_plot_node.gd" id="1_plot"]
+
+[node name="PropertyPlot" type="Node3D"]
+script = ExtResource("1_plot")
+
+[node name="BuildingMount" type="Node3D" parent="."]
+
+[node name="UtilityMount" type="Node3D" parent="."]

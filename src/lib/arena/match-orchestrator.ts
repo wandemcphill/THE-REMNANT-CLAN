@@ -78,6 +78,18 @@ import {
   submitHotSeatAnswer,
   type ChaseMatchState,
 } from "@/lib/games/chase";
+import {
+  abandonTycoonMatch,
+  applyAuthorisedTopUp,
+  applyTycoonIntent,
+  tickTycoon,
+} from "@/lib/games/property-tycoon/engine";
+import { computeStandings } from "@/lib/games/property-tycoon/economy";
+import type {
+  TycoonEventOut,
+  TycoonIntentType,
+  TycoonState,
+} from "@/lib/games/property-tycoon/types";
 
 export interface ReconnectSyncResponse {
   snapshot: ProjectedMatchState;
@@ -290,6 +302,32 @@ export type ArenaCommandAction =
       gameType: "chase";
       type: "forfeit";
       userId: string;
+    }
+  | {
+      /** Player intent. `userId` is always resolved from the authenticated session, never the body. */
+      gameType: "property_tycoon";
+      type: "intent";
+      userId: string;
+      intentType: TycoonIntentType;
+      payload?: Record<string, unknown>;
+      expectedVersion?: number;
+    }
+  | {
+      /** Server-only time progression + presence sync (never reachable from the public actions route). */
+      gameType: "property_tycoon";
+      type: "tick";
+      connected?: Record<string, boolean>;
+    }
+  | {
+      gameType: "property_tycoon";
+      type: "abandon";
+    }
+  | {
+      /** Server-only: credited after the ledger confirmed a capital top-up payment. */
+      gameType: "property_tycoon";
+      type: "topup";
+      userId: string;
+      packId: string;
     };
 
 export type OrchestratedEngineState =
@@ -308,13 +346,44 @@ export type OrchestratedEngineState =
   | { gameType: "dice_race"; state: DiceRaceState; seq: number }
   | { gameType: "drop_zone"; state: DropZoneState; seq: number }
   | { gameType: "roll_and_drop"; state: RollAndDropState; seq: number }
-  | { gameType: "chase"; state: ChaseMatchState; seq?: number };
+  | { gameType: "chase"; state: ChaseMatchState; seq?: number }
+  | { gameType: "property_tycoon"; state: TycoonState; seq: number };
 
 export interface ArenaDispatchResult {
   deduplicated: boolean;
   nextEngine: OrchestratedEngineState;
   emittedEvents: ArenaEventEnvelope[];
   gameShowProjection?: ProjectedGameShowView;
+  /** Property Tycoon only: the intent was refused. State/events may still carry timer progress. */
+  tycoonRejection?: { code: string; reason: string };
+}
+
+function tycoonEventsToEnvelopes(input: {
+  matchId: string;
+  baseSeq: number;
+  occurredAtMs: number;
+  broadcastDelayMs: number;
+  clientActionId: string;
+  events: readonly TycoonEventOut[];
+}): ArenaEventEnvelope[] {
+  return input.events.map((evt, i) =>
+    createArenaEvent({
+      matchId: input.matchId,
+      gameType: "property_tycoon",
+      type: "tycoon.event",
+      seq: input.baseSeq + i + 1,
+      occurredAtMs: input.occurredAtMs,
+      broadcastDelayMs: input.broadcastDelayMs,
+      visibility: evt.visibility,
+      idempotencyKey: `${input.matchId}:${input.clientActionId}:${i}`,
+      payload: {
+        kind: evt.kind,
+        ...(evt.playerId ? { playerId: evt.playerId } : {}),
+        ...(evt.recipientIds ? { recipientIds: evt.recipientIds } : {}),
+        ...evt.payload,
+      },
+    }),
+  );
 }
 
 /**
@@ -911,6 +980,56 @@ export class ArenaMatchCoordinator {
         );
       }
 
+      let tycoonRejection: { code: string; reason: string } | undefined;
+      if (this.engine.gameType === "property_tycoon" && input.action.gameType === "property_tycoon") {
+        const prev = this.engine.state;
+        const baseSeq =
+          this.engine.seq ?? this.eventLog.reduce((max, e) => Math.max(max, e.seq), 0);
+        const act = input.action;
+        let nextState = prev;
+        let outEvents: readonly TycoonEventOut[] = [];
+        if (act.type === "intent") {
+          const res = applyTycoonIntent(prev, {
+            type: act.intentType,
+            actorId: act.userId,
+            clientActionId: input.clientActionId,
+            nowMs: input.occurredAtMs,
+            payload: act.payload,
+            expectedVersion: act.expectedVersion,
+          });
+          nextState = res.state;
+          outEvents = res.events;
+          if (!res.ok) tycoonRejection = { code: res.code, reason: res.reason };
+        } else if (act.type === "tick") {
+          const res = tickTycoon(prev, input.occurredAtMs, { connected: act.connected });
+          nextState = res.state;
+          outEvents = res.events;
+        } else if (act.type === "abandon") {
+          const res = abandonTycoonMatch(prev, input.occurredAtMs);
+          nextState = res.state;
+          outEvents = res.events;
+        } else {
+          const res = applyAuthorisedTopUp(prev, {
+            playerId: act.userId,
+            packId: act.packId,
+            nowMs: input.occurredAtMs,
+          });
+          nextState = res.state;
+          outEvents = res.events;
+          if (!res.ok) tycoonRejection = { code: res.code, reason: res.reason };
+        }
+        const envelopes = tycoonEventsToEnvelopes({
+          matchId: prev.matchId,
+          baseSeq,
+          occurredAtMs: input.occurredAtMs,
+          broadcastDelayMs: this.broadcastDelayMs,
+          clientActionId: input.clientActionId,
+          events: outEvents,
+        });
+        this.engine = { gameType: "property_tycoon", state: nextState, seq: baseSeq + envelopes.length };
+        emittedEvents.push(...envelopes);
+      }
+
       if (emittedEvents.length > 0) {
         const ordered = dedupeAndOrderEvents([...this.eventLog, ...emittedEvents], 0);
         this.eventLog.length = 0;
@@ -921,6 +1040,7 @@ export class ArenaMatchCoordinator {
         deduplicated: false,
         nextEngine: this.engine,
         emittedEvents,
+        ...(tycoonRejection ? { tycoonRejection } : {}),
         ...(this.engine.gameType === "quiz_game_show"
           ? { gameShowProjection: projectGameShowForViewer(this.engine.state, "spectator") }
           : {}),
@@ -1093,6 +1213,27 @@ export class ArenaMatchCoordinator {
         penaltyRound: null,
         winnerId: ch.winnerId,
         chaseView,
+      };
+    } else if (this.engine.gameType === "property_tycoon") {
+      // Generic arena projection exposes only lobby-safe facts. The full board view is served by
+      // `projectTycoonForViewer` through the dedicated /api/property-tycoon routes.
+      const pt = this.engine.state;
+      const standings = pt.result?.standings ?? computeStandings(pt);
+      const scores: Record<string, number> = {};
+      for (const row of standings) scores[row.playerId] = row.netWorth;
+      authState = {
+        matchId: pt.matchId,
+        gameType: "property_tycoon",
+        status: pt.status === "COMPLETED" ? "completed" : "live",
+        seq: this.engine.seq,
+        round: pt.round,
+        scores,
+        eliminatedUserIds: pt.players.filter((p) => p.isBankrupt).map((p) => p.id),
+        activeQuestion: null,
+        upcomingQuestions: [],
+        submissionsByUser: {},
+        penaltyRound: null,
+        winnerId: pt.result?.winnerId ?? null,
       };
     } else {
       const rd = this.engine.state;

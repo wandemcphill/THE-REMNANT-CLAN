@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/checkpoints/agbero_toll_gate.glb" id="1_gate"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/yellow_danfo.glb" id="2_danfo"]
+[ext_resource type="AudioStream" path="res://assets/audio/danfo_horn.wav" id="3_sfx"]
+
+[node name="AgberoEvent" type="Node3D"]
+
+[node name="RoadsideGate" parent="." instance=ExtResource("1_gate")]
+
+[node name="WaitingDanfo" parent="." instance=ExtResource("2_danfo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
+
+[node name="StreetAudio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_sfx")
+autoplay = true

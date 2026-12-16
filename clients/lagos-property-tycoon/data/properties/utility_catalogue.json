@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "utilities": [
+    {
+      "id": "util_solar_inverter",
+      "name": "Solar & Inverter Array",
+      "category": "ELECTRICITY",
+      "cost": 95000,
+      "rent_bonus_pct": 18,
+      "event_mitigation": ["evt_nepa_light", "evt_generator_breakdown"],
+      "model_ref": "res://assets/utilities/solar_array.glb",
+      "description": "Rooftop solar panels and hybrid inverter protecting against NEPA outages."
+    },
+    {
+      "id": "util_backup_generator",
+      "name": "Soundproof Estate Generator",
+      "category": "ELECTRICITY",
+      "cost": 65000,
+      "rent_bonus_pct": 10,
+      "event_mitigation": ["evt_nepa_light"],
+      "model_ref": "res://assets/utilities/backup_generator.glb",
+      "description": "Heavy-duty standby diesel generator keeping estate power running."
+    },
+    {
+      "id": "util_borehole_tank",
+      "name": "Borehole & Overhead Storage Tank",
+      "category": "WATER",
+      "cost": 70000,
+      "rent_bonus_pct": 12,
+      "event_mitigation": ["evt_water_tanker"],
+      "model_ref": "res://assets/utilities/water_borehole_tank.glb",
+      "description": "Independent deep borehole with elevated black storage tanks."
+    },
+    {
+      "id": "util_waste_drainage",
+      "name": "Waste & Drainage Infrastructure",
+      "category": "WASTE_SANITATION",
+      "cost": 55000,
+      "rent_bonus_pct": 8,
+      "event_mitigation": ["evt_lawma_visit"],
+      "model_ref": "res://assets/utilities/waste_unit.glb",
+      "description": "Modern estate drainage channel and scheduled sanitation bins."
+    },
+    {
+      "id": "util_estate_security",
+      "name": "Estate Security & Access Gate",
+      "category": "TRANSPORT_SECURITY",
+      "cost": 85000,
+      "rent_bonus_pct": 15,
+      "event_mitigation": ["evt_omo_onile_fence", "evt_omo_onile_neighbourhood"],
+      "model_ref": "res://assets/checkpoints/agbero_toll_gate.glb",
+      "description": "Gated perimeter access, street lighting, and paved estate approach."
+    }
+  ]
+}

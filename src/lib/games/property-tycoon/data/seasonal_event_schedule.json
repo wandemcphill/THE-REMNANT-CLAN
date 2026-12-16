@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "authoritative_source": "TRC_SERVER_SCHEDULE",
+  "ignore_client_local_clock": true,
+  "rotation_order": [
+    {
+      "schedule_id": "sched_round_2_owambe",
+      "trigger_round": 2,
+      "season_window": "FESTIVE_WEEKEND",
+      "event_id": "evt_owambe_december",
+      "label": "December Owambe Season"
+    },
+    {
+      "schedule_id": "sched_round_4_ileya",
+      "trigger_round": 4,
+      "season_window": "ILEYA_WINDOW",
+      "event_id": "evt_family_ileya",
+      "label": "Ileya Family Obligation"
+    },
+    {
+      "schedule_id": "sched_round_6_christmas",
+      "trigger_round": 6,
+      "season_window": "CHRISTMAS_WINDOW",
+      "event_id": "evt_family_christmas",
+      "label": "Christmas Family Obligation"
+    },
+    {
+      "schedule_id": "sched_round_8_wedding",
+      "trigger_round": 8,
+      "season_window": "OWAMBE_GALA",
+      "event_id": "evt_owambe_wedding",
+      "label": "Lagos Grand Wedding Owambe"
+    }
+  ],
+  "repeat_interval_rounds": 8
+}
