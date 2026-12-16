@@ -108,9 +108,9 @@ describe.skipIf(!LIVE)("property tycoon against the live database", () => {
     // A repeat start by the host is idempotent by design: it returns the SAME match, never a second one.
     const again = await svc.startRoom(users.A, roomId);
     expect(again.ok && again.matchId).toBe(matchId);
-    const { data: m } = await db.from("trc_arena_matches").select("game_type,status,authoritative_state,public_projection").eq("id", matchId).single();
+    const { data: m0 } = await db.from("trc_arena_matches").select("game_type,status,authoritative_state,public_projection").eq("id", matchId).single(); const m = m0!;
     expect(m.game_type).toBe("property_tycoon");
-    const { data: room } = await db.from("trc_property_rooms").select("status,match_id").eq("id", roomId).single();
+    const { data: room0 } = await db.from("trc_property_rooms").select("status,match_id").eq("id", roomId).single(); const room = room0!;
     expect(room.match_id).toBe(matchId);
     expect(room.status).toBe("in_progress");
     // Tycoon matches are registered without trc_arena_participants rows; the room seats are the source of truth
@@ -145,7 +145,7 @@ describe.skipIf(!LIVE)("property tycoon against the live database", () => {
     expect(first.ok, JSON.stringify(first)).toBe(true);
     const second = await svc.submitIntent(cur, matchId, { type: "ROLL_DICE", clientActionId: "live-roll-1", seatToken: tokens[cur] });
     expect(second.ok && second.deduplicated).toBe(true);
-    const { data: m } = await db.from("trc_arena_matches").select("current_seq").eq("id", matchId).single();
+    const { data: m0 } = await db.from("trc_arena_matches").select("current_seq").eq("id", matchId).single(); const m = m0!;
     expect(Number(m.current_seq)).toBeGreaterThan(0);
     const { count } = await db.from("trc_arena_events").select("*", { count: "exact", head: true }).eq("match_id", matchId);
     expect(count ?? 0).toBeGreaterThan(0);
