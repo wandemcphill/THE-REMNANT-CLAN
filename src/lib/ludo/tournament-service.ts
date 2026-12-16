@@ -266,6 +266,8 @@ export class LudoTournamentService {
     });
     await this.store.insertTables(tables);
     await this.store.updateTournament(t.id, { currentRound: 1, launchedAtMs: now });
+    // Tables whose players all readied up during registration start immediately.
+    for (const table of tables.filter((x) => x.status === "ready")) await this.startTable(table.id, false);
     return { ok: true };
   }
 
@@ -340,10 +342,14 @@ export class LudoTournamentService {
   }
 
   /** Completion hook for every ended match; only tournament matches do anything, and only once. */
-  async onMatchEnded(match: MatchRecord): Promise<void> {
-    if (!match.tournamentId || !match.tournamentTableId) return;
-    const table = await this.store.getTable(match.tournamentTableId);
-    if (!table || table.status === "completed") return;
+  async onMatchEnded(hint: MatchRecord): Promise<void> {
+    if (!hint.tournamentId || !hint.tournamentTableId) return;
+    // Never trust the caller's copy: re-read the stored match so only a verified, persisted result can advance a bracket.
+    const match = await this.store.getMatch(hint.id);
+    if (!match || !["completed", "cancelled", "abandoned"].includes(match.status)) return;
+    if (match.tournamentId !== hint.tournamentId || match.tournamentTableId !== hint.tournamentTableId) return;
+    const table = await this.store.getTable(match.tournamentTableId!);
+    if (!table || table.status !== "live" || table.matchId !== match.id) return;
     if (match.status === "completed") {
       // Advancement is derived ONLY from the engine-verified result: the winner must be a seated human of this very match.
       const players = await this.store.getPlayers(match.id);
@@ -500,7 +506,7 @@ export class LudoTournamentService {
             await this.onMatchEnded(m);
             reconciled += 1;
           }
-        } else if (table.status === "live" && !table.matchId) {
+        } else if (table.status === "live" && !table.matchId && (table.readyDeadlineAtMs ?? 0) + 60_000 < now) {
           // A crash between the ready->live claim and match creation: put it back so it restarts.
           await this.store.claimTableStatus(table.id, "live", "ready");
         }
