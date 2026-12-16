@@ -1,10 +1,10 @@
 /**
  * TRC Danfo — Core Simulation, Economy, Road Graph, Encounters, Clock, Mixamo & Bridge Unit Tests
- * Executed via: `npx --yes tsx --test src/games/trc-danfo/tests/core.test.ts`
+ * Executed via: `npx vitest run src/games/trc-danfo/tests/core.test.ts`
  */
 
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { test } from 'vitest';
+import assert from './vitestAssert';
 
 import {
   AUTO_DEALERSHIPS,
