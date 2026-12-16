@@ -24,17 +24,16 @@ const JapaWorldModule = dynamic(
   },
 );
 
-/** Default adult age until TRC supplies a verified date of birth; Phase 4/5 ports require >= 18. */
-const DEFAULT_ADULT_AGE = 26;
-
 function MountedJapaModule({
   identity,
   bridge,
   hostAdapter,
+  ageYears,
 }: {
   identity: JapaTrcIdentity;
   bridge: JapaPlatformBridge;
   hostAdapter: TrcJapaHostAdapter;
+  ageYears: number;
 }) {
   // Host ports read local storage, so build them only once the device gate has passed.
   const ports = useMemo(() => {
@@ -53,14 +52,14 @@ function MountedJapaModule({
         cityId,
         saved?.playerCharacterPreset,
       ),
-      phase4HostPort: new TrcPhase4HostPort(identity, bridge, characterId, cityId, DEFAULT_ADULT_AGE),
-      phase5HostPort: new TrcPhase5HostPort(identity, bridge, characterId, displayName, cityId, DEFAULT_ADULT_AGE),
+      phase4HostPort: new TrcPhase4HostPort(identity, bridge, characterId, cityId, ageYears),
+      phase5HostPort: new TrcPhase5HostPort(identity, bridge, characterId, displayName, cityId, ageYears),
       phase6HostPort: new TrcPhase6HostPort(identity, bridge, characterId, cityId),
-      phase7HostPort: new TrcPhase7HostPort(identity, bridge, characterId, cityId),
-      phase8HostPort: new TrcPhase8HostPort(identity, bridge, characterId, cityId),
-      phase9HostPort: new TrcPhase9HostPort(identity, bridge, characterId, cityId),
+      phase7HostPort: new TrcPhase7HostPort(characterId, cityId),
+      phase8HostPort: new TrcPhase8HostPort(characterId, cityId),
+      phase9HostPort: new TrcPhase9HostPort(characterId, cityId),
     };
-  }, [identity, bridge, hostAdapter]);
+  }, [identity, bridge, hostAdapter, ageYears]);
 
   return <JapaWorldModule hostAdapter={hostAdapter} {...ports} />;
 }
@@ -69,10 +68,13 @@ export function JapaGameClient({
   trcUserId,
   username,
   displayName,
+  ageYears,
 }: {
   trcUserId: string;
   username: string;
   displayName: string;
+  /** Whole years from the member's locked, server-held date of birth. Always 18 or over. */
+  ageYears: number;
 }) {
   const identity = useMemo<JapaTrcIdentity>(
     () => ({
@@ -90,7 +92,7 @@ export function JapaGameClient({
     <div className="relative h-full w-full overflow-hidden bg-[#121417]">
       <JapaErrorBoundary>
         <JapaDeviceGate>
-          <MountedJapaModule identity={identity} bridge={bridge} hostAdapter={hostAdapter} />
+          <MountedJapaModule identity={identity} bridge={bridge} hostAdapter={hostAdapter} ageYears={ageYears} />
         </JapaDeviceGate>
       </JapaErrorBoundary>
     </div>
