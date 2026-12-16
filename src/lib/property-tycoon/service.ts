@@ -112,6 +112,11 @@ export class PropertyTycoonService {
     return Boolean(this.deps.ledger && isLedgerEnabled(this.deps.ledger));
   }
 
+  /** Non-secret capability flags for the client. Real-value is true only with the flag AND the ledger path. */
+  publicConfig(): { enabled: true; realValueEnabled: boolean } {
+    return { enabled: true, realValueEnabled: this.realValueAvailable() };
+  }
+
   async createRoom(userId: string, input: CreateRoomInput): Promise<ServiceResult<{ room: PublicRoomView; session: SeatSession }>> {
     const mode: EconomyMode = (["FRIENDLY", "EQUAL_CAPITAL", "CAPITALIST"] as const).includes(input.mode as EconomyMode)
       ? (input.mode as EconomyMode)
@@ -207,6 +212,19 @@ export class PropertyTycoonService {
     if (!userId) return false;
     if (room.hostUserId === userId || room.invitedUserIds.includes(userId)) return true;
     return Boolean(await this.deps.rooms.getSeat(room.id, userId));
+  }
+
+  /** Room that owns a match, for the play page (host, tournament link, join code visibility rules apply). */
+  async getRoomViewByMatch(userId: string | null, isStaff: boolean, matchId: string): Promise<ServiceResult<{ room: PublicRoomView; viewerIsHost: boolean; viewerReady: boolean }>> {
+    const room = await this.deps.rooms.getRoomByMatchId(matchId);
+    if (!room || !(await this.mayView(room, userId, isStaff))) return fail(404, "NOT_FOUND", "Match not found");
+    const seat = userId ? await this.deps.rooms.getSeat(room.id, userId) : null;
+    return {
+      ok: true,
+      room: await this.viewOf(room, userId),
+      viewerIsHost: Boolean(userId && room.hostUserId === userId),
+      viewerReady: Boolean(seat && seat.leftAtMs === null && seat.ready),
+    };
   }
 
   async joinRoom(userId: string, ref: { roomId?: string; code?: string }): Promise<ServiceResult<{ room: PublicRoomView; session: SeatSession }>> {

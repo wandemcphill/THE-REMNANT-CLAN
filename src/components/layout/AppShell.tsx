@@ -291,6 +291,13 @@ export function AppShell({
                   Game Arena
                 </Link>
                 <Link
+                  href="/property-tycoon"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Property Tycoon
+                </Link>
+                <Link
                   href="/danfo"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"

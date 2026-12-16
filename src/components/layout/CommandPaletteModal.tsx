@@ -255,6 +255,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Swords,
   },
   {
+    href: "/property-tycoon",
+    title: "Lagos Property Tycoon",
+    subtitle: "3D multiplayer Lagos property board game with spectators and tournaments",
+    section: "Live & Games",
+    keywords: "property tycoon monopoly lagos board game plots omo onile agbero tournament spectate",
+    icon: Building2,
+  },
+  {
     href: "/leaderboards",
     title: "Per-Game Leaderboards & Player Level",
     subtitle: "Weekly, seasonal & all-time rankings for Chase, Quiz Arena & Box Games",
