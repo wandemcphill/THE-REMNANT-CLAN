@@ -12,7 +12,7 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { createDiceRaceState } from "@/lib/games/dice-race";
 import { createDropZoneState } from "@/lib/games/drop-zone";
 import { createGameShowState, startTurnQuestion } from "@/lib/games/game-show";
-import { createPenaltyRound } from "@/lib/games/penalty-clash";
+import { getPenaltyClashService } from "@/lib/penalty-clash/runtime";
 import { createRollAndDropState } from "@/lib/games/roll-and-drop";
 
 export const runtime = "nodejs";
@@ -112,40 +112,27 @@ export async function POST(request: Request) {
   const nowMs = Date.now();
   const matchId = randomUUID();
 
+  if (gameType === "penalty_clash") {
+    // Staff launches start the same server-authoritative shootout as every other Penalty Clash entry point.
+    try {
+      const started = await getPenaltyClashService().startHeadToHead({
+        homeUserId: resolvedIds[0],
+        awayUserId: resolvedIds[1],
+        matchId,
+        broadcastDelayMs,
+        penaltiesPerTeam: maxRounds,
+      });
+      return NextResponse.json({ ok: true, matchId: started.matchId, gameType: "penalty_clash", status: "live" }, { status: 201 });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to launch Penalty Clash";
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+  }
+
   let initialEngine: OrchestratedEngineState;
   let initialEvents: ArenaEventEnvelope[] = [];
 
-  if (gameType === "penalty_clash") {
-    const round = createPenaltyRound({
-      matchId,
-      round: 1,
-      shooterId: resolvedIds[0],
-      keeperId: resolvedIds[1],
-    });
-    initialEngine = {
-      gameType: "penalty_clash",
-      state: round,
-      scores: { [resolvedIds[0]]: 0, [resolvedIds[1]]: 0 },
-      seq: 1,
-      maxRounds,
-      autoResolve: Boolean(body?.autoResolve ?? true),
-      status: "live",
-      winnerId: null,
-    };
-    initialEvents = [
-      createArenaEvent({
-        matchId,
-        gameType: "penalty_clash",
-        type: "match.started",
-        seq: 1,
-        occurredAtMs: nowMs,
-        broadcastDelayMs,
-        visibility: "public",
-        idempotencyKey: `${matchId}:start`,
-        payload: { shooterId: resolvedIds[0], keeperId: resolvedIds[1], maxRounds },
-      }),
-    ];
-  } else if (gameType === "quiz_game_show") {
+  if (gameType === "quiz_game_show") {diff --git a/src/app/api/challenges/[token]/accept/route.ts b/src/app/api/challenges/[token]/accept/route.ts
     const bank = await loadQuizArenaRuntimeBank(svc);
     const questions = bank.slice(0, 12).map((q) => ({
       questionId: q.id,

@@ -85,6 +85,11 @@ import {
   tickTycoon,
 } from "@/lib/games/property-tycoon/engine";
 import { computeStandings } from "@/lib/games/property-tycoon/economy";
+import {
+  dispatchShootoutAction,
+  type ShootoutEngineState,
+} from "@/lib/penalty-clash/arena-engine";
+import { projectShootoutForViewer } from "@/lib/penalty-clash/projection";
 import type {
   TycoonEventOut,
   TycoonIntentType,
@@ -214,6 +219,27 @@ export type ArenaCommandAction =
       type: "lock_choice";
       userId: string;
       zone: PenaltyZone;
+      /** Shootout only: optional shot technique id for the shooter's hidden pick. */
+      technique?: string;
+    }
+  | {
+      /** Shootout only: swap the shooter for the NEXT attempt of the acting team. */
+      gameType: "penalty_clash";
+      type: "substitute";
+      userId: string;
+      shooterId: string;
+    }
+  | {
+      /** Shootout only: closes an attempt whose lock deadline has passed (server auto-selects). */
+      gameType: "penalty_clash";
+      type: "force_timeout";
+      userId: string;
+    }
+  | {
+      /** Shootout only: a participant leaves; the opponent wins. */
+      gameType: "penalty_clash";
+      type: "forfeit";
+      userId: string;
     }
   | {
       gameType: "penalty_clash";
@@ -334,7 +360,9 @@ export type OrchestratedEngineState =
   | { gameType: "quiz_arena"; state: QuizArenaState }
   | { gameType: "quiz_game_show"; state: GameShowState }
   | {
+      /** Legacy single-round engine. Kept only so historical matches and their tests still load. */
       gameType: "penalty_clash";
+      format?: "round";
       state: PenaltyRoundState;
       scores: Record<string, number>;
       seq: number;
@@ -343,6 +371,7 @@ export type OrchestratedEngineState =
       status?: "live" | "completed";
       winnerId?: string | null;
     }
+  | ShootoutEngineState
   | { gameType: "dice_race"; state: DiceRaceState; seq: number }
   | { gameType: "drop_zone"; state: DropZoneState; seq: number }
   | { gameType: "roll_and_drop"; state: RollAndDropState; seq: number }
@@ -515,10 +544,31 @@ export class ArenaMatchCoordinator {
         }
       } else if (
         this.engine.gameType === "penalty_clash" &&
+        this.engine.format === "shootout" &&
+        input.action.gameType === "penalty_clash"
+      ) {
+        const res = dispatchShootoutAction({
+          engine: this.engine,
+          action: input.action,
+          occurredAtMs: input.occurredAtMs,
+          broadcastDelayMs: this.broadcastDelayMs,
+        });
+        this.engine = res.engine;
+        emittedEvents.push(...res.events);
+      } else if (
+        this.engine.gameType === "penalty_clash" &&
+        this.engine.format !== "shootout" &&
         input.action.gameType === "penalty_clash"
       ) {
         if (this.engine.status === "completed") {
           throw new Error("Penalty Clash match is already completed");
+        }
+        if (
+          input.action.type === "substitute" ||
+          input.action.type === "force_timeout" ||
+          input.action.type === "forfeit"
+        ) {
+          throw new Error(`Action ${input.action.type} requires a Penalty Clash shootout match`);
         }
         if (input.action.type === "lock_choice") {
           const nextRound = lockPenaltyChoice(
@@ -1077,7 +1127,30 @@ export class ArenaMatchCoordinator {
     }
 
     let authState: AuthoritativeMatchState;
-    if (this.engine.gameType === "penalty_clash") {
+    if (this.engine.gameType === "penalty_clash" && this.engine.format === "shootout") {
+      const so = this.engine.state;
+      const view = projectShootoutForViewer(so, opts.viewerUserId);
+      const scores: Record<string, number> = {};
+      for (const seat of ["home", "away"] as const) {
+        const uid = so.seats[seat].userId;
+        if (uid) scores[uid] = so.score[seat];
+      }
+      authState = {
+        matchId: so.matchId,
+        gameType: "penalty_clash",
+        status: so.status === "completed" ? "completed" : "live",
+        seq: this.engine.seq,
+        round: so.attempts.length + 1,
+        scores,
+        eliminatedUserIds: [],
+        activeQuestion: null,
+        upcomingQuestions: [],
+        submissionsByUser: {},
+        penaltyRound: null,
+        winnerId: so.winner ? so.seats[so.winner].userId : null,
+        penaltyShootoutView: view,
+      };
+    } else if (this.engine.gameType === "penalty_clash") {diff --git a/src/lib/arena/projection.ts b/src/lib/arena/projection.ts
       const pr = this.engine.state;
       authState = {
         matchId: pr.matchId,

@@ -305,6 +305,13 @@ export function AppShell({
                   Ludo 3D
                 </Link>
                 <Link
+                  href="/penalty-clash"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Penalty Clash
+                </Link>diff --git a/src/components/layout/CommandPaletteModal.tsx b/src/components/layout/CommandPaletteModal.tsx
+                <Link
                   href="/danfo"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"

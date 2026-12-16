@@ -10,6 +10,7 @@ import {
   Tv,
   Swords,
   Dices,
+  Goal,
   BookOpen,
   Gift,
   Coins,
@@ -271,6 +272,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     keywords: "ludo dice naija classic board game quick play computer rooms tournament themes statistics history",
     icon: Dices,
   },
+  {
+    href: "/penalty-clash",
+    title: "Penalty Clash",
+    subtitle: "3D penalty shootouts: computer, private rooms, career and tournaments with trophies",
+    section: "Live & Games",
+    keywords: "penalty clash football soccer shootout goalkeeper career tournament trophy rooms",
+    icon: Goal,
+  },diff --git a/src/components/layout/StageIconRail.tsx b/src/components/layout/StageIconRail.tsx
   {
     href: "/leaderboards",
     title: "Per-Game Leaderboards & Player Level",

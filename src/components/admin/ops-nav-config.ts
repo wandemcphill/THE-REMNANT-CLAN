@@ -14,6 +14,7 @@ import {
   Ticket,
   Swords,
   Dices,
+  Goal,
   Sparkles,
   Trophy,
   MessageSquare,
@@ -104,6 +105,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     group: "live_community",
     adminOnly: true,
   },
+  {
+    href: "/admin/penalty-clash",
+    label: "Penalty Clash Desk",
+    icon: Goal,
+    group: "live_community",
+    adminOnly: true,
+  },diff --git a/src/components/arena/ArenaLobbyClient.tsx b/src/components/arena/ArenaLobbyClient.tsx
   {
     href: "/admin/social",
     label: "Social & Photos",

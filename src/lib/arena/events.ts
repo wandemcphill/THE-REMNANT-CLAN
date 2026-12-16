@@ -35,6 +35,7 @@ export type ArenaEventType =
   | "buzzer.locked"
   | "penalty.choice_locked"
   | "penalty.choices_locked"
+  | "penalty.substitution"diff --git a/src/lib/arena/http-handlers.ts b/src/lib/arena/http-handlers.ts
   | "drop.token_landed"
   | "chase.hot_seat_locked"
   | "chase.chaser_locked"

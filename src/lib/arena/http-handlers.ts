@@ -9,6 +9,7 @@ import {
   ArenaServerService,
   InMemoryArenaStore,
   type ArenaMatchLifecycleStatus,
+  type ArenaMatchRecord,
 } from "@/lib/arena/server-service";
 import {
   SupabaseArenaStore,
@@ -45,7 +46,7 @@ const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string
     "press_buzzer",
     "submit_buzz_answer",
   ],
-  penalty_clash: ["lock_choice", "resolve_round", "next_round"],
+  penalty_clash: ["lock_choice", "resolve_round", "next_round", "substitute", "force_timeout", "forfeit"],
   dice_race: ["roll", "unlock_roll"],
   drop_zone: ["drop", "award_tokens", "complete_match"],
   roll_and_drop: ["roll", "drop", "unlock_roll", "complete_match"],
@@ -118,6 +119,11 @@ function resolveContestantActor(
 }
 
 /** Explicit participant lookup per engine. Used only to decide contestant-view eligibility. */
+/** Only tournament shootouts are public broadcasts; every other Penalty Clash mode is private to its players. */
+export function isPrivatePenaltyShootout(engine: OrchestratedEngineState): boolean {
+  return engine.gameType === "penalty_clash" && engine.format === "shootout" && engine.state.mode !== "tournament";
+}
+
 export function participantIdsForEngine(engine: OrchestratedEngineState): Set<string> {
   const ids = new Set<string>();
   switch (engine.gameType) {
@@ -128,8 +134,14 @@ export function participantIdsForEngine(engine: OrchestratedEngineState): Set<st
       engine.state.contestants.forEach((c) => ids.add(c.userId));
       break;
     case "penalty_clash":
-      ids.add(engine.state.shooterId);
-      ids.add(engine.state.keeperId);
+      if (engine.format === "shootout") {
+        for (const seat of [engine.state.seats.home, engine.state.seats.away]) {
+          if (seat.userId) ids.add(seat.userId);
+        }
+      } else {
+        ids.add(engine.state.shooterId);
+        ids.add(engine.state.keeperId);
+      }
       break;
     case "dice_race":
     case "roll_and_drop":
@@ -196,7 +208,16 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
       const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(50, limitRaw) : 20;
 
       try {
-        const matches = await opts.service.listMatches({ status, limit });
+        const listed = await opts.service.listMatches({ status, limit });
+        // Hide non-broadcast Penalty Clash shootouts (practice/computer/career/private rooms) from the public lobby.
+        const matches: typeof listed = [];
+        for (const m of listed) {
+          if (m.gameType === "penalty_clash") {
+            const rec = await opts.service.getMatchRecord(m.matchId);
+            if (rec && isPrivatePenaltyShootout(rec.engine)) continue;
+          }
+          matches.push(m);
+        }
         return NextResponse.json({ ok: true, matches });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to list matches";
@@ -304,6 +325,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
             if (
               matchRecord &&
               matchRecord.engine.gameType === "penalty_clash" &&
+              matchRecord.engine.format !== "shootout" &&
               matchRecord.engine.autoResolve &&
               participantIdsForEngine(matchRecord.engine).has(auth.userId)
             ) {
@@ -328,9 +350,22 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
             { status: 403 }
           );
         }
+        // Penalty Clash shootouts carry HIDDEN simultaneous picks: nobody, staff included, may lock,
+        // substitute or forfeit on behalf of another member.
+        if (body.action.gameType === "penalty_clash" && actor.actorId !== auth.userId) {
+          const pcRecord = await opts.service.getMatchRecord(matchId);
+          if (pcRecord?.engine.gameType === "penalty_clash" && pcRecord.engine.format === "shootout") {
+            return NextResponse.json(
+              { error: "Penalty Clash picks can only be submitted by the participant themselves" },
+              { status: 403 }
+            );
+          }
+        }
         // Restrict force_timeout strictly to staff or actual participants of this match.
         if (
-          (body.action.gameType === "quiz_arena" || body.action.gameType === "chase") &&
+          (body.action.gameType === "quiz_arena" ||
+            body.action.gameType === "chase" ||
+            body.action.gameType === "penalty_clash") &&
           body.action.type === "force_timeout" &&
           !auth.isStaff
         ) {
@@ -404,11 +439,18 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         // Resolve participant membership server-side whenever a user is signed in.
         // Crucially, even staff who are competing in a match are downgraded from `host`
         // to `contestant` so they can never view unrevealed answers or upcoming questions.
-        if (auth.userId) {
-          const record = await opts.service.getMatchRecord(matchId);
-          if (record) {
-            isParticipant = participantIdsForEngine(record.engine).has(auth.userId);
-          }
+        const snapshotRecord = await opts.service.getMatchRecord(matchId);
+        if (auth.userId && snapshotRecord) {
+          isParticipant = participantIdsForEngine(snapshotRecord.engine).has(auth.userId);
+        }
+        // Practice, computer, career and private-room Penalty Clash shootouts are not public broadcasts.
+        if (
+          snapshotRecord &&
+          isPrivatePenaltyShootout(snapshotRecord.engine) &&
+          !isParticipant &&
+          !auth.isStaff
+        ) {
+          return NextResponse.json({ error: "This Penalty Clash match is private." }, { status: 403 });
         }
         if (requestedRole === "host" && auth.isStaff) {
           viewerRole = isParticipant ? "contestant" : "host";
@@ -512,6 +554,13 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
             { status: 403 }
           );
         }
+        // A competitor must not be able to void a shootout they are losing; leaving is a forfeit.
+        if (!auth.isStaff && record.engine.gameType === "penalty_clash" && record.engine.format === "shootout") {
+          return NextResponse.json(
+            { error: "Penalty Clash matches cannot be cancelled. Use forfeit to leave a match." },
+            { status: 403 }
+          );
+        }
 
         const reason =
           typeof body.reason === "string" && body.reason.trim()
@@ -611,6 +660,18 @@ export function arenaStorageUnavailableResponse(err: unknown): Response {
   );
 }
 
+/**
+ * Product completion hooks. Penalty Clash persists statistics, fixtures and trophies when its match completes.
+ * Loaded lazily to avoid a module cycle (the Penalty Clash runtime itself resolves this service).
+ */
+const arenaProductHooks = {
+  onMatchCompleted: async (record: ArenaMatchRecord): Promise<void> => {
+    if (record.gameType !== "penalty_clash") return;
+    const mod = await import("@/lib/penalty-clash/runtime");
+    await mod.penaltyClashOnMatchCompleted(record);
+  },
+};
+
 export function getRuntimeArenaService(): ArenaServerService {
   if (process.env.TRC_ARENA_DB_ENABLED === "1") {
     const svcClient = createServiceRoleClient();
@@ -620,7 +681,8 @@ export function getRuntimeArenaService(): ArenaServerService {
     if (!persistentServiceSingleton) {
       persistentServiceSingleton = new ArenaServerService(
         new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient),
-        createSupabaseArenaPrizeLedger(svcClient as unknown as SupabaseArenaDbClient)
+        createSupabaseArenaPrizeLedger(svcClient as unknown as SupabaseArenaDbClient),
+        arenaProductHooks
       );
     }
     return persistentServiceSingleton;
@@ -628,7 +690,7 @@ export function getRuntimeArenaService(): ArenaServerService {
 
   if (process.env.TRC_ARENA_REHEARSAL_MODE === "1" && process.env.NODE_ENV !== "production") {
     if (!rehearsalServiceSingleton) {
-      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore());
+      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore(), null, arenaProductHooks);diff --git a/src/lib/arena/match-orchestrator.ts b/src/lib/arena/match-orchestrator.ts
     }
     return rehearsalServiceSingleton;
   }

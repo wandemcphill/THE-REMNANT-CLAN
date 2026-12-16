@@ -17,6 +17,7 @@ import { DropZoneStage } from "@/components/games/DropZoneStage";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
 import type { PenaltyZone } from "@/lib/games/penalty-clash";
 import { QuizGameShowStage } from "@/components/games/QuizGameShowStage";
+import { PenaltyClashMatchRoom } from "@/components/penalty-clash/PenaltyClashMatchRoom";
 import { TournamentBracketView } from "@/components/tournaments/TournamentBracketView";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { BracketMatchNode } from "@/lib/tournaments/brackets";
@@ -352,6 +353,8 @@ export function LiveArenaSpectatorShell({
           />
         ) : stage.gameType === "dice_race" && !("board" in stage) ? (
           <DiceRaceStage
+        ) : stage.gameType === "penalty_clash" && !("board" in stage) && stage.projection.penaltyShootout && matchId ? (
+          <PenaltyClashMatchRoom matchId={matchId} viewerUserId={viewerUserId} />
             state={stage.state}
             playerNames={playerNames}
             mode={mode}
