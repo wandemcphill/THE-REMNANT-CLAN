@@ -125,6 +125,11 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
         round: engine.state.stageNumber,
         winnerUserId: engine.state.winnerId ?? null,
       };
+    case "property_tycoon":
+      return {
+        round: engine.state.round,
+        winnerUserId: engine.state.result?.winnerId ?? null,
+      };
   }
 }
 

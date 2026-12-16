@@ -12,7 +12,8 @@ export type CompetitionGameType =
   | "roll_and_drop"
   | "penalty_clash"
   | "box_battle"
-  | "chase";
+  | "chase"
+  | "property_tycoon";
 
 /** Canonical verified event types consumed by the universal Live Arena & replay log. */
 export type ArenaEventType =
@@ -42,6 +43,8 @@ export type ArenaEventType =
   | "chase.stage_eliminated"
   | "chase.sudden_death_started"
   | "chase.forfeited"
+  /** Lagos Property Tycoon: one envelope kind; the concrete game event is `payload.kind`. */
+  | "tycoon.event"
   | "commentary.posted"
   | "sponsor.break_started";
 

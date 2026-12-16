@@ -33,6 +33,10 @@ import {
   type ArenaPrizeLedgerPort,
 } from "@/lib/monetization/arena-prize-ledger";
 import { recordVerifiedMatchOutcome } from "@/lib/progression/progression-service";
+import { tickTycoon } from "@/lib/games/property-tycoon/engine";
+
+/** Persist the Property Tycoon play clock at least this often while a match is live. */
+const TYCOON_CLOCK_PERSIST_MS = 15_000;
 
 export type ArenaMatchLifecycleStatus = "scheduled" | "live" | "completed" | "cancelled";
 
@@ -156,7 +160,9 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
                 ? rec.engine.state.dropCount
                 : rec.engine.gameType === "chase"
                   ? rec.engine.state.stageNumber
-                  : rec.engine.state.rollCount,
+                  : rec.engine.gameType === "property_tycoon"
+                    ? rec.engine.state.round
+                    : rec.engine.state.rollCount,
       prizeVerified: Boolean(rec.prizeFunding && canAdvertisePrizePool(rec.prizeFunding)),
       winnerId:
         rec.status === "completed" ? extractArenaWinnerUserId(rec.engine) : null,
@@ -173,7 +179,9 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
                   ? [...rec.engine.state.playerIds]
                   : rec.engine.gameType === "drop_zone"
                     ? Object.keys(rec.engine.state.scores)
-                    : Object.keys(rec.engine.state.deck.scores),
+                    : rec.engine.gameType === "property_tycoon"
+                      ? rec.engine.state.players.map((p) => p.id)
+                      : Object.keys(rec.engine.state.deck.scores),
     }));
   }
 
@@ -433,6 +441,13 @@ export class ArenaServerService {
           }
           if (record.status === "cancelled") {
             skipped += 1;
+            continue;
+          }
+        }
+        if (record.status === "live" && record.engine.gameType === "property_tycoon") {
+          record = await this.applyDueTycoonTick(record, nowMs);
+          if (record.status === "completed") {
+            completedByTimeout += 1;
             continue;
           }
         }
@@ -737,6 +752,7 @@ export class ArenaServerService {
     // rounds so multi-account matches can reach `completed` and release the queue.
     record = await this.applyDueQuizTimeout(record, input.nowMs);
     record = await this.applyDueChaseTimeout(record, input.nowMs);
+    record = await this.applyDueTycoonTick(record, input.nowMs);
 
     const events = record.events;
     const coord = new ArenaMatchCoordinator(
@@ -845,6 +861,9 @@ export class ArenaServerService {
     if (engine.gameType === "chase" && engine.state.phase === "completed") {
       return "completed";
     }
+    if (engine.gameType === "property_tycoon" && engine.state.status === "COMPLETED") {
+      return "completed";
+    }
     return "live";
   }
 
@@ -879,6 +898,10 @@ export class ArenaServerService {
       } else if (engine.gameType === "drop_zone") {
         scoresMap = engine.state.scores;
         isRanked = Object.keys(engine.state.scores).length >= 2;
+      } else if (engine.gameType === "property_tycoon") {
+        const standings = engine.state.result?.standings ?? [];
+        scoresMap = Object.fromEntries(standings.map((s) => [s.playerId, s.netWorth]));
+        isRanked = standings.length >= 2;
       } else {
         scoresMap = engine.state.deck.scores;
         isRanked = engine.state.playerIds.length >= 2;
@@ -911,6 +934,45 @@ export class ArenaServerService {
     } catch {
       // Progression updates are best-effort and never roll back committed match outcomes.
     }
+  }
+
+  /**
+   * Drive the Property Tycoon play clock (turn timers, seasons, pauses, traffic) from the
+   * server. Previews the tick locally and only commits when something is actually due or
+   * the persisted clock is more than TYCOON_CLOCK_PERSIST_MS stale. The clientActionId is
+   * deterministic per (version, bucket) so concurrent workers dedupe.
+   */
+  private async applyDueTycoonTick(
+    record: ArenaMatchRecord,
+    nowMs: number
+  ): Promise<ArenaMatchRecord> {
+    if (record.status !== "live" || record.engine.gameType !== "property_tycoon") {
+      return record;
+    }
+    const state = record.engine.state;
+    if (state.status === "COMPLETED") return record;
+    const preview = tickTycoon(state, nowMs, {});
+    const stale = nowMs - state.lastTickMs >= TYCOON_CLOCK_PERSIST_MS;
+    if (preview.events.length === 0 && !stale) return record;
+    const bucket = Math.floor(nowMs / TYCOON_CLOCK_PERSIST_MS);
+    try {
+      await this.dispatchCommand({
+        matchId: record.matchId,
+        clientActionId: `tycoon-tick:${record.matchId}:v${state.version}:c${state.rngCounter}:b${bucket}`,
+        occurredAtMs: nowMs,
+        action: { gameType: "property_tycoon", type: "tick" },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      if (
+        !/TRC_ARENA_STALE_STATE|changed concurrently|stale state|is completed|is cancelled/i.test(
+          message
+        )
+      ) {
+        throw err;
+      }
+    }
+    return (await this.store.getMatch(record.matchId)) ?? record;
   }
 
   private async applyDueChaseTimeout(

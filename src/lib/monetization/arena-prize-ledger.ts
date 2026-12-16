@@ -61,6 +61,8 @@ export function extractArenaWinnerUserId(
     case "roll_and_drop":
     case "chase":
       return engine.state.winnerId ?? null;
+    case "property_tycoon":
+      return engine.state.result?.winnerId ?? null;
   }
 }
 
