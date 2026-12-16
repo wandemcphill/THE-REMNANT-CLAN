@@ -160,7 +160,7 @@ it('Phase 6 enforces insufficient_favor guard, wrong_city guard, and strict favo
   // Strict zero-Coin / zero-wallet / zero-price verification
   const serialized = JSON.stringify({ state, gifts: SOFT_GIFTS_CATALOGUE, hud }).toLowerCase();
   for (const forbidden of ['trc_coin', 'coin', 'wallet', 'raffle', 'salary', 'tuition', 'price']) {
-    expect(serialized.includes(forbidden)).toBe(false, `Phase 6 must not contain "${forbidden}"`);
+    expect(serialized.includes(forbidden), `Phase 6 must not contain "${forbidden}"`).toBe(false);
   }
 });
 

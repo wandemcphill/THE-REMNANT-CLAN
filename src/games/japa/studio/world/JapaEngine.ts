@@ -7,6 +7,19 @@ import {
   VEHICLE_HANDLING_PROFILES,
 } from '../contracts/cityCatalogue';
 import {
+  acceptAndTrackQuest,
+  evaluateWorldEventForQuests,
+  getActiveQuestHudSummary,
+  getQuestDefinition,
+  loadQuestDispatchState,
+  QuestDispatchState,
+  resolveQuestDecision,
+  saveQuestDispatchState,
+  syncTrackedQuestForCity,
+  WorldQuestEvent,
+} from '../sim/questDispatch';
+import { QuestWaypointBeacon } from './questBeacon';
+import {
   AABB2D,
   AraCarryPropId,
   AraEmoteId,
@@ -15,6 +28,7 @@ import {
   CharacterPose,
   CityId,
   DailyLifeMenuContext,
+  DayNightCycleMode,
   EngineHudSnapshot,
   EnvironmentPresetId,
   GameScreenState,
@@ -23,6 +37,9 @@ import {
   JapaHostAdapter,
   Phase3HubTab,
   Phase4HubTab,
+  Phase7HubTab,
+  Phase8HubTab,
+  Phase9HubTab,
   PhoneSectionTab,
   PlayerSaveState,
   SharedSocialHubTab,
@@ -85,6 +102,39 @@ import {
   SharedSocialState,
   toPhase6HudSlice,
 } from '@/lib/japa/phase6';
+import {
+  createInitialVenturesState,
+  JapaPhase7HostPort,
+  LocalPredictivePhase7HostPort,
+  PHASE7_VENTURES_SCHEMA,
+  Phase7ActionRequest,
+  Phase7ActionResult,
+  Phase7CrossPhaseContext,
+  toPhase7HudSlice,
+  VenturesState,
+} from '@/lib/japa/phase7';
+import {
+  ConsequencesState,
+  createInitialConsequencesState,
+  JapaPhase8HostPort,
+  LocalPredictivePhase8HostPort,
+  PHASE8_CONSEQUENCES_SCHEMA,
+  Phase8ActionRequest,
+  Phase8ActionResult,
+  toPhase8HudSlice,
+} from '@/lib/japa/phase8';
+import {
+  createInitialProductionState,
+  FeedbackCategory,
+  JapaPhase9HostPort,
+  LocalPredictivePhase9HostPort,
+  PHASE9_PRODUCTION_SCHEMA,
+  Phase9ActionRequest,
+  Phase9ActionResult,
+  ProductionSettings,
+  ProductionState,
+  toPhase9HudSlice,
+} from '@/lib/japa/phase9';
 import { clampToBounds, makeBuildingAABB, resolveCircleVsAABBs } from '../sim/collision';
 import {
   computeEnvironmentAtmosphere,
@@ -97,9 +147,21 @@ import {
   getVehicleSpeedKmh,
   stepVehiclePhysics,
 } from '../sim/vehiclePhysics';
+import {
+  applyWeatherCondition,
+  computeSkyGradientPalette,
+  createInitialWeatherCycleState,
+  deriveWeatherCondition,
+  DynamicWeatherCycleState,
+  getDayPhaseLabel,
+  getWeatherConditionLabel,
+  stepWeatherAndDayNightCycle,
+  WeatherCondition,
+} from '../sim/weatherCycle';
 import { loadAraCharacter, resolveAraCharacterInput } from './araCharacterBridge';
 import { loadAraVehicleProp } from './araVehicleBridge';
 import { hydrateUpgradeableSlots } from './assetModelLoader';
+import { AtmosphereSkyDome } from './atmosphereDome';
 import { JapaAudioEngine } from './audio';
 import {
   ActiveVehicleInstance,
@@ -115,8 +177,10 @@ import {
 } from './humanCharacter';
 import { buildFurnishedInterior, BuiltInteriorScene } from './interiors';
 import { PedestrianCrowdManager } from './pedestrianManager';
+import { TrafficCirculationManager } from './trafficManager';
 import { createProceduralTexturePack, ProceduralTexturePack } from './textures';
 import { attachAraVehicleToRig } from './vehicles';
+import { WeatherEffectsSystem } from './weatherEffects';
 
 // Module-scope scratch math helpers (zero GC inside render loop)
 const _vecA = new THREE.Vector3();
@@ -145,6 +209,9 @@ export interface EngineCallbacks {
   onOpenRelationshipsHub?: (tab: Phase4HubTab) => void;
   onOpenPhone?: (tab: PhoneSectionTab) => void;
   onOpenSharedHub?: (tab: SharedSocialHubTab) => void;
+  onOpenVenturesHub?: (tab: Phase7HubTab) => void;
+  onOpenConsequencesHub?: (tab: Phase8HubTab) => void;
+  onOpenProductionHub?: (tab: Phase9HubTab) => void;
   onWebglError?: (message: string) => void;
 }
 
@@ -156,6 +223,9 @@ export class JapaEngine {
   private phase4HostPort: JapaPhase4HostPort;
   private phase5HostPort: JapaPhase5HostPort;
   private phase6HostPort: JapaPhase6HostPort;
+  private phase7HostPort: JapaPhase7HostPort;
+  private phase8HostPort: JapaPhase8HostPort;
+  private phase9HostPort: JapaPhase9HostPort;
   private callbacks: EngineCallbacks;
 
   private isSoftwareGl: boolean;
@@ -166,21 +236,22 @@ export class JapaEngine {
   private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private audio = new JapaAudioEngine();
 
-  // Lighting rig
+  // Lighting rig & procedural 3D sky dome
   private sunLight!: THREE.DirectionalLight;
   private hemiLight!: THREE.HemisphereLight;
   private fillLight!: THREE.DirectionalLight;
+  private skyDome!: AtmosphereSkyDome;
 
-  // Rain streak system (pooled LineSegments BufferGeometry)
-  private rainLines!: THREE.LineSegments;
-  private rainPositions!: Float32Array;
-  private readonly rainCount = 320;
+  // Regional 3D weather particle & shader system (tropical rainstorm, London fog, Atlanta heat haze)
+  private weatherEffects!: WeatherEffectsSystem;
 
   // Active world modules
   private district: BuiltCityDistrict | null = null;
   private pedestrianManager: PedestrianCrowdManager | null = null;
+  private trafficManager: TrafficCirculationManager | null = null;
   private activeInterior: BuiltInteriorScene | null = null;
   private playerRig!: ArticulatedHumanRig;
+  private questBeacon: QuestWaypointBeacon | null = null;
 
   // Runtime state
   private screenState: GameScreenState = 'title';
@@ -188,6 +259,16 @@ export class JapaEngine {
   private timeOfDay = 16.2;
   private weather: WeatherMode = 'clear';
   private fogEnabled = false;
+  private heatHazeEnabled = false;
+  private weatherCycleState: DynamicWeatherCycleState = createInitialWeatherCycleState(
+    'lagos',
+    16.2,
+    'clear',
+    false,
+    'live_cycle',
+    true,
+    false,
+  );
   private cameraMode: CameraMode = 'third_person';
 
   private playerX = -7.5;
@@ -225,6 +306,21 @@ export class JapaEngine {
   // Phase 6 Shared Events, Soft Gifts & Favor Ledger state
   private sharedState: SharedSocialState;
   private phase6ActionSeq = 0;
+
+  // Phase 7 Property, Ventures, Migration & Remittances state
+  private venturesState: VenturesState;
+  private phase7ActionSeq = 0;
+
+  // Phase 8 Civic Standing, Safety, Life-Stage & Canonical Legacy state
+  private consequencesState: ConsequencesState;
+  private phase8ActionSeq = 0;
+
+  // Phase 9 Settings, Opt-In Telemetry, Notices, World Directory & Readiness state
+  private productionState: ProductionState;
+  private phase9ActionSeq = 0;
+
+  // TRC Quest & Storyline Dispatch state across Lagos, London, and Atlanta
+  private questDispatchState: QuestDispatchState;
 
   // Ara 3D Gen character, carried prop, expression & async generation tokens
   private playerCharacterPreset: string = DEFAULT_PLAYER_ARA_PRESET;
@@ -273,6 +369,9 @@ export class JapaEngine {
     phase4HostPort?: JapaPhase4HostPort,
     phase5HostPort?: JapaPhase5HostPort,
     phase6HostPort?: JapaPhase6HostPort,
+    phase7HostPort?: JapaPhase7HostPort,
+    phase8HostPort?: JapaPhase8HostPort,
+    phase9HostPort?: JapaPhase9HostPort,
   ) {
     this.container = container;
     this.hostAdapter = hostAdapter;
@@ -355,9 +454,49 @@ export class JapaEngine {
       this.activeCityId,
     );
 
+    this.phase7HostPort =
+      phase7HostPort ??
+      new LocalPredictivePhase7HostPort(
+        identity.playerCharacterId,
+        this.activeCityId,
+      );
+    this.venturesState = createInitialVenturesState(
+      identity.playerCharacterId,
+      this.activeCityId,
+    );
+
+    this.phase8HostPort =
+      phase8HostPort ??
+      new LocalPredictivePhase8HostPort(
+        identity.playerCharacterId,
+        this.activeCityId,
+      );
+    this.consequencesState = createInitialConsequencesState(
+      identity.playerCharacterId,
+      this.activeCityId,
+    );
+
+    this.phase9HostPort =
+      phase9HostPort ??
+      new LocalPredictivePhase9HostPort(
+        identity.playerCharacterId,
+        this.activeCityId,
+      );
+    this.productionState = createInitialProductionState(
+      identity.playerCharacterId,
+      this.activeCityId,
+    );
+    this.questDispatchState = loadQuestDispatchState(
+      identity.playerCharacterId,
+      this.activeCityId,
+    );
+
     this.initRendererAndScene();
     this.initPlayerRig();
-    this.initRainSystem();
+    this.weatherEffects = new WeatherEffectsSystem();
+    this.scene.add(this.weatherEffects.group);
+    this.questBeacon = new QuestWaypointBeacon();
+    this.scene.add(this.questBeacon.root);
     // Kick off priority Ara 3D player build before NPC & vehicle hydration
     this.playerLoadPromise = this.setPlayerCharacter(this.playerCharacterPreset, false);
     this.loadCity(this.activeCityId, saved && saved.cityId === this.activeCityId ? saved : null);
@@ -368,6 +507,9 @@ export class JapaEngine {
     void this.initPhase4Relationships();
     void this.initPhase5Social();
     void this.initPhase6Shared();
+    void this.initPhase7Ventures();
+    void this.initPhase8Consequences();
+    void this.initPhase9Production();
 
     this.lastTimestamp = performance.now();
     this.tick();
@@ -427,6 +569,67 @@ export class JapaEngine {
       this.emitHudSnapshot(true);
     } catch {
       // Keep initial predictive shared social state
+    }
+  }
+
+  private async initPhase7Ventures(): Promise<void> {
+    try {
+      const loaded = await this.phase7HostPort.loadVenturesState();
+      if (this.destroyed) return;
+      this.venturesState = loaded;
+      this.emitHudSnapshot(true);
+    } catch {
+      // Keep initial predictive ventures state
+    }
+  }
+
+  private async initPhase8Consequences(): Promise<void> {
+    try {
+      const loaded = await this.phase8HostPort.loadConsequencesState();
+      if (this.destroyed) return;
+      this.consequencesState = loaded;
+      this.emitHudSnapshot(true);
+    } catch {
+      // Keep initial predictive consequences state
+    }
+  }
+
+  private async initPhase9Production(): Promise<void> {
+    try {
+      const loaded = await this.phase9HostPort.loadProductionState();
+      if (this.destroyed) return;
+      this.productionState = loaded;
+      this.applyRuntimeProductionSettings(loaded.settings);
+      this.emitHudSnapshot(true);
+    } catch {
+      // Keep initial predictive production state
+    }
+  }
+
+  private applyRuntimeProductionSettings(settings: ProductionSettings): void {
+    this.audio.setMasterVolume(settings.audioVolume / 100);
+    this.audio.setMuted(settings.audioMuted);
+
+    if (this.renderer) {
+      const dprCap =
+        this.isSoftwareGl || settings.graphicsQuality === 'low'
+          ? 1
+          : settings.graphicsQuality === 'medium'
+            ? 1.5
+            : 2;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      const shouldShadow = !this.isSoftwareGl && settings.graphicsQuality !== 'low';
+      if (this.renderer.shadowMap.enabled !== shouldShadow) {
+        this.renderer.shadowMap.enabled = shouldShadow;
+      }
+    }
+
+    if (settings.contentComfort.lowStimulationWeather) {
+      this.weather = 'clear';
+      this.fogEnabled = false;
+      this.heatHazeEnabled = false;
+      applyWeatherCondition(this.weatherCycleState, 'clear', true);
+      this.applyAtmosphere();
     }
   }
 
@@ -491,6 +694,9 @@ export class JapaEngine {
     this.fillLight.position.set(-24, 18, -26);
     this.scene.add(this.fillLight);
 
+    this.skyDome = new AtmosphereSkyDome();
+    this.scene.add(this.skyDome.group);
+
     this.textures = createProceduralTexturePack(this.renderer.capabilities.getMaxAnisotropy());
   }
 
@@ -507,35 +713,6 @@ export class JapaEngine {
       this.textures.contactShadowMap,
     );
     this.scene.add(this.playerRig.root);
-  }
-
-  private initRainSystem(): void {
-    const geo = new THREE.BufferGeometry();
-    // 2 vertices per rain streak (top and bottom of drop)
-    this.rainPositions = new Float32Array(this.rainCount * 6);
-    for (let i = 0; i < this.rainCount; i++) {
-      const rx = (Math.random() - 0.5) * 38;
-      const ry = Math.random() * 18;
-      const rz = (Math.random() - 0.5) * 38;
-      const idx = i * 6;
-      this.rainPositions[idx] = rx;
-      this.rainPositions[idx + 1] = ry + 0.65;
-      this.rainPositions[idx + 2] = rz;
-      this.rainPositions[idx + 3] = rx - 0.08;
-      this.rainPositions[idx + 4] = ry;
-      this.rainPositions[idx + 5] = rz;
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(this.rainPositions, 3));
-    const mat = new THREE.LineBasicMaterial({
-      color: 0xd4e6f8,
-      transparent: true,
-      opacity: 0.52,
-      depthWrite: false,
-    });
-    this.rainLines = new THREE.LineSegments(geo, mat);
-    this.rainLines.visible = false;
-    this.rainLines.frustumCulled = false;
-    this.scene.add(this.rainLines);
   }
 
   public loadCity(cityId: CityId, restoreSave: PlayerSaveState | null = null): void {
@@ -555,6 +732,10 @@ export class JapaEngine {
       this.pedestrianManager.dispose();
       this.pedestrianManager = null;
     }
+    if (this.trafficManager) {
+      this.trafficManager.dispose();
+      this.trafficManager = null;
+    }
 
     if (this.district) {
       this.scene.remove(this.district.group);
@@ -566,9 +747,37 @@ export class JapaEngine {
     this.district = buildCityDistrict(city, this.textures);
     this.scene.add(this.district.group);
 
+    const prevCycleMode = restoreSave?.dayNightCycleMode ?? this.weatherCycleState.cycleMode;
+    const prevDynamicWeather =
+      restoreSave?.dynamicWeatherEnabled ?? this.weatherCycleState.dynamicWeatherEnabled;
+
     this.timeOfDay = restoreSave ? restoreSave.timeOfDay : city.defaultTimeOfDay;
     this.weather = restoreSave ? restoreSave.weather : city.defaultWeather;
     this.fogEnabled = restoreSave ? restoreSave.fogEnabled : false;
+    this.heatHazeEnabled = restoreSave?.heatHazeEnabled ?? false;
+    if (this.productionState.settings.contentComfort.lowStimulationWeather) {
+      this.weather = 'clear';
+      this.fogEnabled = false;
+      this.heatHazeEnabled = false;
+    }
+
+    this.weatherCycleState = createInitialWeatherCycleState(
+      cityId,
+      this.timeOfDay,
+      this.weather,
+      this.fogEnabled,
+      prevCycleMode,
+      prevDynamicWeather,
+      this.heatHazeEnabled,
+    );
+    if (prevCycleMode === 'real_world_clock') {
+      stepWeatherAndDayNightCycle(this.weatherCycleState, {
+        utcOffsetHours: city.utcOffsetHours,
+        dt: 0.016,
+        forceCalmClearWeather: this.productionState.settings.contentComfort.lowStimulationWeather,
+      });
+      this.timeOfDay = this.weatherCycleState.timeOfDay;
+    }
 
     this.playerX = restoreSave ? restoreSave.position.x : city.spawnPosition.x;
     this.playerZ = restoreSave ? restoreSave.position.z : city.spawnPosition.z;
@@ -590,6 +799,16 @@ export class JapaEngine {
     );
     this.district.group.add(this.pedestrianManager.group);
 
+    // Seed circulating ambient city traffic + live intersection signal heads inside district group
+    this.trafficManager = new TrafficCirculationManager(
+      cityId,
+      this.timeOfDay,
+      this.weather,
+      this.textures.contactShadowMap,
+      this.isSoftwareGl,
+    );
+    this.district.group.add(this.trafficManager.group);
+
     this.syncPlayerTransform();
     this.applyAtmosphere();
 
@@ -598,10 +817,16 @@ export class JapaEngine {
       this.enterBuildingById(restoreSave.activeInteriorBuildingId, true);
     }
 
+    // Sync active TRC storyline dispatch for the newly loaded city
+    this.questDispatchState = syncTrackedQuestForCity(this.questDispatchState, cityId);
+    saveQuestDispatchState(this.questDispatchState);
+    this.syncQuestBeacon();
+
     // Snap camera immediately to clean framing on city switch
     this.worldModelsLoaded = 0;
     this.worldModelsTotal = this.district.upgradeSlots.length;
     this.snapCameraImmediate();
+    this.renderImmediate();
     this.emitHudSnapshot(true);
 
     // Upgrade city vehicles & NPCs (Ara 3D) AND world architecture/props (Quaternius + Mint 3D GLBs)
@@ -808,19 +1033,119 @@ export class JapaEngine {
 
   public setTimeOfDay(hours: number): void {
     this.timeOfDay = ((hours % 24) + 24) % 24;
+    this.weatherCycleState.timeOfDay = this.timeOfDay;
+    if (this.weatherCycleState.cycleMode === 'real_world_clock') {
+      this.weatherCycleState.cycleMode = 'live_cycle';
+    }
     this.applyAtmosphere();
+    this.renderImmediate();
+    this.emitHudSnapshot(true);
+  }
+
+  public setDayNightCycleMode(mode: DayNightCycleMode): void {
+    this.weatherCycleState.cycleMode = mode;
+    if (mode === 'real_world_clock' && this.district) {
+      stepWeatherAndDayNightCycle(this.weatherCycleState, {
+        utcOffsetHours: this.district.city.utcOffsetHours,
+        dt: 0.016,
+        forceCalmClearWeather: this.productionState.settings.contentComfort.lowStimulationWeather,
+      });
+      this.timeOfDay = this.weatherCycleState.timeOfDay;
+    }
+    this.applyAtmosphere();
+    this.renderImmediate();
+    const labels: Record<DayNightCycleMode, string> = {
+      live_cycle: 'Live Day/Night Cycle',
+      fast_cycle: 'Fast Timelapse Cycle',
+      real_world_clock: 'Real-World City Clock',
+      paused: 'Time Paused',
+    };
+    this.showToast(`Clock mode: ${labels[mode]}`);
+    this.emitHudSnapshot(true);
+  }
+
+  public setDynamicWeatherEnabled(enabled: boolean): void {
+    this.weatherCycleState.dynamicWeatherEnabled = enabled;
+    this.showToast(enabled ? 'Dynamic city weather enabled' : 'Weather locked to manual control');
     this.emitHudSnapshot(true);
   }
 
   public setWeather(weather: WeatherMode): void {
     this.weather = weather;
+    this.weatherCycleState.weather = weather;
+    this.weatherCycleState.rainIntensity = weather === 'rain' ? 1 : 0;
+    this.weatherCycleState.stormIntensity = weather === 'rain' ? 1 : 0;
+    if (weather === 'rain') {
+      this.heatHazeEnabled = false;
+      this.weatherCycleState.heatHazeEnabled = false;
+      this.weatherCycleState.heatHazeIntensity = 0;
+      this.weatherCycleState.nextLightningSec = 3.4;
+    } else {
+      this.weatherCycleState.lightningFlash = 0;
+    }
+    this.weatherCycleState.condition = deriveWeatherCondition(
+      this.weather,
+      this.fogEnabled,
+      this.heatHazeEnabled,
+    );
     this.applyAtmosphere();
+    this.renderImmediate();
     this.emitHudSnapshot(true);
   }
 
   public setFogEnabled(enabled: boolean): void {
     this.fogEnabled = enabled;
+    this.weatherCycleState.fogEnabled = enabled;
+    this.weatherCycleState.fogIntensity = enabled ? 1 : 0;
+    if (enabled) {
+      this.heatHazeEnabled = false;
+      this.weatherCycleState.heatHazeEnabled = false;
+      this.weatherCycleState.heatHazeIntensity = 0;
+    }
+    this.weatherCycleState.condition = deriveWeatherCondition(
+      this.weather,
+      this.fogEnabled,
+      this.heatHazeEnabled,
+    );
     this.applyAtmosphere();
+    this.renderImmediate();
+    this.emitHudSnapshot(true);
+  }
+
+  public setHeatHazeEnabled(enabled: boolean): void {
+    this.heatHazeEnabled = enabled;
+    this.weatherCycleState.heatHazeEnabled = enabled;
+    this.weatherCycleState.heatHazeIntensity = enabled ? 1 : 0;
+    if (enabled) {
+      this.weather = 'clear';
+      this.fogEnabled = false;
+      this.weatherCycleState.weather = 'clear';
+      this.weatherCycleState.fogEnabled = false;
+      this.weatherCycleState.rainIntensity = 0;
+      this.weatherCycleState.stormIntensity = 0;
+      this.weatherCycleState.fogIntensity = 0;
+      this.weatherCycleState.lightningFlash = 0;
+    }
+    this.weatherCycleState.condition = deriveWeatherCondition(
+      this.weather,
+      this.fogEnabled,
+      this.heatHazeEnabled,
+    );
+    this.applyAtmosphere();
+    this.renderImmediate();
+    this.emitHudSnapshot(true);
+  }
+
+  public setWeatherCondition(condition: WeatherCondition, silent = false): void {
+    applyWeatherCondition(this.weatherCycleState, condition, true);
+    this.weather = this.weatherCycleState.weather;
+    this.fogEnabled = this.weatherCycleState.fogEnabled;
+    this.heatHazeEnabled = this.weatherCycleState.heatHazeEnabled;
+    this.applyAtmosphere();
+    this.renderImmediate();
+    if (!silent) {
+      this.showToast(`Weather: ${getWeatherConditionLabel(condition)}`);
+    }
     this.emitHudSnapshot(true);
   }
 
@@ -828,7 +1153,12 @@ export class JapaEngine {
     const preset = ENVIRONMENT_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     this.timeOfDay = preset.timeOfDay;
+    this.weatherCycleState.timeOfDay = preset.timeOfDay;
+    if (this.weatherCycleState.cycleMode === 'real_world_clock') {
+      this.weatherCycleState.cycleMode = 'live_cycle';
+    }
     this.applyAtmosphere();
+    this.renderImmediate();
     this.showToast(`Lighting preset: ${preset.label}`);
     this.emitHudSnapshot(true);
   }
@@ -860,6 +1190,10 @@ export class JapaEngine {
       timeOfDay: Number(this.timeOfDay.toFixed(2)),
       weather: this.weather,
       fogEnabled: this.fogEnabled,
+      heatHazeEnabled: this.heatHazeEnabled,
+      weatherCondition: this.weatherCycleState.condition,
+      dayNightCycleMode: this.weatherCycleState.cycleMode,
+      dynamicWeatherEnabled: this.weatherCycleState.dynamicWeatherEnabled,
       playerCharacterPreset: this.playerCharacterPreset,
       playerCarryProp: this.playerCarryProp,
       playerExpression: this.playerExpression,
@@ -951,6 +1285,12 @@ export class JapaEngine {
           interactionType: target.type,
           targetId: veh.vehicleId,
           note: `Entered ${veh.displayName}`,
+        });
+        this.processQuestWorldEvent({
+          type: 'board_vehicle',
+          cityId: this.district.city.cityId,
+          vehicleId: veh.vehicleId,
+          displayName: veh.displayName,
         });
       }
     } else if (target.type === 'sit') {
@@ -1115,6 +1455,49 @@ export class JapaEngine {
       this.actionPoseTimer = 1.6;
       this.audio.playInteractCue('furniture');
       this.callbacks.onOpenRelationshipsHub?.('venues');
+    } else if (
+      target.type === 'property_board' ||
+      target.type === 'venture_counter' ||
+      target.type === 'travel_terminal'
+    ) {
+      this.playerPose = 'use_press';
+      this.actionPoseTimer = 1.4;
+      this.audio.playInteractCue('furniture');
+      const tab: Phase7HubTab =
+        target.type === 'property_board'
+          ? 'properties'
+          : target.type === 'venture_counter'
+            ? 'ventures'
+            : 'migration';
+      this.callbacks.onOpenVenturesHub?.(tab);
+    } else if (
+      target.type === 'civic_desk' ||
+      target.type === 'hearing_room' ||
+      target.type === 'service_board' ||
+      target.type === 'safety_kiosk' ||
+      target.type === 'legacy_desk'
+    ) {
+      this.playerPose = 'use_press';
+      this.actionPoseTimer = 1.4;
+      this.audio.playInteractCue('furniture');
+      const tab: Phase8HubTab =
+        target.type === 'hearing_room'
+          ? 'hearings'
+          : target.type === 'service_board'
+            ? 'service'
+            : target.type === 'safety_kiosk'
+              ? 'safety'
+              : target.type === 'legacy_desk'
+                ? 'legacy'
+                : 'civic';
+      this.callbacks.onOpenConsequencesHub?.(tab);
+    } else if (target.type === 'notice_board' || target.type === 'feedback_kiosk') {
+      this.playerPose = 'use_press';
+      this.actionPoseTimer = 1.4;
+      this.audio.playInteractCue('furniture');
+      this.callbacks.onOpenProductionHub?.(
+        target.type === 'feedback_kiosk' ? 'feedback' : 'notices',
+      );
     } else if (target.type === 'greet_npc') {
       this.playerPose = 'handshake';
       this.actionPoseTimer = 2.0;
@@ -1153,6 +1536,14 @@ export class JapaEngine {
           },
           true,
         );
+      }
+      if (target.targetId) {
+        this.processQuestWorldEvent({
+          type: 'greet_npc',
+          cityId: this.district.city.cityId,
+          npcId: target.targetId,
+          npcName: target.label,
+        });
       }
     }
 
@@ -1906,6 +2297,521 @@ export class JapaEngine {
     );
   }
 
+  // ==================== Phase 7 Property, Ventures, Migration & Remittances ====================
+
+  private getPhase7CrossPhaseContext(): Phase7CrossPhaseContext {
+    return {
+      careerStanding: this.identityState.employment.careerStanding,
+      credentialIds: [...this.identityState.education.earnedCredentialIds],
+      favorBalance: this.sharedState.favorBalance,
+    };
+  }
+
+  private async executePhase7Action(
+    partial: Omit<
+      Phase7ActionRequest,
+      | 'schema'
+      | 'idempotencyKey'
+      | 'expectedRevision'
+      | 'clientAtIso'
+      | 'cityId'
+      | 'districtId'
+      | 'characterId'
+      | 'context'
+    >,
+    logInteractionType?: InteractionType,
+    logNote?: string,
+  ): Promise<Phase7ActionResult | null> {
+    if (!this.district || this.destroyed) return null;
+    const identity = this.hostAdapter.getAuthenticatedIdentity();
+    const districtCityId = this.district.city.cityId;
+    const districtId = this.district.city.districtId;
+    const context = this.getPhase7CrossPhaseContext();
+
+    const buildRequest = (expectedRevision: number): Phase7ActionRequest => ({
+      ...partial,
+      schema: PHASE7_VENTURES_SCHEMA,
+      idempotencyKey: `p7_${Date.now()}_${++this.phase7ActionSeq}_${partial.actionType}`,
+      expectedRevision,
+      clientAtIso: new Date().toISOString(),
+      cityId: districtCityId,
+      districtId,
+      characterId: identity.playerCharacterId,
+      context,
+    });
+
+    try {
+      let res = await this.phase7HostPort.applyPhase7Action(
+        buildRequest(this.venturesState.revision),
+      );
+      if (!res.ok && res.rejectCode === 'revision_conflict') {
+        this.venturesState = res.state;
+        res = await this.phase7HostPort.applyPhase7Action(
+          buildRequest(this.venturesState.revision),
+        );
+      }
+      if (this.destroyed) return null;
+
+      this.venturesState = res.state;
+      this.showToast(res.message);
+
+      if (res.ok && res.relocatedToCityId && res.relocatedToCityId !== districtCityId) {
+        this.travelToCity(res.relocatedToCityId);
+      }
+
+      if (res.ok && logInteractionType) {
+        this.hostAdapter.recordInteraction({
+          trcUserId: identity.trcUserId,
+          playerCharacterId: identity.playerCharacterId,
+          cityId: districtCityId,
+          districtId,
+          interactionId: partial.interactionId ?? `japa:${districtCityId}:${partial.actionType}`,
+          interactionType: logInteractionType,
+          targetId: partial.propertyId ?? partial.ventureId ?? partial.targetCityId ?? partial.channelId,
+          note: logNote ?? res.message,
+        });
+      }
+
+      this.emitHudSnapshot(true);
+      return res;
+    } catch {
+      this.showToast('Venture & property action could not be synced.');
+      this.emitHudSnapshot(true);
+      return null;
+    }
+  }
+
+  public leaseProperty(propertyId: string): Promise<Phase7ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase7Action(
+      { actionType: 'lease_property', propertyId },
+      'property_board',
+      `Leased property ${propertyId}`,
+    );
+  }
+
+  public acquireProperty(propertyId: string): Promise<Phase7ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase7Action(
+      { actionType: 'acquire_property', propertyId },
+      'property_board',
+      `Acquired property ${propertyId}`,
+    );
+  }
+
+  public maintainProperty(propertyId: string): Promise<Phase7ActionResult | null> {
+    this.playerPose = 'use_press';
+    this.actionPoseTimer = 1.6;
+    this.audio.playInteractCue('furniture');
+    return this.executePhase7Action(
+      { actionType: 'maintain_property', propertyId },
+      'property_board',
+      `Maintained property ${propertyId}`,
+    );
+  }
+
+  public launchVenture(ventureId: string): Promise<Phase7ActionResult | null> {
+    this.playerPose = 'cheer';
+    this.actionPoseTimer = 1.8;
+    this.audio.playInteractCue('city');
+    return this.executePhase7Action(
+      { actionType: 'launch_venture', ventureId },
+      'venture_counter',
+      `Launched venture ${ventureId}`,
+    );
+  }
+
+  public runVentureCycle(ventureId: string): Promise<Phase7ActionResult | null> {
+    this.playerPose = 'use_press';
+    this.actionPoseTimer = 1.6;
+    this.audio.playInteractCue('furniture');
+    return this.executePhase7Action(
+      { actionType: 'run_venture_cycle', ventureId },
+      'venture_counter',
+      `Completed venture cycle for ${ventureId}`,
+    );
+  }
+
+  public hireVentureStaff(ventureId: string): Promise<Phase7ActionResult | null> {
+    this.audio.playInteractCue('furniture');
+    return this.executePhase7Action(
+      { actionType: 'hire_staff', ventureId },
+      'venture_counter',
+      `Hired team member for ${ventureId}`,
+    );
+  }
+
+  public applyMigrationPermit(targetCityId: CityId): Promise<Phase7ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase7Action(
+      { actionType: 'apply_migration_permit', targetCityId },
+      'travel_terminal',
+      `Applied for migration permit to ${targetCityId}`,
+    );
+  }
+
+  public relocateHomeCity(targetCityId: CityId): Promise<Phase7ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase7Action(
+      { actionType: 'relocate_city', targetCityId },
+      'travel_terminal',
+      `Relocated home city to ${targetCityId}`,
+    );
+  }
+
+  public sendDiasporaRemittance(
+    channelId: string,
+    recipientLabel: string,
+    remittanceNote?: string,
+  ): Promise<Phase7ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase7Action(
+      { actionType: 'send_remittance', channelId, recipientLabel, remittanceNote },
+      'travel_terminal',
+      `Sent diaspora remittance via ${channelId}`,
+    );
+  }
+
+  public quickGoToVentureTerminal(): void {
+    if (!this.district || this.screenState !== 'playing') return;
+    if (this.activeVehicle) this.exitCurrentVehicle();
+    if (this.activeInterior) this.exitActiveBuilding();
+
+    const board = this.district.staticInteractables.find((pt) => pt.type === 'property_board');
+    this.playerX = 9.35;
+    this.playerZ = 22.0;
+    this.playerY = this.getOutdoorGroundY(this.playerX);
+    this.playerHeading = Math.PI / 2;
+    this.playerPose = 'idle';
+    this.camYawOffset = -0.22;
+    this.syncPlayerTransform();
+    this.snapCameraImmediate();
+    if (board) {
+      this.nearbyInteractable = board;
+    }
+    this.audio.playInteractCue('furniture');
+    this.callbacks.onOpenVenturesHub?.('properties');
+    this.emitHudSnapshot(true);
+  }
+
+  // ==================== Phase 8 Civic Standing, Safety, Life-Stage & Legacy ====================
+
+  private async executePhase8Action(
+    partial: Omit<
+      Phase8ActionRequest,
+      | 'schema'
+      | 'idempotencyKey'
+      | 'expectedRevision'
+      | 'clientAtIso'
+      | 'cityId'
+      | 'districtId'
+      | 'characterId'
+    >,
+    logInteractionType?: InteractionType,
+    logNote?: string,
+  ): Promise<Phase8ActionResult | null> {
+    if (!this.district || this.destroyed) return null;
+    const identity = this.hostAdapter.getAuthenticatedIdentity();
+    const districtCityId = this.district.city.cityId;
+    const districtId = this.district.city.districtId;
+
+    const buildRequest = (expectedRevision: number): Phase8ActionRequest => ({
+      ...partial,
+      schema: PHASE8_CONSEQUENCES_SCHEMA,
+      idempotencyKey: `p8_${Date.now()}_${++this.phase8ActionSeq}_${partial.actionType}`,
+      expectedRevision,
+      clientAtIso: new Date().toISOString(),
+      cityId: districtCityId,
+      districtId,
+      characterId: identity.playerCharacterId,
+    });
+
+    try {
+      let res = await this.phase8HostPort.applyPhase8Action(
+        buildRequest(this.consequencesState.revision),
+      );
+      if (!res.ok && res.rejectCode === 'revision_conflict') {
+        this.consequencesState = res.state;
+        res = await this.phase8HostPort.applyPhase8Action(
+          buildRequest(this.consequencesState.revision),
+        );
+      }
+      if (this.destroyed) return null;
+
+      this.consequencesState = res.state;
+      this.showToast(res.message);
+
+      if (res.ok && logInteractionType) {
+        this.hostAdapter.recordInteraction({
+          trcUserId: identity.trcUserId,
+          playerCharacterId: identity.playerCharacterId,
+          cityId: districtCityId,
+          districtId,
+          interactionId: partial.interactionId ?? `japa:${districtCityId}:${partial.actionType}`,
+          interactionType: logInteractionType,
+          targetId: partial.caseId ?? partial.caseTemplateId ?? partial.serviceId ?? partial.courseId,
+          note: logNote ?? res.message,
+        });
+      }
+
+      this.emitHudSnapshot(true);
+      return res;
+    } catch {
+      this.showToast('Civic & legacy action could not be synced.');
+      this.emitHudSnapshot(true);
+      return null;
+    }
+  }
+
+  public openCivicCase(caseTemplateId: string): Promise<Phase8ActionResult | null> {
+    this.audio.playInteractCue('furniture');
+    return this.executePhase8Action(
+      { actionType: 'open_civic_case', caseTemplateId },
+      'civic_desk',
+      `Opened civic case ${caseTemplateId}`,
+    );
+  }
+
+  public attendCivicHearing(
+    caseId: string,
+    hearingResponse: 'mediate_amicably' | 'submit_documentation' | 'accept_community_service',
+  ): Promise<Phase8ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase8Action(
+      { actionType: 'attend_hearing', caseId, hearingResponse },
+      'hearing_room',
+      `Attended civic hearing for ${caseId}`,
+    );
+  }
+
+  public completeCommunityService(serviceId: string): Promise<Phase8ActionResult | null> {
+    this.playerPose = 'thumbs_up';
+    this.actionPoseTimer = 1.6;
+    this.audio.playInteractCue('city');
+    return this.executePhase8Action(
+      { actionType: 'complete_community_service', serviceId },
+      'service_board',
+      `Completed community service ${serviceId}`,
+    );
+  }
+
+  public completeSafetyCourse(courseId: string): Promise<Phase8ActionResult | null> {
+    this.playerPose = 'use_press';
+    this.actionPoseTimer = 1.6;
+    this.audio.playInteractCue('furniture');
+    return this.executePhase8Action(
+      { actionType: 'complete_safety_course', courseId },
+      'safety_kiosk',
+      `Completed safety workshop ${courseId}`,
+    );
+  }
+
+  public advanceLifeStage(): Promise<Phase8ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase8Action(
+      { actionType: 'advance_life_stage' },
+      'legacy_desk',
+      'Advanced adult life stage',
+    );
+  }
+
+  public updateLegacyPlan(payload: {
+    beneficiaryName: string;
+    estateDirective: string;
+    memorialNote: string;
+  }): Promise<Phase8ActionResult | null> {
+    this.audio.playInteractCue('furniture');
+    return this.executePhase8Action(
+      { actionType: 'update_legacy_plan', legacyPayload: payload },
+      'legacy_desk',
+      `Updated legacy plan for ${payload.beneficiaryName}`,
+    );
+  }
+
+  public retirePermanently(
+    confirmPermanent: boolean,
+    permanentNote?: string,
+  ): Promise<Phase8ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase8Action(
+      { actionType: 'retire_permanently', confirmPermanent, permanentNote },
+      'legacy_desk',
+      'Recorded permanent retirement',
+    );
+  }
+
+  public recordCanonicalDeath(
+    confirmPermanent: boolean,
+    permanentNote?: string,
+  ): Promise<Phase8ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase8Action(
+      { actionType: 'record_canonical_death', confirmPermanent, permanentNote },
+      'legacy_desk',
+      'Archived canonical legacy estate',
+    );
+  }
+
+  public quickGoToCivicKiosk(): void {
+    if (!this.district || this.screenState !== 'playing') return;
+    if (this.activeVehicle) this.exitCurrentVehicle();
+    if (this.activeInterior) this.exitActiveBuilding();
+
+    const desk = this.district.staticInteractables.find((pt) => pt.type === 'civic_desk');
+    this.playerX = -9.35;
+    this.playerZ = 22.0;
+    this.playerY = this.getOutdoorGroundY(this.playerX);
+    this.playerHeading = -Math.PI / 2;
+    this.playerPose = 'idle';
+    this.camYawOffset = 0.22;
+    this.syncPlayerTransform();
+    this.snapCameraImmediate();
+    if (desk) {
+      this.nearbyInteractable = desk;
+    }
+    this.audio.playInteractCue('furniture');
+    this.callbacks.onOpenConsequencesHub?.('civic');
+    this.emitHudSnapshot(true);
+  }
+
+  // ==================== Phase 9 Settings, Telemetry, Notices, World Directory & Readiness ====================
+
+  private async executePhase9Action(
+    partial: Omit<
+      Phase9ActionRequest,
+      | 'schema'
+      | 'idempotencyKey'
+      | 'expectedRevision'
+      | 'clientAtIso'
+      | 'cityId'
+      | 'districtId'
+      | 'characterId'
+    >,
+    silent = false,
+    logInteractionType?: InteractionType,
+    logNote?: string,
+  ): Promise<Phase9ActionResult | null> {
+    if (!this.district || this.destroyed) return null;
+    const identity = this.hostAdapter.getAuthenticatedIdentity();
+    const districtCityId = this.district.city.cityId;
+    const districtId = this.district.city.districtId;
+
+    const buildRequest = (expectedRevision: number): Phase9ActionRequest => ({
+      ...partial,
+      schema: PHASE9_PRODUCTION_SCHEMA,
+      idempotencyKey: `p9_${Date.now()}_${++this.phase9ActionSeq}_${partial.actionType}`,
+      expectedRevision,
+      clientAtIso: new Date().toISOString(),
+      cityId: districtCityId,
+      districtId,
+      characterId: identity.playerCharacterId,
+    });
+
+    try {
+      let res = await this.phase9HostPort.applyPhase9Action(
+        buildRequest(this.productionState.revision),
+      );
+      if (!res.ok && res.rejectCode === 'revision_conflict') {
+        this.productionState = res.state;
+        res = await this.phase9HostPort.applyPhase9Action(
+          buildRequest(this.productionState.revision),
+        );
+      }
+      if (this.destroyed) return null;
+
+      this.productionState = res.state;
+      this.applyRuntimeProductionSettings(res.state.settings);
+      if (!silent) {
+        this.showToast(res.message);
+      }
+      if (res.ok && logInteractionType) {
+        this.hostAdapter.recordInteraction({
+          trcUserId: identity.trcUserId,
+          playerCharacterId: identity.playerCharacterId,
+          cityId: districtCityId,
+          districtId,
+          interactionId: partial.interactionId ?? `japa:${districtCityId}:${partial.actionType}`,
+          interactionType: logInteractionType,
+          targetId: partial.noticeId ?? partial.targetWorldCharacterId,
+          note: logNote ?? res.message,
+        });
+      }
+      this.emitHudSnapshot(true);
+      return res;
+    } catch {
+      if (!silent) {
+        this.showToast('Settings or notice action could not be synced.');
+        this.emitHudSnapshot(true);
+      }
+      return null;
+    }
+  }
+
+  public updateProductionSettings(
+    settingsPatch: Phase9ActionRequest['settingsPatch'],
+  ): Promise<Phase9ActionResult | null> {
+    return this.executePhase9Action({ actionType: 'update_settings', settingsPatch });
+  }
+
+  public setTelemetryConsent(consented: boolean): Promise<Phase9ActionResult | null> {
+    return this.executePhase9Action({
+      actionType: 'set_telemetry_consent',
+      telemetryConsented: consented,
+    });
+  }
+
+  public dismissTelemetryPrompt(): Promise<Phase9ActionResult | null> {
+    return this.executePhase9Action({ actionType: 'dismiss_telemetry_prompt' });
+  }
+
+  public acknowledgeDistrictNotice(noticeId: string): Promise<Phase9ActionResult | null> {
+    return this.executePhase9Action(
+      { actionType: 'acknowledge_notice', noticeId },
+      false,
+      'notice_board',
+      `Acknowledged notice ${noticeId}`,
+    );
+  }
+
+  public toggleFollowWorldCharacter(targetWorldCharacterId: string): Promise<Phase9ActionResult | null> {
+    return this.executePhase9Action(
+      { actionType: 'toggle_follow_character', targetWorldCharacterId },
+      false,
+      'notice_board',
+      `Toggled follow on ${targetWorldCharacterId}`,
+    );
+  }
+
+  public meetWorldCharacter(targetWorldCharacterId: string): Promise<Phase9ActionResult | null> {
+    this.playerPose = 'wave';
+    this.actionPoseTimer = 1.6;
+    this.audio.playInteractCue('furniture');
+    return this.executePhase9Action(
+      { actionType: 'meet_world_character', targetWorldCharacterId },
+      false,
+      'notice_board',
+      `Met World Character ${targetWorldCharacterId}`,
+    );
+  }
+
+  public submitDistrictFeedback(
+    category: FeedbackCategory,
+    summary: string,
+  ): Promise<Phase9ActionResult | null> {
+    this.audio.playInteractCue('city');
+    return this.executePhase9Action(
+      { actionType: 'submit_feedback', feedbackPayload: { category, summary } },
+      false,
+      'feedback_kiosk',
+      `Submitted ${category} feedback`,
+    );
+  }
+
+  public advanceWorldCharacterSimulation(): Promise<Phase9ActionResult | null> {
+    this.audio.playInteractCue('furniture');
+    return this.executePhase9Action({ actionType: 'advance_world_simulation' });
+  }
+
   public triggerSofaRest(): void {
     if (!this.district || this.screenState !== 'playing') return;
     this.audio.playInteractCue('furniture');
@@ -1961,8 +2867,152 @@ export class JapaEngine {
     animateHumanRig(this.playerRig, 'drive', 0, this.elapsed, 0.016, null, veh.rig.driveClip);
     this.audio.playInteractCue('vehicle');
     this.showToast(`Driving ${veh.displayName} · WASD to drive, E to exit`);
+    this.processQuestWorldEvent({
+      type: 'board_vehicle',
+      cityId: this.district.city.cityId,
+      vehicleId: veh.vehicleId,
+      displayName: veh.displayName,
+    });
     this.snapCameraImmediate();
+    this.renderImmediate();
     this.emitHudSnapshot(true);
+  }
+
+  public acceptAndTrackQuest(questId: string): void {
+    this.questDispatchState = acceptAndTrackQuest(this.questDispatchState, questId);
+    saveQuestDispatchState(this.questDispatchState);
+    this.syncQuestBeacon();
+    const def = getQuestDefinition(questId);
+    if (def) {
+      this.audio.playInteractCue('furniture');
+      this.showToast(`Tracking TRC Dispatch: ${def.title}`);
+    }
+    this.emitHudSnapshot(true);
+  }
+
+  public resolveQuestDecision(questId: string, choiceId: string): void {
+    const res = resolveQuestDecision(this.questDispatchState, questId, choiceId);
+    if (!res.changed) return;
+    this.questDispatchState = res.state;
+    saveQuestDispatchState(this.questDispatchState);
+    this.applyQuestRewardsToHudState(res.favorDelta, res.standingDelta, res.civicDelta);
+    this.syncQuestBeacon();
+    this.audio.playInteractCue('furniture');
+    if (res.toastMessage) {
+      this.showToast(res.toastMessage);
+    }
+    this.emitHudSnapshot(true);
+  }
+
+  public navigateToQuestWaypoint(questId?: string): void {
+    if (!this.district || this.screenState !== 'playing') return;
+    const targetId = questId ?? this.questDispatchState.trackedQuestId;
+    if (!targetId) return;
+    const def = getQuestDefinition(targetId);
+    const rec = this.questDispatchState.records[targetId];
+    if (!def || !rec || def.cityId !== this.district.city.cityId) return;
+
+    const step = def.steps[rec.currentStepIndex];
+    if (!step?.waypoint) return;
+
+    if (step.kind === 'enter_interior' && step.waypoint.interiorType) {
+      this.quickEnterBuilding(step.waypoint.interiorType);
+      return;
+    }
+
+    if (step.kind === 'board_vehicle') {
+      const idx = step.waypoint.vehicleProfileOrId
+        ? this.district.vehicles.findIndex((v) => v.vehicleId === step.waypoint?.vehicleProfileOrId)
+        : 0;
+      this.quickEnterVehicle(idx >= 0 ? idx : 0);
+      return;
+    }
+
+    if (this.activeInterior) this.exitActiveBuilding();
+    if (this.activeVehicle) this.exitCurrentVehicle();
+    const resolved = resolveCircleVsAABBs(
+      step.waypoint.x,
+      step.waypoint.z,
+      0.5,
+      this.district.colliders,
+    );
+    this.playerX = resolved.x;
+    this.playerZ = resolved.z;
+    this.playerY = this.getOutdoorGroundY(this.playerX);
+    this.syncPlayerTransform();
+    this.snapCameraImmediate();
+    this.renderImmediate();
+    this.processQuestWorldEvent({
+      type: 'player_position',
+      cityId: this.district.city.cityId,
+      x: this.playerX,
+      z: this.playerZ,
+      isIndoors: false,
+    });
+    this.emitHudSnapshot(true);
+  }
+
+  private applyQuestRewardsToHudState(
+    favorDelta: number,
+    standingDelta: number,
+    civicDelta: number,
+  ): void {
+    if (favorDelta > 0) {
+      this.sharedState = {
+        ...this.sharedState,
+        favorBalance: this.sharedState.favorBalance + favorDelta,
+        favorEarnedTotal: this.sharedState.favorEarnedTotal + favorDelta,
+      };
+    }
+    if (standingDelta > 0) {
+      this.identityState = {
+        ...this.identityState,
+        employment: {
+          ...this.identityState.employment,
+          careerStanding: Math.min(
+            100,
+            this.identityState.employment.careerStanding + standingDelta,
+          ),
+        },
+      };
+    }
+    if (civicDelta > 0) {
+      this.consequencesState = {
+        ...this.consequencesState,
+        civicStanding: Math.min(100, this.consequencesState.civicStanding + civicDelta),
+      };
+    }
+  }
+
+  private processQuestWorldEvent(event: WorldQuestEvent): void {
+    const res = evaluateWorldEventForQuests(this.questDispatchState, event);
+    if (!res.changed) return;
+    this.questDispatchState = res.state;
+    saveQuestDispatchState(this.questDispatchState);
+    this.applyQuestRewardsToHudState(res.favorDelta, res.standingDelta, res.civicDelta);
+    this.syncQuestBeacon();
+    if (res.toastMessage) {
+      this.showToast(res.toastMessage);
+    }
+  }
+
+  private syncQuestBeacon(): void {
+    if (!this.questBeacon || !this.district) return;
+    const active = getActiveQuestHudSummary(
+      this.questDispatchState,
+      this.district.city.cityId,
+      this.playerX,
+      this.playerZ,
+      Boolean(this.activeInterior),
+    );
+    const shouldShow = Boolean(
+      active?.waypoint && !this.activeInterior && active.cityId === this.district.city.cityId,
+    );
+    if (shouldShow && active?.waypoint) {
+      this.questBeacon.setTarget(active.waypoint.x, active.waypoint.z, true);
+    } else {
+      this.questBeacon.setTarget(0, 0, false);
+    }
   }
 
   public quickEnterBuilding(interiorType: 'residence' | 'cafe_shop' | 'office'): void {
@@ -1983,7 +3033,7 @@ export class JapaEngine {
     this.nearbyInteractable = null;
     this.activeDailyLifeMenu = null;
     this.district.group.visible = false;
-    this.rainLines.visible = false;
+    this.weatherEffects.group.visible = false;
 
     const interior = buildFurnishedInterior(this.district.city.cityId, bCfg, this.textures);
     this.activeInterior = interior;
@@ -1998,12 +3048,20 @@ export class JapaEngine {
     this.syncPlayerTransform();
     this.applyAtmosphere();
     this.snapCameraImmediate();
+    this.renderImmediate();
 
     if (!silent) {
       this.audio.playInteractCue('door');
       this.showToast(`Entered ${bCfg.name}`);
+      this.processQuestWorldEvent({
+        type: 'enter_interior',
+        cityId: this.district.city.cityId,
+        interiorType: bCfg.interiorType,
+        buildingName: bCfg.name,
+      });
       this.saveCurrentState();
     }
+    this.syncQuestBeacon();
     this.emitHudSnapshot(true);
 
     // Hydrate Mint 3D + Quaternius CC0 interior furniture GLBs
@@ -2036,8 +3094,10 @@ export class JapaEngine {
     this.syncPlayerTransform();
     this.applyAtmosphere();
     this.snapCameraImmediate();
+    this.renderImmediate();
     this.audio.playInteractCue('door');
     this.showToast(`Stepped out onto ${this.district.city.districtName}`);
+    this.syncQuestBeacon();
     this.saveCurrentState();
     this.emitHudSnapshot(true);
   }
@@ -2088,6 +3148,11 @@ export class JapaEngine {
     if (!this.district) return;
     const city = this.district.city;
     const tod = computeTimeOfDayState(this.timeOfDay);
+    const rainIntensity = this.weatherCycleState.rainIntensity;
+    const stormIntensity = this.weatherCycleState.stormIntensity;
+    const fogIntensity = this.weatherCycleState.fogIntensity;
+    const heatHazeIntensity = this.weatherCycleState.heatHazeIntensity;
+    const lightningFlash = this.weatherCycleState.lightningFlash;
 
     if (this.activeInterior) {
       (this.scene.background as THREE.Color).setHex(0x16181e);
@@ -2099,11 +3164,22 @@ export class JapaEngine {
       this.hemiLight.groundColor.setHex(0x4a433b);
       this.hemiLight.intensity = this.activeInterior.ambientIntensity;
       this.fillLight.intensity = 0.25;
-      this.rainLines.visible = false;
+      this.weatherEffects.group.visible = false;
+      this.skyDome?.update({
+        timeOfDay: this.timeOfDay,
+        lighting: city.lighting,
+        rainIntensity,
+        fogIntensity,
+        heatHazeIntensity,
+        lightningFlash,
+        anchorX: 0,
+        anchorZ: 0,
+        visible: false,
+      });
       return;
     }
 
-    // Outdoor dynamic sky, fog, golden hour sunset, midnight streetlights & rain wet roads
+    // Outdoor dynamic sky dome, regional fog, tropical rainstorms, Atlanta heat haze & streetlights
     const palette = city.lighting;
     const atmo = computeEnvironmentAtmosphere({
       daylightFactor: tod.daylightFactor,
@@ -2114,29 +3190,57 @@ export class JapaEngine {
       fogEnabled: this.fogEnabled,
     });
 
-    _colorA.setHex(palette.nightSky).lerp(_colorB.setHex(palette.noonSky), tod.daylightFactor);
-    if (tod.sunsetFactor > 0.05) {
-      _colorA.lerp(_colorB.setHex(palette.sunsetSky), tod.sunsetFactor * 0.82);
-    }
-    if (this.weather === 'rain') {
-      _colorA.lerp(_colorB.setHex(0x414d5c), 0.45);
-    }
-    if (this.fogEnabled) {
-      // Soft hazy atmospheric mist tint blended into horizon fog color
-      const mistTarget = tod.daylightFactor > 0.3 ? (tod.sunsetFactor > 0.45 ? 0xc9967a : 0xb8c4cf) : 0x202b3d;
-      _colorA.lerp(_colorB.setHex(mistTarget), 0.38);
-    }
+    const sky = computeSkyGradientPalette(
+      this.timeOfDay,
+      palette,
+      rainIntensity,
+      fogIntensity,
+      heatHazeIntensity,
+      lightningFlash,
+    );
 
+    // Match scene background & exponential fog smoothly to the sky dome's horizon band
+    _colorA.setHex(sky.horizonHex);
     (this.scene.background as THREE.Color).copy(_colorA);
     const fog = this.scene.fog as THREE.FogExp2;
     fog.color.copy(_colorA);
-    fog.density = atmo.fogDensity;
+    const baseFog =
+      palette.fogDensityNight + (palette.fogDensityDay - palette.fogDensityNight) * tod.daylightFactor;
+    fog.density =
+      baseFog +
+      rainIntensity * (0.0052 + stormIntensity * 0.0024) +
+      fogIntensity * 0.024 +
+      heatHazeIntensity * 0.0038;
 
-    // Modulate studio IBL intensity & asphalt roughness (wet reflection in rain)
-    this.scene.environmentIntensity = atmo.environmentIntensity;
-    this.district.roadMaterial.roughness = atmo.roadRoughness;
+    // Anchor procedural 3-stop sky dome (zenith/horizon/ground + sun/moon/stars) to active viewpoint
+    const anchorX = this.activeVehicle ? this.activeVehicle.state.x : this.playerX;
+    const anchorZ = this.activeVehicle ? this.activeVehicle.state.z : this.playerZ;
+    this.skyDome?.update({
+      timeOfDay: this.timeOfDay,
+      lighting: palette,
+      rainIntensity,
+      fogIntensity,
+      heatHazeIntensity,
+      lightningFlash,
+      anchorX,
+      anchorZ,
+      visible: true,
+    });
 
-    // Sun position & intensity
+    // Modulate studio IBL intensity & asphalt roughness/metalness (wet storm reflections or warm mirage sheen)
+    this.scene.environmentIntensity =
+      (0.18 + tod.daylightFactor * 0.82) *
+        (1 - rainIntensity * 0.18) *
+        (1 + heatHazeIntensity * 0.12) +
+      lightningFlash * 0.55;
+    this.district.roadMaterial.roughness = Math.max(
+      0.22,
+      0.84 - rainIntensity * (0.48 + stormIntensity * 0.1) - heatHazeIntensity * 0.16,
+    );
+    this.district.roadMaterial.metalness =
+      0.04 + rainIntensity * (0.24 + stormIntensity * 0.08) + heatHazeIntensity * 0.06;
+
+    // Sun position & intensity (with heat-haze solar warmth and tropical storm lightning pulse)
     const sunDist = 58;
     const elev = Math.max(0.14, tod.sunElevationRad);
     this.sunLight.position.set(
@@ -2146,39 +3250,82 @@ export class JapaEngine {
     );
     this.sunLight.color
       .setHex(palette.sunWarmth)
-      .lerp(_colorB.setHex(0xff843b), tod.sunsetFactor * 0.78);
+      .lerp(_colorB.setHex(0xff7e33), tod.sunsetFactor * 0.85);
+    if (heatHazeIntensity > 0.02) {
+      this.sunLight.color.lerp(_colorB.setHex(0xffb85c), heatHazeIntensity * 0.52);
+    }
+    if (lightningFlash > 0.02) {
+      this.sunLight.color.lerp(_colorB.setHex(0xe8f3ff), lightningFlash * 0.8);
+    }
     this.sunLight.intensity =
       (0.14 + tod.daylightFactor * 2.2) *
-      (this.weather === 'rain' ? 0.62 : 1.0) *
-      (this.fogEnabled ? 0.82 : 1.0);
+        (1 - rainIntensity * (0.36 + stormIntensity * 0.14)) *
+        (1 - fogIntensity * 0.28) *
+        (1 + heatHazeIntensity * 0.22) +
+      lightningFlash * 2.1;
 
     this.hemiLight.color
       .setHex(0x131e33)
       .lerp(_colorB.setHex(palette.hemiSkyDay), tod.daylightFactor);
-    if (tod.sunsetFactor > 0.2) {
-      this.hemiLight.color.lerp(_colorB.setHex(0xffaa70), tod.sunsetFactor * 0.55);
+    if (tod.sunsetFactor > 0.12) {
+      this.hemiLight.color.lerp(_colorB.setHex(0xff9d5c), tod.sunsetFactor * 0.62);
     }
+    if (heatHazeIntensity > 0.02) {
+      this.hemiLight.color.lerp(_colorB.setHex(0xffd08a), heatHazeIntensity * 0.45);
+    }
+    if (fogIntensity > 0.02) {
+      this.hemiLight.color.lerp(_colorB.setHex(0xc8d4de), fogIntensity * 0.42);
+    }
+    if (lightningFlash > 0.02) {
+      this.hemiLight.color.lerp(_colorB.setHex(0xdceeff), lightningFlash * 0.72);
+    }
+
     this.hemiLight.groundColor
       .setHex(0x0c0f16)
       .lerp(_colorB.setHex(palette.hemiGroundDay), tod.daylightFactor);
-    this.hemiLight.intensity = 0.24 + tod.daylightFactor * 0.72;
+    if (tod.sunsetFactor > 0.15) {
+      this.hemiLight.groundColor.lerp(_colorB.setHex(0x7d4c33), tod.sunsetFactor * 0.38);
+    }
+    if (heatHazeIntensity > 0.02) {
+      this.hemiLight.groundColor.lerp(_colorB.setHex(0xa87c4f), heatHazeIntensity * 0.48);
+    }
+    this.hemiLight.intensity = 0.24 + tod.daylightFactor * 0.72 + lightningFlash * 0.65;
     this.fillLight.intensity = 0.12 + tod.daylightFactor * 0.38;
 
-    // Streetlamps & building interior window glow at dusk/midnight
+    // Streetlamps & building interior window glow at dusk/midnight + London fog/storm overcast visibility
+    const fogLampBoost = Math.max(fogIntensity * 0.95, stormIntensity * 0.65);
+    const lampEmissive = Math.max(atmo.streetLampEmissive, fogLampBoost);
+    const lampPoint = Math.max(atmo.streetLampPointIntensity, fogLampBoost * 1.15);
     for (const mat of this.district.nightLampMats) {
-      mat.emissiveIntensity = atmo.streetLampEmissive;
+      mat.emissiveIntensity = lampEmissive;
     }
     for (const mat of this.district.windowGlowMats) {
-      mat.emissiveIntensity = atmo.windowEmissive;
+      mat.emissiveIntensity = Math.max(atmo.windowEmissive, fogLampBoost * 0.45);
     }
     for (const pt of this.district.nightPointLights) {
-      pt.intensity = atmo.streetLampPointIntensity;
+      pt.intensity = lampPoint;
     }
     for (const v of this.district.vehicles) {
-      v.rig.headlightMat.emissiveIntensity = 0.35 + tod.nightLightIntensity * 2.4;
+      v.rig.headlightMat.emissiveIntensity =
+        0.35 + Math.max(tod.nightLightIntensity, fogLampBoost * 0.7) * 2.4;
     }
 
-    this.rainLines.visible = this.weather === 'rain';
+    // Sync outdoor weather particle visibility & tint immediately on toggle
+    this.weatherEffects.update({
+      dt: 0.001,
+      elapsed: this.elapsed,
+      anchorX,
+      anchorZ,
+      rainIntensity,
+      stormIntensity,
+      fogIntensity,
+      heatHazeIntensity,
+      lightningFlash,
+      windGust: this.weatherCycleState.windGust,
+      daylightFactor: tod.daylightFactor,
+      sunsetFactor: tod.sunsetFactor,
+      visible: true,
+    });
   }
 
   private attachEvents(): void {
@@ -2467,7 +3614,7 @@ export class JapaEngine {
       const v = this.activeVehicle;
       const profile = VEHICLE_HANDLING_PROFILES[v.profileId] ?? VEHICLE_HANDLING_PROFILES.city_sedan;
 
-      // Combine static district colliders + other vehicles
+      // Combine static district colliders + other drivable vehicles + circulating ambient traffic
       const dynamicColliders: AABB2D[] = [...this.district.colliders];
       for (const other of this.district.vehicles) {
         if (other.vehicleId === v.vehicleId) continue;
@@ -2475,6 +3622,9 @@ export class JapaEngine {
         dynamicColliders.push(
           makeBuildingAABB(other.vehicleId, other.state.x, other.state.z, op.halfWidth * 2, op.halfLength * 2),
         );
+      }
+      if (this.trafficManager) {
+        dynamicColliders.push(...this.trafficManager.getCollisionAABBs());
       }
 
       v.state = stepVehiclePhysics(
@@ -2574,6 +3724,7 @@ export class JapaEngine {
                     const p = VEHICLE_HANDLING_PROFILES[v.profileId] ?? VEHICLE_HANDLING_PROFILES.city_sedan;
                     return makeBuildingAABB(v.vehicleId, v.state.x, v.state.z, p.halfWidth * 2, p.halfLength * 2);
                   }),
+                  ...(this.trafficManager ? this.trafficManager.getCollisionAABBs() : []),
                 ];
             const activeBounds = this.activeInterior ? this.activeInterior.bounds : this.district.bounds;
 
@@ -2633,12 +3784,53 @@ export class JapaEngine {
       );
     }
 
-    // Update patrolling World Characters & weather particles outdoors
+    // Advance real-time day/night clock & regional dynamic weather progression
+    const weatherStep = stepWeatherAndDayNightCycle(this.weatherCycleState, {
+      utcOffsetHours: this.district.city.utcOffsetHours,
+      dt,
+      forceCalmClearWeather: this.productionState.settings.contentComfort.lowStimulationWeather,
+    });
+    this.timeOfDay = this.weatherCycleState.timeOfDay;
+    this.weather = this.weatherCycleState.weather;
+    this.fogEnabled = this.weatherCycleState.fogEnabled;
+    this.heatHazeEnabled = this.weatherCycleState.heatHazeEnabled;
+    if (weatherStep.weatherShifted && weatherStep.shiftNotice) {
+      this.showToast(weatherStep.shiftNotice);
+    }
+    if (weatherStep.thunderTriggered) {
+      this.audio.playThunderRumble(weatherStep.thunderIntensity, Boolean(this.activeInterior));
+    }
+    this.applyAtmosphere();
+    this.audio.updateWeatherAmbience({
+      rainIntensity: this.weatherCycleState.rainIntensity,
+      stormIntensity: this.weatherCycleState.stormIntensity,
+      fogIntensity: this.weatherCycleState.fogIntensity,
+      heatHazeIntensity: this.weatherCycleState.heatHazeIntensity,
+      windGust: this.weatherCycleState.windGust,
+      isIndoors: Boolean(this.activeInterior),
+    });
+
+    // Update patrolling World Characters & regional weather particles outdoors
     if (!this.activeInterior) {
       this.updateNpcs(dt);
-      if (this.weather === 'rain') {
-        this.updateRain(dt);
-      }
+      const tod = computeTimeOfDayState(this.timeOfDay);
+      const anchorX = this.activeVehicle ? this.activeVehicle.state.x : this.playerX;
+      const anchorZ = this.activeVehicle ? this.activeVehicle.state.z : this.playerZ;
+      this.weatherEffects.update({
+        dt,
+        elapsed: this.elapsed,
+        anchorX,
+        anchorZ,
+        rainIntensity: this.weatherCycleState.rainIntensity,
+        stormIntensity: this.weatherCycleState.stormIntensity,
+        fogIntensity: this.weatherCycleState.fogIntensity,
+        heatHazeIntensity: this.weatherCycleState.heatHazeIntensity,
+        lightningFlash: this.weatherCycleState.lightningFlash,
+        windGust: this.weatherCycleState.windGust,
+        daylightFactor: tod.daylightFactor,
+        sunsetFactor: tod.sunsetFactor,
+        visible: true,
+      });
     }
 
     // Periodic wall-clock vital decay tick (every 30s)
@@ -2706,8 +3898,50 @@ export class JapaEngine {
       animateHumanRig(npc.rig, 'walk', speed, this.elapsed, dt, lookTarget);
     }
 
-    // Step dynamic sidewalk pedestrian spawning & wandering AI agents
+    // Step circulating ambient city traffic + intersection signal controller
+    if (this.trafficManager) {
+      const h = ((this.timeOfDay % 24) + 24) % 24;
+      const isNightOrDusk = h < 6.5 || h > 18.25;
+      const crossingPeds = this.pedestrianManager
+        ? this.pedestrianManager.getAgents().map((a) => ({
+            x: a.x,
+            z: a.z,
+            isCrossing: a.aiState === 'crossing',
+          }))
+        : [];
+      const playerVehicleObstacles = this.district.vehicles.map((v) => {
+        const prof = VEHICLE_HANDLING_PROFILES[v.profileId] ?? VEHICLE_HANDLING_PROFILES.city_sedan;
+        return {
+          x: v.state.x,
+          z: v.state.z,
+          halfWidth: prof.halfWidth,
+          halfLength: prof.halfLength,
+        };
+      });
+      this.trafficManager.update({
+        timeOfDay: this.timeOfDay,
+        weather: this.weather,
+        isNightOrDusk,
+        playerX: this.playerX,
+        playerZ: this.playerZ,
+        isPlayerOutdoors: !this.activeInterior && !this.activeVehicle,
+        playerVehicles: playerVehicleObstacles,
+        pedestrians: crossingPeds,
+        dt,
+      });
+    }
+
+    // Step dynamic sidewalk pedestrian spawning & waypoint AI pathfinding agents
     if (this.pedestrianManager) {
+      const allRoadVehicles = [
+        ...this.district.vehicles.map((v) => ({
+          x: v.state.x,
+          z: v.state.z,
+          heading: v.state.heading,
+          speed: v.state.speed,
+        })),
+        ...(this.trafficManager ? this.trafficManager.getCrowdObstacles() : []),
+      ];
       this.pedestrianManager.update({
         timeOfDay: this.timeOfDay,
         weather: this.weather,
@@ -2717,36 +3951,25 @@ export class JapaEngine {
         isPlayingOutdoors:
           this.screenState === 'playing' && !this.activeInterior && !this.activeVehicle,
         colliders: this.district.colliders,
-        vehicles: this.district.vehicles.map((v) => ({
-          x: v.state.x,
-          z: v.state.z,
-          heading: v.state.heading,
-          speed: v.state.speed,
-        })),
+        vehicles: allRoadVehicles,
         elapsed: this.elapsed,
         dt,
       });
     }
-  }
 
-  private updateRain(dt: number): void {
-    const posAttr = this.rainLines.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const arr = this.rainPositions;
-    const centerX = this.activeVehicle ? this.activeVehicle.state.x : this.playerX;
-    const centerZ = this.activeVehicle ? this.activeVehicle.state.z : this.playerZ;
-    this.rainLines.position.set(centerX, 0, centerZ);
-
-    const dropSpeed = 20 * dt;
-    for (let i = 0; i < this.rainCount; i++) {
-      const idx = i * 6;
-      let yBottom = arr[idx + 4] - dropSpeed;
-      if (yBottom < 0.05) {
-        yBottom = 15 + Math.random() * 4;
-      }
-      arr[idx + 1] = yBottom + 0.65;
-      arr[idx + 4] = yBottom;
+    // Animate 3D TRC quest waypoint beacon and evaluate outdoor arrival triggers
+    this.questBeacon?.update(dt);
+    if (this.screenState === 'playing' && !this.activeInterior) {
+      const px = this.activeVehicle ? this.activeVehicle.state.x : this.playerX;
+      const pz = this.activeVehicle ? this.activeVehicle.state.z : this.playerZ;
+      this.processQuestWorldEvent({
+        type: 'player_position',
+        cityId: this.district.city.cityId,
+        x: px,
+        z: pz,
+        isIndoors: false,
+      });
     }
-    posAttr.needsUpdate = true;
   }
 
   private updateCamera(dt: number): void {
@@ -2776,6 +3999,48 @@ export class JapaEngine {
     const araVehiclesTotal = this.district.vehicles.length;
 
     const locMods = deriveLocomotionModifiers(this.vitalState.vitals);
+    const activeInteriorId = this.activeInterior?.buildingId ?? null;
+    const activeVehicleId = this.activeVehicle?.vehicleId ?? null;
+    const minimapBuildings = this.district.city.buildings.map((b) => ({
+      id: b.buildingId,
+      name: b.name,
+      type: b.interiorType,
+      x: b.footprint.x,
+      z: b.footprint.z,
+      width: b.footprint.width,
+      depth: b.footprint.depth,
+      isActiveInterior: activeInteriorId === b.buildingId,
+    }));
+    const minimapDrivableVehicles = this.district.vehicles.map((v) => {
+      const profile = VEHICLE_HANDLING_PROFILES[v.profileId] ?? VEHICLE_HANDLING_PROFILES.city_sedan;
+      return {
+        id: v.vehicleId,
+        label: v.displayName,
+        category: profile.category,
+        x: Number(v.state.x.toFixed(2)),
+        z: Number(v.state.z.toFixed(2)),
+        heading: Number(v.state.heading.toFixed(3)),
+        speedKmh: getVehicleSpeedKmh(v.state.speed),
+        isPlayerDriving: activeVehicleId === v.vehicleId,
+      };
+    });
+    const minimapTrafficVehicles = this.trafficManager
+      ? this.trafficManager.getVehicles().map((t) => ({
+          id: t.id,
+          x: Number(t.x.toFixed(2)),
+          z: Number(t.z.toFixed(2)),
+          heading: Number(t.heading.toFixed(3)),
+          isBraking: t.isBraking,
+        }))
+      : [];
+
+    const activeQuest = getActiveQuestHudSummary(
+      this.questDispatchState,
+      this.district.city.cityId,
+      this.activeVehicle ? this.activeVehicle.state.x : this.playerX,
+      this.activeVehicle ? this.activeVehicle.state.z : this.playerZ,
+      Boolean(this.activeInterior),
+    );
 
     this.callbacks.onHudUpdate({
       screenState: this.screenState,
@@ -2789,8 +4054,14 @@ export class JapaEngine {
       gearLabel,
       pose: this.playerPose,
       timeOfDay: this.timeOfDay,
+      dayPhaseLabel: getDayPhaseLabel(this.timeOfDay),
+      dayNightCycleMode: this.weatherCycleState.cycleMode,
+      dynamicWeatherEnabled: this.weatherCycleState.dynamicWeatherEnabled,
       weather: this.weather,
       fogEnabled: this.fogEnabled,
+      heatHazeEnabled: this.heatHazeEnabled,
+      weatherCondition: this.weatherCycleState.condition,
+      weatherConditionLabel: getWeatherConditionLabel(this.weatherCycleState.condition),
       cameraMode: this.cameraMode,
       nearbyInteractable: this.nearbyInteractable
         ? {
@@ -2801,6 +4072,21 @@ export class JapaEngine {
           }
         : null,
       playerPos: { x: this.playerX, y: this.playerY, z: this.playerZ },
+      minimap: {
+        bounds: { ...this.district.bounds },
+        playerHeading: Number(this.playerHeading.toFixed(3)),
+        roadMarkingStyle: this.district.city.roadMarkingStyle,
+        buildings: minimapBuildings,
+        drivableVehicles: minimapDrivableVehicles,
+        trafficVehicles: minimapTrafficVehicles,
+        questWaypoint: activeQuest?.waypoint
+          ? {
+              x: activeQuest.waypoint.x,
+              z: activeQuest.waypoint.z,
+              label: activeQuest.waypoint.label,
+            }
+          : null,
+      },
       playerAvatarName: this.playerAvatarName,
       playerAvatarPreset: this.playerCharacterPreset,
       playerAvatarSource: this.playerAvatarSource,
@@ -2813,6 +4099,8 @@ export class JapaEngine {
       worldModelsLoaded: this.worldModelsLoaded,
       worldModelsTotal: this.worldModelsTotal,
       activePedestrianCount: this.pedestrianManager?.activeCount ?? 0,
+      activeTrafficCount: this.trafficManager?.activeCount ?? 0,
+      trafficSignalPhase: this.trafficManager?.signalPhase ?? 'ns_green',
       vitals: {
         vitals: { ...this.vitalState.vitals },
         vitalRevision: this.vitalState.revision,
@@ -2833,10 +4121,23 @@ export class JapaEngine {
       socialState: this.socialState,
       shared: toPhase6HudSlice(this.sharedState, this.phase6HostPort.authorityMode),
       sharedState: this.sharedState,
+      ventures: toPhase7HudSlice(this.venturesState, this.phase7HostPort.authorityMode),
+      venturesState: this.venturesState,
+      consequences: toPhase8HudSlice(this.consequencesState, this.phase8HostPort.authorityMode),
+      consequencesState: this.consequencesState,
+      production: toPhase9HudSlice(this.productionState, this.phase9HostPort.authorityMode),
+      productionState: this.productionState,
+      questDispatchState: this.questDispatchState,
+      activeQuest,
       toastMessage: this.toastMessage,
       isSoftwareGl: this.isSoftwareGl,
       fpsEstimate: this.fpsEstimate,
     });
+  }
+
+  private renderImmediate(): void {
+    if (this.destroyed || !this.renderer || this.renderer.getContext().isContextLost()) return;
+    this.renderer.render(this.scene, this.camera);
   }
 
   private afterDraw(cb: () => void): void {
@@ -2853,7 +4154,7 @@ export class JapaEngine {
         this.frameId = window.setTimeout(poll, 5);
       } else {
         if (sync) gl.deleteSync(sync);
-        this.frameId = window.setTimeout(cb, 80);
+        this.frameId = window.setTimeout(cb, 45);
       }
     };
     this.frameId = window.setTimeout(poll, 5);
@@ -2916,14 +4217,18 @@ export class JapaEngine {
       this.pedestrianManager.dispose();
       this.pedestrianManager = null;
     }
+    if (this.trafficManager) {
+      this.trafficManager.dispose();
+      this.trafficManager = null;
+    }
     if (this.district) {
       this.district.dispose();
       this.district = null;
     }
-    if (this.rainLines) {
-      this.rainLines.geometry.dispose();
-      (this.rainLines.material as THREE.Material).dispose();
-    }
+    this.weatherEffects?.dispose();
+    this.questBeacon?.dispose();
+    this.questBeacon = null;
+    this.skyDome?.dispose();
     if (this.playerRig) {
       disposeHumanRig(this.playerRig);
     }

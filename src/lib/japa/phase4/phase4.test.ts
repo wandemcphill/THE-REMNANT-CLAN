@@ -220,7 +220,7 @@ it('Phase 4 block/report, revision conflict, idempotency, and zero-currency inva
 
   const serialized = JSON.stringify({ state, venues: SOCIAL_VENUES_CATALOGUE }).toLowerCase();
   for (const forbidden of ['trc_coin', 'wallet', 'raffle', 'salary', 'tuition', 'price']) {
-    expect(serialized.includes(forbidden)).toBe(false, `Phase 4 must not contain ${forbidden}`);
+    expect(serialized.includes(forbidden), `Phase 4 must not contain ${forbidden}`).toBe(false);
   }
 });
 

@@ -1,5 +1,5 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { test } from 'vitest';
+import assert from './vitestAssert';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
