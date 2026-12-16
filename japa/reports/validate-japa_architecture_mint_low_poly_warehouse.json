@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T18:41:17.950Z",
+  "assetId": "japa.architecture.mint_low_poly_warehouse",
+  "triangles": 18470,
+  "materials": [
+    "unnamed"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 2048
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_low_poly_warehouse/runtime.glb",
+  "optimisationStatus": "optimised"
+}

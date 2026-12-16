@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:19:02.161Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "planter_pot_clay",
+  "japaId": "japa.environment.planter_pot_clay",
+  "stagingFile": "japa/staging/polyhaven/planter_pot_clay/1k/planter_pot_clay_1k.gltf",
+  "checksumSha256": "f2989068dcff9737c9f3d49d435b70e36d553822ac87134daac055ae9706af1e",
+  "bytes": 2813
+}

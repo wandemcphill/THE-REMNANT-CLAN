@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:04:58.802Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "WoodenChair_01",
+  "japaId": "japa.furniture_appliance.woodenchair_01",
+  "stagingFile": "japa/staging/polyhaven/WoodenChair_01/1k/WoodenChair_01_1k.gltf",
+  "checksumSha256": "d7139c63be77bb91ceb25cb38733008156bf93d2299a6ca4673ea3c49f5fdec6",
+  "bytes": 2705
+}

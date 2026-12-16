@@ -1,0 +1,5 @@
+Inherited Danfo assets registered 2026-12-15T12:04:33.673Z
+
+These files were already present via the local public/assets junction / TRC-DANFO supply.
+They are NOT approved in the JAPA production catalogue until per-asset licence evidence
+is confirmed. Danfo may continue to load them through its existing hardcoded catalogs.

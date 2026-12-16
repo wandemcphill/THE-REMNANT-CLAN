@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:05:10.506Z",
+  "assetId": "japa.furniture_appliance.woodentable_01",
+  "triangles": 952,
+  "materials": [
+    "WoodenTable_01"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_furniture_appliance_woodentable_01/runtime.glb",
+  "optimisationStatus": "optimised"
+}

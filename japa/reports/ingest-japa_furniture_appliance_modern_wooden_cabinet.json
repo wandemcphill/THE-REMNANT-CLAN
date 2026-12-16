@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:05:29.177Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "modern_wooden_cabinet",
+  "japaId": "japa.furniture_appliance.modern_wooden_cabinet",
+  "stagingFile": "japa/staging/polyhaven/modern_wooden_cabinet/1k/modern_wooden_cabinet_1k.gltf",
+  "checksumSha256": "9c0765063297018e854d11bc27da3cbab3c33904a3be2f5c15f46635df7e857f",
+  "bytes": 10960
+}

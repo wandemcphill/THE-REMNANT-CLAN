@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:49.346Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "factory-smokestack",
+  "japaId": "japa.architecture.mint_factory_smokestack",
+  "stagingFile": "japa/staging/mint/factory-smokestack.glb",
+  "checksumSha256": "9cc9a43cc4e67687ce6ade02c68f9137523b11c98f05530e27a21de940e7704d",
+  "bytes": 27064,
+  "cdnUrl": "https://mint.gg/examples/library-imports/factory-smokestack.glb"
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:28.846Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "chemical-plant",
+  "japaId": "japa.architecture.mint_chemical_plant",
+  "stagingFile": "japa/staging/mint/chemical-plant.glb",
+  "checksumSha256": "a2971184af0d2e754adc8c4b641a9c56c3bdf0701c5cde8347b96a564cd42437",
+  "bytes": 3238544,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/1d893df1575dbd74781795863818f58707e3579740941d091dcfe1bdc6ac2758"
+}

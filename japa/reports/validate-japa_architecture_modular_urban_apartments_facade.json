@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-15T12:17:30.000Z",
+  "assetId": "japa.architecture.modular_urban_apartments_facade",
+  "triangles": 270045,
+  "materials": [
+    "modular_urban_apartments_facade_objects",
+    "modular_urban_apartments_facade_glass",
+    "modular_urban_apartments_facade_trim_01",
+    "modular_urban_apartments_facade_trim_02",
+    "modular_urban_apartments_facade_plaster"
+  ],
+  "textures": {
+    "count": 12,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_modular_urban_apartments_facade/runtime.glb",
+  "optimisationStatus": "optimised"
+}

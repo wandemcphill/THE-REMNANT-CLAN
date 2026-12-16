@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-15T12:16:19.591Z",
+  "assetId": "japa.street_object.modular_street_seating",
+  "triangles": 25156,
+  "materials": [
+    "modular_street_seating_armrests",
+    "modular_street_seating_supports",
+    "modular_street_seating_timber",
+    "modular_street_seating_connectors"
+  ],
+  "textures": {
+    "count": 12,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_street_object_modular_street_seating/runtime.glb",
+  "optimisationStatus": "optimised"
+}

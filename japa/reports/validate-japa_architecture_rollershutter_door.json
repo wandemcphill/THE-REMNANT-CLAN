@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-15T12:17:40.604Z",
+  "assetId": "japa.architecture.rollershutter_door",
+  "triangles": 1104,
+  "materials": [
+    "rollershutter_door",
+    "rollershutter_door_graffiti"
+  ],
+  "textures": {
+    "count": 4,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_rollershutter_door/runtime.glb",
+  "optimisationStatus": "optimised"
+}

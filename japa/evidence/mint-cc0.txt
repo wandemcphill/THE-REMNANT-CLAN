@@ -1,0 +1,20 @@
+Mint — free 3D models (CC0)
+
+Source catalogue: https://mint.gg/free-3d-models/
+Collection used: Warehouses, Factories & Plants
+  https://mint.gg/free-3d-models/collection/warehouses-factories-plants
+Licence: CC0 (public domain) as stated on Mint free-models catalogue.
+Commercial use: yes. Modification: yes. Redistribution: yes. Attribution: not required.
+
+Permitted download method:
+  GET https://mint.gg/free-3d-models/download/{slug}
+  → 307 redirect to https://cdn.mint.gg/owned-artifacts/{hash}
+  Content-Type: model/gltf-binary
+
+Industrial set published into JAPA (2026-12-15):
+- warehouses/garages: low-poly-warehouse, industrial-metal-warehouse, auto-repair-garage
+- factories/plants: modern-factory-building, cement-factory, industrial-factory-building,
+  chemical-plant, abandoned-factory-building, aircraft-hangar
+- props: grain-silo, low-poly-farm-silo, cooling-tower, factory-smokestack, industrial-storage-tank
+
+Evidence recorded: 2026-12-15

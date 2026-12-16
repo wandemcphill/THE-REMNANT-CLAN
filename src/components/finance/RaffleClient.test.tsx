@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { RaffleClient } from "@/components/finance/RaffleClient";
 import type { Profile } from "@/types/database";
 
@@ -181,5 +181,58 @@ describe("RaffleClient", () => {
       />
     );
     expect(screen.getByRole("button", { name: "Max 10/10" })).toBeDisabled();
+  });
+
+  it("shows live broadcast countdown and opens deterministic ceremony reveal on settled draws", () => {
+    const serverNow = Date.parse("2099-12-11T19:00:00.000Z");
+    const settled = {
+      ...openDraw,
+      id: "draw-ceremony",
+      status: "settled",
+      prize_pool: 90,
+      seed_commit: "commit-1111222233334444",
+      seed_reveal: "reveal-9999888877776666",
+    };
+
+    const { rerender } = render(
+      <RaffleClient
+        currentUser={member}
+        draws={[openDraw]}
+        loadError={null}
+        myTickets={[]}
+        serverNowMs={serverNow}
+      />
+    );
+    expect(screen.getByLabelText("Live raffle broadcast spotlight")).toHaveTextContent(
+      /Sales close in 01h 00m 00s/i
+    );
+
+    rerender(
+      <RaffleClient
+        currentUser={member}
+        draws={[settled]}
+        loadError={null}
+        myTickets={[{ draw_id: settled.id, count: 1 }]}
+        winners={[
+          {
+            draw_id: settled.id,
+            rank: 1,
+            payout_amount: 90,
+            winner_user_id: member.id,
+            winner_label: "Adewale",
+          },
+        ]}
+        serverNowMs={serverNow}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Watch Reveal" }));
+    const dialog = screen.getByRole("dialog", { name: /official raffle draw reveal/i });
+    expect(dialog).toHaveTextContent("commit-111");
+    expect(dialog).toHaveTextContent("reveal-999");
+
+    fireEvent.click(screen.getByRole("button", { name: /Skip to official winners/i }));
+    expect(dialog).toHaveTextContent("Adewale");
+    expect(dialog).toHaveTextContent("90 TRC");
   });
 });

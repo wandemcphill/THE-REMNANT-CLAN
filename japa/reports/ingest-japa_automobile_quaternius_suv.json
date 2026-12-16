@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-15T12:18:25.835Z",
+  "action": "ingest",
+  "source": "quaternius",
+  "japaId": "japa.automobile.quaternius_suv",
+  "stagingFile": "japa/staging/quaternius/cars/cars__SUV.glb",
+  "checksumSha256": "e3858eecf1770afec5e34bd4b291fc51ca75418483241c035e6641281d7ebb79",
+  "bytes": 230008
+}

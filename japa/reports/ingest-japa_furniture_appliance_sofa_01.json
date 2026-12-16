@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:04:38.292Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "Sofa_01",
+  "japaId": "japa.furniture_appliance.sofa_01",
+  "stagingFile": "japa/staging/polyhaven/Sofa_01/1k/Sofa_01_1k.gltf",
+  "checksumSha256": "dc9d331a24fc8994606ae5a283826cb28feb3166782f59d006d0f10cc92cc830",
+  "bytes": 2636
+}

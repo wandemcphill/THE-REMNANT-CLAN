@@ -1,0 +1,46 @@
+{
+  "id": "lagos",
+  "displayName": "Lagos",
+  "countryCode": "NG",
+  "region": "South West",
+  "jurisdiction": "NG-LA",
+  "coordinates": { "lat": 6.5244, "lng": 3.3792 },
+  "mapReference": "TRC Danfo authored road graph (local metres); OSM not yet ingested",
+  "timeZone": "Africa/Lagos",
+  "worldOrigin": { "x": 0, "y": 0, "z": 0 },
+  "coordinateNotes": "Local X/Z metres. Not WGS84. Geographic data is separate from visual asset packs.",
+  "available": true,
+  "playableDistrictReady": true,
+  "contentVersion": "studio-phase1-0.4.0",
+  "travelLinks": ["london", "atlanta", "us_pending"],
+  "districts": [
+    { "id": "ojota", "displayName": "Ojota", "neighbourhoods": ["Ojota"] },
+    { "id": "maryland", "displayName": "Maryland", "neighbourhoods": ["Maryland"] },
+    { "id": "anthony", "displayName": "Anthony", "neighbourhoods": ["Anthony"] },
+    { "id": "ikorodu_rd", "displayName": "Ikorodu Road", "neighbourhoods": ["Ikorodu Road corridor"] },
+    { "id": "yaba", "displayName": "Yaba", "neighbourhoods": ["Yaba"] },
+    { "id": "oyingbo", "displayName": "Oyingbo", "neighbourhoods": ["Oyingbo"] },
+    {
+      "id": "third_mainland",
+      "displayName": "Third Mainland Bridge",
+      "neighbourhoods": ["Third Mainland Bridge"]
+    },
+    { "id": "carter_bridge", "displayName": "Carter Bridge", "neighbourhoods": ["Carter Bridge"] },
+    { "id": "marina_island", "displayName": "Marina / Lagos Island", "neighbourhoods": ["Marina"] },
+    {
+      "id": "victoria_island",
+      "displayName": "Victoria Island",
+      "neighbourhoods": ["Victoria Island"]
+    }
+  ],
+  "roadNetworkRef": "src/games/trc-danfo/game/roads/roadGraph.ts",
+  "buildingFootprintsRef": null,
+  "amenitiesRef": "src/games/trc-danfo/game/config/gameData.ts",
+  "mobilityRef": null,
+  "assetCollectionIds": ["japa.collection.global", "japa.collection.lagos"],
+  "loadingRules": {
+    "preferCityAssetsOverGlobal": true,
+    "streamByDistrict": false
+  },
+  "notes": "Phase 0 proof start city. Full living districts are Phase 1."
+}

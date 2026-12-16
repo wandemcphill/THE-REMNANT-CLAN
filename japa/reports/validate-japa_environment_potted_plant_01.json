@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-15T12:05:53.356Z",
+  "assetId": "japa.environment.potted_plant_01",
+  "triangles": 176226,
+  "materials": [
+    "potted_plant_01_pot",
+    "potted_plant_01_leaves"
+  ],
+  "textures": {
+    "count": 6,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_environment_potted_plant_01/runtime.glb",
+  "optimisationStatus": "optimised"
+}

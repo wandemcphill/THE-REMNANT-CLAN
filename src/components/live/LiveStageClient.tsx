@@ -26,7 +26,9 @@ import { giveawayDrawMessage } from "@/lib/giveaways/result";
 import {
   canOfferOfficialServerDraw,
   canSpinEntertainmentWheel,
+  computeTargetWheelAngle,
   resolveStageWheelSlices,
+  sliceIndexAtPointer,
   stageWheelProductDisclaimer,
 } from "@/lib/live/stage-wheel";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
@@ -73,6 +75,8 @@ export function LiveStageClient({
   const wheelCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const spinRafRef = useRef<number | null>(null);
+  const rotationRef = useRef<number>(0);
+  const pointerDeflectionRef = useRef<number>(0);
 
   const [tab, setTab] = useState<"wheel" | "scoreboard" | "soundboard">("wheel");
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -88,6 +92,10 @@ export function LiveStageClient({
   const [newHandleInput, setNewHandleInput] = useState("");
   const [rotationRad, setRotationRad] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [spinMode, setSpinMode] = useState<"entertainment" | "official">(
+    "entertainment"
+  );
+  const [celebrateBurst, setCelebrateBurst] = useState(false);
   const [winnerSlot, setWinnerSlot] = useState<{
     userId?: string;
     label: string;
@@ -228,7 +236,7 @@ export function LiveStageClient({
     [soundEnabled]
   );
 
-  // Draw Wheel Canvas
+  // Draw Broadcast Wheel Canvas (metallic bezel, chasing LEDs, pegs, spring flapper)
   const drawWheel = useCallback(
     (angle: number) => {
       const canvas = wheelCanvasRef.current;
@@ -241,18 +249,34 @@ export function LiveStageClient({
       canvas.height = size;
       const cx = size / 2;
       const cy = size / 2;
-      const r = size / 2 - 26;
+      const r = size / 2 - 30;
 
       ctx.clearRect(0, 0, size, size);
 
-      // Outer Gold Rim
-      const rimGrad = ctx.createLinearGradient(0, 0, size, size);
-      rimGrad.addColorStop(0, "#fef08a");
-      rimGrad.addColorStop(0.5, "#f59e0b");
-      rimGrad.addColorStop(1, "#92400e");
+      // Ambient studio backlight halo
+      const haloGrad = ctx.createRadialGradient(cx, cy, r * 0.45, cx, cy, r + 26);
+      haloGrad.addColorStop(0, "rgba(245, 197, 66, 0.14)");
+      haloGrad.addColorStop(0.85, "rgba(251, 113, 133, 0.10)");
+      haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.beginPath();
-      ctx.arc(cx, cy, r + 16, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r + 26, 0, Math.PI * 2);
+      ctx.fillStyle = haloGrad;
+      ctx.fill();
+
+      // Outer Royal Metallic Bezel
+      const rimGrad = ctx.createLinearGradient(0, 0, size, size);
+      rimGrad.addColorStop(0, "#fef3c7");
+      rimGrad.addColorStop(0.35, "#f59e0b");
+      rimGrad.addColorStop(0.7, "#b45309");
+      rimGrad.addColorStop(1, "#fef08a");
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 18, 0, Math.PI * 2);
       ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#09090d";
       ctx.fill();
 
       const count = Math.max(1, activeSlices.length);
@@ -268,11 +292,24 @@ export function LiveStageClient({
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, r, start, end);
         ctx.closePath();
-        ctx.fillStyle = pal.bg;
+
+        const sliceGrad = ctx.createRadialGradient(cx, cy, 48, cx, cy, r);
+        sliceGrad.addColorStop(0, pal.bg);
+        sliceGrad.addColorStop(1, pal.bg);
+        ctx.fillStyle = sliceGrad;
         ctx.fill();
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "rgba(245,197,66,0.45)";
+        ctx.strokeStyle = "rgba(245,197,66,0.5)";
         ctx.stroke();
+
+        // Inner slice accent arc
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 6, start + 0.02, end - 0.02);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = pal.accent;
+        ctx.globalAlpha = 0.45;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
 
         // Label along slice radius
         ctx.save();
@@ -280,7 +317,7 @@ export function LiveStageClient({
         ctx.rotate(start + arc / 2);
         ctx.textAlign = "right";
         ctx.fillStyle = pal.text;
-        ctx.font = count > 12 ? "800 17px system-ui" : "800 21px system-ui";
+        ctx.font = count > 12 ? "800 16px system-ui" : "800 20px system-ui";
         const text = emptyWheel
           ? "No entrants"
           : activeSlices[i]?.handle || activeSlices[i]?.label || "";
@@ -288,46 +325,85 @@ export function LiveStageClient({
         ctx.restore();
       }
 
-      // Rim Stud Lights
+      // Chrome Divider Pegs around rim (collide visually with flapper needle)
+      for (let i = 0; i < count; i++) {
+        const pegAngle = angle + i * arc;
+        const px = cx + Math.cos(pegAngle) * (r - 2);
+        const py = cy + Math.sin(pegAngle) * (r - 2);
+        ctx.beginPath();
+        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#fef9c3";
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "#78350f";
+        ctx.stroke();
+      }
+
+      // Speed-reactive Chasing LED Rim Bulbs
+      const ledStep = Math.floor(Math.abs(angle) * 4);
       for (let i = 0; i < 24; i++) {
         const a = (i * Math.PI * 2) / 24;
+        const activeBulb = (i + ledStep) % 3 === 0;
         ctx.beginPath();
         ctx.arc(
-          cx + Math.cos(a) * (r + 8),
-          cy + Math.sin(a) * (r + 8),
-          4,
+          cx + Math.cos(a) * (r + 11),
+          cy + Math.sin(a) * (r + 11),
+          activeBulb ? 4.8 : 3.6,
           0,
           Math.PI * 2
         );
-        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#fef08a";
+        ctx.fillStyle = activeBulb
+          ? i % 2 === 0
+            ? "#ffffff"
+            : "#fb7185"
+          : "rgba(254, 240, 138, 0.55)";
         ctx.fill();
       }
 
-      // Center Royal Medallion
+      // Center Royal Crest Medallion
       ctx.beginPath();
-      ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 62, 0, Math.PI * 2);
       ctx.fillStyle = "#09090d";
       ctx.fill();
       ctx.lineWidth = 5;
       ctx.strokeStyle = "#f5c542";
       ctx.stroke();
 
+      ctx.beginPath();
+      ctx.arc(cx, cy, 50, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(245,197,66,0.45)";
+      ctx.stroke();
+
       ctx.fillStyle = "#f5c542";
       ctx.textAlign = "center";
       ctx.font = "900 22px system-ui";
-      ctx.fillText("TRC", cx, cy + 8);
+      ctx.fillText("TRC", cx, cy + 5);
+      ctx.font = "800 9px system-ui";
+      ctx.fillStyle = "#fde68a";
+      ctx.fillText("LIVE STAGE", cx, cy + 21);
 
-      // Top Pointer Needle (at -PI/2)
+      // Spring-Deflecting Top Pointer Flapper (anchored at top bezel)
+      ctx.save();
+      ctx.translate(cx, 12);
+      ctx.rotate(pointerDeflectionRef.current);
       ctx.beginPath();
-      ctx.moveTo(cx - 20, 6);
-      ctx.lineTo(cx + 20, 6);
-      ctx.lineTo(cx, 52);
+      ctx.moveTo(-18, -4);
+      ctx.lineTo(18, -4);
+      ctx.lineTo(4, 42);
+      ctx.lineTo(0, 48);
+      ctx.lineTo(-4, 42);
       ctx.closePath();
       ctx.fillStyle = "#fb7185";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#ffffff";
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 2, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#fef08a";
+      ctx.fill();
+      ctx.restore();
     },
     [activeSlices]
   );
@@ -367,48 +443,96 @@ export function LiveStageClient({
     };
   }, []);
 
-  function spinWheel() {
-    // Client Math.random() is entertainment-only — never prize authority.
-    if (spinning || !canSpinEntertainmentWheel(activeSlices.length)) return;
-    setSpinning(true);
-    setWinnerSlot(null);
-    setAwardingStatus(null);
+  function animateWheelToTarget(input: {
+    targetAngle: number;
+    mode: "entertainment" | "official";
+    slicesSnapshot: typeof activeSlices;
+    onLanded?: (chosen: (typeof activeSlices)[number]) => void;
+  }) {
+    if (spinRafRef.current !== null) {
+      cancelAnimationFrame(spinRafRef.current);
+      spinRafRef.current = null;
+    }
+    const { targetAngle, mode, slicesSnapshot, onLanded } = input;
+    if (slicesSnapshot.length === 0) return;
 
-    const startAngle = rotationRad;
-    const extraSpins = (6 + Math.random() * 4) * Math.PI * 2;
-    const targetAngle = startAngle + extraSpins;
-    const duration = 5200;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    setSpinning(true);
+    setSpinMode(mode);
+    setWinnerSlot(null);
+    setCelebrateBurst(false);
+
+    if (prefersReducedMotion) {
+      rotationRef.current = targetAngle;
+      pointerDeflectionRef.current = 0;
+      setRotationRad(targetAngle);
+      setSpinning(false);
+      const chosen =
+        slicesSnapshot[sliceIndexAtPointer(targetAngle, slicesSnapshot.length)];
+      setWinnerSlot(chosen);
+      setCelebrateBurst(true);
+      playSoundCue("fanfare");
+      onLanded?.(chosen);
+      return;
+    }
+
+    const startAngle = rotationRef.current;
+    const duration = mode === "official" ? 6000 : 5200;
     const startTime = performance.now();
-    const arc = (Math.PI * 2) / activeSlices.length;
     let lastTickIndex = -1;
 
     function animate(now: number) {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
-      // Smooth cubic ease-out
-      const eased = 1 - Math.pow(1 - t, 3.6);
+      // Studio deceleration curve with smooth tail settle
+      const eased = 1 - Math.pow(1 - t, 3.8);
       const current = startAngle + (targetAngle - startAngle) * eased;
-      setRotationRad(current);
+      rotationRef.current = current;
 
-      const pointerAngle = ((-Math.PI / 2 - current) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-      const sliceIdx = Math.floor(pointerAngle / arc) % activeSlices.length;
+      const sliceIdx = sliceIndexAtPointer(current, slicesSnapshot.length);
       if (sliceIdx !== lastTickIndex) {
         lastTickIndex = sliceIdx;
+        pointerDeflectionRef.current = -0.34 * Math.max(0.22, 1 - t);
         playTick();
+      } else {
+        pointerDeflectionRef.current *= 0.84;
       }
+      setRotationRad(current);
 
       if (t < 1) {
         spinRafRef.current = requestAnimationFrame(animate);
       } else {
         spinRafRef.current = null;
+        pointerDeflectionRef.current = 0;
+        rotationRef.current = targetAngle;
+        setRotationRad(targetAngle);
         setSpinning(false);
-        const chosen = activeSlices[sliceIdx];
+        const chosen = slicesSnapshot[sliceIdx];
         setWinnerSlot(chosen);
+        setCelebrateBurst(true);
         playSoundCue("fanfare");
+        onLanded?.(chosen);
       }
     }
 
     spinRafRef.current = requestAnimationFrame(animate);
+  }
+
+  function spinWheel() {
+    // Client Math.random() is entertainment-only — never prize authority.
+    if (spinning || !canSpinEntertainmentWheel(activeSlices.length)) return;
+    setAwardingStatus(null);
+    const startAngle = rotationRef.current;
+    const extraSpins = (6 + Math.random() * 4) * Math.PI * 2;
+    const targetAngle = startAngle + extraSpins;
+    animateWheelToTarget({
+      targetAngle,
+      mode: "entertainment",
+      slicesSnapshot: activeSlices,
+    });
   }
 
   // Cancel wheel animation cleanly on unmount or tab switch so audio ticks never leak
@@ -428,9 +552,10 @@ export function LiveStageClient({
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
-  async function handleOfficialServerDraw() {
-    if (!offerServerDraw || !wheelSource || wheelSource.startsWith("__")) return;
+  async function handleOfficialServerDraw(spinAfterDraw = false) {
+    if (!offerServerDraw || !wheelSource || wheelSource.startsWith("__") || spinning) return;
     setAwardingStatus("Running official server draw (not the TV spin)...");
+    const slicesSnapshot = [...activeSlices];
     const supabase = createClient();
     const { data, error } = await supabase.rpc("draw_giveaway_winners", {
       p_giveaway_id: wheelSource,
@@ -439,11 +564,47 @@ export function LiveStageClient({
       setAwardingStatus(`Error: ${error.message}`);
       return;
     }
-    setAwardingStatus(
-      giveawayDrawMessage(
-        data as { winners_selected?: number; replayed?: boolean } | null
-      )
-    );
+
+    const parsed = data as { winners_selected?: number; replayed?: boolean } | null;
+    const statusText = giveawayDrawMessage(parsed);
+
+    if (spinAfterDraw && !parsed?.replayed && slicesSnapshot.length > 0) {
+      const { data: crownedRows } = await supabase
+        .from("giveaway_entries")
+        .select("user_id")
+        .eq("giveaway_id", wheelSource)
+        .eq("is_winner", true);
+      const winnerIds = new Set(
+        ((crownedRows as Array<{ user_id: string }> | null) ?? []).map((r) => r.user_id)
+      );
+      const winnerSliceIdx = slicesSnapshot.findIndex(
+        (s) => s.userId && winnerIds.has(s.userId)
+      );
+
+      if (winnerSliceIdx >= 0) {
+        playSoundCue("drumroll");
+        const targetAngle = computeTargetWheelAngle({
+          startAngle: rotationRef.current,
+          targetIndex: winnerSliceIdx,
+          sliceCount: slicesSnapshot.length,
+          extraTurns: 8,
+          jitterRatio: (Math.random() - 0.5) * 0.5,
+        });
+        setAwardingStatus("Official winner selected by server — spinning TV reveal...");
+        animateWheelToTarget({
+          targetAngle,
+          mode: "official",
+          slicesSnapshot,
+          onLanded: () => {
+            setAwardingStatus(statusText);
+            router.refresh();
+          },
+        });
+        return;
+      }
+    }
+
+    setAwardingStatus(statusText);
     router.refresh();
   }
 
@@ -566,27 +727,75 @@ export function LiveStageClient({
       {tab === "wheel" && (
         <div className="trc-fade-in grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 flex flex-col items-center">
-            <div className="relative w-full max-w-[420px] aspect-square flex items-center justify-center">
+            <div className="relative w-full max-w-[440px] aspect-square flex items-center justify-center">
               <canvas
                 ref={wheelCanvasRef}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
               />
+              {celebrateBurst && winnerSlot ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  {[
+                    { left: "16%", top: "14%", bg: "#f5c542", delay: "0ms" },
+                    { left: "82%", top: "16%", bg: "#fb7185", delay: "70ms" },
+                    { left: "24%", top: "78%", bg: "#34d399", delay: "140ms" },
+                    { left: "78%", top: "74%", bg: "#38bdf8", delay: "100ms" },
+                    { left: "48%", top: "8%", bg: "#fef08a", delay: "40ms" },
+                    { left: "10%", top: "48%", bg: "#c084fc", delay: "120ms" },
+                    { left: "88%", top: "48%", bg: "#f59e0b", delay: "90ms" },
+                  ].map((dot, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        left: dot.left,
+                        top: dot.top,
+                        backgroundColor: dot.bg,
+                        animationDelay: dot.delay,
+                      }}
+                      className="absolute h-3 w-3 rounded-full animate-ping motion-reduce:animate-none opacity-80"
+                    />
+                  ))}
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              {offerServerDraw ? (
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => void handleOfficialServerDraw(true)}
+                  className="trc-gold-btn inline-flex items-center gap-2 rounded-2xl px-6 py-4 text-sm sm:text-base font-black shadow-2xl disabled:opacity-60 cursor-pointer"
+                >
+                  <Crown className="h-5 w-5" />
+                  <span>
+                    {spinning && spinMode === "official"
+                      ? "REVEALING OFFICIAL WINNER..."
+                      : "OFFICIAL DRAW & SPIN WHEEL"}
+                  </span>
+                </button>
+              ) : null}
               <button
                 type="button"
                 disabled={spinning || !canSpinEntertainmentWheel(activeSlices.length)}
                 onClick={spinWheel}
-                className="trc-gold-btn inline-flex items-center gap-2 rounded-2xl px-8 py-4 text-sm sm:text-base font-black shadow-2xl disabled:opacity-60 cursor-pointer"
+                className={`${
+                  offerServerDraw
+                    ? "trc-btn-quiet !rounded-2xl !px-5 !py-3.5 text-xs sm:text-sm font-extrabold"
+                    : "trc-gold-btn inline-flex items-center gap-2 rounded-2xl px-8 py-4 text-sm sm:text-base font-black shadow-2xl"
+                } disabled:opacity-60 cursor-pointer`}
               >
-                <Sparkles className="h-5 w-5" />
+                <Sparkles className="h-4 w-4" />
                 <span>
-                  {spinning
+                  {spinning && spinMode === "entertainment"
                     ? "SPINNING WHEEL..."
                     : activeSlices.length === 0
                       ? "ADD REAL ENTRANTS TO SPIN"
-                      : "SPIN TV WHEEL (ENTERTAINMENT)"}
+                      : offerServerDraw
+                        ? "Entertainment Warm-Up Spin"
+                        : "SPIN TV WHEEL (ENTERTAINMENT)"}
                 </span>
               </button>
               {winnerSlot && (
@@ -594,6 +803,7 @@ export function LiveStageClient({
                   type="button"
                   onClick={() => {
                     setWinnerSlot(null);
+                    setCelebrateBurst(false);
                     setAwardingStatus(null);
                   }}
                   className="trc-btn-quiet cursor-pointer"
@@ -616,9 +826,24 @@ export function LiveStageClient({
 
           <div className="lg:col-span-5 space-y-4">
             {winnerSlot ? (
-              <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-500/20 via-black to-rose-500/15 p-6 text-center space-y-3 shadow-2xl">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--trc-flame)] px-3.5 py-1 text-xs font-black uppercase text-white">
-                  <Crown className="h-4 w-4" /> TV SPIN RESULT (NOT PRIZE AUTHORITY)
+              <div
+                className={`rounded-3xl border-2 p-6 text-center space-y-3 shadow-2xl ${
+                  spinMode === "official"
+                    ? "border-emerald-400 bg-gradient-to-br from-emerald-500/20 via-black to-amber-500/15"
+                    : "border-amber-400 bg-gradient-to-br from-amber-500/20 via-black to-rose-500/15"
+                }`}
+              >
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-black uppercase text-white ${
+                    spinMode === "official"
+                      ? "bg-emerald-600"
+                      : "bg-[var(--trc-flame)]"
+                  }`}
+                >
+                  <Crown className="h-4 w-4" />{" "}
+                  {spinMode === "official"
+                    ? "OFFICIAL SERVER WINNER"
+                    : "TV SPIN RESULT (NOT PRIZE AUTHORITY)"}
                 </div>
                 <div className="text-3xl sm:text-4xl font-black text-white break-all">
                   {winnerSlot.handle}
@@ -627,19 +852,23 @@ export function LiveStageClient({
                   {winnerSlot.label}
                 </div>
                 <p className="text-[11px] text-zinc-300">
-                  This highlight comes from a client entertainment spin. Valuable prizes settle
-                  only through the official server draw below (or the paid raffle board).
+                  {spinMode === "official"
+                    ? "Selected first by the official Postgres server draw, then revealed on the wheel."
+                    : "This highlight comes from a client entertainment spin. Valuable prizes settle only through the official server draw below (or the paid raffle board)."}
                 </p>
                 {offerServerDraw && (
                   <div className="pt-2 space-y-2">
-                    <button
-                      type="button"
-                      onClick={handleOfficialServerDraw}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400 bg-emerald-500/25 py-3 px-4 text-xs font-black text-emerald-200 hover:bg-emerald-500/35 cursor-pointer"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>Run Official Server Draw (ignores TV spin)</span>
-                    </button>
+                    {spinMode !== "official" ? (
+                      <button
+                        type="button"
+                        disabled={spinning}
+                        onClick={() => void handleOfficialServerDraw(false)}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400 bg-emerald-500/25 py-3 px-4 text-xs font-black text-emerald-200 hover:bg-emerald-500/35 cursor-pointer disabled:opacity-60"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Run Official Server Draw (ignores TV spin)</span>
+                      </button>
+                    ) : null}
                     {awardingStatus ? (
                       <StatusBanner
                         tone={
@@ -661,6 +890,7 @@ export function LiveStageClient({
                   onChange={(e) => {
                     setWheelSource(e.target.value);
                     setWinnerSlot(null);
+                    setCelebrateBurst(false);
                     setAwardingStatus(null);
                   }}
                   className="trc-field font-bold"
@@ -685,11 +915,12 @@ export function LiveStageClient({
                 {offerServerDraw && (
                   <button
                     type="button"
-                    onClick={handleOfficialServerDraw}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/12 py-2.5 px-3 text-xs font-black text-[var(--trc-mint)] cursor-pointer"
+                    disabled={spinning}
+                    onClick={() => void handleOfficialServerDraw(false)}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/12 py-2.5 px-3 text-xs font-black text-[var(--trc-mint)] cursor-pointer disabled:opacity-60"
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    Run Official Server Draw for this giveaway
+                    Run Official Server Draw (instant settle)
                   </button>
                 )}
                 {awardingStatus && !winnerSlot ? (

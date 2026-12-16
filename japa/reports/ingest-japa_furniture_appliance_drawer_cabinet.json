@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:05:37.102Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "drawer_cabinet",
+  "japaId": "japa.furniture_appliance.drawer_cabinet",
+  "stagingFile": "japa/staging/polyhaven/drawer_cabinet/1k/drawer_cabinet_1k.gltf",
+  "checksumSha256": "899581e6a041644139a138f909c6ba001684cc55b5d1702e08f01094e20d0617",
+  "bytes": 8031
+}

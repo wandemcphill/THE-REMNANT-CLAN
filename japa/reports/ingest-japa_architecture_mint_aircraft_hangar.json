@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:13.219Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "aircraft-hangar",
+  "japaId": "japa.architecture.mint_aircraft_hangar",
+  "stagingFile": "japa/staging/mint/aircraft-hangar.glb",
+  "checksumSha256": "0b9b17380cfc1484588c48b13c199d5c6c1f208854cba50c62889cc38b8e8ebc",
+  "bytes": 2665696,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/5d7d4c43737be0d0ca0b69c96d61e5c18edfcd457e83d5f9f2a71e4f7b3ef5dd"
+}

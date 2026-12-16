@@ -1,0 +1,4059 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-15T18:53:04.946Z",
+  "assets": [
+    {
+      "id": "japa.furniture_appliance.wooden_crate_01",
+      "name": "Wooden Crate 01",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "James Ray Cock",
+      "sourcePageUrl": "https://polyhaven.com/a/wooden_crate_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_crate_01/wooden_crate_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:04:21.941Z",
+      "localSourcePath": "japa/staging/polyhaven/wooden_crate_01/1k/wooden_crate_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/wooden_crate_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/wooden_crate_01.glb",
+      "checksumSha256": "fd9c6073acfc671e12b64666053f2805ae33aff5d3dbbcfe5c97c08c06644927",
+      "fileFormat": "glb",
+      "fileSizeBytes": 616240,
+      "triangleCount": 6576,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "wooden_crate_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "containers",
+        "collection: smugglers_cove"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.sofa_01",
+      "name": "Sofa 01",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Kirill Sannikov",
+      "sourcePageUrl": "https://polyhaven.com/a/Sofa_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Sofa_01/Sofa_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:04:38.289Z",
+      "localSourcePath": "japa/staging/polyhaven/Sofa_01/1k/Sofa_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/sofa_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/sofa_01.glb",
+      "checksumSha256": "dc9d331a24fc8994606ae5a283826cb28feb3166782f59d006d0f10cc92cc830",
+      "fileFormat": "glb",
+      "fileSizeBytes": 460888,
+      "triangleCount": 4101,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "Sofa_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture",
+        "seating"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.gothicbed_01",
+      "name": "Gothic Bed 01",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Kirill Sannikov",
+      "sourcePageUrl": "https://polyhaven.com/a/GothicBed_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/GothicBed_01/GothicBed_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:04:49.011Z",
+      "localSourcePath": "japa/staging/polyhaven/GothicBed_01/1k/GothicBed_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/gothicbed_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/gothicbed_01.glb",
+      "checksumSha256": "67df189dd3a645936827f3cc123fb9e97ca9d2201d1e4090762bf477cab82fc0",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1089872,
+      "triangleCount": 18745,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "GothicBed_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture",
+        "bed"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.woodenchair_01",
+      "name": "Wooden Chair 01",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Jake Mobley",
+      "sourcePageUrl": "https://polyhaven.com/a/WoodenChair_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/WoodenChair_01/WoodenChair_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:04:58.794Z",
+      "localSourcePath": "japa/staging/polyhaven/WoodenChair_01/1k/WoodenChair_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/woodenchair_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/woodenchair_01.glb",
+      "checksumSha256": "d7139c63be77bb91ceb25cb38733008156bf93d2299a6ca4673ea3c49f5fdec6",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1002068,
+      "triangleCount": 19992,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "WoodenChair_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture",
+        "seating"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.woodentable_01",
+      "name": "Wooden Table 01",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Ethan Place",
+      "sourcePageUrl": "https://polyhaven.com/a/WoodenTable_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/WoodenTable_01/WoodenTable_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:05:06.755Z",
+      "localSourcePath": "japa/staging/polyhaven/WoodenTable_01/1k/WoodenTable_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/woodentable_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/woodentable_01.glb",
+      "checksumSha256": "413804e054055c397b4cfbd0916027097d2a20853b165b533007a46d131e1d17",
+      "fileFormat": "glb",
+      "fileSizeBytes": 484648,
+      "triangleCount": 952,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "WoodenTable_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.television_01",
+      "name": "Television 01",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Gabriel Radić",
+      "sourcePageUrl": "https://polyhaven.com/a/Television_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Television_01/Television_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:05:15.351Z",
+      "localSourcePath": "japa/staging/polyhaven/Television_01/1k/Television_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/television_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/television_01.glb",
+      "checksumSha256": "ef4376366ea956519c1a1d06146a8e8cc2bb0fcbd5c6b9f919a54ce31d05d530",
+      "fileFormat": "glb",
+      "fileSizeBytes": 467804,
+      "triangleCount": 1918,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "Television_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "props",
+        "electronics",
+        "collection: the_shed"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.modern_wooden_cabinet",
+      "name": "Modern Wooden Cabinet",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Patrik Pangerl",
+      "sourcePageUrl": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modern_wooden_cabinet/modern_wooden_cabinet_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:05:29.171Z",
+      "localSourcePath": "japa/staging/polyhaven/modern_wooden_cabinet/1k/modern_wooden_cabinet_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/modern_wooden_cabinet.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/modern_wooden_cabinet.glb",
+      "checksumSha256": "9c0765063297018e854d11bc27da3cbab3c33904a3be2f5c15f46635df7e857f",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1484296,
+      "triangleCount": 24976,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "modern_wooden_cabinet"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": true,
+        "animationNames": [
+          "modern_wooden_cabinet_body",
+          "modern_wooden_cabinet_path_l",
+          "modern_wooden_cabinet_path_r"
+        ],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture",
+        "table"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.furniture_appliance.drawer_cabinet",
+      "name": "Drawer Cabinet",
+      "category": "furniture_appliance",
+      "publisher": "Poly Haven",
+      "originalCreator": "Ulan Cabanilla",
+      "sourcePageUrl": "https://polyhaven.com/a/drawer_cabinet",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/drawer_cabinet/drawer_cabinet_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:05:37.094Z",
+      "localSourcePath": "japa/staging/polyhaven/drawer_cabinet/1k/drawer_cabinet_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/furniture_appliance/drawer_cabinet.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/furniture_appliance/drawer_cabinet.glb",
+      "checksumSha256": "899581e6a041644139a138f909c6ba001684cc55b5d1702e08f01094e20d0617",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1091464,
+      "triangleCount": 26406,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "drawer_cabinet"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.environment.potted_plant_01",
+      "name": "Potted Plant 01",
+      "category": "environment",
+      "publisher": "Poly Haven",
+      "originalCreator": "Rico Cilliers",
+      "sourcePageUrl": "https://polyhaven.com/a/potted_plant_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_01/potted_plant_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:05:50.567Z",
+      "localSourcePath": "japa/staging/polyhaven/potted_plant_01/1k/potted_plant_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/environment/potted_plant_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/environment/potted_plant_01.glb",
+      "checksumSha256": "23b30294407684b02f14800d6685bd8938da5d2111e17753ac8dd3c37d8c88a0",
+      "fileFormat": "glb",
+      "fileSizeBytes": 6237404,
+      "triangleCount": 176226,
+      "textures": {
+        "count": 6,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "potted_plant_01_pot",
+        "potted_plant_01_leaves"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "decorative",
+        "plants",
+        "potted plants",
+        "nature"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.street_lamp_01",
+      "name": "Street Lamp 01",
+      "category": "street_object",
+      "publisher": "Poly Haven",
+      "originalCreator": "Josh Dean",
+      "sourcePageUrl": "https://polyhaven.com/a/street_lamp_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/street_lamp_01/street_lamp_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:15:48.967Z",
+      "localSourcePath": "japa/staging/polyhaven/street_lamp_01/1k/street_lamp_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/street_object/street_lamp_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/street_lamp_01.glb",
+      "checksumSha256": "5d0358ede168b5e04547780b99d8e6d651cbe644e468e67cb505019047cbd5c8",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1268756,
+      "triangleCount": 30610,
+      "textures": {
+        "count": 4,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "street_lamp_01",
+        "street_lamp_01_glass",
+        "street_lamp_01_bulb"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos",
+        "global"
+      ],
+      "environmentTags": [
+        "lighting",
+        "industrial",
+        "collection: hidden_alley"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.concrete_road_barrier",
+      "name": "Concrete Road Barrier",
+      "category": "road_infrastructure",
+      "publisher": "Poly Haven",
+      "originalCreator": "Amal Kumar",
+      "sourcePageUrl": "https://polyhaven.com/a/concrete_road_barrier",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:15:49.868Z",
+      "localSourcePath": "japa/staging/polyhaven/concrete_road_barrier/1k/concrete_road_barrier_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/road_infrastructure/concrete_road_barrier.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/road_infrastructure/concrete_road_barrier.glb",
+      "checksumSha256": "c371e87d303fff3f0c9fbe88520f7837514364e5c66aac3244e115ffa673d061",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1843424,
+      "triangleCount": 60928,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "concrete_road_barrier"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos",
+        "global"
+      ],
+      "environmentTags": [
+        "industrial",
+        "structures",
+        "collection: hidden_alley"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.modular_street_seating",
+      "name": "Modular Street Seating",
+      "category": "street_object",
+      "publisher": "Poly Haven",
+      "originalCreator": "Stuart Attenborrow",
+      "sourcePageUrl": "https://polyhaven.com/a/modular_street_seating",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_street_seating/modular_street_seating_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:16:08.156Z",
+      "localSourcePath": "japa/staging/polyhaven/modular_street_seating/1k/modular_street_seating_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/street_object/modular_street_seating.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/modular_street_seating.glb",
+      "checksumSha256": "ae0c5b89927446dd3c3dc8fc021c5a6042448b785f340affaa132307d8a7b18d",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2186944,
+      "triangleCount": 25156,
+      "textures": {
+        "count": 12,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "modular_street_seating_armrests",
+        "modular_street_seating_supports",
+        "modular_street_seating_timber",
+        "modular_street_seating_connectors"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "furniture",
+        "seating",
+        "collection: hidden_alley"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.wetfloorsign_01",
+      "name": "Wet Floor Sign 01",
+      "category": "street_object",
+      "publisher": "Poly Haven",
+      "originalCreator": "Fran Calvente",
+      "sourcePageUrl": "https://polyhaven.com/a/WetFloorSign_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/WetFloorSign_01/WetFloorSign_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:16:37.028Z",
+      "localSourcePath": "japa/staging/polyhaven/WetFloorSign_01/1k/WetFloorSign_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/street_object/wetfloorsign_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/wetfloorsign_01.glb",
+      "checksumSha256": "ba5b10d2de7bb60b77dc3e44a96446181a078e35597947a490a4b6de906059e4",
+      "fileFormat": "glb",
+      "fileSizeBytes": 220636,
+      "triangleCount": 228,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "WetFloorSign_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "props",
+        "industrial",
+        "office"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.cardboard_box_01",
+      "name": "Cardboard Box 01",
+      "category": "street_object",
+      "publisher": "Poly Haven",
+      "originalCreator": "Rahul Chaudhary",
+      "sourcePageUrl": "https://polyhaven.com/a/cardboard_box_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/cardboard_box_01/cardboard_box_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:16:49.481Z",
+      "localSourcePath": "japa/staging/polyhaven/cardboard_box_01/1k/cardboard_box_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/street_object/cardboard_box_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/cardboard_box_01.glb",
+      "checksumSha256": "6038bcc5bba5a08a5f6643a265977e37e3d14553e62981e144c33a89f10b78e1",
+      "fileFormat": "glb",
+      "fileSizeBytes": 743796,
+      "triangleCount": 16952,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "cardboard_box_01"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "industrial",
+        "containers",
+        "collection: the_shed"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.painted_wooden_bench",
+      "name": "Painted Wooden Bench",
+      "category": "street_object",
+      "publisher": "Poly Haven",
+      "originalCreator": "Kirill Sannikov",
+      "sourcePageUrl": "https://polyhaven.com/a/painted_wooden_bench",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:16:54.300Z",
+      "localSourcePath": "japa/staging/polyhaven/painted_wooden_bench/1k/painted_wooden_bench_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/street_object/painted_wooden_bench.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/painted_wooden_bench.glb",
+      "checksumSha256": "2289ab82f3fe3045bf18f7b9541743d2c65b9f071cb34bbe424d2bc998f3e507",
+      "fileFormat": "glb",
+      "fileSizeBytes": 407672,
+      "triangleCount": 630,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "painted_wooden_bench"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos",
+        "global"
+      ],
+      "environmentTags": [
+        "furniture",
+        "seating"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.modular_urban_apartments_facade",
+      "name": "Modular Urban Apartments Facade",
+      "category": "architecture",
+      "publisher": "Poly Haven",
+      "originalCreator": "James Ray Cock",
+      "sourcePageUrl": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:17:22.842Z",
+      "localSourcePath": "japa/staging/polyhaven/modular_urban_apartments_facade/1k/modular_urban_apartments_facade_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/architecture/modular_urban_apartments_facade.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/modular_urban_apartments_facade.glb",
+      "checksumSha256": "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb",
+      "fileFormat": "glb",
+      "fileSizeBytes": 9900628,
+      "triangleCount": 270045,
+      "textures": {
+        "count": 12,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "modular_urban_apartments_facade_objects",
+        "modular_urban_apartments_facade_glass",
+        "modular_urban_apartments_facade_trim_01",
+        "modular_urban_apartments_facade_trim_02",
+        "modular_urban_apartments_facade_plaster"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos",
+        "global"
+      ],
+      "environmentTags": [
+        "collection: hidden_alley",
+        "structures",
+        "buildings"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.rollershutter_door",
+      "name": "Rollershutter Door",
+      "category": "architecture",
+      "publisher": "Poly Haven",
+      "originalCreator": "MP",
+      "sourcePageUrl": "https://polyhaven.com/a/rollershutter_door",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rollershutter_door/rollershutter_door_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:17:37.110Z",
+      "localSourcePath": "japa/staging/polyhaven/rollershutter_door/1k/rollershutter_door_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/architecture/rollershutter_door.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/rollershutter_door.glb",
+      "checksumSha256": "913b2689f88f99cb75f8a6575e315ee90437e59976a2a3ce0b260d5636a14d30",
+      "fileFormat": "glb",
+      "fileSizeBytes": 563644,
+      "triangleCount": 1104,
+      "textures": {
+        "count": 4,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "rollershutter_door",
+        "rollershutter_door_graffiti"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "structures",
+        "industrial",
+        "buildings",
+        "collection: hidden_alley"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.rollershutter_window_01",
+      "name": "Rollershutter Window 01",
+      "category": "architecture",
+      "publisher": "Poly Haven",
+      "originalCreator": "MP",
+      "sourcePageUrl": "https://polyhaven.com/a/rollershutter_window_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rollershutter_window_01/rollershutter_window_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:17:52.490Z",
+      "localSourcePath": "japa/staging/polyhaven/rollershutter_window_01/1k/rollershutter_window_01_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/architecture/rollershutter_window_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/rollershutter_window_01.glb",
+      "checksumSha256": "fc80494f223d65c4c62ff3b163f8e51dd8d4d769ae1ad183383c0b6139495f42",
+      "fileFormat": "glb",
+      "fileSizeBytes": 559260,
+      "triangleCount": 1104,
+      "textures": {
+        "count": 4,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "rollershutter_window_01",
+        "rollershutter_window_01_graffiti"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "structures",
+        "industrial",
+        "buildings",
+        "collection: hidden_alley"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.quaternius_normal_car_1",
+      "name": "Quaternius Normal Car 1",
+      "category": "automobile",
+      "publisher": "Quaternius (via codepawl/quaternius-glb HF mirror)",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/cars.html",
+      "downloadSourceUrl": "https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main/engine/cars__NormalCar1/cars__NormalCar1.glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Original Quaternius CC0 pack; HF mirror used for permitted GLB redistribution."
+      },
+      "dateAcquired": "2026-12-15T12:18:19.362Z",
+      "localSourcePath": "japa/staging/quaternius/cars/cars__NormalCar1.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/quaternius_normal_car_1.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/quaternius_normal_car_1.glb",
+      "checksumSha256": "b9925f3cb2331003b94db4a1249a5c0145049a0fa592fdccdb38cba921bf2a19",
+      "fileFormat": "glb",
+      "fileSizeBytes": 161988,
+      "triangleCount": 2954,
+      "textures": {
+        "count": 0,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "Blue",
+        "Windows",
+        "Black",
+        "Grey",
+        "Headlights",
+        "TailLights"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "cars"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.quaternius_suv",
+      "name": "Quaternius SUV",
+      "category": "automobile",
+      "publisher": "Quaternius (via codepawl/quaternius-glb HF mirror)",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/cars.html",
+      "downloadSourceUrl": "https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main/engine/cars__SUV/cars__SUV.glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Original Quaternius CC0 pack; HF mirror used for permitted GLB redistribution."
+      },
+      "dateAcquired": "2026-12-15T12:18:25.830Z",
+      "localSourcePath": "japa/staging/quaternius/cars/cars__SUV.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/quaternius_suv.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/quaternius_suv.glb",
+      "checksumSha256": "e3858eecf1770afec5e34bd4b291fc51ca75418483241c035e6641281d7ebb79",
+      "fileFormat": "glb",
+      "fileSizeBytes": 230008,
+      "triangleCount": 3294,
+      "textures": {
+        "count": 0,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "White",
+        "Windows",
+        "Black",
+        "Grey",
+        "Headlights",
+        "TailLights"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "cars"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.quaternius_taxi",
+      "name": "Quaternius Taxi",
+      "category": "automobile",
+      "publisher": "Quaternius (via codepawl/quaternius-glb HF mirror)",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/cars.html",
+      "downloadSourceUrl": "https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main/engine/cars__Taxi/cars__Taxi.glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Original Quaternius CC0 pack; HF mirror used for permitted GLB redistribution."
+      },
+      "dateAcquired": "2026-12-15T12:18:33.860Z",
+      "localSourcePath": "japa/staging/quaternius/cars/cars__Taxi.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/quaternius_taxi.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/quaternius_taxi.glb",
+      "checksumSha256": "619ba68a03d3d14322529bbfbdb6f41932ad8b07ea03cab5ccd95e56c53dd055",
+      "fileFormat": "glb",
+      "fileSizeBytes": 178108,
+      "triangleCount": 3278,
+      "textures": {
+        "count": 0,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "Yellow",
+        "Windows",
+        "Black",
+        "Grey",
+        "Headlights",
+        "TailLights"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos",
+        "global"
+      ],
+      "environmentTags": [
+        "cars"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.quaternius_normal_car_2",
+      "name": "Quaternius Normal Car 2",
+      "category": "automobile",
+      "publisher": "Quaternius (via codepawl/quaternius-glb HF mirror)",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/cars.html",
+      "downloadSourceUrl": "https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main/engine/cars__NormalCar2/cars__NormalCar2.glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Original Quaternius CC0 pack; HF mirror used for permitted GLB redistribution."
+      },
+      "dateAcquired": "2026-12-15T12:18:42.310Z",
+      "localSourcePath": "japa/staging/quaternius/cars/cars__NormalCar2.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/quaternius_normal_car_2.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/quaternius_normal_car_2.glb",
+      "checksumSha256": "d2cc65f93cda8c3492825a5193a29e6742226aac7673b898d1d945f94705093f",
+      "fileFormat": "glb",
+      "fileSizeBytes": 217220,
+      "triangleCount": 3124,
+      "textures": {
+        "count": 0,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "LightBlue",
+        "Windows",
+        "Black",
+        "Grey",
+        "Headlights",
+        "Material.007",
+        "TailLights"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "cars"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.quaternius_sports_car",
+      "name": "Quaternius Sports Car",
+      "category": "automobile",
+      "publisher": "Quaternius (via codepawl/quaternius-glb HF mirror)",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/cars.html",
+      "downloadSourceUrl": "https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main/engine/cars__SportsCar/cars__SportsCar.glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Original Quaternius CC0 pack; HF mirror used for permitted GLB redistribution."
+      },
+      "dateAcquired": "2026-12-15T12:18:49.277Z",
+      "localSourcePath": "japa/staging/quaternius/cars/cars__SportsCar.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/quaternius_sports_car.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/quaternius_sports_car.glb",
+      "checksumSha256": "b4aa0de5cd05c6f2d07c7e9cdf080301170f7f869bd69168b2e949f02a8ae294",
+      "fileFormat": "glb",
+      "fileSizeBytes": 168408,
+      "triangleCount": 3078,
+      "textures": {
+        "count": 0,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "Orange",
+        "DarkOrange",
+        "Windows",
+        "Grey",
+        "Headlights",
+        "TailLights",
+        "Black"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "cars"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.environment.planter_pot_clay",
+      "name": "Planter Pot Clay",
+      "category": "environment",
+      "publisher": "Poly Haven",
+      "originalCreator": "Amal Kumar",
+      "sourcePageUrl": "https://polyhaven.com/a/planter_pot_clay",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/planter_pot_clay/planter_pot_clay_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:19:02.156Z",
+      "localSourcePath": "japa/staging/polyhaven/planter_pot_clay/1k/planter_pot_clay_1k.gltf",
+      "localRuntimePath": "public/japa/runtime/global/environment/planter_pot_clay.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/environment/planter_pot_clay.glb",
+      "checksumSha256": "f2989068dcff9737c9f3d49d435b70e36d553822ac87134daac055ae9706af1e",
+      "fileFormat": "glb",
+      "fileSizeBytes": 393748,
+      "triangleCount": 3080,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 1024
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "planter_pot_clay"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "containers",
+        "vases",
+        "collection: the_shed"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.character.ara_adult_female_01",
+      "name": "Ara Adult Female (Female Executive)",
+      "category": "character",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "MakeHuman CC0 data via Ara 3D Gen",
+      "sourcePageUrl": "https://ara3dgen.com/ (preset: The Female Executive)",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Female Executive\" --detail low --animations idle,walk,run",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "CMU mocap not for standalone resale; character export OK for commercial games."
+      },
+      "dateAcquired": "2026-12-15T13:24:00.923Z",
+      "localSourcePath": "japa/staging/ara/The_Female_Executive.glb",
+      "localRuntimePath": "public/japa/runtime/global/characters/ara_adult_female_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/characters/ara_adult_female_01.glb",
+      "checksumSha256": "62769ae2710a332ed54ce86405a289c8c68652fd9a0c863686cb169cdcac3063",
+      "fileFormat": "glb",
+      "fileSizeBytes": 6584340,
+      "triangleCount": 48750,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": 1.71,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "idle",
+          "walk",
+          "run"
+        ],
+        "notes": "Mixamo bone names (Ara game rig)"
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "phase0",
+        "ara3dgen"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.character.ara_adult_male_01",
+      "name": "Ara Adult Male (Gentleman)",
+      "category": "character",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "MakeHuman CC0 data via Ara 3D Gen",
+      "sourcePageUrl": "https://ara3dgen.com/ (preset: The Gentleman)",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --animations idle,walk,run",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "CMU mocap not for standalone resale; character export OK for commercial games."
+      },
+      "dateAcquired": "2026-12-15T13:24:01.026Z",
+      "localSourcePath": "japa/staging/ara/The_Gentleman.glb",
+      "localRuntimePath": "public/japa/runtime/global/characters/ara_adult_male_01.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/characters/ara_adult_male_01.glb",
+      "checksumSha256": "b7a259b301b0f32a0b2aa387d15d15ae54a38538ee9cbb6b01a712d18e089c78",
+      "fileFormat": "glb",
+      "fileSizeBytes": 5165524,
+      "triangleCount": 41104,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": 1.97,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "idle",
+          "walk",
+          "run"
+        ],
+        "notes": "Mixamo bone names (Ara game rig)"
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "phase0",
+        "ara3dgen"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.automobile.ara_car",
+      "name": "Ara Convertible Car",
+      "category": "automobile",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "Ara 3D Gen vehicle props",
+      "sourcePageUrl": "https://ara3dgen.com/docs/cli/",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --vehicle car --animations drive_car --formats glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Ara vehicle props exported with character zip; CMU mocap not for standalone resale. Prop GLB usable in commercial games."
+      },
+      "dateAcquired": "2026-12-15T18:32:06.638Z",
+      "localSourcePath": "japa/staging/ara/vehicle-props/ara_car.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/ara_car.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/ara_car.glb",
+      "checksumSha256": "79886724cfe9ca024ad85fa8a47626aeecbb5f907e30a145be41ab02afc6ec38",
+      "fileFormat": "glb",
+      "fileSizeBytes": 4417888,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "drive_car"
+        ],
+        "notes": "Rider-fitted vehicle prop; place at same origin as matching ride/drive clip."
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "ara3dgen",
+        "vehicle-prop"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.automobile.ara_sports_car",
+      "name": "Ara Sports Car",
+      "category": "automobile",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "Ara 3D Gen vehicle props",
+      "sourcePageUrl": "https://ara3dgen.com/docs/cli/",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --vehicle sports_car --animations drive_sports_car --formats glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Ara vehicle props exported with character zip; CMU mocap not for standalone resale. Prop GLB usable in commercial games."
+      },
+      "dateAcquired": "2026-12-15T18:32:06.735Z",
+      "localSourcePath": "japa/staging/ara/vehicle-props/ara_sports_car.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/ara_sports_car.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/ara_sports_car.glb",
+      "checksumSha256": "fc1483bd01cee83a8553c54dd0d48f4fa6bb5afbe82c7673c642caa99f48d608",
+      "fileFormat": "glb",
+      "fileSizeBytes": 8950856,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "drive_sports_car"
+        ],
+        "notes": "Rider-fitted vehicle prop; place at same origin as matching ride/drive clip."
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "ara3dgen",
+        "vehicle-prop"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.automobile.ara_suv",
+      "name": "Ara SUV / Danfo-class",
+      "category": "automobile",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "Ara 3D Gen vehicle props",
+      "sourcePageUrl": "https://ara3dgen.com/docs/cli/",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --vehicle suv --animations drive_suv --formats glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Ara vehicle props exported with character zip; CMU mocap not for standalone resale. Prop GLB usable in commercial games."
+      },
+      "dateAcquired": "2026-12-15T18:32:06.853Z",
+      "localSourcePath": "japa/staging/ara/vehicle-props/ara_suv.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/ara_suv.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/ara_suv.glb",
+      "checksumSha256": "5ed94e60b550e579b00f2025e49e06bdc652da13cbdea784f150553affb6e5a4",
+      "fileFormat": "glb",
+      "fileSizeBytes": 11540012,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "drive_suv"
+        ],
+        "notes": "Rider-fitted vehicle prop; place at same origin as matching ride/drive clip."
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "ara3dgen",
+        "vehicle-prop"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.automobile.ara_pickup",
+      "name": "Ara Pickup",
+      "category": "automobile",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "Ara 3D Gen vehicle props",
+      "sourcePageUrl": "https://ara3dgen.com/docs/cli/",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --vehicle pickup --animations drive_pickup --formats glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Ara vehicle props exported with character zip; CMU mocap not for standalone resale. Prop GLB usable in commercial games."
+      },
+      "dateAcquired": "2026-12-15T18:32:07.028Z",
+      "localSourcePath": "japa/staging/ara/vehicle-props/ara_pickup.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/ara_pickup.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/ara_pickup.glb",
+      "checksumSha256": "cfcdb63a4dda95c39d791615f720b535c7f7136b5273a2394867fca990d72f05",
+      "fileFormat": "glb",
+      "fileSizeBytes": 10451900,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "drive_pickup"
+        ],
+        "notes": "Rider-fitted vehicle prop; place at same origin as matching ride/drive clip."
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "ara3dgen",
+        "vehicle-prop"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.automobile.ara_motorcycle",
+      "name": "Ara Motorcycle / Keke-class",
+      "category": "automobile",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "Ara 3D Gen vehicle props",
+      "sourcePageUrl": "https://ara3dgen.com/docs/cli/",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --vehicle motorcycle --animations ride_motorcycle --formats glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Ara vehicle props exported with character zip; CMU mocap not for standalone resale. Prop GLB usable in commercial games."
+      },
+      "dateAcquired": "2026-12-15T18:32:07.054Z",
+      "localSourcePath": "japa/staging/ara/vehicle-props/ara_motorcycle.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/ara_motorcycle.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/ara_motorcycle.glb",
+      "checksumSha256": "ce4de9568a1e641f237a464925154429a359a0ff21f1e57dfa9f13bc5df7c208",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1084564,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "ride_motorcycle"
+        ],
+        "notes": "Rider-fitted vehicle prop; place at same origin as matching ride/drive clip."
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "ara3dgen",
+        "vehicle-prop"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.automobile.ara_bicycle",
+      "name": "Ara Bicycle",
+      "category": "automobile",
+      "publisher": "Ara 3D Gen (olatunde85/3d-gen)",
+      "originalCreator": "Ara 3D Gen vehicle props",
+      "sourcePageUrl": "https://ara3dgen.com/docs/cli/",
+      "downloadSourceUrl": "npx ara3d export --preset \"The Gentleman\" --detail low --vehicle bicycle --animations ride_bicycle --formats glb",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/ara3dgen-terms.txt",
+        "evidenceUrl": "https://ara3dgen.com/terms/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Ara vehicle props exported with character zip; CMU mocap not for standalone resale. Prop GLB usable in commercial games."
+      },
+      "dateAcquired": "2026-12-15T18:32:07.075Z",
+      "localSourcePath": "japa/staging/ara/vehicle-props/ara_bicycle.glb",
+      "localRuntimePath": "public/japa/runtime/global/automobile/ara_bicycle.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/automobile/ara_bicycle.glb",
+      "checksumSha256": "5e4ac5bdabd5f6febe92a6d54367382fc529ccfa2eb37e9d3dfbb3b4a8b9dd17",
+      "fileFormat": "glb",
+      "fileSizeBytes": 552292,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": true,
+        "hasAnimations": true,
+        "animationNames": [
+          "ride_bicycle"
+        ],
+        "notes": "Rider-fitted vehicle prop; place at same origin as matching ride/drive clip."
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "ara3dgen",
+        "vehicle-prop"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": true
+      }
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_building_large",
+      "name": "Downtown Building Large",
+      "category": "architecture",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:31.710Z",
+      "localSourcePath": "public/japa/runtime/global/architecture/quaternius_downtown_building_large.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/quaternius_downtown_building_large.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/quaternius_downtown_building_large.glb",
+      "checksumSha256": "06eb6fb9783da72ed0d4c3ed9a406636005b7388df72b26c1724f243d6266972",
+      "fileFormat": "glb",
+      "fileSizeBytes": 16706272,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_building_medium",
+      "name": "Downtown Building Medium",
+      "category": "architecture",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:31.954Z",
+      "localSourcePath": "public/japa/runtime/global/architecture/quaternius_downtown_building_medium.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/quaternius_downtown_building_medium.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/quaternius_downtown_building_medium.glb",
+      "checksumSha256": "7a6445dfc0d8c735e2b59000d9d2d14bcc14338cf6eaaeb3594c1d507b0e0cb3",
+      "fileFormat": "glb",
+      "fileSizeBytes": 13893604,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_building_small",
+      "name": "Downtown Building Small",
+      "category": "architecture",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.283Z",
+      "localSourcePath": "public/japa/runtime/global/architecture/quaternius_downtown_building_small.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/quaternius_downtown_building_small.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/quaternius_downtown_building_small.glb",
+      "checksumSha256": "bfe8461f138dded331cf6a0b458ead7124a6f3feb1ffbfd55037656e71f5623b",
+      "fileFormat": "glb",
+      "fileSizeBytes": 16329224,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_door_1",
+      "name": "Downtown Door 1",
+      "category": "architecture",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.359Z",
+      "localSourcePath": "public/japa/runtime/global/architecture/quaternius_downtown_door_1.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/quaternius_downtown_door_1.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/quaternius_downtown_door_1.glb",
+      "checksumSha256": "7aa7986b631fd5bc681119567974b029995bc3d04232ff064601de298a0459ea",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2513528,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.quaternius_downtown_street_2lane",
+      "name": "Downtown Street 2-Lane",
+      "category": "road_infrastructure",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.432Z",
+      "localSourcePath": "public/japa/runtime/global/road_infrastructure/quaternius_downtown_street_2lane.glb",
+      "localRuntimePath": "public/japa/runtime/global/road_infrastructure/quaternius_downtown_street_2lane.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/road_infrastructure/quaternius_downtown_street_2lane.glb",
+      "checksumSha256": "7451ed70b05236c481ac4aee9d0f6ab1807e27b36a7e225745776fa21444e16e",
+      "fileFormat": "glb",
+      "fileSizeBytes": 5429904,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.quaternius_downtown_street_4way",
+      "name": "Downtown Street 4-Way Intersection",
+      "category": "road_infrastructure",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.520Z",
+      "localSourcePath": "public/japa/runtime/global/road_infrastructure/quaternius_downtown_street_4way.glb",
+      "localRuntimePath": "public/japa/runtime/global/road_infrastructure/quaternius_downtown_street_4way.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/road_infrastructure/quaternius_downtown_street_4way.glb",
+      "checksumSha256": "cd2a044a37fc211114fd268379259910442e22fed836b2c3fba9fb66881f9e67",
+      "fileFormat": "glb",
+      "fileSizeBytes": 5459444,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.quaternius_downtown_sidewalk_3m",
+      "name": "Downtown Sidewalk 3m",
+      "category": "road_infrastructure",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.569Z",
+      "localSourcePath": "public/japa/runtime/global/road_infrastructure/quaternius_downtown_sidewalk_3m.glb",
+      "localRuntimePath": "public/japa/runtime/global/road_infrastructure/quaternius_downtown_sidewalk_3m.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/road_infrastructure/quaternius_downtown_sidewalk_3m.glb",
+      "checksumSha256": "78e6b70ebabab8d65acdb85225667484f851826ba676bede24e7ab30cf3e67ce",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2487296,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.quaternius_downtown_sidewalk_planter",
+      "name": "Downtown Sidewalk Planter",
+      "category": "street_object",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.628Z",
+      "localSourcePath": "public/japa/runtime/global/street_object/quaternius_downtown_sidewalk_planter.glb",
+      "localRuntimePath": "public/japa/runtime/global/street_object/quaternius_downtown_sidewalk_planter.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/quaternius_downtown_sidewalk_planter.glb",
+      "checksumSha256": "066729a051832cb34404c5e9dd67cf5b642ac51313fd73bccd003d5f489ec478",
+      "fileFormat": "glb",
+      "fileSizeBytes": 6366376,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.quaternius_downtown_bollard",
+      "name": "Downtown Bollard",
+      "category": "street_object",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.659Z",
+      "localSourcePath": "public/japa/runtime/global/street_object/quaternius_downtown_bollard.glb",
+      "localRuntimePath": "public/japa/runtime/global/street_object/quaternius_downtown_bollard.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/quaternius_downtown_bollard.glb",
+      "checksumSha256": "70f200432214a2662e291d4f80ecd83658006d2025e030baf9fe534e20fa0d91",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2490672,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.quaternius_downtown_planter",
+      "name": "Downtown Planter",
+      "category": "street_object",
+      "publisher": "Quaternius",
+      "originalCreator": "Quaternius",
+      "sourcePageUrl": "https://quaternius.com/packs/downtowncity.html",
+      "downloadSourceUrl": "Local zip: Downtown City MegaKit[Standard].zip (Exports/glTF Godot → optimized GLB)",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/quaternius-downtown-city-megakit-cc0.txt",
+        "evidenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Quaternius Downtown City MegaKit Standard (free portion). Converted glTF→GLB, texture-size 1024, Draco."
+      },
+      "dateAcquired": "2026-12-15T18:40:32.727Z",
+      "localSourcePath": "public/japa/runtime/global/street_object/quaternius_downtown_planter.glb",
+      "localRuntimePath": "public/japa/runtime/global/street_object/quaternius_downtown_planter.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/street_object/quaternius_downtown_planter.glb",
+      "checksumSha256": "8e8f2cb11f9f1420cb76c2698927651634510ff7f09487050cfbc9dd77ecc49c",
+      "fileFormat": "glb",
+      "fileSizeBytes": 6332620,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global",
+        "downtown"
+      ],
+      "environmentTags": [
+        "quaternius",
+        "downtown-city-megakit",
+        "standard"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimized",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_low_poly_warehouse",
+      "name": "Low Poly Warehouse",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/low-poly-warehouse",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/low-poly-warehouse",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/low-poly-warehouse → https://cdn.mint.gg/owned-artifacts/4afd5c361bd03cbacc720b29f5256fa5f37717e16e6449b8f3b82a440403ec41"
+      },
+      "dateAcquired": "2026-12-15T18:41:15.882Z",
+      "localSourcePath": "japa/staging/mint/low-poly-warehouse.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_low_poly_warehouse.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_low_poly_warehouse.glb",
+      "checksumSha256": "d09939524b489840e62cf664745c3f56e91a2863b24c596fcfa62cb334b59279",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1160260,
+      "triangleCount": 18470,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_industrial_metal_warehouse",
+      "name": "Industrial Metal Warehouse",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/industrial-metal-warehouse",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/industrial-metal-warehouse",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/industrial-metal-warehouse → https://cdn.mint.gg/owned-artifacts/1362ea0e251fc8d42c38025e6acfee6ef4029f38a0058409a5dd23436cc2d3f3"
+      },
+      "dateAcquired": "2026-12-15T18:41:27.668Z",
+      "localSourcePath": "japa/staging/mint/industrial-metal-warehouse.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_industrial_metal_warehouse.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_industrial_metal_warehouse.glb",
+      "checksumSha256": "0a0570a5310c02b26bf926d7d904e1241e2fa9dee645770ddacdca178e6960f4",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2486604,
+      "triangleCount": 19362,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_auto_repair_garage",
+      "name": "Auto Repair Garage",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/auto-repair-garage",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/auto-repair-garage",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/auto-repair-garage → https://cdn.mint.gg/owned-artifacts/2d45fc442368059710be0cda6ed63575d983d491a978ab424fbf6eb340a7124b"
+      },
+      "dateAcquired": "2026-12-15T18:41:33.159Z",
+      "localSourcePath": "japa/staging/mint/auto-repair-garage.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_auto_repair_garage.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_auto_repair_garage.glb",
+      "checksumSha256": "e481688921d20066de3b1ef24a20103793db03f8b2574041f28d677cf4432759",
+      "fileFormat": "glb",
+      "fileSizeBytes": 1790072,
+      "triangleCount": 19696,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_modern_factory_building",
+      "name": "Modern Factory Building",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/modern-factory-building",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/modern-factory-building",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/modern-factory-building → https://cdn.mint.gg/owned-artifacts/cbb016918b7ea0ec611c0370957f2c1f4b887fa1110685be0c4a641d733b695f"
+      },
+      "dateAcquired": "2026-12-15T18:51:35.464Z",
+      "localSourcePath": "japa/staging/mint/modern-factory-building.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_modern_factory_building.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_modern_factory_building.glb",
+      "checksumSha256": "8bcb44dd5ba367e28e77222d728848f16822bcbc3e522b567a990b783825f131",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2224688,
+      "triangleCount": 18728,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_cement_factory",
+      "name": "Cement Factory",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/cement-factory",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/cement-factory",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/cement-factory → https://cdn.mint.gg/owned-artifacts/f761ff7b403c10d5990f0c6a74c10dfbf2cb43a7ec4369630ccb7d39be07e2d5"
+      },
+      "dateAcquired": "2026-12-15T18:51:54.538Z",
+      "localSourcePath": "japa/staging/mint/cement-factory.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_cement_factory.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_cement_factory.glb",
+      "checksumSha256": "bed315138a2369c018d34b311144a7270655bed712d3ba23f85ee231dcb9250a",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2778012,
+      "triangleCount": 19740,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_grain_silo",
+      "name": "Grain Silo",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/grain-silo",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/grain-silo",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/grain-silo → https://cdn.mint.gg/owned-artifacts/219e5655ae91925b3db46aeaba34cba27793e87d088a12b8739e72d6316afec3"
+      },
+      "dateAcquired": "2026-12-15T18:52:05.508Z",
+      "localSourcePath": "japa/staging/mint/grain-silo.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_grain_silo.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_grain_silo.glb",
+      "checksumSha256": "7cfc3cb2969c46cd36d0edf8cd5feace46b367f4644ccb5b3d71ef14b9d4fd88",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2711252,
+      "triangleCount": 18954,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_aircraft_hangar",
+      "name": "Aircraft Hangar",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/aircraft-hangar",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/aircraft-hangar",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/aircraft-hangar → https://cdn.mint.gg/owned-artifacts/5d7d4c43737be0d0ca0b69c96d61e5c18edfcd457e83d5f9f2a71e4f7b3ef5dd"
+      },
+      "dateAcquired": "2026-12-15T18:52:13.214Z",
+      "localSourcePath": "japa/staging/mint/aircraft-hangar.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_aircraft_hangar.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_aircraft_hangar.glb",
+      "checksumSha256": "0b9b17380cfc1484588c48b13c199d5c6c1f208854cba50c62889cc38b8e8ebc",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2665340,
+      "triangleCount": 19970,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_industrial_factory_building",
+      "name": "Industrial Factory Building",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/industrial-factory-building",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/industrial-factory-building",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/industrial-factory-building → https://cdn.mint.gg/owned-artifacts/6fa192df616f841564f0d19e7c47346f162561f7f17d2f2a16681fa6b75eb2aa"
+      },
+      "dateAcquired": "2026-12-15T18:52:20.916Z",
+      "localSourcePath": "japa/staging/mint/industrial-factory-building.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_industrial_factory_building.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_industrial_factory_building.glb",
+      "checksumSha256": "2879a73a6d2507c72d1ff67276daaa54645ed6b76ba6e026b1b606d9fd2bdf32",
+      "fileFormat": "glb",
+      "fileSizeBytes": 2661596,
+      "triangleCount": 18996,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_chemical_plant",
+      "name": "Chemical Plant",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/chemical-plant",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/chemical-plant",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/chemical-plant → https://cdn.mint.gg/owned-artifacts/1d893df1575dbd74781795863818f58707e3579740941d091dcfe1bdc6ac2758"
+      },
+      "dateAcquired": "2026-12-15T18:52:28.843Z",
+      "localSourcePath": "japa/staging/mint/chemical-plant.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_chemical_plant.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_chemical_plant.glb",
+      "checksumSha256": "a2971184af0d2e754adc8c4b641a9c56c3bdf0701c5cde8347b96a564cd42437",
+      "fileFormat": "glb",
+      "fileSizeBytes": 3238212,
+      "triangleCount": 19156,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_abandoned_factory_building",
+      "name": "Abandoned Factory Building",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/abandoned-factory-building",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/abandoned-factory-building",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/abandoned-factory-building → https://cdn.mint.gg/owned-artifacts/204b0f0398f93f3f343884c17a580a8c0de3229979baf7b7d118932eb5d0f918"
+      },
+      "dateAcquired": "2026-12-15T18:52:36.751Z",
+      "localSourcePath": "japa/staging/mint/abandoned-factory-building.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_abandoned_factory_building.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_abandoned_factory_building.glb",
+      "checksumSha256": "6ce70a067c40c13d2ded26fe7b29f65af70b20b94953a6d0f262f1283d80a49d",
+      "fileFormat": "glb",
+      "fileSizeBytes": 3979864,
+      "triangleCount": 19264,
+      "textures": {
+        "count": 3,
+        "maxResolutionPx": 2048
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "unnamed"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_cooling_tower",
+      "name": "Industrial Cooling Tower",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/cooling-tower",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/cooling-tower",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/cooling-tower → https://mint.gg/examples/library-imports/cooling-tower.glb"
+      },
+      "dateAcquired": "2026-12-15T18:52:41.762Z",
+      "localSourcePath": "japa/staging/mint/cooling-tower.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_cooling_tower.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_cooling_tower.glb",
+      "checksumSha256": "657ee25d5c7b708eb3234b4e765694dbdaeab71cb0804db3b7a2b2d2fd622f3e",
+      "fileFormat": "glb",
+      "fileSizeBytes": 17288,
+      "triangleCount": 218,
+      "textures": {
+        "count": 1,
+        "maxResolutionPx": 512
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "colormap"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_factory_smokestack",
+      "name": "Factory Smokestack",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/factory-smokestack",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/factory-smokestack",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/factory-smokestack → https://mint.gg/examples/library-imports/factory-smokestack.glb"
+      },
+      "dateAcquired": "2026-12-15T18:52:49.343Z",
+      "localSourcePath": "japa/staging/mint/factory-smokestack.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_factory_smokestack.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_factory_smokestack.glb",
+      "checksumSha256": "9cc9a43cc4e67687ce6ade02c68f9137523b11c98f05530e27a21de940e7704d",
+      "fileFormat": "glb",
+      "fileSizeBytes": 22568,
+      "triangleCount": 160,
+      "textures": {
+        "count": 1,
+        "maxResolutionPx": 512
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "colormap"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_industrial_storage_tank",
+      "name": "Industrial Storage Tank",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/industrial-storage-tank",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/industrial-storage-tank",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/industrial-storage-tank → https://mint.gg/examples/library-imports/industrial-storage-tank.glb"
+      },
+      "dateAcquired": "2026-12-15T18:52:56.450Z",
+      "localSourcePath": "japa/staging/mint/industrial-storage-tank.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_industrial_storage_tank.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_industrial_storage_tank.glb",
+      "checksumSha256": "27813f3e65f606137fa26d74edde65e1af299f5ab6c616bd963c6d90b4be05d0",
+      "fileFormat": "glb",
+      "fileSizeBytes": 44996,
+      "triangleCount": 566,
+      "textures": {
+        "count": 1,
+        "maxResolutionPx": 512
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "colormap"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.mint_low_poly_farm_silo",
+      "name": "Low-Poly Farm Silo",
+      "category": "architecture",
+      "publisher": "Mint",
+      "originalCreator": "Mint free 3D models",
+      "sourcePageUrl": "https://mint.gg/free-3d-models/low-poly-farm-silo",
+      "downloadSourceUrl": "https://mint.gg/free-3d-models/download/low-poly-farm-silo",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/mint-cc0.txt",
+        "evidenceUrl": "https://mint.gg/free-3d-models/",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "Downloaded via permitted redirect https://mint.gg/free-3d-models/download/low-poly-farm-silo → https://mint.gg/examples/library-imports/low-poly-farm-silo.glb"
+      },
+      "dateAcquired": "2026-12-15T18:53:01.452Z",
+      "localSourcePath": "japa/staging/mint/low-poly-farm-silo.glb",
+      "localRuntimePath": "public/japa/runtime/global/architecture/mint_low_poly_farm_silo.glb",
+      "publicRuntimeUrl": "/japa/runtime/global/architecture/mint_low_poly_farm_silo.glb",
+      "checksumSha256": "ec550970dcc47316bfd0f012b94f57ae9c334d17ac8bd40972511743e223e76f",
+      "fileFormat": "glb",
+      "fileSizeBytes": 69704,
+      "triangleCount": 1592,
+      "textures": {
+        "count": 0,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [
+        "LightRed",
+        "White",
+        "DarkRed",
+        "Brown",
+        "Grey"
+      ],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "mint",
+        "industrial",
+        "warehouse-factory-plant"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "optimised",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    }
+  ]
+}

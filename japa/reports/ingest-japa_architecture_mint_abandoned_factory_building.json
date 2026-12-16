@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:36.766Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "abandoned-factory-building",
+  "japaId": "japa.architecture.mint_abandoned_factory_building",
+  "stagingFile": "japa/staging/mint/abandoned-factory-building.glb",
+  "checksumSha256": "6ce70a067c40c13d2ded26fe7b29f65af70b20b94953a6d0f262f1283d80a49d",
+  "bytes": 3980196,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/204b0f0398f93f3f343884c17a580a8c0de3229979baf7b7d118932eb5d0f918"
+}

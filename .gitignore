@@ -34,3 +34,23 @@ next-env.d.ts
 kaly.txt
 Kingdom Family App Prototype.html
 Kingdom Family Founder Documents.html
+
+# JAPA asset pipeline — large originals / staging stay local
+japa/staging/
+japa/studio-handoff/
+japa/**/raw/
+japa/**/*.zip
+japa/**/*.blend
+# Inherited Danfo heavy packs stay local; ship runtime GLBs only
+public/assets/mixamo/
+public/assets/aistudio/
+public/assets/world/raw/
+public/assets/world/surulere/
+public/assets/**/*.zip
+# Ignore animation dumps but keep Universal Animation Library GLBs
+public/assets/animations/*
+!public/assets/animations/universal/
+public/assets/animations/universal/*
+!public/assets/animations/universal/glb/
+public/assets/animations/universal/glb/*
+!public/assets/animations/universal/glb/*.glb

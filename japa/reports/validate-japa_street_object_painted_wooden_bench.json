@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:18:10.966Z",
+  "assetId": "japa.street_object.painted_wooden_bench",
+  "triangles": 630,
+  "materials": [
+    "painted_wooden_bench"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_street_object_painted_wooden_bench/runtime.glb",
+  "optimisationStatus": "optimised"
+}

@@ -1,0 +1,17 @@
+Quaternius — CC0 1.0 Universal
+
+Original creator: Quaternius (https://quaternius.com/)
+Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Commercial use: yes. Modification: yes. Redistribution: yes. Attribution: not required (appreciated).
+
+JAPA pilot automobiles are ingested from the Quaternius Cars Pack
+(https://quaternius.com/packs/cars.html) via the permitted CC0 GLB redistribution
+at https://huggingface.co/datasets/codepawl/quaternius-glb (engine/ tier, no meshopt).
+
+Downtown City MegaKit [Standard] (free portion) — local zip supplied for JAPA:
+`Downtown City MegaKit[Standard].zip` (License_Standard.txt → CC0 1.0).
+Pack page: https://quaternius.com/packs/downtowncity.html
+Evidence copy: japa/evidence/quaternius-downtown-city-megakit-cc0.txt
+Pipeline: Exports/glTF (Godot) → GLB, texture-size 1024, Draco → public/japa/runtime.
+
+Evidence recorded: 2026-12-15

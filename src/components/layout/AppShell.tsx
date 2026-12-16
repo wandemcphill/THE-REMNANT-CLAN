@@ -189,9 +189,18 @@ export function AppShell({
           />
         ) : null}
 
-        <div className="min-w-0 flex-1 flex flex-col justify-between pb-[max(8.5rem,calc(7rem+env(safe-area-inset-bottom)))] lg:pb-10">
-          <main className="min-w-0 flex-1">{children}</main>
+        <div
+          className={
+            pathname === "/danfo" || pathname === "/japa"
+              ? "min-w-0 flex-1 flex flex-col"
+              : "min-w-0 flex-1 flex flex-col justify-between pb-[max(8.5rem,calc(7rem+env(safe-area-inset-bottom)))] lg:pb-10"
+          }
+        >
+          <main className={pathname === "/danfo" || pathname === "/japa" ? "min-w-0 h-[calc(100dvh-4.5rem)]" : "min-w-0 flex-1"}>
+            {children}
+          </main>
 
+          {pathname === "/danfo" || pathname === "/japa" ? null : (
           <footer className="mx-auto w-full max-w-7xl px-4 sm:px-6 mt-12 pt-6 border-t border-[var(--trc-border)] flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-black tracking-wide text-[var(--trc-ink)]">
@@ -225,6 +234,7 @@ export function AppShell({
               </a>
             </div>
           </footer>
+          )}
         </div>
       </div>
 
@@ -279,6 +289,20 @@ export function AppShell({
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
                 >
                   Game Arena
+                </Link>
+                <Link
+                  href="/danfo"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  TRC Danfo
+                </Link>
+                <Link
+                  href="/japa"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  JAPA
                 </Link>
                 <Link
                   href="/raffle"

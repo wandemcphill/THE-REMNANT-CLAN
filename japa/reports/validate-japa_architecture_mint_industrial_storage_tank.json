@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T18:52:58.914Z",
+  "assetId": "japa.architecture.mint_industrial_storage_tank",
+  "triangles": 566,
+  "materials": [
+    "colormap"
+  ],
+  "textures": {
+    "count": 1,
+    "maxResolutionPx": 512
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_industrial_storage_tank/runtime.glb",
+  "optimisationStatus": "optimised"
+}

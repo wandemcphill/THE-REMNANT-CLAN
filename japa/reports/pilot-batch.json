@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-15T12:19:05.297Z",
+  "successes": [
+    "japa.street_object.street_lamp_01",
+    "japa.road_infrastructure.concrete_road_barrier",
+    "japa.street_object.painted_wooden_bench",
+    "japa.street_object.cardboard_box_01",
+    "japa.architecture.modular_urban_apartments_facade",
+    "japa.architecture.rollershutter_door",
+    "japa.environment.planter_pot_clay",
+    "japa.automobile.quaternius_normal_car_1",
+    "japa.automobile.quaternius_suv",
+    "japa.automobile.quaternius_taxi",
+    "japa.automobile.quaternius_normal_car_2",
+    "japa.automobile.quaternius_sports_car"
+  ],
+  "failures": [
+    {
+      "id": "japa.street_object.modular_street_seating",
+      "error": "validate.mjs exit 1"
+    },
+    {
+      "id": "japa.street_object.modular_chainlink_fence",
+      "error": "validate.mjs exit 1"
+    },
+    {
+      "id": "japa.street_object.wetfloorsign_01",
+      "error": "validate.mjs exit 1"
+    },
+    {
+      "id": "japa.architecture.rollershutter_window_01",
+      "error": "validate.mjs exit 1"
+    },
+    {
+      "id": "japa.environment.island_tree_01",
+      "error": "validate.mjs exit 1"
+    }
+  ],
+  "approvedCount": 24
+}

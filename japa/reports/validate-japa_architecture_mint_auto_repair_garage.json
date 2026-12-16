@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T18:41:35.996Z",
+  "assetId": "japa.architecture.mint_auto_repair_garage",
+  "triangles": 19696,
+  "materials": [
+    "unnamed"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 2048
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_auto_repair_garage/runtime.glb",
+  "optimisationStatus": "optimised"
+}

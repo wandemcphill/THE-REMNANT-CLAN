@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-15T12:18:49.281Z",
+  "action": "ingest",
+  "source": "quaternius",
+  "japaId": "japa.automobile.quaternius_sports_car",
+  "stagingFile": "japa/staging/quaternius/cars/cars__SportsCar.glb",
+  "checksumSha256": "b4aa0de5cd05c6f2d07c7e9cdf080301170f7f869bd69168b2e949f02a8ae294",
+  "bytes": 168408
+}

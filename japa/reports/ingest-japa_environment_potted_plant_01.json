@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:05:50.576Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "potted_plant_01",
+  "japaId": "japa.environment.potted_plant_01",
+  "stagingFile": "japa/staging/polyhaven/potted_plant_01/1k/potted_plant_01_1k.gltf",
+  "checksumSha256": "23b30294407684b02f14800d6685bd8938da5d2111e17753ac8dd3c37d8c88a0",
+  "bytes": 7969
+}

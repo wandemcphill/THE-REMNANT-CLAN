@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trc.local/japa/catalog.schema.json",
+  "title": "JapaCatalogFile",
+  "type": "object",
+  "required": ["version", "updatedAt", "assets"],
+  "properties": {
+    "version": { "const": 1 },
+    "updatedAt": { "type": "string" },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "publisher",
+          "originalCreator",
+          "sourcePageUrl",
+          "licence",
+          "dateAcquired",
+          "fileFormat",
+          "approvalStatus",
+          "validationStatus",
+          "optimisationStatus",
+          "flags"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^japa\\." },
+          "name": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "automobile",
+              "architecture",
+              "road_infrastructure",
+              "interior",
+              "furniture_appliance",
+              "environment",
+              "street_object",
+              "character"
+            ]
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "awaiting_review",
+              "inherited_awaiting_review",
+              "quarantined"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:19:05.063Z",
+  "assetId": "japa.environment.planter_pot_clay",
+  "triangles": 3080,
+  "materials": [
+    "planter_pot_clay"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_environment_planter_pot_clay/runtime.glb",
+  "optimisationStatus": "optimised"
+}

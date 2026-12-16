@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:05:31.354Z",
+  "assetId": "japa.furniture_appliance.modern_wooden_cabinet",
+  "triangles": 24976,
+  "materials": [
+    "modern_wooden_cabinet"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_furniture_appliance_modern_wooden_cabinet/runtime.glb",
+  "optimisationStatus": "optimised"
+}

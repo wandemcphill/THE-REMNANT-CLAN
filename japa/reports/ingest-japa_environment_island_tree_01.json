@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:18:56.282Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "island_tree_01",
+  "japaId": "japa.environment.island_tree_01",
+  "stagingFile": "japa/staging/polyhaven/island_tree_01/1k/island_tree_01_1k.gltf",
+  "checksumSha256": "78e905a40670bfabb2760601d4d9a6c17193a50d68e6271c66893eb7bd75906d",
+  "bytes": 8576
+}

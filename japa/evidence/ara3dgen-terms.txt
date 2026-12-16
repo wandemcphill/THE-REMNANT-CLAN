@@ -1,0 +1,23 @@
+Ara 3D Gen — character export licence evidence
+Source: https://ara3dgen.com/terms/
+Recorded: 2026-12-15
+
+Summary:
+- Ara code is MIT open source.
+- Character data is MakeHuman CC0 1.0 (public domain).
+- Motion capture from CMU Graphics Lab: free for commercial use; may not be resold as standalone mocap data.
+- Characters you export are yours for personal and commercial projects.
+- Adult options only for characters aged 18+.
+
+Presets acquired for JAPA Phase 0 (via `npx ara3d export`, permitted CLI):
+- "The Female Executive" → japa.character.ara_adult_female_01
+- "The Gentleman" → japa.character.ara_adult_male_01
+
+Export options: --detail low --animations idle,walk,run --formats glb
+Coordinate system: metres, +Y up, facing +Z, feet at y = 0. Mixamo bone names (game rig).
+
+Vehicle props (2026-12-15 upgrade pass):
+- Exported via `--vehicle` + matching drive/ride clip; vehicle GLB always separate in the zip `props/`.
+- Registered: ara_car, ara_sports_car, ara_suv, ara_pickup, ara_motorcycle, ara_bicycle
+- Buildings / Studio film sets are NOT available via the Ara CLI (import-your-own sets only).
+  Environment buildings continue from Mint CC0 + Quaternius CC0.

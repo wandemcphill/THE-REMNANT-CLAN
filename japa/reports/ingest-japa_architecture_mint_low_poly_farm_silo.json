@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:53:01.461Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "low-poly-farm-silo",
+  "japaId": "japa.architecture.mint_low_poly_farm_silo",
+  "stagingFile": "japa/staging/mint/low-poly-farm-silo.glb",
+  "checksumSha256": "ec550970dcc47316bfd0f012b94f57ae9c334d17ac8bd40972511743e223e76f",
+  "bytes": 69704,
+  "cdnUrl": "https://mint.gg/examples/library-imports/low-poly-farm-silo.glb"
+}

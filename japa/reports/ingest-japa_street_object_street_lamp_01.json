@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:16:06.300Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "street_lamp_01",
+  "japaId": "japa.street_object.street_lamp_01",
+  "stagingFile": "japa/staging/polyhaven/street_lamp_01/1k/street_lamp_01_1k.gltf",
+  "checksumSha256": "5d0358ede168b5e04547780b99d8e6d651cbe644e468e67cb505019047cbd5c8",
+  "bytes": 6419
+}

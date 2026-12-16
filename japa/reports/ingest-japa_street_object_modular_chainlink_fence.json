@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:16:34.679Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "modular_chainlink_fence",
+  "japaId": "japa.street_object.modular_chainlink_fence",
+  "stagingFile": "japa/staging/polyhaven/modular_chainlink_fence/1k/modular_chainlink_fence_1k.gltf",
+  "checksumSha256": "4204f151f809b4abd41ea0b18b1b6a5d9c23e6bcc0b6a81e44d03690f26604e9",
+  "bytes": 41838
+}

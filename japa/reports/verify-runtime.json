@@ -1,0 +1,399 @@
+{
+  "at": "2026-12-15T18:53:07.241Z",
+  "checked": 56,
+  "ok": 56,
+  "results": [
+    {
+      "id": "japa.furniture_appliance.wooden_crate_01",
+      "url": "/japa/runtime/global/furniture_appliance/wooden_crate_01.glb",
+      "exists": true,
+      "triangles": 6576,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.sofa_01",
+      "url": "/japa/runtime/global/furniture_appliance/sofa_01.glb",
+      "exists": true,
+      "triangles": 4101,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.gothicbed_01",
+      "url": "/japa/runtime/global/furniture_appliance/gothicbed_01.glb",
+      "exists": true,
+      "triangles": 18745,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.woodenchair_01",
+      "url": "/japa/runtime/global/furniture_appliance/woodenchair_01.glb",
+      "exists": true,
+      "triangles": 19992,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.woodentable_01",
+      "url": "/japa/runtime/global/furniture_appliance/woodentable_01.glb",
+      "exists": true,
+      "triangles": 952,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.television_01",
+      "url": "/japa/runtime/global/furniture_appliance/television_01.glb",
+      "exists": true,
+      "triangles": 1918,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.modern_wooden_cabinet",
+      "url": "/japa/runtime/global/furniture_appliance/modern_wooden_cabinet.glb",
+      "exists": true,
+      "triangles": 24976,
+      "error": null
+    },
+    {
+      "id": "japa.furniture_appliance.drawer_cabinet",
+      "url": "/japa/runtime/global/furniture_appliance/drawer_cabinet.glb",
+      "exists": true,
+      "triangles": 26406,
+      "error": null
+    },
+    {
+      "id": "japa.environment.potted_plant_01",
+      "url": "/japa/runtime/global/environment/potted_plant_01.glb",
+      "exists": true,
+      "triangles": 176226,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.street_lamp_01",
+      "url": "/japa/runtime/global/street_object/street_lamp_01.glb",
+      "exists": true,
+      "triangles": 30610,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.concrete_road_barrier",
+      "url": "/japa/runtime/global/road_infrastructure/concrete_road_barrier.glb",
+      "exists": true,
+      "triangles": 60928,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.modular_street_seating",
+      "url": "/japa/runtime/global/street_object/modular_street_seating.glb",
+      "exists": true,
+      "triangles": 25156,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.wetfloorsign_01",
+      "url": "/japa/runtime/global/street_object/wetfloorsign_01.glb",
+      "exists": true,
+      "triangles": 228,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.cardboard_box_01",
+      "url": "/japa/runtime/global/street_object/cardboard_box_01.glb",
+      "exists": true,
+      "triangles": 16952,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.painted_wooden_bench",
+      "url": "/japa/runtime/global/street_object/painted_wooden_bench.glb",
+      "exists": true,
+      "triangles": 630,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.modular_urban_apartments_facade",
+      "url": "/japa/runtime/global/architecture/modular_urban_apartments_facade.glb",
+      "exists": true,
+      "triangles": 266269,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.rollershutter_door",
+      "url": "/japa/runtime/global/architecture/rollershutter_door.glb",
+      "exists": true,
+      "triangles": 1104,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.rollershutter_window_01",
+      "url": "/japa/runtime/global/architecture/rollershutter_window_01.glb",
+      "exists": true,
+      "triangles": 1104,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.quaternius_normal_car_1",
+      "url": "/japa/runtime/global/automobile/quaternius_normal_car_1.glb",
+      "exists": true,
+      "triangles": 2954,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.quaternius_suv",
+      "url": "/japa/runtime/global/automobile/quaternius_suv.glb",
+      "exists": true,
+      "triangles": 3294,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.quaternius_taxi",
+      "url": "/japa/runtime/global/automobile/quaternius_taxi.glb",
+      "exists": true,
+      "triangles": 3278,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.quaternius_normal_car_2",
+      "url": "/japa/runtime/global/automobile/quaternius_normal_car_2.glb",
+      "exists": true,
+      "triangles": 3124,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.quaternius_sports_car",
+      "url": "/japa/runtime/global/automobile/quaternius_sports_car.glb",
+      "exists": true,
+      "triangles": 3078,
+      "error": null
+    },
+    {
+      "id": "japa.environment.planter_pot_clay",
+      "url": "/japa/runtime/global/environment/planter_pot_clay.glb",
+      "exists": true,
+      "triangles": 3080,
+      "error": null
+    },
+    {
+      "id": "japa.character.ara_adult_female_01",
+      "url": "/japa/runtime/global/characters/ara_adult_female_01.glb",
+      "exists": true,
+      "triangles": 48750,
+      "error": null
+    },
+    {
+      "id": "japa.character.ara_adult_male_01",
+      "url": "/japa/runtime/global/characters/ara_adult_male_01.glb",
+      "exists": true,
+      "triangles": 41104,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.ara_car",
+      "url": "/japa/runtime/global/automobile/ara_car.glb",
+      "exists": true,
+      "triangles": 39148,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.ara_sports_car",
+      "url": "/japa/runtime/global/automobile/ara_sports_car.glb",
+      "exists": true,
+      "triangles": 69390,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.ara_suv",
+      "url": "/japa/runtime/global/automobile/ara_suv.glb",
+      "exists": true,
+      "triangles": 93094,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.ara_pickup",
+      "url": "/japa/runtime/global/automobile/ara_pickup.glb",
+      "exists": true,
+      "triangles": 85320,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.ara_motorcycle",
+      "url": "/japa/runtime/global/automobile/ara_motorcycle.glb",
+      "exists": true,
+      "triangles": 15588,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.ara_bicycle",
+      "url": "/japa/runtime/global/automobile/ara_bicycle.glb",
+      "exists": true,
+      "triangles": 9296,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_building_large",
+      "url": "/japa/runtime/global/architecture/quaternius_downtown_building_large.glb",
+      "exists": true,
+      "triangles": 29195,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_building_medium",
+      "url": "/japa/runtime/global/architecture/quaternius_downtown_building_medium.glb",
+      "exists": true,
+      "triangles": 21347,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_building_small",
+      "url": "/japa/runtime/global/architecture/quaternius_downtown_building_small.glb",
+      "exists": true,
+      "triangles": 13216,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.quaternius_downtown_door_1",
+      "url": "/japa/runtime/global/architecture/quaternius_downtown_door_1.glb",
+      "exists": true,
+      "triangles": 588,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.quaternius_downtown_street_2lane",
+      "url": "/japa/runtime/global/road_infrastructure/quaternius_downtown_street_2lane.glb",
+      "exists": true,
+      "triangles": 122,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.quaternius_downtown_street_4way",
+      "url": "/japa/runtime/global/road_infrastructure/quaternius_downtown_street_4way.glb",
+      "exists": true,
+      "triangles": 784,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.quaternius_downtown_sidewalk_3m",
+      "url": "/japa/runtime/global/road_infrastructure/quaternius_downtown_sidewalk_3m.glb",
+      "exists": true,
+      "triangles": 42,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.quaternius_downtown_sidewalk_planter",
+      "url": "/japa/runtime/global/street_object/quaternius_downtown_sidewalk_planter.glb",
+      "exists": true,
+      "triangles": 598,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.quaternius_downtown_bollard",
+      "url": "/japa/runtime/global/street_object/quaternius_downtown_bollard.glb",
+      "exists": true,
+      "triangles": 190,
+      "error": null
+    },
+    {
+      "id": "japa.street_object.quaternius_downtown_planter",
+      "url": "/japa/runtime/global/street_object/quaternius_downtown_planter.glb",
+      "exists": true,
+      "triangles": 118,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_low_poly_warehouse",
+      "url": "/japa/runtime/global/architecture/mint_low_poly_warehouse.glb",
+      "exists": true,
+      "triangles": 18470,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_industrial_metal_warehouse",
+      "url": "/japa/runtime/global/architecture/mint_industrial_metal_warehouse.glb",
+      "exists": true,
+      "triangles": 19362,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_auto_repair_garage",
+      "url": "/japa/runtime/global/architecture/mint_auto_repair_garage.glb",
+      "exists": true,
+      "triangles": 19696,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_modern_factory_building",
+      "url": "/japa/runtime/global/architecture/mint_modern_factory_building.glb",
+      "exists": true,
+      "triangles": 18728,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_cement_factory",
+      "url": "/japa/runtime/global/architecture/mint_cement_factory.glb",
+      "exists": true,
+      "triangles": 19740,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_grain_silo",
+      "url": "/japa/runtime/global/architecture/mint_grain_silo.glb",
+      "exists": true,
+      "triangles": 18954,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_aircraft_hangar",
+      "url": "/japa/runtime/global/architecture/mint_aircraft_hangar.glb",
+      "exists": true,
+      "triangles": 19970,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_industrial_factory_building",
+      "url": "/japa/runtime/global/architecture/mint_industrial_factory_building.glb",
+      "exists": true,
+      "triangles": 18996,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_chemical_plant",
+      "url": "/japa/runtime/global/architecture/mint_chemical_plant.glb",
+      "exists": true,
+      "triangles": 19156,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_abandoned_factory_building",
+      "url": "/japa/runtime/global/architecture/mint_abandoned_factory_building.glb",
+      "exists": true,
+      "triangles": 19264,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_cooling_tower",
+      "url": "/japa/runtime/global/architecture/mint_cooling_tower.glb",
+      "exists": true,
+      "triangles": 218,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_factory_smokestack",
+      "url": "/japa/runtime/global/architecture/mint_factory_smokestack.glb",
+      "exists": true,
+      "triangles": 160,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_industrial_storage_tank",
+      "url": "/japa/runtime/global/architecture/mint_industrial_storage_tank.glb",
+      "exists": true,
+      "triangles": 566,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.mint_low_poly_farm_silo",
+      "url": "/japa/runtime/global/architecture/mint_low_poly_farm_silo.glb",
+      "exists": true,
+      "triangles": 1592,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:16:41.353Z",
+  "assetId": "japa.street_object.wetfloorsign_01",
+  "triangles": 228,
+  "materials": [
+    "WetFloorSign_01"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_street_object_wetfloorsign_01/runtime.glb",
+  "optimisationStatus": "optimised"
+}

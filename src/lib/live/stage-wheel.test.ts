@@ -3,8 +3,10 @@ import {
   canOfferOfficialServerDraw,
   canSpinEntertainmentWheel,
   classifyWheelSource,
+  computeTargetWheelAngle,
   isPrizeWheelJourney,
   resolveStageWheelSlices,
+  sliceIndexAtPointer,
   stageWheelProductDisclaimer,
 } from "@/lib/live/stage-wheel";
 
@@ -93,5 +95,22 @@ describe("stage wheel prize isolation", () => {
     expect(text).toMatch(/Live Stage wheel/i);
     expect(text).toMatch(/\/raffle/);
     expect(text).toMatch(/Math\.random/);
+  });
+
+  it("computes exact target angles so server-chosen winners land in the matching slice", () => {
+    for (const sliceCount of [1, 2, 5, 12, 37]) {
+      for (const targetIndex of [0, Math.floor(sliceCount / 2), sliceCount - 1]) {
+        const startAngle = 1.73 + targetIndex * 0.4;
+        const targetAngle = computeTargetWheelAngle({
+          startAngle,
+          targetIndex,
+          sliceCount,
+          extraTurns: 6,
+          jitterRatio: targetIndex % 2 === 0 ? 0.25 : -0.25,
+        });
+        expect(targetAngle).toBeGreaterThan(startAngle + 6 * Math.PI * 2);
+        expect(sliceIndexAtPointer(targetAngle, sliceCount)).toBe(targetIndex);
+      }
+    }
   });
 });

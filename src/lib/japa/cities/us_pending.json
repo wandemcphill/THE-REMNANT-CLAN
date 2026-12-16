@@ -1,0 +1,27 @@
+{
+  "id": "us_pending",
+  "displayName": "US City (pending owner approval)",
+  "countryCode": "US",
+  "region": "TBD",
+  "jurisdiction": "US-TBD",
+  "coordinates": { "lat": 0, "lng": 0 },
+  "mapReference": null,
+  "timeZone": "America/New_York",
+  "worldOrigin": { "x": 0, "y": 0, "z": 0 },
+  "coordinateNotes": "Placeholder until the owner names an approved US launch city.",
+  "available": false,
+  "playableDistrictReady": false,
+  "contentVersion": "catalogue-only",
+  "travelLinks": ["lagos", "london"],
+  "districts": [],
+  "roadNetworkRef": null,
+  "buildingFootprintsRef": null,
+  "amenitiesRef": null,
+  "mobilityRef": null,
+  "assetCollectionIds": ["japa.collection.global"],
+  "loadingRules": {
+    "preferCityAssetsOverGlobal": true,
+    "streamByDistrict": false
+  },
+  "notes": "Owner-approved US city TBD. Do not present as playable."
+}

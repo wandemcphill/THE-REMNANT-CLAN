@@ -38,6 +38,7 @@ import {
   Clapperboard,
   Compass,
   Calendar,
+  Bus,
   Gamepad2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -386,6 +387,7 @@ export function DashboardWorkspaceClient({
     { href: "/raffle", label: "Weekly TRC Raffle", sub: "Enter with Ordinary or Promo TRC", icon: Ticket, show: true },
     { href: "/quizzes", label: "Bible & Fun Quizzes", sub: "LIVE companion auto-scoring", icon: BookOpen, show: true },
     { href: "/arena", label: "Quiz Arena", sub: "1v1 / 3-player matchmaking", icon: Gamepad2, show: true },
+    { href: "/danfo", label: "TRC Danfo", sub: "Drive a Lagos transport career", icon: Bus, show: true },
     { href: "/trailers", label: "Movie Trailers", sub: "Watch & full films", icon: Clapperboard, show: true },
     { href: "/directory", label: "Community & Diaspora", sub: "UK, Canada & Nigeria", icon: Compass, show: true },
     { href: "/clinic", label: "Creator Coaching", sub: "Unlock LIVE & audits", icon: Stethoscope, show: true },

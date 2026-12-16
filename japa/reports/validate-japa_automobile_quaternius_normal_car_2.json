@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-15T12:18:42.966Z",
+  "assetId": "japa.automobile.quaternius_normal_car_2",
+  "triangles": 3124,
+  "materials": [
+    "LightBlue",
+    "Windows",
+    "Black",
+    "Grey",
+    "Headlights",
+    "Material.007",
+    "TailLights"
+  ],
+  "textures": {
+    "count": 0,
+    "maxResolutionPx": null
+  },
+  "workGlb": "japa/staging/_work/japa_automobile_quaternius_normal_car_2/runtime.glb",
+  "optimisationStatus": "optimised"
+}

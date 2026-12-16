@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:15:55.694Z",
+  "assetId": "japa.road_infrastructure.concrete_road_barrier",
+  "triangles": 60928,
+  "materials": [
+    "concrete_road_barrier"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_road_infrastructure_concrete_road_barrier/runtime.glb",
+  "optimisationStatus": "optimised"
+}

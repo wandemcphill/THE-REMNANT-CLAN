@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:41:33.163Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "auto-repair-garage",
+  "japaId": "japa.architecture.mint_auto_repair_garage",
+  "stagingFile": "japa/staging/mint/auto-repair-garage.glb",
+  "checksumSha256": "e481688921d20066de3b1ef24a20103793db03f8b2574041f28d677cf4432759",
+  "bytes": 1790392,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/2d45fc442368059710be0cda6ed63575d983d491a978ab424fbf6eb340a7124b"
+}

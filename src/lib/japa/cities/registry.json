@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-15T20:00:00.000Z",
+  "cities": [
+    {
+      "id": "lagos",
+      "displayName": "Lagos",
+      "configPath": "lagos.json",
+      "available": true
+    },
+    {
+      "id": "london",
+      "displayName": "London",
+      "configPath": "london.json",
+      "available": true
+    },
+    {
+      "id": "atlanta",
+      "displayName": "Atlanta",
+      "configPath": "atlanta.json",
+      "available": true
+    },
+    {
+      "id": "us_pending",
+      "displayName": "US City (pending owner approval)",
+      "configPath": "us_pending.json",
+      "available": false
+    }
+  ]
+}

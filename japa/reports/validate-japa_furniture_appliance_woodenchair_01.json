@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:05:01.834Z",
+  "assetId": "japa.furniture_appliance.woodenchair_01",
+  "triangles": 19992,
+  "materials": [
+    "WoodenChair_01"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_furniture_appliance_woodenchair_01/runtime.glb",
+  "optimisationStatus": "optimised"
+}

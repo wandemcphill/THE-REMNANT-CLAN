@@ -1,0 +1,35 @@
+{
+  "id": "london",
+  "displayName": "London",
+  "countryCode": "GB",
+  "region": "Greater London",
+  "jurisdiction": "GB-LON",
+  "coordinates": { "lat": 51.5074, "lng": -0.1278 },
+  "mapReference": null,
+  "timeZone": "Europe/London",
+  "worldOrigin": { "x": 0, "y": 0, "z": 0 },
+  "coordinateNotes": "Local X/Z metres from Studio JapaWorldModule (Y-up, -Z North).",
+  "available": true,
+  "playableDistrictReady": true,
+  "contentVersion": "studio-phase1-0.4.0",
+  "travelLinks": ["lagos", "atlanta", "us_pending"],
+  "districts": [
+    {
+      "id": "london_shoreditch_terrace",
+      "displayName": "Redchurch Terrace",
+      "neighbourhoods": ["Shoreditch", "Redchurch"]
+    },
+    { "id": "westminster", "displayName": "Westminster", "neighbourhoods": [] },
+    { "id": "southwark", "displayName": "Southwark", "neighbourhoods": [] }
+  ],
+  "roadNetworkRef": null,
+  "buildingFootprintsRef": null,
+  "amenitiesRef": null,
+  "mobilityRef": null,
+  "assetCollectionIds": ["japa.collection.global"],
+  "loadingRules": {
+    "preferCityAssetsOverGlobal": true,
+    "streamByDistrict": false
+  },
+  "notes": "Enabled by Google AI Studio Phase 1 handoff (wandemcphill/JAPA)."
+}

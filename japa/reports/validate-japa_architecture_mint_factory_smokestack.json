@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T18:52:50.318Z",
+  "assetId": "japa.architecture.mint_factory_smokestack",
+  "triangles": 160,
+  "materials": [
+    "colormap"
+  ],
+  "textures": {
+    "count": 1,
+    "maxResolutionPx": 512
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_factory_smokestack/runtime.glb",
+  "optimisationStatus": "optimised"
+}

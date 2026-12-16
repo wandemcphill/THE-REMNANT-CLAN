@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-15T12:18:33.867Z",
+  "action": "ingest",
+  "source": "quaternius",
+  "japaId": "japa.automobile.quaternius_taxi",
+  "stagingFile": "japa/staging/quaternius/cars/cars__Taxi.glb",
+  "checksumSha256": "619ba68a03d3d14322529bbfbdb6f41932ad8b07ea03cab5ccd95e56c53dd055",
+  "bytes": 178108
+}

@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T18:51:38.001Z",
+  "assetId": "japa.architecture.mint_modern_factory_building",
+  "triangles": 18728,
+  "materials": [
+    "unnamed"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 2048
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_modern_factory_building/runtime.glb",
+  "optimisationStatus": "optimised"
+}

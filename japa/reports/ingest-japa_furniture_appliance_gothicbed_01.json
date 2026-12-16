@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:04:49.017Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "GothicBed_01",
+  "japaId": "japa.furniture_appliance.gothicbed_01",
+  "stagingFile": "japa/staging/polyhaven/GothicBed_01/1k/GothicBed_01_1k.gltf",
+  "checksumSha256": "67df189dd3a645936827f3cc123fb9e97ca9d2201d1e4090762bf477cab82fc0",
+  "bytes": 2683
+}

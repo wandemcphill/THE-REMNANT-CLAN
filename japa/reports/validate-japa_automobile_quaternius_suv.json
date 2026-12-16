@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-15T12:18:26.483Z",
+  "assetId": "japa.automobile.quaternius_suv",
+  "triangles": 3294,
+  "materials": [
+    "White",
+    "Windows",
+    "Black",
+    "Grey",
+    "Headlights",
+    "TailLights"
+  ],
+  "textures": {
+    "count": 0,
+    "maxResolutionPx": null
+  },
+  "workGlb": "japa/staging/_work/japa_automobile_quaternius_suv/runtime.glb",
+  "optimisationStatus": "optimised"
+}

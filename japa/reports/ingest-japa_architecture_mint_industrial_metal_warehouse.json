@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:41:27.672Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "industrial-metal-warehouse",
+  "japaId": "japa.architecture.mint_industrial_metal_warehouse",
+  "stagingFile": "japa/staging/mint/industrial-metal-warehouse.glb",
+  "checksumSha256": "0a0570a5310c02b26bf926d7d904e1241e2fa9dee645770ddacdca178e6960f4",
+  "bytes": 2486944,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/1362ea0e251fc8d42c38025e6acfee6ef4029f38a0058409a5dd23436cc2d3f3"
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:51:35.507Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "modern-factory-building",
+  "japaId": "japa.architecture.mint_modern_factory_building",
+  "stagingFile": "japa/staging/mint/modern-factory-building.glb",
+  "checksumSha256": "8bcb44dd5ba367e28e77222d728848f16822bcbc3e522b567a990b783825f131",
+  "bytes": 2225044,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/cbb016918b7ea0ec611c0370957f2c1f4b887fa1110685be0c4a641d733b695f"
+}

@@ -1,4 +1,9 @@
 @import "tailwindcss";
+/* Exclude the Danfo game junction. Scanning it pulls /assets/*.glb through
+   public/assets (also a junction into DANFO APP) and Turbopack panics with
+   "outside configured roots". Seed Danfo utilities from a local class list. */
+@source not "../games/trc-danfo/**/*";
+@source "./danfo-tailwind-source.ts";
 
 /* ===== 1. PERCEPTUAL OKLCH PRIMITIVE TOKENS (3-Tier Silicon Valley Architecture) ===== */
 :root {

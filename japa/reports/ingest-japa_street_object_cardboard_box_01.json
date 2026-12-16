@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:16:49.488Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "cardboard_box_01",
+  "japaId": "japa.street_object.cardboard_box_01",
+  "stagingFile": "japa/staging/polyhaven/cardboard_box_01/1k/cardboard_box_01_1k.gltf",
+  "checksumSha256": "6038bcc5bba5a08a5f6643a265977e37e3d14553e62981e144c33a89f10b78e1",
+  "bytes": 2903
+}

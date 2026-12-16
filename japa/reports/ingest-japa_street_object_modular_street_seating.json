@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:16:08.161Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "modular_street_seating",
+  "japaId": "japa.street_object.modular_street_seating",
+  "stagingFile": "japa/staging/polyhaven/modular_street_seating/1k/modular_street_seating_1k.gltf",
+  "checksumSha256": "ae0c5b89927446dd3c3dc8fc021c5a6042448b785f340affaa132307d8a7b18d",
+  "bytes": 29629
+}

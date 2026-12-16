@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T12:05:39.494Z",
+  "assetId": "japa.furniture_appliance.drawer_cabinet",
+  "triangles": 26406,
+  "materials": [
+    "drawer_cabinet"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_furniture_appliance_drawer_cabinet/runtime.glb",
+  "optimisationStatus": "optimised"
+}

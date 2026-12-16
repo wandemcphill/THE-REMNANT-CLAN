@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:05:15.356Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "Television_01",
+  "japaId": "japa.furniture_appliance.television_01",
+  "stagingFile": "japa/staging/polyhaven/Television_01/1k/Television_01_1k.gltf",
+  "checksumSha256": "ef4376366ea956519c1a1d06146a8e8cc2bb0fcbd5c6b9f919a54ce31d05d530",
+  "bytes": 2933
+}

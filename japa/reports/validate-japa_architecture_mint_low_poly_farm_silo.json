@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-15T18:53:04.728Z",
+  "assetId": "japa.architecture.mint_low_poly_farm_silo",
+  "triangles": 1592,
+  "materials": [
+    "LightRed",
+    "White",
+    "DarkRed",
+    "Brown",
+    "Grey"
+  ],
+  "textures": {
+    "count": 0,
+    "maxResolutionPx": null
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_low_poly_farm_silo/runtime.glb",
+  "optimisationStatus": "optimised"
+}

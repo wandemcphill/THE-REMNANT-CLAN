@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-15T12:16:08.969Z",
+  "assetId": "japa.street_object.street_lamp_01",
+  "triangles": 30610,
+  "materials": [
+    "street_lamp_01",
+    "street_lamp_01_glass",
+    "street_lamp_01_bulb"
+  ],
+  "textures": {
+    "count": 4,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_street_object_street_lamp_01/runtime.glb",
+  "optimisationStatus": "optimised"
+}

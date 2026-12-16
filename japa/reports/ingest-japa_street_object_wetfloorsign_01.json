@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:16:38.934Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "WetFloorSign_01",
+  "japaId": "japa.street_object.wetfloorsign_01",
+  "stagingFile": "japa/staging/polyhaven/WetFloorSign_01/1k/WetFloorSign_01_1k.gltf",
+  "checksumSha256": "ba5b10d2de7bb60b77dc3e44a96446181a078e35597947a490a4b6de906059e4",
+  "bytes": 2688
+}

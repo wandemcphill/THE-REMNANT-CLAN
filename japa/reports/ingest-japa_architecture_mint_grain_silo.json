@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:05.512Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "grain-silo",
+  "japaId": "japa.architecture.mint_grain_silo",
+  "stagingFile": "japa/staging/mint/grain-silo.glb",
+  "checksumSha256": "7cfc3cb2969c46cd36d0edf8cd5feace46b367f4644ccb5b3d71ef14b9d4fd88",
+  "bytes": 2711616,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/219e5655ae91925b3db46aeaba34cba27793e87d088a12b8739e72d6316afec3"
+}

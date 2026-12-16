@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:51:54.542Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "cement-factory",
+  "japaId": "japa.architecture.mint_cement_factory",
+  "stagingFile": "japa/staging/mint/cement-factory.glb",
+  "checksumSha256": "bed315138a2369c018d34b311144a7270655bed712d3ba23f85ee231dcb9250a",
+  "bytes": 2778344,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/f761ff7b403c10d5990f0c6a74c10dfbf2cb43a7ec4369630ccb7d39be07e2d5"
+}

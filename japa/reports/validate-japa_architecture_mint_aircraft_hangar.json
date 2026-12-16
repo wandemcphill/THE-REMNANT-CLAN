@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-15T18:52:15.351Z",
+  "assetId": "japa.architecture.mint_aircraft_hangar",
+  "triangles": 19970,
+  "materials": [
+    "unnamed"
+  ],
+  "textures": {
+    "count": 3,
+    "maxResolutionPx": 2048
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_mint_aircraft_hangar/runtime.glb",
+  "optimisationStatus": "optimised"
+}

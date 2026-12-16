@@ -1,0 +1,12 @@
+Poly Haven Asset Licence — CC0 1.0 Universal
+
+Source of licence evidence: https://polyhaven.com/license
+Retrieved for JAPA pipeline evidence: 2026-12-15
+
+Summary (paraphrased from Poly Haven):
+- All Poly Haven assets (HDRIs, textures, 3D models) are licensed CC0.
+- Commercial use, modification, and redistribution are permitted.
+- Attribution is appreciated but not required for the assets themselves.
+- Using the live Poly Haven API in a product requires clear credit that assets came from Poly Haven (API terms), distinct from the CC0 asset licence.
+
+Full legal text: https://creativecommons.org/publicdomain/zero/1.0/

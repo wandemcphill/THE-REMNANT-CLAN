@@ -11,6 +11,14 @@ import {
   raffleBoardDisclaimer,
 } from "@/lib/giveaways/product-separation";
 import { feedbackTone } from "@/lib/ui/feedback-tone";
+import {
+  formatLagosCountdown,
+  resolveFeaturedRaffleDraw,
+} from "@/lib/finance/raffle-ceremony";
+import {
+  RaffleBroadcastSpotlight,
+  RaffleCeremonyModal,
+} from "@/components/finance/RaffleDrawCeremony";
 import type { Profile } from "@/types/database";
 
 const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -128,6 +136,8 @@ export function RaffleClient({
   const [ordBal, setOrdBal] = useState(ordinaryBalance);
   const [promoBal, setPromoBal] = useState(promotionalBalance);
   const [nowMs, setNowMs] = useState<number>(() => serverNowMs ?? Date.now());
+  const [ceremonyDrawId, setCeremonyDrawId] = useState<string | null>(null);
+  const mountNowOffsetRef = useRef<number>((serverNowMs ?? Date.now()) - Date.now());
   /** Stable key per in-flight / retryable purchase intent (drawId+qty+promo). */
   const pendingKeys = useRef<Record<string, string>>({});
 
@@ -157,9 +167,103 @@ export function RaffleClient({
   }, [promotionalBalance]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    const hasPendingDraws = drawState.some(
+      (d) => d.status !== "settled" && d.status !== "cancelled_refunded"
+    );
+    if (!hasPendingDraws) return;
+    const id = window.setInterval(
+      () => setNowMs(Date.now() + mountNowOffsetRef.current),
+      1000
+    );
     return () => window.clearInterval(id);
-  }, []);
+  }, [drawState]);
+
+  // Auto-poll live settlement only when an active draw is past its scheduled draw_at
+  const previousDrawStatusesRef = useRef<Record<string, string>>({});
+  useEffect(() => {
+    const nextMap: Record<string, string> = {};
+    for (const d of drawState) nextMap[d.id] = d.status;
+    for (const d of drawState) {
+      const prev = previousDrawStatusesRef.current[d.id];
+      if (prev && prev !== "settled" && d.status === "settled") {
+        setCeremonyDrawId(d.id);
+        break;
+      }
+    }
+    previousDrawStatusesRef.current = nextMap;
+  }, [drawState]);
+
+  const waitingForDueDraw = drawState.some(
+    (d) =>
+      d.status !== "settled" &&
+      d.status !== "cancelled_refunded" &&
+      Boolean(d.draw_at) &&
+      Date.parse(d.draw_at!) <= nowMs + 15_000
+  );
+
+  useEffect(() => {
+    if (!waitingForDueDraw || drawState.length === 0) return;
+    let active = true;
+    const pollSettlement = async () => {
+      try {
+        const supabase = createClient();
+        const ids = drawState.map((d) => d.id);
+        const [{ data: latestDraws }, { data: latestResults }] = await Promise.all([
+          supabase
+            .from("trc_raffle_draws")
+            .select(
+              "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, seed_reveal, gross_pool, prize_pool, sponsorship_pool, config_frozen, audience_scope"
+            )
+            .in("id", ids),
+          supabase
+            .from("trc_raffle_results")
+            .select("draw_id, rank, payout_amount, winner_user_id")
+            .in("draw_id", ids)
+            .order("rank", { ascending: true }),
+        ]);
+        if (!active) return;
+        if (latestDraws && latestDraws.length > 0) {
+          setDrawState((prev) =>
+            prev.map((d) => {
+              const found = (latestDraws as Draw[]).find((ld) => ld.id === d.id);
+              return found ? { ...d, ...found } : d;
+            })
+          );
+        }
+        if (latestResults && latestResults.length > 0) {
+          const typed = latestResults as RaffleWinnerRow[];
+          const winnerIds = [...new Set(typed.map((w) => w.winner_user_id))];
+          const labelById = new Map<string, string>();
+          if (winnerIds.length > 0) {
+            const { data: profs } = await supabase
+              .from("profiles")
+              .select("id, username, display_name")
+              .in("id", winnerIds);
+            for (const p of
+              (profs as Array<{ id: string; username: string; display_name: string }> | null) ??
+              []) {
+              labelById.set(p.id, p.display_name || `@${p.username}`);
+            }
+          }
+          if (!active) return;
+          setWinnerRows(
+            typed.map((w) => ({
+              ...w,
+              winner_label: labelById.get(w.winner_user_id) ?? w.winner_label ?? null,
+            }))
+          );
+        }
+      } catch {
+        // Ignore transient poll errors in mocked or offline views
+      }
+    };
+
+    const intervalId = window.setInterval(() => void pollSettlement(), 12_000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [waitingForDueDraw, drawState]);
 
   async function refreshAfterPurchase(drawId: string) {
     const supabase = createClient();
@@ -333,6 +437,13 @@ export function RaffleClient({
     (acc[row.draw_id] ??= []).push(row);
     return acc;
   }, {});
+  const featuredDraw = resolveFeaturedRaffleDraw(drawState, nowMs);
+  const activeCeremonyDraw = ceremonyDrawId
+    ? drawState.find((d) => d.id === ceremonyDrawId) ?? null
+    : null;
+  const activeCeremonyWinners = activeCeremonyDraw
+    ? winnersByDraw[activeCeremonyDraw.id] ?? []
+    : [];
 
   return (
     <div>
@@ -366,6 +477,15 @@ export function RaffleClient({
             </Link>
           }
           className="mt-4"
+        />
+      ) : null}
+
+      {featuredDraw ? (
+        <RaffleBroadcastSpotlight
+          draw={featuredDraw}
+          winnersCount={(winnersByDraw[featuredDraw.id] || []).length}
+          nowMs={nowMs}
+          onWatchCeremony={(d) => setCeremonyDrawId(d.id)}
         />
       ) : null}
 
@@ -489,6 +609,21 @@ export function RaffleClient({
                     winner(s) · Draw {draw.draw_time_local} WAT
                     {closeTimeLabel ? ` (closes ${closeTimeLabel} WAT)` : ""}
                   </p>
+                  {!terminal ? (
+                    (() => {
+                      const cd = formatLagosCountdown(
+                        salesOpen ? draw.sales_close_at : draw.draw_at,
+                        nowMs
+                      );
+                      if (!cd || cd.expired) return null;
+                      return (
+                        <p className="mt-0.5 text-[11px] font-bold text-[var(--trc-blue)] tabular-nums">
+                          {salesOpen ? "Ticket window closes in " : "Official draw in "}
+                          {cd.label}
+                        </p>
+                      );
+                    })()
+                  ) : null}
                   <p className="text-xs text-[var(--trc-ink-muted)] tabular-nums">
                     Pool {formatTrcCoin(draw.gross_pool)} · Prize{" "}
                     {formatTrcCoin(draw.prize_pool)}
@@ -591,11 +726,22 @@ export function RaffleClient({
                       </button>
                     </>
                   ) : (
-                    <p className="text-xs text-zinc-500 sm:text-right">
-                      {owned > 0
-                        ? "Your entries are on this settled draw."
-                        : "Draw closed — entry unavailable."}
-                    </p>
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
+                      {drawWinners.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setCeremonyDrawId(draw.id)}
+                          className="trc-btn-quiet !rounded-xl !px-3.5 !py-2 text-xs font-extrabold cursor-pointer"
+                        >
+                          Watch Reveal
+                        </button>
+                      ) : null}
+                      <p className="text-xs text-zinc-500 sm:text-right">
+                        {owned > 0
+                          ? "Your entries are on this settled draw."
+                          : "Draw closed — entry unavailable."}
+                      </p>
+                    </div>
                   )}
                 </div>
               </li>
@@ -603,6 +749,14 @@ export function RaffleClient({
           })}
         </ul>
       </section>
+
+      <RaffleCeremonyModal
+        open={Boolean(activeCeremonyDraw)}
+        draw={activeCeremonyDraw}
+        winners={activeCeremonyWinners}
+        currentUserId={currentUser?.id}
+        onClose={() => setCeremonyDrawId(null)}
+      />
     </div>
   );
 }

@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:41:15.889Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "low-poly-warehouse",
+  "japaId": "japa.architecture.mint_low_poly_warehouse",
+  "stagingFile": "japa/staging/mint/low-poly-warehouse.glb",
+  "checksumSha256": "d09939524b489840e62cf664745c3f56e91a2863b24c596fcfa62cb334b59279",
+  "bytes": 1160580,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/4afd5c361bd03cbacc720b29f5256fa5f37717e16e6449b8f3b82a440403ec41"
+}

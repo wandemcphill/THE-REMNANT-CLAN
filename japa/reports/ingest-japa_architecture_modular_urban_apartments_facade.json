@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:17:22.859Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "modular_urban_apartments_facade",
+  "japaId": "japa.architecture.modular_urban_apartments_facade",
+  "stagingFile": "japa/staging/polyhaven/modular_urban_apartments_facade/1k/modular_urban_apartments_facade_1k.gltf",
+  "checksumSha256": "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb",
+  "bytes": 270799
+}

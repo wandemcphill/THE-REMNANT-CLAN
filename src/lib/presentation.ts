@@ -85,5 +85,7 @@ export function destinationName(path: string | null): string | null {
   if (path.startsWith("/challenge")) return "your game challenge";
   if (path.startsWith("/chase")) return "CHASE";
   if (path.startsWith("/arena")) return "TRC Arena";
+  if (path.startsWith("/danfo")) return "TRC Danfo";
+  if (path.startsWith("/japa")) return "JAPA";
   return "the page you opened";
 }

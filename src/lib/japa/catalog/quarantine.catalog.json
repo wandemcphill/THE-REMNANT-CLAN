@@ -1,0 +1,698 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-15T18:53:04.938Z",
+  "assets": [
+    {
+      "id": "japa.automobile.inherited_keke_napep",
+      "name": "Lagos Keke Napep (inherited)",
+      "category": "automobile",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.602Z",
+      "localSourcePath": "public/assets/vehicles/keke-napep.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "licence_evidence_missing",
+        "brand_design_review"
+      ],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.inherited_korope_bus",
+      "name": "Lagos Korope (inherited)",
+      "category": "automobile",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.612Z",
+      "localSourcePath": "public/assets/vehicles/korope-bus.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "licence_evidence_missing"
+      ],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.automobile.inherited_lagos_danfo_bus",
+      "name": "Yellow Lagos Danfo (inherited)",
+      "category": "automobile",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.617Z",
+      "localSourcePath": "public/assets/vehicles/lagos-danfo-bus.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "licence_evidence_missing"
+      ],
+      "flags": {
+        "drivable": true,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.inherited_1_kanal_house",
+      "name": "1-Kanal House (inherited)",
+      "category": "architecture",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.622Z",
+      "localSourcePath": "public/assets/houses/1-kanal-house.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "licence_evidence_missing"
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.inherited_10_marla_house",
+      "name": "10-Marla House (inherited)",
+      "category": "architecture",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.626Z",
+      "localSourcePath": "public/assets/houses/10-marla-house.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "licence_evidence_missing"
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.inherited_30x40_house",
+      "name": "30x40 House (inherited)",
+      "category": "architecture",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.629Z",
+      "localSourcePath": "public/assets/houses/30x40-house.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "licence_evidence_missing"
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.inherited_stop_sign",
+      "name": "Stop Sign (inherited, CC BY claimed in-pack)",
+      "category": "street_object",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.633Z",
+      "localSourcePath": "public/assets/world/street/stop-sign.glb",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "glb",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "verify_cc_by_attribution_notice"
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.architecture.inherited_surulere_pack",
+      "name": "Naija Surulere Free Pack (inherited directory)",
+      "category": "architecture",
+      "publisher": "Inherited TRC Danfo supply",
+      "originalCreator": "unknown",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "unverified",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-unverified.txt",
+        "evidenceUrl": null,
+        "commercialUse": "unknown",
+        "modification": "unknown",
+        "attributionRequired": "unknown",
+        "redistributionStandalone": "unknown",
+        "notes": "Do not promote to approved catalogue until licence evidence is filed."
+      },
+      "dateAcquired": "2026-12-15T12:04:33.636Z",
+      "localSourcePath": "public/assets/world/surulere",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": null,
+      "fileFormat": "directory",
+      "fileSizeBytes": null,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [],
+      "validationStatus": "skipped",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "inherited_awaiting_review",
+      "concerns": [
+        "marketplace_licence_not_copied",
+        "commercial_redistribution_unverified"
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": true,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.street_object.modular_chainlink_fence",
+      "name": "Modular Chainlink Fence",
+      "category": "street_object",
+      "publisher": "Poly Haven",
+      "originalCreator": "James Ray Cock, Amal Kumar",
+      "sourcePageUrl": "https://polyhaven.com/a/modular_chainlink_fence",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_chainlink_fence/modular_chainlink_fence_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:16:34.675Z",
+      "localSourcePath": "japa/staging/polyhaven/modular_chainlink_fence/1k/modular_chainlink_fence_1k.gltf",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": "4204f151f809b4abd41ea0b18b1b6a5d9c23e6bcc0b6a81e44d03690f26604e9",
+      "fileFormat": "gltf",
+      "fileSizeBytes": 41838,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "structures",
+        "industrial",
+        "buildings",
+        "collection: hidden_alley"
+      ],
+      "validationStatus": "failed",
+      "optimisationStatus": "pending",
+      "approvalStatus": "awaiting_review",
+      "concerns": [
+        "validate_error:Missing required extension, \"KHR_texture_transform\"."
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.environment.island_tree_01",
+      "name": "Island Tree 01",
+      "category": "environment",
+      "publisher": "Poly Haven",
+      "originalCreator": "Rob Tuytel, Rico Cilliers",
+      "sourcePageUrl": "https://polyhaven.com/a/island_tree_01",
+      "downloadSourceUrl": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/island_tree_01/island_tree_01_1k.gltf",
+      "licence": {
+        "name": "CC0",
+        "version": "1.0",
+        "evidencePath": "japa/evidence/polyhaven-cc0.txt",
+        "evidenceUrl": "https://polyhaven.com/license",
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "no",
+        "redistributionStandalone": "yes",
+        "notes": "API usage credit to Poly Haven required when calling live API from a product UI."
+      },
+      "dateAcquired": "2026-12-15T12:18:56.266Z",
+      "localSourcePath": "japa/staging/polyhaven/island_tree_01/1k/island_tree_01_1k.gltf",
+      "localRuntimePath": null,
+      "publicRuntimeUrl": null,
+      "checksumSha256": "78e905a40670bfabb2760601d4d9a6c17193a50d68e6271c66893eb7bd75906d",
+      "fileFormat": "gltf",
+      "fileSizeBytes": 8576,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": false,
+        "levels": []
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "global"
+      ],
+      "environmentTags": [
+        "nature",
+        "plants",
+        "trees",
+        "collection: verdant_trail"
+      ],
+      "validationStatus": "failed",
+      "optimisationStatus": "pending",
+      "approvalStatus": "awaiting_review",
+      "concerns": [
+        "validate_error:Missing required extension, \"KHR_texture_transform\"."
+      ],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    }
+  ]
+}

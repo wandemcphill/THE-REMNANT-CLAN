@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:05:06.760Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "WoodenTable_01",
+  "japaId": "japa.furniture_appliance.woodentable_01",
+  "stagingFile": "japa/staging/polyhaven/WoodenTable_01/1k/WoodenTable_01_1k.gltf",
+  "checksumSha256": "413804e054055c397b4cfbd0916027097d2a20853b165b533007a46d131e1d17",
+  "bytes": 2688
+}

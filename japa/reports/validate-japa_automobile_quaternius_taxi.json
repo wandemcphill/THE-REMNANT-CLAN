@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-15T12:18:34.716Z",
+  "assetId": "japa.automobile.quaternius_taxi",
+  "triangles": 3278,
+  "materials": [
+    "Yellow",
+    "Windows",
+    "Black",
+    "Grey",
+    "Headlights",
+    "TailLights"
+  ],
+  "textures": {
+    "count": 0,
+    "maxResolutionPx": null
+  },
+  "workGlb": "japa/staging/_work/japa_automobile_quaternius_taxi/runtime.glb",
+  "optimisationStatus": "optimised"
+}

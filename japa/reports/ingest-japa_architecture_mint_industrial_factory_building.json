@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:20.919Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "industrial-factory-building",
+  "japaId": "japa.architecture.mint_industrial_factory_building",
+  "stagingFile": "japa/staging/mint/industrial-factory-building.glb",
+  "checksumSha256": "2879a73a6d2507c72d1ff67276daaa54645ed6b76ba6e026b1b606d9fd2bdf32",
+  "bytes": 2661916,
+  "cdnUrl": "https://cdn.mint.gg/owned-artifacts/6fa192df616f841564f0d19e7c47346f162561f7f17d2f2a16681fa6b75eb2aa"
+}

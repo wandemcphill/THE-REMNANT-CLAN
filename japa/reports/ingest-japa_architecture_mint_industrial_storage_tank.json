@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:56.455Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "industrial-storage-tank",
+  "japaId": "japa.architecture.mint_industrial_storage_tank",
+  "stagingFile": "japa/staging/mint/industrial-storage-tank.glb",
+  "checksumSha256": "27813f3e65f606137fa26d74edde65e1af299f5ab6c616bd963c6d90b4be05d0",
+  "bytes": 59492,
+  "cdnUrl": "https://mint.gg/examples/library-imports/industrial-storage-tank.glb"
+}

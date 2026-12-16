@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:21:43.425Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "wooden_crate_01",
+  "japaId": "japa.furniture_appliance.wooden_crate_01",
+  "stagingFile": "japa/staging/polyhaven/wooden_crate_01/1k/wooden_crate_01_1k.gltf",
+  "checksumSha256": "fd9c6073acfc671e12b64666053f2805ae33aff5d3dbbcfe5c97c08c06644927",
+  "bytes": 5612
+}

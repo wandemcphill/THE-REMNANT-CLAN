@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:17:37.115Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "rollershutter_door",
+  "japaId": "japa.architecture.rollershutter_door",
+  "stagingFile": "japa/staging/polyhaven/rollershutter_door/1k/rollershutter_door_1k.gltf",
+  "checksumSha256": "913b2689f88f99cb75f8a6575e315ee90437e59976a2a3ce0b260d5636a14d30",
+  "bytes": 5378
+}

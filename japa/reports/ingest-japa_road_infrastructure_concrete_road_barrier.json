@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:15:49.874Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "concrete_road_barrier",
+  "japaId": "japa.road_infrastructure.concrete_road_barrier",
+  "stagingFile": "japa/staging/polyhaven/concrete_road_barrier/1k/concrete_road_barrier_1k.gltf",
+  "checksumSha256": "c371e87d303fff3f0c9fbe88520f7837514364e5c66aac3244e115ffa673d061",
+  "bytes": 2868
+}

@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-15T12:18:08.101Z",
+  "action": "ingest",
+  "source": "polyhaven",
+  "slug": "painted_wooden_bench",
+  "japaId": "japa.street_object.painted_wooden_bench",
+  "stagingFile": "japa/staging/polyhaven/painted_wooden_bench/1k/painted_wooden_bench_1k.gltf",
+  "checksumSha256": "2289ab82f3fe3045bf18f7b9541743d2c65b9f071cb34bbe424d2bc998f3e507",
+  "bytes": 2835
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-15T18:52:41.766Z",
+  "action": "ingest",
+  "source": "mint",
+  "slug": "cooling-tower",
+  "japaId": "japa.architecture.mint_cooling_tower",
+  "stagingFile": "japa/staging/mint/cooling-tower.glb",
+  "checksumSha256": "657ee25d5c7b708eb3234b4e765694dbdaeab71cb0804db3b7a2b2d2fd622f3e",
+  "bytes": 17288,
+  "cdnUrl": "https://mint.gg/examples/library-imports/cooling-tower.glb"
+}

@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-15T12:18:42.314Z",
+  "action": "ingest",
+  "source": "quaternius",
+  "japaId": "japa.automobile.quaternius_normal_car_2",
+  "stagingFile": "japa/staging/quaternius/cars/cars__NormalCar2.glb",
+  "checksumSha256": "d2cc65f93cda8c3492825a5193a29e6742226aac7673b898d1d945f94705093f",
+  "bytes": 217220
+}

@@ -2,12 +2,12 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Pin the Turbopack/file-tracing root to this app. A stray lockfile under
-  // the user profile (outside the git repo) otherwise triggers a Next warning
-  // and can expand the watched root beyond the project.
+  // Pin Turbopack/file-tracing to this app. Game module + public/assets live in-repo.
   turbopack: {
     root: path.join(__dirname),
   },
+  // Ara 3D Gen ships ESM that Next must transpile for the JAPA Studio module.
+  transpilePackages: ["ara3d"],
   // Local disposable stack hits the app via 127.0.0.1 while `next dev`
   // may advertise localhost — allow both so client chunks/HMR hydrate.
   allowedDevOrigins: ["127.0.0.1", "localhost"],

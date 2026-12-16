@@ -1,0 +1,33 @@
+{
+  "id": "atlanta",
+  "displayName": "Atlanta",
+  "countryCode": "US",
+  "region": "Georgia",
+  "jurisdiction": "US-GA",
+  "coordinates": { "lat": 33.749, "lng": -84.388 },
+  "mapReference": "AI Studio Phase 1 Peachtree Midtown district",
+  "timeZone": "America/New_York",
+  "worldOrigin": { "x": 0, "y": 0, "z": 0 },
+  "coordinateNotes": "Local X/Z metres from Studio JapaWorldModule (Y-up, -Z North).",
+  "available": true,
+  "playableDistrictReady": true,
+  "contentVersion": "studio-phase1-0.4.0",
+  "travelLinks": ["lagos", "london"],
+  "districts": [
+    {
+      "id": "atlanta_midtown_peachtree",
+      "displayName": "Peachtree Midtown",
+      "neighbourhoods": ["Midtown", "Peachtree"]
+    }
+  ],
+  "roadNetworkRef": null,
+  "buildingFootprintsRef": null,
+  "amenitiesRef": null,
+  "mobilityRef": null,
+  "assetCollectionIds": ["japa.collection.global"],
+  "loadingRules": {
+    "preferCityAssetsOverGlobal": true,
+    "streamByDistrict": false
+  },
+  "notes": "Enabled by Google AI Studio Phase 1 handoff (wandemcphill/JAPA)."
+}

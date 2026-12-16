@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-15T12:17:56.669Z",
+  "assetId": "japa.architecture.rollershutter_window_01",
+  "triangles": 1104,
+  "materials": [
+    "rollershutter_window_01",
+    "rollershutter_window_01_graffiti"
+  ],
+  "textures": {
+    "count": 4,
+    "maxResolutionPx": 1024
+  },
+  "workGlb": "japa/staging/_work/japa_architecture_rollershutter_window_01/runtime.glb",
+  "optimisationStatus": "optimised"
+}
