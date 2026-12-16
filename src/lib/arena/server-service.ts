@@ -450,6 +450,13 @@ export class ArenaServerService {
             completedByTimeout += 1;
             continue;
           }
+          // Property Tycoon owns its lifecycle (turn timeouts, forfeits, wall-clock duration,
+          // room TTL + ledger refunds). The generic stale-match cancel must never kill a long
+          // championship or strand real-value escrow, so a still-live tycoon match is skipped.
+          if (record.status === "live") {
+            skipped += 1;
+            continue;
+          }
         }
         if (record.status === "live" && record.engine.gameType === "chase") {
           record = await this.applyDueChaseTimeout(record, nowMs);

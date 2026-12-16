@@ -44,3 +44,5 @@ services:
         value: "0"
       - key: TRC_PROPERTY_TYCOON_REAL_VALUE
         value: "0"
+      - key: TRC_PROPERTY_TYCOON_SESSION_SECRET
+        generateValue: true
