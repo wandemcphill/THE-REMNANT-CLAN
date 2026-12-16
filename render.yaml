@@ -39,3 +39,8 @@ services:
         value: "0"
       - key: TRC_ARENA_REHEARSAL_MODE
         value: "0"
+      # Lagos Property Tycoon. Real-value (TRC Coin escrow/prize) modes stay OFF until finance sign-off.
+      - key: TRC_PROPERTY_TYCOON_ENABLED
+        value: "0"
+      - key: TRC_PROPERTY_TYCOON_REAL_VALUE
+        value: "0"
