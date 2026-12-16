@@ -12,7 +12,7 @@ performance, or live money movement: none of those happened.
 | Godot 4.3 client (real controllers, secure bridge) | Built, 204 headless assertions passing, rendered in a real browser |
 | Godot Web export (single-threaded, GL Compatibility) | Built (34.7 MB) and committed under `public/games/lagos-property-tycoon/` |
 | React hub / lobby / play routes + trusted bridge host | Built, 38 unit tests; hub + play route + handshake exercised in a browser |
-| Rooms, seats, snapshots, actions, pause/resume, tournaments (<=32) | Built and unit-tested in memory; **SQL migration never applied to a database** |
+| Rooms, seats, snapshots, actions, pause/resume, tournaments (<=32) | Built and unit-tested in memory; **SQL migration applied (schema verified); Supabase stores not yet exercised end-to-end** |
 | Chat split (players / spectators), no spectator leakage, cosmetic gifts | Built, tested at service level; gift cue relay **not exercised end to end** |
 | Ledger integration for real-value modes | Built behind a flag that ships OFF; tested against a **fake ledger only** |
 | `next build` | **FAILS** on an unrelated pre-existing error (see section 7) |
@@ -136,10 +136,15 @@ and `godot --headless --path clients/lagos-property-tycoon res://tests/TestMain.
 
 ## 7. Blockers and known limits (read before enabling)
 
-1. **Migration unapplied.** No Postgres was available (Docker is installed but its daemon was not running; no
-   local Postgres). `supabase/migrations/20261316_trc_property_tycoon.sql` has never run, and the Supabase stores and
-   `trc_property_tycoon_post` have never been exercised. `schema-contract.test.ts` only checks column/enum names.
-   Apply to a disposable database and run a real room-to-settlement pass before turning anything on.
+1. **Migration applied, but only the schema is verified.** `supabase/migrations/20261316_trc_property_tycoon.sql`
+   was applied on 2026-12-16 to the Supabase project (PostgreSQL 17.12) after a read-only preflight and a full
+   rolled-back dry run, in a single transaction. Verified afterwards: the 5 `trc_property_*` tables exist with RLS on,
+   both `game_type` checks now include `property_tycoon`, `trc_arena_chat_messages.channel` exists with the
+   `trc_arena_chat_read`/`trc_arena_chat_insert` policies, and `trc_property_tycoon_post` exists. Existing data
+   was untouched (2 arena matches, 0 tournaments, 0 chat rows). The migration was recorded as `20261316` in
+   `supabase_migrations.schema_migrations`. **Not yet exercised:** the Supabase stores and
+   `trc_property_tycoon_post` have not been run against this database by a real room-to-settlement pass, and RLS
+   behaviour per role was not tested. `TRC_PROPERTY_TYCOON_ENABLED` stays `0`.
 2. **`next build` fails**, on `./node_modules/ara3d/dist/index.js` ("Can't resolve `<dynamic>`") via the JAPA page.
    This is in the uncommitted JAPA work, not in files from this feature. The tycoon routes compile under
    `next dev` (Turbopack) and `tsc` is clean, but a green production build is **not** demonstrated.
