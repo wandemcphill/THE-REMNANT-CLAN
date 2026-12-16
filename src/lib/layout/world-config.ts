@@ -9,6 +9,7 @@ const STAGE_PREFIXES = [
   "/live",
   "/chase",
   "/arena",
+  "/property-tycoon",
   "/leaderboards",
   "/challenge",
   "/battles",
@@ -144,6 +145,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/live", label: "Live Chat", shortLabel: "Live", exact: true },
   { href: "/chase", label: "Chase Game", shortLabel: "Chase" },
   { href: "/arena", label: "Game Arena", shortLabel: "Arena" },
+  { href: "/property-tycoon", label: "Property Tycoon", shortLabel: "Tycoon" },
   { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
   { href: "/live/stage", label: "Prize Wheel", shortLabel: "Wheel" },
   { href: "/battles", label: "Box Games", shortLabel: "Boxes" },
@@ -193,4 +195,4 @@ export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
  * Browser-safe inline resolver snippet mirrored inside RootLayout's pre-hydration
  * script so direct loads on /live or /wallet never flash the wrong color world.
  */
-export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;
+export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/property-tycoon","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;

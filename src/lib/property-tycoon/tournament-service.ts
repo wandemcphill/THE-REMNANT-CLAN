@@ -21,6 +21,26 @@ export interface TycoonTournament {
   finalRanking: string[] | null;
 }
 
+export interface TournamentView {
+  id: string;
+  name: string;
+  status: TycoonTournament["status"];
+  currentRound: number;
+  entrants: number;
+  maxEntrants: number;
+  viewerRegistered: boolean;
+  viewerRoomId: string | null;
+  tables: {
+    round: number;
+    tableNumber: number;
+    status: TournamentTableRecord["status"];
+    isFinal: boolean;
+    matchId: string | null;
+    players: { name: string; advanced: boolean }[];
+  }[];
+  finalRanking: { name: string }[];
+}
+
 export interface TournamentEntry {
   tournamentId: string;
   userId: string;
@@ -73,6 +93,50 @@ export class TournamentService {
       id: this.id(), title, status: "registration", maxEntrants: max, createdBy: staffUserId, currentRound: 0, finalRanking: null,
     });
     return { ok: true, tournament };
+  }
+
+  /** Secret-free bracket view shaped for the Godot tournament panel. Only the viewer's own table room id is exposed. */
+  async view(viewerId: string | null, tournamentId: string): Promise<ServiceResult<{ tournament: TournamentView }>> {
+    const t = await this.deps.store.getTournament(tournamentId);
+    if (!t) return fail(404, "NOT_FOUND", "Tournament not found");
+    const [entries, tables] = await Promise.all([this.deps.store.listEntries(tournamentId), this.deps.store.listTables(tournamentId)]);
+    const names = new Map<string, string>();
+    const nameOf = async (id: string) => {
+      if (!names.has(id)) names.set(id, ((await this.deps.displayNameFor(id)) || "Player").slice(0, 40));
+      return names.get(id) as string;
+    };
+    const viewTables: TournamentView["tables"] = [];
+    let viewerRoomId: string | null = null;
+    for (const table of [...tables].sort((a, b) => a.roundNumber - b.roundNumber || a.tableNumber - b.tableNumber)) {
+      const players: { name: string; advanced: boolean }[] = [];
+      for (const pid of table.playerIds) players.push({ name: await nameOf(pid), advanced: table.advancedUserIds.includes(pid) });
+      if (viewerId && table.playerIds.includes(viewerId) && table.status !== "completed" && table.roomId) viewerRoomId = table.roomId;
+      viewTables.push({
+        round: table.roundNumber,
+        tableNumber: table.tableNumber,
+        status: table.status,
+        isFinal: Boolean(table.isFinal),
+        matchId: table.arenaMatchId,
+        players,
+      });
+    }
+    const finalRanking: { name: string }[] = [];
+    for (const uid of t.finalRanking ?? []) finalRanking.push({ name: await nameOf(uid) });
+    return {
+      ok: true,
+      tournament: {
+        id: t.id,
+        name: t.title,
+        status: t.status,
+        currentRound: t.currentRound,
+        entrants: entries.length,
+        maxEntrants: t.maxEntrants,
+        viewerRegistered: Boolean(viewerId && entries.some((e) => e.userId === viewerId)),
+        viewerRoomId,
+        tables: viewTables,
+        finalRanking,
+      },
+    };
   }
 
   async register(userId: string, tournamentId: string): Promise<ServiceResult<{ entrants: number }>> {
