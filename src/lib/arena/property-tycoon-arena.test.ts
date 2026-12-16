@@ -78,7 +78,7 @@ describe("property_tycoon through the Arena orchestrator", () => {
     const snap = await service.getViewerSnapshot({
       matchId: state.matchId,
       nowMs: T0 + 3 * 60_000,
-      mode: "full",
+      mode: "full_broadcast",
       viewerRole: "spectator",
     });
     expect(JSON.stringify(snap)).not.toContain("arena-test-secret-seed");

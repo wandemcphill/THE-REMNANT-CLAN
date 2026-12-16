@@ -89,6 +89,10 @@ export function isRealValueEnabled(): boolean {
   return process.env.TRC_PROPERTY_TYCOON_REAL_VALUE === "1";
 }
 
+export function isLedgerEnabled(deps: TycoonLedgerDeps): boolean {
+  return (deps.isEnabled ?? isRealValueEnabled)();
+}
+
 function enabled(deps: TycoonLedgerDeps): boolean {
   return (deps.isEnabled ?? isRealValueEnabled)();
 }
@@ -343,6 +347,51 @@ export async function refundTopUp(
       actor_user_id: input.userId,
       external_reference: input.matchId,
       metadata: { match_id: input.matchId, kind: "topup_reversal", original_key: key },
+      postings: [
+        { account_code: PROPERTY_TYCOON_ESCROW_ACCOUNT, amount: `-${original.amountTrc}` },
+        { account_code: `user:${input.userId}:trc_coin`, amount: original.amountTrc },
+      ],
+    })
+  );
+}
+
+/**
+ * Reverse a single posted entry (player leaves a lobby before the match starts). Same
+ * `:reverse` idempotency pattern as top-ups, so the pot arithmetic stays consistent.
+ */
+export async function refundEntry(
+  deps: TycoonLedgerDeps,
+  input: { matchId: string; userId: string }
+): Promise<LedgerResult> {
+  if (!enabled(deps)) return disabled();
+  const key = entryKey(input.matchId, input.userId);
+  const refs = await deps.store.listRefs(input.matchId);
+  const original = refs.find((r) => r.idempotencyKey === key && r.status === "posted");
+  if (!original) {
+    return { ok: false, code: "NOTHING_TO_SETTLE", reason: "No posted entry to reverse" };
+  }
+  const revKey = `${key}:reverse`;
+  return postAndRecord(
+    deps,
+    {
+      matchId: input.matchId,
+      userId: input.userId,
+      kind: "refund",
+      requestId: "reverse:entry",
+      amountTrc: original.amountTrc,
+      idempotencyKey: revKey,
+      status: "pending",
+      txnId: null,
+      error: null,
+    },
+    () => ({
+      idempotency_key: revKey,
+      reference: `PTT-ENTRYREV-${input.matchId.slice(0, 12)}-${input.userId.slice(0, 8)}`,
+      reason: "property_tycoon_refund",
+      source_tag: "property_tycoon_refund",
+      actor_user_id: input.userId,
+      external_reference: input.matchId,
+      metadata: { match_id: input.matchId, kind: "entry_reversal", original_key: key },
       postings: [
         { account_code: PROPERTY_TYCOON_ESCROW_ACCOUNT, amount: `-${original.amountTrc}` },
         { account_code: `user:${input.userId}:trc_coin`, amount: original.amountTrc },
