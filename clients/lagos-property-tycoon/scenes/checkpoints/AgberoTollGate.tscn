@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/checkpoint_system/agbero_checkpoint_controller.gd" id="1_agbero"]
+[ext_resource type="PackedScene" path="res://assets/checkpoints/agbero_toll_gate.glb" id="2_gate"]
+
+[node name="AgberoTollGate" type="Node3D"]
+script = ExtResource("1_agbero")
+
+[node name="TollStructure" parent="." instance=ExtResource("2_gate")]

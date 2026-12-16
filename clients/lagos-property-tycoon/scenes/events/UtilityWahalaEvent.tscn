@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/utilities/backup_generator.glb" id="1_gen"]
+[ext_resource type="PackedScene" path="res://assets/utilities/water_borehole_tank.glb" id="2_water"]
+[ext_resource type="AudioStream" path="res://assets/audio/construction_site.wav" id="3_sfx"]
+
+[node name="UtilityWahalaEvent" type="Node3D"]
+
+[node name="EstateGenerator" parent="." instance=ExtResource("1_gen")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, 0)
+
+[node name="BoreholeTank" parent="." instance=ExtResource("2_water")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 0)
+
+[node name="UtilityAudio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_sfx")
+autoplay = true

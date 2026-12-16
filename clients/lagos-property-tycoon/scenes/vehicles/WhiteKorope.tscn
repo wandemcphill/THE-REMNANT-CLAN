@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vehicles/white_korope.glb" id="1_korope"]
+[ext_resource type="AudioStream" path="res://assets/audio/korope_engine.wav" id="2_engine"]
+
+[node name="WhiteKorope" type="Node3D"]
+
+[node name="KoropeModel" parent="." instance=ExtResource("1_korope")]
+
+[node name="EngineAudio" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("2_engine")

@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vehicles/yellow_danfo.glb" id="1_danfo"]
+[ext_resource type="AudioStream" path="res://assets/audio/danfo_horn.wav" id="2_horn"]
+
+[node name="YellowDanfo" type="Node3D"]
+
+[node name="DanfoModel" parent="." instance=ExtResource("1_danfo")]
+
+[node name="HornAudio" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("2_horn")

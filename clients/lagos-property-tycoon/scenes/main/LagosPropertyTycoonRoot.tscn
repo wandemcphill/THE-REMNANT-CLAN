@@ -1,0 +1,59 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/lagos_property_tycoon_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/presentation/camera_rig_controller.gd" id="2_cam"]
+[ext_resource type="PackedScene" path="res://scenes/city_board/LagosCityBoard.tscn" id="3_board"]
+[ext_resource type="Script" path="res://scripts/transport_system/prison_transport_cinematic.gd" id="4_transport"]
+[ext_resource type="Script" path="res://scripts/traffic_system/traffic_gridlock_controller.gd" id="5_traffic"]
+[ext_resource type="Script" path="res://scripts/event_presentation/theatrical_event_director.gd" id="6_events"]
+[ext_resource type="Script" path="res://scripts/event_presentation/seasonal_event_scheduler.gd" id="7_seasonal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/GameHUD.tscn" id="8_hud"]
+
+[sub_resource type="Environment" id="Environment_lagos"]
+background_mode = 1
+background_color = Color(0.0352941, 0.0470588, 0.0784314, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.454902, 0.643137, 0.909804, 1)
+ambient_light_energy = 0.75
+tonemap_mode = 3
+fog_enabled = true
+fog_light_color = Color(0.0352941, 0.0470588, 0.0784314, 1)
+fog_density = 0.008
+
+[node name="LagosPropertyTycoonRoot" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lagos")
+
+[node name="SunKeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.492404, 0.413176, 0, 0.642788, 0.766044, -0.642788, -0.586824, 0.492404, 28, 42, 22)
+light_color = Color(1, 0.882353, 0.690196, 1)
+light_energy = 2.0
+shadow_enabled = true
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_cam")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.743145, 0.669131, 0, -0.669131, 0.743145, 0, 31, 35)
+fov = 44.0
+far = 240.0
+
+[node name="LagosCityBoard" parent="." instance=ExtResource("3_board")]
+
+[node name="PrisonTransportCinematic" type="Node3D" parent="."]
+script = ExtResource("4_transport")
+
+[node name="TrafficGridlockController" type="Node3D" parent="."]
+script = ExtResource("5_traffic")
+
+[node name="TheatricalEventDirector" type="Node3D" parent="."]
+script = ExtResource("6_events")
+
+[node name="SeasonalEventScheduler" type="Node" parent="."]
+script = ExtResource("7_seasonal")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="GameHUD" parent="CanvasLayer" instance=ExtResource("8_hud")]

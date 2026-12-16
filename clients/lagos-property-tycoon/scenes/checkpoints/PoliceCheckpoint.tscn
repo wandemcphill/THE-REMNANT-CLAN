@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/checkpoint_system/police_checkpoint_controller.gd" id="1_police"]
+[ext_resource type="PackedScene" path="res://assets/checkpoints/police_checkpoint.glb" id="2_mesh"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/police_patrol_van.glb" id="3_van"]
+
+[node name="PoliceCheckpoint" type="Node3D"]
+script = ExtResource("1_police")
+
+[node name="CheckpointStructure" parent="." instance=ExtResource("2_mesh")]
+
+[node name="PatrolVan" parent="." instance=ExtResource("3_van")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 0, -0.5)
+
+[node name="RedBeaconLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.48, 2.0, -0.35)
+light_color = Color(1, 0.13, 0.2, 1)
+light_energy = 5.5
+omni_range = 9.0
+
+[node name="BlueBeaconLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 2.0, -0.35)
+light_color = Color(0.11, 0.43, 1, 1)
+light_energy = 0.2
+omni_range = 9.0
+
+[node name="BarrierPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.82, 0.45)

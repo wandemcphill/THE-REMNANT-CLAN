@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "seed": 20261215,
+  "demo_banner": "LOCAL SIMULATION ADAPTER — FICTIONAL DEMO VALUES (NOT PRODUCTION TRC COIN)",
+  "default_player_count": 4,
+  "default_mode": "FRIENDLY",
+  "default_objective": "TIMED_CHAMPIONSHIP",
+  "scripted_scenarios": [
+    { "id": "scen_kirikiri_danfo", "label": "Kirikiri Prison (Yellow Danfo)", "description": "Triggers rule-based Kirikiri assignment with Yellow Danfo pickup cinematic." },
+    { "id": "scen_ikoyi_korope", "label": "Ikoyi Prison (White Korope)", "description": "Triggers rule-based Ikoyi assignment with White Korope pickup cinematic." },
+    { "id": "scen_omo_onile", "label": "Omo Onile Wahala", "description": "Triggers construction-site community levy encounter with negotiation choices." },
+    { "id": "scen_agbero_toll", "label": "Agbero Union Toll Gate", "description": "Triggers informal roadside levy encounter at the Agbero checkpoint." },
+    { "id": "scen_police_checkpoint", "label": "Police Checkpoint", "description": "Focuses camera on red/blue flashing police roadblock encounter." },
+    { "id": "scen_lekki_gridlock", "label": "Lekki Traffic Gridlock", "description": "Activates physical vehicle queue gridlock and movement restriction in Lekki." },
+    { "id": "scen_ileya_ram", "label": "Ileya Family Tax (Ram)", "description": "Triggers seasonal Ileya family ram contribution encounter." },
+    { "id": "scen_christmas_feast", "label": "Christmas Tax (Cow/Chicken)", "description": "Triggers seasonal Christmas family feast encounter." },
+    { "id": "scen_december_owambe", "label": "December Owambe Alert", "description": "Triggers festive Owambe Aso-Ebi and envelope contribution." },
+    { "id": "scen_lagos_babe_tax", "label": "Lagos Babe Tax", "description": "Triggers Victoria Island soft-life lifestyle encounter." },
+    { "id": "scen_nepa_outage", "label": "NEPA Take Light", "description": "Triggers power outage event (mitigable via Solar upgrade)." }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "vehicles": [
+    {
+      "vehicle_id": "veh_yellow_danfo",
+      "name": "Yellow Lagos Danfo Bus",
+      "assigned_prison_id": "kirikiri_prison",
+      "model_ref": "res://assets/vehicles/yellow_danfo.glb",
+      "scene_ref": "res://scenes/vehicles/YellowDanfo.tscn",
+      "primary_color_hex": "#F5C542",
+      "stripe_color_hex": "#111319",
+      "horn_audio_ref": "res://assets/audio/danfo_horn.wav",
+      "cinematic_stages": ["ARRIVE_AT_PLAYER", "DOOR_OPEN_BOARD", "DOOR_CLOSE_DEPART", "ROAD_TRANSIT", "PRISON_ENTRANCE_EXIT"],
+      "transit_duration_sec": 3.4
+    },
+    {
+      "vehicle_id": "veh_white_korope",
+      "name": "White Lagos Korope Bus",
+      "assigned_prison_id": "ikoyi_prison",
+      "model_ref": "res://assets/vehicles/white_korope.glb",
+      "scene_ref": "res://scenes/vehicles/WhiteKorope.tscn",
+      "primary_color_hex": "#F8FAFC",
+      "stripe_color_hex": "#2CEAA3",
+      "horn_audio_ref": "res://assets/audio/korope_engine.wav",
+      "cinematic_stages": ["ARRIVE_AT_PLAYER", "DOOR_OPEN_BOARD", "DOOR_CLOSE_DEPART", "ROAD_TRANSIT", "PRISON_ENTRANCE_EXIT"],
+      "transit_duration_sec": 3.4
+    }
+  ]
+}

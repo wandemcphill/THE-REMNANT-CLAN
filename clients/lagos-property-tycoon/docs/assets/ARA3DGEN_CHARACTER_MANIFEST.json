@@ -1,0 +1,138 @@
+{
+  "manifestVersion": "1.0.0",
+  "sourcePlatform": {
+    "name": "Ara3DGen",
+    "url": "https://ara3dgen.com/",
+    "toolLicence": "MIT",
+    "exportedAssetLicence": "CC0",
+    "rigStandard": "Mixamo-compatible humanoid skeleton",
+    "exportFormat": "GLB (Rigged + Animations single GLB or ZIP per pack)"
+  },
+  "requiredAnimationClips": [
+    "Idle",
+    "Walk",
+    "Run",
+    "Board_Bus",
+    "Leave_Bus",
+    "Talk",
+    "Negotiate",
+    "Point",
+    "Laugh",
+    "Cry",
+    "Celebrate",
+    "Dance_Owambe",
+    "Sit",
+    "Phone_Call",
+    "Carry",
+    "Construction_Work",
+    "Checkpoint_Stop",
+    "Escort_Prison",
+    "Prison_Arrival"
+  ],
+  "characterPacks": [
+    {
+      "assetId": "ara3d_tycoon_tunde",
+      "role": "Property Owner / Executive",
+      "displayName": "Chief Tunde Adebayo",
+      "appearance": "West African male, rich deep brown skin, neat fade & beard, royal gold-embroidered Agbada with fila cap",
+      "destinationPath": "res://assets/characters/players/ara3d_tycoon_tunde.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_exec_amaka",
+      "role": "Victoria Island Corporate Investor",
+      "displayName": "Amaka Okonkwo",
+      "appearance": "West African female, warm chestnut skin, braided updo, tailored emerald-and-obsidian Lagos corporate blazer",
+      "destinationPath": "res://assets/characters/players/ara3d_exec_amaka.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_tech_chidi",
+      "role": "Yaba Tech Founder",
+      "displayName": "Chidi Nwachukwu",
+      "appearance": "West African male, medium-dark skin, short locs, modern Lagos streetwear jacket & sneakers",
+      "destinationPath": "res://assets/characters/players/ara3d_tech_chidi.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_socialite_folake",
+      "role": "Lekki Estate Developer & Host",
+      "displayName": "Folake Balogun",
+      "appearance": "West African female, deep mahogany skin, coral-gold Aso-oke gele & vibrant Ankara wrap dress",
+      "destinationPath": "res://assets/characters/players/ara3d_socialite_folake.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_merchant_musa",
+      "role": "Apapa Logistics & Trade Baron",
+      "displayName": "Alhaji Musa Danjuma",
+      "appearance": "West African male, deep umber skin, crisp white & gold Kaftan with embroidered cap",
+      "destinationPath": "res://assets/characters/players/ara3d_merchant_musa.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_architect_zainab",
+      "role": "Eko Atlantic Architect",
+      "displayName": "Zainab Ibrahim",
+      "appearance": "West African female, warm bronze skin, styled silk headscarf, contemporary smart-casual linen suit",
+      "destinationPath": "res://assets/characters/players/ara3d_architect_zainab.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_omo_onile",
+      "role": "Omo Onile Land Speculator",
+      "displayName": "Omo Onile Enforcer",
+      "appearance": "West African male, patterned Ankara shirt, sunglasses, expressive gesturing posture",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_omo_onile.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_agbero",
+      "role": "Informal Agbero Union Collector",
+      "displayName": "Motor Park Agbero",
+      "appearance": "West African male, sleeveless vest, face cap, whistle/receipt pad prop",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_agbero.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_danfo_conductor",
+      "role": "Transport Worker (Danfo/Korope Driver & Conductor)",
+      "displayName": "Danfo Bus Conductor",
+      "appearance": "West African male, casual Lagos polo shirt and utility belt",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_danfo_conductor.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_police_officer",
+      "role": "Police Checkpoint Personnel",
+      "displayName": "Checkpoint Officer",
+      "appearance": "West African male/female in dark navy uniform with high-visibility reflective checkpoint vest",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_police_officer.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_prison_warden",
+      "role": "Kirikiri / Ikoyi Prison Staff",
+      "displayName": "Correctional Officer",
+      "appearance": "West African male in dark green correctional service uniform",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_prison_warden.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_construction_worker",
+      "role": "Construction Crew",
+      "displayName": "Lagos Site Builder",
+      "appearance": "West African male, yellow hard hat, reflective safety vest, work boots",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_construction_worker.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "assetId": "ara3d_npc_family_owambe_crowd",
+      "role": "Family Members, Market Traders, Owambe Party Guests & Spectators",
+      "displayName": "Festive Aso-ebi Crowd Pack",
+      "appearance": "Diverse Nigerian men and women in coordinated Ankara and Aso-ebi festive attire",
+      "destinationPath": "res://assets/characters/npcs/ara3d_npc_family_owambe_crowd.glb",
+      "status": "PENDING_DOWNLOAD"
+    }
+  ]
+}

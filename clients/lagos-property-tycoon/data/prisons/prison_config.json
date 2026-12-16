@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "disclaimer": "Fictional in-game board-game destinations for Lagos Property Tycoon.",
+  "prisons": [
+    {
+      "prison_id": "kirikiri_prison",
+      "display_name": "KIRIKIRI PRISON",
+      "banner_text": "YOU HAVE BEEN SENT TO KIRIKIRI!",
+      "transport_vehicle_id": "veh_yellow_danfo",
+      "prison_scene_id": "res://scenes/prisons/KirikiriPrison.tscn",
+      "board_tile_index": 8,
+      "max_turns_restricted": 2,
+      "bail_amount_demo": 90000,
+      "authorised_actions": ["PAY_BAIL", "SERVE_TURN", "USE_LEGAL_PASS"]
+    },
+    {
+      "prison_id": "ikoyi_prison",
+      "display_name": "IKOYI PRISON",
+      "banner_text": "YOU HAVE BEEN SENT TO IKOYI PRISON!",
+      "transport_vehicle_id": "veh_white_korope",
+      "prison_scene_id": "res://scenes/prisons/IkoyiPrison.tscn",
+      "board_tile_index": 24,
+      "max_turns_restricted": 2,
+      "bail_amount_demo": 120000,
+      "authorised_actions": ["PAY_BAIL", "SERVE_TURN", "USE_LEGAL_PASS"]
+    }
+  ],
+  "assignment_rules": [
+    {
+      "rule_id": "rule_mainland_first_offence",
+      "offence_code": "REGULATORY_AUDIT",
+      "min_repeat_visit_count": 0,
+      "max_repeat_visit_count": 1,
+      "preferred_tile": 8,
+      "assigned_prison_id": "kirikiri_prison",
+      "event_id": "evt_prison_kirikiri_assign"
+    },
+    {
+      "rule_id": "rule_island_or_repeat",
+      "offence_code": "HIGH_VALUE_DISPUTE",
+      "min_repeat_visit_count": 2,
+      "max_repeat_visit_count": 99,
+      "preferred_tile": 24,
+      "assigned_prison_id": "ikoyi_prison",
+      "event_id": "evt_prison_ikoyi_assign"
+    },
+    {
+      "rule_id": "rule_ikoyi_tile_direct",
+      "offence_code": "ISLAND_COMPLIANCE",
+      "min_repeat_visit_count": 0,
+      "max_repeat_visit_count": 99,
+      "preferred_tile": 24,
+      "assigned_prison_id": "ikoyi_prison",
+      "event_id": "evt_prison_ikoyi_assign"
+    }
+  ]
+}
