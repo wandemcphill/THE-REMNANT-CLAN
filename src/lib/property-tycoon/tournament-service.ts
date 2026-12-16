@@ -115,7 +115,8 @@ export class TournamentService {
         round: table.roundNumber,
         tableNumber: table.tableNumber,
         status: table.status,
-        isFinal: Boolean(table.isFinal),
+        // The DB does not persist `isFinal`; a lone table in its round with at most one table's worth of players is the final.
+        isFinal: Boolean(table.isFinal) || (tables.filter((x) => x.roundNumber === table.roundNumber).length === 1 && table.playerIds.length <= PLAYERS_PER_TABLE),
         matchId: table.arenaMatchId,
         players,
       });
