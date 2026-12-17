@@ -1,0 +1,775 @@
+import { createArenaEvent, type ArenaEventEnvelope } from "@/lib/arena/events";
+import { sha256Hex } from "@/lib/arena/sha256";
+import { evaluateBoardForComputer } from "./computer";
+import { BoardStateManager } from "./engine/BoardStateManager";
+import { DEFAULT_MACHINE_CONFIG, DEFAULT_PUSHER_CONFIG, DEFAULT_TRAJECTORY_CONFIG } from "./engine/config";
+import { DeterministicSimulationController } from "./engine/DeterministicSimulationController";
+import { createInitialPusherState } from "./engine/scenarios";
+import {
+  coinCatalogFromRules,
+  DROP_ZONE_COMPUTER_ID,
+  resolveCoinPusherRules,
+  type CoinPusherRules,
+} from "./rules";
+import type {
+  BoardState,
+  CoinState,
+  CoinTypeDefinition,
+  CollectedCoinRecord,
+  ComputerDifficulty,
+  PusherConfig,
+  PusherState,
+} from "./types";
+
+export type CoinPusherPlayMode = "solo" | "public" | "private";
+export type CoinPusherPhase = "waiting" | "awaiting_drop" | "computer_aiming" | "resolving" | "completed";
+
+export interface CoinPusherSeat {
+  playerId: string;
+  displayName: string;
+  avatarUrl?: string;
+  initials: string;
+  accentColor: string;
+  isComputer: boolean;
+  difficulty?: ComputerDifficulty;
+  tagline?: string;
+}
+
+export interface CoinPusherReplay {
+  simulationId: string;
+  simulationSeed: number;
+  dropId: string;
+  dropPosition: number;
+  playerId: string;
+  coinToDrop: CoinState;
+  initialBoard: BoardState;
+  initialPusher: PusherState;
+  collectedCoinIds: string[];
+  collectedCoins: CollectedCoinRecord[];
+  pointsEarned: number;
+  finalBoard: BoardState;
+  finalPusher: PusherState;
+}
+
+export interface ComputerDropIntent {
+  dropPosition: number;
+  slotIndex?: number;
+  reasoning: string;
+  decisionSeed: number;
+}
+
+export interface CoinPusherDropRecord {
+  turnId: string;
+  dropId: string;
+  simulationId: string;
+  playerId: string;
+  collectedCoinIds: string[];
+  pointValues: number[];
+  pointsAwarded: number;
+  boardVersion: number;
+  atMs: number;
+}
+
+/**
+ * Authoritative Drop Zone match. The shelf lives here, not on the browser.
+ * `version` distinguishes this coin pusher from the older Roll & Drop shelf state.
+ */
+export interface CoinPusherMatchState {
+  version: 1;
+  matchId: string;
+  tournamentId?: string;
+  status: "waiting" | "live" | "completed";
+  mode: CoinPusherPlayMode;
+  ranked: boolean;
+  inviteCodeHash?: string;
+  rules: CoinPusherRules;
+  seats: CoinPusherSeat[];
+  openSeat: boolean;
+  activePlayerIndex: number;
+  turnNumber: number;
+  turnId: string;
+  dropsRemaining: number;
+  dropsUsedThisTurn: number;
+  turnPoints: number;
+  collectedThisTurn: CollectedCoinRecord[];
+  phase: CoinPusherPhase;
+  /** When the current phase began. Snapshot polls use this to unblock a stalled turn. */
+  phaseStartedAtMs: number;
+  board: BoardState;
+  pusher: PusherState;
+  coinToDrop: CoinState;
+  nextCoinSerial: number;
+  scores: Record<string, number>;
+  coinsCollectedByPlayer: Record<string, number>;
+  turnsCompletedByPlayer: Record<string, number>;
+  replay: CoinPusherReplay | null;
+  computerIntent: ComputerDropIntent | null;
+  history: CoinPusherDropRecord[];
+  ackedSimulationIds: string[];
+  releasedTurnIds: string[];
+  winnerId: string | null;
+}
+
+export type CoinPusherAction =
+  | {
+      type: "drop";
+      playerId: string;
+      dropPosition: number;
+      slotIndex?: number;
+    }
+  | { type: "ack_simulation"; playerId: string; simulationId: string }
+  | { type: "release_computer"; playerId: string }
+  | {
+      type: "join";
+      playerId: string;
+      inviteCode?: string;
+      displayName?: string;
+      avatarUrl?: string;
+      initials?: string;
+    }
+  | { type: "complete_match" };
+
+const CLIENT_SCORE_FIELDS = ["pointsEarned", "collectedCoinIds", "collectedCoins", "finalBoardState", "scores", "boardState"] as const;
+
+export function hashInviteCode(code: string): string {
+  return sha256Hex(`trc-drop-zone-invite:${code.trim().toUpperCase()}`);
+}
+
+export function isDropZoneComputer(playerId: string): boolean {
+  return playerId === DROP_ZONE_COMPUTER_ID;
+}
+
+export function pusherConfigFor(rules: CoinPusherRules): PusherConfig {
+  return { ...DEFAULT_PUSHER_CONFIG, cycleDurationSeconds: rules.pusherCycleSeconds };
+}
+
+function seedFrom(text: string): number {
+  return Number.parseInt(sha256Hex(text).slice(0, 8), 16) >>> 0;
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "P";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
+}
+
+function catalog(rules: CoinPusherRules): Record<string, CoinTypeDefinition> {
+  return coinCatalogFromRules(rules);
+}
+
+function makeCoin(state: Pick<CoinPusherMatchState, "matchId" | "rules">, serial: number, seed: number): CoinState {
+  const types = state.rules.coinTypes;
+  const def = types[seed % types.length] ?? types[0];
+  return BoardStateManager.createCoinFromDefinition(
+    `${state.matchId}-coin-${serial}`,
+    def,
+    0,
+    DEFAULT_MACHINE_CONFIG.dropOriginY,
+    DEFAULT_MACHINE_CONFIG.upperBoardZ,
+    { physicsState: "queued" },
+  );
+}
+
+function emptyTallies(seats: CoinPusherSeat[]): Record<string, number> {
+  return Object.fromEntries(seats.map((seat) => [seat.playerId, 0]));
+}
+
+export function createCoinPusherMatch(input: {
+  matchId: string;
+  seats: CoinPusherSeat[];
+  mode: CoinPusherPlayMode;
+  ranked?: boolean;
+  inviteCodeHash?: string;
+  rules?: unknown;
+  nowMs?: number;
+}): CoinPusherMatchState {
+  if (!input.matchId.trim()) throw new Error("matchId is required");
+  if (input.seats.length < 1) throw new Error("At least one seat is required");
+  const rules = resolveCoinPusherRules(input.rules);
+  if (input.seats.length > rules.maxPlayers) {
+    throw new Error(`Drop Zone seats cannot exceed ${rules.maxPlayers}`);
+  }
+  const humans = input.seats.filter((seat) => !seat.isComputer);
+  if (humans.length < 1) throw new Error("A human player is required");
+  const waiting = input.mode !== "solo" && humans.length < rules.maxPlayers;
+  const boardSeed = seedFrom(`${input.matchId}|board`);
+  const board = BoardStateManager.createInitialBoard(
+    DEFAULT_MACHINE_CONFIG,
+    boardSeed,
+    catalog(rules),
+  );
+  const serial = board.coins.length + 1;
+  const seeded = makeCoin({ matchId: input.matchId, rules }, serial, seedFrom(`${input.matchId}|coin|${serial}`));
+  const scores = emptyTallies(input.seats);
+  const created: CoinPusherMatchState = {
+    version: 1,
+    matchId: input.matchId,
+    status: waiting ? "waiting" : "live",
+    mode: input.mode,
+    ranked: input.ranked ?? (input.mode !== "solo" && !waiting && humans.length >= 2),
+    ...(input.inviteCodeHash ? { inviteCodeHash: input.inviteCodeHash } : {}),
+    rules,
+    seats: input.seats.map((seat) => ({ ...seat })),
+    openSeat: waiting,
+    activePlayerIndex: 0,
+    turnNumber: 1,
+    turnId: `${input.matchId}:turn:1`,
+    dropsRemaining: rules.dropsPerTurn,
+    dropsUsedThisTurn: 0,
+    turnPoints: 0,
+    collectedThisTurn: [],
+    phase: waiting ? "waiting" : input.seats[0]?.isComputer ? "computer_aiming" : "awaiting_drop",
+    phaseStartedAtMs: input.nowMs ?? 0,
+    board,
+    pusher: createInitialPusherState(0.08, pusherConfigFor(rules), true),
+    coinToDrop: seeded,
+    nextCoinSerial: serial + 1,
+    scores,
+    coinsCollectedByPlayer: emptyTallies(input.seats),
+    turnsCompletedByPlayer: emptyTallies(input.seats),
+    replay: null,
+    computerIntent: null,
+    history: [],
+    ackedSimulationIds: [],
+    releasedTurnIds: [],
+    winnerId: null,
+  };
+  return withComputerAimIfNeeded(created);
+}
+
+function activeSeat(state: CoinPusherMatchState): CoinPusherSeat {
+  const seat = state.seats[state.activePlayerIndex];
+  if (!seat) throw new Error("Drop Zone has no active player");
+  return seat;
+}
+
+function rejectClientScores(action: CoinPusherAction): void {
+  const raw = action as unknown as Record<string, unknown>;
+  for (const field of CLIENT_SCORE_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(raw, field)) {
+      throw new Error("Client cannot submit scores, collected coins, or board positions");
+    }
+  }
+}
+
+function assertHumanSeat(state: CoinPusherMatchState, playerId: string): CoinPusherSeat {
+  const seat = state.seats.find((item) => item.playerId === playerId);
+  if (!seat || seat.isComputer) throw new Error("Unknown player");
+  return seat;
+}
+
+function resolveDropPosition(state: CoinPusherMatchState, dropPosition: number, slotIndex?: number): number {
+  if (state.rules.dropControlMode === "fixed_slots") {
+    const slots = state.rules.fixedDropSlots;
+    if (!Number.isInteger(slotIndex) || slotIndex == null || slotIndex < 0 || slotIndex >= slots) {
+      throw new Error(`slotIndex must be an integer from 0 to ${slots - 1}`);
+    }
+    if (slots === 1) return 0;
+    return Number((-1 + (2 * slotIndex) / (slots - 1)).toFixed(4));
+  }
+  if (typeof dropPosition !== "number" || !Number.isFinite(dropPosition)) {
+    throw new Error("dropPosition must be a finite number from -1 to 1");
+  }
+  return Number(Math.max(-1, Math.min(1, dropPosition)).toFixed(4));
+}
+
+function uniqueCollected(state: CoinPusherMatchState, coins: CollectedCoinRecord[]): CollectedCoinRecord[] {
+  const seen = new Set(state.board.collectedCoinIds);
+  const fresh: CollectedCoinRecord[] = [];
+  for (const coin of coins) {
+    if (seen.has(coin.coinId)) continue;
+    seen.add(coin.coinId);
+    fresh.push(coin);
+  }
+  return fresh;
+}
+
+function computerIntentFor(state: CoinPusherMatchState): ComputerDropIntent {
+  const seat = activeSeat(state);
+  if (!seat.isComputer || !seat.difficulty) {
+    throw new Error("The active seat is not a computer opponent");
+  }
+  const decisionSeed = seedFrom(`${state.matchId}|${state.turnId}|${state.dropsUsedThisTurn}|cpu`);
+  const players = state.seats.map((item, index) => ({
+    playerId: item.playerId,
+    displayName: item.displayName,
+    avatarUrl: item.avatarUrl,
+    initials: item.initials,
+    accentColor: item.accentColor,
+    orderIndex: index,
+    score: state.scores[item.playerId] ?? 0,
+    totalCoinsCollected: state.coinsCollectedByPlayer[item.playerId] ?? 0,
+    turnsCompleted: state.turnsCompletedByPlayer[item.playerId] ?? 0,
+    isComputer: item.isComputer,
+    difficulty: item.difficulty,
+    tagline: item.tagline,
+  }));
+  const decision = evaluateBoardForComputer({
+    boardState: state.board,
+    pusherState: state.pusher,
+    pusherConfig: pusherConfigFor(state.rules),
+    machineConfig: DEFAULT_MACHINE_CONFIG,
+    trajectoryConfig: DEFAULT_TRAJECTORY_CONFIG,
+    coinToDrop: state.coinToDrop,
+    difficulty: seat.difficulty,
+    dropControlMode: state.rules.dropControlMode,
+    fixedSlotCount: state.rules.fixedDropSlots,
+    players,
+    computerPlayerId: seat.playerId,
+    decisionSeed,
+  });
+  return {
+    dropPosition: decision.selectedDropPosition,
+    ...(decision.slotIndex !== undefined ? { slotIndex: decision.slotIndex } : {}),
+    reasoning: decision.reasoning,
+    decisionSeed,
+  };
+}
+
+function withComputerAimIfNeeded(state: CoinPusherMatchState): CoinPusherMatchState {
+  if (state.phase !== "computer_aiming") return state;
+  if (state.computerIntent) return state;
+  return { ...state, computerIntent: computerIntentFor(state) };
+}
+
+function finishMatch(state: CoinPusherMatchState, atMs: number, seq: number, delay: number): {
+  nextState: CoinPusherMatchState;
+  events: ArenaEventEnvelope[];
+} {
+  const ranked = Object.entries(state.scores).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const winnerId =
+    ranked.length > 0 && ranked[0][1] > 0 && (ranked.length === 1 || ranked[0][1] !== ranked[1][1])
+      ? ranked[0][0]
+      : null;
+  const nextState: CoinPusherMatchState = {
+    ...state,
+    status: "completed",
+    phase: "completed",
+    phaseStartedAtMs: atMs,
+    openSeat: false,
+    replay: null,
+    computerIntent: null,
+    winnerId,
+  };
+  return {
+    nextState,
+    events: [
+      createArenaEvent({
+        matchId: state.matchId,
+        tournamentId: state.tournamentId,
+        gameType: "drop_zone",
+        type: winnerId ? "winner.confirmed" : "round.completed",
+        seq,
+        occurredAtMs: atMs,
+        broadcastDelayMs: delay,
+        visibility: "public",
+        idempotencyKey: `${state.matchId}:complete`,
+        payload: { winnerId, scores: state.scores, boardVersion: state.board.boardVersion },
+        ...(winnerId ? { visualHints: { confettiBurst: true, soundCue: "victory", bannerText: "Drop Zone winner" } } : {}),
+      }),
+    ],
+  };
+}
+
+function advanceAfterResolvedDrop(state: CoinPusherMatchState, atMs: number): CoinPusherMatchState {
+  const seat = activeSeat(state);
+  const dropsRemaining = state.dropsRemaining;
+  if (dropsRemaining > 0) {
+    const next = {
+      ...state,
+      phase: seat.isComputer ? ("computer_aiming" as const) : ("awaiting_drop" as const),
+      phaseStartedAtMs: atMs,
+      replay: null,
+      computerIntent: null,
+    };
+    return withComputerAimIfNeeded(next);
+  }
+
+  const turnsCompletedByPlayer = {
+    ...state.turnsCompletedByPlayer,
+    [seat.playerId]: (state.turnsCompletedByPlayer[seat.playerId] ?? 0) + 1,
+  };
+  const everyoneDone = state.seats.every(
+    (item) => (turnsCompletedByPlayer[item.playerId] ?? 0) >= state.rules.rounds,
+  );
+  if (everyoneDone) {
+    return {
+      ...state,
+      turnsCompletedByPlayer,
+      phase: "completed",
+      phaseStartedAtMs: atMs,
+      status: "completed",
+      replay: null,
+      computerIntent: null,
+    };
+  }
+
+  const nextIndex = (state.activePlayerIndex + 1) % state.seats.length;
+  const nextTurn = state.turnNumber + 1;
+  const moved: CoinPusherMatchState = {
+    ...state,
+    turnsCompletedByPlayer,
+    activePlayerIndex: nextIndex,
+    turnNumber: nextTurn,
+    turnId: `${state.matchId}:turn:${nextTurn}`,
+    dropsRemaining: state.rules.dropsPerTurn,
+    dropsUsedThisTurn: 0,
+    turnPoints: 0,
+    collectedThisTurn: [],
+    phase: state.seats[nextIndex]?.isComputer ? "computer_aiming" : "awaiting_drop",
+    phaseStartedAtMs: atMs,
+    replay: null,
+    computerIntent: null,
+  };
+  return withComputerAimIfNeeded(moved);
+}
+
+function commitSimulation(
+  state: CoinPusherMatchState,
+  input: {
+    playerId: string;
+    dropPosition: number;
+    seedText: string;
+    dropKey: string;
+    atMs: number;
+    seqStart: number;
+    delay: number;
+  },
+): { nextState: CoinPusherMatchState; events: ArenaEventEnvelope[] } {
+  const simulationSeed = seedFrom(input.seedText);
+  const simulationId = `sim-${input.dropKey}`;
+  const dropId = `drop-${input.dropKey}`;
+  const result = DeterministicSimulationController.simulateDrop({
+    simulationId,
+    dropId,
+    simulationSeed,
+    dropPosition: input.dropPosition,
+    playerId: input.playerId,
+    coinToDrop: state.coinToDrop,
+    boardState: state.board,
+    pusherState: state.pusher,
+    pusherConfig: pusherConfigFor(state.rules),
+    machineConfig: DEFAULT_MACHINE_CONFIG,
+    trajectoryConfig: DEFAULT_TRAJECTORY_CONFIG,
+  });
+  const collectedCoins = uniqueCollected(state, result.collectedCoins);
+  const collectedCoinIds = collectedCoins.map((coin) => coin.coinId);
+  const pointsEarned = collectedCoins.reduce((sum, coin) => sum + coin.pointValue, 0);
+  const removed = new Set(collectedCoinIds);
+  const finalBoard: BoardState = {
+    ...result.finalBoardState,
+    coins: result.finalBoardState.coins.filter((coin) => !removed.has(coin.coinId) && coin.physicsState !== "collected"),
+    collectedCoinIds: Array.from(new Set([...state.board.collectedCoinIds, ...result.finalBoardState.collectedCoinIds, ...collectedCoinIds])),
+  };
+  const scores = { ...state.scores, [input.playerId]: (state.scores[input.playerId] ?? 0) + pointsEarned };
+  const coinsCollectedByPlayer = {
+    ...state.coinsCollectedByPlayer,
+    [input.playerId]: (state.coinsCollectedByPlayer[input.playerId] ?? 0) + collectedCoins.length,
+  };
+  const serial = state.nextCoinSerial;
+  const nextCoin = makeCoin(state, serial, seedFrom(`${state.matchId}|coin|${serial}|${dropId}`));
+  const replay: CoinPusherReplay = {
+    simulationId,
+    simulationSeed,
+    dropId,
+    dropPosition: input.dropPosition,
+    playerId: input.playerId,
+    coinToDrop: state.coinToDrop,
+    initialBoard: BoardStateManager.cloneBoard(state.board),
+    initialPusher: { ...state.pusher },
+    collectedCoinIds,
+    collectedCoins,
+    pointsEarned,
+    finalBoard,
+    finalPusher: result.finalPusherState,
+  };
+  const history: CoinPusherDropRecord[] = [
+    ...state.history,
+    {
+      turnId: state.turnId,
+      dropId,
+      simulationId,
+      playerId: input.playerId,
+      collectedCoinIds,
+      pointValues: collectedCoins.map((coin) => coin.pointValue),
+      pointsAwarded: pointsEarned,
+      boardVersion: finalBoard.boardVersion,
+      atMs: input.atMs,
+    },
+  ];
+  const nextState: CoinPusherMatchState = {
+    ...state,
+    phase: "resolving",
+    phaseStartedAtMs: input.atMs,
+    board: finalBoard,
+    pusher: result.finalPusherState,
+    scores,
+    coinsCollectedByPlayer,
+    dropsRemaining: state.dropsRemaining - 1,
+    dropsUsedThisTurn: state.dropsUsedThisTurn + 1,
+    turnPoints: state.turnPoints + pointsEarned,
+    collectedThisTurn: [...state.collectedThisTurn, ...collectedCoins],
+    coinToDrop: nextCoin,
+    nextCoinSerial: serial + 1,
+    replay,
+    computerIntent: null,
+    history,
+  };
+  const events = [
+    createArenaEvent({
+      matchId: state.matchId,
+      tournamentId: state.tournamentId,
+      gameType: "drop_zone",
+      type: "drop.token_landed",
+      seq: input.seqStart,
+      occurredAtMs: input.atMs,
+      broadcastDelayMs: input.delay,
+      visibility: "public",
+      idempotencyKey: `${state.matchId}:${dropId}`,
+      payload: {
+        dropId,
+        simulationId,
+        simulationSeed,
+        turnId: state.turnId,
+        playerId: input.playerId,
+        dropPosition: input.dropPosition,
+        collectedCoinIds,
+        collectedCoins: collectedCoins.map((coin) => ({
+          coinId: coin.coinId,
+          coinType: coin.coinType,
+          pointValue: coin.pointValue,
+          depositedByPlayerId: coin.depositedByPlayerId ?? null,
+        })),
+        pointsEarned,
+        boardVersion: finalBoard.boardVersion,
+      },
+    }),
+    createArenaEvent({
+      matchId: state.matchId,
+      tournamentId: state.tournamentId,
+      gameType: "drop_zone",
+      type: "score.updated",
+      seq: input.seqStart + 1,
+      occurredAtMs: input.atMs,
+      broadcastDelayMs: input.delay,
+      visibility: "public",
+      idempotencyKey: `${state.matchId}:${dropId}:score`,
+      payload: {
+        playerId: input.playerId,
+        pointsEarned,
+        score: scores[input.playerId],
+        turnId: state.turnId,
+        zeroScore: pointsEarned === 0,
+      },
+    }),
+  ];
+  return { nextState, events };
+}
+
+export function applyCoinPusherAction(
+  state: CoinPusherMatchState,
+  action: CoinPusherAction,
+  ctx: { seqStart: number; occurredAtMs: number; broadcastDelayMs?: number; clientActionId: string },
+): { nextState: CoinPusherMatchState; events: ArenaEventEnvelope[] } {
+  rejectClientScores(action);
+  const delay = ctx.broadcastDelayMs ?? 0;
+  if (state.status === "completed" || state.phase === "completed") {
+    throw new Error("Drop Zone match is already completed");
+  }
+
+  if (action.type === "complete_match") {
+    return finishMatch(state, ctx.occurredAtMs, ctx.seqStart, delay);
+  }
+
+  if (action.type === "join") {
+    if (!state.openSeat || state.status !== "waiting") throw new Error("This Drop Zone table is not open");
+    assertHumanSeatOrNew(state, action.playerId);
+    if (state.seats.some((seat) => seat.playerId === action.playerId)) {
+      throw new Error("You are already seated");
+    }
+    if (state.mode === "private") {
+      const code = action.inviteCode ?? "";
+      if (!state.inviteCodeHash || hashInviteCode(code) !== state.inviteCodeHash) {
+        throw new Error("Invalid invite code");
+      }
+    }
+    const humans = state.seats.filter((seat) => !seat.isComputer).length;
+    if (humans >= state.rules.maxPlayers) throw new Error("This Drop Zone table is full");
+    const name = (action.displayName ?? "Player").trim().slice(0, 40) || "Player";
+    const seat: CoinPusherSeat = {
+      playerId: action.playerId,
+      displayName: name,
+      ...(action.avatarUrl ? { avatarUrl: action.avatarUrl } : {}),
+      initials: (action.initials ?? initialsOf(name)).slice(0, 3),
+      accentColor: "#38BDF8",
+      isComputer: false,
+    };
+    const seats = [...state.seats, seat];
+    const filled = seats.filter((item) => !item.isComputer).length >= state.rules.maxPlayers;
+    let next: CoinPusherMatchState = {
+      ...state,
+      seats,
+      scores: { ...state.scores, [seat.playerId]: 0 },
+      coinsCollectedByPlayer: { ...state.coinsCollectedByPlayer, [seat.playerId]: 0 },
+      turnsCompletedByPlayer: { ...state.turnsCompletedByPlayer, [seat.playerId]: 0 },
+      openSeat: !filled,
+      status: filled ? "live" : "waiting",
+      phase: filled ? "awaiting_drop" : "waiting",
+      phaseStartedAtMs: ctx.occurredAtMs,
+      ranked: state.mode !== "solo" && filled,
+    };
+    next = withComputerAimIfNeeded(next);
+    return {
+      nextState: next,
+      events: [
+        createArenaEvent({
+          matchId: state.matchId,
+          gameType: "drop_zone",
+          type: "contestant.joined",
+          seq: ctx.seqStart,
+          occurredAtMs: ctx.occurredAtMs,
+          broadcastDelayMs: delay,
+          visibility: "public",
+          idempotencyKey: `${state.matchId}:join:${action.playerId}`,
+          payload: { playerId: action.playerId, started: filled },
+        }),
+      ],
+    };
+  }
+
+  if (state.status !== "live") throw new Error("Drop Zone is waiting for players");
+  assertHumanSeat(state, action.playerId);
+
+  if (action.type === "ack_simulation") {
+    if (state.ackedSimulationIds.includes(action.simulationId)) {
+      return { nextState: state, events: [] };
+    }
+    if (state.phase !== "resolving" || state.replay?.simulationId !== action.simulationId) {
+      throw new Error("No matching drop is waiting for acknowledgement");
+    }
+    const advanced = advanceAfterResolvedDrop(
+      { ...state, ackedSimulationIds: [...state.ackedSimulationIds, action.simulationId].slice(-24) },
+      ctx.occurredAtMs,
+    );
+    if (advanced.status === "completed") {
+      const done = finishMatch(advanced, ctx.occurredAtMs, ctx.seqStart, delay);
+      return {
+        nextState: { ...done.nextState, ackedSimulationIds: advanced.ackedSimulationIds },
+        events: done.events,
+      };
+    }
+    return {
+      nextState: advanced,
+      events: [
+        createArenaEvent({
+          matchId: state.matchId,
+          gameType: "drop_zone",
+          type: "round.completed",
+          seq: ctx.seqStart,
+          occurredAtMs: ctx.occurredAtMs,
+          broadcastDelayMs: delay,
+          visibility: "public",
+          idempotencyKey: `${state.matchId}:ack:${action.simulationId}`,
+          payload: {
+            simulationId: action.simulationId,
+            activePlayerId: advanced.seats[advanced.activePlayerIndex]?.playerId ?? null,
+            phase: advanced.phase,
+            dropsRemaining: advanced.dropsRemaining,
+            turnId: advanced.turnId,
+          },
+        }),
+      ],
+    };
+  }
+
+  if (action.type === "release_computer") {
+    const seat = activeSeat(state);
+    if (state.phase !== "computer_aiming" || !seat.isComputer) {
+      if (state.releasedTurnIds.includes(state.turnId)) return { nextState: state, events: [] };
+      throw new Error("The computer is not ready to drop");
+    }
+    const intent = state.computerIntent ?? computerIntentFor(state);
+    const dropPosition = resolveDropPosition(state, intent.dropPosition, intent.slotIndex);
+    const committed = commitSimulation(
+      { ...state, releasedTurnIds: [...state.releasedTurnIds, state.turnId].slice(-24), computerIntent: intent },
+      {
+        playerId: seat.playerId,
+        dropPosition,
+        seedText: `${state.matchId}|${state.turnId}|${intent.decisionSeed}|cpu-drop`,
+        dropKey: `${state.turnId}-${state.dropsUsedThisTurn + 1}`,
+        atMs: ctx.occurredAtMs,
+        seqStart: ctx.seqStart,
+        delay,
+      },
+    );
+    return committed;
+  }
+
+  if (action.type !== "drop") {
+    throw new Error("Unsupported Drop Zone action");
+  }
+
+  const seat = activeSeat(state);
+  if (state.phase !== "awaiting_drop") throw new Error("A drop is already being resolved");
+  if (seat.isComputer || seat.playerId !== action.playerId) {
+    throw new Error("It is not your turn");
+  }
+  if (state.dropsRemaining < 1) throw new Error("No drops remaining this turn");
+  const dropPosition = resolveDropPosition(state, action.dropPosition, action.slotIndex);
+  return commitSimulation(state, {
+    playerId: seat.playerId,
+    dropPosition,
+    seedText: `${state.matchId}|${ctx.clientActionId}|drop`,
+    dropKey: ctx.clientActionId,
+    atMs: ctx.occurredAtMs,
+    seqStart: ctx.seqStart,
+    delay,
+  });
+}
+
+function assertHumanSeatOrNew(state: CoinPusherMatchState, playerId: string): void {
+  if (!playerId.trim() || isDropZoneComputer(playerId)) throw new Error("Unknown player");
+  if (state.seats.some((seat) => seat.playerId === playerId && seat.isComputer)) {
+    throw new Error("Unknown player");
+  }
+}
+
+const ACK_GRACE_MS = 2_000;
+const COMPUTER_RELEASE_GRACE_MS = 8_000;
+
+/**
+ * A committed drop or a stored computer aim must not wait forever for the browser.
+ * Returns the maintenance action a snapshot poll should apply, or null when the
+ * phase is still inside its animation window.
+ */
+export function dueDropZoneMaintenance(state: CoinPusherMatchState, nowMs: number): CoinPusherAction | null {
+  const started = state.phaseStartedAtMs ?? 0;
+  if (started <= 0 || state.status !== "live") return null;
+  const actor = state.seats.find((seat) => !seat.isComputer);
+  if (!actor) return null;
+  if (state.phase === "resolving" && state.replay) {
+    const waitMs = Math.ceil(DEFAULT_TRAJECTORY_CONFIG.durationSeconds * 1000) + ACK_GRACE_MS;
+    if (nowMs - started < waitMs) return null;
+    return { type: "ack_simulation", playerId: actor.playerId, simulationId: state.replay.simulationId };
+  }
+  if (state.phase === "computer_aiming" && nowMs - started >= COMPUTER_RELEASE_GRACE_MS) {
+    return { type: "release_computer", playerId: actor.playerId };
+  }
+  return null;
+}
+
+/** Snapshot copy. The invite hash never leaves the authoritative record. */
+export function projectCoinPusherState(
+  state: CoinPusherMatchState,
+  mode: "full_broadcast" | "low_data",
+): CoinPusherMatchState {
+  const { inviteCodeHash: _hidden, ...rest } = state;
+  if (mode === "low_data") return { ...rest, replay: null };
+  return rest;
+}
+
+export function coinPusherWinnerForPayout(state: CoinPusherMatchState): string | null {
+  if (!state.ranked || !state.winnerId || isDropZoneComputer(state.winnerId)) return null;
+  return state.winnerId;
+}

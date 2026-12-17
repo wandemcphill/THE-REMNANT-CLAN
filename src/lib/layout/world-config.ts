@@ -149,6 +149,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/live", label: "Live Chat", shortLabel: "Live", exact: true },
   { href: "/chase", label: "Chase Game", shortLabel: "Chase" },
   { href: "/arena", label: "Game Arena", shortLabel: "Arena" },
+  { href: "/arena/drop-zone", label: "Drop Zone", shortLabel: "Drop" },
   { href: "/property-tycoon", label: "Property Tycoon", shortLabel: "Tycoon" },
   { href: "/ludo", label: "Ludo 3D", shortLabel: "Ludo" },
   { href: "/games/whot-arena", label: "WHOT ARENA", shortLabel: "Whot" },

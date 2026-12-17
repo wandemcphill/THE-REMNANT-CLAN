@@ -10,7 +10,8 @@ import type { OrchestratedEngineState } from "@/lib/arena/match-orchestrator";
 import { loadQuizArenaRuntimeBank } from "@/lib/arena/queue-match";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { createDiceRaceState } from "@/lib/games/dice-race";
-import { createDropZoneState } from "@/lib/games/drop-zone";
+import { createCoinPusherMatch } from "@/lib/games/coin-pusher/match";
+import { resolveCoinPusherRules } from "@/lib/games/coin-pusher/rules";
 import { createGameShowState, startTurnQuestion } from "@/lib/games/game-show";
 import { getPenaltyClashService } from "@/lib/penalty-clash/runtime";
 import { createRollAndDropState } from "@/lib/games/roll-and-drop";
@@ -88,10 +89,16 @@ export async function POST(request: Request) {
   }
 
   const resolvedIds: string[] = [];
+  const resolvedProfiles: Array<{
+    id: string;
+    username: string;
+    display_name: string | null;
+    avatar_url: string | null;
+  }> = [];
   for (const uname of uniqueUsernames) {
     const { data: prof } = await svc
       .from("profiles")
-      .select("id, username")
+      .select("id, username, display_name, avatar_url")
       .ilike("username", uname)
       .maybeSingle();
     if (!prof?.id) {
@@ -102,6 +109,7 @@ export async function POST(request: Request) {
     }
     if (!resolvedIds.includes(prof.id)) {
       resolvedIds.push(prof.id);
+      resolvedProfiles.push(prof);
     }
   }
 
@@ -166,7 +174,26 @@ export async function POST(request: Request) {
       }),
     ];
   } else if (gameType === "drop_zone") {
-    const state = createDropZoneState({ matchId, playerIds: resolvedIds });
+    const accents = ["#D4AF37", "#38BDF8", "#10B981", "#F59E0B"];
+    const state = createCoinPusherMatch({
+      matchId,
+      mode: "public",
+      ranked: true,
+      rules: resolveCoinPusherRules(body?.rules),
+      seats: resolvedProfiles.map((prof, index) => {
+        const displayName = prof.display_name?.trim() || prof.username;
+        const parts = displayName.split(/\s+/).filter(Boolean);
+        const initials = (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : displayName.slice(0, 2)).toUpperCase();
+        return {
+          playerId: prof.id,
+          displayName,
+          ...(prof.avatar_url ? { avatarUrl: prof.avatar_url } : {}),
+          initials,
+          accentColor: accents[index % accents.length] ?? "#D4AF37",
+          isComputer: false,
+        };
+      }),
+    });
     initialEngine = { gameType: "drop_zone", state, seq: 1 };
     initialEvents = [
       createArenaEvent({

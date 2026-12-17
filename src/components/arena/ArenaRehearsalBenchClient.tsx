@@ -13,11 +13,7 @@ import {
   executeDiceRoll,
   unlockDiceRollFromQuiz,
 } from "@/lib/games/dice-race";
-import {
-  awardDropZoneTokens,
-  createDropZoneState,
-  executeTokenDrop,
-} from "@/lib/games/drop-zone";
+import { applyCoinPusherAction, createCoinPusherMatch } from "@/lib/games/coin-pusher/match";
 import {
   createGameShowState,
   eliminateLowestContestants,
@@ -125,15 +121,16 @@ export function ArenaRehearsalBenchClient() {
 
   // 4. Drop Zone State
   const [dropZone, setDropZone] = useState(() => ({
-    state: awardDropZoneTokens(
-      createDropZoneState({
-        matchId: "reh-drop-1",
-        playerIds: ["p-ada", "p-tunde"],
-      }),
-      "p-ada",
-      "nq-2",
-      3
-    ),
+    state: createCoinPusherMatch({
+      matchId: "reh-drop-1",
+      mode: "public",
+      ranked: false,
+      rules: { dropsPerTurn: 1, rounds: 2 },
+      seats: [
+        { playerId: "p-ada", displayName: "Ada", initials: "AD", accentColor: "#D4AF37", isComputer: false },
+        { playerId: "p-tunde", displayName: "Tunde", initials: "TU", accentColor: "#38BDF8", isComputer: false },
+      ],
+    }),
     events: [] as ArenaEventEnvelope[],
     seq: 1,
   }));
@@ -271,7 +268,7 @@ export function ArenaRehearsalBenchClient() {
         return {
           stage: {
             gameType: "drop_zone",
-            projection: baseProj("drop_zone", dropZone.state.scores, dropZone.seq, dropZone.state.dropCount + 1),
+            projection: baseProj("drop_zone", dropZone.state.scores, dropZone.seq, dropZone.state.turnNumber),
             state: dropZone.state,
           },
           activeEvents: dropZone.events,
@@ -585,17 +582,16 @@ export function ArenaRehearsalBenchClient() {
                   key={lane}
                   type="button"
                   onClick={() => {
-                    const funded = awardDropZoneTokens(
-                      dropZone.state,
-                      "p-ada",
-                      `q-dz-${dropZone.seq}`,
-                      1
-                    );
-                    const dropped = executeTokenDrop(funded, {
-                      playerId: "p-ada",
-                      laneIndex: lane,
+                    const positions = [-0.8, -0.4, 0, 0.4, 0.8];
+                    const activeId = dropZone.state.seats[dropZone.state.activePlayerIndex]?.playerId ?? "p-ada";
+                    const replay = dropZone.state.replay;
+                    const action = dropZone.state.phase === "resolving" && replay
+                      ? { type: "ack_simulation" as const, playerId: "p-ada", simulationId: replay.simulationId }
+                      : { type: "drop" as const, playerId: activeId, dropPosition: positions[lane] ?? 0 };
+                    const dropped = applyCoinPusherAction(dropZone.state, action, {
                       seqStart: dropZone.seq,
                       occurredAtMs: Date.now(),
+                      clientActionId: `reh-${dropZone.seq}-${lane}`,
                     });
                     setDropZone((prev) => ({
                       state: dropped.nextState,

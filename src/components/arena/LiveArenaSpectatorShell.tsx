@@ -14,6 +14,7 @@ import {
 import { ChaseStudioHost } from "@/components/games/ChaseStudioHost";
 import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { DiceRaceStage } from "@/components/games/DiceRaceStage";
+import { CoinPusherStage } from "@/components/games/coin-pusher/CoinPusherStage";
 import { DropZoneStage } from "@/components/games/DropZoneStage";
 import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
@@ -55,6 +56,10 @@ export interface LiveArenaSpectatorShellProps {
   onQuizBuzz?: () => void;
   /** Quiz Show studio stage: contestant locked an option (`kind` selects the server action). */
   onQuizAnswer?: (optionIndex: number, kind: "turn" | "buzz") => void;
+  onDropZoneDrop?: (dropPosition: number, slotIndex?: number) => void;
+  onDropZoneAck?: (simulationId: string) => void;
+  onDropZoneReleaseComputer?: () => void;
+  dropZoneReadOnly?: boolean;
   onOpenProfile?: (userId: string) => void;
   chaseReactionSlot?: ReactNode;
   chasePostMatchSlot?: ReactNode;
@@ -91,6 +96,10 @@ export function LiveArenaSpectatorShell({
   onPenaltySelectZone,
   onQuizBuzz,
   onQuizAnswer,
+  onDropZoneDrop,
+  onDropZoneAck,
+  onDropZoneReleaseComputer,
+  dropZoneReadOnly = false,
   onOpenProfile,
   chaseReactionSlot,
   chasePostMatchSlot,
@@ -373,11 +382,15 @@ export function LiveArenaSpectatorShell({
             lastRollSummary={stage.lastRollSummary}
           />
         ) : stage.gameType === "drop_zone" && !("board" in stage) ? (
-          <DropZoneStage
+          <CoinPusherStage
             state={stage.state}
-            playerNames={playerNames}
-            mode={mode}
-            activeUserId={viewerUserId}
+            viewerUserId={viewerUserId}
+            readOnly={dropZoneReadOnly}
+            lowData={mode === "low_data"}
+            profilesById={profilesById}
+            onDrop={(dropPosition, slotIndex) => onDropZoneDrop?.(dropPosition, slotIndex)}
+            onAck={(simulationId) => onDropZoneAck?.(simulationId)}
+            onReleaseComputer={() => onDropZoneReleaseComputer?.()}
           />
         ) : stage.gameType === "roll_and_drop" && !("board" in stage) ? (
           <DropZoneStage

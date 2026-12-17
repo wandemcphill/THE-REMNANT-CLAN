@@ -119,8 +119,11 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
       };
     case "drop_zone":
       return {
-        round: engine.state.dropCount,
-        winnerUserId: engine.state.winnerId ?? null,
+        round: engine.state.turnNumber,
+        winnerUserId:
+          engine.state.ranked && engine.state.winnerId && !engine.state.winnerId.startsWith("drop-zone-")
+            ? engine.state.winnerId
+            : null,
       };
     case "roll_and_drop":
       return {

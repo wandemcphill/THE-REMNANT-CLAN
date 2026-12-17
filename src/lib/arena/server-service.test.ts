@@ -4,7 +4,7 @@ import { ArenaServerService, InMemoryArenaStore } from "@/lib/arena/server-servi
 import type { QuestionRecord } from "@/lib/arena/question-bank";
 import { createPenaltyRound } from "@/lib/games/penalty-clash";
 import { createQuizArenaMatch } from "@/lib/games/quiz-arena";
-import { createDropZoneState } from "@/lib/games/drop-zone";
+import { createCoinPusherMatch } from "@/lib/games/coin-pusher/match";
 import { createRollAndDropState } from "@/lib/games/roll-and-drop";
 import { createGameShowState } from "@/lib/games/game-show";
 import type { ArenaPrizeLedgerPort } from "@/lib/monetization/arena-prize-ledger";
@@ -875,7 +875,14 @@ describe("ArenaServerService", () => {
       initialEvents: events,
     });
 
-    const dz = createDropZoneState({ matchId: "dz-stuck-1", playerIds: ["u1", "u2"] });
+    const dz = createCoinPusherMatch({
+      matchId: "dz-stuck-1",
+      mode: "public",
+      seats: [
+        { playerId: "u1", displayName: "U1", initials: "U1", accentColor: "#D4AF37", isComputer: false },
+        { playerId: "u2", displayName: "U2", initials: "U2", accentColor: "#38BDF8", isComputer: false },
+      ],
+    });
     await service.registerMatch({
       matchId: "dz-stuck-1",
       status: "live",
@@ -972,7 +979,14 @@ describe("ArenaServerService", () => {
     ).toBe("u1");
 
     // 2. Drop Zone: host completes match and computes winnerId
-    const dz = createDropZoneState({ matchId: "dz-life-1", playerIds: ["u1", "u2"] });
+    const dz = createCoinPusherMatch({
+      matchId: "dz-life-1",
+      mode: "public",
+      seats: [
+        { playerId: "u1", displayName: "U1", initials: "U1", accentColor: "#D4AF37", isComputer: false },
+        { playerId: "u2", displayName: "U2", initials: "U2", accentColor: "#38BDF8", isComputer: false },
+      ],
+    });
     dz.scores = { u1: 12, u2: 4 };
     await service.registerMatch({
       matchId: "dz-life-1",

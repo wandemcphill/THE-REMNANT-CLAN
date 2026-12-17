@@ -8,7 +8,7 @@ import { CHALLENGE_GAME_CONFIG } from "@/lib/challenges/challenge-service";
 import { createChaseMatch } from "@/lib/games/chase";
 import { CHASE_QUESTION_SEED_PACK } from "@/lib/games/chase-question-seed";
 import { createDiceRaceState } from "@/lib/games/dice-race";
-import { createDropZoneState } from "@/lib/games/drop-zone";
+import { createCoinPusherMatch } from "@/lib/games/coin-pusher/match";
 import { createGameShowState, startTurnQuestion } from "@/lib/games/game-show";
 import { createPenaltyRound } from "@/lib/games/penalty-clash";
 import { createQuizArenaMatch, projectQuizArenaForViewer } from "@/lib/games/quiz-arena";
@@ -102,7 +102,14 @@ describe("Platform Forensic Audit P0/P1 Remediation Regression Suite", () => {
 
     const dzProj = new ArenaMatchCoordinator({
       gameType: "drop_zone",
-      state: createDropZoneState({ matchId: "dz-1", playerIds: ["u1", "u2"] }),
+      state: createCoinPusherMatch({
+        matchId: "dz-1",
+        mode: "public",
+        seats: [
+          { playerId: "u1", displayName: "U1", initials: "U1", accentColor: "#D4AF37", isComputer: false },
+          { playerId: "u2", displayName: "U2", initials: "U2", accentColor: "#38BDF8", isComputer: false },
+        ],
+      }),
       seq: 1,
     }).projectForViewer({ viewerRole: "spectator", mode: "full_broadcast" });
     expect(dzProj.dropZoneState).toBeDefined();

@@ -30,13 +30,21 @@ const TABS: Array<{ href: string; label: string }> = [
 
 type State = { kind: "loading" } | { kind: "signin" } | { kind: "off"; message: string } | { kind: "error"; message: string } | { kind: "ready"; me: MeResponse; config: ConfigResponse };
 
-export function ConnectionsProvider({ children }: { children: ReactNode }) {
+const LOAD_MS = 12_000;
+
+export function ConnectionsProvider({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   const pathname = usePathname();
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [state, setState] = useState<State>(signedIn ? { kind: "loading" } : { kind: "signin" });
 
   const load = useCallback(async () => {
     try {
-      const [me, config] = await Promise.all([get<MeResponse>("me"), get<ConfigResponse>("config")]);
+      const [me, config] = await new Promise<[MeResponse, ConfigResponse]>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("Connections is taking too long. Try again.")), LOAD_MS);
+        Promise.all([get<MeResponse>("me"), get<ConfigResponse>("config")]).then(
+          (value) => { clearTimeout(timer); resolve(value); },
+          (error) => { clearTimeout(timer); reject(error); },
+        );
+      });
       setState({ kind: "ready", me, config });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setState({ kind: "signin" });
@@ -45,7 +53,7 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (signedIn) void load(); }, [load, signedIn]);
 
   const value = useMemo<Ctx | null>(() => (state.kind === "ready" ? { me: state.me, config: state.config, refresh: load } : null), [state, load]);
 
