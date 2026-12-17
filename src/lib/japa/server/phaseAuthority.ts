@@ -74,6 +74,8 @@ import {
   type ProductionState,
 } from '@/lib/japa/phase9/types';
 import type { CityId } from '@/games/japa/studio/contracts/types';
+import { QUEST_CLAIMS_SCHEMA, type QuestClaimRequest, type QuestClaimsState } from '@/lib/japa/quests';
+import { applyQuestClaim, createInitialQuestClaimsState, type QuestClaimReduction } from './questClaims';
 
 export type PhaseKey =
   | 'phase2Vitals'
@@ -83,7 +85,8 @@ export type PhaseKey =
   | 'phase6Shared'
   | 'phase7Ventures'
   | 'phase8Consequences'
-  | 'phase9Production';
+  | 'phase9Production'
+  | 'questClaims';
 
 /** Everything the server knows when it creates a phase's first state. */
 export interface PhaseInitContext {
@@ -314,3 +317,25 @@ export const PHASE6_SPEC: PhaseSpec<SharedSocialState, Phase6ActionRequest, Phas
   apply: applyPhase6ActionLocal,
   prepare: (req) => req,
 };
+export const QUEST_SPEC: PhaseSpec<QuestClaimsState, QuestClaimRequest, QuestClaimReduction> = {
+  key: 'questClaims',
+  schema: QUEST_CLAIMS_SCHEMA,
+  createInitial: (i) => createInitialQuestClaimsState(i.characterId),
+  apply: applyQuestClaim,
+  prepare: (req) => req,
+};
+
+/** Read-modify-write one phase state with the same compare-and-swap rules as an action. */
+export async function patchPhaseState<S extends PhaseState, Req extends object, Res extends PhaseResult<S>>(
+  spec: PhaseSpec<S, Req, Res>,
+  store: PhaseAuthorityStore,
+  patch: (state: S) => S,
+): Promise<S> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const { state } = await loadOrInit(spec, store);
+    const next = patch(state);
+    if (next === state) return state;
+    if (await store.compareAndSwap(spec.key, state.revision, next)) return next;
+  }
+  throw new PhaseAuthorityError('STATE_CONTENTION', 'Phase state changed too quickly, please retry');
+}

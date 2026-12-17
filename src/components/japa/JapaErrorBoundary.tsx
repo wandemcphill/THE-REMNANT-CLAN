@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { reportJapaEvent } from '@/lib/japa/telemetry';
 import { JAPA_ACTION_PRIMARY, JAPA_ACTION_SECONDARY, JapaMessageScreen } from './JapaStageScreens';
 
 interface Props {
@@ -26,9 +27,13 @@ export class JapaErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[JAPA] module crashed', error, info.componentStack);
+    // Only the error type is sent, never its message or stack.
+    const loadFailure = error.name === 'ChunkLoadError' || /loading (css )?chunk/i.test(error.message);
+    reportJapaEvent(loadFailure ? 'module_load_failed' : 'module_crashed', { errorName: error.name.slice(0, 60) });
   }
 
   private retry = () => {
+    reportJapaEvent('module_reopened');
     this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }));
   };
 
