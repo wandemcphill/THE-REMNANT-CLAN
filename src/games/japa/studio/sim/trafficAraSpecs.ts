@@ -28,6 +28,8 @@ export function resolveVehicleHandlingProfileId(assetId: string): string {
       return 'urban_suv';
     case 'veh:lagos_keke_v1':
       return 'keke_tricycle';
+    case 'veh:lagos_korope_v1':
+      return 'korope_minibus';
     case 'veh:dispatch_moto_v1':
       return 'dispatch_motorcycle';
     case 'veh:sedan_city_v1':

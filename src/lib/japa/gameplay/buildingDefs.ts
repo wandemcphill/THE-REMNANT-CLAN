@@ -29,7 +29,7 @@ export interface JapaBuildingGameplayDef {
 
 /**
  * Pilot architecture: modular facade + shutter components as reusable building parts.
- * Full enterable Surulere compounds stay quarantined until licence clearance.
+ * Lagos enterable buildings use the Surulere compounds. Collision is the footprint box.
  */
 export const JAPA_BUILDING_GAMEPLAY_DEFS: readonly JapaBuildingGameplayDef[] = [
   {
@@ -53,5 +53,16 @@ export const JAPA_BUILDING_GAMEPLAY_DEFS: readonly JapaBuildingGameplayDef[] = [
     rooms: [{ id: 'threshold', label: 'Entrance threshold', usable: true }],
     entrances: [{ id: 'shutter', offset: { x: 0, y: 0, z: 0 }, facingYawRad: 0 }],
     interactionPoints: [{ id: 'door', role: 'door', offset: { x: 0, y: 1, z: 0 } }],
+  },
+  {
+    id: 'bld_surulere_face_me',
+    displayName: 'Face-Me-I-Face-You Compound',
+    exteriorAssetId: 'japa.architecture.surulere_face_me_i_face_you',
+    interiorAssetId: null,
+    collisionAssetId: null,
+    enterable: true,
+    rooms: [{ id: 'yard', label: 'Compound yard', usable: true }],
+    entrances: [{ id: 'gate', offset: { x: 0, y: 0, z: 0 }, facingYawRad: 0 }],
+    interactionPoints: [{ id: 'door', role: 'door', offset: { x: 0, y: 1, z: 1.2 } }],
   },
 ];

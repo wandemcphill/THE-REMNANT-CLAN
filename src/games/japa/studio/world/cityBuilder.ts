@@ -21,6 +21,7 @@ import {
   ModelFitSpec,
   UpgradeableAssetSlot,
 } from './assetModelLoader';
+import { exteriorForEnterable, LAGOS_HERITAGE } from './heritageMeshes';
 import { ArticulatedHumanRig, createArticulatedHuman } from './humanCharacter';
 import { createStorefrontSignTexture, ProceduralTexturePack } from './textures';
 import { createVehicleRig, VehicleVisualRig } from './vehicles';
@@ -274,6 +275,10 @@ function buildEnterableBuilding(
   });
 
   group.add(doorSurround, doorLeaf, doorGlass, step, awning, signMesh);
+  const fallback = new THREE.Group();
+  fallback.name = 'exterior-fallback';
+  while (group.children.length > 0) fallback.add(group.children[0]);
+  group.add(fallback);
   return group;
 }
 
@@ -352,6 +357,39 @@ export function buildCityDistrict(
   crossRoad.receiveShadow = true;
   group.add(crossRoad);
 
+  // Real road meshes over the asphalt. Lagos uses the Surulere kit. The other cities use the Downtown kit.
+  const roadUrl = city.cityId === 'lagos' ? LAGOS_HERITAGE.road2Lane : JAPA_GLB_ASSETS.qStreet2Lane;
+  const roadWidth = 12.8;
+  const placeRoadTile = (id: string, x: number, z: number, rotationY: number) => {
+    const host = new THREE.Group();
+    host.position.set(x, 0.03, z);
+    const fallback = new THREE.Group();
+    host.add(fallback);
+    group.add(host);
+    registerUpgradeSlot(id, host, fallback, {
+      url: roadUrl,
+      fitMode: 'width',
+      targetWidth: roadWidth,
+      rotationY,
+      yOffset: 0.02,
+    });
+  };
+  [-12, 4, 20, 36].forEach((z, i) => placeRoadTile(`road_ns_${i}`, 0, z, 0));
+  [-24, -8, 8, 24].forEach((x, i) => placeRoadTile(`road_ew_${i}`, x, -30, Math.PI / 2));
+  if (city.cityId !== 'lagos') {
+    const junction = new THREE.Group();
+    junction.position.set(0, 0.035, -30);
+    const junctionFallback = new THREE.Group();
+    junction.add(junctionFallback);
+    group.add(junction);
+    registerUpgradeSlot('road_junction', junction, junctionFallback, {
+      url: JAPA_GLB_ASSETS.qStreet4Way,
+      fitMode: 'width',
+      targetWidth: 18,
+      yOffset: 0.02,
+    });
+  }
+
   // City-specific road markings (y = 0.048, zero Z-fighting)
   const whiteLineMat = new THREE.MeshStandardMaterial({ color: 0xe6e4dc, roughness: 0.65 });
   const yellowLineMat = new THREE.MeshStandardMaterial({ color: 0xe3b338, roughness: 0.65 });
@@ -413,6 +451,10 @@ export function buildCityDistrict(
   for (const b of city.buildings) {
     const bMesh = buildEnterableBuilding(city, b, textures, sharedWindowGlow, disposableTex);
     group.add(bMesh);
+    const exteriorFallback = bMesh.getObjectByName('exterior-fallback');
+    if (exteriorFallback) {
+      registerUpgradeSlot(`${b.buildingId}_shell`, bMesh, exteriorFallback as THREE.Group, exteriorForEnterable(city.cityId, b.interiorType, b.footprint));
+    }
     colliders.push(makeBuildingAABB(b.buildingId, b.footprint.x, b.footprint.z, b.footprint.width, b.footprint.depth, b.footprint.height));
 
     staticInteractables.push({

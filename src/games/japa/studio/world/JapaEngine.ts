@@ -161,6 +161,8 @@ import {
 } from '../sim/weatherCycle';
 import { loadAraCharacter, resolveAraCharacterInput } from './araCharacterBridge';
 import { loadAraVehicleProp } from './araVehicleBridge';
+import { createNormalizedModelInstance } from './assetModelLoader';
+import { transitBodyForAsset } from './heritageMeshes';
 import { hydrateUpgradeableSlots } from './assetModelLoader';
 import { AtmosphereSkyDome } from './atmosphereDome';
 import { JapaAudioEngine } from './audio';
@@ -180,7 +182,7 @@ import { buildFurnishedInterior, BuiltInteriorScene } from './interiors';
 import { PedestrianCrowdManager } from './pedestrianManager';
 import { TrafficCirculationManager } from './trafficManager';
 import { createProceduralTexturePack, ProceduralTexturePack } from './textures';
-import { attachAraVehicleToRig } from './vehicles';
+import { attachAraVehicleToRig, attachStaticBodyMesh } from './vehicles';
 import { WeatherEffectsSystem } from './weatherEffects';
 
 // Module-scope scratch math helpers (zero GC inside render loop)
@@ -944,7 +946,17 @@ export class JapaEngine {
       if (this.destroyed || loadToken !== this.npcLoadGen) return;
 
       const veh = vehicles[i];
-      if (veh && veh.araVehicle) {
+      const transitBody = veh ? transitBodyForAsset(veh.assetId) : null;
+      if (veh && transitBody) {
+        try {
+          const mesh = await createNormalizedModelInstance(transitBody, this.isSoftwareGl);
+          if (this.destroyed || loadToken !== this.npcLoadGen) return;
+          attachStaticBodyMesh(veh.rig, mesh);
+          this.emitHudSnapshot(true);
+        } catch {
+          // Keep the block chassis if the Lagos model fails to load.
+        }
+      } else if (veh && veh.araVehicle) {
         try {
           const loadedVeh = await loadAraVehicleProp(veh.araVehicle, this.isSoftwareGl);
           if (this.destroyed || loadToken !== this.npcLoadGen) {

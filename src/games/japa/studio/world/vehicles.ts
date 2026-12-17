@@ -476,3 +476,11 @@ export function attachAraVehicleToRig(
   rig.exitOffsetLocal.copy(araVehicle.exitOffsetLocal);
   rig.bodyGroup.add(araVehicle.scene);
 }
+
+/** Swaps the block chassis for a textured vehicle mesh. The driver seat stays on the rig. */
+export function attachStaticBodyMesh(rig: VehicleVisualRig, mesh: THREE.Group): void {
+  rig.hasAraModel = true;
+  rig.fallbackBody.visible = false;
+  rig.fallbackWheelsGroup.visible = false;
+  rig.bodyGroup.add(mesh);
+}

@@ -4488,16 +4488,16 @@
           "far-box"
         ]
       },
-      "collision": {
-        "available": true,
-        "path": null
-      },
-      "cityTags": [
-        "lagos"
-      ],
-      "environmentTags": [
-        "surulere"
-      ],
+    "collision": {
+      "available": false,
+      "path": null
+    },
+    "cityTags": [
+      "lagos"
+    ],
+    "environmentTags": [
+      "surulere"
+    ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4559,16 +4559,16 @@
           "far-box"
         ]
       },
-      "collision": {
-        "available": true,
-        "path": null
-      },
-      "cityTags": [
-        "lagos"
-      ],
-      "environmentTags": [
-        "surulere"
-      ],
+    "collision": {
+      "available": false,
+      "path": null
+    },
+    "cityTags": [
+      "lagos"
+    ],
+    "environmentTags": [
+      "surulere"
+    ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4630,16 +4630,16 @@
           "far-box"
         ]
       },
-      "collision": {
-        "available": true,
-        "path": null
-      },
-      "cityTags": [
-        "lagos"
-      ],
-      "environmentTags": [
-        "surulere"
-      ],
+    "collision": {
+      "available": false,
+      "path": null
+    },
+    "cityTags": [
+      "lagos"
+    ],
+    "environmentTags": [
+      "surulere"
+    ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4701,16 +4701,16 @@
           "far-box"
         ]
       },
-      "collision": {
-        "available": true,
-        "path": null
-      },
-      "cityTags": [
-        "lagos"
-      ],
-      "environmentTags": [
-        "surulere"
-      ],
+    "collision": {
+      "available": false,
+      "path": null
+    },
+    "cityTags": [
+      "lagos"
+    ],
+    "environmentTags": [
+      "surulere"
+    ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4772,16 +4772,16 @@
           "far-box"
         ]
       },
-      "collision": {
-        "available": true,
-        "path": null
-      },
-      "cityTags": [
-        "lagos"
-      ],
-      "environmentTags": [
-        "surulere"
-      ],
+    "collision": {
+      "available": false,
+      "path": null
+    },
+    "cityTags": [
+      "lagos"
+    ],
+    "environmentTags": [
+      "surulere"
+    ],
       "flags": {
         "drivable": false,
         "hasInterior": false,
@@ -4843,16 +4843,16 @@
           "far-box"
         ]
       },
-      "collision": {
-        "available": true,
-        "path": null
-      },
-      "cityTags": [
-        "lagos"
-      ],
-      "environmentTags": [
-        "surulere"
-      ],
+    "collision": {
+      "available": false,
+      "path": null
+    },
+    "cityTags": [
+      "lagos"
+    ],
+    "environmentTags": [
+      "surulere"
+    ],
       "flags": {
         "drivable": false,
         "hasInterior": false,

@@ -85,7 +85,7 @@ try {
   await rejects(() => video(B, 30), /maximum of 3/);
 
   // ── append-only audit ──────────────────────────────────────────────────────
-  const aud = await c.query("insert into public.connections_audit_logs (actor_user_id, action, entity_type) values ($1,'test','x') returning id", [A]);
+  const aud = await c.query("insert into public.connections_audit_logs (actor_user_id, action, subject_type) values ($1,'test','x') returning id", [A]);
   await rejects(() => c.query("update public.connections_audit_logs set action = 'x' where id = $1", [aud.rows[0].id]), /append-only/);
   await rejects(() => c.query("delete from public.connections_audit_logs where id = $1", [aud.rows[0].id]), /append-only/);
 

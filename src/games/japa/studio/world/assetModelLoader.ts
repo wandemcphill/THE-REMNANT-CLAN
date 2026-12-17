@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export interface ModelFitSpec {
   url: string;
-  fitMode: 'height' | 'contain' | 'footprint';
+  fitMode: 'height' | 'contain' | 'footprint' | 'width';
   targetHeight?: number;
   targetWidth?: number;
   targetDepth?: number;
@@ -42,6 +43,11 @@ export function computeNormalizedModelTransform(
   if (spec.fitMode === 'height') {
     const h = spec.targetHeight ?? 2.0;
     const s = h / rawY;
+    sx = s;
+    sy = s;
+    sz = s;
+  } else if (spec.fitMode === 'width') {
+    const s = (spec.targetWidth ?? rawX) / rawX;
     sx = s;
     sy = s;
     sz = s;
@@ -91,6 +97,8 @@ export const JAPA_GLB_ASSETS = {
   q4StoryWide: '/japa/models/quaternius/4Story_Wide_2Doors_Mat.glb',
   q4StoryCenter: '/japa/models/quaternius/4Story_Center_Mat.glb',
   q6StoryStack: '/japa/models/quaternius/6Story_Stack_Mat.glb',
+  qStreet2Lane: '/japa/runtime/global/road_infrastructure/quaternius_downtown_street_2lane.glb',
+  qStreet4Way: '/japa/runtime/global/road_infrastructure/quaternius_downtown_street_4way.glb',
   // Approved Quaternius Downtown City MegaKit (CC0). Used for the far skyline.
   qDowntownLarge: '/japa/runtime/global/architecture/quaternius_downtown_building_large.glb',
   qDowntownMedium: '/japa/runtime/global/architecture/quaternius_downtown_building_medium.glb',
@@ -144,17 +152,35 @@ interface CachedTemplate {
 }
 
 const gltfLoader = new GLTFLoader();
+const fbxLoader = new FBXLoader();
 const templateCache = new Map<string, Promise<CachedTemplate>>();
+
+function prepareImportedMaterials(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const masked = /bar|rail|security|gate|fence/i.test(`${mesh.name} ${mats.map((m) => m?.name ?? '').join(' ')}`);
+    for (const mat of mats) {
+      const standard = mat as THREE.MeshStandardMaterial;
+      if (!standard) continue;
+      if (masked || standard.alphaMap || (standard.transparent && standard.opacity < 0.999)) {
+        standard.alphaTest = Math.max(standard.alphaTest || 0, 0.45);
+        standard.transparent = false;
+        standard.depthWrite = true;
+        standard.needsUpdate = true;
+      }
+    }
+  });
+}
 
 function loadTemplate(url: string): Promise<CachedTemplate> {
   const existing = templateCache.get(url);
   if (existing) return existing;
 
   const promise = new Promise<CachedTemplate>((resolve, reject) => {
-    gltfLoader.load(
-      url,
-      (gltf) => {
-        const root = gltf.scene;
+    const finish = (root: THREE.Object3D) => {
+        prepareImportedMaterials(root);
         root.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(root);
         // Protect against empty/degenerate boxes
@@ -162,17 +188,20 @@ function loadTemplate(url: string): Promise<CachedTemplate> {
           box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
         }
         resolve({
-          scene: root,
+          scene: root as THREE.Group,
           min: box.min.clone(),
           max: box.max.clone(),
         });
-      },
-      undefined,
-      (err) => {
-        templateCache.delete(url);
-        reject(err);
-      },
-    );
+    };
+    const onError = (err: unknown) => {
+      templateCache.delete(url);
+      reject(err);
+    };
+    if (url.toLowerCase().endsWith('.fbx')) {
+      fbxLoader.load(url, (group) => finish(group), undefined, onError);
+    } else {
+      gltfLoader.load(url, (gltf) => finish(gltf.scene), undefined, onError);
+    }
   });
 
   templateCache.set(url, promise);
@@ -236,8 +265,13 @@ export async function hydrateUpgradeableSlots(
       try {
         const instance = await createNormalizedModelInstance(slot.spec, isSoftwareGl);
         if (isCancelled()) return;
-        slot.fallbackGroup.visible = false;
-        slot.hostGroup.add(instance);
+        // Near: the real mesh. Far: the simple stand-in, so a full street does not stay at hero detail.
+        slot.hostGroup.remove(slot.fallbackGroup);
+        const lod = new THREE.LOD();
+        lod.addLevel(instance, 0);
+        lod.addLevel(slot.fallbackGroup, 70);
+        slot.fallbackGroup.visible = true;
+        slot.hostGroup.add(lod);
         loaded++;
         onSlotLoaded?.(loaded, total);
       } catch {

@@ -28,7 +28,7 @@ describe('JAPA pilot catalogue (live)', () => {
     for (const a of approved) {
       byCategory.set(a.category, (byCategory.get(a.category) ?? 0) + 1);
       expect(a.approvalStatus).toBe('approved');
-      expect(a.publicRuntimeUrl).toMatch(/^\/japa\/runtime\//);
+      expect(a.publicRuntimeUrl).toMatch(/^\/(japa\/runtime|assets)\//);
       expect(a.licence.commercialUse).toBe('yes');
       expect(a.licence.evidencePath).toBeTruthy();
       expect(fs.existsSync(path.join(repoRoot, a.licence.evidencePath))).toBe(true);
