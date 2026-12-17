@@ -34,6 +34,7 @@ import {
 } from "@/lib/monetization/arena-prize-ledger";
 import { measureSerializedBytes } from "./payload-size";
 import { recordVerifiedMatchOutcome } from "@/lib/progression/progression-service";
+import { dueDropZoneMaintenance } from "@/lib/games/coin-pusher/match";
 import { tickTycoon } from "@/lib/games/property-tycoon/engine";
 import { isRatedMatch, scoresByUser } from "@/lib/penalty-clash/shootout";
 
@@ -161,7 +162,7 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
             : rec.engine.gameType === "dice_race"
               ? rec.engine.state.turnCount
               : rec.engine.gameType === "drop_zone"
-                ? rec.engine.state.dropCount
+                ? rec.engine.state.turnNumber
                 : rec.engine.gameType === "chase"
                   ? rec.engine.state.stageNumber
                   : rec.engine.gameType === "property_tycoon"
@@ -681,6 +682,12 @@ export class ArenaServerService {
         throw new Error(`Arena match ${input.matchId} is ${record.status}`);
       }
     }
+    if (!input.clientActionId.startsWith("dz-stall:")) {
+      record = await this.applyDueDropZoneStall(record, input.occurredAtMs);
+      if (record.status === "cancelled" || record.status === "completed") {
+        throw new Error(`Arena match ${input.matchId} is ${record.status}`);
+      }
+    }
 
     const prior = record.processedActions[input.clientActionId];
     if (prior) {
@@ -793,6 +800,7 @@ export class ArenaServerService {
     record = await this.applyDueChaseTimeout(record, input.nowMs);
     record = await this.applyDueShootoutTimeout(record, input.nowMs);
     record = await this.applyDueTycoonTick(record, input.nowMs);
+    record = await this.applyDueDropZoneStall(record, input.nowMs);
 
     const events = record.events;
     const coord = new ArenaMatchCoordinator(
@@ -948,7 +956,7 @@ export class ArenaServerService {
         isRanked = engine.state.playerIds.length >= 2;
       } else if (engine.gameType === "drop_zone") {
         scoresMap = engine.state.scores;
-        isRanked = Object.keys(engine.state.scores).length >= 2;
+        isRanked = engine.state.ranked && engine.state.seats.every((seat) => !seat.isComputer);
       } else if (engine.gameType === "property_tycoon") {
         const standings = engine.state.result?.standings ?? [];
         scoresMap = Object.fromEntries(standings.map((s) => [s.playerId, s.netWorth]));
@@ -1085,6 +1093,41 @@ export class ArenaServerService {
       ) {
         return fresh;
       }
+      current = fresh;
+    }
+    return current;
+  }
+
+  private async applyDueDropZoneStall(
+    record: ArenaMatchRecord,
+    nowMs: number
+  ): Promise<ArenaMatchRecord> {
+    let current = record;
+    for (let step = 0; step < 4; step += 1) {
+      if (current.status !== "live" || current.engine.gameType !== "drop_zone") return current;
+      const action = dueDropZoneMaintenance(current.engine.state, nowMs);
+      if (!action) return current;
+      const marker =
+        action.type === "ack_simulation"
+          ? action.simulationId
+          : `${current.engine.state.turnId}:${current.engine.state.phase}`;
+      const clientActionId = `dz-stall:${current.matchId}:${action.type}:${marker}`;
+      if (current.processedActions[clientActionId]) return current;
+      try {
+        await this.dispatchCommand({
+          matchId: current.matchId,
+          clientActionId,
+          occurredAtMs: nowMs,
+          action: { gameType: "drop_zone", ...action },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (!/TRC_ARENA_STALE_STATE|changed concurrently|stale state|is completed|is cancelled/i.test(message)) {
+          throw err;
+        }
+      }
+      const fresh = await this.store.getMatch(current.matchId);
+      if (!fresh) return current;
       current = fresh;
     }
     return current;

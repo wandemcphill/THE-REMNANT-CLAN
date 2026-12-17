@@ -1,7 +1,7 @@
 import type { ArenaEventEnvelope, CompetitionGameType } from "./events";
 import type { ProjectedChaseView } from "@/lib/games/chase";
 import type { DiceRaceState } from "@/lib/games/dice-race";
-import type { DropZoneState } from "@/lib/games/drop-zone";
+import type { CoinPusherMatchState } from "@/lib/games/coin-pusher/match";
 import type { ProjectedGameShowView } from "@/lib/games/game-show";
 import type { RollAndDropState } from "@/lib/games/roll-and-drop";
 import type { ProjectedShootoutView } from "@/lib/penalty-clash/projection";
@@ -82,7 +82,7 @@ export interface AuthoritativeMatchState {
   lastRoundReveal?: LastRoundRevealSummary | null;
   gameShowView?: ProjectedGameShowView;
   diceRaceState?: DiceRaceState;
-  dropZoneState?: DropZoneState;
+  dropZoneState?: CoinPusherMatchState;
   rollAndDropState?: RollAndDropState;
   /** Penalty Clash shootout: ALREADY viewer-projected by the orchestrator (hidden picks stripped). */
   penaltyShootoutView?: ProjectedShootoutView;
@@ -158,7 +158,7 @@ export interface ProjectedMatchState {
   lastRoundReveal?: LastRoundRevealSummary | null;
   gameShowView?: ProjectedGameShowView;
   diceRaceState?: DiceRaceState;
-  dropZoneState?: DropZoneState;
+  dropZoneState?: CoinPusherMatchState;
   rollAndDropState?: RollAndDropState;
   penaltyShootout?: ProjectedShootoutView;
 }

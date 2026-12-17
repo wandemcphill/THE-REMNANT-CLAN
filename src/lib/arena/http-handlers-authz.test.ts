@@ -203,7 +203,17 @@ it("rejects a non-string playerId alongside userId=self (actor smuggling)", asyn
         gameType: "drop_zone",
         status: "live",
         broadcastDelayMs: 0,
-        engine: { gameType: "drop_zone", state: { scores: { "u-alpha": 0, "u-beta": 0 } }, seq: 1 },
+        engine: {
+          gameType: "drop_zone",
+          state: {
+            mode: "public",
+            seats: [
+              { playerId: "u-alpha", isComputer: false },
+              { playerId: "u-beta", isComputer: false },
+            ],
+          },
+          seq: 1,
+        },
         events: [],
         processedActions: {},
       })),

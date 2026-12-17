@@ -797,6 +797,31 @@ export function ArenaMatchRoomClient({
                 broadcastDelayMs={broadcastDelayMs}
                 secondsLeft={secondsLeft}
                 actionBusy={actionBusy}
+                dropZoneReadOnly={!isParticipant}
+                onDropZoneDrop={(dropPosition, slotIndex) =>
+                  void handleDispatchAction({
+                    gameType: "drop_zone",
+                    type: "drop",
+                    playerId: viewerUserId,
+                    dropPosition,
+                    ...(slotIndex !== undefined ? { slotIndex } : {}),
+                  })
+                }
+                onDropZoneAck={(simulationId) =>
+                  void handleDispatchAction({
+                    gameType: "drop_zone",
+                    type: "ack_simulation",
+                    playerId: viewerUserId,
+                    simulationId,
+                  })
+                }
+                onDropZoneReleaseComputer={() =>
+                  void handleDispatchAction({
+                    gameType: "drop_zone",
+                    type: "release_computer",
+                    playerId: viewerUserId,
+                  })
+                }
                 onModeChange={setMode}
                 onRequestResync={() => void fetchSnapshot()}
                 onOpenProfile={(uid) => setDrawerUserId(uid)}
@@ -1045,7 +1070,7 @@ export function ArenaMatchRoomClient({
                       {actionBusy ? "Rolling…" : "Roll (server RNG)"}
                     </button>
                   ) : null}
-                  {snapshot.gameType === "drop_zone" || snapshot.gameType === "roll_and_drop" ? (
+                  {snapshot.gameType === "roll_and_drop" ? (
                     <div className="flex flex-wrap gap-2">
                       {[0, 1, 2, 3, 4].map((lane) => (
                         <button
@@ -1053,21 +1078,12 @@ export function ArenaMatchRoomClient({
                           type="button"
                           disabled={actionBusy}
                           onClick={() =>
-                            void handleDispatchAction(
-                              snapshot.gameType === "drop_zone"
-                                ? {
-                                    gameType: "drop_zone",
-                                    type: "drop",
-                                    playerId: viewerUserId,
-                                    laneIndex: lane,
-                                  }
-                                : {
-                                    gameType: "roll_and_drop",
-                                    type: "drop",
-                                    playerId: viewerUserId,
-                                    laneIndex: lane,
-                                  }
-                            )
+                            void handleDispatchAction({
+                              gameType: "roll_and_drop",
+                              type: "drop",
+                              playerId: viewerUserId,
+                              laneIndex: lane,
+                            })
                           }
                           className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-3 text-xs font-semibold text-white disabled:opacity-50"
                         >
@@ -1220,24 +1236,6 @@ export function ArenaMatchRoomClient({
                           className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
                         >
                           Unlock 1 roll
-                        </button>
-                      ) : null}
-                      {snapshot.gameType === "drop_zone" ? (
-                        <button
-                          type="button"
-                          disabled={actionBusy || !hostTargetPlayerId}
-                          onClick={() =>
-                            void handleDispatchAction({
-                              gameType: "drop_zone",
-                              type: "award_tokens",
-                              targetPlayerId: hostTargetPlayerId,
-                              questionId: `host-token-${Date.now()}`,
-                              tokens: 1,
-                            })
-                          }
-                          className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
-                        >
-                          Award 1 token
                         </button>
                       ) : null}
                       {snapshot.gameType === "drop_zone" ||
