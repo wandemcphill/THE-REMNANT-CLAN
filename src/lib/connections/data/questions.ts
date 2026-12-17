@@ -19,6 +19,11 @@ const LN: Pillar[] = ["love", "nikah"];
 const LFN: Pillar[] = ["love", "friends", "nikah"];
 const F: Pillar[] = ["friends"];
 
+/** Applied only when a live row still has the previous wording, so an admin edit is left alone. */
+export const QUESTION_PROMPT_UPDATES: Record<string, { from: string; to: string }> = {
+  "int-activities": { from: "Activities you would do with a friend", to: "Activities you enjoy" },
+};
+
 /** Admin-managed in production (connections_question_bank). This is the first-run seed. */
 export const QUESTION_SEED: QuestionSeed[] = [
   { id: "rel-intent", category: "Relationship intentions", pillars: L, type: "single_choice", prompt: "What are you looking for right now?", options: ["Marriage", "A serious relationship", "Dating to see where it goes", "Something casual"], weight: 5, dimension: "goals", dealbreaker: true },
@@ -49,7 +54,8 @@ export const QUESTION_SEED: QuestionSeed[] = [
   { id: "car-work", category: "Career", pillars: LN, type: "single_choice", prompt: "After marriage, your partner working is…", options: ["Expected", "Welcome", "Their choice", "I would prefer they did not"], weight: 4, dimension: "goals", dealbreaker: true },
   { id: "car-relocate-job", category: "Career", pillars: LN, type: "yes_no", prompt: "Would you move cities for a major career opportunity?", weight: 2, dimension: "goals" },
   { id: "int-music", category: "Interests", pillars: LFN, type: "multiple_choice", prompt: "Music you enjoy", options: ["Afrobeats", "Gospel", "Hip-hop / Rap", "R&B", "Highlife", "Amapiano", "Classical", "Rock"], weight: 1, dimension: "lifestyle" },
-  { id: "int-activities", category: "Interests", pillars: F, type: "multiple_choice", prompt: "Activities you would do with a friend", options: ["Football", "Gym", "Gaming", "Restaurants", "Travel", "Study sessions", "Bible study", "Mosque / Jumu'ah", "Movies"], weight: 3, dimension: "lifestyle" },
+  { id: "int-activities", category: "Interests", pillars: LFN, type: "multiple_choice", prompt: "Activities you enjoy", options: ["Football", "Gym", "Track and field", "Arcade", "Beach going", "Video games", "Gaming", "Restaurants", "Travel", "Study sessions", "Bible study", "Mosque / Jumu'ah", "Movies"], weight: 3, dimension: "lifestyle" },
+  { id: "vg-types", category: "Interests", pillars: LFN, type: "multiple_choice", prompt: "What kinds of video games do you play?", options: ["Sports", "Football", "Fighting", "Shooter", "Racing", "Battle royale", "Role-playing", "Adventure", "Strategy", "Simulation", "Puzzle", "Party", "Horror", "Rhythm", "Card and board", "Mobile"], weight: 1, dimension: "lifestyle" },
   { id: "phys-height-pref", category: "Physical preferences", pillars: L, type: "single_choice", prompt: "Height preference in a partner", options: ["Taller than me", "Similar to me", "Shorter than me", "No preference"], weight: 1, dimension: "other" },
   { id: "reloc-open", category: "Relocation", pillars: LN, type: "single_choice", prompt: "Would you relocate for a partner?", options: ["Yes, internationally", "Yes, within my country", "Prefer to stay local"], weight: 4, dimension: "goals", dealbreaker: true },
   { id: "ld-open", category: "Long-distance relationships", pillars: LN, type: "single_choice", prompt: "Long-distance relationships?", options: ["Open", "Temporary only", "Local only"], weight: 3, dimension: "goals", dealbreaker: true },

@@ -1,5 +1,5 @@
 /** Compatibility questionnaire: public question list, validated answer saving, and first-run seeding of the bank. */
-import { QUESTION_SEED } from "../data/questions";
+import { QUESTION_PROMPT_UPDATES, QUESTION_SEED } from "../data/questions";
 import { fail } from "../settings";
 import type { Pillar, QuestionRow } from "../types";
 import type { ConnectionsStore } from "../store";
@@ -9,17 +9,40 @@ import { enqueueProfileEvent } from "./jobs";
 import { refreshDerived } from "./profile";
 import { oneOf } from "./util";
 
-/** Idempotent: inserts only the seed questions that do not exist yet, so admin edits are never overwritten. */
+/**
+ * Inserts seed questions that are missing.
+ * On a question that already exists, appends seed options and pillars that are not there yet,
+ * and applies a prompt change only when the stored wording is still the previous seed text.
+ * Prompts an admin has rewritten, inactive flags, and options an admin removed are left as they are.
+ */
 export async function seedQuestionBank(store: ConnectionsStore, now: number): Promise<number> {
-  const have = new Set((await store.select("questions", {})).map((q) => q.id));
+  const have = new Map((await store.select("questions", {})).map((q) => [q.id, q]));
   let n = 0;
   for (const [i, q] of QUESTION_SEED.entries()) {
-    if (have.has(q.id)) continue;
-    await store.upsert("questions", {
-      id: q.id, category: q.category, pillars: q.pillars, type: q.type, prompt: q.prompt, options: q.options ?? [],
-      minValue: q.min ?? null, maxValue: q.max ?? null, weight: q.weight, dimension: q.dimension,
-      isDealbreakerCapable: Boolean(q.dealbreaker), isOptional: true, isActive: true, sortOrder: (i + 1) * 10, updatedAt: now,
-    }, ["id"]);
+    const existing = have.get(q.id);
+    if (!existing) {
+      await store.upsert("questions", {
+        id: q.id, category: q.category, pillars: q.pillars, type: q.type, prompt: q.prompt, options: q.options ?? [],
+        minValue: q.min ?? null, maxValue: q.max ?? null, weight: q.weight, dimension: q.dimension,
+        isDealbreakerCapable: Boolean(q.dealbreaker), isOptional: true, isActive: true, sortOrder: (i + 1) * 10, updatedAt: now,
+      }, ["id"]);
+      n += 1;
+      continue;
+    }
+    const options = [...existing.options];
+    let changed = false;
+    for (const opt of q.options ?? []) {
+      if (!options.includes(opt)) { options.push(opt); changed = true; }
+    }
+    const pillars = [...existing.pillars];
+    for (const pillar of q.pillars) {
+      if (!pillars.includes(pillar)) { pillars.push(pillar); changed = true; }
+    }
+    const rename = QUESTION_PROMPT_UPDATES[q.id];
+    const prompt = rename && existing.prompt === rename.from ? rename.to : existing.prompt;
+    if (prompt !== existing.prompt) changed = true;
+    if (!changed) continue;
+    await store.update("questions", { id: q.id }, { options, pillars, prompt, updatedAt: now });
     n += 1;
   }
   return n;

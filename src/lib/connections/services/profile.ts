@@ -112,7 +112,7 @@ export function parseProfilePatch(input: Record<string, unknown>, cfg: Connectio
   }
   if ("romanticInterestedIn" in input) p.romanticInterestedIn = list(input.romanticInterestedIn, 3).map((g) => oneOf<Gender>(g, GENDERS, "gender"));
   if ("friendshipCategories" in input) {
-    p.friendshipCategories = validIds(list(input.friendshipCategories, 17), cfg.categories.friendship.filter((c) => c.active).map((c) => c.id), "friendship category");
+    p.friendshipCategories = validIds(list(input.friendshipCategories, cfg.categories.friendship.length), cfg.categories.friendship.filter((c) => c.active).map((c) => c.id), "friendship category");
   }
   if ("friendshipGenders" in input) p.friendshipGenders = list(input.friendshipGenders, 4).map((g) => oneOf(g, [...GENDERS, "any"] as const, "friendship gender"));
   if ("interests" in input) p.interests = list(input.interests, 20, 40);
