@@ -1,6 +1,4 @@
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createArenaEvent } from "@/lib/arena/events";
 import {
   arenaStorageUnavailableResponse,
   getRuntimeArenaService,
@@ -10,7 +8,7 @@ import { buildQueuedMatch, loadQuizArenaRuntimeBank } from "@/lib/arena/queue-ma
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath } from "@/lib/challenges/challenge-service";
 import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
-import { createPenaltyRound } from "@/lib/games/penalty-clash";
+import { getPenaltyClashService } from "@/lib/penalty-clash/runtime";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -256,48 +254,16 @@ export async function POST(
       const arenaService = getRuntimeArenaService();
       const nowMs = Date.now();
       let matchId: string;
+      let penaltyChallenge = false;
 
       if (challenge.game_type === "penalty_clash") {
+        // Penalty Clash challenges now start the server-authoritative shootout (Quiz roles are no longer involved).
         const players = participantIds.slice(0, 2);
-        matchId = randomUUID();
-        const initialRound = createPenaltyRound({
-          matchId,
-          round: 1,
-          shooterId: players[0],
-          keeperId: players[1],
-        });
-        const startEvent = createArenaEvent({
-          matchId,
-          gameType: "penalty_clash",
-          type: "match.started",
-          seq: 1,
-          occurredAtMs: nowMs,
-          broadcastDelayMs: 0,
-          visibility: "public",
-          idempotencyKey: `${matchId}:start`,
-          payload: {
-            round: 1,
-            shooterId: players[0],
-            keeperId: players[1],
-            maxRounds: 5,
-          },
-        });
-        await arenaService.registerMatch({
-          matchId,
-          status: "live",
-          broadcastDelayMs: 0,
-          initialEngine: {
-            gameType: "penalty_clash",
-            state: initialRound,
-            scores: { [players[0]]: 0, [players[1]]: 0 },
-            seq: 1,
-            maxRounds: 5,
-            autoResolve: true,
-            status: "live",
-            winnerId: null,
-          },
-          initialEvents: [startEvent],
-        });
+        if (players.length < 2) {
+          return NextResponse.json({ error: "A Penalty Clash challenge needs two players." }, { status: 409 });
+        }
+        matchId = (await getPenaltyClashService().startHeadToHead({ homeUserId: players[0], awayUserId: players[1] })).matchId;
+        penaltyChallenge = true;
       } else {
         const isChase = challenge.game_type === "chase" || challenge.mode.startsWith("chase_");
         const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;
@@ -360,7 +326,7 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId,
-        redirectTo: `/arena/${matchId}`,
+        redirectTo: penaltyChallenge ? `/penalty-clash/matches/${matchId}` : `/arena/${matchId}`,
       });
     } catch (err) {
       // Revert clean state so another player can join once service recovers

@@ -4,6 +4,7 @@ import type { DiceRaceState } from "@/lib/games/dice-race";
 import type { DropZoneState } from "@/lib/games/drop-zone";
 import type { ProjectedGameShowView } from "@/lib/games/game-show";
 import type { RollAndDropState } from "@/lib/games/roll-and-drop";
+import type { ProjectedShootoutView } from "@/lib/penalty-clash/projection";
 
 export interface LastRoundRevealSummary {
   round: number;
@@ -83,6 +84,8 @@ export interface AuthoritativeMatchState {
   diceRaceState?: DiceRaceState;
   dropZoneState?: DropZoneState;
   rollAndDropState?: RollAndDropState;
+  /** Penalty Clash shootout: ALREADY viewer-projected by the orchestrator (hidden picks stripped). */
+  penaltyShootoutView?: ProjectedShootoutView;
 }
 
 export interface ProjectMatchViewOptions {
@@ -157,6 +160,7 @@ export interface ProjectedMatchState {
   diceRaceState?: DiceRaceState;
   dropZoneState?: DropZoneState;
   rollAndDropState?: RollAndDropState;
+  penaltyShootout?: ProjectedShootoutView;
 }
 
 /**
@@ -258,6 +262,7 @@ export function projectMatchStateForViewer(
     ...(state.diceRaceState ? { diceRaceState: state.diceRaceState } : {}),
     ...(state.dropZoneState ? { dropZoneState: state.dropZoneState } : {}),
     ...(state.rollAndDropState ? { rollAndDropState: state.rollAndDropState } : {}),
+    ...(state.penaltyShootoutView ? { penaltyShootout: state.penaltyShootoutView } : {}),
   };
 
   if (!isLowData && state.recentAnimationHistory) {

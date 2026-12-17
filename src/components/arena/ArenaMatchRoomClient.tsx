@@ -402,7 +402,10 @@ export function ArenaMatchRoomClient({
     [participantIds, viewerUserId, playerNames],
   );
 
-  const canCancelMatch = Boolean(viewerUserId && matchOpen && (isStaff || isParticipant));
+  // Shootout players leave by forfeiting inside the match room; only staff may cancel them.
+  const canCancelMatch = Boolean(
+    viewerUserId && matchOpen && (isStaff || isParticipant) && !(snapshot?.penaltyShootout && !isStaff),
+  );
   const canForfeitChase = Boolean(
     viewerUserId &&
       snapshot?.gameType === "chase" &&
@@ -865,7 +868,8 @@ export function ArenaMatchRoomClient({
               role === "contestant" &&
               isParticipant &&
               snapshot.status === "live" &&
-              snapshot.gameType !== "chase" ? (
+              snapshot.gameType !== "chase" &&
+              !snapshot.penaltyShootout ? (
                 <section className="trc-sheet trc-texture-studio space-y-3 rounded-2xl border-[var(--trc-flame)]/30 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--trc-flame)]">
@@ -1073,7 +1077,7 @@ export function ArenaMatchRoomClient({
                     </button>
                   ) : null}
 
-                  {snapshot.status === "live" && snapshot.gameType === "penalty_clash" ? (
+                  {snapshot.status === "live" && snapshot.gameType === "penalty_clash" && !snapshot.penaltyShootout ? (
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"

@@ -1,0 +1,49 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/ludo_match_controller.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/game/ludo_board_3d.gd" id="2_board"]
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.09, 0.11, 0.15, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.95, 0.94, 0.92, 1)
+ambient_light_energy = 0.44
+tonemap_mode = 4
+
+[node name="LudoMatch" type="Node3D"]
+script = ExtResource("1_ctrl")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 6, 14, 8)
+light_color = Color(1, 0.97, 0.92, 1)
+light_energy = 0.96
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866025, 0.25, -0.433013, 0, 0.866025, 0.5, 0.5, 0.433013, -0.75, -8, 10, -6)
+light_color = Color(0.84, 0.9, 1, 1)
+light_energy = 0.28
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.573576, 0.819152, 0, -0.819152, 0.573576, 0, 15.2, 10.6)
+fov = 44.0
+far = 100.0
+
+[node name="Board3D" type="Node3D" parent="."]
+script = ExtResource("2_board")
+
+[node name="TokensRoot" type="Node3D" parent="."]
+
+[node name="DiceRoot" type="Node3D" parent="."]
+
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 20

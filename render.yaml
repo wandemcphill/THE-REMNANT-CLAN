@@ -46,3 +46,11 @@ services:
         value: "0"
       - key: TRC_PROPERTY_TYCOON_SESSION_SECRET
         generateValue: true
+      # Ludo 3D. Off until the owner flips it; paid features (fees, theme purchases) additionally need REAL_VALUE=1 after finance sign-off.
+      # Turn timers and disconnect forfeits are driven by .github/workflows/trc-ludo-sweep.yml (POST /api/ludo/process-due).
+      - key: TRC_LUDO_ENABLED
+        value: "0"
+      - key: TRC_LUDO_REAL_VALUE
+        value: "0"
+      - key: TRC_LUDO_SESSION_SECRET
+        generateValue: true

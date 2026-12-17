@@ -101,6 +101,13 @@ function extractMatchSnapshotMeta(engine: OrchestratedEngineState): {
         winnerUserId: engine.state.winnerId,
       };
     case "penalty_clash":
+      if (engine.format === "shootout") {
+        const { state } = engine;
+        return {
+          round: state.attempts.length + 1,
+          winnerUserId: state.winner ? state.seats[state.winner].userId : null,
+        };
+      }
       return {
         round: engine.state.round,
         winnerUserId: engine.winnerId ?? null,

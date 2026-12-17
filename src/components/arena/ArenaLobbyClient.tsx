@@ -65,8 +65,8 @@ const GAME_MODES: Array<{
   {
     gameType: "penalty_clash",
     title: "Penalty Clash",
-    tagline: "Simultaneous shooter vs keeper zone locks with zero-spoiler reveal.",
-    format: "1v1 · Hidden lock-in",
+    tagline: "3D penalty shootouts with hidden zone locks, sudden death, private rooms, career and tournaments.",
+    format: "1v1 shootout · Hidden lock-in",
     lowDataReady: true,
     queueOpen: false,
   },
@@ -1114,9 +1114,14 @@ export function ArenaLobbyClient({
                   {game.queueOpen
                     ? "Member queue & challenges live"
                     : game.gameType === "penalty_clash"
-                      ? "Friend challenges & live stage ready"
+                      ? "Rooms, career & tournaments"
                       : "Host-launched live broadcast stage ready"}
                 </span>
+                {game.gameType === "penalty_clash" ? (
+                  <Link href="/penalty-clash" className="font-semibold text-[var(--trc-flame)] underline">
+                    Open Penalty Clash
+                  </Link>
+                ) : null}
               </div>
             </li>
           ))}

@@ -1,0 +1,312 @@
+/**
+ * TRC ARENA — PENALTY CLASH
+ * Penalty Shooter 3D Human Character Controller
+ * Supports live character appearance swapping (up to 5 customised shooters),
+ * Left/Right footed approach mirroring, all 7 run-up styles, 6 shot techniques,
+ * and Championship Victory Ceremony (dance -> trophy pickup -> overhead lift).
+ */
+
+import * as THREE from 'three';
+import {
+  applyAppearanceToRig,
+  createClonedFootballCharacter,
+  onSecondaryMixamoClipsReady,
+  resolveCharacterAppearance,
+  type LoadedCharacterRig,
+} from './CharacterLoader';
+import { MixamoAnimationController } from './MixamoAnimationController';
+import {
+  applyProceduralBoneOffsets,
+  evaluatePostOutcomePose,
+  evaluateShooterKickPose,
+  evaluateTrophyCeremonyPose,
+} from './ProceduralFootballAnimations';
+import {
+  GOAL_DIMENSIONS,
+  RUN_UP_STYLE_META,
+  getZoneMetadata,
+  type AuthorisedRevealPayload,
+  type CharacterAppearance,
+  type PlayerIdentity,
+  type RunUpStyle,
+} from '../types';
+
+export function computeRunUpProgress(style: RunUpStyle, uRaw: number): number {
+  const u = Math.max(0, Math.min(1, uRaw));
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  switch (style) {
+    case 'stutter_step':
+      // Smooth run -> stutter hesitation around 50-68% -> sharp burst to ball
+      if (u < 0.48) return (u / 0.48) * 0.56;
+      if (u < 0.68) return 0.56 + ((u - 0.48) / 0.2) * 0.06;
+      return 0.62 + ((u - 0.68) / 0.32) * 0.38;
+    case 'stop_and_go':
+      // Steady stride -> dramatic freeze around 68-82% -> explosive final step
+      if (u < 0.68) return (u / 0.68) * 0.76;
+      if (u < 0.82) return 0.76 + ((u - 0.68) / 0.14) * 0.02;
+      return 0.78 + ((u - 0.82) / 0.18) * 0.22;
+    case 'long_accelerating':
+      return Math.pow(u, 1.55);
+    case 'slow_deliberate':
+      return u * 0.85 + u * u * 0.15;
+    case 'short_quick':
+      return 1 - Math.pow(1 - u, 1.7);
+    case 'angled':
+    case 'classic':
+    default:
+      return u * u * (1.85 - 0.85 * u);
+  }
+}
+
+export class ShooterCharacter {
+  public readonly group = new THREE.Group();
+  private rig: LoadedCharacterRig | null = null;
+  private anim: MixamoAnimationController | null = null;
+  private unsubSecondary: (() => void) | null = null;
+  private disposed = false;
+
+  private appearance: CharacterAppearance;
+  private appearanceKey = '';
+
+  private readonly startPos = new THREE.Vector3(-1.35, 0, GOAL_DIMENSIONS.penaltySpotZ + 3.7);
+  private readonly strikePos = new THREE.Vector3(-0.34, 0, GOAL_DIMENSIONS.penaltySpotZ + 0.18);
+  private readonly followThroughPos = new THREE.Vector3(0.18, 0, GOAL_DIMENSIONS.penaltySpotZ - 0.95);
+  private startYaw = Math.PI - 0.28;
+
+  private idleElapsed = 0;
+
+  constructor(identity: PlayerIdentity) {
+    this.group.name = 'ShooterCharacterContainer';
+    this.appearance = resolveCharacterAppearance(identity, 'shooter');
+    this.recomputeApproachGeometry();
+    this.group.position.copy(this.startPos);
+    this.group.rotation.y = this.startYaw;
+    void this.init(identity);
+  }
+
+  private recomputeApproachGeometry(): void {
+    const meta = RUN_UP_STYLE_META[this.appearance.runUpStyle] ?? RUN_UP_STYLE_META.classic;
+    // Right-footed approaches from left (-X); Left-footed approaches from right (+X)
+    const sideSign = this.appearance.dominantFoot === 'right' ? -1 : 1;
+    this.startPos.set(
+      sideSign * meta.sideOffsetMeters,
+      0,
+      GOAL_DIMENSIONS.penaltySpotZ + meta.startBackMeters,
+    );
+    this.strikePos.set(sideSign * 0.34, 0, GOAL_DIMENSIONS.penaltySpotZ + 0.18);
+    this.followThroughPos.set(-sideSign * 0.22, 0, GOAL_DIMENSIONS.penaltySpotZ - 0.95);
+    this.startYaw = Math.PI + sideSign * 0.26;
+  }
+
+  private async init(identity: PlayerIdentity): Promise<void> {
+    try {
+      const rig = await createClonedFootballCharacter('shooter', identity);
+      if (this.disposed) {
+        for (const d of rig.disposables) d.dispose();
+        return;
+      }
+      this.rig = rig;
+      this.group.add(rig.root);
+      this.anim = new MixamoAnimationController(rig.modelRoot, rig.clips);
+      this.anim.play('idle', { fadeDuration: 0.12 });
+
+      // Apply latest appearance if updated during async load
+      applyAppearanceToRig(this.rig, this.appearance, 'shooter');
+
+      this.unsubSecondary = onSecondaryMixamoClipsReady((extraClips) => {
+        if (this.disposed || !this.anim) return;
+        this.anim.registerClips(extraClips);
+      });
+    } catch {
+      // Handled gracefully
+    }
+  }
+
+  public syncIdentity(identity: PlayerIdentity): void {
+    const next = resolveCharacterAppearance(identity, 'shooter');
+    const key = JSON.stringify(next);
+    if (key === this.appearanceKey) return;
+    this.appearanceKey = key;
+    this.appearance = next;
+    this.recomputeApproachGeometry();
+    if (this.rig) {
+      applyAppearanceToRig(this.rig, next, 'shooter');
+    }
+  }
+
+  public isLoaded(): boolean {
+    return this.rig !== null;
+  }
+
+  public getHandsWorldMidpoint(target: THREE.Vector3): THREE.Vector3 {
+    if (this.rig) {
+      const lh = this.rig.bones.get('LeftHand');
+      const rh = this.rig.bones.get('RightHand');
+      if (lh && rh) {
+        const a = new THREE.Vector3();
+        const b = new THREE.Vector3();
+        lh.getWorldPosition(a);
+        rh.getWorldPosition(b);
+        return target.copy(a).add(b).multiplyScalar(0.5);
+      }
+    }
+    return target.copy(this.group.position).add(new THREE.Vector3(0, 1.9, 0));
+  }
+
+  public reset(): void {
+    this.recomputeApproachGeometry();
+    this.group.position.copy(this.startPos);
+    this.group.rotation.set(0, this.startYaw, 0);
+    this.anim?.play('idle', { fadeDuration: 0.2, timeScale: 1.0 });
+  }
+
+  public updateIdle(dt: number, locked: boolean): void {
+    this.idleElapsed += dt;
+    this.group.position.copy(this.startPos);
+    this.group.rotation.set(0, this.startYaw + Math.sin(this.idleElapsed * 0.85) * 0.025, 0);
+
+    if (!this.anim) return;
+    if (locked) {
+      this.anim.play('idle', { fadeDuration: 0.25, timeScale: 0.95 });
+    } else {
+      const cycle = Math.floor(this.idleElapsed / 6) % 2;
+      this.anim.play(cycle === 0 ? 'idle' : 'look_around', { fadeDuration: 0.35, timeScale: 0.9 });
+    }
+    this.anim.update(dt);
+  }
+
+  public updateReveal(dt: number, t: number, reveal: AuthorisedRevealPayload): void {
+    const approachDur = reveal.timing.approachDurationSec;
+    const kickDur = reveal.timing.kickSwingDurationSec;
+    const contactTime = approachDur + kickDur * 0.55;
+    const shotMeta = getZoneMetadata(reveal.revealedShooterZone);
+    const aimBiasX = shotMeta.worldCenter.x / 2.35;
+    const sideSign = reveal.dominantFoot === 'right' ? -1 : 1;
+
+    if (t < approachDur) {
+      const u = Math.min(1, Math.max(0, t / approachDur));
+      const prog = computeRunUpProgress(reveal.runUpStyle, u);
+      this.group.position.lerpVectors(this.startPos, this.strikePos, prog);
+
+      const arcAmp = reveal.runUpStyle === 'angled' ? 0.45 : 0.22;
+      this.group.position.x += sideSign * Math.sin(prog * Math.PI) * arcAmp;
+      this.group.rotation.y = this.startYaw - sideSign * prog * 0.14;
+
+      const isPaused =
+        (reveal.runUpStyle === 'stutter_step' && u > 0.48 && u < 0.68) ||
+        (reveal.runUpStyle === 'stop_and_go' && u > 0.68 && u < 0.82);
+
+      if (this.anim) {
+        const clip = isPaused ? 'idle' : u < 0.25 || reveal.runUpStyle === 'slow_deliberate' ? 'walking' : 'running';
+        this.anim.play(clip, { fadeDuration: 0.12, timeScale: isPaused ? 0.5 : 1.0 + prog * 0.32 });
+        this.anim.update(dt);
+      }
+      if (this.rig) {
+        const prep = Math.max(0, (u - 0.72) / 0.28);
+        if (prep > 0) {
+          applyProceduralBoneOffsets(
+            this.rig.bones,
+            evaluateShooterKickPose(prep * 0.32, reveal.dominantFoot, reveal.shotTechnique, aimBiasX),
+            prep,
+          );
+        }
+      }
+      return;
+    }
+
+    if (t < approachDur + kickDur + 0.42) {
+      const uKick = Math.min(1, (t - approachDur) / (kickDur + 0.25));
+      const postContact = Math.max(0, (t - contactTime) / 0.52);
+      this.group.position.lerpVectors(this.strikePos, this.followThroughPos, Math.min(1, postContact));
+      this.group.rotation.y = this.startYaw - sideSign * (0.14 + Math.min(1, postContact) * 0.26) + aimBiasX * 0.08;
+
+      if (this.anim) {
+        this.anim.play('running', { fadeDuration: 0.1, timeScale: 0.5 });
+        this.anim.update(dt);
+      }
+      if (this.rig) {
+        applyProceduralBoneOffsets(
+          this.rig.bones,
+          evaluateShooterKickPose(0.28 + uKick * 0.72, reveal.dominantFoot, reveal.shotTechnique, aimBiasX),
+          1.0,
+        );
+      }
+      return;
+    }
+
+    // Post-shot celebration or reaction
+    const impactTime = contactTime + reveal.ballTrajectory.flightDurationSec;
+    const postT = Math.max(0, t - impactTime);
+    const isGoal = reveal.officialOutcome === 'GOAL';
+
+    this.group.position.copy(this.followThroughPos);
+    if (isGoal) {
+      const jog = Math.min(1, postT / 1.4);
+      this.group.position.x = this.followThroughPos.x + jog * 1.5;
+      this.group.position.z = this.followThroughPos.z - jog * 0.75;
+      this.group.rotation.y = Math.PI * 0.4;
+      if (this.anim) {
+        this.anim.play(postT > 0.55 ? 'happy_hand_gesture' : 'happy_walk', { fadeDuration: 0.24, timeScale: 1.0 });
+        this.anim.update(dt);
+      }
+    } else {
+      this.group.rotation.y = Math.PI;
+      if (this.anim) {
+        this.anim.play('idle', { fadeDuration: 0.25, timeScale: 0.85 });
+        this.anim.update(dt);
+      }
+    }
+
+    if (this.rig && postT > 0) {
+      applyProceduralBoneOffsets(this.rig.bones, evaluatePostOutcomePose(isGoal, postT), Math.min(1, postT * 2.0));
+    }
+  }
+
+  /**
+   * Drives the 5-stage Championship Victory Ceremony on the pitch center-spot:
+   *  t < 2.2s: Victory dance facing the crowd
+   *  2.2s <= t < 3.8s: Approach & pick up physical 3D trophy
+   *  t >= 3.8s: Lift trophy high overhead in champion pose
+   */
+  public updateCeremony(dt: number, ceremonyElapsed: number): 'dance' | 'pickup' | 'lift' {
+    this.group.position.set(0, 0, 7.6);
+    this.group.rotation.set(0, 0, 0); // Face the broadcast ceremony camera at +Z
+
+    let stage: 'dance' | 'pickup' | 'lift';
+    let stageU: number;
+
+    if (ceremonyElapsed < 2.2) {
+      stage = 'dance';
+      stageU = ceremonyElapsed / 2.2;
+      this.anim?.play('happy_hand_gesture', { fadeDuration: 0.2, timeScale: 1.05 });
+    } else if (ceremonyElapsed < 3.8) {
+      stage = 'pickup';
+      stageU = (ceremonyElapsed - 2.2) / 1.6;
+      this.anim?.play('pick_up_item', { fadeDuration: 0.18, timeScale: 0.9 });
+    } else {
+      stage = 'lift';
+      stageU = Math.min(1, (ceremonyElapsed - 3.8) / 1.2);
+      this.anim?.play('idle', { fadeDuration: 0.2, timeScale: 0.4 });
+    }
+
+    this.anim?.update(dt);
+    if (this.rig) {
+      applyProceduralBoneOffsets(this.rig.bones, evaluateTrophyCeremonyPose(stage, stageU), 1.0);
+    }
+    return stage;
+  }
+
+  public getWorldPosition(target: THREE.Vector3): THREE.Vector3 {
+    return target.copy(this.group.position);
+  }
+
+  public dispose(): void {
+    this.disposed = true;
+    this.unsubSecondary?.();
+    this.anim?.dispose();
+    if (this.rig) {
+      for (const d of this.rig.disposables) d.dispose();
+    }
+  }
+}

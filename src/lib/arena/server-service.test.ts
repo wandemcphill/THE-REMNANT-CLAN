@@ -965,7 +965,11 @@ describe("ArenaServerService", () => {
     });
     expect(pcEnd.status).toBe("completed");
     const pcRec = await service.getMatchRecord("pc-life-1");
-    expect(pcRec?.engine.gameType === "penalty_clash" ? pcRec.engine.winnerId : null).toBe("u1");
+    expect(
+      pcRec?.engine.gameType === "penalty_clash" && pcRec.engine.format !== "shootout"
+        ? pcRec.engine.winnerId
+        : null,
+    ).toBe("u1");
 
     // 2. Drop Zone: host completes match and computes winnerId
     const dz = createDropZoneState({ matchId: "dz-life-1", playerIds: ["u1", "u2"] });

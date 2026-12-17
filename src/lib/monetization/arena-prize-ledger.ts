@@ -56,6 +56,9 @@ export function extractArenaWinnerUserId(
     case "dice_race":
       return engine.state.winnerId ?? null;
     case "penalty_clash":
+      if (engine.format === "shootout") {
+        return engine.state.winner ? engine.state.seats[engine.state.winner].userId : null;
+      }
       return engine.winnerId ?? null;
     case "drop_zone":
     case "roll_and_drop":

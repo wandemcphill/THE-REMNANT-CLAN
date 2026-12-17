@@ -1,0 +1,172 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Difficulty, RulesetId } from "@/lib/games/ludo/types";
+import { LudoApi } from "@/lib/ludo/client/api";
+import { LudoBridgeHost } from "@/lib/ludo/client/bridge-host";
+import { LudoGameSession, type SessionStatus } from "@/lib/ludo/client/game-session";
+import { loadSettings, saveSettings, QUALITY_TIERS, type LudoClientSettings } from "@/lib/ludo/client/settings";
+
+export type LudoPlayMode =
+  | { kind: "online"; matchId: string }
+  | { kind: "offline"; rulesetId: RulesetId; playerCount: 2 | 3 | 4; difficulty: Difficulty };
+
+interface LudoSessionContextValue {
+  status: SessionStatus;
+  /** True once the Godot iframe completed the HOST_INIT handshake. */
+  gameReady: boolean;
+  /** False until the player's owned themes have been loaded (the frame is mounted after this). */
+  bootReady: boolean;
+  settings: LudoClientSettings;
+  updateSettings: (patch: Partial<LudoClientSettings>) => void;
+  /** Attach the iframe element. Must be called by the frame component. */
+  setFrame: (el: HTMLIFrameElement | null) => void;
+  /** Changes on reconnect so the iframe is remounted (a new bridge nonce needs a fresh game instance). */
+  frameKey: number;
+  reconnect: () => void;
+}
+
+const Ctx = createContext<LudoSessionContextValue | null>(null);
+
+export function useLudoSession(): LudoSessionContextValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useLudoSession must be used inside <LudoGameProvider>");
+  return v;
+}
+
+const INITIAL_STATUS: SessionStatus = { phase: "connecting", role: null, message: "Connecting...", completed: false };
+
+/**
+ * Owns the trusted half of the bridge: it creates the bridge host (origin/source/nonce checks) and, for online
+ * matches, the game session (polling + intent relay). The Godot iframe only ever talks to this provider through
+ * postMessage. Offline (vs Computer) play needs no session: the game runs its own local engine and nothing it
+ * does can touch a wallet, a ranking or a statistic.
+ */
+export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPlayMode; viewerName: string; children: ReactNode }) {
+  const router = useRouter();
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const hostRef = useRef<LudoBridgeHost | null>(null);
+  const [status, setStatus] = useState<SessionStatus>(INITIAL_STATUS);
+  const [gameReady, setGameReady] = useState(false);
+  const [bootReady, setBootReady] = useState(false);
+  const [settings, setSettings] = useState<LudoClientSettings>(() => loadSettings());
+  const settingsRef = useRef(settings);
+  const [epoch, setEpoch] = useState(0);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  const setFrame = useCallback((el: HTMLIFrameElement | null) => {
+    frameRef.current = el;
+  }, []);
+
+  const modeKey = mode.kind === "online" ? `online:${mode.matchId}` : `offline:${mode.rulesetId}:${mode.playerCount}:${mode.difficulty}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus(mode.kind === "online" ? INITIAL_STATUS : { phase: "live", role: null, message: "Playing against the computer.", completed: false });
+    setGameReady(false);
+    setBootReady(false);
+    const origin = window.location.origin;
+    const api = new LudoApi();
+    let session: LudoGameSession | null = null;
+    let host: LudoBridgeHost | null = null;
+    let onMessage: ((e: MessageEvent) => void) | null = null;
+
+    void (async () => {
+      // Owned themes come from the server catalogue; an unauthenticated visitor playing offline just gets the starters.
+      const themes = await api.themes();
+      if (cancelled) return;
+      const catalogue = themes.ok ? themes.items : [];
+      const initData = () => ({
+        profile: { displayName: viewerName.slice(0, 24) },
+        ownedThemeIds: catalogue.filter((t) => t.owned).map((t) => t.id),
+        equipped: themes.ok ? themes.equipped : {},
+        themes: catalogue.map((t) => ({ id: t.id, name: t.name, kind: t.kind, palette: t.palette })),
+        ...(mode.kind === "online"
+          ? { mode: "online" }
+          : { mode: "offline", offline: { rulesetId: mode.rulesetId, playerCount: mode.playerCount, difficulty: mode.difficulty } }),
+      });
+
+      let hostSend: (type: Parameters<LudoBridgeHost["send"]>[0], data: unknown) => boolean = () => false;
+      if (mode.kind === "online") {
+        session = new LudoGameSession({
+          matchId: mode.matchId,
+          api,
+          navigate: (href) => router.push(href),
+          onStatus: setStatus,
+          send: (type, data) => hostSend(type, data),
+          lowData: () => settingsRef.current.lowData,
+          isHidden: () => document.visibilityState === "hidden",
+        });
+      }
+      const s = session;
+      host = new LudoBridgeHost({
+        frameWindow: () => frameRef.current?.contentWindow ?? null,
+        hostOrigin: origin,
+        initialSettings: { ...settingsRef.current },
+        initData,
+        handlers: {
+          onHandshake: () => {
+            setGameReady(true);
+            s?.onGameReady();
+          },
+          onGameAction: (a) => void s?.handleGameAction(a),
+          onUiRequest: (kind, payload) => {
+            if (kind === "SETTINGS_CHANGED") {
+              const tier = payload.qualityTier;
+              if (typeof tier === "string" && (QUALITY_TIERS as readonly string[]).includes(tier)) {
+                setSettings((prev) => {
+                  const next = { ...prev, qualityTier: tier as LudoClientSettings["qualityTier"] };
+                  saveSettings(next);
+                  return next;
+                });
+              }
+              return;
+            }
+            if (s) return void s.handleUiRequest(kind, payload);
+            if (kind === "LEAVE_MATCH") router.push(payload.destination === "themes" ? "/ludo?tab=themes" : "/ludo");
+          },
+        },
+      });
+      const h = host;
+      hostSend = (type, data) => h.send(type, data);
+      hostRef.current = h;
+      onMessage = (e: MessageEvent) => {
+        h.handleMessage({ origin: e.origin, source: e.source, data: e.data });
+      };
+      window.addEventListener("message", onMessage);
+      setBootReady(true);
+      void s?.start();
+    })();
+
+    return () => {
+      cancelled = true;
+      if (onMessage) window.removeEventListener("message", onMessage);
+      session?.stop();
+      hostRef.current = null;
+    };
+    // `mode` is captured through modeKey so a fresh object with the same values does not restart the game.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeKey, viewerName, router, epoch]);
+
+  const updateSettings = useCallback((patch: Partial<LudoClientSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveSettings(next);
+      hostRef.current?.updateSettings({ ...next });
+      hostRef.current?.send("SETTINGS_UPDATE", { ...next });
+      return next;
+    });
+  }, []);
+
+  const reconnect = useCallback(() => setEpoch((n) => n + 1), []);
+
+  const value = useMemo<LudoSessionContextValue>(
+    () => ({ status, gameReady, bootReady, settings, updateSettings, setFrame, frameKey: epoch, reconnect }),
+    [status, gameReady, bootReady, settings, updateSettings, setFrame, epoch, reconnect]
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

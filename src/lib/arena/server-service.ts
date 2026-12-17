@@ -34,6 +34,7 @@ import {
 } from "@/lib/monetization/arena-prize-ledger";
 import { recordVerifiedMatchOutcome } from "@/lib/progression/progression-service";
 import { tickTycoon } from "@/lib/games/property-tycoon/engine";
+import { isRatedMatch, scoresByUser } from "@/lib/penalty-clash/shootout";
 
 /** Persist the Property Tycoon play clock at least this often while a match is live. */
 const TYCOON_CLOCK_PERSIST_MS = 15_000;
@@ -152,6 +153,8 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
       round:
         rec.engine.gameType === "quiz_arena"
           ? rec.engine.state.roundIndex + 1
+          : rec.engine.gameType === "penalty_clash" && rec.engine.format === "shootout"
+            ? rec.engine.state.attempts.length + 1
           : rec.engine.gameType === "quiz_game_show" || rec.engine.gameType === "penalty_clash"
             ? rec.engine.state.round
             : rec.engine.gameType === "dice_race"
@@ -172,7 +175,11 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
           : rec.engine.gameType === "chase"
             ? [...rec.engine.state.participantIds]
             : rec.engine.gameType === "penalty_clash"
-              ? [rec.engine.state.shooterId, rec.engine.state.keeperId]
+              ? rec.engine.format === "shootout"
+                ? [rec.engine.state.seats.home.userId, rec.engine.state.seats.away.userId].filter(
+                    (id): id is string => typeof id === "string",
+                  )
+                : [rec.engine.state.shooterId, rec.engine.state.keeperId]
               : rec.engine.gameType === "quiz_game_show"
                 ? rec.engine.state.contestants.map((c) => c.userId)
                 : rec.engine.gameType === "dice_race"
@@ -247,10 +254,20 @@ export function measureSerializedBytes(payload: unknown): number {
   return new TextEncoder().encode(json).byteLength;
 }
 
+export interface ArenaServiceHooks {
+  /**
+   * Best-effort, idempotent callback fired once a match reaches `completed` (after the outcome is
+   * committed). Product modules (Penalty Clash stats, tournaments, trophies) use it so the generic
+   * Arena stays free of product-specific persistence.
+   */
+  onMatchCompleted?: (record: ArenaMatchRecord) => Promise<void>;
+}
+
 export class ArenaServerService {
   constructor(
     private readonly store: ArenaStoreAdapter,
-    private readonly prizeLedger: ArenaPrizeLedgerPort | null = null
+    private readonly prizeLedger: ArenaPrizeLedgerPort | null = null,
+    private readonly hooks: ArenaServiceHooks = {}
   ) {}
 
   /** Read the authoritative match record for trusted server-side policy decisions. */
@@ -458,6 +475,8 @@ export class ArenaServerService {
             continue;
           }
         }
+        // Penalty Clash shootouts are deliberately NOT auto-completed here: a match that has seen no
+        // activity for the stale window means both seats are gone, so it is cancelled (no rating).
         if (record.status === "live" && record.engine.gameType === "chase") {
           record = await this.applyDueChaseTimeout(record, nowMs);
           if (record.status === "completed") {
@@ -656,6 +675,14 @@ export class ArenaServerService {
         throw new Error(`Arena match ${input.matchId} is ${record.status}`);
       }
     }
+    const isShootoutTimeout =
+      input.action.gameType === "penalty_clash" && input.action.type === "force_timeout";
+    if (!isShootoutTimeout) {
+      record = await this.applyDueShootoutTimeout(record, input.occurredAtMs);
+      if (record.status === "cancelled" || record.status === "completed") {
+        throw new Error(`Arena match ${input.matchId} is ${record.status}`);
+      }
+    }
 
     const prior = record.processedActions[input.clientActionId];
     if (prior) {
@@ -734,6 +761,13 @@ export class ArenaServerService {
 
     if (nextStatus === "completed") {
       await this.recordCompletionProgression(updated, input.occurredAtMs);
+      if (this.hooks.onMatchCompleted) {
+        try {
+          await this.hooks.onMatchCompleted(updated);
+        } catch {
+          // Product hooks are idempotent and best-effort; the committed outcome is never rolled back.
+        }
+      }
     }
 
     return {
@@ -759,6 +793,7 @@ export class ArenaServerService {
     // rounds so multi-account matches can reach `completed` and release the queue.
     record = await this.applyDueQuizTimeout(record, input.nowMs);
     record = await this.applyDueChaseTimeout(record, input.nowMs);
+    record = await this.applyDueShootoutTimeout(record, input.nowMs);
     record = await this.applyDueTycoonTick(record, input.nowMs);
 
     const events = record.events;
@@ -797,6 +832,7 @@ export class ArenaServerService {
         activeQuestion: null,
         submissions: {},
         penaltyRound: null,
+        penaltyShootout: undefined,
         winnerId: null,
         upcomingQuestionCount: 0,
         broadcastPending: true,
@@ -859,7 +895,12 @@ export class ArenaServerService {
     if (engine.gameType === "quiz_game_show" && engine.state.phase === "completed") {
       return "completed";
     }
-    if (engine.gameType === "penalty_clash" && engine.status === "completed") return "completed";
+    if (engine.gameType === "penalty_clash") {
+      if (engine.format === "shootout") {
+        return engine.state.status === "completed" ? "completed" : "live";
+      }
+      if (engine.status === "completed") return "completed";
+    }
     if (engine.gameType === "dice_race" && engine.state.status === "completed") return "completed";
     if (engine.gameType === "drop_zone" && engine.state.status === "completed") return "completed";
     if (engine.gameType === "roll_and_drop" && engine.state.status === "completed") {
@@ -896,6 +937,11 @@ export class ArenaServerService {
           engine.state.contestants.map((c) => [c.userId, c.score])
         );
         isRanked = engine.state.contestants.length >= 2;
+      } else if (engine.gameType === "penalty_clash" && engine.format === "shootout") {
+        // Only decided human-vs-human ranked shootouts feed ratings; AI, career, practice, drills,
+        // forfeits and unranked friend rooms never touch Glicko.
+        scoresMap = scoresByUser(engine.state);
+        isRanked = isRatedMatch(engine.state);
       } else if (engine.gameType === "penalty_clash") {
         scoresMap = engine.scores;
         isRanked = Object.keys(engine.scores).length >= 2;
@@ -980,6 +1026,70 @@ export class ArenaServerService {
       }
     }
     return (await this.store.getMatch(record.matchId)) ?? record;
+  }
+
+  /**
+   * Penalty Clash shootouts: when an attempt's lock deadline has passed, the server auto-selects
+   * the missing hidden choices (seeded, never client-influenced) so an AFK seat cannot freeze a
+   * match. Each overdue attempt is closed at its own deadline so a long absence replays in order.
+   * The clientActionId is deterministic per (attempt, deadline) so concurrent workers dedupe.
+   */
+  private async applyDueShootoutTimeout(
+    record: ArenaMatchRecord,
+    nowMs: number
+  ): Promise<ArenaMatchRecord> {
+    let current = record;
+    for (let step = 0; step < 12; step += 1) {
+      if (current.status !== "live") return current;
+      const engine = current.engine;
+      if (engine.gameType !== "penalty_clash" || engine.format !== "shootout") return current;
+      const state = engine.state;
+      if (state.status !== "live" || state.deadlineMs === null || nowMs < state.deadlineMs) {
+        return current;
+      }
+      const actorId = state.seats.home.userId ?? state.seats.away.userId;
+      if (!actorId) return current;
+      const attemptNo = state.attempts.length + 1;
+      const clientActionId = `pc-timeout:${current.matchId}:a${attemptNo}:${state.deadlineMs}`;
+      if (current.processedActions[clientActionId]) {
+        const fresh = await this.store.getMatch(current.matchId);
+        if (!fresh) return current;
+        if (
+          fresh.engine.gameType === "penalty_clash" &&
+          fresh.engine.format === "shootout" &&
+          fresh.engine.state.attempts.length + 1 === attemptNo
+        ) {
+          return fresh;
+        }
+        current = fresh;
+        continue;
+      }
+      try {
+        await this.dispatchCommand({
+          matchId: current.matchId,
+          clientActionId,
+          occurredAtMs: Math.max(state.deadlineMs, 0),
+          action: { gameType: "penalty_clash", type: "force_timeout", userId: actorId },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        if (!/TRC_ARENA_STALE_STATE|changed concurrently|stale state|is completed|is cancelled|not passed/i.test(message)) {
+          throw err;
+        }
+      }
+      const fresh = await this.store.getMatch(current.matchId);
+      if (!fresh) return current;
+      if (
+        fresh.engine.gameType === "penalty_clash" &&
+        fresh.engine.format === "shootout" &&
+        fresh.engine.state.attempts.length + 1 === attemptNo &&
+        fresh.engine.state.status === "live"
+      ) {
+        return fresh;
+      }
+      current = fresh;
+    }
+    return current;
   }
 
   private async applyDueChaseTimeout(

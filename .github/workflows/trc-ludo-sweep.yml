@@ -1,0 +1,70 @@
+name: TRC Ludo Sweep
+
+# Auto-plays expired Ludo turns, forfeits disconnected seats, expires lobbies and queue tickets, launches and
+# advances tournaments, and retries unsettled fee/theme postings via POST /api/ludo/process-due.
+#
+# Required GitHub Actions secrets (owner-configured; never commit values):
+#   TRC_APP_URL                 - origin of the deployed app, e.g. https://theremnantclan.com
+#   TRC_FINANCE_WORKER_SECRET   - same value as the host env TRC_FINANCE_WORKER_SECRET
+#
+# Scheduled runs skip (exit 0) when secrets are missing or when Ludo is gated (HTTP 503 while TRC_LUDO_ENABLED=0).
+# workflow_dispatch fails loudly when secrets are missing.
+# GitHub cron has a 5 minute floor and is best-effort; the match service also settles due turns lazily on every
+# snapshot/action, so a delayed sweep never blocks live play.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-ludo-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep-ludo:
+    name: Call Ludo sweeper endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/ludo/process-due
+        env:
+          TRC_APP_URL: ${{ secrets.TRC_APP_URL }}
+          TRC_FINANCE_WORKER_SECRET: ${{ secrets.TRC_FINANCE_WORKER_SECRET }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TRC_APP_URL:-}" ] || [ -z "${TRC_FINANCE_WORKER_SECRET:-}" ]; then
+            echo "TRC_APP_URL and/or TRC_FINANCE_WORKER_SECRET are not configured in repository secrets."
+            if [ "$IS_DISPATCH" = "1" ]; then
+              echo "Failing workflow_dispatch so the operator notices."
+              exit 1
+            fi
+            echo "Skipping scheduled run until the owner configures both secrets."
+            exit 0
+          fi
+
+          BASE="${TRC_APP_URL%/}"
+          URL="${BASE}/api/ludo/process-due"
+          echo "Calling ${URL}"
+
+          HTTP_CODE=$(curl -sS -o /tmp/trc-ludo-sweep.json -w "%{http_code}" \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-trc-worker-secret: ${TRC_FINANCE_WORKER_SECRET}" \
+            --data "{}" \
+            "$URL")
+
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/trc-ludo-sweep.json || true
+          echo
+          if [ "$HTTP_CODE" = "503" ] && [ "$IS_DISPATCH" = "0" ]; then
+            echo "Ludo is currently gated (503); skipping scheduled sweep cleanly."
+            exit 0
+          fi
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi
