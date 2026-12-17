@@ -20,6 +20,7 @@ import {
   MessageSquare,
   Spade,
   HeartHandshake,
+  Compass,
 } from "lucide-react";
 import {
   isPlatformOwnerRole,
@@ -190,6 +191,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     icon: Scale,
     group: "traders_safety",
     ownerOnly: true,
+  },
+  {
+    href: "/admin/japa",
+    label: "JAPA desk",
+    icon: Compass,
+    group: "traders_safety",
+    adminOnly: true,
   },
   {
     href: "/admin/resets",

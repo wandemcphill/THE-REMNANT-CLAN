@@ -8,6 +8,7 @@ import {
   JapaLoadingScreen,
   JapaMessageScreen,
 } from './JapaStageScreens';
+import { reportJapaEvent } from '@/lib/japa/telemetry';
 
 type GateState = 'checking' | 'ready' | 'no_webgl2' | 'touch_only';
 
@@ -37,6 +38,7 @@ export function JapaDeviceGate({ children }: { children: ReactNode }) {
 
   const runChecks = useCallback(() => {
     if (!supportsWebGl2()) {
+      reportJapaEvent('webgl_unsupported');
       setState('no_webgl2');
       return;
     }
@@ -83,7 +85,10 @@ export function JapaDeviceGate({ children }: { children: ReactNode }) {
           <Link href="/" className={JAPA_ACTION_PRIMARY}>
             Back to HQ
           </Link>
-          <button type="button" onClick={() => setState('ready')} className={JAPA_ACTION_SECONDARY}>
+          <button type="button" onClick={() => {
+              reportJapaEvent('touch_only_opened_anyway');
+              setState('ready');
+            }} className={JAPA_ACTION_SECONDARY}>
             Open anyway
           </button>
         </>

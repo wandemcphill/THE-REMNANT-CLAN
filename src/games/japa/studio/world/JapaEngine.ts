@@ -1,3 +1,4 @@
+import type { JapaQuestHostPort, QuestClaimRequest } from '@/lib/japa/quests';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
@@ -226,6 +227,8 @@ export class JapaEngine {
   private phase7HostPort: JapaPhase7HostPort;
   private phase8HostPort: JapaPhase8HostPort;
   private phase9HostPort: JapaPhase9HostPort;
+  /** TRC patch: server-claimed quest rewards (see japa/reports/studio-quest-reward-claim-request.md). */
+  private questHostPort?: JapaQuestHostPort;
   private callbacks: EngineCallbacks;
 
   private isSoftwareGl: boolean;
@@ -372,7 +375,9 @@ export class JapaEngine {
     phase7HostPort?: JapaPhase7HostPort,
     phase8HostPort?: JapaPhase8HostPort,
     phase9HostPort?: JapaPhase9HostPort,
+    questHostPort?: JapaQuestHostPort,
   ) {
+    this.questHostPort = questHostPort;
     this.container = container;
     this.hostAdapter = hostAdapter;
     this.callbacks = callbacks;
@@ -2897,7 +2902,11 @@ export class JapaEngine {
     if (!res.changed) return;
     this.questDispatchState = res.state;
     saveQuestDispatchState(this.questDispatchState);
-    this.applyQuestRewardsToHudState(res.favorDelta, res.standingDelta, res.civicDelta);
+    this.applyQuestRewardsToHudState(res.favorDelta, res.standingDelta, res.civicDelta, {
+      questId,
+      kind: 'decision',
+      choiceId,
+    });
     this.syncQuestBeacon();
     this.audio.playInteractCue('furniture');
     if (res.toastMessage) {
@@ -2958,7 +2967,15 @@ export class JapaEngine {
     favorDelta: number,
     standingDelta: number,
     civicDelta: number,
+    claim?: QuestClaimRequest,
   ): void {
+    if (this.questHostPort) {
+      // TRC server grants the reward from the quest catalogue and returns the updated ledgers.
+      if (claim && (favorDelta > 0 || standingDelta > 0 || civicDelta > 0)) {
+        void this.claimQuestRewardFromServer(claim);
+      }
+      return;
+    }
     if (favorDelta > 0) {
       this.sharedState = {
         ...this.sharedState,
@@ -2986,12 +3003,35 @@ export class JapaEngine {
     }
   }
 
+  private async claimQuestRewardFromServer(claim: QuestClaimRequest): Promise<void> {
+    const port = this.questHostPort;
+    if (!port) return;
+    try {
+      const result = await port.claimQuestReward(claim);
+      if (result.states) {
+        this.identityState = result.states.identity;
+        this.sharedState = result.states.shared;
+        this.consequencesState = result.states.consequences;
+        this.emitHudSnapshot(true);
+      }
+      if (!result.ok) {
+        this.showToast('That quest reward could not be saved. Try again later.');
+      }
+    } catch {
+      this.showToast('That quest reward could not be saved. Try again later.');
+    }
+  }
   private processQuestWorldEvent(event: WorldQuestEvent): void {
     const res = evaluateWorldEventForQuests(this.questDispatchState, event);
     if (!res.changed) return;
     this.questDispatchState = res.state;
     saveQuestDispatchState(this.questDispatchState);
-    this.applyQuestRewardsToHudState(res.favorDelta, res.standingDelta, res.civicDelta);
+    this.applyQuestRewardsToHudState(
+      res.favorDelta,
+      res.standingDelta,
+      res.civicDelta,
+      res.completedQuestId ? { questId: res.completedQuestId, kind: 'complete' } : undefined,
+    );
     this.syncQuestBeacon();
     if (res.toastMessage) {
       this.showToast(res.toastMessage);

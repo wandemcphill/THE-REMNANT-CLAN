@@ -1,36 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { assertCitySelectableAsStart } from '@/lib/japa/cities';
+import { requireAdultJapaPlayer } from '@/lib/japa/server/session';
 
 async function requireUserAndPlayer(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: NextResponse.json({ error: 'Sign in required' }, { status: 401 }) };
-
-  let player = await supabase
-    .from('japa_players')
-    .select('id, trc_user_id')
-    .eq('trc_user_id', user.id)
-    .maybeSingle();
-
-  if (player.error) {
-    return { error: NextResponse.json({ error: player.error.message }, { status: 500 }) };
-  }
-
-  if (!player.data) {
-    const inserted = await supabase
-      .from('japa_players')
-      .insert({ trc_user_id: user.id })
-      .select('id, trc_user_id')
-      .single();
-    if (inserted.error) {
-      return { error: NextResponse.json({ error: inserted.error.message }, { status: 500 }) };
-    }
-    player = inserted;
-  }
-
-  return { user, player: player.data! };
+  // Adults only: the gate also answers 401 (signed out), 403 AGE_REQUIRED and 403 UNDERAGE.
+  return requireAdultJapaPlayer(supabase);
 }
 
 function mapCharacter(row: {
@@ -60,7 +35,7 @@ function mapCharacter(row: {
 export async function GET() {
   const supabase = await createClient();
   const gate = await requireUserAndPlayer(supabase);
-  if ('error' in gate && gate.error) return gate.error;
+  if ('error' in gate) return gate.error;
 
   const { data, error } = await supabase
     .from('japa_characters')
@@ -79,7 +54,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   const supabase = await createClient();
   const gate = await requireUserAndPlayer(supabase);
-  if ('error' in gate && gate.error) return gate.error;
+  if ('error' in gate) return gate.error;
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') {

@@ -1,8 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useMemo } from 'react';
-import { createJapaProductionBridge, type JapaPlatformBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
+import { useEffect, useMemo } from 'react';
+import { createJapaProductionBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
 import { TrcJapaHostAdapter } from '@/lib/japa/trcHostAdapter';
 import { TrcPhase2HostPort } from '@/lib/japa/trcPhase2HostPort';
 import { TrcPhase3HostPort } from '@/lib/japa/trcPhase3HostPort';
@@ -12,6 +12,8 @@ import { TrcPhase6HostPort } from '@/lib/japa/trcPhase6HostPort';
 import { TrcPhase7HostPort } from '@/lib/japa/trcPhase7HostPort';
 import { TrcPhase8HostPort } from '@/lib/japa/trcPhase8HostPort';
 import { TrcPhase9HostPort } from '@/lib/japa/trcPhase9HostPort';
+import { TrcQuestHostPort } from '@/lib/japa/trcQuestHostPort';
+import { reportJapaEvent } from '@/lib/japa/telemetry';
 import { JapaDeviceGate } from './JapaDeviceGate';
 import { JapaErrorBoundary } from './JapaErrorBoundary';
 import { JapaLoadingScreen } from './JapaStageScreens';
@@ -24,16 +26,11 @@ const JapaWorldModule = dynamic(
   },
 );
 
-/** Default adult age until TRC supplies a verified date of birth; Phase 4/5 ports require >= 18. */
-const DEFAULT_ADULT_AGE = 26;
-
 function MountedJapaModule({
   identity,
-  bridge,
   hostAdapter,
 }: {
   identity: JapaTrcIdentity;
-  bridge: JapaPlatformBridge;
   hostAdapter: TrcJapaHostAdapter;
 }) {
   // Host ports read local storage, so build them only once the device gate has passed.
@@ -43,25 +40,23 @@ function MountedJapaModule({
     const characterId = id.playerCharacterId;
     const cityId = saved?.cityId ?? 'lagos';
     const displayName = identity.displayName || identity.username;
+    // Every phase is held by the TRC server. The member's real age is read there from their locked date of birth.
     return {
-      phase2HostPort: new TrcPhase2HostPort(identity, bridge, characterId, cityId, saved?.timeOfDay ?? 16.2),
-      phase3HostPort: new TrcPhase3HostPort(
-        identity,
-        bridge,
-        characterId,
-        displayName,
-        cityId,
-        saved?.playerCharacterPreset,
-      ),
-      phase4HostPort: new TrcPhase4HostPort(identity, bridge, characterId, cityId, DEFAULT_ADULT_AGE),
-      phase5HostPort: new TrcPhase5HostPort(identity, bridge, characterId, displayName, cityId, DEFAULT_ADULT_AGE),
-      phase6HostPort: new TrcPhase6HostPort(identity, bridge, characterId, cityId),
-      phase7HostPort: new TrcPhase7HostPort(identity, bridge, characterId, cityId),
-      phase8HostPort: new TrcPhase8HostPort(identity, bridge, characterId, cityId),
-      phase9HostPort: new TrcPhase9HostPort(identity, bridge, characterId, cityId),
+      phase2HostPort: new TrcPhase2HostPort(characterId, cityId, saved?.timeOfDay ?? 16.2),
+      phase3HostPort: new TrcPhase3HostPort(characterId, displayName, cityId, saved?.playerCharacterPreset),
+      phase4HostPort: new TrcPhase4HostPort(characterId, cityId),
+      phase5HostPort: new TrcPhase5HostPort(characterId, displayName, cityId),
+      phase6HostPort: new TrcPhase6HostPort(characterId, cityId),
+      phase7HostPort: new TrcPhase7HostPort(characterId, cityId),
+      phase8HostPort: new TrcPhase8HostPort(characterId, cityId),
+      phase9HostPort: new TrcPhase9HostPort(characterId, cityId),
+      questHostPort: new TrcQuestHostPort(),
     };
-  }, [identity, bridge, hostAdapter]);
-
+  }, [identity, hostAdapter]);
+  useEffect(() => {
+    // The module bundle has loaded and mounted.
+    reportJapaEvent('module_loaded');
+  }, []);
   return <JapaWorldModule hostAdapter={hostAdapter} {...ports} />;
 }
 
@@ -90,7 +85,7 @@ export function JapaGameClient({
     <div className="relative h-full w-full overflow-hidden bg-[#121417]">
       <JapaErrorBoundary>
         <JapaDeviceGate>
-          <MountedJapaModule identity={identity} bridge={bridge} hostAdapter={hostAdapter} />
+          <MountedJapaModule identity={identity} hostAdapter={hostAdapter} />
         </JapaDeviceGate>
       </JapaErrorBoundary>
     </div>

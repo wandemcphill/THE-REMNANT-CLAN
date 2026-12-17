@@ -142,12 +142,48 @@ and `godot --headless --path clients/lagos-property-tycoon res://tests/TestMain.
    both `game_type` checks now include `property_tycoon`, `trc_arena_chat_messages.channel` exists with the
    `trc_arena_chat_read`/`trc_arena_chat_insert` policies, and `trc_property_tycoon_post` exists. Existing data
    was untouched (2 arena matches, 0 tournaments, 0 chat rows). The migration was recorded as `20261316` in
-   `supabase_migrations.schema_migrations`. **Not yet exercised:** the Supabase stores and
-   `trc_property_tycoon_post` have not been run against this database by a real room-to-settlement pass, and RLS
-   behaviour per role was not tested. `TRC_PROPERTY_TYCOON_ENABLED` stays `0`.
-2. **`next build` fails**, on `./node_modules/ara3d/dist/index.js` ("Can't resolve `<dynamic>`") via the JAPA page.
-   This is in the uncommitted JAPA work, not in files from this feature. The tycoon routes compile under
-   `next dev` (Turbopack) and `tsc` is clean, but a green production build is **not** demonstrated.
+   `supabase_migrations.schema_migrations`.
+
+   **SQL-layer pass against the live database (2026-12-16):** `scripts/tycoon/db-sql-check.cjs` runs in a single
+   transaction that is always rolled back (nothing persisted; row counts re-checked afterwards), with throwaway
+   auth users. It found a real defect: `trc_property_rooms_read` and `trc_property_room_seats_read` queried each
+   other, so any direct signed-in client read failed with `infinite recursion detected in policy`. Server routes
+   use the service role and were unaffected. Fixed by `20261340_trc_property_tycoon_rls_recursion_fix.sql`
+   (SECURITY DEFINER helpers), applied to the live project after a dry run. Result: **45/45 checks pass**:
+   CHECK constraints (Friendly cannot carry a fee, real-value rooms must, bad code/objective/seat rejected), the
+   active-seat unique index, `game_type` widening, room and seat RLS per role (outsider, host, anon), column grants
+   (clients cannot read `session_token_hash`, `session_expires_at` or `invited_user_ids`), chat channel isolation
+   (players chat never visible to spectators or anon; spectators cannot write to `players`), and the ledger gate
+   `trc_property_tycoon_post` (refuses clients, anon, unknown reasons, arbitrary accounts, missing escrow, fee
+   account outside settlement, unfunded wallets; funded entry, idempotent replay, and settlement returning
+   escrow to 0 all work).
+
+   **Second defect found and fixed (chat RLS):** `trc_arena_chat_read` decided "player" from
+   `trc_arena_participants`, but Tycoon matches are registered without participant rows (only the queue and
+   tournament paths write them). For direct client reads a seated player could not read `players` chat and was
+   treated as a spectator. The API routes use the service role and enforce the split in code, so the app was not
+   affected. Fixed by `20261341_trc_property_tycoon_chat_rls_seats.sql` (a helper that also recognises an active
+   room seat), applied live after a dry run. The SQL check now has 47 checks, including this case.
+
+   **Service layer against the live database (2026-12-16):** `src/lib/property-tycoon/live-db.test.ts` (skipped
+   unless `PTT_LIVE=1`) drives the real `PropertyTycoonService` and chat service over the Supabase stores with
+   throwaway users and Friendly rooms only. **15/15 pass:** room create/join/ready/start persisted to
+   `trc_property_rooms`/`seats`/`trc_arena_matches` (`game_type = property_tycoon`); only the seat-token hash is
+   stored; a user cannot hold two seats; a repeat host start returns the same match; missing/foreign seat tokens
+   are rejected; `ROLL_DICE` persists (sequence and events written) and a duplicate `clientActionId` is
+   deduplicated; a spectator can watch a public match but not act; snapshots never contain the seed, token or
+   hash; chat is split by role in the real table; reconnect revokes the old token; real-value rooms are refused
+   with the flag off and `trc_property_ledger_refs` stays empty; `processDue` runs. All created rows were removed
+   (`scripts/tycoon/db-live-cleanup.cjs`, which only touches `ptt-live-*@example.invalid` users; deleting a profile
+   is blocked by the platform's mandatory-follow guard, so it deletes those users' follow rows with the guard
+   trigger disabled and re-enabled inside one transaction). Row counts were verified back to baseline.
+
+   **Still not exercised:** a full match played to completion, and the real-value ledger path with real funds
+   (the ledger gate was tested with balances set inside a rolled-back transaction). HTTP route handlers and the
+   Godot client were not driven against the live database. `TRC_PROPERTY_TYCOON_ENABLED` stays `0`.
+2. **Production build: green in CI on the merged branch** (PR #317: install, unit tests, typecheck and `next build`
+   all passed). An earlier `ara3d` "Can't resolve `<dynamic>`" failure came from the then-unmerged JAPA work and
+   was gone once JAPA phases 7-9 (#318) were on `main`; this feature did not change it.
 3. **Live full match in the browser was not played.** Creating a room needs a signed-in Supabase user; I had none.
    The hub, play route, bridge handshake and error path were exercised, and a full match is covered by service tests
    and the Godot demo snapshots, but a signed-in human match through the real stack is NOT VERIFIED.

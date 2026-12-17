@@ -1,12 +1,17 @@
 /**
- * TRC Phase 7 host port — local predictive until `/api/japa/ventures`.
+ * TRC Phase 7 host port — TRC-authoritative via `/api/japa/ventures`.
+ * The server holds the state and re-derives cross-phase context itself.
  * Soft Venture Equity / Support Units only — never TRC Coin / wallet.
  */
 
 import type { CityId } from '@/games/japa/studio/contracts/types';
-import type { JapaPlatformBridge, JapaTrcIdentity } from '@/lib/japa/bridge';
+import { JapaAuthorityClient } from '@/lib/japa/authorityClient';
 import {
-  LocalPredictivePhase7HostPort,
+  JURISDICTION_PROFILES,
+  REMITTANCE_CHANNELS,
+  createInitialVenturesState,
+  listPropertiesForCity,
+  listVenturesForCity,
   type JapaPhase7HostPort,
   type JurisdictionRuleDef,
   type Phase7ActionRequest,
@@ -18,66 +23,37 @@ import {
 } from '@/lib/japa/phase7';
 
 export class TrcPhase7HostPort implements JapaPhase7HostPort {
-  readonly authorityMode = 'local_predictive' as const;
-  private readonly inner: LocalPredictivePhase7HostPort;
+  readonly authorityMode = 'trc_authoritative' as const;
+  private readonly client: JapaAuthorityClient<VenturesState, Phase7ActionResult>;
 
-  constructor(
-    private readonly identity: JapaTrcIdentity,
-    private readonly bridge: JapaPlatformBridge,
-    characterId: string,
-    cityId: CityId,
-  ) {
-    this.inner = new LocalPredictivePhase7HostPort(characterId, cityId);
+  constructor(characterId: string, cityId: CityId) {
+    this.client = new JapaAuthorityClient(
+      '/api/japa/ventures',
+      () => createInitialVenturesState(characterId, cityId),
+    );
   }
 
-  async loadVenturesState(): Promise<VenturesState> {
-    const state = await this.inner.loadVenturesState();
-    void this.mirrorToServer(state);
-    return state;
+  loadVenturesState(): Promise<VenturesState> {
+    return this.client.load();
   }
 
-  async applyPhase7Action(req: Phase7ActionRequest): Promise<Phase7ActionResult> {
-    const result = await this.inner.applyPhase7Action(req);
-    if (result.ok) void this.mirrorToServer(result.state);
-    return result;
+  applyPhase7Action(req: Phase7ActionRequest): Promise<Phase7ActionResult> {
+    return this.client.apply(req);
   }
 
   listProperties(cityId: CityId): PropertyListingDef[] {
-    return this.inner.listProperties(cityId);
+    return listPropertiesForCity(cityId);
   }
 
   listVentures(cityId: CityId): VentureBlueprintDef[] {
-    return this.inner.listVentures(cityId);
+    return listVenturesForCity(cityId);
   }
 
   getJurisdiction(cityId: CityId): JurisdictionRuleDef {
-    return this.inner.getJurisdiction(cityId);
+    return JURISDICTION_PROFILES[cityId];
   }
 
   listRemittanceChannels(): readonly RemittanceChannelDef[] {
-    return this.inner.listRemittanceChannels();
-  }
-
-  private async mirrorToServer(state: VenturesState) {
-    try {
-      const loaded = await this.bridge.loadCharacter();
-      const existing = loaded.status === 'success' && loaded.data ? loaded.data : null;
-      const prevBlob = (existing?.saveBlob as Record<string, unknown> | undefined) ?? {};
-      await this.bridge.saveCharacter({
-        characterId: existing?.characterId,
-        displayName: this.identity.displayName || this.identity.username,
-        cityId: existing?.cityId ?? state.currentCityId ?? ('lagos' as CityId),
-        characterAssetId: existing?.characterAssetId ?? null,
-        appearance: existing?.appearance ?? {},
-        position: existing?.position ?? { x: 0, y: 0, z: 0, yaw: 0 },
-        saveBlob: {
-          ...prevBlob,
-          phase7Ventures: state,
-          schemaPhase7: state.schema,
-        },
-      });
-    } catch {
-      /* local predictive until ventures API */
-    }
+    return REMITTANCE_CHANNELS;
   }
 }

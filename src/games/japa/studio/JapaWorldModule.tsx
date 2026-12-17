@@ -27,6 +27,7 @@ import { PauseModal, TravelModal } from './ui/Modals';
 import { TitleScreen } from './ui/TitleScreen';
 import { JapaEngine } from './world/JapaEngine';
 import type { MinimapMode } from './sim/minimapProjection';
+import type { JapaQuestHostPort } from '@/lib/japa/quests';
 import { createInitialQuestDispatchState, getActiveQuestHudSummary } from './sim/questDispatch';
 import {
   DEFAULT_VITALS,
@@ -125,6 +126,11 @@ export interface JapaWorldModuleProps {
    * Defaults to LocalPredictivePhase9HostPort until `TrcPhase9HostPort` mounts.
    */
   phase9HostPort?: JapaPhase9HostPort;
+  /**
+   * TRC patch (see japa/reports/studio-quest-reward-claim-request.md): when present, quest rewards are
+   * claimed from the TRC server instead of being added to the in-memory HUD state.
+   */
+  questHostPort?: JapaQuestHostPort;
 }
 
 export const JapaWorldModule: React.FC<JapaWorldModuleProps> = ({
@@ -137,6 +143,7 @@ export const JapaWorldModule: React.FC<JapaWorldModuleProps> = ({
   phase7HostPort,
   phase8HostPort,
   phase9HostPort,
+  questHostPort,
 }) => {
   const adapter = useMemo(() => hostAdapter ?? new LocalDevHostAdapter(), [hostAdapter]);
   const identity = useMemo(() => adapter.getAuthenticatedIdentity(), [adapter]);
@@ -422,6 +429,7 @@ export const JapaWorldModule: React.FC<JapaWorldModuleProps> = ({
         phase7HostPort,
         phase8HostPort,
         phase9HostPort,
+        questHostPort,
       );
       engineRef.current = engine;
       const weatherParam =
@@ -457,6 +465,7 @@ export const JapaWorldModule: React.FC<JapaWorldModuleProps> = ({
     phase7HostPort,
     phase8HostPort,
     phase9HostPort,
+    questHostPort,
   ]);
 
   // Global hotkeys (M mute, H dock, N vitals, J career, B bonds, K phone, G shared, U ventures, I civic, O settings, L env, C character, T travel, Esc close hub)
