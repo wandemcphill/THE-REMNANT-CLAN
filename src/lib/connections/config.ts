@@ -36,9 +36,13 @@ export const DEFAULT_CONFIG: ConnectionsConfig = {
       cat("football", "Football buddies", { pillar: "friends" }),
       cat("ladies_night", "Ladies' nights", { pillar: "friends" }),
       cat("gym", "Gym companions", { pillar: "friends" }),
+      cat("track_field", "Track and field partners", { pillar: "friends" }),
+      cat("arcade", "Arcade companions", { pillar: "friends" }),
+      cat("beach", "Beach companions", { pillar: "friends" }),
       cat("restaurant", "Restaurant buddies", { pillar: "friends" }),
       cat("travel", "Travel companions", { pillar: "friends" }),
       cat("gaming", "Gaming friends", { pillar: "friends" }),
+      cat("video_games", "Video game friends", { pillar: "friends" }),
       cat("clubbing", "Clubbing companions", { pillar: "friends" }),
       cat("call_buddies", "Call buddies", { pillar: "friends" }),
       cat("pen_pals", "Pen pals", { pillar: "friends" }),
@@ -68,12 +72,24 @@ export const DEFAULT_CONFIG: ConnectionsConfig = {
       cat("req_call", "Call buddies", { pillar: "friends" }),
       cat("req_travel", "Travel buddies", { pillar: "friends" }),
       cat("req_gym", "Gym partners", { pillar: "friends" }),
+      cat("req_track_field", "Track and field partners", { pillar: "friends" }),
+      cat("req_arcade", "Arcade companions", { pillar: "friends" }),
+      cat("req_beach", "Beach companions", { pillar: "friends" }),
       cat("req_gaming", "Gaming partners", { pillar: "friends" }),
+      cat("req_video_games", "Video game partners", { pillar: "friends" }),
     ],
   },
   religions: ["Christianity", "Islam", "Traditional", "Hinduism", "Buddhism", "Judaism", "Other", "No religion"],
   ethnicities: ["Yoruba", "Igbo", "Hausa", "Fulani", "Edo", "Ijaw", "Efik", "Ibibio", "Tiv", "Other Nigerian", "Other African", "Caribbean", "Other"],
 };
+
+/** Keeps a stored category list, then appends any default category id that is not already in it. */
+function withNewCategories(stored: Category[] | undefined, defaults: Category[]): Category[] {
+  if (!stored) return defaults;
+  const ids = new Set(stored.map((c) => c.id));
+  const added = defaults.filter((c) => !ids.has(c.id));
+  return added.length ? [...stored, ...added] : stored;
+}
 
 /** Deep-merges admin overrides stored in connections_settings.config over the defaults. */
 export function resolveConfig(stored: Record<string, unknown> | null | undefined): ConnectionsConfig {
@@ -81,9 +97,9 @@ export function resolveConfig(stored: Record<string, unknown> | null | undefined
   return {
     blueprint: { ...DEFAULT_CONFIG.blueprint, ...(s.blueprint ?? {}) },
     categories: {
-      relationship: s.categories?.relationship ?? DEFAULT_CONFIG.categories.relationship,
-      friendship: s.categories?.friendship ?? DEFAULT_CONFIG.categories.friendship,
-      request: s.categories?.request ?? DEFAULT_CONFIG.categories.request,
+      relationship: withNewCategories(s.categories?.relationship, DEFAULT_CONFIG.categories.relationship),
+      friendship: withNewCategories(s.categories?.friendship, DEFAULT_CONFIG.categories.friendship),
+      request: withNewCategories(s.categories?.request, DEFAULT_CONFIG.categories.request),
     },
     religions: s.religions ?? DEFAULT_CONFIG.religions,
     ethnicities: s.ethnicities ?? DEFAULT_CONFIG.ethnicities,

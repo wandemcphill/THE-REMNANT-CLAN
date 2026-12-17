@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_CONFIG } from "../config";
 import { QUESTION_SEED } from "../data/questions";
 import { approximateDistanceLabel, boundingBox, cellDistanceKm, haversineKm, normaliseRadius, roundCell } from "../engines/age-geo";
 import { normaliseAnswer, seedQuestionBank } from "../services/questionnaire";
@@ -24,6 +25,25 @@ describe("Questionnaire", () => {
     const row = w.store.all("questions").find((x) => x.id === "life-smoking")!;
     expect(row.prompt).toBe("Edited by admin");
     expect(row.isActive).toBe(false);
+  });
+
+  it("adds activities and video-game types without rewriting a prompt an admin already changed", async () => {
+    await w.store.update("questions", { id: "int-activities" }, {
+      options: ["Football", "Gym"], pillars: ["friends"], prompt: "Admin kept this",
+    });
+    await w.store.remove("questions", { id: "vg-types" });
+    expect(await seedQuestionBank(w.store, T0 + 5)).toBe(2);
+    const activities = w.store.all("questions").find((x) => x.id === "int-activities")!;
+    expect(activities.prompt).toBe("Admin kept this");
+    expect(activities.options.slice(0, 2)).toEqual(["Football", "Gym"]);
+    for (const option of ["Track and field", "Arcade", "Beach going", "Video games"]) expect(activities.options).toContain(option);
+    expect(activities.pillars).toEqual(expect.arrayContaining(["friends", "love", "nikah"]));
+    const games = w.store.all("questions").find((x) => x.id === "vg-types")!;
+    expect(games.options).toEqual(expect.arrayContaining(["Sports", "Football", "Fighting", "Shooter", "Racing", "Battle royale", "Role-playing", "Adventure", "Strategy", "Simulation", "Puzzle", "Party", "Horror", "Rhythm", "Card and board", "Mobile"]));
+    expect(await seedQuestionBank(w.store, T0 + 6)).toBe(0);
+    await w.store.update("questions", { id: "int-activities" }, { prompt: "Activities you would do with a friend" });
+    expect(await seedQuestionBank(w.store, T0 + 7)).toBe(1);
+    expect(w.store.all("questions").find((x) => x.id === "int-activities")!.prompt).toBe("Activities you enjoy");
   });
 
   it("only offers active questions for the requested pillar, and never leaks admin fields", async () => {
@@ -154,6 +174,37 @@ describe("Questionnaire", () => {
     const listed = (await w.ok(me, "GET", "questions?pillar=love")).data as Array<{ id: string }>;
     for (const id of ["date-ideal", "fam-parents", "soc-friend-mix", "origin-hail", "taste-series", "taste-movies", "taste-music-titles", "taste-genres", "life-model", "work-off-days", "work-pattern", "love-language", "fam-birth-order"]) {
       expect(listed.some((q) => q.id === id)).toBe(true);
+    }
+  });
+
+  it("lets Love and Friends search by activities and video-game types", async () => {
+    const me = await w.member(1);
+    const match = await w.member(2);
+    const gymOnly = await w.member(4);
+    await w.ok(match, "PUT", "answers", { answers: [
+      { questionId: "int-activities", value: ["Gym", "Track and field", "Arcade", "Beach going", "Video games"] },
+      { questionId: "vg-types", value: ["Football", "Fighting", "Racing"] },
+    ] });
+    await w.ok(gymOnly, "PUT", "answers", { answers: [
+      { questionId: "int-activities", value: ["Gym"] },
+      { questionId: "vg-types", value: ["Puzzle"] },
+    ] });
+    const ids = (body: Record<string, unknown>) => w.ok(me, "POST", "discover", body).then((r) => (r.items as Array<{ userId: string }>).map((c) => c.userId));
+    expect(await ids({ pillar: "love", answers: [{ questionId: "int-activities", values: ["Track and field"] }, { questionId: "vg-types", values: ["Fighting"] }] })).toEqual([match]);
+    expect(await ids({ pillar: "friends", answers: [{ questionId: "int-activities", values: ["Beach going", "Arcade"] }] })).toEqual([match]);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "vg-types", values: ["Puzzle"] }] })).toEqual([gymOnly]);
+    const love = (await w.ok(me, "GET", "questions?pillar=love")).data as Array<{ id: string; options?: string[] }>;
+    const activities = love.find((q) => q.id === "int-activities");
+    expect(activities?.options).toEqual(expect.arrayContaining(["Gym", "Track and field", "Arcade", "Beach going", "Video games"]));
+    expect(love.some((q) => q.id === "vg-types")).toBe(true);
+    await w.ok(me, "PATCH", "profile", { friendshipCategories: ["gym", "track_field", "arcade", "beach", "video_games", "gaming"] });
+    const mine = w.store.all("profiles").find((p) => p.userId === me)!;
+    expect(mine.friendshipCategories).toEqual(["gym", "track_field", "arcade", "beach", "video_games", "gaming"]);
+    for (const id of ["gym", "track_field", "arcade", "beach", "video_games", "gaming"]) {
+      expect(DEFAULT_CONFIG.categories.friendship.some((c) => c.id === id)).toBe(true);
+    }
+    for (const id of ["req_gym", "req_track_field", "req_arcade", "req_beach", "req_gaming", "req_video_games"]) {
+      expect(DEFAULT_CONFIG.categories.request.some((c) => c.id === id)).toBe(true);
     }
   });
 });
