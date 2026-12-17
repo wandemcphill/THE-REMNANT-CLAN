@@ -240,6 +240,10 @@ describe("reconnection, timers and disconnects", () => {
       } else {
         ctx.clock.t = (cur.turnDeadlineAtMs ?? ctx.clock.t) + 1;
         await ctx.matches.heartbeat(m.id, a.id); // present but idle: only the turn timer applies
+        // B stays connected through every idle turn. Without this, a run where A rolls a six (and so takes
+        // consecutive turns) lets B's last heartbeat age past the reconnect grace, and the sweeper forfeits B
+        // as disconnected, which made this test depend on the random dice seed.
+        await ctx.matches.heartbeat(m.id, b.id);
         const out = await ctx.matches.processDue();
         expect(out.autoPlayed + out.forfeits).toBeGreaterThanOrEqual(1);
       }
