@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { broadcastLiveRoomGift } from "@/lib/gifts/room-gift-broadcast";
+import { isGiftAvailableIn } from "@/lib/gifts/gift-catalog-admin";
+import { allowGiftSend } from "@/lib/gifts/gift-rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -10,6 +12,10 @@ export async function POST(request: Request) {
 
   if (!user) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  if (!allowGiftSend(user.id)) {
+    return NextResponse.json({ error: "Too many gifts. Slow down for a moment." }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null);
@@ -31,6 +37,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // Where a gift may be offered is a catalogue rule (admin "availability"). Enforced here so the
+  // picker, the API and replays agree; the wallet RPC itself is untouched.
+  const { data: item } = await supabase
+    .from("trc_simple_gift_catalog")
+    .select("availability")
+    .eq("id", giftItemId)
+    .maybeSingle();
+  if (item && !isGiftAvailableIn((item as { availability?: string }).availability, contextType)) {
+    return NextResponse.json({ error: "This gift is not available here" }, { status: 400 });
+  }
   const { data, error } = await supabase.rpc("trc_send_simple_gift", {
     p_gift_item_id: giftItemId,
     p_recipient_user_id: recipientUserId,
@@ -47,12 +63,13 @@ export async function POST(request: Request) {
     gift_id?: string;
     idempotent?: boolean;
     item_title?: string;
+    item_slug?: string;
     asset_url?: string;
     price_trc?: number;
   } | null;
 
   if (giftRow && !giftRow.idempotent && giftRow.gift_id) {
-    void broadcastLiveRoomGift({
+    await broadcastLiveRoomGift({
       contextType,
       contextId,
       senderUserId: user.id,
@@ -62,8 +79,12 @@ export async function POST(request: Request) {
       title: giftRow.item_title || "Appreciation Gift",
       priceTrc: Number(giftRow.price_trc ?? 0),
       assetUrl: giftRow.asset_url ?? null,
+      giftSlug: giftRow.item_slug ?? null,
+      simpleGiftItemId: giftItemId,
     });
   }
 
   return NextResponse.json({ ok: true, gift: data });
 }
+
+

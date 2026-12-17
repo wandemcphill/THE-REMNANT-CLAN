@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   } | null;
 
   if (giftRow && !giftRow.idempotent && giftRow.gift_id) {
-    void broadcastLiveRoomGift({
+    await broadcastLiveRoomGift({
       contextType,
       contextId,
       senderUserId: user.id,
@@ -66,3 +66,4 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true, gift: data });
 }
+

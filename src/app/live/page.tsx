@@ -3,6 +3,7 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { Tv, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { withPublicProfileColumns } from "@/lib/public-profile";
+import type { ComponentProps } from "react";
 import { LiveDashboardClient } from "@/components/live/LiveDashboardClient";
 import { LiveShowReminder } from "@/components/live/LiveShowReminder";
 import { ModeratorDesk } from "@/components/live/ModeratorDesk";
@@ -12,6 +13,7 @@ import { InteractiveBoxToolsClient } from "@/components/live/InteractiveBoxTools
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import { isClanStaff } from "@/lib/clan-config";
+import { withStickerJoin } from "@/lib/stickers/sticker-join";
 import { DEFAULT_HOST_FORMATS } from "@/lib/tiktok-formats";
 import type {
   BoxApplication,
@@ -26,6 +28,8 @@ import type {
 } from "@/types/database";
 
 export const metadata = pageMetadata("/live");
+
+type ChatRow = ComponentProps<typeof LiveDashboardClient>["initialChat"][number];
 
 export default async function LivePage() {
   const supabase = await createClient();
@@ -79,12 +83,16 @@ export default async function LivePage() {
       .select("*")
       .eq("is_active", true)
       .order("points_reward", { ascending: false }),
-    supabase
-      .from("live_chat_messages")
-      .select("*, user:profiles(username, display_name, role)")
-      .order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(35),
+    withStickerJoin(
+      (select) =>
+        supabase
+          .from("live_chat_messages")
+          .select(select)
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(35),
+      "*, user:profiles(username, display_name, role)",
+    ),
     supabase
       .from("live_interactive_sessions")
       .select("*")
@@ -183,7 +191,7 @@ export default async function LivePage() {
         topGifters={(gifters || []) as unknown as Profile[]}
         liveBroadcasts={(broadcasts || []) as Broadcast[]}
         missions={(missions || []) as Mission[]}
-        initialChat={chatRows || []}
+        initialChat={(chatRows || []) as unknown as ChatRow[]}
       />
 
       <div className="trc-card flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
@@ -214,7 +222,7 @@ export default async function LivePage() {
 
       <ModeratorDesk
         currentUser={currentUser}
-        messages={(chatRows || []) as { id: string; user_id: string; body: string; is_pinned?: boolean; user?: { username?: string; display_name?: string } }[]}
+        messages={(chatRows || []) as unknown as { id: string; user_id: string; body: string; is_pinned?: boolean; user?: { username?: string; display_name?: string } }[]}
         sessions={(interactiveSessions || []) as LiveInteractiveSession[]}
       />
 
@@ -238,3 +246,6 @@ export default async function LivePage() {
     </PageFrame>
   );
 }
+
+
+

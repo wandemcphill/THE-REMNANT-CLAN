@@ -1,5 +1,9 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { defaultGiftCatalog } from "@/lib/gift-engine/gifts/catalog/giftCatalog";
 import {
+  APEX_GIFT_CATALOG_SEED,
   SIMPLE_GIFT_CATALOG_SEED,
   STICKER_CATEGORIES_SEED,
   STICKER_ITEMS_SEED,
@@ -101,5 +105,24 @@ describe("TRC Sticker & Simple Gift Catalogue Seed", () => {
       expect(gift.priceTrc).toBeGreaterThan(0);
       expect(gift.assetUrl).toMatch(/^\/gifts\/trc\/.+\.svg$/);
     }
+  });
+
+  it("seeds the five Tier-4 apex gifts consistently with the stage animations and the draft migration", () => {
+    expect(APEX_GIFT_CATALOG_SEED).toHaveLength(5);
+    const existing = new Set(SIMPLE_GIFT_CATALOG_SEED.map((g) => g.slug));
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261330_trc_tier4_apex_gifts.sql"),
+      "utf8",
+    );
+    for (const gift of APEX_GIFT_CATALOG_SEED) {
+      expect(existing.has(gift.slug)).toBe(false);
+      const stage = defaultGiftCatalog.getById(gift.slug);
+      expect(stage?.tier).toBe(4);
+      expect(stage?.apexScene).toBe(gift.slug);
+      expect(fs.existsSync(path.join(process.cwd(), "public", gift.assetUrl))).toBe(true);
+      expect(sql).toContain(`'${gift.slug}'`);
+      expect(sql).toContain(String(gift.priceTrc));
+    }
+    expect(sql).toMatch(/on conflict \(slug\) do nothing/);
   });
 });

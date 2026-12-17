@@ -30,7 +30,7 @@ const INTENT_TYPES: Array[String] = [
 ]
 
 const UI_REQUEST_KINDS: Array[String] = [
-	"CHAT_SEND", "ROOM_ACTION", "TOURNAMENT_ACTION", "TOPUP_REQUEST", "SETTINGS_CHANGED", "RECONNECT_REQUEST",
+	"CHAT_SEND", "ROOM_ACTION", "TOURNAMENT_ACTION", "TOPUP_REQUEST", "SETTINGS_CHANGED", "RECONNECT_REQUEST", "OPEN_GIFT_PICKER",
 ]
 
 const FORBIDDEN_PAYLOAD_KEYS: Array[String] = [
@@ -135,3 +135,4 @@ static func ui_request(nonce: String, seq: int, kind: String, payload: Dictionar
 		"kind": kind,
 		"payload": sanitize_payload(payload),
 	}
+

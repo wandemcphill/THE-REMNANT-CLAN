@@ -321,3 +321,17 @@ export const SIMPLE_GIFT_CATALOG_SEED: ReadonlyArray<SimpleGiftCatalogSeed> = [
   { slug: "trophy", title: "Champion Trophy", description: "Gold cup for undisputed champions.", priceTrc: 350, assetUrl: "/gifts/trc/trophy.svg", sortOrder: 11, accentHex: "#f59e0b", glyph: "🏆" },
   { slug: "crown", title: "Obsidian Crown", description: "Sovereign crown appreciation gift.", priceTrc: 500, assetUrl: "/gifts/trc/crown.svg", sortOrder: 12, accentHex: "#fbbf24", glyph: "👑" },
 ];
+
+/**
+ * Tier-4 "Apex" gifts that pair with the universal gift engine apex scenes (`src/lib/gift-engine/apex`).
+ * Mirrors `supabase/migrations/20261330_trc_tier4_apex_gifts.sql` (applied to live).
+ * Kept separate from SIMPLE_GIFT_CATALOG_SEED so the 12 launch gifts remain unchanged.
+ */
+export const APEX_GIFT_CATALOG_SEED: ReadonlyArray<SimpleGiftCatalogSeed> = [
+  { slug: "panda", title: "Bamboo Royal", description: "Studio giant panda in a royal gold collar with emerald jade bamboo. Apex gift.", priceTrc: 5000, assetUrl: "/gift-stage/gifts/tier4/panda-animal.webp", sortOrder: 13, accentHex: "#f5c84c", glyph: "🐼" },
+  { slug: "dolphin", title: "Celestial Dolphin", description: "Silver-blue dolphin breaching through luminous crystal water ribbons. Apex gift.", priceTrc: 7500, assetUrl: "/gift-stage/gifts/tier4/dolphin-animal.webp", sortOrder: 14, accentHex: "#22d3ee", glyph: "🐬" },
+  { slug: "komodo-dragon", title: "Komodo Sovereign", description: "Armoured emerald-obsidian Komodo dragon with a golden crest. Apex gift.", priceTrc: 10000, assetUrl: "/gift-stage/gifts/tier4/komodo-dragon-animal.webp", sortOrder: 15, accentHex: "#10b981", glyph: "🦎" },
+  { slug: "polar-bear", title: "Frost Monarch", description: "Roaring arctic polar bear shattering crystal ice with a silver salmon. Apex gift.", priceTrc: 12500, assetUrl: "/gift-stage/gifts/tier4/polar-bear-animal.webp", sortOrder: 16, accentHex: "#38bdf8", glyph: "🐻‍❄️" },
+  { slug: "black-jaguar", title: "Obsidian Jaguar", description: "Melanistic black jaguar mid-pounce with gilded emerald rim light. Apex gift.", priceTrc: 15000, assetUrl: "/gift-stage/gifts/tier4/black-jaguar-animal.webp", sortOrder: 17, accentHex: "#d4af37", glyph: "🐆" },
+];
+

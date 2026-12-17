@@ -6,7 +6,8 @@ import { TycoonApi } from "@/lib/property-tycoon/client/api";
 import { TycoonBridgeHost } from "@/lib/property-tycoon/client/bridge-host";
 import { TycoonGameSession, type SessionStatus } from "@/lib/property-tycoon/client/game-session";
 import { loadSettings, saveSettings, QUALITY_TIERS, type TycoonClientSettings } from "@/lib/property-tycoon/client/settings";
-import { createClient } from "@/lib/supabase/client";
+import { buildGodotGiftCue } from "@/lib/gift-engine/godot/gift-cue";
+import type { RoomGiftPayload } from "@/lib/gift-engine/events/room-gift";
 
 interface GameSessionContextValue {
   status: SessionStatus;
@@ -19,6 +20,12 @@ interface GameSessionContextValue {
   /** Changes on reconnect so the iframe is remounted (a new bridge nonce needs a fresh game instance). */
   frameKey: number;
   reconnect: () => void;
+  /** Cosmetic cue for a verified gift already accepted by the web stage. Never reaches the engine. */
+  sendGiftCue: (payload: RoomGiftPayload) => void;
+  /** True while the web gift picker (requested by the game or the shell) is open. */
+  giftPickerOpen: boolean;
+  openGiftPicker: () => void;
+  closeGiftPicker: () => void;
 }
 
 const Ctx = createContext<GameSessionContextValue | null>(null);
@@ -46,6 +53,7 @@ export function GameSessionProvider({ matchId, realValueEnabled, children }: { m
   const [settings, setSettings] = useState<TycoonClientSettings>(() => loadSettings());
   const settingsRef = useRef(settings);
   const [epoch, setEpoch] = useState(0);
+  const [giftPickerOpen, setGiftPickerOpen] = useState(false);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -94,6 +102,10 @@ export function GameSessionProvider({ matchId, realValueEnabled, children }: { m
             }
             return;
           }
+          if (kind === "OPEN_GIFT_PICKER") {
+            setGiftPickerOpen(true);
+            return;
+          }
           void session.handleUiRequest(kind, payload);
         },
       },
@@ -108,29 +120,9 @@ export function GameSessionProvider({ matchId, realValueEnabled, children }: { m
     window.addEventListener("message", onMessage);
     void session.start();
 
-    // Cosmetic gift cues arrive on the existing realtime gift channel. They never reach the engine.
-    let removeChannel: (() => void) | null = null;
-    try {
-      const supabase = createClient();
-      const ch = supabase
-        .channel(`arena:${matchId}:public`)
-        .on("broadcast", { event: "match_gift" }, ({ payload }) => {
-          const p = (payload ?? {}) as { senderName?: unknown; title?: unknown };
-          host.send("GIFT_CUE", {
-            senderName: typeof p.senderName === "string" ? p.senderName.slice(0, 40) : "Someone",
-            giftName: typeof p.title === "string" ? p.title.slice(0, 40) : "a gift",
-          });
-        })
-        .subscribe();
-      removeChannel = () => void supabase.removeChannel(ch);
-    } catch {
-      // realtime is optional: the game works without gift cues
-    }
-
     return () => {
       window.removeEventListener("message", onMessage);
       session.stop();
-      removeChannel?.();
       hostRef.current = null;
       sessionRef.current = null;
     };
@@ -147,10 +139,32 @@ export function GameSessionProvider({ matchId, realValueEnabled, children }: { m
   }, []);
 
   const reconnect = useCallback(() => setEpoch((n) => n + 1), []);
+  const openGiftPicker = useCallback(() => setGiftPickerOpen(true), []);
+  const closeGiftPicker = useCallback(() => setGiftPickerOpen(false), []);
+  const sendGiftCue = useCallback(
+    (payload: RoomGiftPayload) => {
+      hostRef.current?.send("GIFT_CUE", buildGodotGiftCue(payload, { contextType: "game", contextId: matchId }));
+    },
+    [matchId]
+  );
 
   const value = useMemo<GameSessionContextValue>(
-    () => ({ status, gameReady, settings, updateSettings, setFrame, frameKey: epoch, reconnect }),
-    [status, gameReady, settings, updateSettings, setFrame, epoch, reconnect]
+    () => ({
+      status,
+      gameReady,
+      settings,
+      updateSettings,
+      setFrame,
+      frameKey: epoch,
+      reconnect,
+      sendGiftCue,
+      giftPickerOpen,
+      openGiftPicker,
+      closeGiftPicker,
+    }),
+    [status, gameReady, settings, updateSettings, setFrame, epoch, reconnect, sendGiftCue, giftPickerOpen, openGiftPicker, closeGiftPicker]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
+

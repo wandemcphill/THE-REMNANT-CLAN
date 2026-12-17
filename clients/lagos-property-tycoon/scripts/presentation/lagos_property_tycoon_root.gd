@@ -60,6 +60,7 @@ func _ready() -> void:
 	hud.chat_requested.connect(func(t): TrcWebBridge.send_ui_request("CHAT_SEND", {"body": t}))
 	hud.room_action_requested.connect(_on_room_action)
 	hud.tournament_action_requested.connect(func(p): TrcWebBridge.send_ui_request("TOURNAMENT_ACTION", p))
+	hud.gift_picker_requested.connect(func(): TrcWebBridge.send_ui_request("OPEN_GIFT_PICKER", {}))
 	hud.exit_requested.connect(func(): TrcWebBridge.send_ui_request("ROOM_ACTION", {"action": "exit_match"}))
 	hud.quality_cycle_requested.connect(func():
 		var tier := QualitySettings.cycle_tier()

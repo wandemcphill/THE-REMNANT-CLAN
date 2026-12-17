@@ -1,0 +1,43 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Chidi Eze",
+    "gender": 1,
+    "ageYears": 27,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_male",
+    "hair": "buzz",
+    "hairColor": "#141212",
+    "facialHair": "mustache_stubble",
+    "beardColor": "#141212",
+    "eyes": "blackbrown",
+    "outfit": "none",
+    "top": "camp_shirt",
+    "bottom": "baggy_jeans",
+    "shoes": "sneakers",
+    "accessories": [
+      "watch_gold",
+      "wrist_beads"
+    ],
+    "garmentStyles": {
+      "camp_shirt": {
+        "pattern": "tropical",
+        "color": "#22476B",
+        "color2": "#E8B84B"
+      },
+      "baggy_jeans": {
+        "pattern": "denim",
+        "color": "#1F2633"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}

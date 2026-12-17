@@ -8,6 +8,7 @@ import {
   type CatalogPack,
   type CatalogSticker,
 } from "@/components/stickers/TrcEmojiStickerPicker";
+import { StickerArt } from "@/components/stickers/StickerArt";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
 
 interface StickerMarketplaceClientProps {
@@ -372,12 +373,10 @@ export function StickerMarketplaceClient({
                 key={stk.id}
                 className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={stk.asset_url}
-                  alt={stk.phrase}
+                <StickerArt
+                  sticker={stk}
+                  animate="hover"
                   className="h-16 w-20 shrink-0 object-contain"
-                  loading="lazy"
                 />
                 <div className="min-w-0 space-y-1 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">

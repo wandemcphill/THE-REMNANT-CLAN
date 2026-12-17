@@ -1,0 +1,42 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Ibrahim Danjuma",
+    "gender": 1,
+    "ageYears": 44,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "middleage_african_male",
+    "hair": "buzz",
+    "hairColor": "#181615",
+    "facialHair": "mustache_stubble",
+    "beardColor": "#1C1918",
+    "eyes": "darkbrown",
+    "outfit": "set_thobe",
+    "shoes": "sandals",
+    "accessories": [
+      "fila_cap",
+      "watch_gold"
+    ],
+    "garmentStyles": {
+      "set_thobe": {
+        "pattern": "linen",
+        "color": "#E8DFC8",
+        "color2": "#B58932"
+      },
+      "fila_cap": {
+        "pattern": "asooke",
+        "color": "#8C6226",
+        "color2": "#F5C542"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}

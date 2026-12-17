@@ -1,0 +1,3177 @@
+{
+  "source": "gift-engine-and-sticker-system zip",
+  "packs": [
+    {
+      "slug": "pidgin-naija-pidgin",
+      "title": "Naija Pidgin Heavyweights",
+      "description": "Classic Nigerian Pidgin stickers and viral expressions — Omo, E Choke, Wahala, Chai, Steeze 100%, and No Gree.",
+      "categorySlug": "pidgin-palace",
+      "coverAssetUrl": "/stickers/pidgin/naija-pidgin/chai.png",
+      "accentHex": "#D4AF37",
+      "order": 1
+    },
+    {
+      "slug": "pidgin-yoruba-vibes",
+      "title": "Yoruba Vibes & Slang",
+      "description": "Authentic Lagos & Yoruba expressions — Kilode, Kini So, O Por, O Ti Lo, Soro Soke, Oga Nla, and Agba Baller.",
+      "categorySlug": "yoruba-street-talk",
+      "coverAssetUrl": "/stickers/pidgin/yoruba-vibes/yoruba-demon.png",
+      "accentHex": "#10B981",
+      "order": 2
+    },
+    {
+      "slug": "pidgin-igbo-banter",
+      "title": "Igbo Heritage & Banter",
+      "description": "Bold Igbo reactions & royal banter — Chineke Meh, Odogwu, Igweeee, Tufiakwa, Aka Gum, Nwanne M, and Ogini.",
+      "categorySlug": "igbo-expressions",
+      "coverAssetUrl": "/stickers/pidgin/igbo-banter/ogini.png",
+      "accentHex": "#F59E0B",
+      "order": 3
+    },
+    {
+      "slug": "pidgin-hausa-arewa",
+      "title": "Hausa & Arewa Vibes",
+      "description": "Warm Arewa greetings and sharp banter — Wallahi, Yauwa, Gaskiya Ne, Haba Mana, Ba Matsala, and Sannu.",
+      "categorySlug": "hausa-expressions",
+      "coverAssetUrl": "/stickers/pidgin/hausa-arewa/sannu.png",
+      "accentHex": "#34D399",
+      "order": 4
+    },
+    {
+      "slug": "pidgin-sapa-urgent2k",
+      "title": "Sapa, Billing & Urgent 2K",
+      "description": "Relatable Naija money memes — Urgent 2K, Drop Aza, Credit Alert Healing, Soft Life Only, and Japa Mode.",
+      "categorySlug": "hustle-and-lifestyle",
+      "coverAssetUrl": "/stickers/pidgin/sapa-urgent2k/urgent-2k.webp",
+      "accentHex": "#FB7185",
+      "order": 5
+    },
+    {
+      "slug": "pidgin-nollywood-reactions",
+      "title": "Nollywood & Naija GIFs",
+      "description": "Real animated Nigerian & Nollywood reaction GIFs — Pawpaw, Owambe Dance, Money Spray, Side-Eye, Burna & Davido.",
+      "categorySlug": "wahala-collection",
+      "coverAssetUrl": "/stickers/pidgin/nollywood-reactions/pawpaw-vibe.gif",
+      "accentHex": "#A78BFA",
+      "order": 6
+    },
+    {
+      "slug": "pidgin-pidgin-memes",
+      "title": "Street & Chat Pidgin Memes",
+      "description": "Sharp street banter memes — Vawulence Mode, No Evidence, Buga Won, I Sabi Work, and Story For The Gods.",
+      "categorySlug": "pidgin-palace",
+      "coverAssetUrl": "/stickers/pidgin/pidgin-memes/wetin-be-this.webp",
+      "accentHex": "#F97316",
+      "order": 7
+    },
+    {
+      "slug": "pidgin-clan-reactions",
+      "title": "Clan Reactions",
+      "description": "Community hype & camaraderie — Big Respect, Gbas Gbos, Let Him Cook, Calm Down, and Together We Win.",
+      "categorySlug": "respect-and-hype",
+      "coverAssetUrl": "/stickers/pidgin/clan-reactions/my-guy.webp",
+      "accentHex": "#38BDF8",
+      "order": 8
+    },
+    {
+      "slug": "pidgin-football-gaming",
+      "title": "Football & Gaming Banter",
+      "description": "Matchday & arena banter — Super Eagles GIF, Top Bins, Check VAR, Agba Baller, Network Lag, and Pure Clutch.",
+      "categorySlug": "football-banter",
+      "coverAssetUrl": "/stickers/pidgin/football-gaming/team-nigeria.gif",
+      "accentHex": "#22C55E",
+      "order": 9
+    },
+    {
+      "slug": "pidgin-celebration-owambe",
+      "title": "Owambe & TRC Pride",
+      "description": "High-energy celebrations, Party Jollof, Spray Season, Naija Pride, and Remnant Clan Territory emblems.",
+      "categorySlug": "celebration-and-appreciation",
+      "coverAssetUrl": "/stickers/pidgin/celebration-owambe/naija-pride.png",
+      "accentHex": "#EAB308",
+      "order": 10
+    }
+  ],
+  "stickers": [
+    {
+      "slug": "pidgin-naija-chai",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Chai!",
+      "meaning": "Classic Naija exclamation",
+      "exampleUsage": "Classic Naija exclamation",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "chai",
+        "shock",
+        "naija"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/chai.png"
+    },
+    {
+      "slug": "pidgin-naija-ehn",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Ehn?!",
+      "meaning": "Wait, say what again?",
+      "exampleUsage": "Wait, say what again?",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "ehn",
+        "shock",
+        "gossip"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/ehn.png"
+    },
+    {
+      "slug": "pidgin-naija-abeg-epp",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Who You Epp?",
+      "meaning": "Abeg help your guy",
+      "exampleUsage": "Abeg help your guy",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "abeg",
+        "epp",
+        "funny"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/abeg-epp.png"
+    },
+    {
+      "slug": "pidgin-naija-how-far",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "How Far?",
+      "meaning": "Everyday Naija check-in",
+      "exampleUsage": "Everyday Naija check-in",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "how far",
+        "greeting",
+        "hello"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/how-far.png"
+    },
+    {
+      "slug": "pidgin-naija-no-shaking",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "No Shaking",
+      "meaning": "Calm under pressure",
+      "exampleUsage": "Calm under pressure",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "no shaking",
+        "chill",
+        "cool"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/no-shaking.png"
+    },
+    {
+      "slug": "pidgin-naija-oyo",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "O.Y.O",
+      "meaning": "On your own o!",
+      "exampleUsage": "On your own o!",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "oyo",
+        "banter",
+        "funny"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/oyo.png"
+    },
+    {
+      "slug": "pidgin-naija-you-dey-play",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "You Dey Play",
+      "meaning": "You just dey play",
+      "exampleUsage": "You just dey play",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "play",
+        "banter",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/you-dey-play.webp"
+    },
+    {
+      "slug": "pidgin-naija-god-abeg",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "God Abeg O",
+      "meaning": "Everything dey hot",
+      "exampleUsage": "Everything dey hot",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "god abeg",
+        "prayer",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/god-abeg.webp"
+    },
+    {
+      "slug": "pidgin-naija-whine-me-ni",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "You Dey Whine Me Ni?",
+      "meaning": "Stop playing with me",
+      "exampleUsage": "Stop playing with me",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "whine",
+        "funny",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/whine-me-ni.webp"
+    },
+    {
+      "slug": "pidgin-naija-breakfast-served",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Breakfast Don Serve",
+      "meaning": "Heartbreak hot & fresh",
+      "exampleUsage": "Heartbreak hot & fresh",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "breakfast",
+        "heartbreak",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/breakfast-served.webp"
+    },
+    {
+      "slug": "pidgin-naija-head-scatter",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "My Head Don Scatter",
+      "meaning": "Mind completely blown",
+      "exampleUsage": "Mind completely blown",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "shock",
+        "mindblown",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/head-scatter.webp"
+    },
+    {
+      "slug": "pidgin-naija-na-wa-o",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Na Wa For You O",
+      "meaning": "Unbelievable behaviour",
+      "exampleUsage": "Unbelievable behaviour",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "na wa",
+        "disbelief",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/na-wa-o.webp"
+    },
+    {
+      "slug": "pidgin-naija-pepper-dem",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Pepper Dem!",
+      "meaning": "Show them levels",
+      "exampleUsage": "Show them levels",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "pepper dem",
+        "flex",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/pepper-dem.webp"
+    },
+    {
+      "slug": "pidgin-naija-cut-soap",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Cut Soap For Me",
+      "meaning": "Teach me your winning ways",
+      "exampleUsage": "Teach me your winning ways",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "cut soap",
+        "grace",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/cut-soap.webp"
+    },
+    {
+      "slug": "pidgin-naija-steeze-100",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Steeze 100%",
+      "meaning": "Composure never drops",
+      "exampleUsage": "Composure never drops",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "steeze",
+        "composure",
+        "cool",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/steeze-100.webp"
+    },
+    {
+      "slug": "pidgin-naija-composure-zero",
+      "packSlug": "pidgin-naija-pidgin",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Composure Don Cast",
+      "meaning": "Minus 1000 aura",
+      "exampleUsage": "Minus 1000 aura",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "composure",
+        "embarrassing",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/naija-pidgin/composure-zero.webp"
+    },
+    {
+      "slug": "pidgin-yrb-yoruba-demon",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Yoruba Demon",
+      "meaning": "Fresh agbada energy",
+      "exampleUsage": "Fresh agbada energy",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "lagos",
+        "agbada",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/yoruba-demon.png"
+    },
+    {
+      "slug": "pidgin-yrb-yoruba-baller-gif",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Agba Baller!",
+      "meaning": "Big boy Yoruba flex",
+      "exampleUsage": "Big boy Yoruba flex",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "baller",
+        "gif",
+        "animated",
+        "flex"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/yoruba-baller.gif"
+    },
+    {
+      "slug": "pidgin-yrb-kini-so",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Kini So?!",
+      "meaning": "What is the gist?",
+      "exampleUsage": "What is the gist?",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "kini so",
+        "gist",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/kini-so.webp"
+    },
+    {
+      "slug": "pidgin-yrb-kilode",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Kilode?!",
+      "meaning": "What happened na?!",
+      "exampleUsage": "What happened na?!",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "kilode",
+        "shock",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/kilode.webp"
+    },
+    {
+      "slug": "pidgin-yrb-o-por",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "O Por Gan!",
+      "meaning": "Too much sauce & abundance",
+      "exampleUsage": "Too much sauce & abundance",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "o por",
+        "plenty",
+        "hype",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/o-por.webp"
+    },
+    {
+      "slug": "pidgin-yrb-o-ti-lo",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "O Ti Lo!",
+      "meaning": "It is gone forever!",
+      "exampleUsage": "It is gone forever!",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "o ti lo",
+        "gone",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/o-ti-lo.webp"
+    },
+    {
+      "slug": "pidgin-yrb-omo-iyami",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Omo Iyami!",
+      "meaning": "My blood brother/sister",
+      "exampleUsage": "My blood brother/sister",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "omo iyami",
+        "family",
+        "love",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/omo-iyami.webp"
+    },
+    {
+      "slug": "pidgin-yrb-gbese-re",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Gbese Re!",
+      "meaning": "Trouble & debt alert",
+      "exampleUsage": "Trouble & debt alert",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "gbese",
+        "debt",
+        "dance",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/gbese-re.webp"
+    },
+    {
+      "slug": "pidgin-yrb-e-ma-binu",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "E Ma Binu",
+      "meaning": "Please do not be angry",
+      "exampleUsage": "Please do not be angry",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "sorry",
+        "apology",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/e-ma-binu.webp"
+    },
+    {
+      "slug": "pidgin-yrb-mo-ti-gbo",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Mo Ti Gbo!",
+      "meaning": "I hear you loud & clear",
+      "exampleUsage": "I hear you loud & clear",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "mo ti gbo",
+        "understood",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/mo-ti-gbo.webp"
+    },
+    {
+      "slug": "pidgin-yrb-pele-o",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Pele O!",
+      "meaning": "Take heart, sorry o",
+      "exampleUsage": "Take heart, sorry o",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "pele",
+        "comfort",
+        "empathy",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/pele-o.webp"
+    },
+    {
+      "slug": "pidgin-yrb-oga-nla",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Oga Nla!",
+      "meaning": "The undisputed big boss",
+      "exampleUsage": "The undisputed big boss",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "oga nla",
+        "boss",
+        "respect",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/oga-nla.webp"
+    },
+    {
+      "slug": "pidgin-yrb-iya-mi-o",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Iya Mi O!",
+      "meaning": "Mama come see this!",
+      "exampleUsage": "Mama come see this!",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "iya mi",
+        "shock",
+        "dramatic",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/iya-mi-o.webp"
+    },
+    {
+      "slug": "pidgin-yrb-ase",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Ase!",
+      "meaning": "So shall it be — Amen!",
+      "exampleUsage": "So shall it be — Amen!",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "ase",
+        "prayer",
+        "blessing",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/ase.webp"
+    },
+    {
+      "slug": "pidgin-yrb-o-dun-gan",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "O Dun Gan!",
+      "meaning": "So sweet & delicious",
+      "exampleUsage": "So sweet & delicious",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "o dun",
+        "sweet",
+        "food",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/o-dun-gan.webp"
+    },
+    {
+      "slug": "pidgin-yrb-ma-fo",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Ma Fo!",
+      "meaning": "No fear, zero panic",
+      "exampleUsage": "No fear, zero panic",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "ma fo",
+        "bold",
+        "street",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/ma-fo.webp"
+    },
+    {
+      "slug": "pidgin-yrb-ko-si-wahala",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Ko Si Wahala",
+      "meaning": "Zero problem at all",
+      "exampleUsage": "Zero problem at all",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "ko si wahala",
+        "chill",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/ko-si-wahala.webp"
+    },
+    {
+      "slug": "pidgin-yrb-e-ku-ise",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "E Ku Ise!",
+      "meaning": "Well done on the grind",
+      "exampleUsage": "Well done on the grind",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "e ku ise",
+        "work",
+        "respect",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/e-ku-ise.webp"
+    },
+    {
+      "slug": "pidgin-yrb-eyin-fans-mi",
+      "packSlug": "pidgin-yoruba-vibes",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Eyin Fans Mi!",
+      "meaning": "Shoutout to my day ones",
+      "exampleUsage": "Shoutout to my day ones",
+      "language": "Yoruba",
+      "searchTags": [
+        "yoruba",
+        "fans",
+        "crowd",
+        "hype",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/yoruba-vibes/eyin-fans-mi.webp"
+    },
+    {
+      "slug": "pidgin-igb-ogini",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Ogini?!",
+      "meaning": "What is happening?!",
+      "exampleUsage": "What is happening?!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "ogini",
+        "what",
+        "shock"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/ogini.png"
+    },
+    {
+      "slug": "pidgin-igb-kwekanu",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Kwekanu!",
+      "meaning": "Igbo clan solidarity",
+      "exampleUsage": "Igbo clan solidarity",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "kwekanu",
+        "unity",
+        "clan"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/kwekanu.png"
+    },
+    {
+      "slug": "pidgin-igb-chineke-meh",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Chineke Meh!",
+      "meaning": "Oh my God — dramatic shock",
+      "exampleUsage": "Oh my God — dramatic shock",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "chineke",
+        "god",
+        "shock",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/chineke-meh.webp"
+    },
+    {
+      "slug": "pidgin-igb-nwanne-m",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Nwanne M!",
+      "meaning": "My dear brother/sister",
+      "exampleUsage": "My dear brother/sister",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "nwanne",
+        "brother",
+        "family",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/nwanne-m.webp"
+    },
+    {
+      "slug": "pidgin-igb-kedu",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Kedu?!",
+      "meaning": "How are you doing?",
+      "exampleUsage": "How are you doing?",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "kedu",
+        "greeting",
+        "hello",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/kedu.webp"
+    },
+    {
+      "slug": "pidgin-igb-onye-eze",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Onye Eze!",
+      "meaning": "King / Big Chief",
+      "exampleUsage": "King / Big Chief",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "onye eze",
+        "king",
+        "royalty",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/onye-eze.webp"
+    },
+    {
+      "slug": "pidgin-igb-igweeee",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Igweeee!",
+      "meaning": "Royal Igbo salute!",
+      "exampleUsage": "Royal Igbo salute!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "igwe",
+        "king",
+        "respect",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/igweeee.webp"
+    },
+    {
+      "slug": "pidgin-igb-biko-nu",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Biko Nu!",
+      "meaning": "Please I beg you!",
+      "exampleUsage": "Please I beg you!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "biko",
+        "please",
+        "abeg",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/biko-nu.webp"
+    },
+    {
+      "slug": "pidgin-igb-ndo-o",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Ndo O!",
+      "meaning": "Sorry, take it easy",
+      "exampleUsage": "Sorry, take it easy",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "ndo",
+        "sorry",
+        "comfort",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/ndo-o.webp"
+    },
+    {
+      "slug": "pidgin-igb-o-di-egwu",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "O Di Egwu!",
+      "meaning": "This is extraordinary!",
+      "exampleUsage": "This is extraordinary!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "o di egwu",
+        "wild",
+        "amazing",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/o-di-egwu.webp"
+    },
+    {
+      "slug": "pidgin-igb-bia-nwa",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Bia Nwa!",
+      "meaning": "Come here right now!",
+      "exampleUsage": "Come here right now!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "bia",
+        "come",
+        "banter",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/bia-nwa.webp"
+    },
+    {
+      "slug": "pidgin-igb-anyi-aruola",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Anyi Aruola!",
+      "meaning": "We have arrived in style!",
+      "exampleUsage": "We have arrived in style!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "arrived",
+        "entrance",
+        "flex",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/anyi-aruola.webp"
+    },
+    {
+      "slug": "pidgin-igb-chai-nna-men",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Chai! Nna Men",
+      "meaning": "Classic Igbo disbelief",
+      "exampleUsage": "Classic Igbo disbelief",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "nna men",
+        "chai",
+        "banter",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/chai-nna-men.webp"
+    },
+    {
+      "slug": "pidgin-igb-dalu-nu",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Dalu Nu!",
+      "meaning": "Thank you so much",
+      "exampleUsage": "Thank you so much",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "dalu",
+        "thanks",
+        "gratitude",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/dalu-nu.webp"
+    },
+    {
+      "slug": "pidgin-igb-imela",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Imela!",
+      "meaning": "Well done / Thank you",
+      "exampleUsage": "Well done / Thank you",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "imela",
+        "gratitude",
+        "blessing",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/imela.webp"
+    },
+    {
+      "slug": "pidgin-igb-tufiakwa",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Tufiakwa!",
+      "meaning": "God forbid! Reject it!",
+      "exampleUsage": "God forbid! Reject it!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "tufiakwa",
+        "forbid",
+        "shock",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/tufiakwa.webp"
+    },
+    {
+      "slug": "pidgin-igb-gini-na-eme",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Gini Na Eme?!",
+      "meaning": "What on earth is going on?",
+      "exampleUsage": "What on earth is going on?",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "gini",
+        "confused",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/gini-na-eme.webp"
+    },
+    {
+      "slug": "pidgin-igb-aka-gum",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Aka Gum!",
+      "meaning": "Stingy person alert!",
+      "exampleUsage": "Stingy person alert!",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "aka gum",
+        "stingy",
+        "funny",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/aka-gum.webp"
+    },
+    {
+      "slug": "pidgin-igb-jisie-ike",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Jisie Ike!",
+      "meaning": "Stay strong, keep pushing",
+      "exampleUsage": "Stay strong, keep pushing",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "jisie ike",
+        "strength",
+        "motivation",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/igbo-banter/jisie-ike.webp"
+    },
+    {
+      "slug": "pidgin-igb-odogwu",
+      "packSlug": "pidgin-igbo-banter",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Odogwu!",
+      "meaning": "Certified heavyweight champion",
+      "exampleUsage": "Certified heavyweight champion",
+      "language": "Igbo",
+      "searchTags": [
+        "igbo",
+        "odogwu",
+        "champion",
+        "boss",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/igbo-banter/odogwu.webp"
+    },
+    {
+      "slug": "pidgin-hsa-sannu",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Sannu!",
+      "meaning": "Warm Northern greeting",
+      "exampleUsage": "Warm Northern greeting",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "sannu",
+        "greeting",
+        "arewa"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/sannu.png"
+    },
+    {
+      "slug": "pidgin-hsa-wallahi",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Wallahi!",
+      "meaning": "I swear on my honour!",
+      "exampleUsage": "I swear on my honour!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "wallahi",
+        "truth",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/wallahi.webp"
+    },
+    {
+      "slug": "pidgin-hsa-ba-matsala",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Kai! Ba Matsala",
+      "meaning": "Zero problem at all",
+      "exampleUsage": "Zero problem at all",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "ba matsala",
+        "chill",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/ba-matsala.webp"
+    },
+    {
+      "slug": "pidgin-hsa-lafiya-lou",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Lafiya Lou!",
+      "meaning": "All is peaceful and great",
+      "exampleUsage": "All is peaceful and great",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "lafiya",
+        "peace",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/lafiya-lou.webp"
+    },
+    {
+      "slug": "pidgin-hsa-yauwa",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Yauwa!",
+      "meaning": "Yes! Exactly right!",
+      "exampleUsage": "Yes! Exactly right!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "yauwa",
+        "yes",
+        "agree",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/yauwa.webp"
+    },
+    {
+      "slug": "pidgin-hsa-gaskiya-ne",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Gaskiya Ne!",
+      "meaning": "That is pure truth",
+      "exampleUsage": "That is pure truth",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "gaskiya",
+        "truth",
+        "facts",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/gaskiya-ne.webp"
+    },
+    {
+      "slug": "pidgin-hsa-allah-sarki",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Allah Sarki",
+      "meaning": "Oh bless them / sympathy",
+      "exampleUsage": "Oh bless them / sympathy",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "allah sarki",
+        "empathy",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/allah-sarki.webp"
+    },
+    {
+      "slug": "pidgin-hsa-masha-allah",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Masha Allah!",
+      "meaning": "Pure beauty and grace",
+      "exampleUsage": "Pure beauty and grace",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "masha allah",
+        "blessing",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/masha-allah.webp"
+    },
+    {
+      "slug": "pidgin-hsa-nagode-sosai",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Nagode Sosai!",
+      "meaning": "Thank you very much",
+      "exampleUsage": "Thank you very much",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "nagode",
+        "thanks",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/nagode-sosai.webp"
+    },
+    {
+      "slug": "pidgin-hsa-abin-mamaki",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Abin Mamaki!",
+      "meaning": "What a wonder / shock!",
+      "exampleUsage": "What a wonder / shock!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "mamaki",
+        "wonder",
+        "shock",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/abin-mamaki.webp"
+    },
+    {
+      "slug": "pidgin-hsa-haba-mana",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Haba Mana!",
+      "meaning": "Come on now, seriously?!",
+      "exampleUsage": "Come on now, seriously?!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "haba",
+        "disbelief",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/haba-mana.webp"
+    },
+    {
+      "slug": "pidgin-hsa-barka-da-zuwa",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Barka Da Zuwa",
+      "meaning": "Warmest welcome!",
+      "exampleUsage": "Warmest welcome!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "barka",
+        "welcome",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/barka-da-zuwa.webp"
+    },
+    {
+      "slug": "pidgin-hsa-ina-kwana",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Ina Kwana?",
+      "meaning": "Good morning fam!",
+      "exampleUsage": "Good morning fam!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "ina kwana",
+        "morning",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/ina-kwana.webp"
+    },
+    {
+      "slug": "pidgin-hsa-shege-banza",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Shege Banza!",
+      "meaning": "Supreme playful roast",
+      "exampleUsage": "Supreme playful roast",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "shege",
+        "roast",
+        "funny",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/shege-banza.webp"
+    },
+    {
+      "slug": "pidgin-hsa-dadi-sosai",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Dadi Sosai!",
+      "meaning": "Sweet to the max!",
+      "exampleUsage": "Sweet to the max!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "dadi",
+        "sweet",
+        "suya",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/dadi-sosai.webp"
+    },
+    {
+      "slug": "pidgin-hsa-ranka-ya-dade",
+      "packSlug": "pidgin-hausa-arewa",
+      "categorySlug": "hausa-expressions",
+      "phrase": "Ranka Ya Dade",
+      "meaning": "Long live the boss!",
+      "exampleUsage": "Long live the boss!",
+      "language": "Hausa",
+      "searchTags": [
+        "hausa",
+        "boss",
+        "respect",
+        "arewa",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/hausa-arewa/ranka-ya-dade.webp"
+    },
+    {
+      "slug": "pidgin-sapa-urgent-2k",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Urgent 2K Abeg",
+      "meaning": "Emergency transfer needed",
+      "exampleUsage": "Emergency transfer needed",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "sapa",
+        "urgent 2k",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/urgent-2k.webp"
+    },
+    {
+      "slug": "pidgin-sapa-nice-one",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Sapa Nice One",
+      "meaning": "Bank account on 1% HP",
+      "exampleUsage": "Bank account on 1% HP",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "sapa",
+        "broke",
+        "funny",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/sapa-nice-one.webp"
+    },
+    {
+      "slug": "pidgin-sapa-drop-aza",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Drop Aza!",
+      "meaning": "Send account number sharp!",
+      "exampleUsage": "Send account number sharp!",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "aza",
+        "account",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/drop-aza.webp"
+    },
+    {
+      "slug": "pidgin-sapa-check-balance",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Check Balance First",
+      "meaning": "Before you order extra meat",
+      "exampleUsage": "Before you order extra meat",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "balance",
+        "sapa",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/check-balance.webp"
+    },
+    {
+      "slug": "pidgin-sapa-who-dey-pay",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Who Dey Pay?",
+      "meaning": "Bill don land for table",
+      "exampleUsage": "Bill don land for table",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "billing",
+        "food",
+        "funny",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/who-dey-pay.webp"
+    },
+    {
+      "slug": "pidgin-sapa-billing-landed",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Billing Don Land",
+      "meaning": "Unexpected invoice alert",
+      "exampleUsage": "Unexpected invoice alert",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "billing",
+        "money",
+        "stress",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/billing-landed.webp"
+    },
+    {
+      "slug": "pidgin-sapa-cash-out",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Dem Don Cash Out!",
+      "meaning": "Heavy credit alert energy",
+      "exampleUsage": "Heavy credit alert energy",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "cash out",
+        "rich",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/cash-out.webp"
+    },
+    {
+      "slug": "pidgin-sapa-no-shishi",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "No Shishi Left",
+      "meaning": "Pocket drier than harmattan",
+      "exampleUsage": "Pocket drier than harmattan",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "sapa",
+        "broke",
+        "shishi",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/no-shishi.webp"
+    },
+    {
+      "slug": "pidgin-sapa-life-no-balance",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "This Life No Balance",
+      "meaning": "Some people dey flex, some dey hustle",
+      "exampleUsage": "Some people dey flex, some dey hustle",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "life",
+        "funny",
+        "sapa",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/life-no-balance.webp"
+    },
+    {
+      "slug": "pidgin-sapa-soft-life",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Soft Life Only",
+      "meaning": "No stress allowed here",
+      "exampleUsage": "No stress allowed here",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "soft life",
+        "luxury",
+        "chill",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/soft-life.webp"
+    },
+    {
+      "slug": "pidgin-sapa-debit-alert",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Debit Alert Pain",
+      "meaning": "SMS charge + VAT + stamp duty",
+      "exampleUsage": "SMS charge + VAT + stamp duty",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "debit",
+        "bank",
+        "pain",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/debit-alert.webp"
+    },
+    {
+      "slug": "pidgin-sapa-credit-alert-joy",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Credit Alert Healing",
+      "meaning": "Instant cure for all headaches",
+      "exampleUsage": "Instant cure for all headaches",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "credit alert",
+        "happy",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/credit-alert-joy.webp"
+    },
+    {
+      "slug": "pidgin-sapa-borrow-pose",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Borrow Pose",
+      "meaning": "Fake it till alert enters",
+      "exampleUsage": "Fake it till alert enters",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "pose",
+        "flex",
+        "funny",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/borrow-pose.webp"
+    },
+    {
+      "slug": "pidgin-sapa-hustle-must-pay",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Hustle Must Pay",
+      "meaning": "Grinding till we blow",
+      "exampleUsage": "Grinding till we blow",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "hustle",
+        "motivation",
+        "grind",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/hustle-must-pay.webp"
+    },
+    {
+      "slug": "pidgin-sapa-japa-mode",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Japa Mode Activated",
+      "meaning": "Passport ready, bye bye!",
+      "exampleUsage": "Passport ready, bye bye!",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "japa",
+        "travel",
+        "escape",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/japa-mode.webp"
+    },
+    {
+      "slug": "pidgin-sapa-oga-send-alert",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Oga Send Alert!",
+      "meaning": "Boss do giveaway na",
+      "exampleUsage": "Boss do giveaway na",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "giveaway",
+        "alert",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/oga-send-alert.webp"
+    },
+    {
+      "slug": "pidgin-sapa-sharp-sharp",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Sharp Sharp!",
+      "meaning": "No delay, move fast",
+      "exampleUsage": "No delay, move fast",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "sharp sharp",
+        "fast",
+        "money",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/sharp-sharp.webp"
+    },
+    {
+      "slug": "pidgin-sapa-doings-plenty",
+      "packSlug": "pidgin-sapa-urgent2k",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Doings Plenty!",
+      "meaning": "Heavy spender in the building",
+      "exampleUsage": "Heavy spender in the building",
+      "language": "Nigerian Pidgin / English",
+      "searchTags": [
+        "pidgin",
+        "doings",
+        "rich",
+        "flex",
+        "meme",
+        "sapa-memes"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/sapa-urgent2k/doings-plenty.webp"
+    },
+    {
+      "slug": "pidgin-pm-wetin-be-this",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Wetin Be This?",
+      "meaning": "Explain yourself sharp",
+      "exampleUsage": "Explain yourself sharp",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "wetin",
+        "confused",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/wetin-be-this.webp"
+    },
+    {
+      "slug": "pidgin-pm-no-strength",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "I No Get Strength",
+      "meaning": "Abeg leave me alone",
+      "exampleUsage": "Abeg leave me alone",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "tired",
+        "abeg",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/no-strength.webp"
+    },
+    {
+      "slug": "pidgin-pm-na-so",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Na So!",
+      "meaning": "You talk pure truth",
+      "exampleUsage": "You talk pure truth",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "na so",
+        "agree",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/na-so.webp"
+    },
+    {
+      "slug": "pidgin-pm-e-don-do",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "E Don Do!",
+      "meaning": "Rest small abeg",
+      "exampleUsage": "Rest small abeg",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "stop",
+        "enough",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/e-don-do.webp"
+    },
+    {
+      "slug": "pidgin-pm-sabi-work",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "I Sabi Work",
+      "meaning": "You no fit fool me",
+      "exampleUsage": "You no fit fool me",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "sabi",
+        "smart",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/sabi-work.webp"
+    },
+    {
+      "slug": "pidgin-pm-mind-business",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Mind Your Business",
+      "meaning": "Sipping tea quietly",
+      "exampleUsage": "Sipping tea quietly",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "tea",
+        "gossip",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/mind-business.webp"
+    },
+    {
+      "slug": "pidgin-pm-who-send-you",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Who Send You?",
+      "meaning": "Nobody asked you o",
+      "exampleUsage": "Nobody asked you o",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "banter",
+        "roast",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/who-send-you.webp"
+    },
+    {
+      "slug": "pidgin-pm-no-evidence",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "No Evidence!",
+      "meaning": "You go explain tire",
+      "exampleUsage": "You go explain tire",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "evidence",
+        "explain",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/no-evidence.webp"
+    },
+    {
+      "slug": "pidgin-pm-i-dey-kampe",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "I Dey Kampe!",
+      "meaning": "Standing strong & fresh",
+      "exampleUsage": "Standing strong & fresh",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "kampe",
+        "strong",
+        "chill",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/i-dey-kampe.webp"
+    },
+    {
+      "slug": "pidgin-pm-vawulence",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Vawulence Mode",
+      "meaning": "Peace was never an option",
+      "exampleUsage": "Peace was never an option",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "vawulence",
+        "drama",
+        "banter",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/vawulence.webp"
+    },
+    {
+      "slug": "pidgin-pm-leave-story",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Leave Story!",
+      "meaning": "Go straight to the point",
+      "exampleUsage": "Go straight to the point",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "story",
+        "direct",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/leave-story.webp"
+    },
+    {
+      "slug": "pidgin-pm-small-play",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Small Play!",
+      "meaning": "Why you vex like this?",
+      "exampleUsage": "Why you vex like this?",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "play",
+        "joke",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/small-play.webp"
+    },
+    {
+      "slug": "pidgin-pm-buga-won",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Buga Won!",
+      "meaning": "Show off your hard work!",
+      "exampleUsage": "Show off your hard work!",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "yoruba",
+        "buga",
+        "flex",
+        "dance",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/buga-won.gif"
+    },
+    {
+      "slug": "pidgin-pm-dem-dey-rush",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Na Dem Dey Rush Us",
+      "meaning": "Zero chasing, pure attraction",
+      "exampleUsage": "Zero chasing, pure attraction",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "rush",
+        "confidence",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/dem-dey-rush.webp"
+    },
+    {
+      "slug": "pidgin-pm-i-too-sabi",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "I Too Sabi!",
+      "meaning": "Certified genius moves",
+      "exampleUsage": "Certified genius moves",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "sabi",
+        "genius",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/i-too-sabi.webp"
+    },
+    {
+      "slug": "pidgin-pm-carry-go",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Carry Go!",
+      "meaning": "Full speed ahead!",
+      "exampleUsage": "Full speed ahead!",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "carry go",
+        "hype",
+        "support",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/carry-go.webp"
+    },
+    {
+      "slug": "pidgin-pm-confirm",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Confirm 100%!",
+      "meaning": "Original, no counterfeit",
+      "exampleUsage": "Original, no counterfeit",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "confirm",
+        "verified",
+        "trust",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/confirm.webp"
+    },
+    {
+      "slug": "pidgin-pm-story-for-gods",
+      "packSlug": "pidgin-pidgin-memes",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Story For The Gods",
+      "meaning": "Nobody believes that excuse",
+      "exampleUsage": "Nobody believes that excuse",
+      "language": "Nigerian Pidgin",
+      "searchTags": [
+        "pidgin",
+        "excuse",
+        "lie",
+        "funny",
+        "meme",
+        "pidgin-memes"
+      ],
+      "moderationClass": "mild_banter",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/pidgin-memes/story-for-gods.webp"
+    },
+    {
+      "slug": "pidgin-ngif-pawpaw-vibe",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Pawpaw Vibe",
+      "meaning": "Iconic Osita Iheme reaction",
+      "exampleUsage": "Iconic Osita Iheme reaction",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "nollywood",
+        "pawpaw",
+        "aki",
+        "igbo",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/pawpaw-vibe.gif"
+    },
+    {
+      "slug": "pidgin-ngif-owambe-dance-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Owambe Dance!",
+      "meaning": "Lagos party floor takeover",
+      "exampleUsage": "Lagos party floor takeover",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "yoruba",
+        "dance",
+        "party",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/owambe-dance.gif"
+    },
+    {
+      "slug": "pidgin-ngif-spraying-money-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Spray Money!",
+      "meaning": "Heavy Owambe cash shower",
+      "exampleUsage": "Heavy Owambe cash shower",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "money",
+        "spray",
+        "naija",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/spraying-money.gif"
+    },
+    {
+      "slug": "pidgin-ngif-african-laugh-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Dying Of Laughter",
+      "meaning": "Uncontrollable Naija laugh",
+      "exampleUsage": "Uncontrollable Naija laugh",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "laugh",
+        "funny",
+        "pidgin",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/african-laugh.gif"
+    },
+    {
+      "slug": "pidgin-ngif-african-shocked-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Aahh! Shocked!",
+      "meaning": "Jaw dropped to the floor",
+      "exampleUsage": "Jaw dropped to the floor",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "shocked",
+        "nollywood",
+        "omo",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/african-shocked.gif"
+    },
+    {
+      "slug": "pidgin-ngif-side-eye-chew-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Bombastic Side Eye",
+      "meaning": "Chewing & judging silently",
+      "exampleUsage": "Chewing & judging silently",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "side eye",
+        "judge",
+        "gossip",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/side-eye-chew.gif"
+    },
+    {
+      "slug": "pidgin-ngif-burna-grin-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Odogwu Grin",
+      "meaning": "Certified giant smile",
+      "exampleUsage": "Certified giant smile",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "burna",
+        "odogwu",
+        "afrobeats",
+        "smile",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/burna-grin.gif"
+    },
+    {
+      "slug": "pidgin-ngif-davido-laugh-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "30BG Laugh",
+      "meaning": "E choke laughter!",
+      "exampleUsage": "E choke laughter!",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "davido",
+        "afrobeats",
+        "laugh",
+        "e choke",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/davido-laugh.gif"
+    },
+    {
+      "slug": "pidgin-ngif-nollywood-joy-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Nollywood Joy!",
+      "meaning": "Pure dramatic celebration",
+      "exampleUsage": "Pure dramatic celebration",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "nollywood",
+        "joy",
+        "happy",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/nollywood-joy.gif"
+    },
+    {
+      "slug": "pidgin-ngif-nollywood-drama-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Nollywood Drama",
+      "meaning": "When the plot twist hits",
+      "exampleUsage": "When the plot twist hits",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "nollywood",
+        "drama",
+        "upset",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/nollywood-drama.gif"
+    },
+    {
+      "slug": "pidgin-ngif-naija-confused-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Wetin Dey Happen?",
+      "meaning": "Total confusion mode",
+      "exampleUsage": "Total confusion mode",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "confused",
+        "pidgin",
+        "naija",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/naija-confused.gif"
+    },
+    {
+      "slug": "pidgin-ngif-nodding-yes-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Na So! Nodding",
+      "meaning": "Silent 100% agreement",
+      "exampleUsage": "Silent 100% agreement",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "agree",
+        "yes",
+        "nod",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/nodding-yes.gif"
+    },
+    {
+      "slug": "pidgin-ngif-africa-agreed-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Agreed 100%",
+      "meaning": "Stamped and approved",
+      "exampleUsage": "Stamped and approved",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "agree",
+        "facts",
+        "gif",
+        "animated",
+        "meme",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/africa-agreed.gif"
+    },
+    {
+      "slug": "pidgin-ngif-naija-surprise-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Haaa! Surprise!",
+      "meaning": "Unbelievable news reaction",
+      "exampleUsage": "Unbelievable news reaction",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "surprise",
+        "shock",
+        "naija",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/naija-surprise.gif"
+    },
+    {
+      "slug": "pidgin-ngif-sabi-vibe-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "Main Character Vibe",
+      "meaning": "Unbothered Naija groove",
+      "exampleUsage": "Unbothered Naija groove",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "vibe",
+        "cool",
+        "afrobeats",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/sabi-vibe.gif"
+    },
+    {
+      "slug": "pidgin-ngif-we-move-gif",
+      "packSlug": "pidgin-nollywood-reactions",
+      "categorySlug": "wahala-collection",
+      "phrase": "We Move!",
+      "meaning": "No delay, unstoppable clan",
+      "exampleUsage": "No delay, unstoppable clan",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "pidgin",
+        "we move",
+        "hype",
+        "gif",
+        "animated",
+        "nollywood-gifs"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/nollywood-reactions/we-move.gif"
+    },
+    {
+      "slug": "pidgin-cr-my-guy",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "My Guy!",
+      "meaning": "Same wavelength energy",
+      "exampleUsage": "Same wavelength energy",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "my guy",
+        "brother",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/my-guy.webp"
+    },
+    {
+      "slug": "pidgin-cr-well-done",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Well Done!",
+      "meaning": "You try well well",
+      "exampleUsage": "You try well well",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "well done",
+        "praise",
+        "pidgin",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/well-done.webp"
+    },
+    {
+      "slug": "pidgin-cr-calm-down",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Calm Down",
+      "meaning": "No allow BP rise",
+      "exampleUsage": "No allow BP rise",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "calm down",
+        "chill",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/calm-down.webp"
+    },
+    {
+      "slug": "pidgin-cr-solid",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Solid Work",
+      "meaning": "Unshakable clan effort",
+      "exampleUsage": "Unshakable clan effort",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "solid",
+        "respect",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/solid.webp"
+    },
+    {
+      "slug": "pidgin-cr-big-energy",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Big Clan Energy",
+      "meaning": "Only going up",
+      "exampleUsage": "Only going up",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "energy",
+        "hype",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/clan-reactions/big-energy.webp"
+    },
+    {
+      "slug": "pidgin-cr-together-we-win",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Together We Win",
+      "meaning": "Clan comes first",
+      "exampleUsage": "Clan comes first",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "team",
+        "win",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/together-we-win.webp"
+    },
+    {
+      "slug": "pidgin-cr-say-less",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Say Less!",
+      "meaning": "Already handled sharp",
+      "exampleUsage": "Already handled sharp",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "say less",
+        "done",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/say-less.webp"
+    },
+    {
+      "slug": "pidgin-cr-clap-yourself",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Clap For Yourself",
+      "meaning": "Top-tier performance",
+      "exampleUsage": "Top-tier performance",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "clap",
+        "applause",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/clap-yourself.webp"
+    },
+    {
+      "slug": "pidgin-cr-real-one",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Real Recognize Real",
+      "meaning": "Authentic clan member",
+      "exampleUsage": "Authentic clan member",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "real",
+        "loyalty",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/real-one.webp"
+    },
+    {
+      "slug": "pidgin-cr-plot-twist",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Plot Twist!",
+      "meaning": "Nobody saw that coming",
+      "exampleUsage": "Nobody saw that coming",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "twist",
+        "reveal",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/clan-reactions/plot-twist.webp"
+    },
+    {
+      "slug": "pidgin-cr-cooking",
+      "packSlug": "pidgin-clan-reactions",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Let Him Cook!",
+      "meaning": "Masterpiece in progress",
+      "exampleUsage": "Masterpiece in progress",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "clan",
+        "cook",
+        "jollof",
+        "hype",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/clan-reactions/cooking.webp"
+    },
+    {
+      "slug": "pidgin-fg-team-nigeria-gif",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Super Eagles!",
+      "meaning": "Naija football pride",
+      "exampleUsage": "Naija football pride",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "football",
+        "nigeria",
+        "super eagles",
+        "gif",
+        "animated",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/football-gaming/team-nigeria.gif"
+    },
+    {
+      "slug": "pidgin-fg-goal",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "GOOOAL!",
+      "meaning": "Carry am go!",
+      "exampleUsage": "Carry am go!",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "football",
+        "goal",
+        "pidgin",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/football-gaming/goal.webp"
+    },
+    {
+      "slug": "pidgin-fg-game-on",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Game On!",
+      "meaning": "Enter the arena",
+      "exampleUsage": "Enter the arena",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "game on",
+        "tournament",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/game-on.webp"
+    },
+    {
+      "slug": "pidgin-fg-gg",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Just Say GG",
+      "meaning": "No excuses after defeat",
+      "exampleUsage": "No excuses after defeat",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "gg",
+        "banter",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/gg.webp"
+    },
+    {
+      "slug": "pidgin-fg-champion",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Champion!",
+      "meaning": "Everybody collect!",
+      "exampleUsage": "Everybody collect!",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "football",
+        "champion",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/football-gaming/champion.webp"
+    },
+    {
+      "slug": "pidgin-fg-penalty",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Na Penalty!",
+      "meaning": "Ref open your eyes!",
+      "exampleUsage": "Ref open your eyes!",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "football",
+        "penalty",
+        "ref",
+        "pidgin",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/penalty.webp"
+    },
+    {
+      "slug": "pidgin-fg-comeback",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Wait We Won?!",
+      "meaning": "Unbelievable comeback",
+      "exampleUsage": "Unbelievable comeback",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "football",
+        "comeback",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/comeback.webp"
+    },
+    {
+      "slug": "pidgin-fg-clutch",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "90th Minute Clutch",
+      "meaning": "Ice cold finisher",
+      "exampleUsage": "Ice cold finisher",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "football",
+        "clutch",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/clutch.webp"
+    },
+    {
+      "slug": "pidgin-fg-what-a-save",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "What A Save!",
+      "meaning": "Brick wall keeper",
+      "exampleUsage": "Brick wall keeper",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "football",
+        "save",
+        "keeper",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/what-a-save.webp"
+    },
+    {
+      "slug": "pidgin-fg-var-check",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Check VAR!",
+      "meaning": "That goal no clean o",
+      "exampleUsage": "That goal no clean o",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "football",
+        "var",
+        "ref",
+        "pidgin",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/var-check.webp"
+    },
+    {
+      "slug": "pidgin-fg-network-lag",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Na Network Cause Am",
+      "meaning": "Classic gamer excuse",
+      "exampleUsage": "Classic gamer excuse",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "lag",
+        "pidgin",
+        "excuse",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/network-lag.webp"
+    },
+    {
+      "slug": "pidgin-fg-carry-team",
+      "packSlug": "pidgin-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Carrying The Whole Team",
+      "meaning": "My back don pain me",
+      "exampleUsage": "My back don pain me",
+      "language": "Nigerian Football Banter",
+      "searchTags": [
+        "gaming",
+        "carry",
+        "mvp",
+        "meme",
+        "football-gaming"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/football-gaming/carry-team.webp"
+    },
+    {
+      "slug": "pidgin-owm-naija-pride",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Naija Pride",
+      "meaning": "Green-White-Green forever",
+      "exampleUsage": "Green-White-Green forever",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "naija",
+        "nigeria",
+        "flag",
+        "pride",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/naija-pride.png"
+    },
+    {
+      "slug": "pidgin-owm-hello-bae",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Hello Bae",
+      "meaning": "Sweet Naija greeting",
+      "exampleUsage": "Sweet Naija greeting",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "chat",
+        "love",
+        "hello",
+        "bae",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/hello-bae.png"
+    },
+    {
+      "slug": "pidgin-owm-congratulations",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Congrats!",
+      "meaning": "Make we celebrate!",
+      "exampleUsage": "Make we celebrate!",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "congrats",
+        "celebrate",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/congratulations.webp"
+    },
+    {
+      "slug": "pidgin-owm-party-time",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Party Time!",
+      "meaning": "Turn up the Gangan!",
+      "exampleUsage": "Turn up the Gangan!",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "party",
+        "drum",
+        "gif",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/party-time.gif"
+    },
+    {
+      "slug": "pidgin-owm-spray-season",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Spray Season",
+      "meaning": "Owambe level 1000",
+      "exampleUsage": "Owambe level 1000",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "spray",
+        "money",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/spray-season.webp"
+    },
+    {
+      "slug": "pidgin-owm-jollof-ready",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Party Jollof Ready",
+      "meaning": "Smoky firewood level 100",
+      "exampleUsage": "Smoky firewood level 100",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "jollof",
+        "food",
+        "naija",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/jollof-ready.webp"
+    },
+    {
+      "slug": "pidgin-owm-big-win",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Big Win!",
+      "meaning": "Full clan takeover",
+      "exampleUsage": "Full clan takeover",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "win",
+        "clan",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/big-win.webp"
+    },
+    {
+      "slug": "pidgin-owm-superstar",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Certified Superstar",
+      "meaning": "Too much shine",
+      "exampleUsage": "Too much shine",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "star",
+        "fame",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/superstar.webp"
+    },
+    {
+      "slug": "pidgin-owm-owambe-mode",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Owambe Mode",
+      "meaning": "It is happening!",
+      "exampleUsage": "It is happening!",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "party",
+        "yoruba",
+        "gif",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/owambe-mode.gif"
+    },
+    {
+      "slug": "pidgin-owm-lets-celebrate",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "When Jollof Lands",
+      "meaning": "Pure unadulterated joy",
+      "exampleUsage": "Pure unadulterated joy",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "owambe",
+        "jollof",
+        "happy",
+        "meme"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/lets-celebrate.webp"
+    },
+    {
+      "slug": "pidgin-owm-thank-you",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Thank You!",
+      "meaning": "God bless you abundantly",
+      "exampleUsage": "God bless you abundantly",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "chat",
+        "thanks",
+        "blessing",
+        "meme",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/thank-you.webp"
+    },
+    {
+      "slug": "pidgin-owm-sorry-abeg",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Sorry Abeg",
+      "meaning": "I no mean am",
+      "exampleUsage": "I no mean am",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "chat",
+        "sorry",
+        "pidgin",
+        "meme",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/sorry-abeg.webp"
+    },
+    {
+      "slug": "pidgin-owm-remnant-clan",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Remnant Clan Territory",
+      "meaning": "Everywhere we step is ours",
+      "exampleUsage": "Everywhere we step is ours",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "trc",
+        "remnant clan",
+        "pride",
+        "meme",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": true,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/remnant-clan.webp"
+    },
+    {
+      "slug": "pidgin-owm-clan-legend",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "Clan Legend",
+      "meaning": "Quietly legendary",
+      "exampleUsage": "Quietly legendary",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "trc",
+        "legend",
+        "clan",
+        "meme",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/clan-legend.webp"
+    },
+    {
+      "slug": "pidgin-owm-clan-is-here",
+      "packSlug": "pidgin-celebration-owambe",
+      "categorySlug": "celebration-and-appreciation",
+      "phrase": "The Clan Is Here",
+      "meaning": "Brace yourself!",
+      "exampleUsage": "Brace yourself!",
+      "language": "Nigerian English / Pidgin",
+      "searchTags": [
+        "trc",
+        "clan",
+        "arrival",
+        "meme",
+        "owambe"
+      ],
+      "moderationClass": "all_ages",
+      "animated": false,
+      "assetUrl": "/stickers/pidgin/celebration-owambe/clan-is-here.webp"
+    }
+  ]
+}

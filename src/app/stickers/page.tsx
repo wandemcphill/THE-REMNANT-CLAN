@@ -6,6 +6,7 @@ import type {
   CatalogSticker,
 } from "@/components/stickers/TrcEmojiStickerPicker";
 import { createClient } from "@/lib/supabase/server";
+import { selectApprovedStickers } from "@/lib/stickers/catalog-query";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +29,7 @@ export default async function StickersPage() {
       )
       .eq("status", "published")
       .order("price_trc", { ascending: true }),
-    supabase
-      .from("trc_stickers")
-      .select(
-        "id, slug, phrase, asset_url, meaning, example_usage, language, regional_origin, variant_spellings, search_tags, category_id, pack_id, cultural_verification_status",
-      )
-      .eq("approval_status", "approved")
-      .order("phrase", { ascending: true }),
+    selectApprovedStickers(supabase),
     user
       ? supabase
           .from("trc_user_sticker_packs")

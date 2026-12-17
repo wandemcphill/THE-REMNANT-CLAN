@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { PropertyTycoonPlayClient } from "@/components/property-tycoon/PropertyTycoonPlayClient";
-import { getRuntimeTycoonService, propertyTycoonEnabled } from "@/lib/property-tycoon/http";
+import { getRuntimeTycoonService, giftRecipientsForMatch, propertyTycoonEnabled } from "@/lib/property-tycoon/http";
 import { getServerAuthUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +17,11 @@ export default async function PropertyTycoonMatchPage({ params }: { params: Prom
 
   let enabled = propertyTycoonEnabled();
   let realValueEnabled = false;
+  let giftRecipients: { userId: string; name: string }[] = [];
   if (enabled) {
     try {
       realValueEnabled = getRuntimeTycoonService().publicConfig().realValueEnabled;
+      giftRecipients = await giftRecipientsForMatch(decodeURIComponent(matchId), user?.id);
     } catch {
       enabled = false;
     }
@@ -41,7 +43,7 @@ export default async function PropertyTycoonMatchPage({ params }: { params: Prom
 
   return (
     <PageFrame width="wide">
-      <PropertyTycoonPlayClient matchId={decodeURIComponent(matchId)} realValueEnabled={realValueEnabled} viewerUserId={user?.id} />
+      <PropertyTycoonPlayClient matchId={decodeURIComponent(matchId)} realValueEnabled={realValueEnabled} viewerUserId={user?.id} giftRecipients={giftRecipients} />
     </PageFrame>
   );
 }

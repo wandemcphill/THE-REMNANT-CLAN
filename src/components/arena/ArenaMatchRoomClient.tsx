@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Share2, Swords, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
+import { canUseQuizStudio } from "@/lib/games/quiz-show-studio-adapter";
 import { ShareAccomplishmentModal } from "@/components/accomplishments/ShareAccomplishmentModal";
 import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
 import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
@@ -432,6 +433,15 @@ export function ArenaMatchRoomClient({
       snapshot.gameShowMeta.activeTurnUserId !== viewerUserId &&
       !(snapshot.eliminatedUserIds ?? []).includes(viewerUserId),
   );
+  // The Eko Prime Arena studio stage carries the contestant answer/buzz controls for live quiz shows.
+  const quizStudioInteractive = Boolean(
+    snapshot?.gameType === "quiz_game_show" &&
+      snapshot.status === "live" &&
+      role === "contestant" &&
+      isParticipant &&
+      snapshot.gameShowView &&
+      canUseQuizStudio(snapshot.gameShowView),
+  );
   const isBuzzAnsweringMe = Boolean(
     viewerUserId &&
       snapshot?.gameType === "quiz_game_show" &&
@@ -790,6 +800,27 @@ export function ArenaMatchRoomClient({
                 onModeChange={setMode}
                 onRequestResync={() => void fetchSnapshot()}
                 onOpenProfile={(uid) => setDrawerUserId(uid)}
+                onQuizBuzz={
+                  quizStudioInteractive && viewerUserId
+                    ? () =>
+                        void handleDispatchAction({
+                          gameType: "quiz_game_show",
+                          type: "press_buzzer",
+                          userId: viewerUserId,
+                        })
+                    : undefined
+                }
+                onQuizAnswer={
+                  quizStudioInteractive && viewerUserId
+                    ? (selectedIndex, kind) =>
+                        void handleDispatchAction({
+                          gameType: "quiz_game_show",
+                          type: kind === "buzz" ? "submit_buzz_answer" : "submit_turn_answer",
+                          userId: viewerUserId,
+                          selectedIndex,
+                        })
+                    : undefined
+                }
                 onPenaltySelectZone={
                   viewerUserId &&
                   role === "contestant" &&
@@ -888,7 +919,7 @@ export function ArenaMatchRoomClient({
                     ) : null}
                   </div>
                   {(snapshot.gameType === "quiz_arena" ||
-                    snapshot.gameType === "quiz_game_show") &&
+                    (snapshot.gameType === "quiz_game_show" && !quizStudioInteractive)) &&
                   snapshot.activeQuestion &&
                   !snapshot.activeQuestion.answerRevealed ? (
                     <div className="space-y-2">

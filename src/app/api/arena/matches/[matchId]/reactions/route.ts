@@ -39,6 +39,7 @@ export async function POST(
 
   let resolvedPhrase: string | null = null;
   let resolvedAssetUrl: string | null = null;
+  let resolvedAnimatedAssetUrl: string | null = null;
 
   if (stickerId) {
     const { data: stk, error: stkErr } = await supabase
@@ -78,6 +79,15 @@ export async function POST(
 
     resolvedPhrase = stk.phrase;
     resolvedAssetUrl = stk.asset_url;
+
+    // Optional 3D animated art (column added by 20261331). Missing column or null => static only.
+    const { data: anim } = await supabase
+      .from("trc_stickers")
+      .select("animated_asset_url")
+      .eq("id", stickerId)
+      .maybeSingle();
+    resolvedAnimatedAssetUrl =
+      (anim as { animated_asset_url?: string | null } | null)?.animated_asset_url ?? null;
   }
 
   const { data: me } = await supabase
@@ -93,6 +103,7 @@ export async function POST(
     stickerId: stickerId || null,
     phrase: resolvedPhrase,
     assetUrl: resolvedAssetUrl,
+    animatedAssetUrl: resolvedAnimatedAssetUrl,
     emoji: emoji || null,
     sentAtMs: Date.now(),
   };

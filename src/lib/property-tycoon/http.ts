@@ -3,6 +3,7 @@ import { getRuntimeArenaService, resolveNextRequestArenaAuth, type ArenaRequestA
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import { productionTycoonLedgerDeps } from "@/lib/finance/property-tycoon-ledger-supabase";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { resolveSendableSticker } from "@/lib/stickers/sticker-access";
 import { InMemoryChatStore, supabaseChatStore, TycoonChatService } from "./chat";
 import { InMemoryRoomStore } from "./memory-store";
 import { PropertyTycoonService, type ServiceResult } from "./service";
@@ -58,12 +59,47 @@ export function getRuntimeTycoonService(): PropertyTycoonService {
 let chatSingleton: TycoonChatService | null = null;
 let rehearsalChat: InMemoryChatStore | null = null;
 
+async function resolveChatSticker(userId: string, stickerId: unknown) {
+  const db = createServiceRoleClient();
+  if (!db) return { ok: false as const, status: 503, message: "Stickers are temporarily unavailable." };
+  const r = await resolveSendableSticker(db, userId, stickerId);
+  if (!r.ok) return { ok: false as const, status: r.status, message: r.error };
+  return {
+    ok: true as const,
+    sticker: {
+      id: r.sticker.id,
+      phrase: r.sticker.phrase,
+      assetUrl: r.sticker.asset_url,
+      animatedAssetUrl: r.sticker.animated_asset_url,
+    },
+  };
+}
+
+/**
+ * People a viewer may gift in a Property Tycoon match: the seated players other than the viewer.
+ * Private rooms are only visible to their host, invitees and seated players.
+ */
+export async function giftRecipientsForMatch(
+  matchId: string,
+  viewerUserId: string | null | undefined,
+): Promise<{ userId: string; name: string }[]> {
+  if (!viewerUserId || !runtimeRooms) return [];
+  const room = await runtimeRooms.getRoomByMatchId(matchId);
+  if (!room) return [];
+  const seats = (await runtimeRooms.listSeats(room.id)).filter((s) => s.leftAtMs === null);
+  const seated = seats.some((s) => s.userId === viewerUserId);
+  if (room.visibility !== "public" && !seated && room.hostUserId !== viewerUserId && !room.invitedUserIds.includes(viewerUserId)) {
+    return [];
+  }
+  return seats.filter((s) => s.userId !== viewerUserId).map((s) => ({ userId: s.userId, name: s.displayName }));
+}
+
 export function getRuntimeChatService(): TycoonChatService {
   getRuntimeTycoonService(); // feature gate + room store initialisation
   if (chatSingleton) return chatSingleton;
   const persistent = process.env.TRC_ARENA_DB_ENABLED === "1";
   rehearsalChat ??= new InMemoryChatStore();
-  chatSingleton = new TycoonChatService({ rooms: runtimeRooms as RoomStore, store: persistent ? supabaseChatStore() : rehearsalChat });
+  chatSingleton = new TycoonChatService({ rooms: runtimeRooms as RoomStore, store: persistent ? supabaseChatStore() : rehearsalChat, resolveSticker: persistent ? resolveChatSticker : undefined });
   return chatSingleton;
 }
 
@@ -151,3 +187,5 @@ export async function withService(
 export function str(v: unknown): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
+
+

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { selectApprovedStickers } from "@/lib/stickers/catalog-query";
 
 export async function GET() {
   const supabase = await createClient();
@@ -26,13 +27,10 @@ export async function GET() {
       .eq("status", "published")
       .order("price_trc", { ascending: true })
       .order("title", { ascending: true }),
-    supabase
-      .from("trc_stickers")
-      .select(
-        "id, slug, phrase, asset_url, meaning, example_usage, language, regional_origin, variant_spellings, search_tags, category_id, pack_id, moderation_class, cultural_verification_status, licence_info, approval_status, version",
-      )
-      .eq("approval_status", "approved")
-      .order("phrase", { ascending: true }),
+    selectApprovedStickers(
+      supabase,
+      "moderation_class, licence_info, approval_status, version",
+    ),
     user
       ? supabase
           .from("trc_user_sticker_packs")

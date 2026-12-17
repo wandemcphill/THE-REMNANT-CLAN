@@ -42,6 +42,10 @@ import {
   TrcEmojiStickerPicker,
   type CatalogSticker,
 } from "@/components/stickers/TrcEmojiStickerPicker";
+import { StickerArt } from "@/components/stickers/StickerArt";
+import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
+import { dmGiftMessageToEvent } from "@/lib/gift-engine/events/dm-gift";
+import { defaultGiftQueueManager } from "@/lib/gift-engine/gifts/queue/giftQueueController";
 import { createClient } from "@/lib/supabase/client";
 import {
   deriveFallbackMediaUrl,
@@ -366,6 +370,27 @@ export function DirectMessagesClient({
     },
     [currentUser]
   );
+
+  // Play the shared gift animation for a fresh gift in the open conversation. The persisted
+  // `gift_notice` is the source of truth, so the sender, the recipient and a second tab all agree.
+  const playedGiftMessagesRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!activeThreadId || !currentUser) return;
+    const thread = threads.find((t) => t.id === activeThreadId);
+    const partner = thread ? getOtherParticipant(thread) : undefined;
+    const partnerName = partner?.display_name || partner?.username || "Member";
+    const selfName = currentUser.display_name || currentUser.username || "You";
+    for (const m of messages) {
+      if (m.message_kind !== "gift_notice" || playedGiftMessagesRef.current.has(m.id)) continue;
+      playedGiftMessagesRef.current.add(m.id);
+      const mine = m.sender_id === currentUser.id;
+      const event = dmGiftMessageToEvent(m, {
+        senderName: mine ? selfName : partnerName,
+        recipientName: mine ? partnerName : selfName,
+      });
+      if (event) defaultGiftQueueManager.getQueue("dm", activeThreadId).enqueue(event);
+    }
+  }, [messages, activeThreadId, currentUser, threads, getOtherParticipant]);
 
   const markThreadRead = useCallback(
     async (threadId: string) => {
@@ -1919,6 +1944,9 @@ export function DirectMessagesClient({
               ) : null}
 
               <div className="relative min-h-0 flex-1 flex flex-col">
+                {activeThreadId ? (
+                  <GiftStageOverlayHost contextType="dm" contextId={activeThreadId} mode="compact" />
+                ) : null}
                 <div
                   ref={messageScrollRef}
                   onScroll={(e) => {
@@ -2066,10 +2094,16 @@ export function DirectMessagesClient({
                               {m.message_kind === "sticker" &&
                               typeof m.metadata?.sticker_asset_url === "string" ? (
                                 <div className="space-y-1">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={m.metadata.sticker_asset_url}
-                                    alt={m.body}
+                                  <StickerArt
+                                    sticker={{
+                                      phrase: m.body,
+                                      asset_url: m.metadata.sticker_asset_url,
+                                      animated_asset_url:
+                                        typeof m.metadata.sticker_animated_asset_url === "string"
+                                          ? m.metadata.sticker_animated_asset_url
+                                          : null,
+                                    }}
+                                    animate="auto"
                                     className="h-24 w-28 max-w-full object-contain"
                                   />
                                   <p className="text-[11px] font-bold">{m.body}</p>
@@ -2555,3 +2589,4 @@ export function DirectMessagesClient({
     </div>
   );
 }
+

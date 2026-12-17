@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { safeNextPath } from "@/lib/presentation";
 import { getSiteUrl } from "@/lib/seo";
 
@@ -42,7 +41,12 @@ export const CHALLENGE_GAME_CONFIG: Record<
 
 export function generateChallengeToken(): string {
   // 144-bit URL-safe opaque token; contains zero user IDs or auth secrets
-  return crypto.randomBytes(18).toString("base64url");
+  // Web Crypto keeps this module importable from client components (no `node:crypto`).
+  const bytes = new Uint8Array(18);
+  globalThis.crypto.getRandomValues(bytes);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 export function buildChallengePath(token: string): string {

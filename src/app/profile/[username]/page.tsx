@@ -1,3 +1,4 @@
+import { loadPostComments } from "@/lib/feed/post-comments";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/StatePrimitives";
@@ -605,3 +606,5 @@ export default async function ProfilePage({
     </PageFrame>
   );
 }
+
+

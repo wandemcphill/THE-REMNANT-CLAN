@@ -1,0 +1,125 @@
+/* Scoped Chase studio presentation — imported by ChaseStudioHost only. */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+.trc-arena-chase {
+  --chase-obsidian: #070709;
+  --chase-gold: #f5c542;
+  --chase-coral: #ff4d2e;
+  --chase-emerald: #2ceaa3;
+  --chase-ink: #f7f7fa;
+  --chase-ink-muted: #9ca3b8;
+  color: var(--chase-ink);
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.trc-arena-chase .font-display,
+.trc-arena-chase h1,
+.trc-arena-chase h2,
+.trc-arena-chase h3 {
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+}
+
+.trc-arena-chase .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes chase-stage-beam-drift {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate3d(0, -6px, 0) scale(1.02);
+  }
+}
+
+@keyframes chase-arrival-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.52);
+  }
+}
+
+@keyframes chase-flame-pulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-1px);
+  }
+}
+
+@keyframes chase-reveal-sweep {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chase-gift-slide-in {
+  0% {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.trc-arena-chase .animate-stage-beam {
+  animation: chase-stage-beam-drift 7s ease-in-out infinite;
+}
+
+.trc-arena-chase .animate-arrival-ring {
+  animation: chase-arrival-ring 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-arena-chase .animate-flame-pulse {
+  animation: chase-flame-pulse 2.2s ease-in-out infinite;
+}
+
+.trc-arena-chase .animate-reveal-sweep {
+  animation: chase-reveal-sweep 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-arena-chase .animate-gift-slide {
+  animation: chase-gift-slide-in 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trc-arena-chase .animate-stage-beam,
+  .trc-arena-chase .animate-arrival-ring,
+  .trc-arena-chase .animate-flame-pulse,
+  .trc-arena-chase .animate-reveal-sweep,
+  .trc-arena-chase .animate-gift-slide {
+    animation: none !important;
+  }
+}
+
+.trc-arena-chase.reduced-motion .animate-stage-beam,
+.trc-arena-chase.reduced-motion .animate-arrival-ring,
+.trc-arena-chase.reduced-motion .animate-flame-pulse,
+.trc-arena-chase.reduced-motion .animate-reveal-sweep,
+.trc-arena-chase.reduced-motion .animate-gift-slide {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+.trc-arena-chase.low-data-mode .animate-stage-beam,
+.trc-arena-chase.low-data-mode .animate-flame-pulse {
+  animation: none !important;
+}

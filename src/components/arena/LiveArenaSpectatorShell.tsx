@@ -11,13 +11,17 @@ import {
   type SpectatorStagePayload,
   type SponsorBreakCard,
 } from "@/lib/arena/spectator-shell-model";
-import { ChaseStage, type ChasePlayerIdentity } from "@/components/games/ChaseStage";
+import { ChaseStudioHost } from "@/components/games/ChaseStudioHost";
+import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { DiceRaceStage } from "@/components/games/DiceRaceStage";
 import { DropZoneStage } from "@/components/games/DropZoneStage";
+import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
+import { PenaltyClashMatchRoom } from "@/components/penalty-clash/PenaltyClashMatchRoom";
 import type { PenaltyZone } from "@/lib/games/penalty-clash";
 import { QuizGameShowStage } from "@/components/games/QuizGameShowStage";
-import { PenaltyClashMatchRoom } from "@/components/penalty-clash/PenaltyClashMatchRoom";
+import { QuizShowStudioHost } from "@/components/games/QuizShowStudioHost";
+import { canUseQuizStudio } from "@/lib/games/quiz-show-studio-adapter";
 import { TournamentBracketView } from "@/components/tournaments/TournamentBracketView";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
 import type { BracketMatchNode } from "@/lib/tournaments/brackets";
@@ -47,6 +51,10 @@ export interface LiveArenaSpectatorShellProps {
   onChaseChaser?: (optionId: string) => void;
   onChaseAdvance?: () => void;
   onPenaltySelectZone?: (zone: PenaltyZone) => void;
+  /** Quiz Show studio stage: contestant pressed the steal buzzer. */
+  onQuizBuzz?: () => void;
+  /** Quiz Show studio stage: contestant locked an option (`kind` selects the server action). */
+  onQuizAnswer?: (optionIndex: number, kind: "turn" | "buzz") => void;
   onOpenProfile?: (userId: string) => void;
   chaseReactionSlot?: ReactNode;
   chasePostMatchSlot?: ReactNode;
@@ -81,6 +89,8 @@ export function LiveArenaSpectatorShell({
   onChaseChaser,
   onChaseAdvance,
   onPenaltySelectZone,
+  onQuizBuzz,
+  onQuizAnswer,
   onOpenProfile,
   chaseReactionSlot,
   chasePostMatchSlot,
@@ -311,7 +321,8 @@ export function LiveArenaSpectatorShell({
       ) : (
       <>
       {/* Game-Specific Renderer */}
-      <section aria-label="Authoritative game stage">
+      <section aria-label="Authoritative game stage" className="relative">
+        <GiftStageOverlayHost matchId={matchId} giftContextType={stage.gameType} lowData={mode === "low_data"} muted={!derived.allowVisualEffects} />
         {"board" in stage && stage.board === "projection_only" ? (
           <div className="trc-card rounded-3xl p-5 space-y-2">
             <p className="text-sm font-semibold text-white">
@@ -327,7 +338,7 @@ export function LiveArenaSpectatorShell({
             )}
           </div>
         ) : stage.gameType === "chase" && !("board" in stage) && stage.projection.chaseView ? (
-          <ChaseStage
+          <ChaseStudioHost
             view={stage.projection.chaseView}
             mode={mode}
             viewerUserId={viewerUserId}
@@ -381,12 +392,28 @@ export function LiveArenaSpectatorShell({
             activeUserId={viewerUserId}
           />
         ) : stage.gameType === "quiz_game_show" && !("board" in stage) ? (
-          <QuizGameShowStage
-            view={stage.view}
-            contestantNames={playerNames}
-            mode={mode}
-            viewerUserId={viewerUserId}
-          />
+          canUseQuizStudio(stage.view) ? (
+            <QuizShowStudioHost
+              view={stage.view}
+              mode={mode}
+              viewerUserId={viewerUserId}
+              contestantNames={playerNames}
+              profilesById={profilesById}
+              secondsLeft={secondsLeft}
+              audienceCount={audienceCount}
+              actionBusy={actionBusy}
+              muted={!derived.allowVisualEffects}
+              onBuzz={onQuizBuzz}
+              onSubmitOption={onQuizAnswer}
+            />
+          ) : (
+            <QuizGameShowStage
+              view={stage.view}
+              contestantNames={playerNames}
+              mode={mode}
+              viewerUserId={viewerUserId}
+            />
+          )
         ) : stage.projection.activeQuestion ? (
           <div className="trc-card rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between text-xs text-zinc-400">
@@ -521,3 +548,4 @@ export function LiveArenaSpectatorShell({
     </div>
   );
 }
+

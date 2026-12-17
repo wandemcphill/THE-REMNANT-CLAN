@@ -315,7 +315,8 @@ export class TycoonGameSession {
     switch (kind) {
       case "CHAT_SEND": {
         const body = typeof payload.body === "string" ? payload.body : "";
-        const res = await this.deps.api.chatPost(this.deps.matchId, body);
+        const stickerId = typeof payload.stickerId === "string" && payload.stickerId.length <= 64 ? payload.stickerId : undefined;
+        const res = await this.deps.api.chatPost(this.deps.matchId, body, stickerId);
         if (!res.ok) this.deps.send("ACTION_RESULT", { ok: false, message: this.describe(res, "Message not sent."), code: res.code });
         else await this.pollChat();
         return;
@@ -333,6 +334,8 @@ export class TycoonGameSession {
         return;
       case "SETTINGS_CHANGED":
         return; // persisted by the React shell (see GodotGameBridge); nothing server-side
+      case "OPEN_GIFT_PICKER":
+        return; // opens the web gift picker; handled by the React shell (see GameSessionProvider)
     }
   }
 
@@ -408,3 +411,4 @@ function str(v: unknown): string | undefined {
 function num(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
+

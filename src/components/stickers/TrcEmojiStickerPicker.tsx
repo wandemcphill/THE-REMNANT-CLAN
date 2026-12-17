@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { EmojiPicker } from "frimousse";
-import { Lock, Search, Smile, Sparkles } from "lucide-react";
+import { Clock, Heart, Lock, Search, Smile, Sparkles } from "lucide-react";
+import { StickerArt } from "@/components/stickers/StickerArt";
 
 export interface CatalogCategory {
   id: string;
@@ -30,6 +31,7 @@ export interface CatalogSticker {
   slug: string;
   phrase: string;
   asset_url: string;
+  animated_asset_url?: string | null;
   meaning: string;
   example_usage: string;
   language: string;
@@ -73,6 +75,32 @@ export function TrcEmojiStickerPicker({
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const attemptKeysRef = useRef<Map<string, string>>(new Map());
+  const [favouriteIds, setFavouriteIds] = useState<string[]>([]);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+
+  // Member-level favourites and recents (empty for guests).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [fav, rec] = await Promise.all([
+          fetch("/api/stickers/favourites", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { ids: [] })),
+          fetch("/api/stickers/recents", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { ids: [] })),
+        ]);
+        if (cancelled) return;
+        // Merge so a tap that happened before the lists arrived is not lost.
+        const favs: string[] = Array.isArray(fav.ids) ? fav.ids : [];
+        const recs: string[] = Array.isArray(rec.ids) ? rec.ids : [];
+        setFavouriteIds((prev) => Array.from(new Set([...prev, ...favs])));
+        setRecentIds((prev) => Array.from(new Set([...prev, ...recs])).slice(0, 24));
+      } catch {
+        // Guests and offline clients simply start with empty lists.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (initialCatalog) {
@@ -115,11 +143,21 @@ export function TrcEmojiStickerPicker({
     return map;
   }, [catalog]);
 
+  const favouriteSet = useMemo(() => new Set(favouriteIds), [favouriteIds]);
+
   const filteredStickers = useMemo(() => {
     const items = catalog?.stickers ?? [];
     const q = query.trim().toLowerCase();
+    if (selectedPackId === "recent" && !q) {
+      const byId = new Map(items.map((s) => [s.id, s]));
+      return recentIds.map((id) => byId.get(id)).filter((s): s is CatalogSticker => Boolean(s));
+    }
     return items
-      .filter((s) => selectedPackId === "all" || s.pack_id === selectedPackId)
+      .filter((s) => {
+        if (selectedPackId === "all" || selectedPackId === "recent") return true;
+        if (selectedPackId === "favourites") return favouriteSet.has(s.id);
+        return s.pack_id === selectedPackId;
+      })
       .filter((s) => {
         if (!q) return true;
         return (
@@ -135,7 +173,34 @@ export function TrcEmojiStickerPicker({
         const bOwned = ownedSet.has(b.pack_id) ? 0 : 1;
         return aOwned - bOwned || a.phrase.localeCompare(b.phrase);
       });
-  }, [catalog, query, selectedPackId, ownedSet]);
+  }, [catalog, query, selectedPackId, ownedSet, recentIds, favouriteSet]);
+
+  const toggleFavourite = async (stickerId: string) => {
+    const nextFavourite = !favouriteSet.has(stickerId);
+    setFavouriteIds((prev) => (nextFavourite ? [stickerId, ...prev] : prev.filter((id) => id !== stickerId)));
+    try {
+      const res = await fetch("/api/stickers/favourites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stickerId, favourite: nextFavourite }),
+      });
+      if (!res.ok) throw new Error("favourite failed");
+    } catch {
+      // Roll back the optimistic change (guests, offline or cap reached).
+      setFavouriteIds((prev) => (nextFavourite ? prev.filter((id) => id !== stickerId) : [stickerId, ...prev]));
+      setNotice("Sign in to save favourite stickers.");
+    }
+  };
+
+  const pickSticker = (stk: CatalogSticker) => {
+    onSelectSticker?.(stk);
+    setRecentIds((prev) => [stk.id, ...prev.filter((id) => id !== stk.id)].slice(0, 24));
+    void fetch("/api/stickers/recents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stickerId: stk.id }),
+    }).catch(() => undefined);
+  };
 
   const handleQuickUnlock = async (pack: CatalogPack) => {
     const existing = attemptKeysRef.current.get(pack.id);
@@ -244,6 +309,26 @@ export function TrcEmojiStickerPicker({
           <div className="flex gap-1.5 overflow-x-auto pb-1 text-[11px]">
             <button
               type="button"
+              onClick={() => setSelectedPackId("recent")}
+              aria-pressed={selectedPackId === "recent"}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
+                selectedPackId === "recent" ? "bg-amber-400 text-black" : "bg-white/10 text-zinc-300"
+              }`}
+            >
+              <Clock className="h-2.5 w-2.5" /> Recent
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedPackId("favourites")}
+              aria-pressed={selectedPackId === "favourites"}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
+                selectedPackId === "favourites" ? "bg-amber-400 text-black" : "bg-white/10 text-zinc-300"
+              }`}
+            >
+              <Heart className="h-2.5 w-2.5" /> Favourites
+            </button>
+            <button
+              type="button"
               onClick={() => setSelectedPackId("all")}
               className={`shrink-0 rounded-full px-2.5 py-1 font-semibold ${
                 selectedPackId === "all"
@@ -281,7 +366,13 @@ export function TrcEmojiStickerPicker({
             </p>
           ) : filteredStickers.length === 0 ? (
             <p className="py-6 text-center text-xs text-zinc-400">
-              No stickers match &ldquo;{query}&rdquo;.
+              {query
+                ? <>No stickers match &ldquo;{query}&rdquo;.</>
+                : selectedPackId === "recent"
+                  ? "Stickers you send will show up here."
+                  : selectedPackId === "favourites"
+                    ? "Tap the heart on a sticker to save it here."
+                    : "No stickers in this pack yet."}
             </p>
           ) : (
             <div className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
@@ -291,12 +382,21 @@ export function TrcEmojiStickerPicker({
                 return (
                   <div
                     key={stk.id}
-                    className="flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-center"
+                    className="relative flex flex-col items-center rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-center"
                   >
                     <button
                       type="button"
+                      onClick={() => void toggleFavourite(stk.id)}
+                      aria-label={favouriteSet.has(stk.id) ? `Remove ${stk.phrase} from favourites` : `Favourite ${stk.phrase}`}
+                      aria-pressed={favouriteSet.has(stk.id)}
+                      className="absolute right-1 top-1 z-10 rounded-full bg-black/40 p-1 text-zinc-300 hover:text-rose-300"
+                    >
+                      <Heart className={`h-3 w-3 ${favouriteSet.has(stk.id) ? "fill-rose-400 text-rose-400" : ""}`} />
+                    </button>
+                    <button
+                      type="button"
                       disabled={!owned}
-                      onClick={() => owned && onSelectSticker?.(stk)}
+                      onClick={() => owned && pickSticker(stk)}
                       title={
                         owned
                           ? `${stk.phrase} — ${stk.meaning}`
@@ -304,12 +404,10 @@ export function TrcEmojiStickerPicker({
                       }
                       className="flex w-full flex-col items-center gap-1 disabled:opacity-60"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={stk.asset_url}
-                        alt={stk.phrase}
+                      <StickerArt
+                        sticker={stk}
+                        animate="hover"
                         className="h-14 w-16 object-contain"
-                        loading="lazy"
                       />
                       <span className="line-clamp-1 text-[10px] font-semibold text-zinc-100">
                         {stk.phrase}
@@ -388,3 +486,5 @@ export function TrcEmojiStickerPicker({
     </div>
   );
 }
+
+

@@ -262,7 +262,15 @@ describe("TycoonGameSession UI requests", () => {
     const t = makeSession("spectator");
     await t.session.start();
     await t.session.handleUiRequest("CHAT_SEND", { body: "hello" });
-    expect(t.calls.chatPost[0]).toEqual(["m1", "hello"]);
+    expect(t.calls.chatPost[0]).toEqual(["m1", "hello", undefined]);
+    t.session.stop();
+  });
+
+  it("forwards a stickerId from the game to the chat route", async () => {
+    const t = makeSession("player");
+    await t.session.start();
+    await t.session.handleUiRequest("CHAT_SEND", { body: "", stickerId: "sticker-1" });
+    expect(t.calls.chatPost[0]).toEqual(["m1", "", "sticker-1"]);
     t.session.stop();
   });
 
