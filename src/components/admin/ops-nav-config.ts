@@ -18,6 +18,7 @@ import {
   Sparkles,
   Trophy,
   MessageSquare,
+  HeartHandshake,
 } from "lucide-react";
 import {
   isPlatformOwnerRole,
@@ -112,6 +113,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     group: "live_community",
     adminOnly: true,
   },diff --git a/src/components/arena/ArenaLobbyClient.tsx b/src/components/arena/ArenaLobbyClient.tsx
+  {
+    href: "/admin/connections",
+    label: "Connections Desk",
+    icon: HeartHandshake,
+    group: "traders_safety",
+    adminOnly: true,
+  },
   {
     href: "/admin/social",
     label: "Social & Photos",

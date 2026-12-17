@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { ConnectionsProvider } from "@/components/connections/ConnectionsProvider";
+import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Connections | TRC",
+  description: "Meet people for love, friendship and marriage on TRC. Adults only, privacy first.",
+  robots: { index: false, follow: false },
+};
+
+export default function ConnectionsLayout({ children }: { children: ReactNode }) {
+  return (
+    <PageFrame width="wide">
+      <PageHeader eyebrow="TRC" title="Connections" description="Love, friends and Nikah, for adults 18+, with privacy you control." />
+      <ConnectionsProvider>{children}</ConnectionsProvider>
+    </PageFrame>
+  );
+}

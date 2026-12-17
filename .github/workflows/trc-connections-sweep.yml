@@ -1,0 +1,65 @@
+name: TRC Connections Sweep
+
+# Drives Blueprint Watch (profile events, evaluations, digests, reconciliation) plus Request/Introduction expiry via
+# POST /api/connections/process-due. Every step is idempotent, so overlapping or repeated runs are safe.
+#
+# Required GitHub Actions secrets (owner-configured; never commit values):
+#   TRC_APP_URL                 - origin of the deployed app
+#   TRC_FINANCE_WORKER_SECRET   - same value as the host env TRC_FINANCE_WORKER_SECRET
+#
+# Scheduled runs skip (exit 0) when secrets are missing or Connections is gated (HTTP 503 while TRC_CONNECTIONS_ENABLED=0).
+# workflow_dispatch fails loudly when secrets are missing. GitHub cron is best-effort with a 5 minute floor;
+# reads revalidate eligibility live, so a delayed sweep never shows an ineligible member.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-connections-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep-connections:
+    name: Call Connections worker endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/connections/process-due
+        env:
+          TRC_APP_URL: ${{ secrets.TRC_APP_URL }}
+          TRC_FINANCE_WORKER_SECRET: ${{ secrets.TRC_FINANCE_WORKER_SECRET }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TRC_APP_URL:-}" ] || [ -z "${TRC_FINANCE_WORKER_SECRET:-}" ]; then
+            echo "TRC_APP_URL and/or TRC_FINANCE_WORKER_SECRET are not configured in repository secrets."
+            if [ "$IS_DISPATCH" = "1" ]; then
+              exit 1
+            fi
+            echo "Skipping scheduled run until the owner configures both secrets."
+            exit 0
+          fi
+
+          URL="${TRC_APP_URL%/}/api/connections/process-due"
+          echo "Calling ${URL}"
+          HTTP_CODE=$(curl -sS -o /tmp/trc-connections-sweep.json -w "%{http_code}" \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-trc-worker-secret: ${TRC_FINANCE_WORKER_SECRET}" \
+            --data "{}" \
+            "$URL")
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/trc-connections-sweep.json || true
+          echo
+          if [ "$HTTP_CODE" = "503" ] && [ "$IS_DISPATCH" = "0" ]; then
+            echo "Connections is currently gated (503); skipping scheduled sweep cleanly."
+            exit 0
+          fi
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

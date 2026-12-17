@@ -281,6 +281,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Goal,
   },diff --git a/src/components/layout/StageIconRail.tsx b/src/components/layout/StageIconRail.tsx
   {
+    href: "/connections",
+    title: "Connections",
+    subtitle: "Love, friends, Nikah, requests, introductions and Blueprint for adults 18+",
+    section: "Live & Games",
+    keywords: "connections dating love friends nikah marriage requests introductions blueprint wali match",
+    icon: HeartHandshake,
+  },
+  {
     href: "/leaderboards",
     title: "Per-Game Leaderboards & Player Level",
     subtitle: "Weekly, seasonal & all-time rankings for Chase, Quiz Arena & Box Games",

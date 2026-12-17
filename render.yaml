@@ -54,3 +54,16 @@ services:
         value: "0"
       - key: TRC_LUDO_SESSION_SECRET
         generateValue: true
+      # TRC Connections (Love, Friends, Requests, Nikah, Introductions, Blueprint). Off until the owner flips it.
+      # Paid products (TRC Coin) additionally need TRC_CONNECTIONS_PURCHASES=1 after finance sign-off.
+      # Blueprint Watch jobs and digests run via .github/workflows/trc-connections-sweep.yml (POST /api/connections/process-due).
+      - key: TRC_CONNECTIONS_ENABLED
+        value: "0"
+      - key: TRC_CONNECTIONS_PURCHASES
+        value: "0"
+      - key: DIDIT_API_KEY
+        sync: false
+      - key: DIDIT_WEBHOOK_SECRET
+        sync: false
+      - key: DIDIT_WORKFLOW_ID
+        sync: false

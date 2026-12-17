@@ -115,6 +115,7 @@ export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
       "/birthdays",
     ],
   },
+  { href: "/connections", label: "Connections", matchPrefixes: ["/connections"] },
   {
     href: "/stickers",
     label: "Sticker Shop",
