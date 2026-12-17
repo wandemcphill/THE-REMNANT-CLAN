@@ -1,0 +1,43 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Folake Adeyemi",
+    "gender": 0,
+    "ageYears": 56,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "middleage_african_female",
+    "hair": "elvs_reverse_french_braid_bun",
+    "hairColor": "#231F1D",
+    "eyes": "darkbrown",
+    "earrings": "pearl_drops",
+    "earringMetal": "gold",
+    "outfit": "none",
+    "top": "silk_blouse",
+    "bottom": "pencil_skirt_midi",
+    "shoes": "loafers",
+    "accessories": [
+      "gold_necklace",
+      "watch_gold"
+    ],
+    "garmentStyles": {
+      "silk_blouse": {
+        "pattern": "satin",
+        "color": "#1B6B56",
+        "color2": "#F5C542"
+      },
+      "pencil_skirt_midi": {
+        "pattern": "solid",
+        "color": "#1A1C22"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}

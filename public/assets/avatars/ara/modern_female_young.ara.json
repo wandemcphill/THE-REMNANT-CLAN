@@ -1,0 +1,37 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Adaora Obi",
+    "gender": 0,
+    "ageYears": 26,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_female",
+    "hair": "box_braids",
+    "hairColor": "#171413",
+    "eyes": "darkbrown",
+    "earrings": "small_hoops",
+    "earringMetal": "gold",
+    "outfit": "set_ankara_peplum",
+    "shoes": "heels",
+    "accessories": [
+      "watch_gold",
+      "bangles"
+    ],
+    "garmentStyles": {
+      "set_ankara_peplum": {
+        "pattern": "ankara_floral",
+        "color": "#C94228",
+        "color2": "#F5C542"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}
