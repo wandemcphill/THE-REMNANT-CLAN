@@ -239,7 +239,10 @@ describe("reconnection, timers and disconnects", () => {
         }
       } else {
         ctx.clock.t = (cur.turnDeadlineAtMs ?? ctx.clock.t) + 1;
-        await ctx.matches.heartbeat(m.id, a.id); // present but idle: only the turn timer applies
+        // Both seats stay present. Jumping the clock to A's deadline must not
+        // disconnect-forfeit B, whose only gap is waiting out A's extra turns.
+        await ctx.matches.heartbeat(m.id, a.id);
+        await ctx.matches.heartbeat(m.id, b.id);
         const out = await ctx.matches.processDue();
         expect(out.autoPlayed + out.forfeits).toBeGreaterThanOrEqual(1);
       }

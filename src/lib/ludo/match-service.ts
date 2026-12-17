@@ -351,6 +351,10 @@ export class LudoMatchService {
       });
       if (!tokenCheck.ok) return fail(401, "BAD_SESSION", `Seat session rejected (${tokenCheck.reason}); reconnect to the match`);
 
+      // Taking a turn is presence. A move must refresh lastSeen, or the disconnect sweep can
+      // forfeit a player who is still playing while the opponent's turn timer expires.
+      await this.store.updatePlayer(input.matchId, me.seat, { connected: true, lastSeenAtMs: now });
+
       // Replay of an action we already applied: answer with the current state, apply nothing.
       const prior = await this.store.listEvents(input.matchId);
       if (prior.some((e) => (e.payload as { clientActionId?: string }).clientActionId === input.clientActionId)) {
