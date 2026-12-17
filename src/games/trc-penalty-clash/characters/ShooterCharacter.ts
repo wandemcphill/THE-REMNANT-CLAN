@@ -17,7 +17,7 @@ import {
 import { MixamoAnimationController } from './MixamoAnimationController';
 import {
   chooseApproachClip,
-  kickTimeScale,
+  clipPlaybackForContact,
   locomotionTimeScale,
   SOCCER_CLIP_CUE,
   stepGroundSpeed,
@@ -319,8 +319,8 @@ export class ShooterCharacter {
     sideSign: number,
   ): void {
     const cue = SOCCER_CLIP_CUE.penalty_kick;
-    const timeScale = kickTimeScale(cue.contactSec, contactTime);
-    const kickEnd = cue.durationSec / timeScale;
+    const play = clipPlaybackForContact(cue.contactSec, contactTime);
+    const clipTime = (t - play.startSec) * play.timeScale;
 
     if (t < approachDur) {
       const u = Math.min(1, Math.max(0, t / approachDur));
@@ -335,10 +335,20 @@ export class ShooterCharacter {
       this.group.rotation.y = this.startYaw - sideSign * 0.14;
     }
     this.speedSample.copy(this.group.position);
+    if (t < play.startSec) {
+      // A long run-up waits, then plays the kick at normal speed so the foot is not early.
+      const u = approachDur > 0 ? Math.min(1, Math.max(0, t / approachDur)) : 1;
+      const paused =
+        (reveal.runUpStyle === 'stutter_step' && u > 0.48 && u < 0.68) ||
+        (reveal.runUpStyle === 'stop_and_go' && u > 0.68 && u < 0.82);
+      this.setFootMirror(false);
+      this.playApproach(reveal.runUpStyle, paused, dt);
+      return;
+    }
     this.setFootMirror(reveal.dominantFoot === 'left');
     this.anim?.play('penalty_kick', {
-      fadeDuration: 0.16,
-      timeScale: t < kickEnd ? timeScale : 0,
+      fadeDuration: 0.18,
+      timeScale: clipTime < cue.durationSec ? play.timeScale : 0,
     });
     this.anim?.update(dt);
   }
