@@ -29,7 +29,7 @@ export async function requireJapaPlayer(supabase: UserClient) {
 
   let player = await supabase
     .from('japa_players')
-    .select('id, trc_user_id, date_of_birth')
+    .select('id, trc_user_id, date_of_birth, suspended_until')
     .eq('trc_user_id', user.id)
     .maybeSingle();
   if (player.error) return failure(500, 'PLAYER_LOAD_FAILED', player.error.message);
@@ -38,13 +38,20 @@ export async function requireJapaPlayer(supabase: UserClient) {
     const inserted = await supabase
       .from('japa_players')
       .insert({ trc_user_id: user.id })
-      .select('id, trc_user_id, date_of_birth')
+      .select('id, trc_user_id, date_of_birth, suspended_until')
       .single();
     if (inserted.error) return failure(500, 'PLAYER_CREATE_FAILED', inserted.error.message);
     player = inserted;
   }
 
   return { user, player: player.data! };
+}
+
+/** The end of an active staff suspension, or null when the member is free to play. */
+export function activeSuspensionEnd(suspendedUntil: string | null | undefined, now = new Date()): string | null {
+  if (!suspendedUntil) return null;
+  const end = new Date(suspendedUntil);
+  return Number.isFinite(end.getTime()) && end.getTime() > now.getTime() ? end.toISOString() : null;
 }
 
 export function ageStatusFor(dateOfBirth: string | null | undefined, now = new Date()): JapaAgeStatus {
@@ -63,6 +70,9 @@ export async function requireAdultJapaPlayer(supabase: UserClient) {
   const age = ageStatusFor(gate.player.date_of_birth as string | null);
   if (!age.attested) return failure(403, 'AGE_REQUIRED', 'Confirm your date of birth to enter JAPA');
   if (!age.adult) return failure(403, 'UNDERAGE', 'JAPA is for adults aged 18 or over');
+  if (activeSuspensionEnd(gate.player.suspended_until as string | null)) {
+    return failure(403, 'SUSPENDED', 'Your JAPA access is paused');
+  }
   return { ...gate, ageYears: age.ageYears as number };
 }
 

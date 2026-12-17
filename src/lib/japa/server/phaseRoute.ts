@@ -8,9 +8,9 @@ import {
 import type { PhaseInitContext } from './phaseAuthority';
 import { createSupabasePhaseStore, requireAuthoritativeSession } from './session';
 
-const MAX_BODY_BYTES = 16 * 1024;
+export const MAX_BODY_BYTES = 16 * 1024;
 
-function errorResponse(err: unknown) {
+export function errorResponse(err: unknown) {
   if (err instanceof PhaseAuthorityError) {
     const status = err.code === 'INVALID_REQUEST' ? 400 : 409;
     return NextResponse.json({ error: err.message, code: err.code }, { status });
@@ -22,7 +22,7 @@ function errorResponse(err: unknown) {
 type Session = Exclude<Awaited<ReturnType<typeof requireAuthoritativeSession>>, { error: unknown }>;
 
 /** Start values a first-time GET may suggest. Both are validated; neither is trusted for anything else. */
-function initFor(session: Session, request?: Request): PhaseInitContext {
+export function initFor(session: Session, request?: Request): PhaseInitContext {
   const init: PhaseInitContext = {
     characterId: session.characterId,
     cityId: session.cityId,
@@ -49,8 +49,14 @@ type AnyResult<S extends AnyState> = {
 };
 
 /** GET returns the authoritative state; POST applies one action and returns the result. */
+export interface PhaseRouteOptions<Res> {
+  /** Runs after an action was applied. Failures here are logged and never fail the player's action. */
+  afterApply?: (context: { session: Session; body: unknown; result: Res }) => Promise<void>;
+}
+
 export function createPhaseRoutes<S extends AnyState, Req extends Base, Res extends AnyResult<S>>(
   spec: PhaseSpec<S, Req, Res>,
+  options: PhaseRouteOptions<Res> = {},
 ) {
   return {
     async GET(request?: Request) {
@@ -83,6 +89,13 @@ export function createPhaseRoutes<S extends AnyState, Req extends Base, Res exte
       try {
         const store = createSupabasePhaseStore(session.svc, initFor(session));
         const result = await applyPhaseAction(spec, store, body);
+        if (options.afterApply) {
+          try {
+            await options.afterApply({ session, body, result });
+          } catch (hookError) {
+            console.error('[JAPA] after-apply hook failed', hookError);
+          }
+        }
         return NextResponse.json({ result });
       } catch (err) {
         return errorResponse(err);

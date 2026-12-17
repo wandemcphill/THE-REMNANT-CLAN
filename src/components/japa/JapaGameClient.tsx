@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { createJapaProductionBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
 import { TrcJapaHostAdapter } from '@/lib/japa/trcHostAdapter';
 import { TrcPhase2HostPort } from '@/lib/japa/trcPhase2HostPort';
@@ -12,6 +12,8 @@ import { TrcPhase6HostPort } from '@/lib/japa/trcPhase6HostPort';
 import { TrcPhase7HostPort } from '@/lib/japa/trcPhase7HostPort';
 import { TrcPhase8HostPort } from '@/lib/japa/trcPhase8HostPort';
 import { TrcPhase9HostPort } from '@/lib/japa/trcPhase9HostPort';
+import { TrcQuestHostPort } from '@/lib/japa/trcQuestHostPort';
+import { reportJapaEvent } from '@/lib/japa/telemetry';
 import { JapaDeviceGate } from './JapaDeviceGate';
 import { JapaErrorBoundary } from './JapaErrorBoundary';
 import { JapaLoadingScreen } from './JapaStageScreens';
@@ -48,8 +50,13 @@ function MountedJapaModule({
       phase7HostPort: new TrcPhase7HostPort(characterId, cityId),
       phase8HostPort: new TrcPhase8HostPort(characterId, cityId),
       phase9HostPort: new TrcPhase9HostPort(characterId, cityId),
+      questHostPort: new TrcQuestHostPort(),
     };
   }, [identity, hostAdapter]);
+  useEffect(() => {
+    // The module bundle has loaded and mounted.
+    reportJapaEvent('module_loaded');
+  }, []);
   return <JapaWorldModule hostAdapter={hostAdapter} {...ports} />;
 }
 

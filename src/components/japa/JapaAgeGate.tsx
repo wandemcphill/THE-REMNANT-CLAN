@@ -30,6 +30,24 @@ export function JapaUnderageScreen() {
   );
 }
 
+/** Shown while a staff suspension is active. Shows the end date only, never the internal reason. */
+export function JapaSuspendedScreen({ until }: { until: string }) {
+  const date = new Date(until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return (
+    <JapaMessageScreen
+      title="Your JAPA access is paused"
+      actions={
+        <Link href="/" className={JAPA_ACTION_PRIMARY}>
+          Back to HQ
+        </Link>
+      }
+    >
+      <p>JAPA is closed to your account until {date}.</p>
+      <p>The rest of The Remnant Clan is unaffected. If you think this is a mistake, contact the clan team.</p>
+    </JapaMessageScreen>
+  );
+}
+
 /** One-time, self-declared date of birth. Stored server-side and locked once confirmed. */
 export function JapaAgeGate() {
   const router = useRouter();
