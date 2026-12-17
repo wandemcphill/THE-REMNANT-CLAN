@@ -1,6 +1,6 @@
 # JAPA Execution Plan (TRC-hosted)
 
-**Active phase:** Phase 0–9 mounted — next: HTTP authority + production hardening  
+**Active phase:** Phase 0–9 mounted — Phases 7–9 server-authoritative, 18+ gate live; next: Phases 2–6 authority, moderation, telemetry  
 **Status:** Phase 0–9 mounted in TRC (`JapaWorldModule` `1.0.0-phase9-complete`). Automated checks green; owner visual pass pending for Phases 7–9.  
 **Last updated:** 2026-12-16  
 **Evidence:** `japa/reports/phase3-acceptance.md`, `japa/reports/phase4-6-acceptance.md`, `japa/reports/phase7-9-acceptance.md`, `japa/reports/studio-phase7-9-handoff.md`  
@@ -47,4 +47,11 @@
 Do **not** wire TRC Coin / wallet into any JAPA phase.  
 Do **not** build Phase UI in TRC beyond mounting the Studio module.
 
-Next (TRC-owned): HTTP routes + trc_authoritative ports, server-side re-derivation of Phase 7 context, moderation/telemetry backends.
+## Age gate and server authority (TRC-owned)
+
+- **18+ gate.** JAPA asks for a self-declared date of birth once (/api/japa/age). It is stored on japa_players, locked by a database trigger, and an under-18 date is stored too so it cannot be retried. /japa, /api/japa/character and the Phase 7–9 routes refuse members who have not confirmed they are adults. The japa_characters row policy also requires an adult date of birth. ge_verified_by (self_declared) is the hook for a real ID provider later. Existing players must confirm their date of birth on next entry.
+- **Phase 7–9 authority.** /api/japa/ventures, /consequences and /production run the phase reducers on the server. The browser ports (uthorityMode: trc_authoritative) only request actions. State is written through japa_cas_phase_state (service role, compare-and-swap on revision). A database trigger stops browser sessions from adding, changing or removing the Phase 7–9 keys in save_blob.
+- **Phase 7 context** (career standing, credentials, Favor) is re-derived on the server from the saved Phase 3 and Phase 6 state and ignores whatever the request claims.
+- **Phases 4 and 5** now receive the member's real age from the locked date of birth instead of a fixed 26.
+- **Still client-authoritative:** Phases 2–6 (local_predictive, mirrored into save_blob). Phase 7 context is only as trustworthy as those. Moving them behind the same pattern is the next authority step.
+- **Not built yet:** moderation backend, telemetry backend, ID-verification provider, touch controls.
