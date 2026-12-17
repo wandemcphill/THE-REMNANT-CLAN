@@ -1,12 +1,16 @@
 /**
- * TRC Phase 3 host port for Studio JapaWorldModule.
- * Uses contract-local apply until `/api/japa/identity` exists; persists into character saveBlob.
+ * TRC Phase 3 host port: TRC-authoritative via `/api/japa/identity`.
+ * Career standing and credentials are decided by the server, and Phase 7 reads them from there.
  */
 
 import type { CityId } from '@/games/japa/studio/contracts/types';
-import type { JapaPlatformBridge, JapaTrcIdentity } from '@/lib/japa/bridge';
+import { JapaAuthorityClient } from '@/lib/japa/authorityClient';
 import {
-  LocalPredictivePhase3HostPort,
+  createInitialIdentityState,
+  listCoursesForCity,
+  listExamsForCity,
+  listJobsForCity,
+  listSchoolsForCity,
   type CourseDef,
   type ExamDef,
   type IdentityState,
@@ -17,75 +21,40 @@ import {
   type SchoolDef,
 } from '@/lib/japa/phase3';
 
-/**
- * Predictive port keyed by TRC user, with best-effort character saveBlob mirror.
- * `authorityMode` stays `local_predictive` until HTTP identity routes ship.
- */
 export class TrcPhase3HostPort implements JapaPhase3HostPort {
-  readonly authorityMode = 'local_predictive' as const;
-  private readonly inner: LocalPredictivePhase3HostPort;
+  readonly authorityMode = 'trc_authoritative' as const;
+  private readonly client: JapaAuthorityClient<IdentityState, Phase3ActionResult>;
 
-  constructor(
-    private readonly identity: JapaTrcIdentity,
-    private readonly bridge: JapaPlatformBridge,
-    characterId: string,
-    preferredName: string,
-    cityId: CityId,
-    araAppearancePreset?: string,
-  ) {
-    this.inner = new LocalPredictivePhase3HostPort(
-      characterId,
-      preferredName,
-      cityId,
-      araAppearancePreset,
+  constructor(characterId: string, preferredName: string, cityId: CityId, araAppearancePreset?: string) {
+    this.client = new JapaAuthorityClient(
+      '/api/japa/identity',
+      () => createInitialIdentityState(characterId, preferredName, cityId, araAppearancePreset),
+      undefined,
+      araAppearancePreset ? { preset: araAppearancePreset } : {},
     );
   }
 
-  async loadIdentityState(): Promise<IdentityState> {
-    const state = await this.inner.loadIdentityState();
-    void this.mirrorToServer(state);
-    return state;
+  loadIdentityState(): Promise<IdentityState> {
+    return this.client.load();
   }
 
-  async applyPhase3Action(req: Phase3ActionRequest): Promise<Phase3ActionResult> {
-    const result = await this.inner.applyPhase3Action(req);
-    if (result.ok) void this.mirrorToServer(result.state);
-    return result;
+  applyPhase3Action(req: Phase3ActionRequest): Promise<Phase3ActionResult> {
+    return this.client.apply(req);
   }
 
   listSchoolsCatalogue(cityId: CityId): SchoolDef[] {
-    return this.inner.listSchoolsCatalogue(cityId);
-  }
-  listCoursesCatalogue(cityId: CityId): CourseDef[] {
-    return this.inner.listCoursesCatalogue(cityId);
-  }
-  listExamsCatalogue(cityId: CityId): ExamDef[] {
-    return this.inner.listExamsCatalogue(cityId);
-  }
-  listJobsCatalogue(cityId: CityId): JobDef[] {
-    return this.inner.listJobsCatalogue(cityId);
+    return listSchoolsForCity(cityId);
   }
 
-  private async mirrorToServer(state: IdentityState) {
-    try {
-      const loaded = await this.bridge.loadCharacter();
-      const existing = loaded.status === 'success' && loaded.data ? loaded.data : null;
-      const prevBlob = (existing?.saveBlob as Record<string, unknown> | undefined) ?? {};
-      await this.bridge.saveCharacter({
-        characterId: existing?.characterId,
-        displayName: this.identity.displayName || this.identity.username,
-        cityId: state.cityId,
-        characterAssetId: existing?.characterAssetId ?? null,
-        appearance: existing?.appearance ?? {},
-        position: existing?.position ?? { x: 0, y: 0, z: 0, yaw: 0 },
-        saveBlob: {
-          ...prevBlob,
-          phase3Identity: state,
-          schemaPhase3: state.schema,
-        },
-      });
-    } catch {
-      /* local predictive remains source of truth until identity API */
-    }
+  listCoursesCatalogue(cityId: CityId): CourseDef[] {
+    return listCoursesForCity(cityId);
+  }
+
+  listExamsCatalogue(cityId: CityId): ExamDef[] {
+    return listExamsForCity(cityId);
+  }
+
+  listJobsCatalogue(cityId: CityId): JobDef[] {
+    return listJobsForCity(cityId);
   }
 }

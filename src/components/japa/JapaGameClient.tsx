@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
-import { createJapaProductionBridge, type JapaPlatformBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
+import { createJapaProductionBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
 import { TrcJapaHostAdapter } from '@/lib/japa/trcHostAdapter';
 import { TrcPhase2HostPort } from '@/lib/japa/trcPhase2HostPort';
 import { TrcPhase3HostPort } from '@/lib/japa/trcPhase3HostPort';
@@ -26,14 +26,10 @@ const JapaWorldModule = dynamic(
 
 function MountedJapaModule({
   identity,
-  bridge,
   hostAdapter,
-  ageYears,
 }: {
   identity: JapaTrcIdentity;
-  bridge: JapaPlatformBridge;
   hostAdapter: TrcJapaHostAdapter;
-  ageYears: number;
 }) {
   // Host ports read local storage, so build them only once the device gate has passed.
   const ports = useMemo(() => {
@@ -42,25 +38,18 @@ function MountedJapaModule({
     const characterId = id.playerCharacterId;
     const cityId = saved?.cityId ?? 'lagos';
     const displayName = identity.displayName || identity.username;
+    // Every phase is held by the TRC server. The member's real age is read there from their locked date of birth.
     return {
-      phase2HostPort: new TrcPhase2HostPort(identity, bridge, characterId, cityId, saved?.timeOfDay ?? 16.2),
-      phase3HostPort: new TrcPhase3HostPort(
-        identity,
-        bridge,
-        characterId,
-        displayName,
-        cityId,
-        saved?.playerCharacterPreset,
-      ),
-      phase4HostPort: new TrcPhase4HostPort(identity, bridge, characterId, cityId, ageYears),
-      phase5HostPort: new TrcPhase5HostPort(identity, bridge, characterId, displayName, cityId, ageYears),
-      phase6HostPort: new TrcPhase6HostPort(identity, bridge, characterId, cityId),
+      phase2HostPort: new TrcPhase2HostPort(characterId, cityId, saved?.timeOfDay ?? 16.2),
+      phase3HostPort: new TrcPhase3HostPort(characterId, displayName, cityId, saved?.playerCharacterPreset),
+      phase4HostPort: new TrcPhase4HostPort(characterId, cityId),
+      phase5HostPort: new TrcPhase5HostPort(characterId, displayName, cityId),
+      phase6HostPort: new TrcPhase6HostPort(characterId, cityId),
       phase7HostPort: new TrcPhase7HostPort(characterId, cityId),
       phase8HostPort: new TrcPhase8HostPort(characterId, cityId),
       phase9HostPort: new TrcPhase9HostPort(characterId, cityId),
     };
-  }, [identity, bridge, hostAdapter, ageYears]);
-
+  }, [identity, hostAdapter]);
   return <JapaWorldModule hostAdapter={hostAdapter} {...ports} />;
 }
 
@@ -68,13 +57,10 @@ export function JapaGameClient({
   trcUserId,
   username,
   displayName,
-  ageYears,
 }: {
   trcUserId: string;
   username: string;
   displayName: string;
-  /** Whole years from the member's locked, server-held date of birth. Always 18 or over. */
-  ageYears: number;
 }) {
   const identity = useMemo<JapaTrcIdentity>(
     () => ({
@@ -92,7 +78,7 @@ export function JapaGameClient({
     <div className="relative h-full w-full overflow-hidden bg-[#121417]">
       <JapaErrorBoundary>
         <JapaDeviceGate>
-          <MountedJapaModule identity={identity} bridge={bridge} hostAdapter={hostAdapter} ageYears={ageYears} />
+          <MountedJapaModule identity={identity} hostAdapter={hostAdapter} />
         </JapaDeviceGate>
       </JapaErrorBoundary>
     </div>

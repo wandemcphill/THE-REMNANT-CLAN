@@ -5,6 +5,7 @@ import {
   loadPhaseState,
   type PhaseSpec,
 } from './phaseAuthority';
+import type { PhaseInitContext } from './phaseAuthority';
 import { createSupabasePhaseStore, requireAuthoritativeSession } from './session';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -18,7 +19,28 @@ function errorResponse(err: unknown) {
   return NextResponse.json({ error: 'JAPA could not save right now', code: 'AUTHORITY_FAILED' }, { status: 500 });
 }
 
-type Base = { characterId: string; schema: string };
+type Session = Exclude<Awaited<ReturnType<typeof requireAuthoritativeSession>>, { error: unknown }>;
+
+/** Start values a first-time GET may suggest. Both are validated; neither is trusted for anything else. */
+function initFor(session: Session, request?: Request): PhaseInitContext {
+  const init: PhaseInitContext = {
+    characterId: session.characterId,
+    cityId: session.cityId,
+    ageYears: session.ageYears,
+    displayName: session.displayName,
+  };
+  if (!request) return init;
+  const params = new URL(request.url).searchParams;
+  const timeOfDay = Number(params.get('timeOfDay'));
+  if (params.get('timeOfDay') !== null && Number.isFinite(timeOfDay) && timeOfDay >= 0 && timeOfDay < 24) {
+    init.timeOfDay = timeOfDay;
+  }
+  const preset = params.get('preset');
+  if (preset && /^[a-z0-9_]{1,40}$/.test(preset)) init.appearancePreset = preset;
+  return init;
+}
+
+type Base = object;
 type AnyState = { schema: string; revision: number; characterId: string };
 type AnyResult<S extends AnyState> = {
   ok: boolean;
@@ -31,11 +53,11 @@ export function createPhaseRoutes<S extends AnyState, Req extends Base, Res exte
   spec: PhaseSpec<S, Req, Res>,
 ) {
   return {
-    async GET() {
+    async GET(request?: Request) {
       const session = await requireAuthoritativeSession();
       if ('error' in session) return session.error;
       try {
-        const store = createSupabasePhaseStore(session.svc, session.characterId, session.cityId);
+        const store = createSupabasePhaseStore(session.svc, initFor(session, request));
         const state = await loadPhaseState(spec, store);
         return NextResponse.json({ state, authorityMode: 'trc_authoritative' });
       } catch (err) {
@@ -59,7 +81,7 @@ export function createPhaseRoutes<S extends AnyState, Req extends Base, Res exte
       }
 
       try {
-        const store = createSupabasePhaseStore(session.svc, session.characterId, session.cityId);
+        const store = createSupabasePhaseStore(session.svc, initFor(session));
         const result = await applyPhaseAction(spec, store, body);
         return NextResponse.json({ result });
       } catch (err) {

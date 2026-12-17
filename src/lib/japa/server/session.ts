@@ -4,7 +4,7 @@ import { createServiceRoleClient } from '@/lib/automation-auth';
 import { createClient } from '@/lib/supabase/server';
 import type { CityId } from '@/games/japa/studio/contracts/types';
 import { computeAgeYears, isAdultDateOfBirth } from './age';
-import type { PhaseAuthorityStore, PhaseKey } from './phaseAuthority';
+import type { PhaseAuthorityStore, PhaseInitContext, PhaseKey } from './phaseAuthority';
 
 type UserClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -72,6 +72,13 @@ export async function requireAuthoritativeSession() {
   const gate = await requireAdultJapaPlayer(supabase);
   if ('error' in gate) return gate;
 
+  const profile = await supabase
+    .from('profiles')
+    .select('username, display_name')
+    .eq('id', gate.user.id)
+    .maybeSingle();
+  const displayName = String(profile.data?.display_name || profile.data?.username || 'Traveller').slice(0, 80);
+
   const svc = createServiceRoleClient();
   if (!svc) return failure(503, 'AUTHORITY_UNAVAILABLE', 'JAPA server authority is not configured');
 
@@ -109,20 +116,17 @@ export async function requireAuthoritativeSession() {
     user: gate.user,
     playerId: gate.player.id as string,
     ageYears: gate.ageYears,
+    displayName,
     characterId: character.id as string,
     cityId: (character.city_id as CityId) ?? ('lagos' as CityId),
     svc,
   };
 }
 
-export function createSupabasePhaseStore(
-  svc: SupabaseClient,
-  characterId: string,
-  cityId: CityId,
-): PhaseAuthorityStore {
+export function createSupabasePhaseStore(svc: SupabaseClient, init: PhaseInitContext): PhaseAuthorityStore {
+  const { characterId } = init;
   return {
-    characterId,
-    cityId,
+    init,
     async readBlob() {
       const { data, error } = await svc
         .from('japa_characters')

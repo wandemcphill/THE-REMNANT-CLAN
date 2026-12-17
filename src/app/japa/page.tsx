@@ -25,17 +25,10 @@ export default async function JapaPage() {
   // JAPA is adult-only: the member's locked, self-declared date of birth decides what they see.
   const age = ageStatusFor((player?.date_of_birth as string | null | undefined) ?? null);
   if (!age.attested) return <JapaAgeGate />;
-  if (!age.adult || age.ageYears === null) return <JapaUnderageScreen />;
+  if (!age.adult) return <JapaUnderageScreen />;
 
   const username = profile?.username || 'member';
   const displayName = profile?.display_name || username;
 
-  return (
-    <JapaGameClient
-      trcUserId={user.id}
-      username={username}
-      displayName={displayName}
-      ageYears={age.ageYears}
-    />
-  );
+  return <JapaGameClient trcUserId={user.id} username={username} displayName={displayName} />;
 }
