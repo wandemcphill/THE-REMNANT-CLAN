@@ -51,7 +51,7 @@ export function AccountHub() {
   return (
     <div className="space-y-4">
       {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
-      <Section title="Boosts and extras" hint="Paid on your existing TRC Coin balance. A boost only changes the order of people who already fit your filters and privacy. It never skips them.">
+      <Section title="Boosts and extras" hint="Paid on your existing TRC Coin balance. Event listing and featured placement are here too. A paid post only changes order among people who already fit the filters, blocks, age, and privacy. It never skips them.">
         {!enabled ? <Notice>Purchases are not switched on yet.</Notice> : null}
         <ul className="grid gap-3 sm:grid-cols-2">
           {products.map((p) => (
