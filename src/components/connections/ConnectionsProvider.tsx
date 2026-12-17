@@ -20,6 +20,7 @@ const TABS: Array<{ href: string; label: string }> = [
   { href: "/connections/love", label: "Love" },
   { href: "/connections/friends", label: "Friends" },
   { href: "/connections/requests", label: "Requests" },
+  { href: "/connections/events", label: "Events" },
   { href: "/connections/nikah", label: "Nikah" },
   { href: "/connections/introductions", label: "Introductions" },
   { href: "/connections/blueprint", label: "Blueprint" },

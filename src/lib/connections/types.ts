@@ -148,6 +148,7 @@ export interface RequestRow {
   city: string; locality: string; radiusKm: number; durationDays: number; visibility: "all_eligible" | "verified_only" | "same_city_only";
   mediaPermission: "none" | "on_accept"; messageRequired: boolean; status: RequestStatus; tier: "standard" | "premium" | "featured";
   promotedUntil: number | null; publishedAt: number | null; expiresAt: number | null; submissionCount: number; createdAt: number; updatedAt: number;
+  eventPlace: string; eventWhen: "weekend" | "month" | "date" | null; eventAt: number | null;
 }
 export type InterestStatus = "pending" | "accepted" | "declined" | "saved_for_later" | "withdrawn" | "expired" | "blocked";
 export interface InterestRow {

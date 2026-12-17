@@ -292,9 +292,9 @@ const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/connections",
     title: "Connections",
-    subtitle: "Love, friends, Nikah, requests, introductions and Blueprint for adults 18+",
+    subtitle: "Love, friends, Nikah, requests, events, introductions and Blueprint for adults 18+",
     section: "Live & Games",
-    keywords: "connections dating love friends nikah marriage requests introductions blueprint wali match",
+    keywords: "connections dating love friends nikah marriage requests events hangout rave club travel introductions blueprint wali match",
     icon: HeartHandshake,
   },
   {
