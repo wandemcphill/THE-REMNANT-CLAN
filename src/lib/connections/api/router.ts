@@ -53,6 +53,7 @@ function discoverQuery(r: ApiRequest) {
     genders: pick("genders", csv), country: pick("country", (s) => s ?? undefined), stateRegion: pick("stateRegion", (s) => s ?? undefined), city: pick("city", (s) => s ?? undefined),
     radiusKm: pick("radiusKm", num), verifiedOnly: "verifiedOnly" in b ? b.verifiedOnly === true : q.get("verifiedOnly") === "1",
     criteria: "criteria" in b ? b.criteria : json(q.get("criteria")),
+    answers: "answers" in b ? b.answers : json(q.get("answers")),
     sort: (b.sort ?? q.get("sort") ?? undefined) as "recommended" | "distance" | "active" | "newest" | undefined,
     travel: "travel" in b ? (b.travel as { country: string }) : (json(q.get("travel")) as { country: string } | undefined),
   };

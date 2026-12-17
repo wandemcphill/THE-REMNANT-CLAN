@@ -4,6 +4,7 @@
  *   candidate pre-filter -> adult/pillar/intention/visibility/blocks (eligibility) -> dealbreakers -> member filters
  *   -> rank (paid placement only reorders ALREADY-eligible members) -> paginate -> project.
  */
+import { answerSatisfies, parseAnswerSearches } from "../engines/answer-search";
 import { boundingBox, cellDistanceKm, normaliseRadius } from "../engines/age-geo";
 import { dealbreakerConflicts, explainCompatibility } from "../engines/compatibility";
 import { evaluateCriteria, hasCriteria, sanitiseCriteria } from "../engines/criteria";
@@ -30,6 +31,8 @@ export interface DiscoverQuery {
   radiusKm?: number;
   verifiedOnly?: boolean;
   criteria?: unknown;
+  /** Questionnaire filters. Unanswered questions never count as a match. */
+  answers?: unknown;
   sort?: "recommended" | "distance" | "active" | "newest";
   /** Travel mode: browse as if you were in this city (needs the travel_mode entitlement). */
   travel?: { country: string; stateRegion?: string; city?: string };
@@ -134,6 +137,8 @@ export async function discover(deps: Deps, viewerId: string, q: DiscoverQuery) {
     deps.store.select("matches", { status: "active", pillar }),
     deps.store.select("entitlements", { status: "active", expiresAt: { gt: now }, entitlementKey: { in: ["boost", "spotlight"] } }),
   ]);
+  const answerFilters = parseAnswerSearches(q.answers, questions);
+  const questionById = new Map(questions.map((qn) => [qn.id, qn]));
   const seen = new Set(mine.map((r) => r.targetUserId));
   for (const m of matches) { if (m.userA === viewerId) seen.add(m.userB); if (m.userB === viewerId) seen.add(m.userA); }
   const boost = new Map<string, number>();
@@ -155,6 +160,7 @@ export async function discover(deps: Deps, viewerId: string, q: DiscoverQuery) {
     if (q.stateRegion && f.profile.stateRegion.toLowerCase() !== q.stateRegion.trim().toLowerCase()) continue;
     const distanceKm = cellDistanceKm(origin, f.profile);
     if (radius != null && (distanceKm == null || distanceKm > radius)) continue;
+    if (answerFilters.some((s) => !answerSatisfies(questionById.get(s.questionId)!, f.answers[s.questionId]?.value, s))) continue;
     if (hasCriteria(criteria)) {
       const ev = evaluateCriteria(criteria, f, { pillar, distanceKm });
       // search filters are hard filters: every applicable criterion must be a disclosed match

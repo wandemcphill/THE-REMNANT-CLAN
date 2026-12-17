@@ -195,7 +195,12 @@ export class GoalkeeperCharacter {
 
       this.speedSample.copy(this.group.position);
       if (this.anim) {
-        this.anim.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.22, timeScale: 0.85 });
+        const ready = this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle';
+        if (smoothStand < 0.45) {
+          this.anim.hold(ready, 0.12);
+        } else {
+          this.anim.play(ready, { fadeDuration: 0.22, timeScale: 0.85 });
+        }
         this.anim.update(dt);
       }
       if (this.rig) {

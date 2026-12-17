@@ -104,6 +104,58 @@ describe("Questionnaire", () => {
     await w.ok(me, "PUT", "answers", { answers: [{ questionId: "life-smoking", value: "Never", isDealbreaker: false }] });
     expect((await seen(me)).sort()).toEqual([clean, smoker].sort());
   });
+
+  it("lets Love and Friends search by disclosed answers, including shows, films, music and genres", async () => {
+    const me = await w.member(1);
+    const match = await w.member(2);
+    const otherShow = await w.member(4);
+    const quiet = await w.member(6);
+    const hidden = await w.member(8, { vis: "completely_hidden" });
+    const shared = [
+      { questionId: "taste-series", value: "The Office, Atlanta" },
+      { questionId: "taste-movies", value: "Living in Bondage" },
+      { questionId: "taste-music-titles", value: "Asake" },
+      { questionId: "taste-genres", value: ["Comedy", "Drama"] },
+      { questionId: "work-pattern", value: "Remote" },
+      { questionId: "fam-birth-order", value: "First born" },
+      { questionId: "work-off-days", value: 2 },
+      { questionId: "origin-hail", value: "Enugu" },
+      { questionId: "love-language", value: ["Quality time", "Acts of service"] },
+      { questionId: "date-ideal", value: "A walk" },
+      { questionId: "fam-parents", value: "Close with parents and siblings" },
+      { questionId: "life-model", value: "Chimamanda Adichie" },
+    ];
+    await w.ok(match, "PUT", "answers", { answers: shared });
+    await w.ok(otherShow, "PUT", "answers", { answers: [{ questionId: "taste-series", value: "Succession" }, { questionId: "work-pattern", value: "Remote" }] });
+    await w.ok(hidden, "PUT", "answers", { answers: shared });
+    const ids = (body: Record<string, unknown>) => w.ok(me, "POST", "discover", body).then((r) => (r.items as Array<{ userId: string }>).map((c) => c.userId));
+    expect(await ids({
+      pillar: "love",
+      answers: [
+        { questionId: "taste-series", contains: "office" },
+        { questionId: "taste-movies", contains: "bondage" },
+        { questionId: "taste-music-titles", contains: "asake" },
+        { questionId: "taste-genres", values: ["Comedy"] },
+        { questionId: "work-pattern", values: ["Remote", "Hybrid"] },
+        { questionId: "fam-birth-order", values: ["First born"] },
+        { questionId: "work-off-days", min: 1, max: 3 },
+        { questionId: "origin-hail", contains: "enu" },
+      ],
+    })).toEqual([match]);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "love-language", values: ["Quality time"] }] })).toContain(match);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "date-ideal", values: ["A walk"] }] })).toEqual([match]);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "life-model", contains: "chimamanda" }] })).toEqual([match]);
+    expect(await ids({ pillar: "friends", answers: [{ questionId: "taste-genres", values: ["Comedy"] }, { questionId: "fam-parents", values: ["Close with parents and siblings"] }] })).toContain(match);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "taste-series", contains: "office" }] })).not.toContain(quiet);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "taste-series", contains: "office" }] })).not.toContain(otherShow);
+    expect(await ids({ pillar: "love", answers: [{ questionId: "taste-series", contains: "office" }] })).not.toContain(hidden);
+    expect((await w.api(me, "POST", "discover", { pillar: "love", answers: [{ questionId: "work-pattern", values: ["Astronaut"] }] })).status).toBe(400);
+    expect((await w.api(me, "POST", "discover", { pillar: "love", answers: [{ questionId: "origin-hail", contains: "a" }] })).status).toBe(400);
+    const listed = (await w.ok(me, "GET", "questions?pillar=love")).data as Array<{ id: string }>;
+    for (const id of ["date-ideal", "fam-parents", "soc-friend-mix", "origin-hail", "taste-series", "taste-movies", "taste-music-titles", "taste-genres", "life-model", "work-off-days", "work-pattern", "love-language", "fam-birth-order"]) {
+      expect(listed.some((q) => q.id === id)).toBe(true);
+    }
+  });
 });
 
 describe("Location hierarchy and radius search", () => {

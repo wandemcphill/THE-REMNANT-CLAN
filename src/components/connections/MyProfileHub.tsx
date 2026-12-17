@@ -217,7 +217,7 @@ function Questionnaire() {
     } catch (e) { setMsg({ kind: "error", text: errMsg(e) }); }
   }
   return (
-    <Section title="Compatibility questions" hint="Answer what you like. A dealbreaker removes you from each other’s results, and nobody ever sees which answers were dealbreakers.">
+    <Section title="Compatibility questions" hint="Answer what you like, including first dates, family, work, love language, and the series, films, music and genres you enjoy. Discover can filter on these answers. Someone who has not answered is not treated as a match. A dealbreaker removes you from each other’s results, and nobody ever sees which answers were dealbreakers.">
       {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
       <div className="space-y-4">
         {groups.map(([cat, list]) => (
