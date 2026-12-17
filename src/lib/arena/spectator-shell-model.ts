@@ -8,7 +8,7 @@ import type {
   SpectatorViewMode,
 } from "@/lib/arena/projection";
 import type { DiceRaceState } from "@/lib/games/dice-race";
-import type { DropZoneState } from "@/lib/games/drop-zone";
+import type { CoinPusherMatchState } from "@/lib/games/coin-pusher/match";
 import type { ProjectedGameShowView } from "@/lib/games/game-show";
 import type { RollAndDropState } from "@/lib/games/roll-and-drop";
 import {
@@ -41,7 +41,7 @@ export type SpectatorStagePayload =
   | {
       gameType: "drop_zone";
       projection: ProjectedMatchState;
-      state: DropZoneState;
+      state: CoinPusherMatchState;
     }
   | {
       gameType: "roll_and_drop";

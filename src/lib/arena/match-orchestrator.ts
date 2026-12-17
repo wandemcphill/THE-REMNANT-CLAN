@@ -57,11 +57,10 @@ import {
   type DiceRaceState,
 } from "@/lib/games/dice-race";
 import {
-  awardDropZoneTokens,
-  completeDropZoneMatch,
-  executeTokenDrop,
-  type DropZoneState,
-} from "@/lib/games/drop-zone";
+  applyCoinPusherAction,
+  projectCoinPusherState,
+  type CoinPusherMatchState,
+} from "@/lib/games/coin-pusher/match";
 import {
   completeRollAndDropMatch,
   executeHybridDrop,
@@ -265,20 +264,34 @@ export type ArenaCommandAction =
     }
   | {
       gameType: "drop_zone";
-      type: "award_tokens";
-      targetPlayerId: string;
-      questionId: string;
-      tokens?: number;
+      type: "drop";
+      playerId: string;
+      dropPosition: number;
+      slotIndex?: number;
+    }
+  | {
+      gameType: "drop_zone";
+      type: "ack_simulation";
+      playerId: string;
+      simulationId: string;
+    }
+  | {
+      gameType: "drop_zone";
+      type: "release_computer";
+      playerId: string;
+    }
+  | {
+      gameType: "drop_zone";
+      type: "join";
+      playerId: string;
+      inviteCode?: string;
+      displayName?: string;
+      avatarUrl?: string;
+      initials?: string;
     }
   | {
       gameType: "drop_zone";
       type: "complete_match";
-    }
-  | {
-      gameType: "drop_zone";
-      type: "drop";
-      playerId: string;
-      laneIndex: number;
     }
   | {
       gameType: "roll_and_drop";
@@ -373,7 +386,7 @@ export type OrchestratedEngineState =
     }
   | ShootoutEngineState
   | { gameType: "dice_race"; state: DiceRaceState; seq: number }
-  | { gameType: "drop_zone"; state: DropZoneState; seq: number }
+  | { gameType: "drop_zone"; state: CoinPusherMatchState; seq: number }
   | { gameType: "roll_and_drop"; state: RollAndDropState; seq: number }
   | { gameType: "chase"; state: ChaseMatchState; seq?: number }
   | { gameType: "property_tycoon"; state: TycoonState; seq: number };
@@ -797,59 +810,19 @@ export class ArenaMatchCoordinator {
           emittedEvents.push(...res.events);
         }
       } else if (this.engine.gameType === "drop_zone" && input.action.gameType === "drop_zone") {
-        if (input.action.type === "award_tokens") {
-          const nextState = awardDropZoneTokens(
-            this.engine.state,
-            input.action.targetPlayerId,
-            input.action.questionId,
-            input.action.tokens ?? 1
-          );
-          const nextSeq = this.engine.seq + 1;
-          this.engine = { gameType: "drop_zone", state: nextState, seq: nextSeq };
-          emittedEvents.push(
-            createArenaEvent({
-              matchId: nextState.matchId,
-              tournamentId: nextState.tournamentId,
-              gameType: "drop_zone",
-              type: "score.updated",
-              seq: nextSeq,
-              occurredAtMs: input.occurredAtMs,
-              broadcastDelayMs: this.broadcastDelayMs,
-              visibility: "public",
-              idempotencyKey: `${nextState.matchId}:award:${input.clientActionId}`,
-              payload: {
-                playerId: input.action.targetPlayerId,
-                tokens: nextState.tokensByPlayer[input.action.targetPlayerId] ?? 0,
-              },
-            })
-          );
-        } else if (input.action.type === "complete_match") {
-          const res = completeDropZoneMatch(this.engine.state, {
-            seqStart: this.engine.seq + 1,
-            occurredAtMs: input.occurredAtMs,
-            broadcastDelayMs: this.broadcastDelayMs,
-          });
-          this.engine = {
-            gameType: "drop_zone",
-            state: res.nextState,
-            seq: this.engine.seq + res.events.length,
-          };
-          emittedEvents.push(...res.events);
-        } else {
-          const res = executeTokenDrop(this.engine.state, {
-            playerId: input.action.playerId,
-            laneIndex: input.action.laneIndex,
-            seqStart: this.engine.seq + 1,
-            occurredAtMs: input.occurredAtMs,
-            broadcastDelayMs: this.broadcastDelayMs,
-          });
-          this.engine = {
-            gameType: "drop_zone",
-            state: res.nextState,
-            seq: this.engine.seq + res.events.length,
-          };
-          emittedEvents.push(...res.events);
-        }
+        const { gameType: _gameType, ...pusherAction } = input.action;
+        const res = applyCoinPusherAction(this.engine.state, pusherAction, {
+          seqStart: this.engine.seq + 1,
+          occurredAtMs: input.occurredAtMs,
+          broadcastDelayMs: this.broadcastDelayMs,
+          clientActionId: input.clientActionId,
+        });
+        this.engine = {
+          gameType: "drop_zone",
+          state: res.nextState,
+          seq: this.engine.seq + res.events.length,
+        };
+        emittedEvents.push(...res.events);
       } else if (
         this.engine.gameType === "roll_and_drop" &&
         input.action.gameType === "roll_and_drop"
@@ -1250,14 +1223,14 @@ export class ArenaMatchCoordinator {
         diceRaceState: dr,
       };
     } else if (this.engine.gameType === "drop_zone") {
-      const dz = this.engine.state;
+      const dz = projectCoinPusherState(this.engine.state, opts.mode);
       authState = {
         matchId: dz.matchId,
         tournamentId: dz.tournamentId,
         gameType: "drop_zone",
-        status: dz.status,
+        status: dz.status === "completed" ? "completed" : "live",
         seq: this.engine.seq,
-        round: dz.dropCount + 1,
+        round: dz.turnNumber,
         scores: dz.scores,
         eliminatedUserIds: [],
         activeQuestion: null,

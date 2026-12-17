@@ -87,5 +87,19 @@ export function destinationName(path: string | null): string | null {
   if (path.startsWith("/arena")) return "TRC Arena";
   if (path.startsWith("/danfo")) return "TRC Danfo";
   if (path.startsWith("/japa")) return "JAPA";
-  return "the page you opened";
+  if (path.startsWith("/connections")) return "Connections";
+  if (path.startsWith("/ludo")) return "Ludo";
+  if (path.startsWith("/property-tycoon")) return "Property Tycoon";
+  if (path.startsWith("/penalty-clash")) return "Penalty Clash";
+  if (path.startsWith("/games/whot") || path.startsWith("/whot")) return "WHOT";
+  if (path.startsWith("/raffle")) return "the raffle";
+  if (path.startsWith("/marketplace")) return "the marketplace";
+  if (path.startsWith("/wallet")) return "your wallet";
+  if (path.startsWith("/stickers")) return "the sticker shop";
+  if (path.startsWith("/feed")) return "your feed";
+  if (path.startsWith("/directory")) return "the member directory";
+  if (path.startsWith("/missions")) return "missions";
+  if (path.startsWith("/notifications")) return "your inbox";
+  if (path.startsWith("/traders")) return "the trader desk";
+  return null;
 }

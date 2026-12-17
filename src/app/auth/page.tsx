@@ -288,8 +288,10 @@ function AuthCard() {
               </h1>
               <p className="mt-1.5 text-sm text-[var(--trc-ink-muted)]">
                 {mode === "login"
-                  ? `Sign in to open ${destinationName(nextPath) || "your account"}.`
-                  : nextPath
+                  ? destinationName(nextPath)
+                    ? `Sign in to open ${destinationName(nextPath)}.`
+                    : "Sign in with your TRC username and password."
+                  : nextPath && destinationName(nextPath)
                     ? `Create a username and password to continue to ${destinationName(nextPath)}.`
                     : "Username and password only. No email or phone number."}
               </p>

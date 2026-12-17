@@ -5,6 +5,7 @@ import type {
   OrchestratedEngineState,
 } from "@/lib/arena/match-orchestrator";
 import type { SpectatorViewMode, ViewerRole } from "@/lib/arena/projection";
+import { hashInviteCode } from "@/lib/games/coin-pusher/match";
 import {
   ArenaServerService,
   InMemoryArenaStore,
@@ -48,7 +49,7 @@ const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string
   ],
   penalty_clash: ["lock_choice", "resolve_round", "next_round", "substitute", "force_timeout", "forfeit"],
   dice_race: ["roll", "unlock_roll"],
-  drop_zone: ["drop", "award_tokens", "complete_match"],
+  drop_zone: ["drop", "ack_simulation", "release_computer", "join", "complete_match"],
   roll_and_drop: ["roll", "drop", "unlock_roll", "complete_match"],
   chase: ["submit_hot_seat", "submit_chaser", "advance_turn", "force_timeout", "forfeit"],
   // Property Tycoon is deliberately NOT dispatchable through the generic actions route: its
@@ -91,7 +92,7 @@ function isHostOnlyArenaAction(action: ArenaCommandAction): boolean {
     return action.type === "unlock_roll";
   }
   if (action.gameType === "drop_zone") {
-    return action.type === "award_tokens" || action.type === "complete_match";
+    return action.type === "complete_match";
   }
   if (action.gameType === "roll_and_drop") {
     return action.type === "unlock_roll" || action.type === "complete_match";
@@ -148,7 +149,9 @@ export function participantIdsForEngine(engine: OrchestratedEngineState): Set<st
       engine.state.playerIds.forEach((id) => ids.add(id));
       break;
     case "drop_zone":
-      Object.keys(engine.state.scores).forEach((id) => ids.add(id));
+      engine.state.seats.forEach((seat) => {
+        if (!seat.isComputer) ids.add(seat.playerId);
+      });
       break;
     case "chase":
       engine.state.participantIds.forEach((id) => ids.add(id));
@@ -215,6 +218,10 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
           if (m.gameType === "penalty_clash") {
             const rec = await opts.service.getMatchRecord(m.matchId);
             if (rec && isPrivatePenaltyShootout(rec.engine)) continue;
+          }
+          if (m.gameType === "drop_zone") {
+            const rec = await opts.service.getMatchRecord(m.matchId);
+            if (rec?.engine.gameType === "drop_zone" && rec.engine.state.mode === "private") continue;
           }
           matches.push(m);
         }
@@ -350,6 +357,22 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
             { status: 403 }
           );
         }
+        if (
+          body.action.gameType === "drop_zone" &&
+          body.action.type !== "join" &&
+          !auth.isStaff
+        ) {
+          const dropRecord = await opts.service.getMatchRecord(matchId);
+          if (!dropRecord) {
+            return NextResponse.json({ error: `Arena match ${matchId} not found` }, { status: 404 });
+          }
+          if (!participantIdsForEngine(dropRecord.engine).has(auth.userId ?? "")) {
+            return NextResponse.json(
+              { error: "Spectators cannot control Drop Zone" },
+              { status: 403 }
+            );
+          }
+        }
         // Penalty Clash shootouts carry HIDDEN simultaneous picks: nobody, staff included, may lock,
         // substitute or forfeit on behalf of another member.
         if (body.action.gameType === "penalty_clash" && actor.actorId !== auth.userId) {
@@ -451,6 +474,18 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
           !auth.isStaff
         ) {
           return NextResponse.json({ error: "This Penalty Clash match is private." }, { status: 403 });
+        }
+        if (
+          snapshotRecord?.engine.gameType === "drop_zone" &&
+          snapshotRecord.engine.state.mode === "private" &&
+          !isParticipant &&
+          !auth.isStaff
+        ) {
+          const invite = url.searchParams.get("invite") ?? "";
+          const expected = snapshotRecord.engine.state.inviteCodeHash;
+          if (!invite || !expected || hashInviteCode(invite) !== expected) {
+            return NextResponse.json({ error: "This Drop Zone room is private." }, { status: 403 });
+          }
         }
         if (requestedRole === "host" && auth.isStaff) {
           viewerRole = isParticipant ? "contestant" : "host";
