@@ -43,7 +43,8 @@ export async function POST(request: Request, context: { params: Promise<{ matchI
   } catch (err) {
     return unavailable(err);
   }
-  const result = await chat.post(user.userId, matchId, { channel: body.channel, body: str(body.body) });
+  const result = await chat.post(user.userId, matchId, { channel: body.channel, body: str(body.body), stickerId: body.stickerId });
   if (!result.ok) return NextResponse.json({ ok: false, code: result.code, error: result.message }, { status: result.status });
   return NextResponse.json(result);
 }
+

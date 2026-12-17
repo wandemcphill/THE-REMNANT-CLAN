@@ -9,6 +9,8 @@ extends VBoxContainer
 
 signal camera_preset_selected(preset_name: String)
 signal chat_submitted(text: String)
+## Asks the web host to open its gift picker. Payment stays on the TRC API; the game only asks.
+signal gift_picker_requested
 
 const PRESETS := [
 	["FULL_BOARD", "Full board"], ["ACTIVE_PROPERTY", "Active property"], ["CURRENT_PLAYER", "Current player"],
@@ -59,6 +61,9 @@ func _ready() -> void:
 	var send := UiKit.button("Send")
 	send.pressed.connect(func(): _submit(_input.text))
 	row.add_child(send)
+	var gift_btn := UiKit.button("Send a gift")
+	gift_btn.pressed.connect(func(): gift_picker_requested.emit())
+	add_child(gift_btn)
 	_gift_banner = UiKit.label("", 18, UiKit.GOLD)
 	_gift_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_gift_banner)

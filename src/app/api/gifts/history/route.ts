@@ -65,11 +65,26 @@ export async function GET() {
     }
   }
 
+  // Item labels for the history list. gross_amount is the price charged at send time.
+  const itemIds = Array.from(new Set(gifts.map((g) => g.simple_gift_item_id).filter((v): v is string => Boolean(v))));
+  const packIds = Array.from(new Set(gifts.map((g) => g.sticker_pack_id).filter((v): v is string => Boolean(v))));
+  const itemMap = new Map<string, { title: string; slug?: string; asset_url: string | null }>();
+  if (itemIds.length > 0) {
+    const { data } = await supabase.from("trc_simple_gift_catalog").select("id, slug, title, asset_url").in("id", itemIds);
+    for (const i of (data ?? []) as Array<{ id: string; slug: string; title: string; asset_url: string | null }>) itemMap.set(i.id, i);
+  }
+  if (packIds.length > 0) {
+    const { data } = await supabase.from("trc_sticker_packs").select("id, title, cover_asset_url").in("id", packIds);
+    for (const p of (data ?? []) as Array<{ id: string; title: string; cover_asset_url: string | null }>) itemMap.set(p.id, { title: p.title, asset_url: p.cover_asset_url });
+  }
+
   const enriched = gifts.map((g) => ({
     ...g,
+    item: itemMap.get(g.simple_gift_item_id ?? g.sticker_pack_id ?? "") ?? null,
     sender: g.sender_user_id ? (profileMap.get(g.sender_user_id) ?? null) : null,
     recipient: profileMap.get(g.beneficiary_profile_id) ?? null,
   }));
 
   return NextResponse.json({ gifts: enriched });
 }
+

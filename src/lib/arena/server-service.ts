@@ -32,6 +32,7 @@ import {
   unwindArenaPrizeOnCancel,
   type ArenaPrizeLedgerPort,
 } from "@/lib/monetization/arena-prize-ledger";
+import { measureSerializedBytes } from "./payload-size";
 import { recordVerifiedMatchOutcome } from "@/lib/progression/progression-service";
 import { tickTycoon } from "@/lib/games/property-tycoon/engine";
 import { isRatedMatch, scoresByUser } from "@/lib/penalty-clash/shootout";
@@ -249,10 +250,7 @@ export class InMemoryArenaStore implements ArenaStoreAdapter {
   }
 }
 
-export function measureSerializedBytes(payload: unknown): number {
-  const json = JSON.stringify(payload);
-  return new TextEncoder().encode(json).byteLength;
-}
+export { measureSerializedBytes };
 
 export interface ArenaServiceHooks {
   /**

@@ -1,3 +1,4 @@
+import { resolveSendableSticker } from "@/lib/stickers/sticker-access";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePublicMediaUrl } from "@/lib/public-profile";
@@ -75,43 +76,18 @@ export async function POST(
   const metadata: Record<string, unknown> = {};
 
   if (stickerId) {
-    const { data: stk, error: stkErr } = await supabase
-      .from("trc_stickers")
-      .select("id, phrase, asset_url, pack_id, approval_status")
-      .eq("id", stickerId)
-      .eq("approval_status", "approved")
-      .maybeSingle();
-
-    if (stkErr || !stk) {
-      return NextResponse.json({ error: "Sticker not found" }, { status: 404 });
+    const access = await resolveSendableSticker(supabase, user.id, stickerId);
+    if (!access.ok) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
     }
-
-    const { data: pack } = await supabase
-      .from("trc_sticker_packs")
-      .select("id, is_free, price_trc")
-      .eq("id", stk.pack_id)
-      .maybeSingle();
-
-    const isFree = Boolean(pack?.is_free || Number(pack?.price_trc ?? 0) === 0);
-    if (!isFree) {
-      const { data: owned } = await supabase
-        .from("trc_user_sticker_packs")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("pack_id", stk.pack_id)
-        .is("revoked_at", null)
-        .maybeSingle();
-      if (!owned) {
-        return NextResponse.json(
-          { error: "Own or receive this sticker pack to send it in DMs" },
-          { status: 403 },
-        );
-      }
-    }
+    const stk = access.sticker;
 
     resolvedBody = text || stk.phrase;
     metadata.sticker_phrase = stk.phrase;
     metadata.sticker_asset_url = stk.asset_url;
+    metadata.sticker_animated_asset_url = stk.animated_asset_url;
+    metadata.sticker_pack_id = stk.pack_id;
+    metadata.sticker_version = stk.version;
   } else {
     if (attachmentUrls.length > 0) {
       metadata.attachment_urls = attachmentUrls;

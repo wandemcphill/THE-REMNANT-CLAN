@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "@/lib/arena/sha256";
 
 /**
  * Deterministic cryptographic integer sampler using uint64 rejection sampling.
@@ -27,8 +27,8 @@ export function deriveDeterministicInt(
 
   for (let attempt = 0; attempt <= 128; attempt += 1) {
     const material = `${seed}|${scope}|ctr:${counter}|att:${attempt}`;
-    const digest = createHash("sha256").update(material).digest();
-    const val = digest.readBigUInt64BE(0);
+    // First 8 bytes of SHA-256, big-endian (same value as digest.readBigUInt64BE(0)).
+    const val = BigInt(`0x${sha256Hex(material).slice(0, 16)}`);
     if (val < limit) {
       return Number(val % n);
     }

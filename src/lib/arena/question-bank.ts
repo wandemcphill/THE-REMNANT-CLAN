@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./sha256";
 
 export type QuestionReviewStatus =
   | "draft"
@@ -101,7 +101,7 @@ export function computeFactFingerprint(prompt: string, answerText: string): stri
       .replace(/\s+/g, " ")
       .trim();
   const material = `${norm(prompt)}::${norm(answerText)}`;
-  return createHash("sha256").update(material).digest("hex").slice(0, 20);
+  return sha256Hex(material).slice(0, 20);
 }
 
 export interface SelectQuestionsInput {
@@ -169,9 +169,7 @@ export function selectUnseenQuestionsForMatch(
   const ranked = eligible
     .map((q) => ({
       q,
-      sortKey: createHash("sha256")
-        .update(`${input.seed}|${input.matchId}|${q.id}`)
-        .digest("hex"),
+      sortKey: sha256Hex(`${input.seed}|${input.matchId}|${q.id}`),
     }))
     .sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0));
 

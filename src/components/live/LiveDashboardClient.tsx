@@ -29,6 +29,14 @@ import type {
 } from "@/types/database";
 import { isClanAdmin, isClanStaff, ROLE_META } from "@/lib/clan-config";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import {
+  ChatStickerBubble,
+  ChatStickerComposer,
+  type JoinedSticker,
+} from "@/components/stickers/ChatSticker";
+import type { CatalogSticker } from "@/components/stickers/TrcEmojiStickerPicker";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 
 interface ChatMsg {
   id: string;
@@ -36,6 +44,8 @@ interface ChatMsg {
   body: string;
   is_pinned: boolean;
   created_at: string;
+  sticker_id?: string | null;
+  sticker?: JoinedSticker | null;
   user?: Pick<Profile, "username" | "display_name" | "role">;
 }
 
@@ -69,6 +79,7 @@ export function LiveDashboardClient({
   const [chatInput, setChatInput] = useState("");
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [gifterFeedback, setGifterFeedback] = useState<{
     tone: "error" | "success";
     message: string;
@@ -86,6 +97,17 @@ export function LiveDashboardClient({
   const [selectedGifterId, setSelectedGifterId] = useState(initialGifters[0]?.id || "");
   const [manualCoinsDelta, setManualCoinsDelta] = useState("25000");
   const [updatingGifter, setUpdatingGifter] = useState(false);
+
+  const giftRecipients = (() => {
+    const seen = new Set<string>();
+    const out: { userId: string; name: string }[] = [];
+    for (const c of contestants) {
+      if (!c.user_id || c.user_id === currentUser?.id || seen.has(c.user_id)) continue;
+      seen.add(c.user_id);
+      out.push({ userId: c.user_id, name: c.representing_group || c.tiktok_handle });
+    }
+    return out;
+  })();
 
   const authorCacheRef = useRef<
     Map<string, Pick<Profile, "username" | "display_name" | "role">>
@@ -121,6 +143,14 @@ export function LiveDashboardClient({
         { event: "INSERT", schema: "public", table: "live_chat_messages" },
         async (payload) => {
           const row = payload.new as ChatMsg;
+          if (row.sticker_id && !row.sticker) {
+            const { data: stk } = await supabase
+              .from("trc_stickers")
+              .select("id, phrase, asset_url, animated_asset_url")
+              .eq("id", row.sticker_id)
+              .maybeSingle();
+            if (stk) row.sticker = stk as JoinedSticker;
+          }
           let author = authorCacheRef.current.get(row.user_id);
           if (!author) {
             const { data: fetched } = await supabase
@@ -147,7 +177,7 @@ export function LiveDashboardClient({
           const row = payload.new as ChatMsg;
           if (!row?.id) return;
           setChatMessages((prev) =>
-            prev.map((m) => (m.id === row.id ? { ...m, ...row, user: m.user } : m))
+            prev.map((m) => (m.id === row.id ? { ...m, ...row, user: m.user, sticker: m.sticker } : m))
           );
         }
       )
@@ -169,12 +199,19 @@ export function LiveDashboardClient({
 
   async function sendChat(e: React.FormEvent) {
     e.preventDefault();
+    await postChat({ text: chatInput.trim() });
+  }
+
+  async function sendSticker(stk: CatalogSticker) {
+    await postChat({ sticker: stk });
+  }
+
+  async function postChat({ text, sticker }: { text?: string; sticker?: CatalogSticker }) {
     if (!currentUser) {
       router.push("/auth");
       return;
     }
-    const text = chatInput.trim();
-    if (!text || chatBusy) return;
+    if ((!text && !sticker) || chatBusy) return;
 
     setChatError(null);
     setChatBusy(true);
@@ -182,7 +219,11 @@ export function LiveDashboardClient({
     try {
       const { data, error } = await supabase
         .from("live_chat_messages")
-        .insert({ user_id: currentUser.id, body: text })
+        .insert(
+          sticker
+            ? { user_id: currentUser.id, body: sticker.phrase.slice(0, 280), sticker_id: sticker.id }
+            : { user_id: currentUser.id, body: text },
+        )
         .select("*")
         .single();
 
@@ -190,18 +231,28 @@ export function LiveDashboardClient({
         setChatError(
           error.message.toLowerCase().includes("row-level security")
             ? "You are currently muted in LIVE chat or do not have permission to post."
-            : error.message,
+            : error.message.includes("Sticker is not available")
+              ? "That sticker pack is not unlocked for your account yet."
+              : error.message,
         );
         return;
       }
 
       if (data) {
-        setChatInput("");
+        if (!sticker) setChatInput("");
         setChatMessages((prev) => {
           if (prev.some((m) => m.id === data.id)) return prev;
           return [
             {
               ...(data as ChatMsg),
+              sticker: sticker
+                ? {
+                    id: sticker.id,
+                    phrase: sticker.phrase,
+                    asset_url: sticker.asset_url,
+                    animated_asset_url: sticker.animated_asset_url ?? null,
+                  }
+                : null,
               user: {
                 username: currentUser.username,
                 display_name: currentUser.display_name,
@@ -448,7 +499,11 @@ export function LiveDashboardClient({
                       </button>
                     )}
                   </div>
-                  <p className="mt-1 leading-relaxed text-[var(--trc-ink-soft)]">{msg.body}</p>
+                  {msg.sticker ? (
+                    <ChatStickerBubble sticker={msg.sticker} />
+                  ) : (
+                    <p className="mt-1 leading-relaxed text-[var(--trc-ink-soft)]">{msg.body}</p>
+                  )}
                 </div>
               );
             })}
@@ -491,6 +546,13 @@ export function LiveDashboardClient({
               }
               className="trc-field flex-1"
             />
+            {currentUser ? (
+              <ChatStickerComposer
+                disabled={chatBusy}
+                onPickSticker={(stk) => void sendSticker(stk)}
+                onPickEmoji={(em) => setChatInput((prev) => (prev + em).slice(0, 280))}
+              />
+            ) : null}
             <button
               type="submit"
               className="trc-gold-btn cursor-pointer rounded-xl p-2.5"
@@ -502,7 +564,15 @@ export function LiveDashboardClient({
         </div>
 
         <div className="order-2 space-y-4 lg:order-1 lg:col-span-4">
-          <div className="trc-sheet rounded-2xl p-4">
+          <div className="trc-sheet relative overflow-hidden rounded-2xl p-4">
+            {featuredBattle ? (
+              <GiftStageOverlayHost
+                matchId={featuredBattle.id}
+                giftContextType="box_games"
+                contextType="live"
+                mode="compact"
+              />
+            ) : null}
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Vote className="h-4 w-4 text-[var(--trc-flame)]" />
@@ -572,6 +642,26 @@ export function LiveDashboardClient({
                     );
                   })}
                 </div>
+                {currentUser && giftRecipients.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setGiftOpen(true)}
+                    className="trc-btn-quiet mt-3 inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 text-xs font-bold"
+                  >
+                    <Gift className="h-3.5 w-3.5 text-[var(--trc-flame)]" /> Send a gift to a contestant
+                  </button>
+                ) : null}
+                {giftOpen && featuredBattle && giftRecipients.length > 0 ? (
+                  <GiftPickerModal
+                    open
+                    onClose={() => setGiftOpen(false)}
+                    recipientUserId={giftRecipients[0].userId}
+                    recipientName={giftRecipients[0].name}
+                    recipients={giftRecipients}
+                    contextType="box_games"
+                    contextId={featuredBattle.id}
+                  />
+                ) : null}
               </>
             ) : (
               <EmptyState
@@ -789,3 +879,4 @@ export function LiveDashboardClient({
     </div>
   );
 }
+

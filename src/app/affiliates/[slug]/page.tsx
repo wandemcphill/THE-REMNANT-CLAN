@@ -1,3 +1,4 @@
+import { loadPostComments } from "@/lib/feed/post-comments";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { withPublicProfileColumns } from "@/lib/public-profile";
 import { notFound } from "next/navigation";
@@ -328,3 +329,5 @@ export default async function AffiliateDetailPage({
     </PageFrame>
   );
 }
+
+

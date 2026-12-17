@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { subscribeArenaPublic } from "@/lib/realtime/arena-public-hub";
 
 export type ArenaRealtimeStatus =
   | "IDLE"
@@ -40,18 +41,18 @@ export function useArenaRealtime(
     let removeChannel: (() => void) | null = null;
 
     try {
-      const supabase = createClient();
-      const channel = supabase
-        .channel(`arena:${matchId}:public`)
-        .on("broadcast", { event: "arena_state_changed" }, () => {
+      removeChannel = subscribeArenaPublic(
+        matchId,
+        "arena_state_changed",
+        () => {
           if (active) resyncRef.current?.();
-        })
-        .subscribe((nextStatus) => {
+        },
+        (nextStatus) => {
           if (!active) return;
           setStatus(nextStatus as ArenaRealtimeStatus);
           if (nextStatus === "SUBSCRIBED") resyncRef.current?.();
-        });
-      removeChannel = () => { void supabase.removeChannel(channel); };
+        },
+      );
     } catch {
       setStatus("CHANNEL_ERROR");
     }
@@ -129,3 +130,4 @@ export function useArenaPresence(
 
   return audienceCount;
 }
+

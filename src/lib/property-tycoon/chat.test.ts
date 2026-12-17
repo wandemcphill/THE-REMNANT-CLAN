@@ -124,3 +124,46 @@ describe("spectator presence and cosmetic gifts", () => {
     expect(JSON.stringify(spec)).not.toMatch(/rngSeed|seedHash|rngCounter|hostOnly/);
   });
 });
+
+describe("chat stickers", () => {
+  const sticker = { id: "s1", phrase: "Chai!", assetUrl: "/s.png", animatedAssetUrl: null };
+
+  it("stores a validated sticker as a persistent message with a text fallback", async () => {
+    const { rooms, matchId } = await setupRooms();
+    const store = new InMemoryChatStore();
+    const chat = new TycoonChatService({
+      rooms,
+      store,
+      resolveSticker: async () => ({ ok: true, sticker }),
+    });
+    const r = await chat.post(U1, matchId, { body: undefined, stickerId: "s1" });
+    expect(r.ok && r.message.sticker?.id).toBe("s1");
+    expect(r.ok && r.message.body).toBe("Chai!");
+    const read = await chat.read(U2, matchId, {});
+    expect(read.ok && read.messages[0].sticker?.phrase).toBe("Chai!");
+  });
+
+  it("refuses stickers the member may not use", async () => {
+    const { rooms, matchId } = await setupRooms();
+    const chat = new TycoonChatService({
+      rooms,
+      store: new InMemoryChatStore(),
+      resolveSticker: async () => ({ ok: false, status: 403, message: "Own this pack" }),
+    });
+    const r = await chat.post(U1, matchId, { body: "", stickerId: "s1" });
+    expect(r).toMatchObject({ ok: false, status: 403, code: "STICKER" });
+  });
+
+  it("rejects stickers when the deployment has them disabled", async () => {
+    const { rooms, matchId } = await setupRooms();
+    const chat = new TycoonChatService({ rooms, store: new InMemoryChatStore() });
+    const r = await chat.post(U1, matchId, { body: "", stickerId: "s1" });
+    expect(r).toMatchObject({ ok: false, code: "STICKERS_DISABLED" });
+  });
+});
+
+async function setupRooms() {
+  const s = await setup();
+  const room = (s.chat as unknown as { deps: { rooms: InMemoryRoomStore } }).deps.rooms;
+  return { rooms: room, matchId: s.matchId };
+}

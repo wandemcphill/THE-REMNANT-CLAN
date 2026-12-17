@@ -6,7 +6,7 @@ import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorSh
 import type { ArenaEventEnvelope, CompetitionGameType } from "@/lib/arena/events";
 import type { ProjectedMatchState, SpectatorViewMode } from "@/lib/arena/projection";
 import { NAIJA_QUIZ_SEED_PACK } from "@/lib/arena/question-bank-naija-seed";
-import { measureSerializedBytes } from "@/lib/arena/server-service";
+import { measureSerializedBytes } from "@/lib/arena/payload-size";
 import type { SpectatorStagePayload } from "@/lib/arena/spectator-shell-model";
 import {
   createDiceRaceState,

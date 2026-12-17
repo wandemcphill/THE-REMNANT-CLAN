@@ -1,0 +1,96 @@
+{
+  "brandTitle": "EKO PRIME ARENA",
+  "roundLabel": "ROUND 02 • PRIME STAGE",
+  "questionNumber": 4,
+  "totalQuestions": 10,
+  "gameStatus": "BUZZER_OPEN",
+  "countdown": {
+    "remainingSeconds": 18,
+    "totalSeconds": 20,
+    "status": "NORMAL",
+    "label": "ANSWER WINDOW"
+  },
+  "contestants": [
+    {
+      "id": "c-1",
+      "code": "P-01",
+      "name": "Amara Okafor",
+      "city": "Lagos, NG",
+      "avatar": "assets/avatars/contestant_1.jpg",
+      "score": 1200,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "ON_TURN",
+      "isLocalContestant": true
+    },
+    {
+      "id": "c-2",
+      "code": "P-02",
+      "name": "Tunde Adeyemi",
+      "city": "London, UK",
+      "avatar": "assets/avatars/contestant_2.jpg",
+      "score": 1050,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "WAITING"
+    },
+    {
+      "id": "c-3",
+      "code": "P-03",
+      "name": "Zainab Bello",
+      "city": "Abuja, NG",
+      "avatar": "assets/avatars/contestant_3.jpg",
+      "score": 950,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "WAITING"
+    },
+    {
+      "id": "c-4",
+      "code": "P-04",
+      "name": "Chidi Nwosu",
+      "city": "Toronto, CA",
+      "avatar": "assets/avatars/contestant_4.jpg",
+      "score": 800,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "WAITING"
+    }
+  ],
+  "activeQuestion": {
+    "id": "Q-204",
+    "category": "LAGOS & ARCHITECTURE",
+    "difficulty": "PRIME",
+    "text": "Which iconic Lagos suspension bridge, opened in 2013, connects Lekki Phase 1 to Ikoyi across the Five Cowrie Creek?",
+    "options": [
+      { "id": "A", "text": "Third Mainland Bridge" },
+      { "id": "B", "text": "Lekki-Ikoyi Link Bridge" },
+      { "id": "C", "text": "Carter Bridge" },
+      { "id": "D", "text": "Eko Bridge" }
+    ]
+  },
+  "buzzer": {
+    "enabled": true,
+    "lockedReason": null,
+    "buzzedContestantId": null,
+    "buzzedContestantName": null,
+    "buzzTimestampLabel": null,
+    "buzzSeq": 0
+  },
+  "selectedOptionId": null,
+  "answerLocked": false,
+  "reveal": {
+    "isRevealed": false,
+    "correctOptionId": null,
+    "contestantResult": "NONE",
+    "explanationTitle": "DID YOU KNOW?",
+    "explanationText": ""
+  },
+  "streak": {
+    "current": 3,
+    "multiplier": 3,
+    "label": "x3 STREAK BONUS",
+    "active": true
+  },
+  "breakAcknowledgement": null
+}

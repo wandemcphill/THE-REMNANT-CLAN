@@ -10,6 +10,7 @@ signal chat_requested(text: String)
 signal room_action_requested(payload: Dictionary)
 signal tournament_action_requested(payload: Dictionary)
 signal exit_requested
+signal gift_picker_requested
 signal quality_cycle_requested
 
 const COMPACT_WIDTH := 980.0
@@ -113,6 +114,7 @@ func _build() -> void:
 	social.name = "Social"
 	social.camera_preset_selected.connect(func(n): camera_preset_requested.emit(n))
 	social.chat_submitted.connect(func(t): chat_requested.emit(t))
+	social.gift_picker_requested.connect(func(): gift_picker_requested.emit())
 	_tabs.add_child(social)
 	room_panel = RoomSetupController.new()
 	room_panel.name = "Room"

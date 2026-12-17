@@ -1,0 +1,103 @@
+{
+  "brandTitle": "EKO PRIME ARENA",
+  "roundLabel": "ROUND 02 • PRIME STAGE",
+  "questionNumber": 4,
+  "totalQuestions": 10,
+  "broadcastPhase": "ACTIVE_ANSWERING",
+  "stageHeadline": "CONTESTANTS ANSWERING LIVE",
+  "stageSubline": "Question sealed on broadcast feed until all podiums lock in",
+  "cameraLabel": "CAM 01 • WIDE STAGE",
+  "countdown": {
+    "remainingSeconds": 18,
+    "totalSeconds": 20,
+    "status": "NORMAL",
+    "label": "LIVE CLOCK"
+  },
+  "contestants": [
+    {
+      "id": "c-1",
+      "code": "P-01",
+      "name": "Amara Okafor",
+      "city": "Lagos, NG",
+      "avatar": "assets/avatars/contestant_1.jpg",
+      "score": 1200,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "ON_TURN"
+    },
+    {
+      "id": "c-2",
+      "code": "P-02",
+      "name": "Tunde Adeyemi",
+      "city": "London, UK",
+      "avatar": "assets/avatars/contestant_2.jpg",
+      "score": 1050,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "WAITING"
+    },
+    {
+      "id": "c-3",
+      "code": "P-03",
+      "name": "Zainab Bello",
+      "city": "Abuja, NG",
+      "avatar": "assets/avatars/contestant_3.jpg",
+      "score": 950,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "WAITING"
+    },
+    {
+      "id": "c-4",
+      "code": "P-04",
+      "name": "Chidi Nwosu",
+      "city": "Toronto, CA",
+      "avatar": "assets/avatars/contestant_4.jpg",
+      "score": 800,
+      "scoreDelta": null,
+      "scoreDeltaSeq": 0,
+      "status": "WAITING"
+    }
+  ],
+  "buzzerEvent": null,
+  "spectatorCount": 4842,
+  "spectators": [
+    { "id": "sp-1", "name": "Kemi_Lagos", "initials": "KL", "badgeColor": "#F5C542", "tier": "VIP", "online": true },
+    { "id": "sp-2", "name": "Dapo_LDN", "initials": "DL", "badgeColor": "#2CEAA3", "tier": "SUPPORTER", "online": true }
+  ],
+  "topSupporters": [
+    { "id": "sup-1", "name": "NgoziPrime", "initials": "NP", "pointsLabel": "14 Gifts", "rank": 1 },
+    { "id": "sup-2", "name": "Kemi_Lagos", "initials": "KL", "pointsLabel": "9 Gifts", "rank": 2 }
+  ],
+  "comments": [
+    { "id": "cm-1", "senderName": "Kemi_Lagos", "senderBadge": "VIP", "text": "Studio lighting looks unreal tonight! Team Amara let's go!", "timestamp": "20:14" }
+  ],
+  "activityFeed": [
+    { "id": "act-1", "kind": "STAGE", "text": "Broadcast Feed Live — Studio A, Victoria Island", "timestamp": "20:12" }
+  ],
+  "reactionCounts": {
+    "APPLAUSE": 312,
+    "CELEBRATION": 184,
+    "SURPRISE": 96,
+    "ENCOURAGEMENT": 245
+  },
+  "lastReaction": null,
+  "giftCatalogue": [
+    {
+      "giftId": "gift-golden-crown",
+      "name": "Eko Crown",
+      "tagline": "Royal gold stage tribute",
+      "tier": "GOLD",
+      "accentColor": "#F5C542",
+      "iconKey": "crown",
+      "simulatedBadge": "SIM • TIER 1"
+    }
+  ],
+  "eligibleRecipients": [
+    { "id": "c-1", "name": "Amara Okafor (P-01)", "role": "CONTESTANT", "avatar": "assets/avatars/contestant_1.jpg", "eligible": true },
+    { "id": "host-1", "name": "Femi Adeola (Studio Host)", "role": "HOST", "avatar": "assets/avatars/host.jpg", "eligible": true }
+  ],
+  "giftQueue": [],
+  "activeGift": null,
+  "publicReveal": null
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { GiftEnginePreferenceControls } from "@/components/gifts/GiftEnginePreferenceControls";
 import { useEffect, useRef, useState } from "react";
 import { Gift, Loader2, Sparkles, Users, X } from "lucide-react";
 import type { CatalogPack } from "@/components/stickers/TrcEmojiStickerPicker";
@@ -11,6 +12,9 @@ export interface SimpleGiftItem {
   description: string;
   asset_url: string;
   price_trc: number;
+  tier?: number;
+  category?: string;
+  availability?: string;
 }
 
 export interface GiftRecipientOption {
@@ -78,7 +82,7 @@ export function GiftPickerModal({
     (async () => {
       try {
         const [giftRes, packRes] = await Promise.all([
-          fetch("/api/gifts/catalog", { cache: "no-store" }),
+          fetch(`/api/gifts/catalog?context=${encodeURIComponent(contextType)}`, { cache: "no-store" }),
           fetch("/api/stickers/catalog", { cache: "no-store" }),
         ]);
         const giftJson = (await giftRes.json()) as { items?: SimpleGiftItem[] };
@@ -101,7 +105,7 @@ export function GiftPickerModal({
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, contextType]);
 
   if (!open) return null;
 
@@ -288,6 +292,8 @@ export function GiftPickerModal({
           </div>
         ) : null}
 
+        <GiftEnginePreferenceControls />
+
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1 text-xs">
           <button
             type="button"
@@ -389,3 +395,4 @@ export function GiftPickerModal({
     </div>
   );
 }
+

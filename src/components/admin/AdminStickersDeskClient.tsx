@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AdminGiftCatalogue } from "@/components/admin/AdminGiftCatalogue";
 
 export function AdminStickersDeskClient() {
   const [loading, setLoading] = useState(true);
@@ -240,63 +241,9 @@ export function AdminStickersDeskClient() {
           </div>
         </section>
 
-        <section className="trc-card space-y-3 rounded-2xl p-5">
-          <h2 className="text-base font-bold text-amber-100">Simple Appreciation Gifts</h2>
-          <div className="space-y-2">
-            {gifts.map((g, idx) => (
-              <div
-                key={String(g.id)}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs"
-              >
-                <div>
-                  <p className="font-semibold text-zinc-100">{String(g.title)}</p>
-                  <p className="text-[11px] text-zinc-400">Simple appreciation item</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min={1}
-                    aria-label={`${String(g.title)} price TRC`}
-                    value={Number(g.price_trc ?? 1)}
-                    onChange={(e) => {
-                      const next = [...gifts];
-                      next[idx] = { ...g, price_trc: Number(e.target.value) };
-                      setGifts(next);
-                    }}
-                    className="w-20 rounded-lg border border-white/10 bg-black/50 px-2 py-1 text-right text-xs text-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      postAction(
-                        { action: "update_gift_item", giftId: g.id, price_trc: g.price_trc },
-                        `Saved ${String(g.title)} price.`,
-                      )
-                    }
-                    className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-sky-200 cursor-pointer"
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      postAction(
-                        { action: "update_gift_item", giftId: g.id, is_active: !g.is_active },
-                        "Updated gift item availability.",
-                      )
-                    }
-                    className={`rounded-lg px-2.5 py-1 font-semibold cursor-pointer ${
-                      g.is_active ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-800 text-zinc-400"
-                    }`}
-                  >
-                    {g.is_active ? "Active" : "Disabled"}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+<AdminGiftCatalogue gifts={gifts} setGifts={setGifts} postAction={postAction} />
       </div>
     </div>
   );
 }
+

@@ -230,3 +230,26 @@ Communication worker, push subscribe, and provider webhooks exist. Media upload 
   1. Confirm host env vars (`SUPABASE_SERVICE_ROLE_KEY`, `TRC_ARENA_DB_ENABLED=1`, `TRC_ARENA_RNG_SALT`) and run a multi-account live E2E pass on the deployed host (two real authenticated accounts through Chase, profile drawer, follow, DM pass purchase -> accept coin burn, sticker gifting, challenge registration return, and share card).
   2. Complete native-speaker review of `pending_native_review` starter slang entries in `/admin/stickers`.
   3. Owner action: **rotate the Supabase DB password** previously pasted in session.
+
+---
+
+## Studio zips wiring (`feat/trc-ludo-3d` working tree, 2026-12-16)
+
+Full detail: `docs/design/studio-asset-manifest.md`. All presentation-only; no raffle/wallet/coin/Paystack/scoring changes.
+
+- **Gift animations:** shared `GiftStageOverlayHost` mounted in `LiveArenaSpectatorShell` (gift bus + Realtime `match_gift`); Chase and Quiz Show reuse it. Tier-4 apex gifts (panda, dolphin, komodo-dragon, polar-bear, black-jaguar) are a migration `20261330` (applied live on the owner's instruction; prices accepted).
+- **Stickers:** 20 3D studio stickers / 3 packs via migration `20261331` (applied live; adds `animated_asset_url`); `StickerArt` animates on hover / reaction feed with low-data and reduced-motion fallback; catalogue reads tolerate the missing column.
+- **Quiz show:** Eko Prime Arena chosen over `trc-quiz-arena`; `QuizShowStudioHost` + `quiz-show-studio-adapter` on `/arena/[matchId]` for 4-option quiz shows. Spectators get no question/options/answer until server `round_reveal` (tested). Falls back to the legacy `QuizGameShowStage`.
+- **Operational items:** native review of `pending_native_review` stickers; two-account live Realtime pass.
+
+## Universal gift engine and sticker system (`feat/trc-ludo-3d` working tree, 2026-12-17)
+
+Contract and surface table: `docs/design/gift-sticker-integration.md`. One presentation engine (`src/lib/gift-engine`, replaces the old `src/lib/gift-stage`), one money path (`/api/gifts/simple` -> `trc_send_simple_gift`, unchanged ledger rules).
+
+- **Events:** `match_gift` is broadcast only after the RPC succeeds, with a server-built combo; `/api/gifts/events` replays persisted `trc_gifts` for reconnect; DM gifts animate from the persisted `gift_notice`. All three share the id `room-gift-<gift id>`.
+- **Realtime:** all browser subscribers of `arena:<id>:public` go through `src/lib/realtime/arena-public-hub.ts` (one reference-counted channel per topic).
+- **Surfaces:** DMs, `/live` lounge (Box Game card), arena spectator shell, Property Tycoon (host overlay + extended `GIFT_CUE` + `OPEN_GIFT_PICKER` bridge request; Godot `bridge_protocol.gd` kept in parity). Group chat is **not built** (documented future interface).
+- **Admin:** `/admin/stickers` gift catalogue now supports add/edit/price/activate/reorder with audit rows and price history (`create_gift_item`, `update_gift_item`, `reorder_gift_items`).
+- **Stickers:** Recent and Favourites in the picker (`/api/stickers/favourites|recents`); stickers in live chat, Tycoon chat, recap comments and post comments (`sticker_id` + `trc_guard_chat_sticker`); 10 imported Pidgin packs (161 stickers) seeded `in_review` by `20261333` and published by `20261335` once the owner confirmed the art licences.
+- **Migrations applied to production (2026-12-17) and recorded in `schema_migrations`:** `20261332_trc_gift_engine_catalogue` (raster-only asset rule is a trigger that fires on insert or asset change, so legacy `.svg` launch icons stay editable), `20261333_trc_pidgin_sticker_packs`, `20261334_trc_sticker_favourites_recents_and_chat_stickers`, `20261335_trc_pidgin_packs_publish`.
+- **Known gaps:** group chat; Tycoon `OPEN_GIFT_PICKER`: re-exported 2026-12-17 (`index.pck`) after adding the in-game `Send a gift` button; not yet browser-checked; gift availability (`availability`) is enforced at route/picker level, not inside the RPC; in-memory rate limiters are per instance.

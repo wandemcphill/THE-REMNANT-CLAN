@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Post, PostComment, Profile } from "@/types/database";
+import { ChatStickerBubble, ChatStickerComposer } from "@/components/stickers/ChatSticker";
+import type { CatalogSticker } from "@/components/stickers/TrcEmojiStickerPicker";
 import { ROLE_META, isClanStaff } from "@/lib/clan-config";
 import { deriveFallbackMediaUrl, resolvePublicMediaUrl } from "@/lib/public-profile";
 import { GatedVideoPlayer } from "@/components/media/GatedVideoPlayer";
@@ -92,11 +94,15 @@ export function FeedPostCard({
 
   async function handleCommentSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await postComment({ text: commentText.trim() });
+  }
+
+  async function postComment({ text, sticker }: { text?: string; sticker?: CatalogSticker }) {
     if (!currentUser) {
       setRegModalOpen(true);
       return;
     }
-    if (!commentText.trim()) return;
+    if (!text && !sticker) return;
     setActionError(null);
 
     const supabase = createClient();
@@ -105,7 +111,8 @@ export function FeedPostCard({
       .insert({
         post_id: post.id,
         author_id: currentUser.id,
-        body: commentText.trim(),
+        body: sticker ? sticker.phrase : text,
+        ...(sticker ? { sticker_id: sticker.id } : {}),
       })
       .select("*")
       .single();
@@ -119,6 +126,14 @@ export function FeedPostCard({
         ...prev,
         {
           ...(data as PostComment),
+          sticker: sticker
+            ? {
+                id: sticker.id,
+                phrase: sticker.phrase,
+                asset_url: sticker.asset_url,
+                animated_asset_url: sticker.animated_asset_url ?? null,
+              }
+            : null,
           author: {
             username: currentUser.username,
             display_name: currentUser.display_name,
@@ -128,7 +143,7 @@ export function FeedPostCard({
           },
         },
       ]);
-      setCommentText("");
+      if (!sticker) setCommentText("");
     }
   }
 
@@ -409,7 +424,11 @@ export function FeedPostCard({
                       <span className="font-bold text-[var(--trc-blue)] mr-1.5">
                         @{c.author?.username || "member"}
                       </span>
-                      <span className="text-[var(--trc-ink)]">{c.body}</span>
+                      {c.sticker ? (
+                        <ChatStickerBubble sticker={c.sticker} />
+                      ) : (
+                        <span className="text-[var(--trc-ink)]">{c.body}</span>
+                      )}
                     </div>
                     {canDelete && (
                       <button
@@ -440,6 +459,13 @@ export function FeedPostCard({
               }
               className="trc-field flex-1"
             />
+            {currentUser ? (
+              <ChatStickerComposer
+                label="Open stickers for comment"
+                onPickSticker={(stk) => void postComment({ sticker: stk })}
+                onPickEmoji={(em) => setCommentText((prev) => prev + em)}
+              />
+            ) : null}
             <button
               type="submit"
               className="trc-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
@@ -458,3 +484,4 @@ export function FeedPostCard({
     </article>
   );
 }
+

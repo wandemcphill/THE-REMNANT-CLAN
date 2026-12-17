@@ -18,7 +18,7 @@ export const BRIDGE_PROTOCOL = "trc.property-tycoon.bridge/1";
 export const HOST_SOURCE = "TRC_LAGOS_HOST";
 export const GAME_SOURCE = "TRC_LAGOS_GODOT";
 
-export const UI_REQUEST_KINDS = ["CHAT_SEND", "ROOM_ACTION", "TOURNAMENT_ACTION", "TOPUP_REQUEST", "SETTINGS_CHANGED", "RECONNECT_REQUEST"] as const;
+export const UI_REQUEST_KINDS = ["CHAT_SEND", "ROOM_ACTION", "TOURNAMENT_ACTION", "TOPUP_REQUEST", "SETTINGS_CHANGED", "RECONNECT_REQUEST", "OPEN_GIFT_PICKER"] as const;
 export type UiRequestKind = (typeof UI_REQUEST_KINDS)[number];
 
 export const HOST_MESSAGE_TYPES = [
@@ -230,3 +230,4 @@ export class TycoonBridgeHost {
     return true;
   }
 }
+

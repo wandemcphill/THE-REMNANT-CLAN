@@ -119,6 +119,8 @@ export interface PostComment {
   author_id: string;
   body: string;
   created_at: string;
+  sticker_id?: string | null;
+  sticker?: { id: string; phrase: string; asset_url: string; animated_asset_url?: string | null } | null;
   author?: Pick<Profile, "username" | "display_name" | "avatar_url" | "role" | "is_verified">;
 }
 
@@ -825,6 +827,7 @@ export interface TrcPromotionalCampaign {
   created_by?: string | null;
   created_at: string;
 }
+
 
 
 

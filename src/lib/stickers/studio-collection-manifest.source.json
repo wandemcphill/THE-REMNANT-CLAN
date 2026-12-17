@@ -1,0 +1,1320 @@
+{
+  "brand": "The Remnant Clan (TRC)",
+  "studio_version": "2.0.0-3D-Cinematic",
+  "total_stickers": 20,
+  "ownership_boundary_note": "Creative artwork, previews, and export-ready 3D assets only. Ownership and purchase verification must be enforced by the TRC platform before authorizing exports.",
+  "whatsapp_format_report": {
+    "generated": [
+      "20x 3D Cinematic Master PNGs (512x512, transparent, crisp white outline)",
+      "20x WhatsApp Static WebPs (512x512, transparent, <=100 KB)",
+      "20x WhatsApp Animated WebPs (512x512, transparent, <=500 KB)",
+      "20x Compact Chat PNG/SVG variants (40x40 optimized)",
+      "20x Standalone 3D SVG wrappers (512x512 viewBox + CSS keyframes)",
+      "3x WhatsApp Tray Icons (96x96 PNG & WebP) + 3x Pack Thumbnails",
+      "3x Static Pack Manifests + 3x Animated Pack Manifests (strictly separated)",
+      "4x Downloadable ZIP Archives (3 per-pack + 1 complete bundle)"
+    ],
+    "requires_later_conversion": []
+  },
+  "collections": [
+    {
+      "collection_id": "trc-hype-praise",
+      "display_name": "TRC Hype & Praise",
+      "short_name": "Hype & Praise",
+      "description": "3D cinematic royal crowns, lion aura, launch hype, shields, soft life luxury, and championship praise.",
+      "accent_color": "#F5C542",
+      "trc_catalogue_product_id": "TRC-STK-PACK-001",
+      "entitlement_scope": "trc.stickers.pack.hype_praise",
+      "export_permission_key": "export.whatsapp.hype_praise",
+      "sticker_count": 6,
+      "sticker_filenames": [
+        "achalugo.svg",
+        "odogwu-aura.svg",
+        "carry-go-o-por.svg",
+        "no-gree-for-anybody.svg",
+        "soft-life.svg",
+        "you-too-much.svg"
+      ],
+      "thumbnail_png": "res://assets/exports/packs/trc-hype-praise_thumb.png",
+      "tray_icon_png": "res://assets/exports/whatsapp/tray_icons/trc-hype-praise_tray.png",
+      "tray_icon_webp": "res://assets/exports/whatsapp/tray_icons/trc-hype-praise_tray.webp",
+      "zip_archive": "res://assets/exports/zips/trc-hype-praise.zip",
+      "static_manifest": "res://assets/manifests/whatsapp_trc-hype-praise_static.json",
+      "animated_manifest": "res://assets/manifests/whatsapp_trc-hype-praise_animated.json"
+    },
+    {
+      "collection_id": "trc-banter-shock",
+      "display_name": "TRC Banter & Shock",
+      "short_name": "Banter & Shock",
+      "description": "3D expressive Nigerian & diaspora comic reactions, banter, shock, side-eye, and megaphones.",
+      "accent_color": "#FF4D2E",
+      "trc_catalogue_product_id": "TRC-STK-PACK-002",
+      "entitlement_scope": "trc.stickers.pack.banter_shock",
+      "export_permission_key": "export.whatsapp.banter_shock",
+      "sticker_count": 8,
+      "sticker_filenames": [
+        "e-choke.svg",
+        "dey-play.svg",
+        "gbas-gbos.svg",
+        "no-be-juju-be-dat.svg",
+        "soro-soke.svg",
+        "wetin.svg",
+        "omo.svg",
+        "wahala.svg"
+      ],
+      "thumbnail_png": "res://assets/exports/packs/trc-banter-shock_thumb.png",
+      "tray_icon_png": "res://assets/exports/whatsapp/tray_icons/trc-banter-shock_tray.png",
+      "tray_icon_webp": "res://assets/exports/whatsapp/tray_icons/trc-banter-shock_tray.webp",
+      "zip_archive": "res://assets/exports/zips/trc-banter-shock.zip",
+      "static_manifest": "res://assets/manifests/whatsapp_trc-banter-shock_static.json",
+      "animated_manifest": "res://assets/manifests/whatsapp_trc-banter-shock_animated.json"
+    },
+    {
+      "collection_id": "trc-football-gaming",
+      "display_name": "TRC Football & Gaming",
+      "short_name": "Football & Gaming",
+      "description": "3D top bins goals, clean sheet gloves, clutch gaming emblems, flaming thrones, medals, and streaks.",
+      "accent_color": "#2CEAA3",
+      "trc_catalogue_product_id": "TRC-STK-PACK-003",
+      "entitlement_scope": "trc.stickers.pack.football_gaming",
+      "export_permission_key": "export.whatsapp.football_gaming",
+      "sticker_count": 6,
+      "sticker_filenames": [
+        "top-bins.svg",
+        "clean-sheet.svg",
+        "clutch-legend.svg",
+        "hot-seat-king.svg",
+        "grand-champion.svg",
+        "unbeaten-streak.svg"
+      ],
+      "thumbnail_png": "res://assets/exports/packs/trc-football-gaming_thumb.png",
+      "tray_icon_png": "res://assets/exports/whatsapp/tray_icons/trc-football-gaming_tray.png",
+      "tray_icon_webp": "res://assets/exports/whatsapp/tray_icons/trc-football-gaming_tray.webp",
+      "zip_archive": "res://assets/exports/zips/trc-football-gaming.zip",
+      "static_manifest": "res://assets/manifests/whatsapp_trc-football-gaming_static.json",
+      "animated_manifest": "res://assets/manifests/whatsapp_trc-football-gaming_animated.json"
+    }
+  ],
+  "stickers": [
+    {
+      "sticker_id": "trc-01-achalugo",
+      "order": 1,
+      "name": "Achalugo",
+      "slug": "achalugo",
+      "filename": "achalugo.svg",
+      "collection_id": "trc-hype-praise",
+      "description": "3D regal crowned queen with sculpted braided updo, emerald-jeweled royal gold crown, radiant smile and praise fist.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/achalugo.svg",
+        "svg_compact": "res://assets/stickers/compact/achalugo.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/achalugo.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/achalugo.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/achalugo.webp",
+        "compact_png": "res://assets/stickers/compact_png/achalugo.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/achalugo_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 33151,
+        "svg_compact": 7095,
+        "png_512": 216702,
+        "webp_512": 35150,
+        "anim_webp_512": 473754
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 462.7,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/achalugo.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-02-odogwu-aura",
+      "order": 2,
+      "name": "Odogwu / Aura",
+      "slug": "odogwu-aura",
+      "filename": "odogwu-aura.svg",
+      "collection_id": "trc-hype-praise",
+      "description": "3D commanding Odogwu chief with sharp fade, metallic lion-gold collar, emerald-jeweled ring and royal boss aura.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/odogwu-aura.svg",
+        "svg_compact": "res://assets/stickers/compact/odogwu-aura.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/odogwu-aura.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/odogwu-aura.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/odogwu-aura.webp",
+        "compact_png": "res://assets/stickers/compact_png/odogwu-aura.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/odogwu-aura_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 30976,
+        "svg_compact": 6684,
+        "png_512": 247158,
+        "webp_512": 35978,
+        "anim_webp_512": 385912
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 376.9,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/odogwu-aura.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-03-carry-go-o-por",
+      "order": 3,
+      "name": "Carry Go / O Por",
+      "slug": "carry-go-o-por",
+      "filename": "carry-go-o-por.svg",
+      "collection_id": "trc-hype-praise",
+      "description": "3D hyped character with high-top fade cheering and pumping fist beside a gleaming gold-and-coral rocket.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/carry-go-o-por.svg",
+        "svg_compact": "res://assets/stickers/compact/carry-go-o-por.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/carry-go-o-por.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/carry-go-o-por.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/carry-go-o-por.webp",
+        "compact_png": "res://assets/stickers/compact_png/carry-go-o-por.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/carry-go-o-por_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 38837,
+        "svg_compact": 8717,
+        "png_512": 247885,
+        "webp_512": 40110,
+        "anim_webp_512": 495310
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 483.7,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/carry-go-o-por.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-04-no-gree-for-anybody",
+      "order": 4,
+      "name": "No Gree For Anybody",
+      "slug": "no-gree-for-anybody",
+      "filename": "no-gree-for-anybody.svg",
+      "collection_id": "trc-hype-praise",
+      "description": "3D fierce defiant warrior with sculpted locs bracing behind a beveled obsidian-and-gold lightning shield.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/no-gree-for-anybody.svg",
+        "svg_compact": "res://assets/stickers/compact/no-gree-for-anybody.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/no-gree-for-anybody.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/no-gree-for-anybody.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/no-gree-for-anybody.webp",
+        "compact_png": "res://assets/stickers/compact_png/no-gree-for-anybody.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/no-gree-for-anybody_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 31404,
+        "svg_compact": 6988,
+        "png_512": 234604,
+        "webp_512": 33972,
+        "anim_webp_512": 415644
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 405.9,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/no-gree-for-anybody.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-05-soft-life",
+      "order": 5,
+      "name": "Soft Life",
+      "slug": "soft-life",
+      "filename": "soft-life.svg",
+      "collection_id": "trc-hype-praise",
+      "description": "3D effortlessly cool icon in reflective Royal Gold shades waving a sculptural emerald palm fan.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/soft-life.svg",
+        "svg_compact": "res://assets/stickers/compact/soft-life.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/soft-life.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/soft-life.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/soft-life.webp",
+        "compact_png": "res://assets/stickers/compact_png/soft-life.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/soft-life_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 36266,
+        "svg_compact": 7114,
+        "png_512": 236979,
+        "webp_512": 39460,
+        "anim_webp_512": 462824
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 452.0,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/soft-life.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-06-you-too-much",
+      "order": 6,
+      "name": "You Too Much",
+      "slug": "you-too-much",
+      "filename": "you-too-much.svg",
+      "collection_id": "trc-hype-praise",
+      "description": "3D triumphant beaming champion hoisting a gleaming metallic royal gold trophy inlaid with emerald gems.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/you-too-much.svg",
+        "svg_compact": "res://assets/stickers/compact/you-too-much.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/you-too-much.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/you-too-much.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/you-too-much.webp",
+        "compact_png": "res://assets/stickers/compact_png/you-too-much.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/you-too-much_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 35239,
+        "svg_compact": 7743,
+        "png_512": 249801,
+        "webp_512": 39604,
+        "anim_webp_512": 374988
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 366.2,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/you-too-much.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-07-e-choke",
+      "order": 7,
+      "name": "E Choke",
+      "slug": "e-choke",
+      "filename": "e-choke.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D dramatic comedic shock character with bulging eyes, jaw dropped wide and hands gripped to cheeks.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/e-choke.svg",
+        "svg_compact": "res://assets/stickers/compact/e-choke.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/e-choke.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/e-choke.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/e-choke.webp",
+        "compact_png": "res://assets/stickers/compact_png/e-choke.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/e-choke_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 35184,
+        "svg_compact": 7352,
+        "png_512": 267330,
+        "webp_512": 40260,
+        "anim_webp_512": 428250
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 418.2,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/e-choke.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-08-dey-play",
+      "order": 8,
+      "name": "Dey Play",
+      "slug": "dey-play",
+      "filename": "dey-play.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D playful character with sculpted gold-streak fade, arched eyebrow, heavy side-eye and cheeky smirk.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/dey-play.svg",
+        "svg_compact": "res://assets/stickers/compact/dey-play.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/dey-play.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/dey-play.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/dey-play.webp",
+        "compact_png": "res://assets/stickers/compact_png/dey-play.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/dey-play_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 28039,
+        "svg_compact": 6323,
+        "png_512": 223641,
+        "webp_512": 30452,
+        "anim_webp_512": 384962
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 375.9,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/dey-play.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-09-gbas-gbos",
+      "order": 9,
+      "name": "Gbas Gbos",
+      "slug": "gbas-gbos",
+      "filename": "gbas-gbos.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D comically rattled character recoiling between twin glossy coral-and-gold collision bursts with dizzy stars.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/gbas-gbos.svg",
+        "svg_compact": "res://assets/stickers/compact/gbas-gbos.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/gbas-gbos.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/gbas-gbos.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/gbas-gbos.webp",
+        "compact_png": "res://assets/stickers/compact_png/gbas-gbos.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/gbas-gbos_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 52978,
+        "svg_compact": 10930,
+        "png_512": 324573,
+        "webp_512": 56010,
+        "anim_webp_512": 498778
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 487.1,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/gbas-gbos.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-10-no-be-juju-be-dat",
+      "order": 10,
+      "name": "No Be Juju Be Dat",
+      "slug": "no-be-juju-be-dat",
+      "filename": "no-be-juju-be-dat.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D mystic-eyed character in wide disbelief with raised palms and a glowing translucent emerald third eye.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/no-be-juju-be-dat.svg",
+        "svg_compact": "res://assets/stickers/compact/no-be-juju-be-dat.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/no-be-juju-be-dat.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/no-be-juju-be-dat.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/no-be-juju-be-dat.webp",
+        "compact_png": "res://assets/stickers/compact_png/no-be-juju-be-dat.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/no-be-juju-be-dat_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 30634,
+        "svg_compact": 7114,
+        "png_512": 217790,
+        "webp_512": 31780,
+        "anim_webp_512": 404086
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 16,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 4,
+        "anim_fps": 10.0,
+        "anim_ping_pong": false,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 394.6,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/no-be-juju-be-dat.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-11-soro-soke",
+      "order": 11,
+      "name": "Soro Soke",
+      "slug": "soro-soke",
+      "filename": "soro-soke.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D passionate character shouting full-voice into a gleaming metallic royal gold and obsidian megaphone.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/soro-soke.svg",
+        "svg_compact": "res://assets/stickers/compact/soro-soke.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/soro-soke.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/soro-soke.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/soro-soke.webp",
+        "compact_png": "res://assets/stickers/compact_png/soro-soke.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/soro-soke_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 30082,
+        "svg_compact": 6794,
+        "png_512": 244683,
+        "webp_512": 33870,
+        "anim_webp_512": 147474
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 144.0,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/soro-soke.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-12-wetin",
+      "order": 12,
+      "name": "Wetin",
+      "slug": "wetin",
+      "filename": "wetin.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D incredulous character with gold-ringed Bantu knots, arched brow and floating sculptural gold question mark.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/wetin.svg",
+        "svg_compact": "res://assets/stickers/compact/wetin.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/wetin.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/wetin.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/wetin.webp",
+        "compact_png": "res://assets/stickers/compact_png/wetin.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/wetin_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 35442,
+        "svg_compact": 7866,
+        "png_512": 217943,
+        "webp_512": 36404,
+        "anim_webp_512": 181830
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 177.6,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/wetin.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-13-omo",
+      "order": 13,
+      "name": "Omo",
+      "slug": "omo",
+      "filename": "omo.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D dramatically overwhelmed character with huge glistening eyes, hand to forehead and raised palm in disbelief.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/omo.svg",
+        "svg_compact": "res://assets/stickers/compact/omo.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/omo.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/omo.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/omo.webp",
+        "compact_png": "res://assets/stickers/compact_png/omo.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/omo_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 39176,
+        "svg_compact": 8416,
+        "png_512": 242352,
+        "webp_512": 40910,
+        "anim_webp_512": 186360
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 182.0,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/omo.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-14-wahala",
+      "order": 14,
+      "name": "Wahala",
+      "slug": "wahala",
+      "filename": "wahala.svg",
+      "collection_id": "trc-banter-shock",
+      "description": "3D panicked comic-alarm character with glossy emerald sweat drop, clenched wavy mouth and glowing warning badge.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/wahala.svg",
+        "svg_compact": "res://assets/stickers/compact/wahala.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/wahala.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/wahala.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/wahala.webp",
+        "compact_png": "res://assets/stickers/compact_png/wahala.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/wahala_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 26193,
+        "svg_compact": 6461,
+        "png_512": 211575,
+        "webp_512": 26986,
+        "anim_webp_512": 117580
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 114.8,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/wahala.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-15-top-bins",
+      "order": 15,
+      "name": "Top Bins",
+      "slug": "top-bins",
+      "filename": "top-bins.svg",
+      "collection_id": "trc-football-gaming",
+      "description": "3D ecstatic footballer celebrating with clenched fists beside a blazing metallic obsidian-and-gold football.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/top-bins.svg",
+        "svg_compact": "res://assets/stickers/compact/top-bins.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/top-bins.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/top-bins.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/top-bins.webp",
+        "compact_png": "res://assets/stickers/compact_png/top-bins.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/top-bins_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 37607,
+        "svg_compact": 8143,
+        "png_512": 267375,
+        "webp_512": 40692,
+        "anim_webp_512": 166600
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 162.7,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/top-bins.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-16-clean-sheet",
+      "order": 16,
+      "name": "Clean Sheet",
+      "slug": "clean-sheet",
+      "filename": "clean-sheet.svg",
+      "collection_id": "trc-football-gaming",
+      "description": "3D ice-cold confident goalkeeper flexing glowing emerald and obsidian gloves with royal gold championship trim.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/clean-sheet.svg",
+        "svg_compact": "res://assets/stickers/compact/clean-sheet.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/clean-sheet.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/clean-sheet.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/clean-sheet.webp",
+        "compact_png": "res://assets/stickers/compact_png/clean-sheet.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/clean-sheet_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 30476,
+        "svg_compact": 6896,
+        "png_512": 248496,
+        "webp_512": 34206,
+        "anim_webp_512": 141516
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 138.2,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/clean-sheet.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-17-clutch-legend",
+      "order": 17,
+      "name": "Clutch Legend",
+      "slug": "clutch-legend",
+      "filename": "clutch-legend.svg",
+      "collection_id": "trc-football-gaming",
+      "description": "3D locked-in esports pro wearing glowing emerald gaming headset and gripping a metallic royal gold controller.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/clutch-legend.svg",
+        "svg_compact": "res://assets/stickers/compact/clutch-legend.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/clutch-legend.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/clutch-legend.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/clutch-legend.webp",
+        "compact_png": "res://assets/stickers/compact_png/clutch-legend.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/clutch-legend_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 33422,
+        "svg_compact": 7334,
+        "png_512": 238050,
+        "webp_512": 35508,
+        "anim_webp_512": 154146
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 150.5,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/clutch-legend.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-18-hot-seat-king",
+      "order": 18,
+      "name": "Hot Seat King",
+      "slug": "hot-seat-king",
+      "filename": "hot-seat-king.svg",
+      "collection_id": "trc-football-gaming",
+      "description": "3D cocky crowned gaming king in reflective gold shades lounging before a flaming obsidian-and-gold throne.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/hot-seat-king.svg",
+        "svg_compact": "res://assets/stickers/compact/hot-seat-king.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/hot-seat-king.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/hot-seat-king.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/hot-seat-king.webp",
+        "compact_png": "res://assets/stickers/compact_png/hot-seat-king.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/hot-seat-king_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 43230,
+        "svg_compact": 8962,
+        "png_512": 322469,
+        "webp_512": 49714,
+        "anim_webp_512": 182404
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 178.1,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/hot-seat-king.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-19-grand-champion",
+      "order": 19,
+      "name": "Grand Champion",
+      "slug": "grand-champion",
+      "filename": "grand-champion.svg",
+      "collection_id": "trc-football-gaming",
+      "description": "3D beaming champion proudly holding up a massive metallic gold star medal on coral-and-emerald ribbons.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/grand-champion.svg",
+        "svg_compact": "res://assets/stickers/compact/grand-champion.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/grand-champion.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/grand-champion.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/grand-champion.webp",
+        "compact_png": "res://assets/stickers/compact_png/grand-champion.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/grand-champion_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 26089,
+        "svg_compact": 6229,
+        "png_512": 212056,
+        "webp_512": 27426,
+        "anim_webp_512": 122420
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 119.6,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/grand-champion.png"
+        }
+      }
+    },
+    {
+      "sticker_id": "trc-20-unbeaten-streak",
+      "order": 20,
+      "name": "Unbeaten Streak",
+      "slug": "unbeaten-streak",
+      "filename": "unbeaten-streak.svg",
+      "collection_id": "trc-football-gaming",
+      "description": "3D fiery undefeated warrior roaring with clenched fists framed by metallic emerald, gold, and coral chevrons.",
+      "art_style": "3D Cinematic Rendered Art",
+      "source_dimensions": {
+        "width": 512,
+        "height": 512,
+        "viewBox": "0 0 512 512"
+      },
+      "compact_target_dimensions": {
+        "width": 40,
+        "height": 40
+      },
+      "transparent_background": true,
+      "paths": {
+        "svg_full": "res://assets/stickers/full/unbeaten-streak.svg",
+        "svg_compact": "res://assets/stickers/compact/unbeaten-streak.svg",
+        "png_512": "res://assets/exports/whatsapp/static_png/unbeaten-streak.png",
+        "webp_512": "res://assets/exports/whatsapp/static_webp/unbeaten-streak.webp",
+        "anim_webp_512": "res://assets/exports/whatsapp/animated_webp/unbeaten-streak.webp",
+        "compact_png": "res://assets/stickers/compact_png/unbeaten-streak.png",
+        "anim_sheet": "res://assets/stickers/anim_sheets/unbeaten-streak_anim.png"
+      },
+      "file_sizes_bytes": {
+        "svg_full": 48060,
+        "svg_compact": 10020,
+        "png_512": 281972,
+        "webp_512": 51802,
+        "anim_webp_512": 227920
+      },
+      "export_formats": {
+        "svg_master": "generated",
+        "svg_compact": "generated",
+        "whatsapp_static_png_512": "generated",
+        "whatsapp_static_webp_512": "generated",
+        "whatsapp_animated_webp_512": "generated"
+      },
+      "animation_availability": {
+        "studio_interactive_preview": true,
+        "studio_3d_frames": 4,
+        "anim_grid_cols": 4,
+        "anim_grid_rows": 1,
+        "anim_fps": 7.5,
+        "anim_ping_pong": true,
+        "svg_embedded_css_keyframes": true,
+        "whatsapp_animated_webp_generated": true,
+        "whatsapp_animated_profile": {
+          "target_format": "webp",
+          "dimensions": "512x512",
+          "max_size_kb": 500,
+          "actual_size_kb": 222.6,
+          "max_duration_seconds": 10,
+          "first_frame_source": "assets/exports/whatsapp/static_png/unbeaten-streak.png"
+        }
+      }
+    }
+  ]
+}
