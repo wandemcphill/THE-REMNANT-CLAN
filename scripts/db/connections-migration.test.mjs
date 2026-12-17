@@ -142,7 +142,7 @@ try {
   await rejects(() => post({ ...buy, idempotency_key: "x1", reason: "whot_prize_payout" }), /reason not permitted/);
   await rejects(() => post({ ...buy, idempotency_key: "x2", postings: [{ account_code: w(C), amount: "-1" }, { account_code: w(D), amount: "1" }] }), /not permitted|must/);
   await rejects(() => post({ ...buy, idempotency_key: "x3", postings: [{ account_code: w(C), amount: "1" }, { account_code: REV, amount: "-1" }] }), /purchase must/);
-  await rejects(() => post({ ...buy, idempotency_key: "x4", postings: [{ account_code: w(C), amount: "-999999" }, { account_code: REV, amount: "999999" }] }), /insufficient/i);
+  await rejects(() => post({ ...buy, idempotency_key: "x4", reference: "CONN-P-OVER", postings: [{ account_code: w(C), amount: "-999999" }, { account_code: REV, amount: "999999" }] }), /insufficient/i);
   await post({
     idempotency_key: "connections:refund:p1", reference: "CONN-R1", reason: "connections_refund", actor_user_id: C,
     postings: [{ account_code: REV, amount: "-60" }, { account_code: w(C), amount: "60" }],

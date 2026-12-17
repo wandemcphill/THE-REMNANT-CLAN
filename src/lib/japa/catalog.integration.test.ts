@@ -36,6 +36,9 @@ describe('JAPA pilot catalogue (live)', () => {
       const runtimeAbs = a.localRuntimePath
         ? path.join(repoRoot, a.localRuntimePath)
         : path.join(repoRoot, 'public', a.publicRuntimeUrl!.replace(/^\//, ''));
+      // Surulere authoring packs are gitignored and stay on the machine that has them.
+      const localOnlyPack = /[/\\]assets[/\\]world[/\\]surulere[/\\]/.test(runtimeAbs);
+      if (localOnlyPack && !fs.existsSync(runtimeAbs)) continue;
       expect(fs.existsSync(runtimeAbs)).toBe(true);
       expect(fs.statSync(runtimeAbs).size).toBeGreaterThan(1000);
     }
