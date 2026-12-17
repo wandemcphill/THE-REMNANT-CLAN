@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { errMsg, get, qs, rows, PILLAR_LABEL, type Pillar, type ProfileCard } from "./api";
+import { errMsg, get, post, qs, rows, PILLAR_LABEL, type Pillar, type ProfileCard } from "./api";
 import { useConnections } from "./ConnectionsProvider";
 import { ProfileDetailModal } from "./ProfileDetailModal";
 import { btnPrimary, btnQuiet, Chip, cover, Field, MediaTile, Notice, Select, VerifiedBadge } from "./ui";
@@ -24,6 +24,11 @@ export function DiscoveryView({ pillar }: { pillar: Pillar }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [savedSearches, setSavedSearches] = useState<Array<{ id: string; name: string }>>([]);
+  const [saveName, setSaveName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [activeSearch, setActiveSearch] = useState<string | null>(null);
 
   const search = useCallback(async (p: number, append: boolean) => {
     setLoading(true); setErr(null);
@@ -33,7 +38,52 @@ export function DiscoveryView({ pillar }: { pillar: Pillar }) {
     } catch (e) { setErr(errMsg(e)); } finally { setLoading(false); }
   }, [pillar, f]);
 
-  useEffect(() => { if (enabled && tab === "browse") void search(1, false); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [enabled, tab, pillar]);
+  useEffect(() => {
+    if (!enabled || tab !== "browse") return;
+    const id = new URLSearchParams(window.location.search).get("search");
+    if (id) void runSaved(id);
+    else void search(1, false);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [enabled, tab, pillar]);
+  useEffect(() => {
+    if (!enabled) return;
+    get<{ items?: Array<{ id: string; name: string; pillar: string }> }>("searches")
+      .then((r) => setSavedSearches(rows(r).filter((s) => s.pillar === pillar).map((s) => ({ id: s.id, name: s.name }))))
+      .catch(() => undefined);
+  }, [enabled, pillar]);
+
+  async function runSaved(id: string, pageNum = 1, append = false) {
+    setLoading(true); setErr(null); setActiveSearch(id);
+    try {
+      const r = await get<Page>(`searches/${id}/run${qs({ page: pageNum })}`);
+      setItems((cur) => (append ? [...cur, ...r.items] : r.items)); setPage(r.page); setMore(r.hasMore); setTotal(r.total);
+    } catch (e) { setErr(errMsg(e)); } finally { setLoading(false); }
+  }
+
+  function clearSavedParam() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("search")) return;
+    url.searchParams.delete("search");
+    window.history.replaceState(null, "", url);
+  }
+
+  async function saveCurrent() {
+    const name = saveName.trim();
+    if (!name) return;
+    setSaving(true); setErr(null);
+    const num = (v: string) => (v.trim() ? Number(v) : undefined);
+    try {
+      await post("searches", {
+        name, pillar,
+        filters: { ageMin: num(f.ageMin), ageMax: num(f.ageMax), radiusKm: num(f.radiusKm), city: f.city.trim() || undefined, sort: f.sort, verifiedOnly: f.verifiedOnly || undefined },
+      });
+      setSaveName("");
+      const r = await get<{ items?: Array<{ id: string; name: string; pillar: string }> }>("searches");
+      setSavedSearches(rows(r).filter((s) => s.pillar === pillar).map((s) => ({ id: s.id, name: s.name })));
+    } catch (e) { setErr(errMsg(e)); } finally { setSaving(false); }
+  }
+
+  const activeFilters = [f.ageMin, f.ageMax, f.radiusKm, f.city, f.verifiedOnly ? "v" : "", f.sort !== "recommended" ? f.sort : ""].filter(Boolean).length;
   useEffect(() => {
     if (!enabled) return;
     if (tab === "saved") get<{ data?: SavedItem[]; items?: SavedItem[] }>(`saved${qs({ pillar })}`).then((r) => setSaved(rows(r))).catch((e) => setErr(errMsg(e)));
@@ -51,7 +101,19 @@ export function DiscoveryView({ pillar }: { pillar: Pillar }) {
 
       {tab === "browse" ? (
         <>
-          <form className="trc-card grid gap-3 rounded-2xl p-4 sm:grid-cols-3 lg:grid-cols-6" onSubmit={(e) => { e.preventDefault(); void search(1, false); }}>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={btnQuiet} aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)}>
+              {filtersOpen ? "Hide filters" : "Filters"}{activeFilters ? ` · ${activeFilters}` : ""}
+            </button>
+            {activeSearch ? <Chip tone="info">Saved search</Chip> : null}
+          </div>
+          {savedSearches.length > 0 ? (
+            <div className="flex gap-1.5 overflow-x-auto" aria-label="Saved searches">
+              {savedSearches.map((s) => <Chip key={s.id} active={activeSearch === s.id} tone={activeSearch === s.id ? "info" : "plain"} onClick={() => void runSaved(s.id)}>{s.name}</Chip>)}
+            </div>
+          ) : null}
+          {filtersOpen ? (
+          <form className="trc-card grid gap-3 rounded-2xl p-4 sm:grid-cols-3 lg:grid-cols-6" onSubmit={(e) => { e.preventDefault(); clearSavedParam(); setActiveSearch(null); void search(1, false); }}>
             <Field label="Min age"><input type="number" min={18} max={99} className="trc-field min-h-10 w-full rounded-xl px-3" value={f.ageMin} onChange={(e) => setF({ ...f, ageMin: e.target.value })} /></Field>
             <Field label="Max age"><input type="number" min={18} max={99} className="trc-field min-h-10 w-full rounded-xl px-3" value={f.ageMax} onChange={(e) => setF({ ...f, ageMax: e.target.value })} /></Field>
             <Field label="Within"><Select value={f.radiusKm} onChange={(v) => setF({ ...f, radiusKm: v })} placeholder="Anywhere" options={["5", "10", "15", "25", "50"].map((x) => ({ value: x, label: `${x} km` }))} /></Field>
@@ -61,7 +123,14 @@ export function DiscoveryView({ pillar }: { pillar: Pillar }) {
               <label className="flex min-h-10 items-center gap-1.5 text-sm"><input type="checkbox" checked={f.verifiedOnly} onChange={(e) => setF({ ...f, verifiedOnly: e.target.checked })} /> Verified</label>
               <button type="submit" className={btnPrimary} disabled={loading}>Search</button>
             </div>
+            <div className="flex flex-wrap items-end gap-2 sm:col-span-3 lg:col-span-6">
+              <Field label="Save these filters" hint="Needs Advanced Search or Premium. Up to 10.">
+                <input className="trc-field min-h-10 w-full rounded-xl px-3 sm:w-64" maxLength={40} value={saveName} onChange={(e) => setSaveName(e.target.value)} placeholder="Name this search" />
+              </Field>
+              <button type="button" className={btnQuiet} disabled={saving || !saveName.trim()} onClick={() => void saveCurrent()}>{saving ? "Saving…" : "Save search"}</button>
+            </div>
           </form>
+          ) : null}
           <p className="text-sm text-[var(--trc-ink-muted)]" aria-live="polite">{loading ? "Searching…" : `${total} ${total === 1 ? "person" : "people"} match your filters.`}</p>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {items.map((c) => (
@@ -78,7 +147,7 @@ export function DiscoveryView({ pillar }: { pillar: Pillar }) {
             ))}
           </ul>
           {!loading && items.length === 0 ? <Notice kind="info">No one matches right now. Try widening your filters. New members are checked against your preferences automatically.</Notice> : null}
-          {more ? <button className={btnQuiet} disabled={loading} onClick={() => search(page + 1, true)}>Load more</button> : null}
+          {more ? <button className={btnQuiet} disabled={loading} onClick={() => (activeSearch ? void runSaved(activeSearch, page + 1, true) : void search(page + 1, true))}>Load more</button> : null}
         </>
       ) : null}
 

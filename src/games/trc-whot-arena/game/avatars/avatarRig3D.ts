@@ -233,12 +233,29 @@ export async function loadNigerianAvatar3D(
       const cloned = m.clone();
       materialsToDispose.push(cloned);
       if (cloned instanceof THREE.MeshStandardMaterial) {
-        // Balanced studio PBR roughness & subtle environment reflection so skin and fabrics look lifelike
-        cloned.envMapIntensity = Math.min(cloned.envMapIntensity ?? 1, 0.55);
+        const category = classifyMaterial(cloned.name || '');
+        const maxAniso = 8;
+        for (const tex of [cloned.map, cloned.normalMap, cloned.roughnessMap, cloned.metalnessMap, cloned.emissiveMap]) {
+          if (tex) tex.anisotropy = Math.max(tex.anisotropy, maxAniso);
+        }
+        // Keep the authored Ara colours. Only lift how gold, skin and cloth respond to the lounge lights.
+        if (category === 'skin') {
+          cloned.metalness = 0;
+          cloned.roughness = Math.min(Math.max(cloned.roughness, 0.42), 0.62);
+          cloned.envMapIntensity = 0.28;
+        } else if (category === 'accessory' && /gold|horsebit/.test((cloned.name || '').toLowerCase())) {
+          cloned.metalness = Math.max(cloned.metalness, 0.82);
+          cloned.roughness = Math.min(cloned.roughness, 0.32);
+          cloned.envMapIntensity = 1;
+        } else if (category === 'primary' || category === 'accent') {
+          cloned.envMapIntensity = 0.42;
+        } else {
+          cloned.envMapIntensity = Math.min(cloned.envMapIntensity ?? 1, 0.55);
+        }
         materialMetas.push({
           material: cloned,
           originalColor: cloned.color.clone(),
-          category: classifyMaterial(cloned.name || ''),
+          category,
         });
       }
       return cloned;
@@ -295,7 +312,9 @@ export async function loadNigerianAvatar3D(
     nextAction.enabled = true;
     nextAction.setEffectiveTimeScale(1);
     nextAction.setEffectiveWeight(1);
-    nextAction.setLoop(THREE.LoopRepeat, Infinity);
+    const once = state === 'react_card' || state === 'laughing' || state === 'clapping';
+    nextAction.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    nextAction.clampWhenFinished = once;
     nextAction.play();
 
     if (activeAction && activeAction !== nextAction && fadeSeconds > 0) {
@@ -305,6 +324,15 @@ export async function loadNigerianAvatar3D(
     }
     activeAction = nextAction;
   };
+
+  mixer.addEventListener('finished', (event) => {
+    if (disposed) return;
+    const finished = (event as { action?: THREE.AnimationAction }).action;
+    if (!finished || finished !== activeAction) return;
+    const back: AvatarAnimationState = isSeated ? 'seated_idle' : 'standing_idle';
+    animState = back;
+    playStateClip(back, 0.3);
+  });
 
   const defaultSkin = new THREE.Color(spec.visualPalette.skinHex);
   const defaultPrimary = new THREE.Color(spec.visualPalette.primaryGarmentHex);

@@ -71,7 +71,10 @@ export function ProfileDetailModal({ userId, pillar, onClose, onChanged }: { use
     await load();
   });
   const save = () => run(async () => { await post("save", { targetId: userId, pillar, on: !d?.state.saved }); await load(); });
-  const block = () => run(async () => { if (!window.confirm("Block this member? You will no longer see each other.")) return; await post("blocks", { targetId: userId }); onClose(); });
+  const block = () => {
+    if (!window.confirm("Block this member? You will no longer see each other.")) return;
+    void run(async () => { await post("blocks", { targetId: userId }); onClose(); });
+  };
   const report = () => run(async () => { await post("reports", { targetType: "profile", targetId: userId, targetUserId: userId, reason: reason.trim() || "Inappropriate", details: "" }); setReporting(false); setMsg("Report sent. Our team will review it."); });
 
   const c = d?.card;
@@ -116,6 +119,7 @@ export function ProfileDetailModal({ userId, pillar, onClose, onChanged }: { use
             <p className="mt-2 text-xs text-[var(--trc-ink-muted)]">{d.compatibility.disclaimer}</p>
           </div>
           {msg ? <Notice kind="success">{msg}</Notice> : null}
+          <div className="sticky bottom-0 z-10 -mx-4 border-t border-[var(--trc-border)] bg-[var(--trc-surface)] px-4 py-3 sm:-mx-6 sm:px-6">
           {reporting ? (
             <div className="space-y-2"><input className="trc-field min-h-10 w-full rounded-xl px-3" placeholder="What is wrong?" value={reason} maxLength={80} onChange={(e) => setReason(e.target.value)} />
               <div className="flex gap-2"><button className={btnPrimary} disabled={busy || reason.trim().length < 3} onClick={report}>Send report</button><button className={btnQuiet} onClick={() => setReporting(false)}>Cancel</button></div></div>
@@ -132,6 +136,7 @@ export function ProfileDetailModal({ userId, pillar, onClose, onChanged }: { use
               <button className={btnQuiet} disabled={busy} onClick={block}><Ban className="h-4 w-4" aria-hidden /> Block</button>
             </div>
           )}
+          </div>
         </div>
       ) : null}
     </Modal>

@@ -51,8 +51,14 @@ func _build_board() -> void:
 		return
 	_built = true
 	var plot_scene := load(PLOT_SCENE) as PackedScene
-	var tile_mesh := BoxMesh.new()
-	tile_mesh.size = Vector3(3.6, 0.2, 3.6)
+	var plinth_mesh := BoxMesh.new()
+	plinth_mesh.size = Vector3(3.85, 0.16, 3.85)
+	var inset_mesh := BoxMesh.new()
+	inset_mesh.size = Vector3(3.28, 0.07, 3.28)
+	var stud_mesh := BoxMesh.new()
+	stud_mesh.size = Vector3(0.16, 0.1, 0.16)
+	var plinth_mat := _satin(Color(0.09, 0.08, 0.07), 0.35, 0.55, Color(0.2, 0.14, 0.06), 0.04)
+	var stud_mat := _satin(UiKit.GOLD, 0.9, 0.22, UiKit.GOLD, 0.4)
 	var materials: Dictionary = {}
 	for t in TileCatalog.tiles():
 		var tile: Dictionary = t
@@ -61,24 +67,33 @@ func _build_board() -> void:
 		var color := TileCatalog.tile_color(tile)
 		var key := color.to_html()
 		if not materials.has(key):
-			var m := StandardMaterial3D.new()
-			m.albedo_color = color
-			m.roughness = 0.8
-			materials[key] = m
-		var mi := MeshInstance3D.new()
-		mi.mesh = tile_mesh
-		mi.material_override = materials[key]
-		mi.position = pos - Vector3(0, 0.05, 0)
-		mi.name = "Tile_%02d" % idx
-		add_child(mi)
+			materials[key] = _satin(color, 0.18, 0.38, color, 0.18)
+		var plinth := MeshInstance3D.new()
+		plinth.mesh = plinth_mesh
+		plinth.material_override = plinth_mat
+		plinth.position = pos + Vector3(0.0, -0.02, 0.0)
+		plinth.name = "Tile_%02d" % idx
+		add_child(plinth)
+		var inset := MeshInstance3D.new()
+		inset.mesh = inset_mesh
+		inset.material_override = materials[key]
+		inset.position = pos + Vector3(0.0, 0.08, 0.0)
+		add_child(inset)
+		for corner in [Vector3(1.55, 0.1, 1.55), Vector3(-1.55, 0.1, 1.55), Vector3(1.55, 0.1, -1.55), Vector3(-1.55, 0.1, -1.55)]:
+			var stud := MeshInstance3D.new()
+			stud.mesh = stud_mesh
+			stud.material_override = stud_mat
+			stud.position = pos + corner
+			add_child(stud)
 		var label := Label3D.new()
 		label.text = str(tile.get("name", ""))
-		label.font_size = 28
-		label.pixel_size = 0.006
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.no_depth_test = true
-		label.outline_size = 10
-		label.position = pos + Vector3(0, 2.7, 0)
+		label.font_size = 36
+		label.pixel_size = 0.009
+		label.modulate = Color(0.98, 0.96, 0.9)
+		label.outline_modulate = Color(0.04, 0.03, 0.02, 0.95)
+		label.outline_size = 12
+		label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		label.position = pos + Vector3(0.0, 0.72, 0.0)
 		add_child(label)
 		_tile_labels.append(label)
 		if str(tile.get("type", "")) == "PROPERTY" and plot_scene != null:
@@ -95,12 +110,25 @@ func _build_board() -> void:
 	_highlight.mesh = ring
 	var hm := StandardMaterial3D.new()
 	hm.albedo_color = UiKit.GOLD
+	hm.metallic = 0.75
+	hm.roughness = 0.25
 	hm.emission_enabled = true
 	hm.emission = UiKit.GOLD
-	hm.emission_energy_multiplier = 1.4
+	hm.emission_energy_multiplier = 1.8
 	_highlight.material_override = hm
 	_highlight.visible = false
 	add_child(_highlight)
+
+func _satin(albedo: Color, metallic: float, roughness: float, emission: Color, energy: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	mat.metallic = metallic
+	mat.roughness = roughness
+	if energy > 0.0:
+		mat.emission_enabled = true
+		mat.emission = emission
+		mat.emission_energy_multiplier = energy
+	return mat
 
 func _tag_checkpoints() -> void:
 	for cp_id in CHECKPOINT_NODES.keys():
@@ -186,45 +214,68 @@ func _ensure_pawn(p: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Pawn_%s" % pid.left(8)
 	var color: Color = _colors.get(pid, UiKit.GOLD)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.5
+	var cloth := _satin(color, 0.45, 0.32, color, 0.35)
+	var gold := _satin(UiKit.GOLD, 0.92, 0.18, UiKit.GOLD, 0.45)
+	var shadow_mat := StandardMaterial3D.new()
+	shadow_mat.albedo_color = Color(0.0, 0.0, 0.0, 0.45)
+	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_mat.roughness = 1.0
+	shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var shadow := MeshInstance3D.new()
+	var shadow_mesh := CylinderMesh.new()
+	shadow_mesh.top_radius = 0.42
+	shadow_mesh.bottom_radius = 0.42
+	shadow_mesh.height = 0.02
+	shadow.mesh = shadow_mesh
+	shadow.material_override = shadow_mat
+	shadow.position = Vector3(0.0, 0.02, 0.0)
+	root.add_child(shadow)
 	var body_holder := Node3D.new()
 	body_holder.name = "Body"
 	root.add_child(body_holder)
 	var base := MeshInstance3D.new()
 	var base_mesh := CylinderMesh.new()
-	base_mesh.top_radius = 0.34
-	base_mesh.bottom_radius = 0.38
-	base_mesh.height = 0.12
+	base_mesh.top_radius = 0.4
+	base_mesh.bottom_radius = 0.44
+	base_mesh.height = 0.1
 	base.mesh = base_mesh
-	base.material_override = mat
-	base.position = Vector3(0, 0.06, 0)
+	base.material_override = gold
+	base.position = Vector3(0, 0.08, 0)
 	body_holder.add_child(base)
 	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.2
-	capsule.height = 0.8
-	body.mesh = capsule
-	body.material_override = mat
-	body.position = Vector3(0, 0.55, 0)
+	var torso := CylinderMesh.new()
+	torso.top_radius = 0.16
+	torso.bottom_radius = 0.24
+	torso.height = 0.72
+	body.mesh = torso
+	body.material_override = cloth
+	body.position = Vector3(0, 0.48, 0)
 	body_holder.add_child(body)
+	var collar := MeshInstance3D.new()
+	var collar_mesh := TorusMesh.new()
+	collar_mesh.inner_radius = 0.14
+	collar_mesh.outer_radius = 0.22
+	collar.mesh = collar_mesh
+	collar.material_override = gold
+	collar.position = Vector3(0, 0.82, 0)
+	body_holder.add_child(collar)
 	var head := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.17
-	sphere.height = 0.34
+	sphere.radius = 0.16
+	sphere.height = 0.32
 	head.mesh = sphere
-	head.material_override = mat
-	head.position = Vector3(0, 1.1, 0)
+	head.material_override = cloth
+	head.position = Vector3(0, 1.02, 0)
 	body_holder.add_child(head)
 	var label := Label3D.new()
 	label.text = str(p.get("name", ""))
-	label.font_size = 24
-	label.pixel_size = 0.006
+	label.font_size = 22
+	label.pixel_size = 0.005
+	label.modulate = Color(0.98, 0.96, 0.9)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.outline_size = 8
-	label.position = Vector3(0, 1.6, 0)
+	label.position = Vector3(0, 1.45, 0)
 	root.add_child(label)
 	add_child(root)
 	_pawns[pid] = root

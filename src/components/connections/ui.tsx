@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Lock, ShieldCheck, User } from "lucide-react";
 import type { MediaView, ProfileCard } from "./api";
 
 export const btnPrimary = "trc-btn-primary inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:opacity-50";
 export const btnQuiet = "trc-btn-quiet inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm disabled:opacity-50";
+export const btnDanger = "trc-btn-quiet inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-sm text-[var(--trc-flame)] disabled:opacity-50";
 
 export function Chip({ children, tone = "plain", onClick, active }: { children: ReactNode; tone?: "plain" | "ok" | "warn" | "info"; onClick?: () => void; active?: boolean }) {
   const toneCls = tone === "ok" ? "border-[var(--trc-mint)] text-[var(--trc-mint)]" : tone === "warn" ? "border-[var(--trc-flame)] text-[var(--trc-flame)]" : tone === "info" ? "border-[var(--trc-blue)] text-[var(--trc-blue)]" : "border-[var(--trc-border)] text-[var(--trc-ink-soft)]";
@@ -83,9 +84,20 @@ export function cover(card: Pick<ProfileCard, "media">): MediaView | null {
 }
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panel.current?.focus();
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, []);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-0 sm:place-items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className={`trc-card max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-4 sm:rounded-2xl sm:p-6 ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-0 sm:place-items-center sm:p-4" role="presentation" onClick={onClose}>
+      <div ref={panel} tabIndex={-1} className={`trc-card max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-4 outline-none sm:rounded-2xl sm:p-6 ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-bold text-[var(--trc-ink)]">{title}</h2>
           <button type="button" onClick={onClose} className={btnQuiet} aria-label="Close">Close</button>

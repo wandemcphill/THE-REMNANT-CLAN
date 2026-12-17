@@ -21,18 +21,30 @@ export function ConnectionsHome() {
   const [matches, setMatches] = useState<number | null>(null);
   useEffect(() => { get<{ items?: unknown[]; data?: unknown[] }>("matches").then((r) => setMatches(rows(r).length)).catch(() => setMatches(null)); }, []);
   const p = (me.profile ?? {}) as Record<string, unknown>;
-  const score = Number(p.completionScore ?? 0);
+  const score = Math.max(0, Math.min(100, Number(p.completionScore ?? 0)));
+  const name = String(p.displayName ?? "").trim();
 
   return (
     <div className="space-y-4">
-      {!me.verified ? <Notice kind="info">Verify your identity to earn a badge and unlock face-blur privacy. <Link className="underline" href="/connections/profile">Go to my profile</Link></Notice> : null}
-      {score < 70 ? <Notice kind="info">Your profile is {score}% complete. A fuller profile gets better matches. <Link className="underline" href="/connections/profile">Finish it</Link></Notice> : null}
-      <Section title={`Welcome, ${String(p.displayName ?? "")}`} action={<Link href="/connections/inbox" className="inline-flex items-center gap-1.5 text-sm underline"><MessageCircle className="h-4 w-4" aria-hidden /> Inbox{matches != null ? <Chip tone="info">{matches}</Chip> : null}</Link>}>
+      {!me.verified ? <Notice kind="info">Verify your identity to earn a badge and unlock face-blur privacy. <Link className="font-semibold underline" href="/connections/profile">Go to my profile</Link></Notice> : null}
+      {score < 100 ? (
+        <section className="trc-card rounded-2xl p-4">
+          <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+            <p className="font-semibold text-[var(--trc-ink)]">Profile {score}% complete</p>
+            <Link className="font-semibold text-[var(--trc-blue)] underline" href="/connections/profile">Finish it</Link>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--trc-surface-2)]" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
+            <div className="h-full rounded-full bg-[var(--trc-mint)]" style={{ width: `${score}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-[var(--trc-ink-muted)]">A fuller profile is shown to more people and gets clearer compatibility scores.</p>
+        </section>
+      ) : null}
+      <Section title={name ? `Welcome, ${name}` : "Welcome"} action={<Link href="/connections/inbox" className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold underline"><MessageCircle className="h-4 w-4" aria-hidden /> Inbox{matches != null && matches > 0 ? <Chip tone="info">{matches}</Chip> : null}</Link>}>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CARDS.map(({ href, title, body, Icon }) => (
             <li key={href}>
-              <Link href={href} className="trc-card flex h-full gap-3 rounded-2xl p-4 transition hover:bg-[var(--trc-surface-2)]">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--trc-blue)]" aria-hidden />
+              <Link href={href} className="flex h-full min-h-[5.5rem] gap-3 rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/40 p-4 transition hover:border-[var(--trc-border-strong)] hover:bg-[var(--trc-surface-2)]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--trc-surface)] text-[var(--trc-blue)]"><Icon className="h-5 w-5" aria-hidden /></span>
                 <span><span className="block font-display font-bold">{title}</span><span className="text-sm text-[var(--trc-ink-muted)]">{body}</span></span>
               </Link>
             </li>

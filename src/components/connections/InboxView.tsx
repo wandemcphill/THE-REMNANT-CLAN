@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { del, errMsg, get, post, rows, type MediaView } from "./api";
+import { del, errMsg, get, post, rows, PILLAR_LABEL, type MediaView, type Pillar } from "./api";
 import { ChatPanel } from "./ChatPanel";
-import { btnQuiet, Chip, MediaTile, Notice } from "./ui";
+import { btnDanger, btnQuiet, Chip, MediaTile, Notice } from "./ui";
 
 interface MatchItem { matchId: string; pillar: string; createdAt: number; other: { userId: string; displayName: string; age: number; verified: boolean; cover: MediaView | null } }
 
@@ -23,6 +23,7 @@ export function InboxView({ activeMatchId }: { activeMatchId?: string }) {
 
   async function reveal(on: boolean) {
     if (!active) return;
+    if (on && !window.confirm(`Show your photos, including your private album, to ${active.other.displayName}? You can hide them again.`)) return;
     setErr(null); setInfo(null);
     try {
       if (on) await post("photo-access", { granteeId: active.other.userId, scope: "private_album" });
@@ -42,7 +43,7 @@ export function InboxView({ activeMatchId }: { activeMatchId?: string }) {
             <li key={m.matchId}>
               <Link href={`/connections/matches/${m.matchId}`} className={`trc-card flex items-center gap-3 rounded-2xl p-2 ${m.matchId === activeMatchId ? "ring-2 ring-[var(--trc-ring)]" : ""}`}>
                 <MediaTile media={m.other.cover} name={m.other.displayName} className="h-14 w-14 shrink-0 rounded-xl" />
-                <span className="min-w-0"><span className="block truncate font-semibold">{m.other.displayName}, {m.other.age}</span><Chip>{m.pillar}</Chip></span>
+                <span className="min-w-0"><span className="block truncate font-semibold">{m.other.displayName}, {m.other.age}</span><Chip>{PILLAR_LABEL[m.pillar as Pillar] ?? m.pillar}</Chip></span>
               </Link>
             </li>
           ))}
@@ -57,7 +58,7 @@ export function InboxView({ activeMatchId }: { activeMatchId?: string }) {
                 <Link href="/connections/inbox" className={`${btnQuiet} lg:hidden`}>Back</Link>
                 <button className={btnQuiet} onClick={() => reveal(true)}>Reveal my photos</button>
                 <button className={btnQuiet} onClick={() => reveal(false)}>Hide again</button>
-                <button className={btnQuiet} onClick={unmatch}>Unmatch</button>
+                <button className={btnDanger} onClick={unmatch}>Unmatch</button>
               </div>
             </div>
             {info ? <div className="mb-2"><Notice kind="success">{info}</Notice></div> : null}

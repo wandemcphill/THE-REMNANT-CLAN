@@ -50,7 +50,12 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx | null>(() => (state.kind === "ready" ? { me: state.me, config: state.config, refresh: load } : null), [state, load]);
 
   let body: ReactNode;
-  if (state.kind === "loading") body = <div role="status" className="trc-card rounded-2xl p-6 text-sm text-[var(--trc-ink-muted)]">Loading TRC Connections…</div>;
+  if (state.kind === "loading") body = (
+    <div role="status" aria-label="Loading Connections" className="space-y-3">
+      <div className="h-28 animate-pulse rounded-2xl bg-[var(--trc-surface-2)]" />
+      <div className="grid gap-3 sm:grid-cols-2"><div className="h-24 animate-pulse rounded-2xl bg-[var(--trc-surface-2)]" /><div className="h-24 animate-pulse rounded-2xl bg-[var(--trc-surface-2)]" /></div>
+    </div>
+  );
   else if (state.kind === "signin") body = (
     <div className="trc-card rounded-2xl p-6 text-center">
       <h2 className="font-display text-xl font-bold">Sign in to use Connections</h2>
@@ -59,7 +64,12 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
     </div>
   );
   else if (state.kind === "off") body = <Notice kind="info">TRC Connections is not open yet. {state.message}</Notice>;
-  else if (state.kind === "error") body = <Notice kind="error">{state.message}</Notice>;
+  else if (state.kind === "error") body = (
+    <div className="space-y-3">
+      <Notice kind="error">{state.message}</Notice>
+      <button type="button" className={btnPrimary} onClick={() => { setState({ kind: "loading" }); void load(); }}>Try again</button>
+    </div>
+  );
   // A Wali only needs a TRC account: they act on behalf of a member and never create a dating profile.
   else if (!state.me.activated && /^\/connections\/(nikah\/)?wali(\/|$)/.test(pathname || "")) body = <C.Provider value={value}>{children}</C.Provider>;
   else if (!state.me.activated) body = <C.Provider value={value}><Onboarding /></C.Provider>;
@@ -68,12 +78,12 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
       {state.kind === "ready" && state.me.activated ? (
-        <nav aria-label="Connections sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+        <nav aria-label="Connections sections" className="sticky top-0 z-20 -mx-4 flex gap-1 overflow-x-auto border-b border-[var(--trc-border)] bg-[var(--trc-bg)]/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-2">
           {TABS.map((t) => {
             const active = t.href === "/connections" ? pathname === t.href : pathname?.startsWith(t.href);
             return (
               <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm ${active ? "border-[var(--trc-border-strong)] bg-[var(--trc-surface-2)] font-semibold text-[var(--trc-ink)]" : "border-transparent text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-2)]"}`}>
+                className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm ${active ? "bg-[var(--trc-surface-2)] font-semibold text-[var(--trc-ink)] ring-1 ring-[var(--trc-border-strong)]" : "text-[var(--trc-ink-soft)] hover:bg-[var(--trc-surface-2)]"}`}>
                 {t.label}
               </Link>
             );

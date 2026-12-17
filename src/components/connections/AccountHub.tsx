@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { del, errMsg, get, post, rows } from "./api";
+import { del, errMsg, get, post, rows, PILLAR_LABEL, type Pillar } from "./api";
 import { btnPrimary, btnQuiet, Chip, Notice, Section } from "./ui";
 
 interface Product { code: string; name: string; category: string; description: string; priceTrc: number; durationDays: number; refundPolicy: string }
@@ -88,7 +89,7 @@ export function AccountHub() {
 
       <Section title="Saved searches">
         {searches.length === 0 ? <p className="text-sm text-[var(--trc-ink-muted)]">Save a search from the Love, Friends or Nikah filters.</p> : (
-          <ul className="divide-y divide-[var(--trc-border)]">{searches.map((s) => <li key={s.id} className="flex items-center justify-between py-2 text-sm"><span>{s.name} <Chip>{s.pillar}</Chip></span><button className={`${btnQuiet} !min-h-8`} disabled={busy === s.id} onClick={() => act(s.id, () => del(`searches/${s.id}`), "Search deleted.")}>Delete</button></li>)}</ul>
+          <ul className="divide-y divide-[var(--trc-border)]">{searches.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>{s.name} <Chip>{PILLAR_LABEL[s.pillar as Pillar] ?? s.pillar}</Chip></span><span className="flex gap-2"><Link href={`/connections/${s.pillar}?search=${encodeURIComponent(s.id)}`} className={`${btnQuiet} !min-h-8`}>Open</Link><button className={`${btnQuiet} !min-h-8`} disabled={busy === s.id} onClick={() => act(s.id, () => del(`searches/${s.id}`), "Search deleted.")}>Delete</button></span></li>)}</ul>
         )}
       </Section>
     </div>

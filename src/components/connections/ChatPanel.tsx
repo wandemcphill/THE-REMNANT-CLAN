@@ -71,7 +71,7 @@ export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: 
   const live = challenges.filter((c) => ["proposed", "accepted"].includes(c.status));
 
   return (
-    <div className="trc-card flex h-[calc(100dvh-14rem)] min-h-[28rem] flex-col rounded-2xl">
+    <div className="trc-card flex h-[min(36rem,calc(100dvh-22rem))] min-h-[22rem] flex-col rounded-2xl lg:h-[calc(100dvh-18rem)]">
       <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4" aria-live="polite">
         {msgs.length === 0 ? <p className="py-8 text-center text-sm text-[var(--trc-ink-muted)]">You matched with {otherName}. Say hello, or tap a suggestion below.</p> : null}
         {msgs.map((m) => (

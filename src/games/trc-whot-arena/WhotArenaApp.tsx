@@ -490,8 +490,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     if (!scene) return;
     if (isOnline && !snap) return;
     scene.setLocalPlayerId(localPlayerId);
+    if (!isOnline) scene.setLocalAvatarLook(profile.userId, profile.avatarCustomisations[profile.selectedAvatarId]);
     scene.syncMatchState(displayState, legalMoves?.playableCardIds ?? [], screen === 'playing' && isSpectator);
-  }, [displayState, legalMoves, screen, isSpectator, isOnline, snap, localPlayerId]);
+  }, [displayState, legalMoves, screen, isSpectator, isOnline, snap, localPlayerId, profile.userId, profile.selectedAvatarId, profile.avatarCustomisations]);
 
   // Practice events (online events arrive through the hook, already de-duplicated).
   useEffect(() => {
@@ -502,6 +503,17 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     processedPracticeEvents.current = events.length;
     if (screen === 'playing') processEvents(fresh);
   }, [matchState.events, isOnline, screen, processEvents]);
+
+  useEffect(() => {
+    if (screen !== 'title') return;
+    setMatchState((prev) => {
+      if (!prev.players.some((p) => p.id === profile.userId && p.avatarId !== profile.selectedAvatarId)) return prev;
+      return {
+        ...prev,
+        players: prev.players.map((p) => (p.id === profile.userId ? { ...p, avatarId: profile.selectedAvatarId } : p)),
+      };
+    });
+  }, [screen, profile.userId, profile.selectedAvatarId]);
 
   useEffect(() => void sceneRef.current?.setCameraPreset(cameraPreset), [cameraPreset]);
   useEffect(() => void sceneRef.current?.setCardTheme(displayState.cardTheme), [displayState.cardTheme]);

@@ -17,8 +17,8 @@ import { fontFamily } from '@/games/trc-whot-arena/game/fonts';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HOUSE_AD_CAMPAIGNS, type TRCAdCampaign } from '@/games/trc-whot-arena/game/advertising/adController';
-import { loadNigerianAvatar3D, type ArticulatedAvatarInstance } from '@/games/trc-whot-arena/game/avatars/avatarRig3D';
-import { getAvatarById, type AvatarAnimationState } from '@/lib/games/whot/avatars/registry';
+import { loadNigerianAvatar3D, preloadNigerianAvatars, type ArticulatedAvatarInstance } from '@/games/trc-whot-arena/game/avatars/avatarRig3D';
+import { getAvatarById, NIGERIAN_AVATAR_REGISTRY, type AvatarAnimationState, type AvatarCustomisationState } from '@/lib/games/whot/avatars/registry';
 import {
   SHAPE_LABELS,
   type CardThemeId,
@@ -412,6 +412,11 @@ export class WhotLoungeScene3D {
     const coralRim = new THREE.PointLight('#FF4D2E', 1.5, 12, 1.8);
     coralRim.position.set(5.2, 2.2, -3.5);
     this.scene.add(coralRim);
+
+    // Soft frontal fill so seated Ara faces and garment patterns are not lost under the table light.
+    const faceFill = new THREE.DirectionalLight('#FFF4E4', 0.55);
+    faceFill.position.set(0.4, 2.4, 5.2);
+    this.scene.add(faceFill);
   }
 
   private buildArchitecturalLounge(): void {
@@ -651,14 +656,17 @@ export class WhotLoungeScene3D {
   }
 
   private buildIdleTitleShowcase(): void {
-    // Populate an atmospheric 4-seat Nigerian lounge demo table on the Title Screen
+    // Same four Ara characters the title table settles on, so the first seats are not a throwaway cast.
     const demoSeats = [
-      { id: 't0', avatarId: 'yoruba_male_adewale' },
-      { id: 't1', avatarId: 'yoruba_female_funmilayo' },
-      { id: 't2', avatarId: 'hausa_male_ibrahim' },
-      { id: 't3', avatarId: 'igbo_female_ngozi' },
+      { id: 't0', avatarId: 'modern_female_young' },
+      { id: 't1', avatarId: 'yoruba_male_adewale' },
+      { id: 't2', avatarId: 'yoruba_female_funmilayo' },
+      { id: 't3', avatarId: 'hausa_male_ibrahim' },
     ];
+    preloadNigerianAvatars(demoSeats.map((s) => getAvatarById(s.avatarId)));
     this.rebuildSeats(demoSeats, 0);
+    // The other six characters warm up after the title table has started loading.
+    window.setTimeout(() => preloadNigerianAvatars(NIGERIAN_AVATAR_REGISTRY), 1200);
     this.renderMarketStack(32);
 
     // Display a signature Classic Nigerian Whot card fan in the center
@@ -679,6 +687,9 @@ export class WhotLoungeScene3D {
 
   private seatBuildGeneration = 0;
   private desiredAvatarStates = new Map<string, AvatarAnimationState>();
+  private reactionHold = new Map<string, number>();
+  private localLookUserId: string | null = null;
+  private localLook: Partial<AvatarCustomisationState> | undefined;
 
   private rebuildSeats(players: readonly { id: string; avatarId: string }[], localSeatIndex: number): void {
     const gen = ++this.seatBuildGeneration;
@@ -702,7 +713,8 @@ export class WhotLoungeScene3D {
       this.chairMeshes.push(chair);
 
       const spec = getAvatarById(p.avatarId);
-      void loadNigerianAvatar3D(spec, undefined, { seated: true, showShadowDisc: true })
+      const custom = p.id === this.localLookUserId ? this.localLook : undefined;
+      void loadNigerianAvatar3D(spec, custom, { seated: true, showShadowDisc: false })
         .then((avatar) => {
           if (this.disposed || gen !== this.seatBuildGeneration) {
             avatar.dispose();
@@ -895,7 +907,18 @@ export class WhotLoungeScene3D {
     this.shakeTrauma = Math.min(0.65, this.shakeTrauma + trauma);
   }
 
+  /** The signed-in (or practice) player's Ara look: skin, cloth and height from the studio. */
+  setLocalAvatarLook(userId: string, custom?: Partial<AvatarCustomisationState>): void {
+    const changed = this.localLookUserId !== userId || JSON.stringify(this.localLook ?? null) !== JSON.stringify(custom ?? null);
+    this.localLookUserId = userId;
+    this.localLook = custom;
+    if (!changed) return;
+    const av = this.avatars.get(userId);
+    if (av) av.applyCustomisation(custom);
+  }
+
   setAvatarReaction(playerId: string, animState: AvatarAnimationState): void {
+    this.reactionHold.set(playerId, performance.now() + 1600);
     this.desiredAvatarStates.set(playerId, animState);
     const av = this.avatars.get(playerId);
     if (av) av.setAnimationState(animState);
@@ -975,9 +998,12 @@ export class WhotLoungeScene3D {
           : idx === state.activePlayerIndex
             ? 'thinking'
             : 'seated_idle';
-      this.desiredAvatarStates.set(p.id, targetAnim);
-      const av = this.avatars.get(p.id);
-      if (av) av.setAnimationState(targetAnim);
+      const holdingReaction = performance.now() < (this.reactionHold.get(p.id) ?? 0) && (targetAnim === 'thinking' || targetAnim === 'seated_idle');
+      if (!holdingReaction) {
+        this.desiredAvatarStates.set(p.id, targetAnim);
+        const av = this.avatars.get(p.id);
+        if (av) av.setAnimationState(targetAnim);
+      }
     });
 
     // Spawn smooth 3D flight arc when a new card lands on discard

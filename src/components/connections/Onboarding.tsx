@@ -64,7 +64,10 @@ export function Onboarding() {
     <div className="trc-card mx-auto max-w-xl rounded-2xl p-5 sm:p-6">
       <p className="trc-eyebrow">TRC Connections</p>
       <h1 className="font-display text-2xl font-bold">Set up your Connections profile</h1>
-      <ol className="mt-3 flex flex-wrap gap-1.5 text-xs" aria-label="Progress">
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[var(--trc-surface-2)]" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={steps.length} aria-label={`Step ${step + 1} of ${steps.length}: ${steps[step]}`}>
+        <div className="h-full rounded-full bg-[var(--trc-blue)] transition-[width]" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+      </div>
+      <ol className="mt-2 flex flex-wrap gap-1.5 text-xs" aria-label="Steps">
         {steps.map((s, i) => <li key={s}><Chip tone={i === step ? "info" : i < step ? "ok" : "plain"}>{i + 1}. {s}</Chip></li>)}
       </ol>
       <div className="mt-4 space-y-4">

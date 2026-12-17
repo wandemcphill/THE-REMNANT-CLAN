@@ -38,7 +38,10 @@ var _zoom := 1.0
 var _dragging := false
 
 func _ready() -> void:
+	set_camera_preset(CameraPreset.FULL_BOARD)
 	if camera:
+		camera.global_position = _target_position
+		camera.look_at(_target_look_at, Vector3.UP)
 		camera.make_current()
 
 func _process(delta: float) -> void:
@@ -89,11 +92,11 @@ func set_camera_preset(preset: CameraPreset, focus_point: Vector3 = Vector3.ZERO
 	current_preset = preset
 	match preset:
 		CameraPreset.FULL_BOARD:
-			_target_position = Vector3(0.0, 33.0, 41.0)
-			_target_look_at = Vector3(0.0, 0.0, 5.0)
+			_target_position = Vector3(6.0, 26.0, 44.0)
+			_target_look_at = Vector3(0.0, 0.6, 1.5)
 		CameraPreset.CITY_OVERVIEW:
-			_target_position = Vector3(28.0, 22.0, -28.0)
-			_target_look_at = Vector3(0.0, 1.5, 0.0)
+			_target_position = Vector3(32.0, 18.0, -30.0)
+			_target_look_at = Vector3(0.0, 2.0, 0.0)
 		CameraPreset.TOURNAMENT_OVERVIEW:
 			_target_position = Vector3(-30.0, 34.0, 30.0)
 			_target_look_at = Vector3.ZERO
