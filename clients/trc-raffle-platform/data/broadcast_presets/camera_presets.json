@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0.0",
+  "presets": {
+    "wide_studio": {
+      "label": "Wide Studio",
+      "position": [0.0, 5.2, 11.4],
+      "target": [0.0, 2.2, -0.5],
+      "fov": 52.0
+    },
+    "main_stage": {
+      "label": "Main Stage",
+      "position": [0.4, 3.3, 7.2],
+      "target": [0.0, 2.2, 0.0],
+      "fov": 44.0
+    },
+    "wheel_closeup": {
+      "label": "Wheel Close-Up",
+      "position": [0.0, 2.75, 4.85],
+      "target": [0.0, 2.55, 0.0],
+      "fov": 42.0
+    },
+    "wheel_side": {
+      "label": "Wheel Side",
+      "position": [3.6, 3.0, 3.2],
+      "target": [0.0, 2.75, 0.1],
+      "fov": 38.0
+    },
+    "host_cam": {
+      "label": "Host Camera",
+      "position": [-1.2, 2.45, 4.35],
+      "target": [-2.35, 1.95, 1.05],
+      "fov": 36.0
+    },
+    "led_display": {
+      "label": "LED Display",
+      "position": [0.0, 3.9, 5.8],
+      "target": [0.0, 3.7, -5.6],
+      "fov": 45.0
+    },
+    "audience_cam": {
+      "label": "Audience Camera",
+      "position": [-6.2, 3.4, 6.6],
+      "target": [2.2, 1.5, 5.4],
+      "fov": 50.0
+    },
+    "ticket_presentation": {
+      "label": "Ticket Presentation",
+      "position": [-2.6, 2.9, 4.9],
+      "target": [0.0, 2.9, -1.8],
+      "fov": 38.0
+    },
+    "winner_reveal": {
+      "label": "Winner Reveal",
+      "position": [0.0, 3.55, 2.85],
+      "target": [0.0, 3.85, 0.25],
+      "fov": 32.0
+    },
+    "celebration": {
+      "label": "Celebration",
+      "position": [3.8, 4.1, 8.2],
+      "target": [-0.4, 2.3, 0.0],
+      "fov": 48.0
+    },
+    "vip_lounge": {
+      "label": "VIP Lounge",
+      "position": [2.6, 2.85, 6.2],
+      "target": [5.6, 1.55, 2.6],
+      "fov": 46.0
+    }
+  }
+}

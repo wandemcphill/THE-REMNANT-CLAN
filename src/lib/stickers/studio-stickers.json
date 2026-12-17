@@ -1,0 +1,598 @@
+{
+  "packs": [
+    {
+      "slug": "trc-studio-hype-praise",
+      "title": "TRC Hype & Praise (3D Animated)",
+      "description": "3D cinematic crowns, aura, soft life and championship praise. Animated in full broadcast mode.",
+      "categorySlug": "respect-and-hype",
+      "priceTrc": 350,
+      "isFree": false,
+      "isGiftable": true,
+      "isLimitedEdition": false,
+      "coverAssetUrl": "/stickers/studio/packs/trc-hype-praise_thumb.webp",
+      "collectionId": "trc-hype-praise",
+      "catalogueProductId": "TRC-STK-PACK-001",
+      "entitlementScope": "trc.stickers.pack.hype_praise",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "trc-studio-banter-shock",
+      "title": "TRC Banter & Shock (3D Animated)",
+      "description": "3D expressive Nigerian reactions for banter, shock and dramatic moments.",
+      "categorySlug": "wahala-collection",
+      "priceTrc": 350,
+      "isFree": false,
+      "isGiftable": true,
+      "isLimitedEdition": false,
+      "coverAssetUrl": "/stickers/studio/packs/trc-banter-shock_thumb.webp",
+      "collectionId": "trc-banter-shock",
+      "catalogueProductId": "TRC-STK-PACK-002",
+      "entitlementScope": "trc.stickers.pack.banter_shock",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "trc-studio-football-gaming",
+      "title": "TRC Football & Gaming (3D Animated)",
+      "description": "3D matchday and Arena stickers: top bins, clean sheets, clutch legends and hot-seat kings.",
+      "categorySlug": "football-banter",
+      "priceTrc": 350,
+      "isFree": false,
+      "isGiftable": true,
+      "isLimitedEdition": false,
+      "coverAssetUrl": "/stickers/studio/packs/trc-football-gaming_thumb.webp",
+      "collectionId": "trc-football-gaming",
+      "catalogueProductId": "TRC-STK-PACK-003",
+      "entitlementScope": "trc.stickers.pack.football_gaming",
+      "accentHex": "#2CEAA3"
+    }
+  ],
+  "stickers": [
+    {
+      "slug": "studio-achalugo",
+      "baseSlug": "achalugo",
+      "packSlug": "trc-studio-hype-praise",
+      "categorySlug": "igbo-expressions",
+      "phrase": "Achalugo",
+      "meaning": "Celebrated Igbo honorific/compliment popularised in recent Nigerian cinema; exact regional nuance pending native verification.",
+      "exampleUsage": "Pending verified usage example.",
+      "language": "Igbo (pending native review)",
+      "regionalOrigin": null,
+      "variantSpellings": [
+        "Achalugom"
+      ],
+      "searchTags": [
+        "igbo",
+        "compliment",
+        "pending-review",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "pending_native_review",
+      "assetUrl": "/stickers/studio/static/achalugo.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/achalugo.webp",
+      "sourceNotes": "3D studio edition. 3D regal crowned queen with sculpted braided updo, emerald-jeweled royal gold crown, radiant smile and praise fist.",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "studio-odogwu-aura",
+      "baseSlug": "odogwu-aura",
+      "packSlug": "trc-studio-hype-praise",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Odogwu / Aura",
+      "meaning": "'Odogwu' is a respected, formidable champion; 'aura' is the commanding presence that comes with it (pending native verification).",
+      "exampleUsage": "Back-to-back wins in the Arena: pure odogwu aura.",
+      "language": "Igbo / Nigerian Slang (pending native review)",
+      "regionalOrigin": null,
+      "variantSpellings": [
+        "Odogwu",
+        "Aura"
+      ],
+      "searchTags": [
+        "igbo",
+        "respect",
+        "champion",
+        "pending-review",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "pending_native_review",
+      "assetUrl": "/stickers/studio/static/odogwu-aura.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/odogwu-aura.webp",
+      "sourceNotes": "3D studio edition. 3D commanding Odogwu chief with sharp fade, metallic lion-gold collar, emerald-jeweled ring and royal boss aura.",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "studio-carry-go-o-por",
+      "baseSlug": "carry-go-o-por",
+      "packSlug": "trc-studio-hype-praise",
+      "categorySlug": "respect-and-hype",
+      "phrase": "Carry Go / O Por",
+      "meaning": "'Carry go' means keep going or take it all; 'o por' means it is plentiful (pending native verification).",
+      "exampleUsage": "Streak intact, carry go, o por!",
+      "language": "Nigerian Pidgin / Yoruba (pending native review)",
+      "regionalOrigin": null,
+      "variantSpellings": [
+        "Carry go",
+        "O por"
+      ],
+      "searchTags": [
+        "pidgin",
+        "yoruba",
+        "hype",
+        "pending-review",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "pending_native_review",
+      "assetUrl": "/stickers/studio/static/carry-go-o-por.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/carry-go-o-por.webp",
+      "sourceNotes": "3D studio edition. 3D hyped character with high-top fade cheering and pumping fist beside a gleaming gold-and-coral rocket.",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "studio-no-gree-for-anybody",
+      "baseSlug": "no-gree-for-anybody",
+      "packSlug": "trc-studio-hype-praise",
+      "categorySlug": "respect-and-hype",
+      "phrase": "No gree for anybody",
+      "meaning": "Determined resolve not to back down or be intimidated.",
+      "exampleUsage": "2026 tournament motto: no gree for anybody!",
+      "language": "Nigerian Pidgin / Pop Slang",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "No gree"
+      ],
+      "searchTags": [
+        "determination",
+        "confidence",
+        "genz",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/no-gree-for-anybody.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/no-gree-for-anybody.webp",
+      "sourceNotes": "3D studio edition. 3D fierce defiant warrior with sculpted locs bracing behind a beveled obsidian-and-gold lightning shield.",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "studio-soft-life",
+      "baseSlug": "soft-life",
+      "packSlug": "trc-studio-hype-praise",
+      "categorySlug": "hustle-and-lifestyle",
+      "phrase": "Soft life",
+      "meaning": "Comfortable, stress-free living earned with ease.",
+      "exampleUsage": "Victory secured early — soft life unlocked.",
+      "language": "Nigerian Lifestyle Slang",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Softlife"
+      ],
+      "searchTags": [
+        "lifestyle",
+        "chill",
+        "comfort",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/soft-life.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/soft-life.webp",
+      "sourceNotes": "3D studio edition. 3D effortlessly cool icon in reflective Royal Gold shades waving a sculptural emerald palm fan.",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "studio-you-too-much",
+      "baseSlug": "you-too-much",
+      "packSlug": "trc-studio-hype-praise",
+      "categorySlug": "respect-and-hype",
+      "phrase": "You too much",
+      "meaning": "High praise meaning you did wonderfully or impressed everyone.",
+      "exampleUsage": "You too much! Nobody expected that answer.",
+      "language": "Nigerian Pidgin",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "U too much"
+      ],
+      "searchTags": [
+        "praise",
+        "respect",
+        "classic",
+        "champion",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/you-too-much.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/you-too-much.webp",
+      "sourceNotes": "3D studio edition. 3D triumphant beaming champion hoisting a gleaming metallic royal gold trophy inlaid with emerald gems.",
+      "accentHex": "#F5C542"
+    },
+    {
+      "slug": "studio-e-choke",
+      "baseSlug": "e-choke",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "respect-and-hype",
+      "phrase": "E choke",
+      "meaning": "Expression of astonishment when a moment or win feels overwhelming or impressive.",
+      "exampleUsage": "Four captures in Stage 1 — e choke!",
+      "language": "Nigerian Pidgin",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "E chok"
+      ],
+      "searchTags": [
+        "shock",
+        "hype",
+        "impressive",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/e-choke.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/e-choke.webp",
+      "sourceNotes": "3D studio edition. 3D dramatic comedic shock character with bulging eyes, jaw dropped wide and hands gripped to cheeks.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-dey-play",
+      "baseSlug": "dey-play",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "friendly-roast",
+      "phrase": "Dey play",
+      "meaning": "Playful warning meaning 'Keep joking around and find out / stay overconfident'.",
+      "exampleUsage": "Thinks nobody will catch him — dey play!",
+      "language": "Nigerian Pidgin",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Just dey play"
+      ],
+      "searchTags": [
+        "tease",
+        "warning",
+        "banter",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/dey-play.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/dey-play.webp",
+      "sourceNotes": "3D studio edition. 3D playful character with sculpted gold-streak fade, arched eyebrow, heavy side-eye and cheeky smirk.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-gbas-gbos",
+      "baseSlug": "gbas-gbos",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "friendly-roast",
+      "phrase": "Gbas gbos",
+      "meaning": "Back-and-forth verbal exchange or rapid competitive trading of hits.",
+      "exampleUsage": "Back-to-back captures — pure gbas gbos in Stage 2!",
+      "language": "Nigerian Pop Slang",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Gbas-gbos"
+      ],
+      "searchTags": [
+        "banter",
+        "back-and-forth",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/gbas-gbos.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/gbas-gbos.webp",
+      "sourceNotes": "3D studio edition. 3D comically rattled character recoiling between twin glossy coral-and-gold collision bursts with dizzy stars.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-no-be-juju-be-dat",
+      "baseSlug": "no-be-juju-be-dat",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "wahala-collection",
+      "phrase": "No be juju be dat",
+      "meaning": "Joking astonishment at an uncanny prediction — 'Isn't that magic?'",
+      "exampleUsage": "How did you predict my exact mistake three times? No be juju be dat?",
+      "language": "Nigerian Pidgin",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "No be juju be that"
+      ],
+      "searchTags": [
+        "mindread",
+        "prediction",
+        "astonished",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/no-be-juju-be-dat.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/no-be-juju-be-dat.webp",
+      "sourceNotes": "3D studio edition. 3D mystic-eyed character in wide disbelief with raised palms and a glowing translucent emerald third eye.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-soro-soke",
+      "baseSlug": "soro-soke",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "yoruba-street-talk",
+      "phrase": "Soro soke",
+      "meaning": "'Speak up' or 'Make your voice heard clearly'.",
+      "exampleUsage": "Speak up in chat — Soro soke!",
+      "language": "Yoruba",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Soro soke werey"
+      ],
+      "searchTags": [
+        "speak",
+        "voice",
+        "yoruba",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/soro-soke.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/soro-soke.webp",
+      "sourceNotes": "3D studio edition. 3D passionate character shouting full-voice into a gleaming metallic royal gold and obsidian megaphone.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-wetin",
+      "baseSlug": "wetin",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "pidgin-palace",
+      "phrase": "Wetin?",
+      "meaning": "'What?' or 'What happened?' — puzzled surprise.",
+      "exampleUsage": "Wait, how did three chasers pick Option D? Wetin?",
+      "language": "Nigerian Pidgin",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Wetin happen"
+      ],
+      "searchTags": [
+        "what",
+        "confused",
+        "question",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/wetin.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/wetin.webp",
+      "sourceNotes": "3D studio edition. 3D incredulous character with gold-ringed Bantu knots, arched brow and floating sculptural gold question mark.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-omo",
+      "baseSlug": "omo",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "naija-classics",
+      "phrase": "Omo",
+      "meaning": "All-purpose exclamation of surprise, awe, fatigue, or amazement depending on tone.",
+      "exampleUsage": "Omo! That final sudden-death round had me shaking.",
+      "language": "Yoruba origin / Nationwide Nigerian Slang",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Omoo"
+      ],
+      "searchTags": [
+        "shock",
+        "awe",
+        "classic",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/omo.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/omo.webp",
+      "sourceNotes": "3D studio edition. 3D dramatically overwhelmed character with huge glistening eyes, hand to forehead and raised palm in disbelief.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-wahala",
+      "baseSlug": "wahala",
+      "packSlug": "trc-studio-banter-shock",
+      "categorySlug": "wahala-collection",
+      "phrase": "Wahala",
+      "meaning": "Trouble, drama, or chaotic excitement.",
+      "exampleUsage": "4-player knockout stage just got intense — wahala!",
+      "language": "Nigerian Pidgin",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Wahala be like"
+      ],
+      "searchTags": [
+        "trouble",
+        "drama",
+        "classic",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/wahala.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/wahala.webp",
+      "sourceNotes": "3D studio edition. 3D panicked comic-alarm character with glossy emerald sweat drop, clenched wavy mouth and glowing warning badge.",
+      "accentHex": "#FF4D2E"
+    },
+    {
+      "slug": "studio-top-bins",
+      "baseSlug": "top-bins",
+      "packSlug": "trc-studio-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Top Bins!",
+      "meaning": "An unstoppable top-corner finish or pinpoint winning play.",
+      "exampleUsage": "Top-right zone past the keeper — absolute top bins!",
+      "language": "Nigerian Football Banter",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "Top corner",
+        "Banger"
+      ],
+      "searchTags": [
+        "football",
+        "goal",
+        "penalty",
+        "banter",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/top-bins.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/top-bins.webp",
+      "sourceNotes": "3D studio edition. 3D ecstatic footballer celebrating with clenched fists beside a blazing metallic obsidian-and-gold football.",
+      "accentHex": "#2CEAA3"
+    },
+    {
+      "slug": "studio-clean-sheet",
+      "baseSlug": "clean-sheet",
+      "packSlug": "trc-studio-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Clean Sheet!",
+      "meaning": "Flawless defence without conceding a single goal or capture.",
+      "exampleUsage": "Zero captures all stage — clean sheet mentality!",
+      "language": "Nigerian Football Banter",
+      "regionalOrigin": "Nigeria",
+      "variantSpellings": [
+        "No goals conceded"
+      ],
+      "searchTags": [
+        "football",
+        "defense",
+        "keeper",
+        "banter",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/clean-sheet.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/clean-sheet.webp",
+      "sourceNotes": "3D studio edition. 3D ice-cold confident goalkeeper flexing glowing emerald and obsidian gloves with royal gold championship trim.",
+      "accentHex": "#2CEAA3"
+    },
+    {
+      "slug": "studio-clutch-legend",
+      "baseSlug": "clutch-legend",
+      "packSlug": "trc-studio-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Clutch Legend",
+      "meaning": "Someone who delivers when the pressure is highest.",
+      "exampleUsage": "Last-second answer to win it: clutch legend!",
+      "language": "English / Nigerian Football Banter",
+      "regionalOrigin": null,
+      "variantSpellings": [
+        "Clutch"
+      ],
+      "searchTags": [
+        "clutch",
+        "football",
+        "gaming",
+        "hype",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/clutch-legend.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/clutch-legend.webp",
+      "sourceNotes": "3D studio edition. 3D locked-in esports pro wearing glowing emerald gaming headset and gripping a metallic royal gold controller.",
+      "accentHex": "#2CEAA3"
+    },
+    {
+      "slug": "studio-hot-seat-king",
+      "baseSlug": "hot-seat-king",
+      "packSlug": "trc-studio-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Hot Seat King",
+      "meaning": "A player who holds their nerve in the Chase hot seat.",
+      "exampleUsage": "Three correct in the hot seat: hot seat king!",
+      "language": "English / TRC Arena",
+      "regionalOrigin": null,
+      "variantSpellings": [
+        "Hot seat"
+      ],
+      "searchTags": [
+        "chase",
+        "hot seat",
+        "king",
+        "gaming",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/hot-seat-king.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/hot-seat-king.webp",
+      "sourceNotes": "3D studio edition. 3D cocky crowned gaming king in reflective gold shades lounging before a flaming obsidian-and-gold throne.",
+      "accentHex": "#2CEAA3"
+    },
+    {
+      "slug": "studio-grand-champion",
+      "baseSlug": "grand-champion",
+      "packSlug": "trc-studio-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Grand Champion",
+      "meaning": "The winner of the whole tournament.",
+      "exampleUsage": "Final whistle: grand champion!",
+      "language": "English / Nigerian Football Banter",
+      "regionalOrigin": null,
+      "variantSpellings": [],
+      "searchTags": [
+        "champion",
+        "winner",
+        "tournament",
+        "trophy",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/grand-champion.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/grand-champion.webp",
+      "sourceNotes": "3D studio edition. 3D beaming champion proudly holding up a massive metallic gold star medal on coral-and-emerald ribbons.",
+      "accentHex": "#2CEAA3"
+    },
+    {
+      "slug": "studio-unbeaten-streak",
+      "baseSlug": "unbeaten-streak",
+      "packSlug": "trc-studio-football-gaming",
+      "categorySlug": "football-banter",
+      "phrase": "Unbeaten Streak",
+      "meaning": "A run of matches without a loss.",
+      "exampleUsage": "Ten wins and counting: unbeaten streak!",
+      "language": "English / Nigerian Football Banter",
+      "regionalOrigin": null,
+      "variantSpellings": [],
+      "searchTags": [
+        "streak",
+        "unbeaten",
+        "football",
+        "gaming",
+        "3d",
+        "animated"
+      ],
+      "moderationClass": "all_ages",
+      "culturalVerificationStatus": "editorial_verified",
+      "assetUrl": "/stickers/studio/static/unbeaten-streak.webp",
+      "animatedAssetUrl": "/stickers/studio/animated/unbeaten-streak.webp",
+      "sourceNotes": "3D studio edition. 3D fiery undefeated warrior roaring with clenched fists framed by metallic emerald, gold, and coral chevrons.",
+      "accentHex": "#2CEAA3"
+    }
+  ]
+}

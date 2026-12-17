@@ -1,3 +1,4 @@
+import { loadPostComments } from "@/lib/feed/post-comments";
 import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
@@ -563,3 +564,5 @@ export default async function HomePage() {
     </PageFrame>
   );
 }
+
+

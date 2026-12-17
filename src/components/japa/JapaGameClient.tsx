@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
-import { createJapaProductionBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
+import { createJapaProductionBridge, type JapaPlatformBridge, type JapaTrcIdentity } from '@/lib/japa/bridge';
 import { TrcJapaHostAdapter } from '@/lib/japa/trcHostAdapter';
 import { TrcPhase2HostPort } from '@/lib/japa/trcPhase2HostPort';
 import { TrcPhase3HostPort } from '@/lib/japa/trcPhase3HostPort';
@@ -12,18 +12,58 @@ import { TrcPhase6HostPort } from '@/lib/japa/trcPhase6HostPort';
 import { TrcPhase7HostPort } from '@/lib/japa/trcPhase7HostPort';
 import { TrcPhase8HostPort } from '@/lib/japa/trcPhase8HostPort';
 import { TrcPhase9HostPort } from '@/lib/japa/trcPhase9HostPort';
+import { JapaDeviceGate } from './JapaDeviceGate';
+import { JapaErrorBoundary } from './JapaErrorBoundary';
+import { JapaLoadingScreen } from './JapaStageScreens';
 
 const JapaWorldModule = dynamic(
   () => import('@/games/japa/studio/JapaWorldModule').then((mod) => mod.JapaWorldModule),
   {
     ssr: false,
-    loading: () => (
-      <div className="grid h-full place-items-center bg-neutral-950 text-sm text-neutral-200">
-        Opening JAPA…
-      </div>
-    ),
+    loading: () => <JapaLoadingScreen />,
   },
 );
+
+/** Default adult age until TRC supplies a verified date of birth; Phase 4/5 ports require >= 18. */
+const DEFAULT_ADULT_AGE = 26;
+
+function MountedJapaModule({
+  identity,
+  bridge,
+  hostAdapter,
+}: {
+  identity: JapaTrcIdentity;
+  bridge: JapaPlatformBridge;
+  hostAdapter: TrcJapaHostAdapter;
+}) {
+  // Host ports read local storage, so build them only once the device gate has passed.
+  const ports = useMemo(() => {
+    const id = hostAdapter.getAuthenticatedIdentity();
+    const saved = hostAdapter.loadPlayerState();
+    const characterId = id.playerCharacterId;
+    const cityId = saved?.cityId ?? 'lagos';
+    const displayName = identity.displayName || identity.username;
+    return {
+      phase2HostPort: new TrcPhase2HostPort(identity, bridge, characterId, cityId, saved?.timeOfDay ?? 16.2),
+      phase3HostPort: new TrcPhase3HostPort(
+        identity,
+        bridge,
+        characterId,
+        displayName,
+        cityId,
+        saved?.playerCharacterPreset,
+      ),
+      phase4HostPort: new TrcPhase4HostPort(identity, bridge, characterId, cityId, DEFAULT_ADULT_AGE),
+      phase5HostPort: new TrcPhase5HostPort(identity, bridge, characterId, displayName, cityId, DEFAULT_ADULT_AGE),
+      phase6HostPort: new TrcPhase6HostPort(identity, bridge, characterId, cityId),
+      phase7HostPort: new TrcPhase7HostPort(identity, bridge, characterId, cityId),
+      phase8HostPort: new TrcPhase8HostPort(identity, bridge, characterId, cityId),
+      phase9HostPort: new TrcPhase9HostPort(identity, bridge, characterId, cityId),
+    };
+  }, [identity, bridge, hostAdapter]);
+
+  return <JapaWorldModule hostAdapter={hostAdapter} {...ports} />;
+}
 
 export function JapaGameClient({
   trcUserId,
@@ -46,98 +86,13 @@ export function JapaGameClient({
   const bridge = useMemo(() => createJapaProductionBridge(identity), [identity]);
   const hostAdapter = useMemo(() => new TrcJapaHostAdapter(identity, bridge), [identity, bridge]);
 
-  const phase2HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase2HostPort(
-      identity,
-      bridge,
-      id.playerCharacterId,
-      saved?.cityId ?? 'lagos',
-      saved?.timeOfDay ?? 16.2,
-    );
-  }, [identity, bridge, hostAdapter]);
-
-  const phase3HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase3HostPort(
-      identity,
-      bridge,
-      id.playerCharacterId,
-      identity.displayName || identity.username,
-      saved?.cityId ?? 'lagos',
-      saved?.playerCharacterPreset,
-    );
-  }, [identity, bridge, hostAdapter]);
-
-  const phase4HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase4HostPort(
-      identity,
-      bridge,
-      id.playerCharacterId,
-      saved?.cityId ?? 'lagos',
-      26,
-    );
-  }, [identity, bridge, hostAdapter]);
-
-  const phase5HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase5HostPort(
-      identity,
-      bridge,
-      id.playerCharacterId,
-      identity.displayName || identity.username,
-      saved?.cityId ?? 'lagos',
-      26,
-    );
-  }, [identity, bridge, hostAdapter]);
-
-  const phase6HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase6HostPort(
-      identity,
-      bridge,
-      id.playerCharacterId,
-      saved?.cityId ?? 'lagos',
-    );
-  }, [identity, bridge, hostAdapter]);
-
-  const phase7HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase7HostPort(identity, bridge, id.playerCharacterId, saved?.cityId ?? 'lagos');
-  }, [identity, bridge, hostAdapter]);
-
-  const phase8HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase8HostPort(identity, bridge, id.playerCharacterId, saved?.cityId ?? 'lagos');
-  }, [identity, bridge, hostAdapter]);
-
-  const phase9HostPort = useMemo(() => {
-    const id = hostAdapter.getAuthenticatedIdentity();
-    const saved = hostAdapter.loadPlayerState();
-    return new TrcPhase9HostPort(identity, bridge, id.playerCharacterId, saved?.cityId ?? 'lagos');
-  }, [identity, bridge, hostAdapter]);
-
   return (
-    <div className="relative h-full w-full overflow-hidden bg-neutral-950">
-      <JapaWorldModule
-        hostAdapter={hostAdapter}
-        phase2HostPort={phase2HostPort}
-        phase3HostPort={phase3HostPort}
-        phase4HostPort={phase4HostPort}
-        phase5HostPort={phase5HostPort}
-        phase6HostPort={phase6HostPort}
-        phase7HostPort={phase7HostPort}
-        phase8HostPort={phase8HostPort}
-        phase9HostPort={phase9HostPort}
-      />
+    <div className="relative h-full w-full overflow-hidden bg-[#121417]">
+      <JapaErrorBoundary>
+        <JapaDeviceGate>
+          <MountedJapaModule identity={identity} bridge={bridge} hostAdapter={hostAdapter} />
+        </JapaDeviceGate>
+      </JapaErrorBoundary>
     </div>
   );
 }

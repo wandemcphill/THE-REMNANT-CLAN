@@ -13,8 +13,16 @@ import type { RoomStore } from "./types";
 export type ChatChannel = "players" | "spectators";
 export const CHAT_CHANNELS: ChatChannel[] = ["players", "spectators"];
 
+export interface ChatSticker {
+  id: string;
+  phrase: string;
+  assetUrl: string;
+  animatedAssetUrl: string | null;
+}
+
 export interface ChatMessage {
   id: string;
+  sticker?: ChatSticker | null;
   channel: ChatChannel;
   userId: string;
   displayName: string;
@@ -50,6 +58,8 @@ export class TycoonChatService {
       now?: () => number;
       /** user ids that are seated players of this match (authoritative, server-side). */
       isPlayer?: (matchId: string, userId: string) => Promise<boolean>;
+      /** Applies the shared sticker rule (approved, published pack, free or owned). Absent = stickers disabled. */
+      resolveSticker?: (userId: string, stickerId: unknown) => Promise<{ ok: true; sticker: ChatSticker } | { ok: false; status: number; message: string }>;
     }
   ) {}
 
@@ -77,7 +87,7 @@ export class TycoonChatService {
   async post(
     userId: string,
     matchId: string,
-    input: { channel?: unknown; body: unknown }
+    input: { channel?: unknown; body: unknown; stickerId?: unknown }
   ): Promise<{ ok: true; message: ChatMessage } | Failure> {
     const allowed = await this.channelFor(matchId, userId);
     if (!allowed) return fail(404, "NOT_FOUND", "Match not found");
@@ -85,7 +95,15 @@ export class TycoonChatService {
     if (requested !== allowed) {
       return fail(403, "WRONG_CHANNEL", allowed === "players" ? "Players chat in the players channel only." : "Spectators chat in the spectators channel only.");
     }
-    const body = sanitizeChatBody(input.body);
+    let sticker: ChatSticker | null = null;
+    let body = sanitizeChatBody(input.body);
+    if (input.stickerId !== undefined && input.stickerId !== null && input.stickerId !== "") {
+      if (!this.deps.resolveSticker) return fail(400, "STICKERS_DISABLED", "Stickers are not available here.");
+      const resolved = await this.deps.resolveSticker(userId, input.stickerId);
+      if (!resolved.ok) return fail(resolved.status, "STICKER", resolved.message);
+      sticker = resolved.sticker;
+      body = body ?? sticker.phrase.slice(0, MAX_BODY);
+    }
     if (!body) return fail(400, "EMPTY", "Message cannot be empty.");
     const nowMs = this.now();
     if (await this.deps.store.isBanned(matchId, userId, nowMs)) return fail(403, "BANNED", "You are muted in this match.");
@@ -97,7 +115,7 @@ export class TycoonChatService {
     this.hits.set(key, recent);
     if (this.hits.size > 5000) this.hits.delete(this.hits.keys().next().value as string);
 
-    const message = await this.deps.store.insert(matchId, { channel: allowed, userId, body, createdAtMs: nowMs });
+    const message = await this.deps.store.insert(matchId, { channel: allowed, userId, body, createdAtMs: nowMs, sticker });
     return { ok: true, message };
   }
 
@@ -146,7 +164,13 @@ export function supabaseChatStore(): ChatStore {
     async insert(matchId, msg) {
       const { data, error } = await db()
         .from("trc_arena_chat_messages")
-        .insert({ match_id: matchId, user_id: msg.userId, body: msg.body, channel: msg.channel })
+        .insert({
+          match_id: matchId,
+          user_id: msg.userId,
+          body: msg.body,
+          channel: msg.channel,
+          ...(msg.sticker ? { sticker_id: msg.sticker.id } : {}),
+        })
         .select("id, created_at")
         .single();
       if (error) throw new Error(error.message);
@@ -162,7 +186,7 @@ export function supabaseChatStore(): ChatStore {
     async list(mid, channel, sinceMs, limit) {
       const { data, error } = await db()
         .from("trc_arena_chat_messages")
-        .select("id, user_id, body, channel, created_at, profiles:user_id(display_name, username)")
+        .select("id, user_id, body, channel, created_at, sticker:sticker_id(id, phrase, asset_url, animated_asset_url), profiles:user_id(display_name, username)")
         .eq("match_id", mid)
         .eq("channel", channel)
         .eq("is_deleted", false)
@@ -173,7 +197,11 @@ export function supabaseChatStore(): ChatStore {
       return ((data ?? []) as unknown as {
         id: string; user_id: string; body: string; channel: ChatChannel; created_at: string;
         profiles: { display_name?: string; username?: string } | null;
+        sticker?: { id: string; phrase: string; asset_url: string; animated_asset_url?: string | null } | null;
       }[]).map((r) => ({
+        sticker: r.sticker
+          ? { id: r.sticker.id, phrase: r.sticker.phrase, assetUrl: r.sticker.asset_url, animatedAssetUrl: r.sticker.animated_asset_url ?? null }
+          : null,
         id: r.id,
         channel: r.channel,
         userId: r.user_id,
@@ -192,3 +220,4 @@ export function supabaseChatStore(): ChatStore {
     },
   };
 }
+

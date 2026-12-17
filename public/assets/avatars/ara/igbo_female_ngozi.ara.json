@@ -1,0 +1,51 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Ngozi Umeh",
+    "gender": 0,
+    "ageYears": 35,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_female",
+    "hair": "braid01",
+    "hairColor": "#161312",
+    "eyes": "darkbrown",
+    "earrings": "big_hoops",
+    "earringMetal": "gold",
+    "outfit": "none",
+    "top": "lace_top",
+    "bottom": "wrapper_long",
+    "shoes": "heels",
+    "accessories": [
+      "gele",
+      "coral_beads",
+      "wrist_beads",
+      "bangles"
+    ],
+    "garmentStyles": {
+      "lace_top": {
+        "pattern": "lace",
+        "color": "#F5EFE2",
+        "color2": "#F5C542"
+      },
+      "wrapper_long": {
+        "pattern": "ankara",
+        "color": "#A6222B",
+        "color2": "#F5C542"
+      },
+      "gele": {
+        "pattern": "damask",
+        "color": "#A6222B",
+        "color2": "#F5C542"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}

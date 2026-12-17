@@ -140,8 +140,8 @@ export class TycoonApi {
   chatRead(matchId: string, sinceMs: number) {
     return this.call<{ channel: ChatChannel; messages: ChatMessage[] }>("GET", `/matches/${encodeURIComponent(matchId)}/chat?since=${Math.max(0, Math.floor(sinceMs))}`);
   }
-  chatPost(matchId: string, body: string) {
-    return this.call<{ message: ChatMessage }>("POST", `/matches/${encodeURIComponent(matchId)}/chat`, { body });
+  chatPost(matchId: string, body: string, stickerId?: string) {
+    return this.call<{ message: ChatMessage }>("POST", `/matches/${encodeURIComponent(matchId)}/chat`, stickerId ? { body, stickerId } : { body });
   }
   listTournaments() {
     return this.call<{ tournaments: Array<{ id: string; title: string; status: string; created_at?: string }> }>("GET", "/tournaments");

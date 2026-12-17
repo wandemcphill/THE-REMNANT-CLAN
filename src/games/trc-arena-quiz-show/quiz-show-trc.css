@@ -1,0 +1,24 @@
+/* TRC overrides for the Eko Prime Arena studio port (hand-written; quiz-show.css is generated).
+ *
+ * The studio prototype ships simulated panels that have no server data behind them in TRC.
+ * They are hidden rather than faked: audience poll lifeline, simulated gift panel / 3D gift adapter
+ * (real gifts play through the shared TRC gift engine overlay), studio reaction counters
+ * (TRC's own ReactionBar is mounted by the match room), fictional sponsor ticker, the spectator
+ * comment/presence column (no data source), and the "chat isolated" seal.
+ */
+.trc-quiz-show .epa-lifeline-card,
+.trc-quiz-show .epa-isolation-seal,
+.trc-quiz-show .epa-slot-sponsor-ticker,
+.trc-quiz-show .epa-slot-gift-panel,
+.trc-quiz-show .epa-slot-gift-adapter,
+.trc-quiz-show .epa-slot-audience-poll,
+.trc-quiz-show .epa-slot-reactions,
+.trc-quiz-show .epa-spectator-community-col,
+.trc-quiz-show .epa-studio-brand-sig {
+  display: none !important;
+}
+
+.trc-quiz-show .epa-spectator-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+

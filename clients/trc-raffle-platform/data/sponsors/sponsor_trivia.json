@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.0.0",
+  "roundQuestionCount": 5,
+  "secondsPerQuestion": 15,
+  "affiliates": [
+    {
+      "affiliateId": "lagos_meridian",
+      "affiliateName": "Lagos Meridian Fibre Affiliates",
+      "accentHex": "#D4AF37",
+      "tagline": "Ultra-fast fibre connectivity powering TRC Studio A live broadcasts.",
+      "miniGameTitle": "Meridian Signal Catch"
+    },
+    {
+      "affiliateId": "eko_solar",
+      "affiliateName": "Eko Solar Grid Affiliates",
+      "accentHex": "#24C17E",
+      "tagline": "Clean, uninterrupted studio energy across Lagos and Abuja.",
+      "miniGameTitle": "Solar Grid Pulse Catch"
+    },
+    {
+      "affiliateId": "eko_crest",
+      "affiliateName": "Eko Crest Hospitality Affiliates",
+      "accentHex": "#38BDF8",
+      "tagline": "Premier hospitality supporting TRC community affiliates nationwide.",
+      "miniGameTitle": "Crest VIP Token Catch"
+    }
+  ],
+  "questions": [
+    {
+      "id": "TRV-001",
+      "affiliateId": "lagos_meridian",
+      "prompt": "How many independent daily raffle draws does The Remnant Clan (TRC) broadcast each day?",
+      "options": ["3 daily draws", "5 daily draws", "7 daily draws", "10 daily draws"],
+      "correctIndex": 2,
+      "explanation": "TRC operates seven independent daily draws in West Africa Time (WAT), from 100 TRC up to 10,000 TRC."
+    },
+    {
+      "id": "TRV-002",
+      "affiliateId": "lagos_meridian",
+      "prompt": "Which timezone governs all official TRC daily draw open, close, and broadcast schedules?",
+      "options": ["Greenwich Mean Time (GMT)", "West Africa Time (WAT)", "Central Africa Time (CAT)", "East Africa Time (EAT)"],
+      "correctIndex": 1,
+      "explanation": "All TRC studio broadcasts and snapshot freeze windows run on West Africa Time (WAT)."
+    },
+    {
+      "id": "TRV-003",
+      "affiliateId": "lagos_meridian",
+      "prompt": "In TRC's broadcast architecture, what determines the official winning ticket of a raffle draw?",
+      "options": ["The 3D wheel physics", "The TRC Backend verification service", "Studio host selection", "Spectator chat votes"],
+      "correctIndex": 1,
+      "explanation": "The TRC backend decides and verifies the result; the 3D studio wheel deterministically presents that verified outcome."
+    },
+    {
+      "id": "TRV-004",
+      "affiliateId": "lagos_meridian",
+      "prompt": "Which balance receives bonus TRC earned from sponsor trivia, mini-games, and daily claims?",
+      "options": ["Withdrawable Prize Balance", "Non-Withdrawable Entry Balance", "Affiliate Escrow Pool", "Studio Gift Vault"],
+      "correctIndex": 1,
+      "explanation": "Bonus entries and daily claims credit only the non-withdrawable Entry Balance, keeping settled prize winnings strictly separate."
+    },
+    {
+      "id": "TRV-005",
+      "affiliateId": "lagos_meridian",
+      "prompt": "What protects a TRC ticket purchase or bonus claim from duplicate processing on a flaky connection?",
+      "options": ["Refreshing the browser", "Unique idempotency keys & claim IDs", "Clearing local cache", "Switching studio cameras"],
+      "correctIndex": 1,
+      "explanation": "Idempotency keys and unique claim IDs ensure retried requests never double-charge or double-credit."
+    },
+    {
+      "id": "TRV-006",
+      "affiliateId": "eko_solar",
+      "prompt": "What is the manual daily entry claim amount available to signed-in TRC participants?",
+      "options": ["5 TRC", "25 TRC", "50 TRC", "100 TRC"],
+      "correctIndex": 0,
+      "explanation": "Signed-in participants can manually collect +5 TRC daily into their non-withdrawable Entry Balance."
+    },
+    {
+      "id": "TRV-007",
+      "affiliateId": "eko_solar",
+      "prompt": "What is the denomination of Draw 4, the TRC Prime-Time featured studio broadcast?",
+      "options": ["500 TRC", "700 TRC", "1,000 TRC", "3,000 TRC"],
+      "correctIndex": 2,
+      "explanation": "Draw 4 is the TRC Prime-Time 1,000 TRC Draw broadcast live from Studio A."
+    },
+    {
+      "id": "TRV-008",
+      "affiliateId": "eko_solar",
+      "prompt": "Before the 3D wheel spins in Studio A, what status must the eligible ticket snapshot reach?",
+      "options": ["OPEN", "FROZEN", "DRAFT", "ARCHIVED"],
+      "correctIndex": 1,
+      "explanation": "The ticket snapshot is frozen and committed before the backend seed reveal and wheel presentation."
+    },
+    {
+      "id": "TRV-009",
+      "affiliateId": "eko_solar",
+      "prompt": "Who is authorised to publish a sponsored raffle round on TRC?",
+      "options": ["Any spectator in chat", "Only the verified sponsor or a Chief Moderator with explicit mandate", "Studio camera operators", "Unverified guest accounts"],
+      "correctIndex": 1,
+      "explanation": "Authorised sponsors publish directly, or a Chief Moderator may publish under an explicit backend mandate."
+    },
+    {
+      "id": "TRV-010",
+      "affiliateId": "eko_solar",
+      "prompt": "Which Nigerian city is home to the Victoria Island and Lekki broadcast corridor featured by Eko Solar Grid Affiliates?",
+      "options": ["Kano", "Lagos", "Enugu", "Kaduna"],
+      "correctIndex": 1,
+      "explanation": "Eko is the historic name for Lagos, Nigeria's vibrant commercial and broadcast capital."
+    },
+    {
+      "id": "TRV-011",
+      "affiliateId": "eko_crest",
+      "prompt": "What is the highest single-ticket denomination among TRC's seven daily draws?",
+      "options": ["3,000 TRC", "5,000 TRC", "7,500 TRC", "10,000 TRC"],
+      "correctIndex": 3,
+      "explanation": "Draw 7 is the premier 10,000 TRC daily draw."
+    },
+    {
+      "id": "TRV-012",
+      "affiliateId": "eko_crest",
+      "prompt": "When is a player's Withdrawable Prize Balance credited after a draw?",
+      "options": ["Immediately when the wheel starts spinning", "Only after backend verification and settlement", "During spectator chat", "When buying a ticket"],
+      "correctIndex": 1,
+      "explanation": "Withdrawable Prize Balance is credited strictly after backend verification and financial ledger settlement."
+    },
+    {
+      "id": "TRV-013",
+      "affiliateId": "eko_crest",
+      "prompt": "What is the starting denomination of Draw 1 (TRC Dawn Entry Draw)?",
+      "options": ["50 TRC", "100 TRC", "250 TRC", "500 TRC"],
+      "correctIndex": 1,
+      "explanation": "Draw 1 starts at an accessible 100 TRC denomination."
+    },
+    {
+      "id": "TRV-014",
+      "affiliateId": "eko_crest",
+      "prompt": "In Studio A, how many virtual broadcast camera presets can viewers and directors switch between?",
+      "options": ["3 cameras", "6 cameras", "10 cameras", "16 cameras"],
+      "correctIndex": 2,
+      "explanation": "TRC Studio A features 10 virtual broadcast camera presets from wide stage to wheel close-up."
+    },
+    {
+      "id": "TRV-015",
+      "affiliateId": "eko_crest",
+      "prompt": "What terminology does TRC officially use for its sponsor partner entities?",
+      "options": ["Affiliates", "Contestants", "Vendors", "Bookmakers"],
+      "correctIndex": 0,
+      "explanation": "TRC partners are officially presented as verified TRC Affiliates."
+    }
+  ]
+}

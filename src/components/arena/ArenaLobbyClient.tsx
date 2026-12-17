@@ -1121,7 +1121,7 @@ export function ArenaLobbyClient({
                   <Link href="/penalty-clash" className="font-semibold text-[var(--trc-flame)] underline">
                     Open Penalty Clash
                   </Link>
-                ) : null}diff --git a/src/components/layout/AppShell.tsx b/src/components/layout/AppShell.tsx
+                ) : null}
               </div>
             </li>
           ))}

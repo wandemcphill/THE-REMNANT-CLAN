@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { NightlyRecap } from "@/components/recap/NightlyRecap";
 import { formatWat, isFillerMedia } from "@/lib/presentation";
+import { withStickerJoin } from "@/lib/stickers/sticker-join";
 
 export const metadata = pageMetadata("/recap");
 
@@ -61,12 +62,16 @@ export default async function RecapPage() {
           .eq("user_id", user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase
-      .from("trc_recap_comments")
-      .select("id, user_id, author_label, body, created_at")
-      .eq("recap_key", recapKey)
-      .order("created_at", { ascending: false })
-      .limit(30),
+    withStickerJoin(
+      (select) =>
+        supabase
+          .from("trc_recap_comments")
+          .select(select)
+          .eq("recap_key", recapKey)
+          .order("created_at", { ascending: false })
+          .limit(30),
+      "id, user_id, author_label, body, created_at",
+    ),
     user
       ? supabase
           .from("profiles")
@@ -96,7 +101,7 @@ export default async function RecapPage() {
         initialLikesCount={initialLikesCount ?? 0}
         initialLiked={Boolean(viewerLikeRow)}
         initialComments={
-          (initialComments || []) as Array<{
+          (initialComments || []) as unknown as Array<{
             id: string;
             user_id: string;
             author_label: string;
@@ -120,3 +125,6 @@ export default async function RecapPage() {
     </PageFrame>
   );
 }
+
+
+

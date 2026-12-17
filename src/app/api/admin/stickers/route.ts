@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { logAdminAudit, requireClanAdminContext } from "@/lib/admin/admin-api-helpers";
+import { buildReorderSlots, parseGiftItemInput } from "@/lib/gifts/gift-catalog-admin";
 
 export async function GET() {
   const ctx = await requireClanAdminContext();
@@ -100,11 +101,12 @@ export async function POST(request: Request) {
     if (!giftId) {
       return NextResponse.json({ error: "giftId is required" }, { status: 400 });
     }
-    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (Number.isFinite(Number(body.price_trc)) && Number(body.price_trc) > 0) {
-      patch.price_trc = Number(body.price_trc);
-    }
-    if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
+    const parsed = parseGiftItemInput(body as Record<string, unknown>, "update");
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    // Price edits only affect future sends: past gifts keep trc_gifts.gross_amount, and the
+    // database trigger records every change in trc_simple_gift_price_history.
+    const patch: Record<string, unknown> = { ...parsed.patch, updated_at: new Date().toISOString() };
+    delete patch.slug; // slugs are stable ids for engine animations and history
 
     const { error } = await svc.from("trc_simple_gift_catalog").update(patch).eq("id", giftId);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
@@ -119,5 +121,56 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === "create_gift_item") {
+    const parsed = parseGiftItemInput(body as Record<string, unknown>, "create");
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const { data: last } = await svc
+      .from("trc_simple_gift_catalog")
+      .select("sort_order")
+      .order("sort_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const sortOrder = Math.min(32000, Number((last as { sort_order?: number } | null)?.sort_order ?? 0) + 10);
+    const { data: created, error } = await svc
+      .from("trc_simple_gift_catalog")
+      .insert({ is_active: false, ...parsed.patch, sort_order: sortOrder })
+      .select("id")
+      .single();
+    if (error) {
+      const duplicate = /duplicate key|unique/i.test(error.message);
+      return NextResponse.json({ error: duplicate ? "A gift with that slug already exists" : error.message }, { status: 400 });
+    }
+    await logAdminAudit(svc, {
+      eventType: "simple_gift_created",
+      actorUserId: userId,
+      entityType: "stickers_admin",
+      entityId: (created as { id: string }).id,
+      detail: parsed.patch as Record<string, unknown>,
+    });
+    return NextResponse.json({ ok: true, id: (created as { id: string }).id });
+  }
+
+  if (action === "reorder_gift_items") {
+    const { data: rows, error: readError } = await svc.from("trc_simple_gift_catalog").select("id");
+    if (readError) return NextResponse.json({ error: readError.message }, { status: 400 });
+    const plan = buildReorderSlots(body?.orderedIds, ((rows ?? []) as Array<{ id: string }>).map((r) => r.id));
+    if (!plan.ok) return NextResponse.json({ error: plan.error }, { status: 400 });
+    for (const slot of plan.slots) {
+      const { error } = await svc
+        .from("trc_simple_gift_catalog")
+        .update({ sort_order: slot.sort_order, updated_at: new Date().toISOString() })
+        .eq("id", slot.id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    await logAdminAudit(svc, {
+      eventType: "simple_gift_reordered",
+      actorUserId: userId,
+      entityType: "stickers_admin",
+      entityId: "gift_catalogue",
+      detail: { orderedIds: plan.slots.map((s) => s.id) },
+    });
+    return NextResponse.json({ ok: true });
+  }
   return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
 }
+

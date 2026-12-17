@@ -504,14 +504,31 @@ export function buildCityDistrict(
 
     const rotY = bs.x < -10 ? Math.PI / 2 : bs.x > 10 ? -Math.PI / 2 : 0;
     const rotated90 = Math.abs(rotY) > 0.1;
-    registerUpgradeSlot(`backdrop_${idx}`, host, fallback, {
-      url: cityBackdropUrls[idx % cityBackdropUrls.length],
-      fitMode: 'footprint',
-      targetWidth: rotated90 ? bs.d : bs.w,
-      targetHeight: bs.h,
-      targetDepth: rotated90 ? bs.w : bs.d,
-      rotationY: rotY,
-    });
+    // The three far towers use the approved Downtown City MegaKit and keep their
+    // real proportions. Nearer blocks stay on the lighter modular kit.
+    const downtownUrl =
+      idx === 3
+        ? JAPA_GLB_ASSETS.qDowntownSmall
+        : idx === 4
+          ? JAPA_GLB_ASSETS.qDowntownMedium
+          : idx === 5
+            ? JAPA_GLB_ASSETS.qDowntownLarge
+            : null;
+    registerUpgradeSlot(`backdrop_${idx}`, host, fallback, downtownUrl
+      ? {
+          url: downtownUrl,
+          fitMode: 'height',
+          targetHeight: bs.h,
+          rotationY: rotY,
+        }
+      : {
+          url: cityBackdropUrls[idx % cityBackdropUrls.length],
+          fitMode: 'footprint',
+          targetWidth: rotated90 ? bs.d : bs.w,
+          targetHeight: bs.h,
+          targetDepth: rotated90 ? bs.w : bs.d,
+          rotationY: rotY,
+        });
   });
 
   // 6. Streetlamps, Benches, Planters, Regional Trees & Urban Street Landmarks

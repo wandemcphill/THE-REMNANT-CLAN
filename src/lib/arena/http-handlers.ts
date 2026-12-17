@@ -690,7 +690,7 @@ export function getRuntimeArenaService(): ArenaServerService {
 
   if (process.env.TRC_ARENA_REHEARSAL_MODE === "1" && process.env.NODE_ENV !== "production") {
     if (!rehearsalServiceSingleton) {
-      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore(), null, arenaProductHooks);diff --git a/src/lib/arena/match-orchestrator.ts b/src/lib/arena/match-orchestrator.ts
+      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore(), null, arenaProductHooks);
     }
     return rehearsalServiceSingleton;
   }

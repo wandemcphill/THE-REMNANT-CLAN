@@ -101,7 +101,7 @@ export type RoleAssignmentResult =
  * LEGACY (Quiz-coupled). Determine Penalty Clash shooter/keeper roles from a quiz round.
  * Penalty Clash is now an independent product (`src/lib/penalty-clash`, `/penalty-clash`): roles come from the
  * shootout seating, never from a quiz. Nothing in the live product path calls this; it is retained only so legacy
- * tests and previously stored matches keep loading.diff --git a/src/lib/layout/world-config.ts b/src/lib/layout/world-config.ts
+ * tests and previously stored matches keep loading.
  */
 export function assignPenaltyRolesFromQuiz(input: {
   playerA: QuizPerformanceInput;

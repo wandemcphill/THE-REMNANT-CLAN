@@ -1150,7 +1150,7 @@ export class ArenaMatchCoordinator {
         winnerId: so.winner ? so.seats[so.winner].userId : null,
         penaltyShootoutView: view,
       };
-    } else if (this.engine.gameType === "penalty_clash") {diff --git a/src/lib/arena/projection.ts b/src/lib/arena/projection.ts
+    } else if (this.engine.gameType === "penalty_clash") {
       const pr = this.engine.state;
       authState = {
         matchId: pr.matchId,

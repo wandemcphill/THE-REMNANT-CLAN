@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Expand, Loader2, RefreshCw, Volume2, VolumeX, Wifi, WifiOff, Zap } from "lucide-react";
+import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
+import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 import { ReactionBar } from "@/components/stickers/ReactionBar";
 import { GameSessionProvider, useGameSession } from "./GameSessionProvider";
 import { GodotGameFrame } from "./GodotGameFrame";
@@ -22,8 +24,10 @@ function Overlay({ children }: { children: React.ReactNode }) {
   return <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/85 p-6 text-center text-sm text-white">{children}</div>;
 }
 
-function Stage({ matchId, viewerUserId }: { matchId: string; viewerUserId?: string }) {
-  const { status, gameReady, settings, updateSettings, reconnect, frameKey } = useGameSession();
+type GiftRecipient = { userId: string; name: string };
+
+function Stage({ matchId, viewerUserId, giftRecipients }: { matchId: string; viewerUserId?: string; giftRecipients: GiftRecipient[] }) {
+  const { status, gameReady, settings, updateSettings, reconnect, frameKey, sendGiftCue, giftPickerOpen, openGiftPicker, closeGiftPicker } = useGameSession();
   const shell = useRef<HTMLDivElement | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [supported] = useState(() => webglAvailable());
@@ -84,6 +88,16 @@ function Stage({ matchId, viewerUserId }: { matchId: string; viewerUserId?: stri
 
       <div ref={shell} className="relative h-[calc(100dvh-15rem)] min-h-[420px] w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
         {supported ? <GodotGameFrame /> : null}
+        {/* Presentation-only gift layer. The same verified gift also cues the game through the bridge. */}
+        <GiftStageOverlayHost
+          matchId={matchId}
+          giftContextType="property_tycoon"
+          contextType="game"
+          mode="compact"
+          lowData={settings.lowData}
+          muted={settings.muted}
+          onGift={sendGiftCue}
+        />
         {!supported ? (
           <Overlay>
             <p className="text-base font-bold">This browser cannot run the 3D game.</p>
@@ -138,16 +152,27 @@ function Stage({ matchId, viewerUserId }: { matchId: string; viewerUserId?: stri
       </div>
 
       {/* Cosmetic reactions/gifts use the existing arena reaction + gift flow; they never reach the engine. */}
-      <ReactionBar matchId={matchId} viewerUserId={viewerUserId} />
+      <ReactionBar matchId={matchId} viewerUserId={viewerUserId} onOpenGiftModal={giftRecipients.length > 0 ? openGiftPicker : undefined} />
+      {giftPickerOpen && giftRecipients.length > 0 ? (
+        <GiftPickerModal
+          open
+          onClose={closeGiftPicker}
+          recipientUserId={giftRecipients[0].userId}
+          recipientName={giftRecipients[0].name}
+          recipients={giftRecipients}
+          contextType="property_tycoon"
+          contextId={matchId}
+        />
+      ) : null}
     </div>
   );
 }
 
 /** Wires the trusted bridge host + polling session to the Godot iframe for one match. */
-export default function GodotGameBridge({ matchId, realValueEnabled, viewerUserId }: { matchId: string; realValueEnabled: boolean; viewerUserId?: string }) {
+export default function GodotGameBridge({ matchId, realValueEnabled, viewerUserId, giftRecipients = [] }: { matchId: string; realValueEnabled: boolean; viewerUserId?: string; giftRecipients?: GiftRecipient[] }) {
   return (
     <GameSessionProvider matchId={matchId} realValueEnabled={realValueEnabled}>
-      <Stage matchId={matchId} viewerUserId={viewerUserId} />
+      <Stage matchId={matchId} viewerUserId={viewerUserId} giftRecipients={giftRecipients} />
     </GameSessionProvider>
   );
 }

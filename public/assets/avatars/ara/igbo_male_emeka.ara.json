@@ -1,0 +1,49 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Emeka Nwosu",
+    "gender": 1,
+    "ageYears": 41,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_male",
+    "hair": "buzz",
+    "hairColor": "#141212",
+    "facialHair": "mustache_stubble",
+    "beardColor": "#141212",
+    "eyes": "blackbrown",
+    "outfit": "none",
+    "top": "tunic",
+    "bottom": "trousers",
+    "shoes": "oxfords",
+    "accessories": [
+      "fila_cap",
+      "coral_beads",
+      "wrist_beads",
+      "gold_ring"
+    ],
+    "garmentStyles": {
+      "tunic": {
+        "pattern": "ankara",
+        "color": "#141318",
+        "color2": "#F5C542"
+      },
+      "trousers": {
+        "pattern": "solid",
+        "color": "#141318"
+      },
+      "fila_cap": {
+        "pattern": "solid",
+        "color": "#B31822"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}

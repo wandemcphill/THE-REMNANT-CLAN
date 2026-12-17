@@ -11,6 +11,7 @@ const STAGE_PREFIXES = [
   "/arena",
   "/property-tycoon",
   "/ludo",
+  "/games/whot-arena",
   "/penalty-clash",
   "/leaderboards",
   "/challenge",
@@ -150,6 +151,7 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/arena", label: "Game Arena", shortLabel: "Arena" },
   { href: "/property-tycoon", label: "Property Tycoon", shortLabel: "Tycoon" },
   { href: "/ludo", label: "Ludo 3D", shortLabel: "Ludo" },
+  { href: "/games/whot-arena", label: "WHOT ARENA", shortLabel: "Whot" },
   { href: "/penalty-clash", label: "Penalty Clash", shortLabel: "Penalty" },
   { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
   { href: "/live/stage", label: "Prize Wheel", shortLabel: "Wheel" },
@@ -200,4 +202,4 @@ export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
  * Browser-safe inline resolver snippet mirrored inside RootLayout's pre-hydration
  * script so direct loads on /live or /wallet never flash the wrong color world.
  */
-export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/property-tycoon","/ludo","/penalty-clash","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;diff --git a/src/lib/monetization/arena-prize-ledger.ts b/src/lib/monetization/arena-prize-ledger.ts
+export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/property-tycoon","/ludo","/games/whot-arena","/penalty-clash","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;

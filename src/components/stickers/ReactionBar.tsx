@@ -6,7 +6,8 @@ import {
   TrcEmojiStickerPicker,
   type CatalogSticker,
 } from "@/components/stickers/TrcEmojiStickerPicker";
-import { createClient } from "@/lib/supabase/client";
+import { StickerArt } from "@/components/stickers/StickerArt";
+import { subscribeArenaPublic } from "@/lib/realtime/arena-public-hub";
 
 export interface LiveReactionEvent {
   id: string;
@@ -15,6 +16,8 @@ export interface LiveReactionEvent {
   stickerId: string | null;
   phrase: string | null;
   assetUrl: string | null;
+  /** 3D studio stickers only: animated WebP, shown unless low-data / reduced-motion. */
+  animatedAssetUrl?: string | null;
   emoji: string | null;
   sentAtMs: number;
 }
@@ -58,34 +61,26 @@ export function ReactionBar({
   useEffect(() => {
     if (!matchId || muted) return;
     let active = true;
-    let cleanup: (() => void) | null = null;
-    try {
-      const supabase = createClient();
-      const ch = supabase
-        .channel(`arena:${matchId}:public`)
-        .on("broadcast", { event: "match_reaction" }, ({ payload }) => {
-          if (!active || !payload) return;
-          const evt = payload as LiveReactionEvent;
-          setFeed((prev) => [...prev.slice(-4), evt]);
-        })
-        .on("broadcast", { event: "match_gift" }, ({ payload }) => {
-          if (!active || !payload) return;
-          const evt = payload as LiveRoomGiftEvent;
-          setGiftFeed((prev) => {
-            if (prev.some((g) => g.id === evt.id)) return prev;
-            return [...prev.slice(-2), evt];
-          });
-        })
-        .subscribe();
-      cleanup = () => {
-        void supabase.removeChannel(ch);
-      };
-    } catch {
-      // Realtime optional in unit tests
-    }
+    const offReaction = subscribeArenaPublic(matchId, "match_reaction", (payload) => {
+      if (!active || !payload) return;
+      const evt = payload as LiveReactionEvent;
+      setFeed((prev) => [...prev.slice(-4), evt]);
+    });
+    const offGift = subscribeArenaPublic(matchId, "match_gift", (payload) => {
+      if (!active || !payload) return;
+      const evt = payload as LiveRoomGiftEvent;
+      setGiftFeed((prev) => {
+        if (prev.some((g) => g.id === evt.id)) return prev;
+        return [...prev.slice(-2), evt];
+      });
+    });
+    const cleanup = () => {
+      offReaction();
+      offGift();
+    };
     return () => {
       active = false;
-      cleanup?.();
+      cleanup();
     };
   }, [matchId, muted]);
 
@@ -185,11 +180,15 @@ export function ReactionBar({
               <span className="font-semibold">{evt.displayName}:</span>
               {evt.assetUrl ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={evt.assetUrl}
-                    alt={evt.phrase || "Sticker"}
-                    className="h-5 w-6 object-contain"
+                  <StickerArt
+                    sticker={{
+                      phrase: evt.phrase || "Sticker",
+                      asset_url: evt.assetUrl,
+                      animated_asset_url: evt.animatedAssetUrl,
+                    }}
+                    animate="auto"
+                    loading="eager"
+                    className="h-7 w-8 object-contain"
                   />
                   <span>{evt.phrase}</span>
                 </>
@@ -275,3 +274,6 @@ export function ReactionBar({
     </div>
   );
 }
+
+
+

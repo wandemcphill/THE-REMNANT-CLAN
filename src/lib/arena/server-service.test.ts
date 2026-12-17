@@ -969,7 +969,7 @@ describe("ArenaServerService", () => {
       pcRec?.engine.gameType === "penalty_clash" && pcRec.engine.format !== "shootout"
         ? pcRec.engine.winnerId
         : null,
-    ).toBe("u1");diff --git a/src/lib/arena/server-service.ts b/src/lib/arena/server-service.ts
+    ).toBe("u1");
 
     // 2. Drop Zone: host completes match and computes winnerId
     const dz = createDropZoneState({ matchId: "dz-life-1", playerIds: ["u1", "u2"] });

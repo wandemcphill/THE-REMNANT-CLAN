@@ -91,6 +91,10 @@ export const JAPA_GLB_ASSETS = {
   q4StoryWide: '/japa/models/quaternius/4Story_Wide_2Doors_Mat.glb',
   q4StoryCenter: '/japa/models/quaternius/4Story_Center_Mat.glb',
   q6StoryStack: '/japa/models/quaternius/6Story_Stack_Mat.glb',
+  // Approved Quaternius Downtown City MegaKit (CC0). Used for the far skyline.
+  qDowntownLarge: '/japa/runtime/global/architecture/quaternius_downtown_building_large.glb',
+  qDowntownMedium: '/japa/runtime/global/architecture/quaternius_downtown_building_medium.glb',
+  qDowntownSmall: '/japa/runtime/global/architecture/quaternius_downtown_building_small.glb',
 
   // Quaternius CC0 — Street & Nature
   qStreetlightSingle: '/japa/models/quaternius/Streetlight_Single.glb',

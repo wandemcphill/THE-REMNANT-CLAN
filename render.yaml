@@ -54,6 +54,16 @@ services:
         value: "0"
       - key: TRC_LUDO_SESSION_SECRET
         generateValue: true
+      # TRC WHOT ARENA. Off until the owner flips it. TRC_ARENA_DB_ENABLED=1 is needed for persistent (Supabase) tables.
+      # Paid tables additionally need TRC_WHOT_REAL_VALUE=1 after finance/legal sign-off AND DB settings paid_enabled=true
+      # AND a staff-recorded age + jurisdiction clearance per player. Commission is a fixed 10% in code.
+      # Turn timers, forfeits, queue expiry and refund/payout retries run via .github/workflows/trc-whot-sweep.yml (POST /api/whot/process-due).
+      - key: TRC_WHOT_ENABLED
+        value: "0"
+      - key: TRC_WHOT_REAL_VALUE
+        value: "0"
+      - key: TRC_WHOT_SESSION_SECRET
+        generateValue: true
       # TRC Connections (Love, Friends, Requests, Nikah, Introductions, Blueprint). Off until the owner flips it.
       # Paid products (TRC Coin) additionally need TRC_CONNECTIONS_PURCHASES=1 after finance sign-off.
       # Blueprint Watch jobs and digests run via .github/workflows/trc-connections-sweep.yml (POST /api/connections/process-due).

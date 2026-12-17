@@ -1,0 +1,57 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Adewale Ogunleye",
+    "gender": 1,
+    "ageYears": 39,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_male",
+    "hair": "buzz",
+    "hairColor": "#151212",
+    "facialHair": "mustache_stubble",
+    "beardColor": "#151212",
+    "eyes": "darkbrown",
+    "outfit": "none",
+    "top": "long_tunic",
+    "bottom": "trousers",
+    "shoes": "loafers",
+    "accessories": [
+      "fila_cap",
+      "shoulder_drape",
+      "coral_beads",
+      "wrist_beads",
+      "watch_gold"
+    ],
+    "garmentStyles": {
+      "long_tunic": {
+        "pattern": "asooke",
+        "color": "#1F2F57",
+        "color2": "#F5C542"
+      },
+      "trousers": {
+        "pattern": "asooke",
+        "color": "#1A2748",
+        "color2": "#F5C542"
+      },
+      "fila_cap": {
+        "pattern": "asooke",
+        "color": "#1F2F57",
+        "color2": "#F5C542"
+      },
+      "shoulder_drape": {
+        "pattern": "ankara",
+        "color": "#243663",
+        "color2": "#F5C542"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}

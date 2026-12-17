@@ -5,6 +5,12 @@ import { Heart, MessageCircle, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { RegistrationPromptModal } from "@/components/auth/RegistrationPromptModal";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
+import {
+  ChatStickerBubble,
+  ChatStickerComposer,
+  type JoinedSticker,
+} from "@/components/stickers/ChatSticker";
+import type { CatalogSticker } from "@/components/stickers/TrcEmojiStickerPicker";
 
 export interface RecapCommentItem {
   id: string;
@@ -12,6 +18,8 @@ export interface RecapCommentItem {
   author_label: string;
   body: string;
   created_at: string;
+  sticker_id?: string | null;
+  sticker?: JoinedSticker | null;
 }
 
 export function NightlyRecap({
@@ -96,9 +104,12 @@ export function NightlyRecap({
 
   async function submitComment(event: React.FormEvent) {
     event.preventDefault();
+    await postComment({ text: comment.trim() });
+  }
+
+  async function postComment({ text, sticker }: { text?: string; sticker?: CatalogSticker }) {
     if (requireAccount() || !currentUserId || commentBusy) return;
-    const text = comment.trim();
-    if (!text) return;
+    if (!text && !sticker) return;
     setCommentBusy(true);
     setErrorMsg(null);
     try {
@@ -109,15 +120,24 @@ export function NightlyRecap({
           recap_key: recapKey,
           user_id: currentUserId,
           author_label: (currentUserLabel || "Clan Member").slice(0, 80),
-          body: text.slice(0, 400),
+          body: sticker ? sticker.phrase.slice(0, 400) : (text ?? "").slice(0, 400),
+          ...(sticker ? { sticker_id: sticker.id } : {}),
         })
         .select("id, user_id, author_label, body, created_at")
         .single();
       if (error) throw error;
       if (data) {
-        setComments((prev) => [data as RecapCommentItem, ...prev]);
+        const stickerView: JoinedSticker | null = sticker
+          ? {
+              id: sticker.id,
+              phrase: sticker.phrase,
+              asset_url: sticker.asset_url,
+              animated_asset_url: sticker.animated_asset_url ?? null,
+            }
+          : null;
+        setComments((prev) => [{ ...(data as RecapCommentItem), sticker: stickerView }, ...prev]);
       }
-      setComment("");
+      if (!sticker) setComment("");
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Could not post your comment."
@@ -217,6 +237,13 @@ export function NightlyRecap({
             placeholder={isRegistered ? "Write a comment" : "Register to comment"}
             className="trc-field flex-1"
           />
+          {isRegistered ? (
+            <ChatStickerComposer
+              disabled={commentBusy}
+              onPickSticker={(stk) => void postComment({ sticker: stk })}
+              onPickEmoji={(em) => setComment((prev) => (prev + em).slice(0, 400))}
+            />
+          ) : null}
           <button
             type="submit"
             disabled={commentBusy}
@@ -234,7 +261,11 @@ export function NightlyRecap({
               >
                 <div className="min-w-0">
                   <span className="font-bold text-amber-200">{entry.author_label}: </span>
-                  <span className="break-words">{entry.body}</span>
+                  {entry.sticker ? (
+                    <ChatStickerBubble sticker={entry.sticker} />
+                  ) : (
+                    <span className="break-words">{entry.body}</span>
+                  )}
                 </div>
                 {currentUserId && entry.user_id === currentUserId ? (
                   <button
@@ -259,3 +290,4 @@ export function NightlyRecap({
     </article>
   );
 }
+

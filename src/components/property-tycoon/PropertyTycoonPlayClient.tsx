@@ -8,6 +8,6 @@ const GodotGameBridge = dynamic(() => import("./GodotGameBridge"), {
   loading: () => <p className="py-10 text-center text-sm text-[var(--trc-ink-muted)]">Loading Lagos Property Tycoon...</p>,
 });
 
-export function PropertyTycoonPlayClient(props: { matchId: string; realValueEnabled: boolean; viewerUserId?: string }) {
+export function PropertyTycoonPlayClient(props: { matchId: string; realValueEnabled: boolean; viewerUserId?: string; giftRecipients?: { userId: string; name: string }[] }) {
   return <GodotGameBridge {...props} />;
 }

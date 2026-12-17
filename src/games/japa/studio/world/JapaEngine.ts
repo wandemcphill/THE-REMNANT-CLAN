@@ -977,10 +977,12 @@ export class JapaEngine {
 
     // After hero NPCs & vehicles are hydrated, progressively upgrade featured sidewalk crowd members
     if (!this.destroyed && loadToken === this.npcLoadGen && this.pedestrianManager) {
-      await this.pedestrianManager.hydrateFeaturedCrowdAra(
+      // Every passerby on a normal GPU gets an Ara character (Lagos peaks at 12).
+      // Software WebGL keeps a small budget so the block fallback stays the safety net.
+      this.pedestrianManager.requestAraCrowd(
         this.isSoftwareGl,
+        this.isSoftwareGl ? 4 : 12,
         () => this.destroyed || loadToken !== this.npcLoadGen,
-        2,
       );
     }
   }

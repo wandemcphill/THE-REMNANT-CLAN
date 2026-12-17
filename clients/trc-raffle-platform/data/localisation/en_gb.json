@@ -1,0 +1,17 @@
+{
+  "locale": "en-GB",
+  "app_title": "The Remnant Clan (TRC) Raffle Platform",
+  "mock_banner": "DEMONSTRATION MODE — Mock Backend & Simulated TRC Transactions Only",
+  "balance_entry_label": "Entry Balance",
+  "balance_prize_label": "Withdrawable Prize",
+  "daily_claim_button": "Claim +5 TRC Daily",
+  "daily_claim_done": "Daily 5 TRC Claimed",
+  "status_open": "Open for Entries",
+  "status_closing_soon": "Closing Soon",
+  "status_closed": "Closed",
+  "status_awaiting_verification": "Awaiting Verification",
+  "status_broadcasting": "Live Broadcast",
+  "status_completed": "Completed",
+  "status_settled": "Settled",
+  "authority_notice": "The TRC backend authoritatively determines, verifies, and settles all raffle draws. This Godot 3D client presents backend-supplied outcomes only."
+}

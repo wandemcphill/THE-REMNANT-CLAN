@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./sha256";
 
 /**
  * Supported interactive competition types across the unified TRC Live Arena.
@@ -35,7 +35,7 @@ export type ArenaEventType =
   | "buzzer.locked"
   | "penalty.choice_locked"
   | "penalty.choices_locked"
-  | "penalty.substitution"diff --git a/src/lib/arena/http-handlers.ts b/src/lib/arena/http-handlers.ts
+  | "penalty.substitution"
   | "drop.token_landed"
   | "chase.hot_seat_locked"
   | "chase.chaser_locked"
@@ -111,10 +111,7 @@ export function createArenaEvent<TPayload = Record<string, unknown>>(
   const delayMs = Math.max(0, input.broadcastDelayMs ?? 0);
   const eventId =
     input.eventId?.trim() ||
-    `evt_${createHash("sha256")
-      .update(`${input.matchId}|${input.seq}|${input.idempotencyKey}`)
-      .digest("hex")
-      .slice(0, 24)}`;
+    `evt_${sha256Hex(`${input.matchId}|${input.seq}|${input.idempotencyKey}`).slice(0, 24)}`;
 
   return {
     eventId,

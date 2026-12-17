@@ -1,0 +1,44 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "Funmilayo Kolawole",
+    "gender": 0,
+    "ageYears": 34,
+    "african": 1,
+    "asian": 0,
+    "caucasian": 0,
+    "skin": "young_african_female",
+    "hair": "cornrows",
+    "hairColor": "#161312",
+    "eyes": "darkbrown",
+    "earrings": "pearl_drops",
+    "earringMetal": "gold",
+    "outfit": "set_aso_ebi",
+    "shoes": "heels",
+    "accessories": [
+      "gele",
+      "coral_beads",
+      "bangles",
+      "gold_ring"
+    ],
+    "garmentStyles": {
+      "set_aso_ebi": {
+        "pattern": "damask",
+        "color": "#8A1C32",
+        "color2": "#F5C542"
+      },
+      "gele": {
+        "pattern": "asooke",
+        "color": "#D49E2A",
+        "color2": "#8A1C32"
+      }
+    },
+    "rig": "game_lite",
+    "teeth": "none",
+    "tongue": false,
+    "faceShapes": false,
+    "speechShapes": false,
+    "detail": "low"
+  }
+}
