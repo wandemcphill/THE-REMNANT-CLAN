@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { del, errMsg, get, patch, post, put, rows, upload, type MediaView, type Pillar } from "./api";
 import { useConnections } from "./ConnectionsProvider";
 import { VideoRecorder } from "./VideoRecorder";
+import { QUESTION_SEED } from "@/lib/connections/data/questions";
 import { btnPrimary, btnQuiet, Chip, Field, MediaTile, MultiPick, Notice, Section, Select } from "./ui";
 
 const VIS = [
@@ -15,6 +16,14 @@ const VIS = [
 ];
 const visKey = (p: Pillar) => (p === "love" ? "visLove" : p === "friends" ? "visFriends" : "visNikah");
 const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const INTEREST_CHOICES = QUESTION_SEED.find((q) => q.id === "int-activities")?.options ?? [];
+function toggleCsv(current: string, label: string, max = 20) {
+  const items = csv(current);
+  const at = items.findIndex((x) => x.toLowerCase() === label.toLowerCase());
+  if (at >= 0) items.splice(at, 1);
+  else if (items.length < max) items.push(label);
+  return items.join(", ");
+}
 type P = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 function useRun(refresh: () => Promise<void>) {
@@ -64,7 +73,16 @@ function Basics({ p, run, busy }: Sub & { p: P }) {
         <Field label="Display name"><input className="trc-field min-h-10 w-full rounded-xl px-3" maxLength={40} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></Field>
         <Field label="Headline"><input className="trc-field min-h-10 w-full rounded-xl px-3" maxLength={120} value={f.headline} onChange={(e) => setF({ ...f, headline: e.target.value })} /></Field>
         <div className="sm:col-span-2"><Field label="About me" hint="Do not include phone numbers, social handles or addresses."><textarea className="trc-field w-full rounded-xl p-3 text-sm" rows={4} maxLength={1200} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field></div>
-        <Field label="Interests" hint="Separated by commas"><input className="trc-field min-h-10 w-full rounded-xl px-3" value={f.interests} onChange={(e) => setF({ ...f, interests: e.target.value })} /></Field>
+        <div className="sm:col-span-2">
+          <Field label="Interests" hint="Tap a suggestion or type your own, separated by commas. Up to 20.">
+            <input className="trc-field min-h-10 w-full rounded-xl px-3" value={f.interests} onChange={(e) => setF({ ...f, interests: e.target.value })} />
+          </Field>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {INTEREST_CHOICES.map((label) => (
+              <Chip key={label} active={csv(f.interests).some((x) => x.toLowerCase() === label.toLowerCase())} onClick={() => setF({ ...f, interests: toggleCsv(f.interests, label) })}>{label}</Chip>
+            ))}
+          </div>
+        </div>
         <Field label="Languages" hint="Separated by commas"><input className="trc-field min-h-10 w-full rounded-xl px-3" value={f.languages} onChange={(e) => setF({ ...f, languages: e.target.value })} /></Field>
         <Field label="Country"><Select value={f.countryCode} onChange={(v) => setF({ ...f, countryCode: v, stateRegion: "", city: "" })} options={config.countries.map((x) => ({ value: x.code, label: x.name }))} placeholder="Select…" /></Field>
         <Field label="State / region"><Select value={f.stateRegion} onChange={(v) => setF({ ...f, stateRegion: v, city: "" })} options={(c?.regions ?? []).map((x) => x.name)} placeholder="Select…" /></Field>
@@ -217,7 +235,7 @@ function Questionnaire() {
     } catch (e) { setMsg({ kind: "error", text: errMsg(e) }); }
   }
   return (
-    <Section title="Compatibility questions" hint="Answer what you like, including first dates, family, work, love language, activities such as the gym, track and field, the arcade, the beach and video games, the kinds of video games you play, and the series, films, music and genres you enjoy. Discover can filter on these answers. Someone who has not answered is not treated as a match. A dealbreaker removes you from each other’s results, and nobody ever sees which answers were dealbreakers.">
+    <Section title="Compatibility questions" hint="Answer what you like, including first dates, family, work, love language, interests such as dancing, raves, the gym, track and field, the arcade, the beach and video games, the kinds of video games you play, and the series, films, music and genres you enjoy. Discover can filter on these answers. Someone who has not answered is not treated as a match. A dealbreaker removes you from each other’s results, and nobody ever sees which answers were dealbreakers.">
       {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
       <div className="space-y-4">
         {groups.map(([cat, list]) => (

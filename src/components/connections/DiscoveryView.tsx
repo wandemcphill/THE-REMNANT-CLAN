@@ -202,7 +202,7 @@ function AnswerSearch({ questions, drafts, onChange }: { questions: SearchQuesti
   return (
     <fieldset className="space-y-3 sm:col-span-3 lg:col-span-6">
       <legend className="text-sm font-semibold text-[var(--trc-ink)]">Search by answers</legend>
-      <p className="text-xs text-[var(--trc-ink-muted)]">Use this for a first date, family, where someone hails from, work, love language, activities such as the gym, track and field, the arcade, the beach or video games, the kinds of video games they play, or the series, films, music and genres they enjoy. A blank answer is never a match. You can combine up to 8.</p>
+      <p className="text-xs text-[var(--trc-ink-muted)]">Use this for a first date, family, where someone hails from, work, love language, interests such as dancing, raves, the gym, track and field, the arcade, the beach or video games, the kinds of video games they play, or the series, films, music and genres they enjoy. A blank answer is never a match. You can combine up to 8.</p>
       {drafts.map((d, i) => {
         const q = questions.find((item) => item.id === d.questionId);
         return (

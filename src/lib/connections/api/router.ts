@@ -114,7 +114,8 @@ add("POST", "reports", (c, _p, r) => social.report(c.deps, c.userId, { targetTyp
 // ---------------------------------------------------------------- requests and activities
 add("GET", "requests", async (c) => ({ items: await requests.listMyRequests(c.deps, c.userId) }));
 add("POST", "requests", (c, _p, r) => requests.createRequest(c.deps, c.userId, r.body));
-add("GET", "requests/feed", (c, _p, r) => requests.requestFeed(c.deps, c.userId, { pillar: r.query.get("pillar") ? pillarOf(r.query.get("pillar")) : undefined, category: r.query.get("category") ?? undefined, page: num(r.query.get("page")), pageSize: num(r.query.get("pageSize")) }));
+add("GET", "requests/feed", (c, _p, r) => requests.requestFeed(c.deps, c.userId, { pillar: r.query.get("pillar") ? pillarOf(r.query.get("pillar")) : undefined, category: r.query.get("category") ?? undefined, page: num(r.query.get("page")), pageSize: num(r.query.get("pageSize")), events: r.query.get("events") === "1", eventWhen: r.query.get("eventWhen") ?? undefined, place: r.query.get("place") ?? undefined }));
+add("POST", "events", (c, _p, r) => requests.createEvent(c.deps, c.userId, r.body));
 add("PATCH", "requests/:id", (c, p, r) => requests.editRequest(c.deps, c.userId, p.id, r.body));
 add("POST", "requests/:id/publish", (c, p) => requests.publishRequest(c.deps, c.userId, p.id));
 add("POST", "requests/:id/status", (c, p, r) => requests.setRequestStatus(c.deps, c.userId, p.id, oneOf(r.body.status, ["paused", "completed", "cancelled"] as const, "status")));

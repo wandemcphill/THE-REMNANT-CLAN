@@ -36,7 +36,7 @@ describe("Questionnaire", () => {
     const activities = w.store.all("questions").find((x) => x.id === "int-activities")!;
     expect(activities.prompt).toBe("Admin kept this");
     expect(activities.options.slice(0, 2)).toEqual(["Football", "Gym"]);
-    for (const option of ["Track and field", "Arcade", "Beach going", "Video games"]) expect(activities.options).toContain(option);
+    for (const option of ["Track and field", "Arcade", "Beach going", "Video games", "Dancing", "Rave", "Cooking", "Hiking"]) expect(activities.options).toContain(option);
     expect(activities.pillars).toEqual(expect.arrayContaining(["friends", "love", "nikah"]));
     const games = w.store.all("questions").find((x) => x.id === "vg-types")!;
     expect(games.options).toEqual(expect.arrayContaining(["Sports", "Football", "Fighting", "Shooter", "Racing", "Battle royale", "Role-playing", "Adventure", "Strategy", "Simulation", "Puzzle", "Party", "Horror", "Rhythm", "Card and board", "Mobile"]));
@@ -195,15 +195,15 @@ describe("Questionnaire", () => {
     expect(await ids({ pillar: "love", answers: [{ questionId: "vg-types", values: ["Puzzle"] }] })).toEqual([gymOnly]);
     const love = (await w.ok(me, "GET", "questions?pillar=love")).data as Array<{ id: string; options?: string[] }>;
     const activities = love.find((q) => q.id === "int-activities");
-    expect(activities?.options).toEqual(expect.arrayContaining(["Gym", "Track and field", "Arcade", "Beach going", "Video games"]));
+    expect(activities?.options).toEqual(expect.arrayContaining(["Gym", "Track and field", "Arcade", "Beach going", "Video games", "Dancing", "Rave", "Clubbing", "Concerts", "Cooking", "Art", "Reading"]));
     expect(love.some((q) => q.id === "vg-types")).toBe(true);
-    await w.ok(me, "PATCH", "profile", { friendshipCategories: ["gym", "track_field", "arcade", "beach", "video_games", "gaming"] });
+    await w.ok(me, "PATCH", "profile", { friendshipCategories: ["gym", "track_field", "arcade", "beach", "dancing", "rave", "video_games", "gaming"] });
     const mine = w.store.all("profiles").find((p) => p.userId === me)!;
-    expect(mine.friendshipCategories).toEqual(["gym", "track_field", "arcade", "beach", "video_games", "gaming"]);
-    for (const id of ["gym", "track_field", "arcade", "beach", "video_games", "gaming"]) {
+    expect(mine.friendshipCategories).toEqual(["gym", "track_field", "arcade", "beach", "dancing", "rave", "video_games", "gaming"]);
+    for (const id of ["gym", "track_field", "arcade", "beach", "dancing", "rave", "video_games", "gaming"]) {
       expect(DEFAULT_CONFIG.categories.friendship.some((c) => c.id === id)).toBe(true);
     }
-    for (const id of ["req_gym", "req_track_field", "req_arcade", "req_beach", "req_gaming", "req_video_games"]) {
+    for (const id of ["req_gym", "req_track_field", "req_arcade", "req_beach", "req_dancing", "req_rave", "req_gaming", "req_video_games"]) {
       expect(DEFAULT_CONFIG.categories.request.some((c) => c.id === id)).toBe(true);
     }
   });

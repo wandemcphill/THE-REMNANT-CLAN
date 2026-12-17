@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LIMITS } from "../settings";
-import { DAY, makeWorld, uid, type World } from "../testing/harness";
+import { DAY, makeWorld, T0, uid, type World } from "../testing/harness";
 
 let w: World;
 beforeEach(async () => { w = await makeWorld(); });
@@ -96,6 +96,68 @@ describe("Requests lifecycle", () => {
     await w.ok(sub, "POST", `requests/${reqId}/interests`, { message: "hello there" });
     await w.ok(owner, "POST", "blocks", { targetId: sub });
     expect((await w.ok(owner, "GET", `requests/${reqId}/interests`)).items).toHaveLength(0);
+  });
+});
+
+describe("Events", () => {
+  const eventProduct = (code: string, key: string, price: number) => w.store.insert("products", {
+    code, name: code, category: "event", description: "", priceTrc: price, durationDays: 14, entitlementKey: key,
+    limits: {}, maxPerDay: 5, refundPolicy: "full_before_use", displayPrices: {}, isActive: true, updatedBy: null, updatedAt: T0,
+  } as never);
+  const post = (u: string, extra: Record<string, unknown> = {}) => w.api(u, "POST", "events", {
+    category: "req_event_hangout", title: "Looking for a hangout", description: "Come through", eventPlace: "Lekki Conservation Centre", eventWhen: "weekend", ...extra,
+  });
+
+  it("gives one free live event, then charges an Event listing before another can go up", async () => {
+    const host = await w.member(1);
+    const viewer = await w.member(2);
+    await eventProduct("event_standard", "event_standard", 30);
+    const first = await post(host);
+    expect(first.status).toBe(200);
+    expect(first.body.eventPlace).toBe("Lekki Conservation Centre");
+    expect(first.body.eventWhen).toBe("weekend");
+    const events = await w.ok(viewer, "GET", "requests/feed?events=1");
+    expect(feedIds(events)).toEqual([first.body.id]);
+    expect(feedIds(await w.ok(viewer, "GET", "requests/feed"))).toEqual([]);
+    const blocked = await post(host, { title: "Another hangout", eventPlace: "Lekki" });
+    expect(blocked.status).toBe(402);
+    expect(blocked.body.code).toBe("event_limit");
+    expect(w.store.ledger.revenue()).toBe(0);
+    w.store.ledger.setBalance(host, 30);
+    expect((await w.api(host, "POST", "purchases", { productCode: "event_standard", idempotencyKey: "event-list-0001" })).status).toBe(200);
+    expect(w.store.ledger.balanceOf(host)).toBe(0);
+    expect(w.store.ledger.revenue()).toBe(30);
+    expect((await post(host, { title: "Rave this month", category: "req_event_rave", eventPlace: "Lagos", eventWhen: "month" })).status).toBe(200);
+  });
+
+  it("sells featured placement without showing the event to someone who is blocked or abroad", async () => {
+    const host = await w.member(1);
+    const other = await w.member(3);
+    const viewer = await w.member(2);
+    await eventProduct("event_featured", "event_featured", 100);
+    w.store.ledger.setBalance(host, 100);
+    expect((await post(host, { tier: "featured", title: "Club this weekend", category: "req_event_club", eventPlace: "Victoria Island" })).body.code).toBe("entitlement_required");
+    expect((await w.api(host, "POST", "purchases", { productCode: "event_featured", idempotencyKey: "event-feat-0001" })).status).toBe(200);
+    const featured = await post(host, { tier: "featured", title: "Club this weekend", category: "req_event_club", eventPlace: "Victoria Island" });
+    const standard = await post(other, { title: "Beach hangout", eventPlace: "Elegushi" });
+    const feed = (await w.ok(viewer, "GET", "requests/feed?events=1")).items as Array<{ id: string; featured: boolean }>;
+    expect(feed.map((x) => x.id)).toEqual([featured.body.id, standard.body.id]);
+    expect(feed[0].featured).toBe(true);
+    await w.ok(viewer, "POST", "blocks", { targetId: host });
+    expect(feedIds(await w.ok(viewer, "GET", "requests/feed?events=1"))).toEqual([standard.body.id]);
+    await w.ok(viewer, "PATCH", "profile", { countryCode: "GH" });
+    expect(feedIds(await w.ok(viewer, "GET", "requests/feed?events=1"))).toEqual([]);
+  });
+
+  it("finds a Senegal trip by place, and a weekend ask leaves the board when the weekend ends", async () => {
+    const host = await w.member(1);
+    const viewer = await w.member(2);
+    const trip = await w.ok(host, "POST", "events", { category: "req_event_travel", title: "Looking for travel buddies to Senegal", description: "Holiday", eventPlace: "Senegal", eventWhen: "weekend" });
+    expect(feedIds(await w.ok(viewer, "GET", "requests/feed?events=1&place=senegal"))).toEqual([trip.id]);
+    expect(feedIds(await w.ok(viewer, "GET", "requests/feed?events=1&place=lekki"))).toEqual([]);
+    expect((await w.api(host, "POST", "events", { category: "req_event_party", title: "Old party", description: "x", eventPlace: "Ikeja", eventWhen: "date", eventOn: "2020-01-01" })).status).toBe(400);
+    w.advance(5 * DAY);
+    expect(feedIds(await w.ok(viewer, "GET", "requests/feed?events=1"))).toEqual([]);
   });
 });
 

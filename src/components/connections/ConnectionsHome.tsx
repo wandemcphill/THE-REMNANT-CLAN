@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Compass, Handshake, Heart, MessageCircle, Moon, Radar, Users } from "lucide-react";
+import { CalendarDays, Compass, Handshake, Heart, MessageCircle, Moon, Radar, Users } from "lucide-react";
 import { get, rows } from "./api";
 import { useConnections } from "./ConnectionsProvider";
 import { Chip, Notice, Section } from "./ui";
@@ -11,6 +11,7 @@ const CARDS = [
   { href: "/connections/love", title: "Love", body: "Meet people looking for a real relationship.", Icon: Heart },
   { href: "/connections/friends", title: "Friends", body: "Find friends and join activities.", Icon: Users },
   { href: "/connections/requests", title: "Requests", body: "Post what you are looking for, or respond to others.", Icon: Compass },
+  { href: "/connections/events", title: "Events", body: "Find a hangout, party, rave, club night, or travel buddies. Your first listing is free.", Icon: CalendarDays },
   { href: "/connections/nikah", title: "Nikah", body: "Marriage-minded introductions, with optional Wali involvement.", Icon: Moon },
   { href: "/connections/introductions", title: "Introductions", body: "Introduce two people. Both must agree.", Icon: Handshake },
   { href: "/connections/blueprint", title: "Blueprint", body: "Describe who you hope to meet and get alerts when someone fits.", Icon: Radar },
