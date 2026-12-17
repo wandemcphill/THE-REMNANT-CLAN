@@ -342,6 +342,8 @@ export function LiveArenaSpectatorShell({
             reactionSlot={chaseReactionSlot}
             postMatchSlot={chasePostMatchSlot}
           />
+        ) : stage.gameType === "penalty_clash" && !("board" in stage) && stage.projection.penaltyShootout && matchId ? (
+          <PenaltyClashMatchRoom matchId={matchId} viewerUserId={viewerUserId} />
         ) : stage.gameType === "penalty_clash" && !("board" in stage) && stage.projection.penaltyRound ? (
           <PenaltyClashStage
             projection={stage.projection.penaltyRound}
@@ -353,8 +355,6 @@ export function LiveArenaSpectatorShell({
           />
         ) : stage.gameType === "dice_race" && !("board" in stage) ? (
           <DiceRaceStage
-        ) : stage.gameType === "penalty_clash" && !("board" in stage) && stage.projection.penaltyShootout && matchId ? (
-          <PenaltyClashMatchRoom matchId={matchId} viewerUserId={viewerUserId} />
             state={stage.state}
             playerNames={playerNames}
             mode={mode}
