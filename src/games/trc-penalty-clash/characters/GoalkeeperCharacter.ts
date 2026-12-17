@@ -14,7 +14,14 @@ import {
   type LoadedCharacterRig,
 } from './CharacterLoader';
 import { MixamoAnimationController } from './MixamoAnimationController';
-import { locomotionTimeScale, stepGroundSpeed, strafeClipForWorldX } from './MixamoAssetManifest';
+import {
+  clipPlaybackForContact,
+  keeperSaveClip,
+  locomotionTimeScale,
+  SOCCER_CLIP_CUE,
+  stepGroundSpeed,
+  strafeClipForWorldX,
+} from './MixamoAssetManifest';
 import {
   applyProceduralBoneOffsets,
   evaluateGoalkeeperDivePose,
@@ -57,7 +64,7 @@ export class GoalkeeperCharacter {
       this.rig = rig;
       this.bodyPivot.add(rig.root);
       this.anim = new MixamoAnimationController(rig.modelRoot, rig.clips);
-      this.anim.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.12 });
+      this.anim.play(this.readyClip(), { fadeDuration: 0.12 });
       applyAppearanceToRig(this.rig, this.appearance, 'goalkeeper');
 
       this.unsubSecondary = onSecondaryMixamoClipsReady((extraClips) => {
@@ -90,16 +97,22 @@ export class GoalkeeperCharacter {
     this.bodyPivot.position.set(0, 0, 0);
     this.bodyPivot.rotation.set(0, 0, 0);
     this.speedSample.copy(this.group.position);
-    this.anim?.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.2, timeScale: 0.9 });
+    this.anim?.play(this.readyClip(), { fadeDuration: 0.2, timeScale: 0.9 });
+  }
+
+  private readyClip(): 'keeper_idle' | 'offensive_idle' | 'idle' {
+    if (this.anim?.hasClip('keeper_idle')) return 'keeper_idle';
+    if (this.anim?.hasClip('offensive_idle')) return 'offensive_idle';
+    return 'idle';
   }
 
   private playReady(dt: number, locked: boolean): void {
     if (!this.anim) return;
-    const ready = this.anim.hasClip('offensive_idle');
-    this.anim.play(ready ? 'offensive_idle' : 'idle', { fadeDuration: 0.3, timeScale: locked ? 1 : 0.92 });
+    const ready = this.readyClip();
+    this.anim.play(ready, { fadeDuration: 0.3, timeScale: locked ? 1 : 0.92 });
     this.anim.update(dt);
-    // Offensive Idle is already the crouch. Adding the procedural crouch on top of it folds the knees twice.
-    if (this.rig && !ready) {
+    // Keeper idle and offensive idle are already crouched. A second crouch folds the knees.
+    if (this.rig && ready === 'idle') {
       applyProceduralBoneOffsets(this.rig.bones, evaluateGoalkeeperReadyPose(this.idleElapsed), locked ? 0.7 : 0.4);
     }
   }
@@ -114,9 +127,44 @@ export class GoalkeeperCharacter {
     this.playReady(dt, locked);
   }
 
+  /**
+   * The recorded dive keeps its hip travel, so the group stays on the goal line.
+   * The clip is started early enough that its landing meets the ball, then held on the get-up.
+   */
+  private playRecordedSave(
+    dt: number,
+    t: number,
+    impactTime: number,
+    clip: 'keeper_dive_right' | 'keeper_dive_left' | 'keeper_block' | 'keeper_leap',
+  ): void {
+    const cue = SOCCER_CLIP_CUE[clip];
+    const play = clipPlaybackForContact(cue.contactSec, impactTime);
+    const clipEnd = play.startSec + cue.durationSec / play.timeScale;
+    this.group.position.set(0, 0, this.startPos.z);
+    this.group.rotation.set(0, 0, 0);
+    this.bodyPivot.position.set(0, 0, 0);
+    this.bodyPivot.rotation.set(0, 0, 0);
+    this.speedSample.copy(this.group.position);
+    if (!this.anim) return;
+    if (t < play.startSec) {
+      this.playReady(dt, true);
+      return;
+    }
+    this.anim.play(clip, {
+      fadeDuration: 0.16,
+      timeScale: t < clipEnd ? play.timeScale : 0,
+    });
+    this.anim.update(dt);
+  }
+
   public updateReveal(dt: number, t: number, reveal: AuthorisedRevealPayload): void {
     const contactTime = reveal.timing.approachDurationSec + reveal.timing.kickSwingDurationSec * 0.55;
     const dive = reveal.goalkeeperDive;
+    const saveClip = keeperSaveClip(dive.direction, dive.height);
+    if (this.anim?.hasClip(saveClip)) {
+      this.playRecordedSave(dt, t, contactTime + reveal.ballTrajectory.flightDurationSec, saveClip);
+      return;
+    }
     const diveStart = contactTime + dive.reactionDelaySec;
     const diveEnd = diveStart + dive.diveDurationSec;
     const recoveryEnd = diveEnd + dive.recoveryDurationSec;

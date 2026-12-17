@@ -5,7 +5,7 @@ referenced in place) or generated at runtime.
 
 | Need | Source | Path / mechanism |
 | --- | --- | --- |
-| Humanoid characters and locomotion/idle/gesture animations | Mixamo FBX already shipped with TRC (Danfo/world pipeline) | `/assets/mixamo/raw/*`, `/assets/mixamo/packs/*`. The skinned mesh is `Idle Transition (1).fbx`. Played clips are the locomotion idle/walk/run, Offensive Idle, the fast strafe, jump, and the gesture clips listed in `MixamoAssetManifest.ts`. Briefcase idle, Brutal To Happy Walking, and Pick Up Item are on disk and are not played. |
+| Humanoid characters and locomotion/idle/gesture animations | Mixamo FBX already shipped with TRC, plus the supplied soccer pack | The skinned mesh is still `/assets/mixamo/raw/Idle Transition (1).fbx`. The penalty kick, both diving saves, the body block, the high leap, the keeper idle, and the jog are the animation-only files in `/assets/trc-penalty-clash/motions/`. |
 | Stadium | Stadium GLBs already shipped with TRC | `/assets/world/sports/soccer-stadium.glb`, `/assets/world/sports/small-football-stadium.glb` |
 | Pitch, goal, net, ball skins, kit colours, crowd, lighting, time-of-day/season variants | Procedural Three.js geometry, canvas textures | built in code (`stadium/`, `characters/`, `engine/`) |
 | Trophy and ceremony effects | Procedural geometry and particles | built in code |
