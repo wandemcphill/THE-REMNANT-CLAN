@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T19:00:00.000Z",
+  "updatedAt": "2026-12-17T19:20:00.000Z",
   "assets": [
     {
       "id": "japa.furniture_appliance.wooden_crate_01",
@@ -4488,16 +4488,16 @@
           "far-box"
         ]
       },
-    "collision": {
-      "available": false,
-      "path": null
-    },
-    "cityTags": [
-      "lagos"
-    ],
-    "environmentTags": [
-      "surulere"
-    ],
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere"
+      ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4559,16 +4559,16 @@
           "far-box"
         ]
       },
-    "collision": {
-      "available": false,
-      "path": null
-    },
-    "cityTags": [
-      "lagos"
-    ],
-    "environmentTags": [
-      "surulere"
-    ],
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere"
+      ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4630,16 +4630,16 @@
           "far-box"
         ]
       },
-    "collision": {
-      "available": false,
-      "path": null
-    },
-    "cityTags": [
-      "lagos"
-    ],
-    "environmentTags": [
-      "surulere"
-    ],
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere"
+      ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4701,16 +4701,16 @@
           "far-box"
         ]
       },
-    "collision": {
-      "available": false,
-      "path": null
-    },
-    "cityTags": [
-      "lagos"
-    ],
-    "environmentTags": [
-      "surulere"
-    ],
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere"
+      ],
       "flags": {
         "drivable": false,
         "hasInterior": true,
@@ -4772,16 +4772,16 @@
           "far-box"
         ]
       },
-    "collision": {
-      "available": false,
-      "path": null
-    },
-    "cityTags": [
-      "lagos"
-    ],
-    "environmentTags": [
-      "surulere"
-    ],
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere"
+      ],
       "flags": {
         "drivable": false,
         "hasInterior": false,
@@ -4843,16 +4843,16 @@
           "far-box"
         ]
       },
-    "collision": {
-      "available": false,
-      "path": null
-    },
-    "cityTags": [
-      "lagos"
-    ],
-    "environmentTags": [
-      "surulere"
-    ],
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere"
+      ],
       "flags": {
         "drivable": false,
         "hasInterior": false,
@@ -4875,6 +4875,1302 @@
         "attributionRequired": "yes",
         "redistributionStandalone": "no",
         "notes": "Authorized by the project owner on 2026-12-17 for use inside TRC. Not a standalone redistributable pack. Surulere author: Melange Studio Games."
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_2lane_faded",
+      "name": "Surulere faded two-way",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_TwoWay_Faded.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_TwoWay_Faded.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_TwoWay_Faded.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 68796,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_junction_pad",
+      "name": "Surulere junction pad",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Junction_Pad_8m.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Junction_Pad_8m.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Junction_Pad_8m.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 72908,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_corner_90",
+      "name": "Surulere 90-degree corner",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Corner90_R8.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Corner90_R8.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Corner90_R8.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 83964,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_zebra",
+      "name": "Surulere worn zebra crossing",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Zebra_Worn_7m.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Zebra_Worn_7m.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Zebra_Worn_7m.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 53148,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_bus_bay",
+      "name": "Surulere bus bay",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusBay_10m.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusBay_10m.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusBay_10m.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 80396,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_bus_pull",
+      "name": "Surulere bus-stop pull-off",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusStop_Pulloff.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusStop_Pulloff.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusStop_Pulloff.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 98396,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_edge_curb",
+      "name": "Surulere black-and-white curb",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_curb_bw.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_curb_bw.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_curb_bw.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 71868,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_open_drain",
+      "name": "Surulere open drain",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_open_drain.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_open_drain.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_open_drain.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 73388,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_kerb",
+      "name": "Surulere kerb",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_KerbBW.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_KerbBW.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_KerbBW.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 75788,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_gutter",
+      "name": "Surulere covered gutter",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_Gutter_Covered.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_Gutter_Covered.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_Gutter_Covered.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 70108,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_bollard",
+      "name": "Surulere bollard",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Bollard_BW.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Bollard_BW.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Bollard_BW.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 51132,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_painted_divider",
+      "name": "Surulere painted divider",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Div_painted.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Div_painted.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Div_painted.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 57548,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_parking_bay",
+      "name": "Surulere parking bay",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Parking_Bay.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Parking_Bay.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Parking_Bay.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 65052,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_street_sign",
+      "name": "Surulere street sign",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Street_Sign.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Street_Sign.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Street_Sign.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 65148,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_pothole",
+      "name": "Surulere pothole decal",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Pothole_Decal.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Pothole_Decal.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Pothole_Decal.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 50508,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_sand_patch",
+      "name": "Surulere sand patch",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Sand_Patch_A.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Sand_Patch_A.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Sand_Patch_A.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 68860,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_shoulder",
+      "name": "Surulere shoulder lane",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shoulder_Lane.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shoulder_Lane.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shoulder_Lane.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 50604,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
+      }
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_shrub",
+      "name": "Surulere road shrub",
+      "category": "road_infrastructure",
+      "publisher": "Melange Studio Games",
+      "originalCreator": "Melange Studio Games",
+      "sourcePageUrl": "https://github.com/wandemcphill/TRC-DANFO",
+      "downloadSourceUrl": null,
+      "licence": {
+        "name": "owner-authorized",
+        "version": null,
+        "evidencePath": "japa/evidence/inherited-owner-authorized.txt",
+        "evidenceUrl": null,
+        "commercialUse": "yes",
+        "modification": "yes",
+        "attributionRequired": "yes",
+        "redistributionStandalone": "no",
+        "notes": "Surulere road piece. Authorized by the project owner on 2026-12-17 for use inside TRC. Author: Melange Studio Games."
+      },
+      "dateAcquired": "2026-12-17T19:20:00.000Z",
+      "localSourcePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shrub.fbx",
+      "localRuntimePath": "public/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shrub.fbx",
+      "publicRuntimeUrl": "/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shrub.fbx",
+      "checksumSha256": null,
+      "fileFormat": "fbx",
+      "fileSizeBytes": 55212,
+      "triangleCount": null,
+      "textures": {
+        "count": null,
+        "maxResolutionPx": null
+      },
+      "dimensions": {
+        "widthM": null,
+        "heightM": null,
+        "depthM": null,
+        "units": "meters"
+      },
+      "materials": [],
+      "rig": {
+        "hasSkeleton": false,
+        "hasAnimations": false,
+        "animationNames": [],
+        "notes": null
+      },
+      "lod": {
+        "available": true,
+        "levels": [
+          "near-mesh",
+          "far-box"
+        ]
+      },
+      "collision": {
+        "available": false,
+        "path": null
+      },
+      "cityTags": [
+        "lagos"
+      ],
+      "environmentTags": [
+        "surulere",
+        "road-kit"
+      ],
+      "validationStatus": "validated",
+      "optimisationStatus": "skipped",
+      "approvalStatus": "approved",
+      "concerns": [],
+      "flags": {
+        "drivable": false,
+        "hasInterior": false,
+        "animated": false
       }
     }
   ]
