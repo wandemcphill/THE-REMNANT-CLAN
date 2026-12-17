@@ -946,7 +946,7 @@ export class JapaEngine {
       if (this.destroyed || loadToken !== this.npcLoadGen) return;
 
       const veh = vehicles[i];
-      const transitBody = veh ? transitBodyForAsset(veh.assetId) : null;
+      const transitBody = veh ? transitBodyForAsset(veh.rig.assetId) : null;
       if (veh && transitBody) {
         try {
           const mesh = await createNormalizedModelInstance(transitBody, this.isSoftwareGl);

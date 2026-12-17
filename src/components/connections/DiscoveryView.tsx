@@ -13,9 +13,14 @@ interface SearchQuestion { id: string; category: string; type: string; prompt: s
 interface AnswerDraft { questionId: string; values: string[]; text: string; min: string; max: string }
 const blankAnswer = (questionId = ""): AnswerDraft => ({ questionId, values: [], text: "", min: "", max: "" });
 
-function answerPayload(drafts: AnswerDraft[], questions: SearchQuestion[]) {
+type AnswerFilter =
+  | { questionId: string; contains: string }
+  | { questionId: string; values: string[] }
+  | { questionId: string; min?: number; max?: number };
+
+function answerPayload(drafts: AnswerDraft[], questions: SearchQuestion[]): AnswerFilter[] {
   const byId = new Map(questions.map((q) => [q.id, q]));
-  return drafts.flatMap((d) => {
+  return drafts.flatMap((d): AnswerFilter[] => {
     const q = byId.get(d.questionId);
     if (!q) return [];
     if (q.type === "short_text" || q.type === "long_text") return d.text.trim().length >= 2 ? [{ questionId: q.id, contains: d.text.trim() }] : [];

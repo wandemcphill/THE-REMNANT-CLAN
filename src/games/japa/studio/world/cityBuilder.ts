@@ -40,6 +40,7 @@ export interface ActiveWorldNpc {
 export interface ActiveVehicleInstance {
   configIndex: number;
   vehicleId: string;
+  assetId: string;
   displayName: string;
   profileId: string;
   araVehicle?: AraVehicleSpec;
@@ -366,7 +367,7 @@ export function buildCityDistrict(
     x: number,
     z: number,
     rotationY: number,
-    url = roadUrl,
+    url: string = roadUrl,
     width = roadWidth,
     y = 0.03,
   ) => {
@@ -1482,6 +1483,7 @@ export function buildCityDistrict(
     return {
       configIndex: idx,
       vehicleId: vc.vehicleId,
+      assetId: vc.assetId,
       displayName: vc.displayName,
       profileId: vc.profileId,
       araVehicle: vc.araVehicle,

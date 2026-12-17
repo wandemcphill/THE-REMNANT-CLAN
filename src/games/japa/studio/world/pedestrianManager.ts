@@ -238,9 +238,11 @@ export class PedestrianCrowdManager {
         if (!agent) break;
         const entry = this.visuals.get(agent.id);
         if (!entry) break;
+        const preset = agent.appearance.araPreset;
+        if (!preset) break;
         entry.rig.root.userData.araPending = true;
         try {
-          const controller = await loadAraCharacter(agent.appearance.araPreset, {
+          const controller = await loadAraCharacter(preset, {
             role: 'npc',
             isSoftwareGl: this.araSoftwareGl,
           });
