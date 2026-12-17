@@ -15,7 +15,13 @@ import {
   type LoadedCharacterRig,
 } from './CharacterLoader';
 import { MixamoAnimationController } from './MixamoAnimationController';
-import { chooseApproachClip, locomotionTimeScale, stepGroundSpeed } from './MixamoAssetManifest';
+import {
+  chooseApproachClip,
+  kickTimeScale,
+  locomotionTimeScale,
+  SOCCER_CLIP_CUE,
+  stepGroundSpeed,
+} from './MixamoAssetManifest';
 import {
   applyProceduralBoneOffsets,
   evaluateShooterKickPose,
@@ -30,6 +36,14 @@ import {
   type PlayerIdentity,
   type RunUpStyle,
 } from '../types';
+
+/**
+ * The jump file is 2.17 s. The body is in the air only around 0.8–1.2 s and has landed
+ * (hips back near walk height) by 1.35 s of clip time. 1.35 / 1.25 = 1.08 s on the clock,
+ * then the walk-off starts. The standing recovery at the end of the file is not played.
+ */
+const GOAL_LEAP_TIMESCALE = 1.25;
+const GOAL_LEAP_SEC = 1.08;
 
 export function computeRunUpProgress(style: RunUpStyle, uRaw: number): number {
   const u = Math.max(0, Math.min(1, uRaw));
@@ -161,7 +175,16 @@ export class ShooterCharacter {
     this.group.position.copy(this.startPos);
     this.group.rotation.set(0, this.startYaw, 0);
     this.speedSample.copy(this.group.position);
+    this.setFootMirror(false);
     this.anim?.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.2, timeScale: 1 });
+  }
+
+  /** The penalty-kick clip is right-footed. Mirroring the rig swaps the foot without flipping the run. */
+  private setFootMirror(leftFooted: boolean): void {
+    if (!this.rig) return;
+    const scale = this.rig.modelRoot.scale;
+    const width = Math.abs(scale.x) || Math.abs(scale.y) || 1;
+    scale.x = leftFooted ? -width : width;
   }
 
   public updateIdle(dt: number, locked: boolean): void {
@@ -188,6 +211,12 @@ export class ShooterCharacter {
     const shotMeta = getZoneMetadata(reveal.revealedShooterZone);
     const aimBiasX = shotMeta.worldCenter.x / 2.35;
     const sideSign = reveal.dominantFoot === 'right' ? -1 : 1;
+    const impactTime = contactTime + reveal.ballTrajectory.flightDurationSec;
+    if (this.anim?.hasClip('penalty_kick') && t < impactTime) {
+      this.playRecordedKick(dt, t, reveal, approachDur, contactTime, sideSign);
+      return;
+    }
+    this.setFootMirror(false);
 
     if (t < approachDur) {
       const u = Math.min(1, Math.max(0, t / approachDur));
@@ -228,7 +257,6 @@ export class ShooterCharacter {
     }
 
     // Post-shot celebration or reaction. Hold the strike until the ball arrives.
-    const impactTime = contactTime + reveal.ballTrajectory.flightDurationSec;
     const postT = t - impactTime;
     const isGoal = reveal.officialOutcome === 'GOAL';
 
@@ -249,22 +277,23 @@ export class ShooterCharacter {
       }
       return;
     }
-    if (isGoal && postT < 2.2) {
+    if (isGoal && postT < GOAL_LEAP_SEC) {
       this.group.rotation.y = Math.PI * 0.4;
       this.speedSample.copy(this.group.position);
       if (this.anim) {
         const leap = this.anim.hasClip('jump') ? 'jump' : 'happy_hand_gesture';
-        this.anim.play(leap, { fadeDuration: 0.18, timeScale: 1 });
+        this.anim.play(leap, { fadeDuration: 0.18, timeScale: GOAL_LEAP_TIMESCALE });
         this.anim.update(dt);
       }
     } else if (isGoal) {
-      const jog = Math.min(1, (postT - 2.2) / 1.3);
-      this.group.position.x = this.followThroughPos.x + jog * 1.5;
-      this.group.position.z = this.followThroughPos.z - jog * 0.75;
+      const jogU = Math.min(1, (postT - GOAL_LEAP_SEC) / 1.15);
+      this.group.position.x = this.followThroughPos.x + jogU * 1.5;
+      this.group.position.z = this.followThroughPos.z - jogU * 0.75;
       this.group.rotation.y = Math.PI * 0.4;
       if (this.anim) {
         const speed = stepGroundSpeed(this.speedSample, this.group.position, dt);
-        this.anim.play('walking', { fadeDuration: 0.24, timeScale: locomotionTimeScale(speed, 'walking') });
+        const jogClip = this.anim.hasClip('jog_forward') ? 'jog_forward' : 'walking';
+        this.anim.play(jogClip, { fadeDuration: 0.24, timeScale: locomotionTimeScale(speed, jogClip) });
         this.anim.update(dt);
       }
     } else {
@@ -276,6 +305,42 @@ export class ShooterCharacter {
         this.anim.update(dt);
       }
     }
+  }
+
+  /**
+   * The recorded penalty kick includes the run and the strike. Contact in the file is at 1.17 s.
+   */
+  private playRecordedKick(
+    dt: number,
+    t: number,
+    reveal: AuthorisedRevealPayload,
+    approachDur: number,
+    contactTime: number,
+    sideSign: number,
+  ): void {
+    const cue = SOCCER_CLIP_CUE.penalty_kick;
+    const timeScale = kickTimeScale(cue.contactSec, contactTime);
+    const kickEnd = cue.durationSec / timeScale;
+
+    if (t < approachDur) {
+      const u = Math.min(1, Math.max(0, t / approachDur));
+      const prog = computeRunUpProgress(reveal.runUpStyle, u);
+      this.group.position.lerpVectors(this.startPos, this.strikePos, prog);
+      const arcAmp = reveal.runUpStyle === 'angled' ? 0.45 : 0.22;
+      this.group.position.x += sideSign * Math.sin(prog * Math.PI) * arcAmp;
+      this.group.rotation.y = this.startYaw - sideSign * prog * 0.14;
+    } else {
+      const postContact = Math.max(0, (t - contactTime) / 0.52);
+      this.group.position.lerpVectors(this.strikePos, this.followThroughPos, Math.min(1, postContact));
+      this.group.rotation.y = this.startYaw - sideSign * 0.14;
+    }
+    this.speedSample.copy(this.group.position);
+    this.setFootMirror(reveal.dominantFoot === 'left');
+    this.anim?.play('penalty_kick', {
+      fadeDuration: 0.16,
+      timeScale: t < kickEnd ? timeScale : 0,
+    });
+    this.anim?.update(dt);
   }
 
   private playApproach(style: RunUpStyle, paused: boolean, dt: number): void {

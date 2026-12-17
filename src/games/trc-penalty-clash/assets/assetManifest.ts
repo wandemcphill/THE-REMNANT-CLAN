@@ -53,6 +53,13 @@ export const PENALTY_ASSET_PATHS = {
     beingCocky: `${MIXAMO_BASE_URL}/packs/gestures/being cocky.fbx`,
     shakingHeadNo: `${MIXAMO_BASE_URL}/packs/gestures/shaking head no.fbx`,
     relievedSigh: `${MIXAMO_BASE_URL}/packs/gestures/relieved sigh.fbx`,
+    penaltyKick: `${ASSET_BASE_URL}/motions/soccer-penalty-kick.fbx`,
+    keeperIdle: `${ASSET_BASE_URL}/motions/keeper-idle.fbx`,
+    keeperDiveRight: `${ASSET_BASE_URL}/motions/keeper-dive-right.fbx`,
+    keeperDiveLeft: `${ASSET_BASE_URL}/motions/keeper-dive-left.fbx`,
+    keeperBlock: `${ASSET_BASE_URL}/motions/keeper-body-block.fbx`,
+    keeperLeap: `${ASSET_BASE_URL}/motions/keeper-leap.fbx`,
+    jogForward: `${ASSET_BASE_URL}/motions/jog-forward.fbx`,
   },
   stadium: {
     soccerStadium: `${STADIUM_BASE_URL}/soccer-stadium.glb`,
@@ -109,7 +116,7 @@ export const PENALTY_ASSET_MANIFEST: readonly PenaltyAssetRecord[] = [
     sourceRepo: 'https://github.com/wandemcphill/TRC-DANFO.git',
     sourcePath: 'public/assets/mixamo/packs/locomotion/jump.fbx',
     format: 'fbx',
-    notes: 'Played whole, in place, on a goal. The 52 cm rise is in the hips track, so cutting it into a walk pops.',
+    notes: 'Played through the landing (about 1.1 s), then the locomotion walk. The standing recovery at the end of the file is skipped.',
   },
   {
     id: 'mixamo-locomotion-left-strafe',

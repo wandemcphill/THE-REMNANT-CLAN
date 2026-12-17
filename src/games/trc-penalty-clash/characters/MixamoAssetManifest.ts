@@ -9,6 +9,9 @@
  *  - Pick Up Item — the hips travel 5.1 m, so an in-place playback skates past the trophy
  *  - Idle Transition — a 2.9 s non-looping blend (19° seam). It is only the skinned mesh.
  *  - left/right strafe walking — 1.6 m/s. A penalty dive is about 4.3 m/s, which is the fast strafe.
+ *
+ * Soccer clips in `/assets/trc-penalty-clash/motions` are Mixamo animation-only FBX (7700, mixamorig, no mesh).
+ * The with-skin duplicates and the FBX 6100 Y Bot were not used. Stand To Roll travels 4.3 m forward, so it is not a dive.
  */
 
 import * as THREE from 'three';
@@ -28,7 +31,14 @@ export type MixamoClipKey =
   | 'happy_hand_gesture'
   | 'being_cocky'
   | 'shaking_head'
-  | 'relieved_sigh';
+  | 'relieved_sigh'
+  | 'penalty_kick'
+  | 'keeper_idle'
+  | 'keeper_dive_right'
+  | 'keeper_dive_left'
+  | 'keeper_block'
+  | 'keeper_leap'
+  | 'jog_forward';
 
 export interface MixamoClipEntry {
   key: MixamoClipKey;
@@ -55,7 +65,48 @@ export const MIXAMO_CLIP_MANIFEST: readonly MixamoClipEntry[] = [
   { key: 'being_cocky', url: PENALTY_ASSET_PATHS.mixamo.beingCocky, tier: 'secondary', inPlaceRoot: true, loop: true },
   { key: 'shaking_head', url: PENALTY_ASSET_PATHS.mixamo.shakingHeadNo, tier: 'secondary', inPlaceRoot: true, loop: true },
   { key: 'relieved_sigh', url: PENALTY_ASSET_PATHS.mixamo.relievedSigh, tier: 'secondary', inPlaceRoot: true, loop: true },
+  // The kick carries its own run. Hips XZ stays in place; the group walks the penalty path.
+  { key: 'penalty_kick', url: PENALTY_ASSET_PATHS.mixamo.penaltyKick, tier: 'essential', inPlaceRoot: true, loop: false },
+  { key: 'keeper_idle', url: PENALTY_ASSET_PATHS.mixamo.keeperIdle, tier: 'essential', inPlaceRoot: true, loop: true },
+  // Dive, block, and leap keep hips travel. That travel is the dive. The group stays on the line.
+  { key: 'keeper_dive_right', url: PENALTY_ASSET_PATHS.mixamo.keeperDiveRight, tier: 'essential', inPlaceRoot: false, loop: false },
+  { key: 'keeper_dive_left', url: PENALTY_ASSET_PATHS.mixamo.keeperDiveLeft, tier: 'essential', inPlaceRoot: false, loop: false },
+  { key: 'keeper_block', url: PENALTY_ASSET_PATHS.mixamo.keeperBlock, tier: 'essential', inPlaceRoot: false, loop: false },
+  { key: 'keeper_leap', url: PENALTY_ASSET_PATHS.mixamo.keeperLeap, tier: 'essential', inPlaceRoot: false, loop: false },
+  { key: 'jog_forward', url: PENALTY_ASSET_PATHS.mixamo.jogForward, tier: 'secondary', inPlaceRoot: true, loop: true },
 ] as const;
+
+/** Clip time of the strike, the landing, or the highest reach, and the full file length. Measured from the hips track. */
+export const SOCCER_CLIP_CUE = {
+  penalty_kick: { contactSec: 1.17, durationSec: 1.5 },
+  keeper_dive_right: { contactSec: 1.45, durationSec: 3.4 },
+  keeper_dive_left: { contactSec: 1.4, durationSec: 3.23 },
+  keeper_block: { contactSec: 0.93, durationSec: 2.63 },
+  keeper_leap: { contactSec: 0.83, durationSec: 2.9 },
+} as const;
+
+export function keeperSaveClip(
+  direction: 'left' | 'center' | 'right',
+  height: 'high' | 'mid' | 'low',
+): 'keeper_dive_right' | 'keeper_dive_left' | 'keeper_block' | 'keeper_leap' {
+  if (direction === 'right') return 'keeper_dive_right';
+  if (direction === 'left') return 'keeper_dive_left';
+  return height === 'high' ? 'keeper_leap' : 'keeper_block';
+}
+
+/** The kick starts with the run-up. Scale it so the strike in the file meets the ball. */
+export function kickTimeScale(clipContactSec: number, gameContactSec: number): number {
+  return Math.min(1.45, Math.max(0.8, clipContactSec / Math.max(0.4, gameContactSec)));
+}
+
+/** A dive starts during the run-up when there is time, so it is not played at double speed. */
+export function clipPlaybackForContact(contactSec: number, targetSec: number): { timeScale: number; startSec: number } {
+  if (targetSec >= contactSec) {
+    return { timeScale: 1, startSec: targetSec - contactSec };
+  }
+  const timeScale = Math.min(1.65, contactSec / Math.max(0.35, targetSec));
+  return { timeScale, startSec: 0 };
+}
 
 /**
  * Root travel of the clip at timeScale 1, in metres, after the rig is scaled to 1.8 m.
@@ -67,6 +118,7 @@ export const MIXAMO_CLIP_ROOT_SPEED_MPS: Partial<Record<MixamoClipKey, number>> 
   running: 4.197,
   left_strafe: 4.313,
   right_strafe: 4.313,
+  jog_forward: 2.494,
 };
 
 const LOCOMOTION_PHASE: ReadonlySet<MixamoClipKey> = new Set(['walking', 'running']);
@@ -132,16 +184,24 @@ export function retargetMixamoTrackName(trackName: string, targetPrefix: string)
   return `${targetPrefix}${match[2]}${propPart}`;
 }
 
+function quaternionDot(values: ArrayLike<number>, a: number, b: number): number {
+  return (
+    values[a] * values[b] +
+    values[a + 1] * values[b + 1] +
+    values[a + 2] * values[b + 2] +
+    values[a + 3] * values[b + 3]
+  );
+}
+
+function quaternionAngle(values: ArrayLike<number>, a: number, b: number): number {
+  return 2 * Math.acos(Math.min(1, Math.abs(quaternionDot(values, a, b))));
+}
+
 function stabilizeQuaternionTrack(track: THREE.KeyframeTrack): THREE.KeyframeTrack {
   const cloned = track.clone();
   const values = cloned.values;
   for (let i = 4; i < values.length; i += 4) {
-    const dot =
-      values[i - 4] * values[i] +
-      values[i - 3] * values[i + 1] +
-      values[i - 2] * values[i + 2] +
-      values[i - 1] * values[i + 3];
-    if (dot < 0) {
+    if (quaternionDot(values, i - 4, i) < 0) {
       values[i] *= -1;
       values[i + 1] *= -1;
       values[i + 2] *= -1;
@@ -149,6 +209,32 @@ function stabilizeQuaternionTrack(track: THREE.KeyframeTrack): THREE.KeyframeTra
     }
   }
   return cloned;
+}
+
+/**
+ * A one-frame spike leaves and comes back. Real motion, such as a foot plant, keeps going.
+ * Spikes are replaced with the blend of their neighbours. Sustained turns are left alone.
+ */
+function easeQuaternionSpikes(track: THREE.KeyframeTrack, spikeRadians = (32 * Math.PI) / 180): THREE.KeyframeTrack {
+  const values = track.values;
+  const count = values.length / 4;
+  if (count < 3) return track;
+  const prev = new THREE.Quaternion();
+  const next = new THREE.Quaternion();
+  const mid = new THREE.Quaternion();
+  for (let i = 1; i < count - 1; i += 1) {
+    const at = i * 4;
+    const inbound = quaternionAngle(values, at - 4, at);
+    const outbound = quaternionAngle(values, at, at + 4);
+    const span = quaternionAngle(values, at - 4, at + 4);
+    if (inbound > spikeRadians && outbound > spikeRadians && span < inbound * 0.55) {
+      prev.fromArray(values, at - 4);
+      next.fromArray(values, at + 4);
+      mid.copy(prev).slerp(next, 0.5);
+      mid.toArray(values, at);
+    }
+  }
+  return track;
 }
 
 /** Keep the vertical bob. Drop the horizontal travel so the skeleton stays under the group. */
@@ -175,7 +261,7 @@ export function retargetClipToSkeleton(
   for (const track of sourceClip.tracks) {
     const retargetedName = retargetMixamoTrackName(track.name, targetPrefix);
     if (retargetedName.endsWith('.quaternion')) {
-      const cloned = stabilizeQuaternionTrack(track);
+      const cloned = easeQuaternionSpikes(stabilizeQuaternionTrack(track));
       cloned.name = retargetedName;
       tracks.push(cloned);
       continue;
