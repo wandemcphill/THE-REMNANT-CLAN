@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false, "plugins": [] },
+  "include": [
+    "next-env.d.ts",
+    "src/lib/connections/**/*.ts",
+    "src/app/api/connections/**/*.ts",
+    "src/app/connections/**/*.tsx",
+    "src/app/admin/connections/**/*.tsx",
+    "src/components/connections/**/*.tsx",
+    "src/components/admin/AdminConnectionsDeskClient.tsx"
+  ],
+  "exclude": ["node_modules"]
+}

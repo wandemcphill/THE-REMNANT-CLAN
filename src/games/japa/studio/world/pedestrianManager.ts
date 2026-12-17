@@ -53,6 +53,12 @@ export class PedestrianCrowdManager {
   private readonly state: PedestrianCrowdState;
   private readonly visuals = new Map<string, VisualPedestrian>();
   private disposed = false;
+  private araBudget = 0;
+  private araUpgraded = 0;
+  private araSoftwareGl = false;
+  private araPumping = false;
+  private readonly araFailed = new Set<string>();
+  private araCancel: () => boolean = () => true;
 
   constructor(
     cityId: CityId,
@@ -109,6 +115,7 @@ export class PedestrianCrowdManager {
   private unmountAgentVisual(agentId: string): void {
     const entry = this.visuals.get(agentId);
     if (!entry) return;
+    if (entry.rig.araController) this.araUpgraded = Math.max(0, this.araUpgraded - 1);
     if (entry.rig.root.parent) {
       entry.rig.root.parent.remove(entry.rig.root);
     }
@@ -139,6 +146,7 @@ export class PedestrianCrowdManager {
     for (const agent of spawned) {
       this.mountAgentVisual(agent);
     }
+    if (spawned.length > 0 && this.araBudget > 0) void this.pumpAra();
 
     for (const agent of this.state.agents) {
       const entry = this.visuals.get(agent.id);
@@ -201,35 +209,60 @@ export class PedestrianCrowdManager {
   }
 
   /**
-   * Progressively upgrades a few active crowd pedestrians with Ara 3D Gen models
-   * in the background after the hero NPCs & vehicles have finished loading.
+   * Upgrades sidewalk pedestrians to Ara 3D Gen, one at a time, up to `budget`.
+   * People who arrive later take a freed slot when someone leaves.
+   * A failed build leaves that person on the block rig.
    */
-  public async hydrateFeaturedCrowdAra(
-    isSoftwareGl: boolean,
-    isCancelled: () => boolean,
-    maxUpgradeCount = 3,
-  ): Promise<void> {
-    let upgraded = 0;
-    const candidates = this.state.agents.slice(0, maxUpgradeCount + 2);
-    for (const agent of candidates) {
-      if (this.disposed || isCancelled() || upgraded >= maxUpgradeCount) return;
-      const entry = this.visuals.get(agent.id);
-      if (!entry || entry.rig.araController || !agent.appearance.araPreset) continue;
+  public requestAraCrowd(isSoftwareGl: boolean, budget: number, isCancelled: () => boolean): void {
+    this.araSoftwareGl = isSoftwareGl;
+    this.araBudget = budget;
+    this.araCancel = isCancelled;
+    void this.pumpAra();
+  }
 
-      try {
-        const controller = await loadAraCharacter(agent.appearance.araPreset, {
-          role: 'npc',
-          isSoftwareGl,
+  private async pumpAra(): Promise<void> {
+    if (this.araPumping || this.disposed) return;
+    this.araPumping = true;
+    try {
+      while (!this.disposed && !this.araCancel() && this.araUpgraded < this.araBudget) {
+        const agent = this.state.agents.find((candidate) => {
+          const entry = this.visuals.get(candidate.id);
+          return (
+            entry &&
+            !entry.rig.araController &&
+            entry.rig.root.userData.araPending !== true &&
+            !this.araFailed.has(candidate.id) &&
+            candidate.appearance.araPreset
+          );
         });
-        if (this.disposed || isCancelled() || !this.visuals.has(agent.id)) {
-          controller.dispose();
-          return;
+        if (!agent) break;
+        const entry = this.visuals.get(agent.id);
+        if (!entry) break;
+        const preset = agent.appearance.araPreset;
+        if (!preset) break;
+        entry.rig.root.userData.araPending = true;
+        try {
+          const controller = await loadAraCharacter(preset, {
+            role: 'npc',
+            isSoftwareGl: this.araSoftwareGl,
+          });
+          const stillHere = this.visuals.get(agent.id);
+          if (this.disposed || this.araCancel() || !stillHere || stillHere.rig !== entry.rig) {
+            controller.dispose();
+            return;
+          }
+          attachAraController(entry.rig, controller);
+          this.araUpgraded += 1;
+        } catch {
+          // One failure per person. Otherwise a dead CDN retries the same passerby forever.
+          this.araFailed.add(agent.id);
+        } finally {
+          const current = this.visuals.get(agent.id);
+          if (current) current.rig.root.userData.araPending = false;
         }
-        attachAraController(entry.rig, controller);
-        upgraded++;
-      } catch {
-        // Keep instant articulated human rig if Ara worker/CDN is busy
       }
+    } finally {
+      this.araPumping = false;
     }
   }
 

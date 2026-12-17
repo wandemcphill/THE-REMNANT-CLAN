@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/presentation/lagos_property_tycoon_root.gd" id="1_root"]
 [ext_resource type="Script" path="res://scripts/presentation/camera_rig_controller.gd" id="2_cam"]
@@ -9,17 +9,37 @@
 [ext_resource type="Script" path="res://scripts/event_presentation/seasonal_event_scheduler.gd" id="7_seasonal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/GameHUD.tscn" id="8_hud"]
 [ext_resource type="Script" path="res://scripts/presentation/audio_director.gd" id="9_audio"]
+[ext_resource type="Script" path="res://scripts/presentation/lagos_visual_stage.gd" id="10_stage"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_lagos"]
+sky_top_color = Color(0.03, 0.05, 0.14, 1)
+sky_horizon_color = Color(0.93, 0.48, 0.22, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.02, 0.025, 0.04, 1)
+ground_horizon_color = Color(0.55, 0.28, 0.14, 1)
+sun_angle_max = 28.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_lagos"]
+sky_material = SubResource("SkyMat_lagos")
 
 [sub_resource type="Environment" id="Environment_lagos"]
-background_mode = 1
-background_color = Color(0.0352941, 0.0470588, 0.0784314, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.454902, 0.643137, 0.909804, 1)
-ambient_light_energy = 0.75
+background_mode = 2
+sky = SubResource("Sky_lagos")
+ambient_light_source = 3
+ambient_light_energy = 0.62
 tonemap_mode = 3
+tonemap_exposure = 1.08
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.85
+glow_bloom = 0.12
+glow_hdr_threshold = 0.85
 fog_enabled = true
-fog_light_color = Color(0.0352941, 0.0470588, 0.0784314, 1)
-fog_density = 0.008
+fog_mode = 0
+fog_light_color = Color(0.55, 0.32, 0.18, 1)
+fog_density = 0.0035
+fog_aerial_perspective = 0.35
 
 [node name="LagosPropertyTycoonRoot" type="Node3D"]
 script = ExtResource("1_root")
@@ -29,17 +49,36 @@ environment = SubResource("Environment_lagos")
 
 [node name="SunKeyLight" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.766044, -0.492404, 0.413176, 0, 0.642788, 0.766044, -0.642788, -0.586824, 0.492404, 28, 42, 22)
-light_color = Color(1, 0.882353, 0.690196, 1)
-light_energy = 2.0
+light_color = Color(1, 0.86, 0.62, 1)
+light_energy = 1.65
+light_angular_distance = 1.4
 shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.5, -0.15, -0.85, 0, 0.98, -0.17, 0.86, -0.09, -0.49, -20, 18, -12)
+light_color = Color(0.55, 0.68, 0.95, 1)
+light_energy = 0.38
+shadow_enabled = false
+
+[node name="RimLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.2, 0.35, -0.91, 0, 0.93, 0.36, 0.98, -0.07, 0.18, 8, 14, -30)
+light_color = Color(1, 0.62, 0.32, 1)
+light_energy = 0.55
+shadow_enabled = false
+
+[node name="LagosVisualStage" type="Node3D" parent="."]
+script = ExtResource("10_stage")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_cam")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
-transform = Transform3D(1, 0, 0, 0, 0.743145, 0.669131, 0, -0.669131, 0.743145, 0, 31, 35)
-fov = 44.0
-far = 240.0
+transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 6, 26, 44)
+fov = 38.0
+near = 0.2
+far = 280.0
 
 [node name="LagosCityBoard" parent="." instance=ExtResource("3_board")]
 

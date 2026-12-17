@@ -1,0 +1,55 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="The Remnant Clan (TRC) Raffle Platform"
+config/description="Official 3D Television Broadcast Studio & Daily Raffle Platform for The Remnant Clan (TRC)."
+config/version="1.0.0"
+run/main_scene="res://scenes/main_app.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[autoload]
+
+PillowfortGamepad="*res://pillowfort/gamepad.gd"
+PillowfortStorage="*res://pillowfort/storage.gd"
+AppConfig="*res://scripts/app_config.gd"
+ErrorHandler="*res://scripts/error_handler.gd"
+ApplicationState="*res://scripts/application_state.gd"
+NetworkManager="*res://scripts/network_manager.gd"
+AudioController="*res://scripts/audio_controller.gd"
+RaffleManager="*res://scripts/raffle_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom_font="res://assets/fonts/default_font.tres"
+
+[importer_defaults]
+
+texture={
+"compress/lossy_quality": 0.9,
+"compress/mode": 1,
+"mipmaps/generate": true
+}
+
+[pillowfort]
+
+mobile_ready=true
+godot_version="4.5.2-stable"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
+textures/canvas_textures/default_texture_filter=2
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/positional_shadow/atlas_size=2048

@@ -1,0 +1,17 @@
+Owner authorization, 2026-12-17
+
+The project owner directed these inherited TRC-DANFO models out of quarantine and into the JAPA game:
+
+- public/assets/vehicles/lagos-danfo-bus.glb
+- public/assets/vehicles/keke-napep.glb
+- public/assets/vehicles/korope-bus.glb
+- public/assets/houses/1-kanal-house.glb
+- public/assets/houses/10-marla-house.glb
+- public/assets/houses/30x40-house.glb
+- public/assets/world/surulere (Naija Free Pack by Melange Studio Games)
+
+They may be shipped inside The Remnant Clan. They are not offered as a standalone downloadable asset pack.
+
+Surulere's own readme says the marketplace licence was not copied into the repository. The houses are used because they are the Lagos buildings. The kanal, marla and 30x40 houses are approved and kept on disk, and are not placed on the street: Surulere is the better Lagos exterior, and the Downtown City kit is the better exterior for London and Atlanta.
+
+The stop sign that arrived with the same supply stays in quarantine. It was not part of this authorization.

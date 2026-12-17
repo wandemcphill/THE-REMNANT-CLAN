@@ -39,6 +39,7 @@ import {
   Gamepad2,
   Sparkles,
   Trophy,
+  Spade,
 } from "lucide-react";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import {
@@ -273,12 +274,28 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Dices,
   },
   {
+    href: "/games/whot-arena",
+    title: "WHOT ARENA",
+    subtitle: "Nigerian Whot in 3D: practise vs computer, quick matches, rooms, competitions and tournaments",
+    section: "Live & Games",
+    keywords: "whot card game nigerian arena 3d quick match rooms competition tournament spectate leaderboard",
+    icon: Spade,
+  },
+  {
     href: "/penalty-clash",
     title: "Penalty Clash",
     subtitle: "3D penalty shootouts: computer, private rooms, career and tournaments with trophies",
     section: "Live & Games",
     keywords: "penalty clash football soccer shootout goalkeeper career tournament trophy rooms",
     icon: Goal,
+  },
+  {
+    href: "/connections",
+    title: "Connections",
+    subtitle: "Love, friends, Nikah, requests, introductions and Blueprint for adults 18+",
+    section: "Live & Games",
+    keywords: "connections dating love friends nikah marriage requests introductions blueprint wali match",
+    icon: HeartHandshake,
   },
   {
     href: "/leaderboards",
@@ -556,6 +573,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Admin",
     keywords: "admin ludo dice rooms tournaments themes revenue treasury burn",
     icon: Dices,
+    adminOnly: true,
+  },
+  {
+    href: "/admin/whot-arena",
+    title: "WHOT ARENA Operations Desk",
+    subtitle: "Online switch, paid-table gate, escrow health, eligibility, suspensions & disputes",
+    section: "Admin",
+    keywords: "admin whot arena cards escrow stakes eligibility suspensions disputes",
+    icon: Spade,
     adminOnly: true,
   },
   {

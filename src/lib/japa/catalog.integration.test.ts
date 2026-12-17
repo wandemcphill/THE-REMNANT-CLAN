@@ -28,7 +28,7 @@ describe('JAPA pilot catalogue (live)', () => {
     for (const a of approved) {
       byCategory.set(a.category, (byCategory.get(a.category) ?? 0) + 1);
       expect(a.approvalStatus).toBe('approved');
-      expect(a.publicRuntimeUrl).toMatch(/^\/japa\/runtime\//);
+      expect(a.publicRuntimeUrl).toMatch(/^\/(japa\/runtime|assets)\//);
       expect(a.licence.commercialUse).toBe('yes');
       expect(a.licence.evidencePath).toBeTruthy();
       expect(fs.existsSync(path.join(repoRoot, a.licence.evidencePath))).toBe(true);
@@ -36,6 +36,9 @@ describe('JAPA pilot catalogue (live)', () => {
       const runtimeAbs = a.localRuntimePath
         ? path.join(repoRoot, a.localRuntimePath)
         : path.join(repoRoot, 'public', a.publicRuntimeUrl!.replace(/^\//, ''));
+      // Surulere authoring packs are gitignored and stay on the machine that has them.
+      const localOnlyPack = /[/\\]assets[/\\]world[/\\]surulere[/\\]/.test(runtimeAbs);
+      if (localOnlyPack && !fs.existsSync(runtimeAbs)) continue;
       expect(fs.existsSync(runtimeAbs)).toBe(true);
       expect(fs.statSync(runtimeAbs).size).toBeGreaterThan(1000);
     }

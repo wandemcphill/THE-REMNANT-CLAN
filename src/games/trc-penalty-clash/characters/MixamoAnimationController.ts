@@ -1,10 +1,19 @@
 /**
  * TRC ARENA — PENALTY CLASH
- * Mixamo AnimationMixer Wrapper with Clean Crossfade & Deterministic Time Stepping
+ * Mixamo AnimationMixer. Crossfades start at weight 0 (setEffectiveWeight cancels a fade)
+ * and walk/run keep the same foot phase so the stride does not pop.
  */
 
 import * as THREE from 'three';
-import type { MixamoClipKey } from './MixamoAssetManifest';
+import {
+  clipsShareLocomotionPhase,
+  MIXAMO_CLIP_MANIFEST,
+  type MixamoClipKey,
+} from './MixamoAssetManifest';
+
+const LOOP_ONCE: ReadonlySet<MixamoClipKey> = new Set(
+  MIXAMO_CLIP_MANIFEST.filter((entry) => !entry.loop).map((entry) => entry.key),
+);
 
 export class MixamoAnimationController {
   private readonly mixer: THREE.AnimationMixer;
@@ -21,8 +30,9 @@ export class MixamoAnimationController {
     for (const [key, clip] of Object.entries(clips) as [MixamoClipKey, THREE.AnimationClip | undefined][]) {
       if (!clip || this.actions.has(key)) continue;
       const action = this.mixer.clipAction(clip);
-      action.setLoop(key === 'jump' ? THREE.LoopOnce : THREE.LoopRepeat, key === 'jump' ? 1 : Infinity);
-      action.clampWhenFinished = key === 'jump';
+      const once = LOOP_ONCE.has(key);
+      action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      action.clampWhenFinished = once;
       this.actions.set(key, action);
     }
   }
@@ -48,34 +58,49 @@ export class MixamoAnimationController {
     const nextAction = this.actions.get(resolvedKey);
     if (!nextAction) return;
 
-    const fade = options?.fadeDuration ?? 0.22;
-    const timeScale = options?.timeScale ?? 1.0;
+    const fade = options?.fadeDuration ?? 0.24;
+    const timeScale = options?.timeScale ?? 1;
 
-    if (this.currentKey === resolvedKey && !options?.forceRestart) {
-      nextAction.setEffectiveTimeScale(timeScale);
+    if (this.currentKey === resolvedKey && this.currentAction && !options?.forceRestart) {
+      this.currentAction.setEffectiveTimeScale(timeScale);
       return;
     }
 
+    const phaseSync =
+      !options?.forceRestart &&
+      clipsShareLocomotionPhase(this.currentKey, resolvedKey) &&
+      this.currentAction !== null;
+
     nextAction.enabled = true;
-    nextAction.setEffectiveWeight(1);
     nextAction.setEffectiveTimeScale(timeScale);
-    if (options?.forceRestart || !nextAction.isRunning()) {
+    if (phaseSync && this.currentAction) {
+      const prevDur = Math.max(0.001, this.currentAction.getClip().duration);
+      const nextDur = Math.max(0.001, nextAction.getClip().duration);
+      nextAction.time = ((this.currentAction.time % prevDur) / prevDur) * nextDur;
+    } else if (options?.forceRestart || !nextAction.isRunning()) {
       nextAction.reset();
+      nextAction.setEffectiveTimeScale(timeScale);
     }
     nextAction.play();
 
     if (this.currentAction && this.currentAction !== nextAction) {
+      // fadeIn schedules weight 0 → 1. Setting the weight first would cancel that fade.
       this.currentAction.crossFadeTo(nextAction, fade, false);
+    } else {
+      nextAction.setEffectiveWeight(1);
     }
 
     this.currentKey = resolvedKey;
     this.currentAction = nextAction;
   }
 
-  public setTimeScale(scale: number): void {
-    if (this.currentAction) {
-      this.currentAction.setEffectiveTimeScale(scale);
-    }
+  /** Fade to a clip and hold its current pose. A new clip starts from frame 0, which is the plant. */
+  public hold(key: MixamoClipKey, fadeDuration = 0.1): void {
+    this.play(key, {
+      fadeDuration,
+      timeScale: 0,
+      forceRestart: this.currentKey !== key,
+    });
   }
 
   public update(dt: number): void {
@@ -85,5 +110,7 @@ export class MixamoAnimationController {
   public dispose(): void {
     this.mixer.stopAllAction();
     this.actions.clear();
+    this.currentAction = null;
+    this.currentKey = null;
   }
 }

@@ -14,11 +14,11 @@ import {
   type LoadedCharacterRig,
 } from './CharacterLoader';
 import { MixamoAnimationController } from './MixamoAnimationController';
+import { locomotionTimeScale, stepGroundSpeed, strafeClipForWorldX } from './MixamoAssetManifest';
 import {
   applyProceduralBoneOffsets,
   evaluateGoalkeeperDivePose,
   evaluateGoalkeeperReadyPose,
-  evaluatePostOutcomePose,
 } from './ProceduralFootballAnimations';
 import type { AuthorisedRevealPayload, CharacterAppearance, PlayerIdentity } from '../types';
 
@@ -35,11 +35,13 @@ export class GoalkeeperCharacter {
 
   // Goalkeeper stands squarely on the goal line facing +Z toward the penalty spot
   private readonly startPos = new THREE.Vector3(0, 0, 0.36);
+  private readonly speedSample = new THREE.Vector3();
   private idleElapsed = 0;
 
   constructor(identity: PlayerIdentity) {
     this.group.name = 'GoalkeeperCharacterContainer';
     this.group.position.copy(this.startPos);
+    this.speedSample.copy(this.group.position);
     this.group.add(this.bodyPivot);
     this.appearance = resolveCharacterAppearance(identity, 'goalkeeper');
     void this.init(identity);
@@ -55,7 +57,7 @@ export class GoalkeeperCharacter {
       this.rig = rig;
       this.bodyPivot.add(rig.root);
       this.anim = new MixamoAnimationController(rig.modelRoot, rig.clips);
-      this.anim.play('idle', { fadeDuration: 0.12 });
+      this.anim.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.12 });
       applyAppearanceToRig(this.rig, this.appearance, 'goalkeeper');
 
       this.unsubSecondary = onSecondaryMixamoClipsReady((extraClips) => {
@@ -87,25 +89,29 @@ export class GoalkeeperCharacter {
     this.group.rotation.set(0, 0, 0);
     this.bodyPivot.position.set(0, 0, 0);
     this.bodyPivot.rotation.set(0, 0, 0);
-    this.anim?.play('idle', { fadeDuration: 0.2, timeScale: 0.9 });
+    this.speedSample.copy(this.group.position);
+    this.anim?.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.2, timeScale: 0.9 });
+  }
+
+  private playReady(dt: number, locked: boolean): void {
+    if (!this.anim) return;
+    const ready = this.anim.hasClip('offensive_idle');
+    this.anim.play(ready ? 'offensive_idle' : 'idle', { fadeDuration: 0.3, timeScale: locked ? 1 : 0.92 });
+    this.anim.update(dt);
+    // Offensive Idle is already the crouch. Adding the procedural crouch on top of it folds the knees twice.
+    if (this.rig && !ready) {
+      applyProceduralBoneOffsets(this.rig.bones, evaluateGoalkeeperReadyPose(this.idleElapsed), locked ? 0.7 : 0.4);
+    }
   }
 
   public updateIdle(dt: number, locked: boolean): void {
     this.idleElapsed += dt;
-    // Calm, grounded goalkeeper line readiness (subtle side-to-side poise, never chaotic)
-    const swayX = Math.sin(this.idleElapsed * (locked ? 2.4 : 1.35)) * (locked ? 0.14 : 0.22);
-    this.group.position.set(swayX, 0, this.startPos.z);
+    // Stay on the line. Sliding the root under a planted clip is what made the feet skate.
+    this.group.position.set(0, 0, this.startPos.z);
     this.bodyPivot.position.set(0, 0, 0);
     this.bodyPivot.rotation.set(0, 0, 0);
-
-    if (this.anim) {
-      this.anim.play('idle', { fadeDuration: 0.25, timeScale: locked ? 0.95 : 0.8 });
-      this.anim.update(dt);
-    }
-
-    if (this.rig) {
-      applyProceduralBoneOffsets(this.rig.bones, evaluateGoalkeeperReadyPose(this.idleElapsed), locked ? 0.75 : 0.45);
-    }
+    this.speedSample.copy(this.group.position);
+    this.playReady(dt, locked);
   }
 
   public updateReveal(dt: number, t: number, reveal: AuthorisedRevealPayload): void {
@@ -116,18 +122,11 @@ export class GoalkeeperCharacter {
     const recoveryEnd = diveEnd + dive.recoveryDurationSec;
 
     if (t < diveStart) {
-      const prepU = Math.min(1, t / Math.max(0.1, diveStart));
-      this.group.position.set(Math.sin(prepU * Math.PI * 2) * 0.06, 0, this.startPos.z);
+      this.group.position.set(0, 0, this.startPos.z);
       this.bodyPivot.position.set(0, 0, 0);
       this.bodyPivot.rotation.set(0, 0, 0);
-
-      if (this.anim) {
-        this.anim.play('idle', { fadeDuration: 0.12, timeScale: 0.9 });
-        this.anim.update(dt);
-      }
-      if (this.rig) {
-        applyProceduralBoneOffsets(this.rig.bones, evaluateGoalkeeperReadyPose(t * 1.8), 0.85);
-      }
+      this.speedSample.copy(this.group.position);
+      this.playReady(dt, true);
       return;
     }
 
@@ -139,12 +138,13 @@ export class GoalkeeperCharacter {
 
     if (t <= diveEnd) {
       const u = Math.min(1, Math.max(0, (t - diveStart) / Math.max(0.1, dive.diveDurationSec)));
-      const lateralEase = 1 - Math.pow(1 - u, 2.2);
-      const liftArc = Math.sin(u * Math.PI) * dive.peakLiftMeters;
-      const bodyRoll =
-        dive.direction === 'center'
-          ? 0
-          : -dirSign * (dive.height === 'high' ? 1.25 : dive.height === 'mid' ? 1.38 : 1.46) * Math.sin(Math.min(1, u * 1.15) * (Math.PI / 2));
+      const stepWindow = dive.direction === 'center' ? 0 : 0.42;
+      const stepU = stepWindow === 0 ? 1 : Math.min(1, u / stepWindow);
+      const commitU = u <= stepWindow ? 0 : (u - stepWindow) / (1 - stepWindow);
+      const lateralEase = stepWindow === 0 ? 1 - Math.pow(1 - u, 2.2) : 0.55 * stepU + 0.45 * commitU;
+      const liftArc = Math.sin(Math.min(1, commitU) * Math.PI) * dive.peakLiftMeters;
+      const maxRoll = dive.direction === 'center' ? 0 : dive.height === 'high' ? 1.25 : dive.height === 'mid' ? 1.38 : 1.46;
+      const bodyRoll = maxRoll === 0 ? 0 : -dirSign * maxRoll * Math.sin(Math.min(1, commitU * 1.05) * (Math.PI / 2));
 
       this.group.position.set(
         targetLateralX * lateralEase,
@@ -152,19 +152,30 @@ export class GoalkeeperCharacter {
         this.startPos.z + (dive.reachTarget.z - this.startPos.z) * lateralEase,
       );
 
-      const rollProgress = Math.abs(bodyRoll) / 1.46;
+      const rollProgress = maxRoll === 0 ? 0 : Math.abs(bodyRoll) / maxRoll;
       this.bodyPivot.position.set(0, 0.22 * rollProgress, 0);
       this.bodyPivot.rotation.set(0.08 * rollProgress, -dirSign * 0.12 * rollProgress, bodyRoll);
 
       if (this.anim) {
-        this.anim.play('idle', { fadeDuration: 0.08, timeScale: 0.15 });
+        const stepping = dive.direction !== 'center' && commitU < 0.12;
+        if (stepping) {
+          const clip = strafeClipForWorldX(dirSign);
+          const speed = stepGroundSpeed(this.speedSample, this.group.position, dt);
+          this.anim.play(clip, { fadeDuration: 0.12, timeScale: locomotionTimeScale(speed, clip) });
+        } else {
+          this.speedSample.copy(this.group.position);
+          this.anim.hold(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', 0.1);
+        }
         this.anim.update(dt);
+      } else {
+        this.speedSample.copy(this.group.position);
       }
       if (this.rig) {
+        const poseU = dive.direction === 'center' ? u : commitU;
         applyProceduralBoneOffsets(
           this.rig.bones,
-          evaluateGoalkeeperDivePose(u, dive.direction, dive.height, reveal.impact.gloveContact),
-          1.0,
+          evaluateGoalkeeperDivePose(poseU, dive.direction, dive.height, reveal.impact.gloveContact),
+          dive.direction === 'center' ? 1 : Math.min(1, commitU * 1.15),
         );
       }
       return;
@@ -182,8 +193,14 @@ export class GoalkeeperCharacter {
       this.bodyPivot.position.set(0, 0.2 * (1 - smoothStand), 0);
       this.bodyPivot.rotation.set(0.08 * (1 - smoothStand), 0, maxRoll * (1 - smoothStand));
 
+      this.speedSample.copy(this.group.position);
       if (this.anim) {
-        this.anim.play('idle', { fadeDuration: 0.2, timeScale: 0.8 });
+        const ready = this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle';
+        if (smoothStand < 0.45) {
+          this.anim.hold(ready, 0.12);
+        } else {
+          this.anim.play(ready, { fadeDuration: 0.22, timeScale: 0.85 });
+        }
         this.anim.update(dt);
       }
       if (this.rig) {
@@ -203,12 +220,17 @@ export class GoalkeeperCharacter {
     this.bodyPivot.position.set(0, 0, 0);
     this.bodyPivot.rotation.set(0, 0, 0);
 
+    this.speedSample.copy(this.group.position);
     if (this.anim) {
-      this.anim.play(isSave ? 'happy_hand_gesture' : 'idle', { fadeDuration: 0.25, timeScale: 0.9 });
+      const clip = isSave
+        ? this.anim.hasClip('being_cocky')
+          ? 'being_cocky'
+          : 'happy_hand_gesture'
+        : this.anim.hasClip('relieved_sigh')
+          ? 'relieved_sigh'
+          : 'idle';
+      this.anim.play(clip, { fadeDuration: 0.28, timeScale: 1 });
       this.anim.update(dt);
-    }
-    if (this.rig) {
-      applyProceduralBoneOffsets(this.rig.bones, evaluatePostOutcomePose(isSave, postT), Math.min(1, postT * 2.0));
     }
   }
 

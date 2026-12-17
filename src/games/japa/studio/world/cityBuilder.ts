@@ -21,6 +21,7 @@ import {
   ModelFitSpec,
   UpgradeableAssetSlot,
 } from './assetModelLoader';
+import { exteriorForEnterable, LAGOS_HERITAGE } from './heritageMeshes';
 import { ArticulatedHumanRig, createArticulatedHuman } from './humanCharacter';
 import { createStorefrontSignTexture, ProceduralTexturePack } from './textures';
 import { createVehicleRig, VehicleVisualRig } from './vehicles';
@@ -39,6 +40,7 @@ export interface ActiveWorldNpc {
 export interface ActiveVehicleInstance {
   configIndex: number;
   vehicleId: string;
+  assetId: string;
   displayName: string;
   profileId: string;
   araVehicle?: AraVehicleSpec;
@@ -274,6 +276,10 @@ function buildEnterableBuilding(
   });
 
   group.add(doorSurround, doorLeaf, doorGlass, step, awning, signMesh);
+  const fallback = new THREE.Group();
+  fallback.name = 'exterior-fallback';
+  while (group.children.length > 0) fallback.add(group.children[0]);
+  group.add(fallback);
   return group;
 }
 
@@ -352,6 +358,111 @@ export function buildCityDistrict(
   crossRoad.receiveShadow = true;
   group.add(crossRoad);
 
+  // Real road meshes over the asphalt. Lagos uses the Surulere kit. The other cities use the Downtown kit.
+  // Pieces sit on the surface only. Driving collision stays the existing road, so a kerb or decal cannot stop a vehicle.
+  const roadUrl = city.cityId === 'lagos' ? LAGOS_HERITAGE.road2Lane : JAPA_GLB_ASSETS.qStreet2Lane;
+  const roadWidth = 12.8;
+  const placeRoadTile = (
+    id: string,
+    x: number,
+    z: number,
+    rotationY: number,
+    url: string = roadUrl,
+    width = roadWidth,
+    y = 0.03,
+  ) => {
+    const host = new THREE.Group();
+    host.position.set(x, y, z);
+    const fallback = new THREE.Group();
+    host.add(fallback);
+    group.add(host);
+    registerUpgradeSlot(id, host, fallback, {
+      url,
+      fitMode: 'width',
+      targetWidth: width,
+      rotationY,
+      yOffset: 0.02,
+    });
+  };
+  [-12, 4, 20].forEach((z, i) => placeRoadTile(`road_ns_${i}`, 0, z, 0));
+  if (city.cityId === 'lagos') {
+    placeRoadTile('road_ns_faded', 0, 36, 0, LAGOS_HERITAGE.roadFaded, roadWidth);
+    [-24, -8, 8, 24].forEach((x, i) =>
+      placeRoadTile(`road_ew_${i}`, x, -30, Math.PI / 2, LAGOS_HERITAGE.roadResidential, roadWidth),
+    );
+    placeRoadTile('road_junction_pad', 0, -30, 0, LAGOS_HERITAGE.junction, 16, 0.04);
+    [
+      { id: 'road_corner_nw', x: -8.6, z: -21.4, rot: 0 },
+      { id: 'road_corner_ne', x: 8.6, z: -21.4, rot: -Math.PI / 2 },
+      { id: 'road_corner_sw', x: -8.6, z: -38.6, rot: Math.PI / 2 },
+      { id: 'road_corner_se', x: 8.6, z: -38.6, rot: Math.PI },
+    ].forEach((corner) => placeRoadTile(corner.id, corner.x, corner.z, corner.rot, LAGOS_HERITAGE.corner, 7));
+    [-22, 22].forEach((z, i) => placeRoadTile(`road_zebra_${i}`, 0, z, 0, LAGOS_HERITAGE.zebra, 10, 0.045));
+    [-6, 10, 26].forEach((z, i) =>
+      placeRoadTile(`road_divider_${i}`, 0, z, 0, LAGOS_HERITAGE.paintedDivider, 0.42, 0.05),
+    );
+    [4, 16, 32].forEach((z, i) => placeRoadTile(`road_drain_${i}`, 6.85, z, 0, LAGOS_HERITAGE.drain, 1.15));
+    [-8, 8, 24].forEach((z, i) => placeRoadTile(`road_curb_${i}`, -6.85, z, Math.PI, LAGOS_HERITAGE.curb, 1.15));
+    placeRoadTile('road_kerb_east', 6.7, -6, 0, LAGOS_HERITAGE.kerb, 1.15);
+    placeRoadTile('road_gutter_west', -6.7, 14, Math.PI, LAGOS_HERITAGE.gutter, 1.15);
+    placeRoadTile('road_shoulder', -5.6, 30, 0, LAGOS_HERITAGE.shoulder, 2.8);
+    placeRoadTile('road_bus_pull', 7.4, -15.5, 0, LAGOS_HERITAGE.busPull, 3.2);
+    placeRoadTile('road_bus_bay', 7.6, -6, 0, LAGOS_HERITAGE.busBay, 3.6);
+    placeRoadTile('road_parking', -8.1, 11, Math.PI / 2, LAGOS_HERITAGE.parkingBay, 2.6);
+    placeRoadTile('road_pothole', 3.5, 7, 0.4, LAGOS_HERITAGE.pothole, 1.7, 0.05);
+    placeRoadTile('road_sand', -3.6, 19, 0.2, LAGOS_HERITAGE.sandPatch, 2.4, 0.05);
+    const placeDetail = (id: string, x: number, z: number, spec: ModelFitSpec) => {
+      const host = new THREE.Group();
+      host.position.set(x, 0.14, z);
+      const fallback = new THREE.Group();
+      host.add(fallback);
+      group.add(host);
+      registerUpgradeSlot(id, host, fallback, spec);
+    };
+    [
+      { id: 'road_bollard_w1', x: -7.55, z: -24 },
+      { id: 'road_bollard_w2', x: -7.55, z: 18 },
+      { id: 'road_bollard_e1', x: 7.55, z: -24 },
+      { id: 'road_bollard_e2', x: 7.55, z: 30 },
+    ].forEach((bollard) =>
+      placeDetail(bollard.id, bollard.x, bollard.z, {
+        url: LAGOS_HERITAGE.bollard,
+        fitMode: 'contain',
+        targetWidth: 0.42,
+        targetHeight: 0.9,
+        targetDepth: 0.42,
+      }),
+    );
+    placeDetail('road_sign', -8.3, -26, {
+      url: LAGOS_HERITAGE.streetSign,
+      fitMode: 'contain',
+      targetWidth: 0.8,
+      targetHeight: 2.3,
+      targetDepth: 0.35,
+      rotationY: Math.PI / 2,
+    });
+    placeDetail('road_shrub', 9.1, 5, {
+      url: LAGOS_HERITAGE.shrub,
+      fitMode: 'contain',
+      targetWidth: 1.2,
+      targetHeight: 0.75,
+      targetDepth: 1.2,
+    });
+  } else {
+    [-24, -8, 8, 24].forEach((x, i) => placeRoadTile(`road_ew_${i}`, x, -30, Math.PI / 2));
+    const junction = new THREE.Group();
+    junction.position.set(0, 0.035, -30);
+    const junctionFallback = new THREE.Group();
+    junction.add(junctionFallback);
+    group.add(junction);
+    registerUpgradeSlot('road_junction', junction, junctionFallback, {
+      url: JAPA_GLB_ASSETS.qStreet4Way,
+      fitMode: 'width',
+      targetWidth: 18,
+      yOffset: 0.02,
+    });
+  }
+
   // City-specific road markings (y = 0.048, zero Z-fighting)
   const whiteLineMat = new THREE.MeshStandardMaterial({ color: 0xe6e4dc, roughness: 0.65 });
   const yellowLineMat = new THREE.MeshStandardMaterial({ color: 0xe3b338, roughness: 0.65 });
@@ -413,6 +524,10 @@ export function buildCityDistrict(
   for (const b of city.buildings) {
     const bMesh = buildEnterableBuilding(city, b, textures, sharedWindowGlow, disposableTex);
     group.add(bMesh);
+    const exteriorFallback = bMesh.getObjectByName('exterior-fallback');
+    if (exteriorFallback) {
+      registerUpgradeSlot(`${b.buildingId}_shell`, bMesh, exteriorFallback as THREE.Group, exteriorForEnterable(city.cityId, b.interiorType, b.footprint));
+    }
     colliders.push(makeBuildingAABB(b.buildingId, b.footprint.x, b.footprint.z, b.footprint.width, b.footprint.depth, b.footprint.height));
 
     staticInteractables.push({
@@ -504,14 +619,31 @@ export function buildCityDistrict(
 
     const rotY = bs.x < -10 ? Math.PI / 2 : bs.x > 10 ? -Math.PI / 2 : 0;
     const rotated90 = Math.abs(rotY) > 0.1;
-    registerUpgradeSlot(`backdrop_${idx}`, host, fallback, {
-      url: cityBackdropUrls[idx % cityBackdropUrls.length],
-      fitMode: 'footprint',
-      targetWidth: rotated90 ? bs.d : bs.w,
-      targetHeight: bs.h,
-      targetDepth: rotated90 ? bs.w : bs.d,
-      rotationY: rotY,
-    });
+    // The three far towers use the approved Downtown City MegaKit and keep their
+    // real proportions. Nearer blocks stay on the lighter modular kit.
+    const downtownUrl =
+      idx === 3
+        ? JAPA_GLB_ASSETS.qDowntownSmall
+        : idx === 4
+          ? JAPA_GLB_ASSETS.qDowntownMedium
+          : idx === 5
+            ? JAPA_GLB_ASSETS.qDowntownLarge
+            : null;
+    registerUpgradeSlot(`backdrop_${idx}`, host, fallback, downtownUrl
+      ? {
+          url: downtownUrl,
+          fitMode: 'height',
+          targetHeight: bs.h,
+          rotationY: rotY,
+        }
+      : {
+          url: cityBackdropUrls[idx % cityBackdropUrls.length],
+          fitMode: 'footprint',
+          targetWidth: rotated90 ? bs.d : bs.w,
+          targetHeight: bs.h,
+          targetDepth: rotated90 ? bs.w : bs.d,
+          rotationY: rotY,
+        });
   });
 
   // 6. Streetlamps, Benches, Planters, Regional Trees & Urban Street Landmarks
@@ -1351,6 +1483,7 @@ export function buildCityDistrict(
     return {
       configIndex: idx,
       vehicleId: vc.vehicleId,
+      assetId: vc.assetId,
       displayName: vc.displayName,
       profileId: vc.profileId,
       araVehicle: vc.araVehicle,

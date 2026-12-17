@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0.0",
+  "sponsoredRounds": [
+    {
+      "roundId": "SPN-2026-12-01",
+      "sponsorName": "Lagos Meridian Fibre Affiliates",
+      "sponsorRole": "VERIFIED_SPONSOR",
+      "publishedBy": "Sponsor Direct",
+      "roundTitle": "Meridian Prime Night Bonus Round",
+      "sponsorMessage": "Proudly supporting TRC affiliates and viewers across Nigeria with verified nightly entertainment.",
+      "contributionTrc": 250000,
+      "prizeInfo": "250,000 TRC Guaranteed Bonus Pool (3 Winners)",
+      "entryDenomination": 500,
+      "countdownSeconds": 4200,
+      "status": "ACTIVE",
+      "accentHex": "#D4AF37",
+      "winnerSummary": "Pending Draw Broadcast"
+    },
+    {
+      "roundId": "SPN-2026-12-02",
+      "sponsorName": "Eko Crest Hospitality Affiliates",
+      "sponsorRole": "VERIFIED_SPONSOR",
+      "publishedBy": "Chief Moderator (Authorised Mandate #CM-409)",
+      "roundTitle": "Eko Crest Weekend Gala Raffle",
+      "sponsorMessage": "Celebrating TRC community affiliates with an exclusive weekend studio presentation.",
+      "contributionTrc": 500000,
+      "prizeInfo": "500,000 TRC Grand Sponsored Pool (5 Winners)",
+      "entryDenomination": 1000,
+      "countdownSeconds": 18600,
+      "status": "UPCOMING",
+      "accentHex": "#38BDF8",
+      "winnerSummary": "Scheduled 21:30 WAT"
+    },
+    {
+      "roundId": "SPN-2026-11-29",
+      "sponsorName": "Abuja SolarGrid Affiliates",
+      "sponsorRole": "VERIFIED_SPONSOR",
+      "publishedBy": "Sponsor Direct",
+      "roundTitle": "Clean Energy Community Spotlight",
+      "sponsorMessage": "Thank you to every TRC affiliate who joined our verified studio broadcast.",
+      "contributionTrc": 150000,
+      "prizeInfo": "150,000 TRC Distributed & Settled",
+      "entryDenomination": 100,
+      "countdownSeconds": 0,
+      "status": "SETTLED",
+      "accentHex": "#24C17E",
+      "winnerSummary": "1st: Adaora_N*** (Ticket #TRC-98114) — Verified & Settled"
+    }
+  ]
+}

@@ -35,6 +35,18 @@ test('computeNormalizedModelTransform contain mode preserves aspect ratio inside
   assert.equal(tr.position.y, 0);
 });
 
+test('computeNormalizedModelTransform width mode scales uniformly and grounds the mesh', () => {
+  const tr = computeNormalizedModelTransform(
+    { x: -2, y: 0.2, z: -4 },
+    { x: 2, y: 1.2, z: 4 },
+    { fitMode: 'width', targetWidth: 8, yOffset: 0.05 },
+  );
+  assert.equal(tr.scale.x, 2);
+  assert.equal(tr.scale.y, 2);
+  assert.equal(tr.scale.z, 2);
+  assert.equal(tr.position.y, -0.4 + 0.05);
+});
+
 test('computeNormalizedModelTransform footprint mode matches exact building collider dimensions', () => {
   const tr = computeNormalizedModelTransform(
     { x: -3, y: -0.5, z: -2 },

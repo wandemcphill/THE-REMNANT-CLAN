@@ -24,7 +24,7 @@ export interface JapaVehicleGameplayDef {
   supportedAnimationKeys: string[];
 }
 
-/** Pilot defs bound to approved Quaternius CC0 automobiles. */
+/** Pilot defs bound to approved automobiles, including the Lagos fleet. */
 export const JAPA_VEHICLE_GAMEPLAY_DEFS: readonly JapaVehicleGameplayDef[] = [
   {
     id: 'veh_normal_car_1',
@@ -61,6 +61,36 @@ export const JAPA_VEHICLE_GAMEPLAY_DEFS: readonly JapaVehicleGameplayDef[] = [
     interactionPoints: [
       { id: 'driver', role: 'driver_seat', offset: { x: 0.4, y: 0.9, z: 0.2 } },
     ],
+    supportedAnimationKeys: [],
+  },
+  {
+    id: 'veh_lagos_danfo',
+    displayName: 'Lagos Danfo',
+    modelAssetId: 'japa.automobile.inherited_lagos_danfo_bus',
+    seatingCapacity: 14,
+    drivable: true,
+    handling: { topSpeedKmh: 80, acceleration: 0.35, braking: 0.55, massKg: 3200 },
+    interactionPoints: [{ id: 'driver', role: 'driver_seat', offset: { x: 1.0, y: 1.3, z: 2.2 } }],
+    supportedAnimationKeys: [],
+  },
+  {
+    id: 'veh_lagos_keke',
+    displayName: 'Lagos Keke Napep',
+    modelAssetId: 'japa.automobile.inherited_keke_napep',
+    seatingCapacity: 3,
+    drivable: true,
+    handling: { topSpeedKmh: 55, acceleration: 0.45, braking: 0.6, massKg: 350 },
+    interactionPoints: [{ id: 'driver', role: 'driver_seat', offset: { x: 0, y: 0.9, z: 0.4 } }],
+    supportedAnimationKeys: [],
+  },
+  {
+    id: 'veh_lagos_korope',
+    displayName: 'Lagos Korope',
+    modelAssetId: 'japa.automobile.inherited_korope_bus',
+    seatingCapacity: 8,
+    drivable: true,
+    handling: { topSpeedKmh: 90, acceleration: 0.4, braking: 0.6, massKg: 1600 },
+    interactionPoints: [{ id: 'driver', role: 'driver_seat', offset: { x: 0.7, y: 1.1, z: 1.4 } }],
     supportedAnimationKeys: [],
   },
 ];

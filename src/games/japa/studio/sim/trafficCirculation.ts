@@ -146,6 +146,16 @@ const CITY_TRAFFIC_FLEETS: Record<'lagos' | 'london' | 'atlanta', readonly Traff
       cruiseSpeed: 8.4,
     },
     {
+      templateId: 'lagos_korope',
+      assetId: 'veh:lagos_korope_v1',
+      displayName: 'Korope',
+      colorHex: 0xf4f1ea,
+      accentHex: 0x1d6b52,
+      halfWidth: 0.95,
+      halfLength: 2.3,
+      cruiseSpeed: 7.6,
+    },
+    {
       templateId: 'lagos_keke',
       assetId: 'veh:lagos_keke_v1',
       displayName: 'Keke Napep',

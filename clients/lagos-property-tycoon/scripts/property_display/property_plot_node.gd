@@ -48,16 +48,32 @@ func _ready() -> void:
 	_build_static_parts()
 
 func _build_static_parts() -> void:
+	var district := TileCatalog.district_color(district_id)
 	var base_mesh := BoxMesh.new()
-	base_mesh.size = Vector3(3.1, 0.12, 3.1)
+	base_mesh.size = Vector3(3.15, 0.1, 3.15)
 	var base_mat := StandardMaterial3D.new()
-	base_mat.albedo_color = TileCatalog.district_color(district_id).darkened(0.25)
-	base_mat.roughness = 0.9
+	base_mat.albedo_color = district.darkened(0.45)
+	base_mat.metallic = 0.22
+	base_mat.roughness = 0.62
 	_base = MeshInstance3D.new()
 	_base.mesh = base_mesh
 	_base.material_override = base_mat
-	_base.position = Vector3(0, 0.06, 0)
+	_base.position = Vector3(0, 0.08, 0)
 	add_child(_base)
+	var lip := MeshInstance3D.new()
+	var lip_mesh := BoxMesh.new()
+	lip_mesh.size = Vector3(3.28, 0.035, 3.28)
+	lip.mesh = lip_mesh
+	var lip_mat := StandardMaterial3D.new()
+	lip_mat.albedo_color = district.lightened(0.15)
+	lip_mat.metallic = 0.55
+	lip_mat.roughness = 0.35
+	lip_mat.emission_enabled = true
+	lip_mat.emission = district
+	lip_mat.emission_energy_multiplier = 0.12
+	lip.material_override = lip_mat
+	lip.position = Vector3(0, 0.14, 0)
+	add_child(lip)
 
 	# "For sale" sign post (visible only while level == 0 and unowned).
 	_sign = Node3D.new()

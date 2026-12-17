@@ -15,9 +15,9 @@ import {
   type LoadedCharacterRig,
 } from './CharacterLoader';
 import { MixamoAnimationController } from './MixamoAnimationController';
+import { chooseApproachClip, locomotionTimeScale, stepGroundSpeed } from './MixamoAssetManifest';
 import {
   applyProceduralBoneOffsets,
-  evaluatePostOutcomePose,
   evaluateShooterKickPose,
   evaluateTrophyCeremonyPose,
 } from './ProceduralFootballAnimations';
@@ -75,6 +75,7 @@ export class ShooterCharacter {
   private startYaw = Math.PI - 0.28;
 
   private idleElapsed = 0;
+  private readonly speedSample = new THREE.Vector3();
 
   constructor(identity: PlayerIdentity) {
     this.group.name = 'ShooterCharacterContainer';
@@ -82,6 +83,7 @@ export class ShooterCharacter {
     this.recomputeApproachGeometry();
     this.group.position.copy(this.startPos);
     this.group.rotation.y = this.startYaw;
+    this.speedSample.copy(this.group.position);
     void this.init(identity);
   }
 
@@ -158,20 +160,23 @@ export class ShooterCharacter {
     this.recomputeApproachGeometry();
     this.group.position.copy(this.startPos);
     this.group.rotation.set(0, this.startYaw, 0);
-    this.anim?.play('idle', { fadeDuration: 0.2, timeScale: 1.0 });
+    this.speedSample.copy(this.group.position);
+    this.anim?.play(this.anim.hasClip('offensive_idle') ? 'offensive_idle' : 'idle', { fadeDuration: 0.2, timeScale: 1 });
   }
 
   public updateIdle(dt: number, locked: boolean): void {
     this.idleElapsed += dt;
     this.group.position.copy(this.startPos);
     this.group.rotation.set(0, this.startYaw + Math.sin(this.idleElapsed * 0.85) * 0.025, 0);
+    this.speedSample.copy(this.group.position);
 
     if (!this.anim) return;
-    if (locked) {
-      this.anim.play('idle', { fadeDuration: 0.25, timeScale: 0.95 });
+    if (locked && this.anim.hasClip('offensive_idle')) {
+      this.anim.play('offensive_idle', { fadeDuration: 0.28, timeScale: 0.95 });
+    } else if (!locked && this.anim.hasClip('weight_shift') && this.idleElapsed % 11 > 7.5) {
+      this.anim.play('weight_shift', { fadeDuration: 0.45, timeScale: 0.9 });
     } else {
-      const cycle = Math.floor(this.idleElapsed / 6) % 2;
-      this.anim.play(cycle === 0 ? 'idle' : 'look_around', { fadeDuration: 0.35, timeScale: 0.9 });
+      this.anim.play('idle', { fadeDuration: 0.35, timeScale: 0.95 });
     }
     this.anim.update(dt);
   }
@@ -196,22 +201,7 @@ export class ShooterCharacter {
       const isPaused =
         (reveal.runUpStyle === 'stutter_step' && u > 0.48 && u < 0.68) ||
         (reveal.runUpStyle === 'stop_and_go' && u > 0.68 && u < 0.82);
-
-      if (this.anim) {
-        const clip = isPaused ? 'idle' : u < 0.25 || reveal.runUpStyle === 'slow_deliberate' ? 'walking' : 'running';
-        this.anim.play(clip, { fadeDuration: 0.12, timeScale: isPaused ? 0.5 : 1.0 + prog * 0.32 });
-        this.anim.update(dt);
-      }
-      if (this.rig) {
-        const prep = Math.max(0, (u - 0.72) / 0.28);
-        if (prep > 0) {
-          applyProceduralBoneOffsets(
-            this.rig.bones,
-            evaluateShooterKickPose(prep * 0.32, reveal.dominantFoot, reveal.shotTechnique, aimBiasX),
-            prep,
-          );
-        }
-      }
+      this.playApproach(reveal.runUpStyle, isPaused, dt);
       return;
     }
 
@@ -221,8 +211,10 @@ export class ShooterCharacter {
       this.group.position.lerpVectors(this.strikePos, this.followThroughPos, Math.min(1, postContact));
       this.group.rotation.y = this.startYaw - sideSign * (0.14 + Math.min(1, postContact) * 0.26) + aimBiasX * 0.08;
 
+      this.speedSample.copy(this.group.position);
       if (this.anim) {
-        this.anim.play('running', { fadeDuration: 0.1, timeScale: 0.5 });
+        // A running cycle under the kick twists a different leg every frame. Hold the standing pose.
+        this.anim.hold('idle', 0.1);
         this.anim.update(dt);
       }
       if (this.rig) {
@@ -235,32 +227,69 @@ export class ShooterCharacter {
       return;
     }
 
-    // Post-shot celebration or reaction
+    // Post-shot celebration or reaction. Hold the strike until the ball arrives.
     const impactTime = contactTime + reveal.ballTrajectory.flightDurationSec;
-    const postT = Math.max(0, t - impactTime);
+    const postT = t - impactTime;
     const isGoal = reveal.officialOutcome === 'GOAL';
 
     this.group.position.copy(this.followThroughPos);
-    if (isGoal) {
-      const jog = Math.min(1, postT / 1.4);
+    if (postT <= 0) {
+      this.speedSample.copy(this.group.position);
+      if (this.anim) {
+        this.anim.hold('idle', 0.12);
+        this.anim.update(dt);
+      }
+      if (this.rig) {
+        const settle = Math.max(0, 1 - (t - (approachDur + kickDur + 0.42)) / 0.35);
+        applyProceduralBoneOffsets(
+          this.rig.bones,
+          evaluateShooterKickPose(1, reveal.dominantFoot, reveal.shotTechnique, aimBiasX),
+          0.85 * settle,
+        );
+      }
+      return;
+    }
+    if (isGoal && postT < 2.2) {
+      this.group.rotation.y = Math.PI * 0.4;
+      this.speedSample.copy(this.group.position);
+      if (this.anim) {
+        const leap = this.anim.hasClip('jump') ? 'jump' : 'happy_hand_gesture';
+        this.anim.play(leap, { fadeDuration: 0.18, timeScale: 1 });
+        this.anim.update(dt);
+      }
+    } else if (isGoal) {
+      const jog = Math.min(1, (postT - 2.2) / 1.3);
       this.group.position.x = this.followThroughPos.x + jog * 1.5;
       this.group.position.z = this.followThroughPos.z - jog * 0.75;
       this.group.rotation.y = Math.PI * 0.4;
       if (this.anim) {
-        this.anim.play(postT > 0.55 ? 'happy_hand_gesture' : 'happy_walk', { fadeDuration: 0.24, timeScale: 1.0 });
+        const speed = stepGroundSpeed(this.speedSample, this.group.position, dt);
+        this.anim.play('walking', { fadeDuration: 0.24, timeScale: locomotionTimeScale(speed, 'walking') });
         this.anim.update(dt);
       }
     } else {
       this.group.rotation.y = Math.PI;
+      this.speedSample.copy(this.group.position);
       if (this.anim) {
-        this.anim.play('idle', { fadeDuration: 0.25, timeScale: 0.85 });
+        const miss = this.anim.hasClip('shaking_head') ? 'shaking_head' : 'idle';
+        this.anim.play(miss, { fadeDuration: 0.28, timeScale: 1 });
         this.anim.update(dt);
       }
     }
+  }
 
-    if (this.rig && postT > 0) {
-      applyProceduralBoneOffsets(this.rig.bones, evaluatePostOutcomePose(isGoal, postT), Math.min(1, postT * 2.0));
+  private playApproach(style: RunUpStyle, paused: boolean, dt: number): void {
+    if (!this.anim) {
+      this.speedSample.copy(this.group.position);
+      return;
     }
+    const speed = stepGroundSpeed(this.speedSample, this.group.position, dt);
+    const clip = chooseApproachClip(style, paused, speed);
+    this.anim.play(clip, {
+      fadeDuration: paused ? 0.16 : 0.22,
+      timeScale: paused ? 0.92 : locomotionTimeScale(speed, clip),
+    });
+    this.anim.update(dt);
   }
 
   /**
@@ -276,22 +305,25 @@ export class ShooterCharacter {
     let stage: 'dance' | 'pickup' | 'lift';
     let stageU: number;
 
+    const gestureReady = Boolean(this.anim?.hasClip('happy_hand_gesture') || this.anim?.hasClip('being_cocky'));
     if (ceremonyElapsed < 2.2) {
       stage = 'dance';
       stageU = ceremonyElapsed / 2.2;
-      this.anim?.play('happy_hand_gesture', { fadeDuration: 0.2, timeScale: 1.05 });
+      const dance = this.anim?.hasClip('happy_hand_gesture') ? 'happy_hand_gesture' : 'being_cocky';
+      this.anim?.play(dance, { fadeDuration: 0.28, timeScale: 1 });
     } else if (ceremonyElapsed < 3.8) {
       stage = 'pickup';
       stageU = (ceremonyElapsed - 2.2) / 1.6;
-      this.anim?.play('pick_up_item', { fadeDuration: 0.18, timeScale: 0.9 });
+      this.anim?.hold('idle', 0.16);
     } else {
       stage = 'lift';
       stageU = Math.min(1, (ceremonyElapsed - 3.8) / 1.2);
-      this.anim?.play('idle', { fadeDuration: 0.2, timeScale: 0.4 });
+      this.anim?.hold('idle', 0.16);
     }
 
     this.anim?.update(dt);
-    if (this.rig) {
+    // The dance clip already moves the arms. The pickup clip walks 5.1 m, so the reach stays procedural.
+    if (this.rig && (stage !== 'dance' || !gestureReady)) {
       applyProceduralBoneOffsets(this.rig.bones, evaluateTrophyCeremonyPose(stage, stageU), 1.0);
     }
     return stage;

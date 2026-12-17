@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/wheel_controller.gd" id="1_wheel_script"]
+[ext_resource type="PackedScene" path="res://assets/3d/wheel/trc_raffle_wheel.glb" id="2_wheel_glb"]
+
+[node name="RaffleWheel" type="Node3D" groups=["pf_entity"]]
+script = ExtResource("1_wheel_script")
+
+[node name="WheelModel" parent="." instance=ExtResource("2_wheel_glb")]
+transform = Transform3D(-1, 0, 8.74228e-08, 0, 1, 0, -8.74228e-08, 0, -1, 0, 0, 0)

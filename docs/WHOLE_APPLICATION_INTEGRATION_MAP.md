@@ -240,6 +240,7 @@ Full detail: `docs/design/studio-asset-manifest.md`. All presentation-only; no r
 - **Gift animations:** shared `GiftStageOverlayHost` mounted in `LiveArenaSpectatorShell` (gift bus + Realtime `match_gift`); Chase and Quiz Show reuse it. Tier-4 apex gifts (panda, dolphin, komodo-dragon, polar-bear, black-jaguar) are a migration `20261330` (applied live on the owner's instruction; prices accepted).
 - **Stickers:** 20 3D studio stickers / 3 packs via migration `20261331` (applied live; adds `animated_asset_url`); `StickerArt` animates on hover / reaction feed with low-data and reduced-motion fallback; catalogue reads tolerate the missing column.
 - **Quiz show:** Eko Prime Arena chosen over `trc-quiz-arena`; `QuizShowStudioHost` + `quiz-show-studio-adapter` on `/arena/[matchId]` for 4-option quiz shows. Spectators get no question/options/answer until server `round_reveal` (tested). Falls back to the legacy `QuizGameShowStage`.
+- **Broadcast wheel:** `BroadcastWheel` (`spinToSliceIndex` only, no RNG). Raffle ceremony spins to the server winner (24-slice index mod 12 = v1 DTO `winnerIndex`); Live Stage warm-up spin is entertainment only.
 - **Operational items:** native review of `pending_native_review` stickers; two-account live Realtime pass.
 
 ## Universal gift engine and sticker system (`feat/trc-ludo-3d` working tree, 2026-12-17)

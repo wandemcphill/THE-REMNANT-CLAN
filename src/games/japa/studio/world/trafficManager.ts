@@ -16,7 +16,9 @@ import {
   TrafficVehicleAgent,
 } from '../sim/trafficCirculation';
 import { loadAraVehicleProp } from './araVehicleBridge';
-import { attachAraVehicleToRig, createVehicleRig, VehicleVisualRig } from './vehicles';
+import { createNormalizedModelInstance } from './assetModelLoader';
+import { transitBodyForAsset } from './heritageMeshes';
+import { attachAraVehicleToRig, attachStaticBodyMesh, createVehicleRig, VehicleVisualRig } from './vehicles';
 
 interface VisualTrafficVehicle {
   agent: TrafficVehicleAgent;
@@ -239,8 +241,26 @@ export class TrafficCirculationManager {
     const entry: VisualTrafficVehicle = { agent, rig };
     this.visuals.set(agent.id, entry);
 
-    // Progressively upgrade to the cached, cloned Ara 3D vehicle model (concurrency-capped)
-    void this.hydrateVehicleAra(agent.id, entry, araVehicle);
+    const transitBody = transitBodyForAsset(agent.assetId);
+    if (transitBody) {
+      void this.hydrateVehicleMesh(agent.id, entry, transitBody);
+    } else {
+      void this.hydrateVehicleAra(agent.id, entry, araVehicle);
+    }
+  }
+
+  private async hydrateVehicleMesh(
+    agentId: string,
+    entry: VisualTrafficVehicle,
+    spec: Parameters<typeof createNormalizedModelInstance>[0],
+  ): Promise<void> {
+    try {
+      const mesh = await createNormalizedModelInstance(spec, this.isSoftwareGl);
+      if (this.disposed || this.visuals.get(agentId) !== entry) return;
+      attachStaticBodyMesh(entry.rig, mesh);
+    } catch {
+      // Keep the block chassis if the Lagos model fails to load.
+    }
   }
 
   private async hydrateVehicleAra(

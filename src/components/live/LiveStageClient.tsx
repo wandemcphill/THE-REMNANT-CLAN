@@ -33,6 +33,7 @@ import {
 } from "@/lib/live/stage-wheel";
 import { formatTikTokCompact, type MumcyTikTokStats } from "@/lib/tiktok-stats";
 import { EmptyState, StatusBanner } from "@/components/ui/StatePrimitives";
+import { BroadcastWheelWarmup } from "@/components/live/BroadcastWheelWarmup";
 
 export interface StageGiveawayEntrant {
   giveawayId: string;
@@ -822,6 +823,18 @@ export function LiveStageClient({
                 Legacy giveaways
               </Link>
             </p>
+            <BroadcastWheelWarmup
+              slices={activeSlices}
+              poolLabel={
+                wheelPool.kind === "subscribers"
+                  ? "Verified subscribers"
+                  : wheelPool.kind === "custom"
+                    ? "Custom chat handles"
+                    : "Giveaway entrants"
+              }
+              soundEnabled={soundEnabled}
+              busy={spinning}
+            />
           </div>
 
           <div className="lg:col-span-5 space-y-4">

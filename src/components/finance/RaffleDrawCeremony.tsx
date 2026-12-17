@@ -13,7 +13,12 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import {
+  BroadcastWheel,
+  type BroadcastWheelHandle,
+} from "@/components/broadcast-wheel/BroadcastWheel";
 import { formatTrcCoin } from "@/lib/finance/money";
+import { buildOfficialWheelSpin } from "@/lib/finance/raffle-wheel-presentation";
 import {
   buildCeremonyReelLabels,
   formatLagosCountdown,
@@ -159,6 +164,11 @@ export function RaffleCeremonyModal({
   const [reelIndex, setReelIndex] = useState(0);
   const [muted, setMuted] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
+  // Studio broadcast wheel (presentation only). Falls back to the drum reel without canvas/WebAudio.
+  const wheelRef = useRef<BroadcastWheelHandle>(null);
+  const wheelFailedRef = useRef(false);
+  const skippedRef = useRef(false);
+  const [wheelFailed, setWheelFailed] = useState(false);
 
   const sortedWinners = useMemo(
     () => [...winners].sort((a, b) => a.rank - b.rank),
@@ -218,44 +228,78 @@ export function RaffleCeremonyModal({
     setPhase("verifying");
     setRevealedCount(0);
     setReelIndex(0);
+    skippedRef.current = false;
 
     const timers: number[] = [];
+    let cancelled = false;
+
+    const revealWinners = (delayMs: number) => {
+      timers.push(
+        window.setTimeout(() => {
+          if (cancelled || skippedRef.current) return;
+          setPhase("revealed");
+          sortedWinners.forEach((_, idx) => {
+            timers.push(
+              window.setTimeout(() => {
+                setRevealedCount(idx + 1);
+                playTone(idx === 0 ? 880 : 660, 0.18, 0.1);
+              }, idx * 350)
+            );
+          });
+        }, delayMs)
+      );
+    };
+
+    const runDrumReel = () => {
+      for (let step = 0; step < reelFrames.length; step++) {
+        timers.push(
+          window.setTimeout(() => {
+            setReelIndex(step);
+            playTone(460 + step * 24, 0.04, 0.07);
+          }, step * 115)
+        );
+      }
+      revealWinners(reelFrames.length * 115 + 150);
+    };
+
     timers.push(
       window.setTimeout(() => {
         setPhase("spinning");
-        for (let step = 0; step < reelFrames.length; step++) {
-          const delay = step * 115;
-          timers.push(
-            window.setTimeout(() => {
-              setReelIndex(step);
-              playTone(460 + step * 24, 0.04, 0.07);
-            }, delay)
-          );
-        }
-        const revealStart = reelFrames.length * 115 + 150;
-        timers.push(
-          window.setTimeout(() => {
-            setPhase("revealed");
-            sortedWinners.forEach((_, idx) => {
-              timers.push(
-                window.setTimeout(() => {
-                  setRevealedCount(idx + 1);
-                  playTone(idx === 0 ? 880 : 660, 0.18, 0.1);
-                }, idx * 350)
-              );
+        const spin = buildOfficialWheelSpin(draw, sortedWinners);
+        const wheel = wheelRef.current;
+        if (spin && wheel && !wheelFailedRef.current) {
+          // Official outcome is already settled on the server; the wheel only presents it.
+          wheel
+            .spinToSliceIndex(spin.index, spin.options)
+            .then(() => {
+              if (!cancelled) revealWinners(250);
+            })
+            .catch(() => {
+              if (!cancelled) {
+                wheelFailedRef.current = true;
+                setWheelFailed(true);
+                runDrumReel();
+              }
             });
-          }, revealStart)
-        );
+        } else {
+          runDrumReel();
+        }
       }, 650)
     );
 
     return () => {
+      cancelled = true;
       for (const id of timers) window.clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, draw?.id]);
 
   if (!open || !draw) return null;
+
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const showWheel = !prefersReducedMotion && !wheelFailed && sortedWinners.length > 0;
 
   const currentUserWon =
     Boolean(currentUserId) &&
@@ -301,7 +345,24 @@ export function RaffleCeremonyModal({
           </div>
         </div>
 
-        {/* Animated Drum Slot Stage */}
+        {showWheel ? (
+          <div className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden rounded-2xl border border-amber-400/35">
+            <BroadcastWheel
+              ref={wheelRef}
+              className="bw-fill"
+              compact
+              showHud={false}
+              muted={muted}
+              reducedMotion={false}
+              onUnavailable={() => {
+                wheelFailedRef.current = true;
+                setWheelFailed(true);
+              }}
+            />
+          </div>
+        ) : null}
+
+        {/* Animated Drum Slot Stage (status + fallback reel when the studio wheel is unavailable) */}
         <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-b from-amber-500/15 via-black to-black p-5 text-center space-y-2">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200">
             {phase === "verifying" ? (
@@ -318,15 +379,19 @@ export function RaffleCeremonyModal({
               </>
             )}
           </div>
-          <div className="py-3 font-display text-2xl sm:text-3xl font-black tracking-tight text-amber-300">
-            {phase === "verifying"
-              ? "SHA-256 Seed Ready"
-              : reelFrames[reelIndex] ?? "Verified"}
-          </div>
+          {showWheel ? null : (
+            <div className="py-3 font-display text-2xl sm:text-3xl font-black tracking-tight text-amber-300">
+              {phase === "verifying"
+                ? "SHA-256 Seed Ready"
+                : reelFrames[reelIndex] ?? "Verified"}
+            </div>
+          )}
           {phase !== "revealed" ? (
             <button
               type="button"
               onClick={() => {
+                skippedRef.current = true;
+                wheelRef.current?.completeNow();
                 setPhase("revealed");
                 setRevealedCount(sortedWinners.length);
                 setReelIndex(Math.max(0, reelFrames.length - 1));

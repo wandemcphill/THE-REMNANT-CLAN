@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/camera_controller.gd" id="1_cam_script"]
+
+[node name="BroadcastCameras" type="Node3D"]
+script = ExtResource("1_cam_script")
+
+[node name="BroadcastCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.984808, 0.173648, 0, -0.173648, 0.984808, 0.4, 3.3, 7.2)
+current = true
+fov = 44.0
+near = 0.1
+far = 120.0

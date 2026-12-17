@@ -18,6 +18,8 @@ import {
   Sparkles,
   Trophy,
   MessageSquare,
+  Spade,
+  HeartHandshake,
   Compass,
 } from "lucide-react";
 import {
@@ -107,10 +109,24 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     adminOnly: true,
   },
   {
+    href: "/admin/whot-arena",
+    label: "WHOT ARENA Desk",
+    icon: Spade,
+    group: "live_community",
+    adminOnly: true,
+  },
+  {
     href: "/admin/penalty-clash",
     label: "Penalty Clash Desk",
     icon: Goal,
     group: "live_community",
+    adminOnly: true,
+  },
+  {
+    href: "/admin/connections",
+    label: "Connections Desk",
+    icon: HeartHandshake,
+    group: "traders_safety",
     adminOnly: true,
   },
   {

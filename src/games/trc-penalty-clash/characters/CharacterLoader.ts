@@ -63,25 +63,24 @@ interface CachedBaseAssets {
 
 let cachedAssetsPromise: Promise<CachedBaseAssets> | null = null;
 const secondaryListeners = new Set<(clips: Partial<Record<MixamoClipKey, THREE.AnimationClip>>) => void>();
+const fbxLoader = new FBXLoader();
 
 function loadFbx(url: string): Promise<THREE.Group> {
-  const loader = new FBXLoader();
-  return new Promise((resolve, reject) => {
-    loader.load(url, resolve, undefined, reject);
-  });
+  // Clip paths contain spaces ("left strafe.fbx", "Offensive Idle.fbx"). An unencoded URL 404s.
+  return fbxLoader.loadAsync(encodeURI(url));
 }
 
 async function loadClipSafe(
   url: string,
   targetPrefix: string,
-  stripRootPosition: boolean,
+  inPlaceRoot: boolean,
   key: MixamoClipKey,
 ): Promise<THREE.AnimationClip | null> {
   try {
     const fbx = await loadFbx(url);
-    const clip = fbx.animations?.[0];
+    const clip = fbx.animations?.find((candidate) => candidate.duration > 0.05 && candidate.tracks.length > 0) ?? fbx.animations?.[0];
     if (!clip) return null;
-    return retargetClipToSkeleton(clip, targetPrefix, stripRootPosition, key);
+    return retargetClipToSkeleton(clip, targetPrefix, inPlaceRoot, key);
   } catch {
     return null;
   }
@@ -104,7 +103,7 @@ async function getOrLoadBaseAssets(): Promise<CachedBaseAssets> {
     const essentialEntries = MIXAMO_CLIP_MANIFEST.filter((e) => e.tier === 'essential');
     const essentialResults = await Promise.all(
       essentialEntries.map((entry) =>
-        loadClipSafe(entry.url, prefix, entry.stripRootPosition, entry.key).then((clip) => [entry.key, clip] as const),
+        loadClipSafe(entry.url, prefix, entry.inPlaceRoot, entry.key).then((clip) => [entry.key, clip] as const),
       ),
     );
 
@@ -129,7 +128,7 @@ async function getOrLoadBaseAssets(): Promise<CachedBaseAssets> {
     const secondaryEntries = MIXAMO_CLIP_MANIFEST.filter((e) => e.tier === 'secondary');
     void Promise.all(
       secondaryEntries.map((entry) =>
-        loadClipSafe(entry.url, prefix, entry.stripRootPosition, entry.key).then((clip) => [entry.key, clip] as const),
+        loadClipSafe(entry.url, prefix, entry.inPlaceRoot, entry.key).then((clip) => [entry.key, clip] as const),
       ),
     ).then((results) => {
       for (const [k, clip] of results) {
