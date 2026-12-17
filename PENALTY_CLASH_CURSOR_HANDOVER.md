@@ -106,7 +106,8 @@ ratings; leaderboards count only `quick_friendly`, `friend_room`, `tournament`.
 - Team presets are stored in localStorage; lineup saves are versioned server-side.
 - The in-memory store is rehearsal-only.
 - Career identity is set from the saved team.
-- No dedicated Mixamo kick/dive FBX exists in the repo; motions are procedural over shipped clips.
+- The strike and the dives use the supplied Mixamo soccer clips in `public/assets/trc-penalty-clash/motions/` (penalty kick, both diving saves, body block, the high leap, keeper idle, jog). Stand To Roll is a 4.3 m forward somersault and is not played. The trophy reach is still procedural.
+- A goal plays the jump through the landing (about 1.1 s), then the locomotion walk. One-frame joint spikes are removed on retarget; a turn that continues is kept.
 - Pre-existing, unrelated: other agents' uncommitted Ludo/Chase/raffle changes share the working tree.
 
 ## 10. Test commands
