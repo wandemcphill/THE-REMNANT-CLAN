@@ -19,6 +19,7 @@ import {
   Trophy,
   MessageSquare,
   Spade,
+  SpellCheck,
   HeartHandshake,
   Compass,
 } from "lucide-react";
@@ -112,6 +113,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     href: "/admin/whot-arena",
     label: "WHOT ARENA Desk",
     icon: Spade,
+    group: "live_community",
+    adminOnly: true,
+  },
+  {
+    href: "/admin/board-games",
+    label: "Board Games Desk",
+    icon: SpellCheck,
     group: "live_community",
     adminOnly: true,
   },

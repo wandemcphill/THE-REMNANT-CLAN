@@ -1,4 +1,13 @@
-const CACHE_NAME = "trc-pwa-v4";
+const CACHE_NAME = "trc-pwa-v5";
+
+// Production Next chunks are content-addressed (`0-k053bru64u5.js`). Dev chunks keep
+// stable names (`page.js`, `webpack.js`). Caching those serves yesterday's client
+// against today's server HTML and breaks hydration.
+function isImmutableNextAsset(pathname) {
+  const file = pathname.split("/").pop() || "";
+  const base = file.replace(/\.[^.]+$/, "");
+  return base.length >= 8 && /\d/.test(base);
+}
 const CORE_ASSETS = [
   "/",
   "/download",
@@ -38,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  if (url.pathname.startsWith("/_next/static/")) {
+  if (url.pathname.startsWith("/_next/static/") && isImmutableNextAsset(url.pathname)) {
     event.respondWith(
       caches.match(event.request).then(
         (cached) =>

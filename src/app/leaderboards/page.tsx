@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { GameLeaderboardsClient } from "@/components/leaderboards/GameLeaderboardsClient";
@@ -30,6 +31,14 @@ export default async function LeaderboardsPage({
         title="Game Leaderboards & Rankings"
         description="Separate verified weekly, seasonal, and all-time leaderboards for Chase, Quiz Arena, Box Games, and every TRC arena competition."
       />
+      <div className="mb-4 flex flex-wrap gap-2 text-sm">
+        <Link href="/games/scrabble/leaderboard" className="rounded-full border border-[var(--trc-border)] px-3 py-1 font-bold hover:border-[var(--trc-gold)]/50">
+          Scrabble leaderboard
+        </Link>
+        <Link href="/games/checkers/leaderboard" className="rounded-full border border-[var(--trc-border)] px-3 py-1 font-bold hover:border-[var(--trc-gold)]/50">
+          Checkers leaderboard
+        </Link>
+      </div>
       <GameLeaderboardsClient
         viewerLevel={viewerLevel}
         initialGame={game || "chase"}

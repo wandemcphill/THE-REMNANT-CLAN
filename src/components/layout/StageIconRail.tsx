@@ -18,6 +18,8 @@ import {
   Dices,
   Goal,
   Spade,
+  SpellCheck,
+  Grid2x2,
 } from "lucide-react";
 import {
   STAGE_RAIL_LINKS,
@@ -32,6 +34,8 @@ const ICON_BY_HREF: Record<string, typeof Radio> = {
   "/property-tycoon": Building2,
   "/ludo": Dices,
   "/games/whot-arena": Spade,
+  "/games/scrabble": SpellCheck,
+  "/games/checkers": Grid2x2,
   "/penalty-clash": Goal,
   "/leaderboards": Trophy,
   "/live/stage": Tv,

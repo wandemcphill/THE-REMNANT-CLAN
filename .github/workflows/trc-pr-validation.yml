@@ -323,6 +323,11 @@ jobs:
           TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
         run: node scripts/db/ajo-migration.test.mjs
 
+      - name: TRC Board Games (Scrabble & Checkers) schema, RPCs, escrow, and privacy invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/board-games-migration.test.mjs
+
       - name: Remove disposable PostgreSQL container
         if: always()
         run: docker rm -f trc-postgres-replay || true
