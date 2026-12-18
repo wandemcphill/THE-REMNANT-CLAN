@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ComputerDifficulty } from "@/lib/games/coin-pusher/types";
+import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
+import type { ComputerDifficulty, DailyTournamentState } from "@/lib/games/coin-pusher/types";
 
 interface LiveMatch {
   matchId: string;
@@ -35,14 +36,29 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
   const [joinCode, setJoinCode] = useState("");
   const [joinId, setJoinId] = useState("");
   const [live, setLive] = useState<LiveMatch[]>([]);
+  const [dailyTournament, setDailyTournament] = useState<DailyTournamentState | null>(null);
+  const [challengeOpen, setChallengeOpen] = useState(false);
   const [storageNote, setStorageNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("matchId")?.trim();
+    const code = params.get("invite")?.trim();
+    if (id) setJoinId(id);
+    if (code) setJoinCode(code);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch("/api/arena/drop-zone", { cache: "no-store" });
-        const data = (await res.json()) as { matches?: LiveMatch[]; error?: string };
+        const data = (await res.json()) as {
+          matches?: LiveMatch[];
+          dailyTournament?: DailyTournamentState;
+          error?: string;
+        };
         if (cancelled) return;
         if (!res.ok) {
           setStorageNote(data.error || "Drop Zone tables are unavailable.");
@@ -51,6 +67,7 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
         }
         setStorageNote(null);
         if (Array.isArray(data.matches)) setLive(data.matches);
+        if (data.dailyTournament) setDailyTournament(data.dailyTournament);
       } catch {
         if (!cancelled) setStorageNote("Drop Zone tables are unavailable.");
       }
@@ -141,6 +158,19 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
           <button type="button" className="trc-btn-quiet min-h-11 w-full rounded-xl px-4 text-sm" disabled={busy !== null} onClick={() => void start("private", { mode: "private" })}>
             {busy === "private" ? "Opening room…" : "Create private room"}
           </button>
+          <button
+            type="button"
+            className="trc-btn-quiet min-h-11 w-full rounded-xl px-4 text-sm"
+            onClick={() => {
+              if (!isAuthenticated) {
+                router.push("/auth?mode=login&next=/arena/drop-zone");
+                return;
+              }
+              setChallengeOpen(true);
+            }}
+          >
+            Challenge a friend
+          </button>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--trc-ink-soft)]">
             Join with a code
             <input value={joinId} onChange={(event) => setJoinId(event.target.value)} placeholder="Match id" className="trc-field mt-2 w-full" />
@@ -208,6 +238,67 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
           </ul>
         </section>
       </div>
+
+      <section className="trc-sheet space-y-4 rounded-2xl border border-[var(--trc-gold)]/30 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--trc-gold)]">
+              Daily Seeded Open {dailyTournament ? `· ${dailyTournament.tournamentCode}` : ""}
+            </p>
+            <h2 className="font-display text-lg font-bold">Same coin bed for every member today</h2>
+            <p className="max-w-2xl text-sm text-[var(--trc-ink-soft)]">
+              Every entrant today plays the exact same initial coin layout and drop sequence (6 drops per run). Your best UTC score takes your rank on today&apos;s board.
+              {dailyTournament ? ` Seed #${dailyTournament.boardSeed}.` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="trc-gold-btn min-h-11 shrink-0 rounded-xl px-5 text-sm"
+            disabled={busy !== null}
+            onClick={() => void start("daily_tournament", { mode: "daily_tournament" })}
+          >
+            {busy === "daily_tournament" ? "Loading daily board…" : "Play Daily Open (6 Drops)"}
+          </button>
+        </div>
+
+        {dailyTournament && dailyTournament.leaderboard.length > 0 ? (
+          <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Daily Seeded Open leaderboard">
+            {dailyTournament.leaderboard.slice(0, 6).map((entry, idx) => (
+              <li
+                key={entry.entryId}
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm ${
+                  entry.isCurrentUser
+                    ? "border-[var(--trc-blue)]/60 bg-[var(--trc-blue)]/10"
+                    : "border-[var(--trc-border)] bg-black/25"
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-white">
+                    #{idx + 1} · {entry.playerName}
+                    {entry.isCurrentUser ? " (You)" : ""}
+                  </p>
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
+                    {entry.coinsCollected} coins · {entry.dropsUsed}/{dailyTournament.dropsTotal} drops
+                  </p>
+                </div>
+                <span className="font-mono font-bold text-[var(--trc-gold)]">{Math.round(entry.score)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-xs text-[var(--trc-ink-muted)]">
+            {storageNote
+              ? "Daily leaderboard unavailable while Arena storage is offline."
+              : "No completed Daily Open runs today yet — set the first benchmark."}
+          </p>
+        )}
+      </section>
+
+      <CreateChallengeModal
+        isOpen={challengeOpen}
+        onClose={() => setChallengeOpen(false)}
+        defaultGameType="drop_zone"
+      />
     </div>
   );
 }

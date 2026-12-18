@@ -8,10 +8,12 @@ import {
   PRESET_DARING_MESSAGES,
 } from "@/lib/challenges/challenge-service";
 
+export type ChallengeGameType = "chase" | "quiz_arena" | "penalty_clash" | "drop_zone";
+
 export interface CreateChallengeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultGameType?: "chase" | "quiz_arena" | "penalty_clash";
+  defaultGameType?: ChallengeGameType;
   defaultMode?: string;
   defaultTargetUsername?: string | null;
 }
@@ -23,7 +25,7 @@ export function CreateChallengeModal({
   defaultMode,
   defaultTargetUsername = null,
 }: CreateChallengeModalProps) {
-  const [gameType, setGameType] = useState<"chase" | "quiz_arena" | "penalty_clash">(defaultGameType);
+  const [gameType, setGameType] = useState<ChallengeGameType>(defaultGameType);
   const initialMode =
     defaultMode &&
     CHALLENGE_GAME_CONFIG[defaultGameType]?.modes.some((m) => m.id === defaultMode)
@@ -69,7 +71,7 @@ export function CreateChallengeModal({
   const canWebShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  function handleGameChange(next: "chase" | "quiz_arena" | "penalty_clash") {
+  function handleGameChange(next: ChallengeGameType) {
     setGameType(next);
     const firstMode = CHALLENGE_GAME_CONFIG[next]?.modes[0]?.id ?? "";
     setMode(firstMode);
@@ -241,8 +243,8 @@ export function CreateChallengeModal({
           </div>
         ) : (
           <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {(["chase", "quiz_arena", "penalty_clash"] as const).map((gt) => (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {(["chase", "quiz_arena", "penalty_clash", "drop_zone"] as const).map((gt) => (
                 <button
                   key={gt}
                   type="button"

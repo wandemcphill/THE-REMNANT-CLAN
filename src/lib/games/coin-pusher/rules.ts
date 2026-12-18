@@ -4,6 +4,10 @@ import { DEMO_COIN_TYPES } from "./engine/config";
 /** Sentinel seat. It is not a profile and must never receive a TRC coin payout. */
 export const DROP_ZONE_COMPUTER_ID = "drop-zone-computer";
 
+export function isDropZoneComputer(playerId: string): boolean {
+  return playerId === DROP_ZONE_COMPUTER_ID;
+}
+
 export interface CoinPusherRules {
   dropsPerTurn: number;
   /** Completed turns each seated player receives before the match ends. */

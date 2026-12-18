@@ -37,6 +37,12 @@ export const CHALLENGE_GAME_CONFIG: Record<
       { id: "penalty_1v1", label: "1v1 5-Kick Shootout", maxPlayers: 2 },
     ],
   },
+  drop_zone: {
+    label: "Drop Zone",
+    modes: [
+      { id: "drop_zone_1v1", label: "1v1 Shared Coin Pusher", maxPlayers: 2 },
+    ],
+  },
 };
 
 export function generateChallengeToken(): string {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, Film, Play, Radio, RefreshCw, Share2, Swords, Trophy } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, Film, Play, Radio, RefreshCw, Share2, Swords, Trophy } from "lucide-react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
 import { canUseQuizStudio } from "@/lib/games/quiz-show-studio-adapter";
 import { ShareAccomplishmentModal } from "@/components/accomplishments/ShareAccomplishmentModal";
@@ -10,6 +10,7 @@ import { CreateChallengeModal } from "@/components/challenges/CreateChallengeMod
 import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
 import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { isCoinPusherMatchState } from "@/lib/games/coin-pusher/match";
+import { isDropZoneComputer } from "@/lib/games/coin-pusher/rules";
 import { dropZoneEventDetail } from "@/lib/games/coin-pusher/view";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
 import { ReactionBar } from "@/components/stickers/ReactionBar";
@@ -127,6 +128,10 @@ export function ArenaMatchRoomClient({
   const [actionBusy, setActionBusy] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [dropZoneInviteCode, setDropZoneInviteCode] = useState<string | null>(null);
+  const [dropZoneInviteInput, setDropZoneInviteInput] = useState("");
+  const [dropZoneJoinBusy, setDropZoneJoinBusy] = useState(false);
+  const [dropZoneCopied, setDropZoneCopied] = useState<"link" | "code" | null>(null);
+  const [snapshotHttpStatus, setSnapshotHttpStatus] = useState<number | null>(null);
   const [startBusy, setStartBusy] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
@@ -160,9 +165,11 @@ export function ArenaMatchRoomClient({
           return;
         }
         if (!res.ok || !data.snapshot) {
+          setSnapshotHttpStatus(res.status);
           setError(data.error || "Unable to load Arena match snapshot.");
           return;
         }
+        setSnapshotHttpStatus(res.status);
         initial404RetriesRef.current = 0;
         hasSnapshotRef.current = true;
         setError(null);
@@ -213,6 +220,15 @@ export function ArenaMatchRoomClient({
 
   useEffect(() => {
     try {
+      const urlCode =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("invite")?.trim() || null
+          : null;
+      if (urlCode) {
+        sessionStorage.setItem(`trc-dz-invite:${matchId}`, urlCode);
+        setDropZoneInviteCode(urlCode);
+        return;
+      }
       const code = sessionStorage.getItem(`trc-dz-invite:${matchId}`);
       setDropZoneInviteCode(code);
     } catch {
@@ -378,7 +394,10 @@ export function ArenaMatchRoomClient({
     return out;
   }, [profilesById, snapshot]);
 
-  const participantKey = participantIds.join(",");
+  const participantKey = useMemo(
+    () => participantIds.filter((id) => !isDropZoneComputer(id)).join(","),
+    [participantIds],
+  );
   useEffect(() => {
     if (!participantKey) return;
     let cancelled = false;
@@ -407,7 +426,7 @@ export function ArenaMatchRoomClient({
   const activeHostCandidates = useMemo(
     () =>
       participantIds.filter(
-        (pid) => !(snapshot?.eliminatedUserIds ?? []).includes(pid),
+        (pid) => !isDropZoneComputer(pid) && !(snapshot?.eliminatedUserIds ?? []).includes(pid),
       ),
     [participantIds, snapshot?.eliminatedUserIds],
   );
@@ -422,12 +441,65 @@ export function ArenaMatchRoomClient({
   const giftRecipients = useMemo(
     () =>
       participantIds
-        .filter((id) => id !== viewerUserId)
+        .filter((id) => id !== viewerUserId && !isDropZoneComputer(id))
         .map((id) => ({
           userId: id,
           name: playerNames[id] || id.slice(0, 8),
         })),
     [participantIds, viewerUserId, playerNames],
+  );
+
+  const handleDropZoneSitDown = useCallback(
+    async (explicitCode?: string) => {
+      const code = (explicitCode ?? dropZoneInviteCode ?? "").trim();
+      setDropZoneJoinBusy(true);
+      setActionFeedback(null);
+      try {
+        if (code) {
+          try {
+            sessionStorage.setItem(`trc-dz-invite:${matchId}`, code);
+          } catch {
+            // Private browsing can block storage.
+          }
+          setDropZoneInviteCode(code);
+        }
+        const res = await fetch("/api/arena/drop-zone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "join",
+            matchId,
+            ...(code ? { inviteCode: code } : {}),
+          }),
+        });
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) {
+          setActionFeedback(data.error || "Could not sit down at this Drop Zone table.");
+          return;
+        }
+        setRole("contestant");
+        setError(null);
+        await fetchSnapshot({ forceFull: true });
+      } catch {
+        setActionFeedback("Network error while joining Drop Zone table.");
+      } finally {
+        setDropZoneJoinBusy(false);
+      }
+    },
+    [dropZoneInviteCode, fetchSnapshot, matchId],
+  );
+
+  const handleCopyDropZone = useCallback(
+    async (kind: "link" | "code", value: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setDropZoneCopied(kind);
+        window.setTimeout(() => setDropZoneCopied((cur) => (cur === kind ? null : cur)), 2000);
+      } catch {
+        setActionFeedback(`${kind === "link" ? "Invite link" : "Invite code"}: ${value}`);
+      }
+    },
+    [],
   );
 
   // Shootout players leave by forfeiting inside the match room; only staff may cancel them.
@@ -624,6 +696,59 @@ export function ArenaMatchRoomClient({
           ) : error && !snapshot ? (
             <div className="space-y-3">
               <StatusBanner tone="error" title="Match sync failed" message={error} />
+              {snapshotHttpStatus === 403 && /private/i.test(error) ? (
+                <div className="trc-sheet space-y-3 rounded-2xl border border-[var(--trc-gold)]/40 p-4">
+                  <p className="text-sm font-semibold text-white">Private Drop Zone room</p>
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
+                    Enter the invite code from the room host to watch or take the open seat.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      value={dropZoneInviteInput}
+                      onChange={(e) => setDropZoneInviteInput(e.target.value)}
+                      placeholder="Invite code"
+                      aria-label="Private Drop Zone invite code"
+                      className="trc-field min-h-11 flex-1 font-mono tracking-wider"
+                    />
+                    <button
+                      type="button"
+                      disabled={!dropZoneInviteInput.trim()}
+                      onClick={() => {
+                        const code = dropZoneInviteInput.trim();
+                        if (!code) return;
+                        try {
+                          sessionStorage.setItem(`trc-dz-invite:${matchId}`, code);
+                        } catch {
+                          // Ignore storage failures
+                        }
+                        setDropZoneInviteCode(code);
+                        setError(null);
+                        void fetchSnapshot({ forceFull: true });
+                      }}
+                      className="trc-btn-quiet min-h-11 px-4 text-xs disabled:opacity-50"
+                    >
+                      Unlock room
+                    </button>
+                    {viewerUserId ? (
+                      <button
+                        type="button"
+                        disabled={!dropZoneInviteInput.trim() || dropZoneJoinBusy}
+                        onClick={() => void handleDropZoneSitDown(dropZoneInviteInput.trim())}
+                        className="trc-gold-btn min-h-11 rounded-xl px-4 text-xs disabled:opacity-50"
+                      >
+                        {dropZoneJoinBusy ? "Joining…" : "Sit down with code"}
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/auth?mode=login&next=${encodeURIComponent(`/arena/${matchId}${dropZoneInviteInput.trim() ? `?invite=${dropZoneInviteInput.trim()}` : ""}`)}`}
+                        className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
+                      >
+                        Sign in to join
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : null}
               <button
                 type="button"
                 onClick={() => void fetchSnapshot({ forceFull: true })}
@@ -825,10 +950,77 @@ export function ArenaMatchRoomClient({
                 <StatusBanner tone="warning" title="Sync warning" message={error} />
               ) : null}
 
-              {snapshot.gameType === "drop_zone" && dropZoneInviteCode ? (
-                <p className="rounded-xl border border-[var(--trc-gold)]/40 bg-black/30 px-4 py-3 text-sm text-white">
-                  Private room code: <strong className="font-mono tracking-wider">{dropZoneInviteCode}</strong>
-                </p>
+              {snapshot.gameType === "drop_zone" &&
+              dropZoneInviteCode &&
+              snapshot.status !== "completed" &&
+              snapshot.status !== "cancelled" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--trc-gold)]/40 bg-black/30 px-4 py-3 text-sm text-white">
+                  <p>
+                    Private room code: <strong className="font-mono tracking-wider">{dropZoneInviteCode}</strong>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleCopyDropZone(
+                          "code",
+                          dropZoneInviteCode,
+                        )
+                      }
+                      className="trc-btn-quiet inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs"
+                    >
+                      {dropZoneCopied === "code" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      {dropZoneCopied === "code" ? "Code copied" : "Copy code"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const origin = typeof window !== "undefined" ? window.location.origin : "";
+                        void handleCopyDropZone(
+                          "link",
+                          `${origin}/arena/${encodeURIComponent(matchId)}?invite=${encodeURIComponent(dropZoneInviteCode)}`,
+                        );
+                      }}
+                      className="trc-gold-btn inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs"
+                    >
+                      {dropZoneCopied === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {dropZoneCopied === "link" ? "Invite link copied" : "Copy invite link"}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {snapshot.gameType === "drop_zone" &&
+              isCoinPusherMatchState(snapshot.dropZoneState) &&
+              snapshot.dropZoneState.openSeat &&
+              !isParticipant &&
+              snapshot.status !== "completed" &&
+              snapshot.status !== "cancelled" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-50">
+                  <div>
+                    <p className="font-semibold">Open Drop Zone seat available</p>
+                    <p className="text-xs text-emerald-100/80">
+                      This table has a seat waiting. Take the second seat to play on the shared coin bed.
+                    </p>
+                  </div>
+                  {viewerUserId ? (
+                    <button
+                      type="button"
+                      disabled={dropZoneJoinBusy}
+                      onClick={() => void handleDropZoneSitDown()}
+                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs disabled:opacity-50"
+                    >
+                      {dropZoneJoinBusy ? "Sitting down…" : "Sit down & play"}
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/auth?mode=login&next=${encodeURIComponent(`/arena/${matchId}${dropZoneInviteCode ? `?invite=${dropZoneInviteCode}` : ""}`)}`}
+                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
+                    >
+                      Sign in to sit down
+                    </Link>
+                  )}
+                </div>
               ) : null}
 
               <LiveArenaSpectatorShell
@@ -845,7 +1037,7 @@ export function ArenaMatchRoomClient({
                 broadcastDelayMs={broadcastDelayMs}
                 secondsLeft={secondsLeft}
                 actionBusy={actionBusy}
-                dropZoneReadOnly={!isParticipant}
+                dropZoneReadOnly={!isParticipant || role !== "contestant"}
                 onDropZoneDrop={(dropPosition, slotIndex) => {
                   if (!viewerUserId) return;
                   return handleDispatchAction({
@@ -1423,7 +1615,15 @@ export function ArenaMatchRoomClient({
       <CreateChallengeModal
         isOpen={challengeModalOpen}
         onClose={() => setChallengeModalOpen(false)}
-        defaultGameType={snapshot?.gameType === "chase" ? "chase" : "quiz_arena"}
+        defaultGameType={
+          snapshot?.gameType === "chase"
+            ? "chase"
+            : snapshot?.gameType === "drop_zone"
+              ? "drop_zone"
+              : snapshot?.gameType === "penalty_clash"
+                ? "penalty_clash"
+                : "quiz_arena"
+        }
       />
     </div>
   );

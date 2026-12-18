@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createArenaHttpHandlers } from "@/lib/arena/http-handlers";
 import { ArenaServerService, InMemoryArenaStore } from "@/lib/arena/server-service";
 import { coinPusherWinnerForPayout, createCoinPusherMatch } from "@/lib/games/coin-pusher/match";
+import { loadDailyTournamentSummary } from "@/lib/games/coin-pusher/daily-service";
 import { DROP_ZONE_COMPUTER_ID } from "@/lib/games/coin-pusher/rules";
 
 function actionRequest(body: unknown) {
@@ -190,5 +191,85 @@ describe("drop zone HTTP drops", () => {
     expect(delayed.snapshot.dropZoneState?.replay?.playerId).toBe("p-ada");
     expect(delayed.snapshot.dropZoneState?.board.coins.length).toBeGreaterThan(0);
     expect(delayed.snapshot.scores["p-ada"]).toBe(delayed.snapshot.dropZoneState?.replay?.pointsEarned);
+  });
+
+  it("summarizes completed Daily Seeded Tournament runs from ArenaServerService", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const nowMs = Date.UTC(2026, 11, 18, 12, 0, 0);
+    const state = createCoinPusherMatch({
+      matchId: "daily-http-1",
+      mode: "daily_tournament",
+      dailyDateKey: "2026-12-18",
+      nowMs,
+      rules: { dropsPerTurn: 1, rounds: 1 },
+      seats: [
+        {
+          playerId: "p-ada",
+          displayName: "Ada",
+          initials: "AD",
+          accentColor: "#D4AF37",
+          isComputer: false,
+        },
+      ],
+    });
+    await service.registerMatch({
+      matchId: state.matchId,
+      status: "live",
+      broadcastDelayMs: 0,
+      initialEngine: { gameType: "drop_zone", state, seq: 1 },
+    });
+    await service.dispatchCommand({
+      matchId: state.matchId,
+      clientActionId: "daily-drop-1",
+      occurredAtMs: nowMs + 1000,
+      action: { gameType: "drop_zone", type: "drop", playerId: "p-ada", dropPosition: 0 },
+    });
+    const rec = await service.getMatchRecord(state.matchId);
+    if (rec?.engine.gameType !== "drop_zone") throw new Error("missing daily record");
+    for (let idx = 0; idx < 6; idx += 1) {
+      const latest = await service.getMatchRecord(state.matchId);
+      if (latest?.engine.gameType !== "drop_zone" || latest.status === "completed") break;
+      if (latest.engine.state.phase === "resolving" && latest.engine.state.replay) {
+        await service.dispatchCommand({
+          matchId: state.matchId,
+          clientActionId: `daily-ack-${idx}`,
+          occurredAtMs: nowMs + 2000 + idx * 100,
+          action: {
+            gameType: "drop_zone",
+            type: "ack_simulation",
+            playerId: "p-ada",
+            simulationId: latest.engine.state.replay.simulationId,
+          },
+        });
+      } else {
+        await service.dispatchCommand({
+          matchId: state.matchId,
+          clientActionId: `daily-drop-${idx + 2}`,
+          occurredAtMs: nowMs + 2000 + idx * 100,
+          action: { gameType: "drop_zone", type: "drop", playerId: "p-ada", dropPosition: 0 },
+        });
+      }
+      const afterDrop = await service.getMatchRecord(state.matchId);
+      if (afterDrop?.engine.gameType === "drop_zone" && afterDrop.engine.state.phase === "resolving" && afterDrop.engine.state.replay) {
+        await service.dispatchCommand({
+          matchId: state.matchId,
+          clientActionId: `daily-ack-post-${idx}`,
+          occurredAtMs: nowMs + 2050 + idx * 100,
+          action: {
+            gameType: "drop_zone",
+            type: "ack_simulation",
+            playerId: "p-ada",
+            simulationId: afterDrop.engine.state.replay.simulationId,
+          },
+        });
+      }
+    }
+
+    const summary = await loadDailyTournamentSummary(service, { viewerUserId: "p-ada", nowMs });
+    expect(summary.dateKey).toBe("2026-12-18");
+    expect(summary.leaderboard).toHaveLength(1);
+    expect(summary.leaderboard[0]?.playerName).toBe("Ada");
+    expect(summary.leaderboard[0]?.isCurrentUser).toBe(true);
+    expect(summary.leaderboard[0]?.dropsUsed).toBe(6);
   });
 });

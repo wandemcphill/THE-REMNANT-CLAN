@@ -18,6 +18,7 @@ import {
   Dices,
   Goal,
   Spade,
+  Coins,
   SpellCheck,
   Grid2x2,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const ICON_BY_HREF: Record<string, typeof Radio> = {
   "/live": Radio,
   "/chase": Flame,
   "/arena": Gamepad2,
+  "/arena/drop-zone": Coins,
   "/property-tycoon": Building2,
   "/ludo": Dices,
   "/games/whot-arena": Spade,

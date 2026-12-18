@@ -823,4 +823,64 @@ describe("CoinPusherStage controls", () => {
     await userEvent.click(screen.getByRole("button", { name: "Drop Coin Buzzer" }));
     expect(onDrop).toHaveBeenCalledWith(0.25, undefined);
   });
+
+  it("renders Daily Seeded Open badge and delegates mute toggle", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        dailyTournament: {
+          dateKey: "2026-12-18",
+          tournamentCode: "TRC-20261218",
+          title: "Daily Seeded Open · 2026-12-18",
+          boardSeed: 123456,
+          dropsTotal: 6,
+          dropsUsed: 0,
+          currentScore: 0,
+          coinsCollected: 0,
+          bestScore: 40,
+          isComplete: false,
+          leaderboard: [
+            {
+              entryId: "run-1",
+              playerName: "Tunde",
+              initials: "TU",
+              score: 40,
+              coinsCollected: 5,
+              dropsUsed: 6,
+              dateKey: "2026-12-18",
+              submittedAt: 1000,
+              isCurrentUser: false,
+            },
+          ],
+        },
+      }),
+    } as Response);
+    const onToggleMute = vi.fn();
+    const daily = createCoinPusherMatch({
+      matchId: "dz-daily-ui",
+      mode: "daily_tournament",
+      dailyDateKey: "2026-12-18",
+      nowMs: 1_000,
+      seats: [human],
+    });
+    render(
+      <CoinPusherStage
+        state={daily}
+        viewerUserId="p-ada"
+        muted={false}
+        onToggleMute={onToggleMute}
+        onDrop={vi.fn()}
+        onAck={vi.fn()}
+        onReleaseComputer={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("DAILY OPEN")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mute Audio" }));
+    expect(onToggleMute).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Toggle Leaderboard" }));
+    expect(await screen.findByText("DAILY TOURNAMENT LEADERBOARD")).toBeInTheDocument();
+    expect(await screen.findByText(/Tunde/)).toBeInTheDocument();
+    fetchMock.mockRestore();
+  });
 });

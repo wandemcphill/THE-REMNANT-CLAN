@@ -356,6 +356,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Gamepad2,
   },
   {
+    href: "/arena/drop-zone",
+    title: "Drop Zone (3D Coin Pusher)",
+    subtitle: "Play 1v1 multiplayer, Solo vs Computer, Daily Seeded Open, or Watch Live",
+    section: "Live & Games",
+    keywords: "drop zone coin pusher 3d arcade solo daily tournament private room spectate",
+    icon: Coins,
+  },
+  {
     href: "/quizzes",
     title: "Bible Quiz & Fun General Knowledge",
     subtitle: "LIVE companion quizzes & leaderboard",

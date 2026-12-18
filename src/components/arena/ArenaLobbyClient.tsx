@@ -31,6 +31,7 @@ import type { CompetitionGameType } from "@/lib/arena/events";
 import type { MatchmakingQueueMode } from "@/lib/arena/matchmaking-leaderboards";
 import type { QueueTelemetryPayload } from "@/lib/arena/queue-http";
 import { useMatchmakingPulse } from "@/lib/arena/use-matchmaking-pulse";
+import { isDropZoneComputer } from "@/lib/games/coin-pusher/rules";
 
 interface ArenaLobbyClientProps {
   isAuthenticated: boolean;
@@ -81,8 +82,8 @@ const GAME_MODES: Array<{
   {
     gameType: "drop_zone",
     title: "Drop Zone",
-    tagline: "Precision column-drop strategy with live spectator projection.",
-    format: "1v1 · Turn-based",
+    tagline: "3D coin pusher: drop onto a shared bed, challenge friends, play the computer, or enter the Daily Open.",
+    format: "1v1 / Solo / Daily Open",
     lowDataReady: true,
     queueOpen: false,
   },
@@ -553,7 +554,7 @@ export function ArenaLobbyClient({
           ...(m.winnerId ? [m.winnerId] : []),
         ]),
       ),
-    ).filter((id) => Boolean(id) && !playerNamesById[id]);
+    ).filter((id) => Boolean(id) && !isDropZoneComputer(id) && !playerNamesById[id]);
     if (ids.length === 0) return;
     let cancelled = false;
     fetch(`/api/profiles/batch?ids=${encodeURIComponent(ids.slice(0, 40).join(","))}`, {
@@ -1031,7 +1032,7 @@ export function ArenaLobbyClient({
                   {match.participantIds && match.participantIds.length > 0 ? (
                     <p className="truncate text-xs font-medium text-zinc-200">
                       {match.participantIds
-                        .map((pid) => playerNamesById[pid] || pid.slice(0, 8))
+                        .map((pid) => (isDropZoneComputer(pid) ? "Computer" : playerNamesById[pid] || pid.slice(0, 8)))
                         .join(" vs ")}
                     </p>
                   ) : (
@@ -1043,7 +1044,7 @@ export function ArenaLobbyClient({
                     {match.status === "completed" ? (
                       <span className="rounded-full border border-[var(--trc-mint)]/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--trc-mint)]">
                         {match.winnerId
-                          ? `Winner · ${playerNamesById[match.winnerId] || `${match.winnerId.slice(0, 8)}…`}`
+                          ? `Winner · ${isDropZoneComputer(match.winnerId) ? "Computer" : playerNamesById[match.winnerId] || `${match.winnerId.slice(0, 8)}…`}`
                           : "Result ready · open for scoreboard & replay"}
                       </span>
                     ) : null}
@@ -1123,11 +1124,17 @@ export function ArenaLobbyClient({
                     ? "Member queue & challenges live"
                     : game.gameType === "penalty_clash"
                       ? "Rooms, career & tournaments"
-                      : "Host-launched live broadcast stage ready"}
+                      : game.gameType === "drop_zone"
+                        ? "Rooms, computer & daily open"
+                        : "Host-launched live broadcast stage ready"}
                 </span>
                 {game.gameType === "penalty_clash" ? (
                   <Link href="/penalty-clash" className="font-semibold text-[var(--trc-flame)] underline">
                     Open Penalty Clash
+                  </Link>
+                ) : game.gameType === "drop_zone" ? (
+                  <Link href="/arena/drop-zone" className="font-semibold text-[var(--trc-flame)] underline">
+                    Open Drop Zone
                   </Link>
                 ) : null}
               </div>

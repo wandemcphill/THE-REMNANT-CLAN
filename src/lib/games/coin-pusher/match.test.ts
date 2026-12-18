@@ -3,6 +3,7 @@ import { createArenaHttpHandlers } from "@/lib/arena/http-handlers";
 import { ArenaServerService, InMemoryArenaStore } from "@/lib/arena/server-service";
 import type { ArenaPrizeLedgerPort } from "@/lib/monetization/arena-prize-ledger";
 import { evaluateBoardForComputer } from "./computer";
+import { buildDailyTournamentLeaderboard } from "./daily-service";
 import { BoardStateManager } from "./engine/BoardStateManager";
 import { DEFAULT_MACHINE_CONFIG, DEFAULT_PUSHER_CONFIG, DEFAULT_TRAJECTORY_CONFIG, DEMO_COIN_TYPES } from "./engine/config";
 import { DeterministicSimulationController } from "./engine/DeterministicSimulationController";
@@ -667,5 +668,73 @@ describe("coin pusher match authority", { timeout: 30_000 }, () => {
     expect(done.engine.state.scores[DROP_ZONE_COMPUTER_ID]).toBe(
       done.engine.state.history.filter((drop) => drop.playerId === DROP_ZONE_COMPUTER_ID).reduce((sum, drop) => sum + drop.pointsAwarded, 0),
     );
+  });
+
+  it("seeds Daily Seeded Tournament boards deterministically per UTC day and ranks real best scores", () => {
+    const first = createCoinPusherMatch({
+      matchId: "daily-a",
+      mode: "daily_tournament",
+      dailyDateKey: "2026-12-18",
+      nowMs: 10_000,
+      seats: [ada],
+    });
+    const second = createCoinPusherMatch({
+      matchId: "daily-b",
+      mode: "daily_tournament",
+      dailyDateKey: "2026-12-18",
+      nowMs: 20_000,
+      seats: [tunde],
+    });
+    expect(first.status).toBe("live");
+    expect(first.openSeat).toBe(false);
+    expect(first.ranked).toBe(false);
+    expect(first.rules.dropsPerTurn).toBe(6);
+    expect(first.rules.rounds).toBe(1);
+    expect(first.dailyDateKey).toBe("2026-12-18");
+    expect(first.dailyTournamentCode).toBe("TRC-20261218");
+    expect(first.board.coins.map((c) => [c.pointValue, c.position.x, c.position.z])).toEqual(
+      second.board.coins.map((c) => [c.pointValue, c.position.x, c.position.z]),
+    );
+    expect(first.coinToDrop.coinType).toBe(second.coinToDrop.coinType);
+    expect(coinPusherWinnerForPayout(first)).toBeNull();
+
+    // Complete Ada's 6 drops cleanly and verify same queued coin types across identical plays
+    let aState = first;
+    let bState = second;
+    for (let i = 0; i < 6; i += 1) {
+      const aDrop = act(aState, { type: "drop", playerId: ada.playerId, dropPosition: 0.1 }, `da-${i}`);
+      const bDrop = act(bState, { type: "drop", playerId: tunde.playerId, dropPosition: 0.1 }, `db-${i}`);
+      expect(aDrop.nextState.replay?.pointsEarned).toBe(bDrop.nextState.replay?.pointsEarned);
+      expect(aDrop.nextState.coinToDrop.coinType).toBe(bDrop.nextState.coinToDrop.coinType);
+      aState = act(
+        aDrop.nextState,
+        { type: "ack_simulation", playerId: ada.playerId, simulationId: aDrop.nextState.replay!.simulationId },
+        `aa-${i}`,
+      ).nextState;
+      bState = act(
+        bDrop.nextState,
+        { type: "ack_simulation", playerId: tunde.playerId, simulationId: bDrop.nextState.replay!.simulationId },
+        `ab-${i}`,
+      ).nextState;
+    }
+    expect(aState.status).toBe("completed");
+    expect(aState.winnerId).toBe(ada.playerId);
+    expect(coinPusherWinnerForPayout(aState)).toBeNull();
+
+    const higherAda: CoinPusherMatchState = {
+      ...aState,
+      matchId: "daily-a-best",
+      scores: { [ada.playerId]: (aState.scores[ada.playerId] ?? 0) + 50 },
+      coinsCollectedByPlayer: { [ada.playerId]: (aState.coinsCollectedByPlayer[ada.playerId] ?? 0) + 5 },
+      phaseStartedAtMs: 50_000,
+    };
+    const leaderboard = buildDailyTournamentLeaderboard([aState, higherAda, bState], {
+      dateKey: "2026-12-18",
+      viewerUserId: ada.playerId,
+    });
+    expect(leaderboard).toHaveLength(2);
+    expect(leaderboard[0]?.entryId).toBe("daily-a-best");
+    expect(leaderboard[0]?.isCurrentUser).toBe(true);
+    expect(leaderboard.every((entry) => !entry.isDemoSeed)).toBe(true);
   });
 });

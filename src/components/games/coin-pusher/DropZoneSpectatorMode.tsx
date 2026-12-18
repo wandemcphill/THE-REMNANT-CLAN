@@ -201,6 +201,7 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
         computerBuzzerActive={computerBuzzerActive}
         onDropRequest={blockedDropRequest}
         onSimulationComplete={onSimulationComplete}
+        onToggleMute={onToggleMute}
         onGameEvent={handleSceneGameEvent}
       >
         <DropZoneBroadcastStudio

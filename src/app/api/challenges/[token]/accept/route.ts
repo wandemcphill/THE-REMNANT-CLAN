@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   arenaStorageUnavailableResponse,
@@ -8,6 +9,12 @@ import { buildQueuedMatch, loadQuizArenaRuntimeBank } from "@/lib/arena/queue-ma
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath } from "@/lib/challenges/challenge-service";
 import { loadChaseRuntimeConfigAndBank } from "@/lib/games/chase-runtime";
+import {
+  buildCoinPusherSeat,
+  createCoinPusherMatch,
+  createCoinPusherMatchStartEvents,
+} from "@/lib/games/coin-pusher/match";
+import { dropZonePlayEnabled } from "@/lib/games/coin-pusher/rules";
 import { getPenaltyClashService } from "@/lib/penalty-clash/runtime";
 import { createClient } from "@/lib/supabase/server";
 
@@ -264,6 +271,51 @@ export async function POST(
         }
         matchId = (await getPenaltyClashService().startHeadToHead({ homeUserId: players[0], awayUserId: players[1] })).matchId;
         penaltyChallenge = true;
+      } else if (challenge.game_type === "drop_zone") {
+        if (!dropZonePlayEnabled()) {
+          await svc
+            .from("trc_challenges")
+            .update({ status: "open" })
+            .eq("id", challenge.id);
+          return NextResponse.json(
+            { error: "Drop Zone is temporarily paused by moderators." },
+            { status: 403 },
+          );
+        }
+        const players = participantIds.slice(0, 2);
+        if (players.length < 2) {
+          return NextResponse.json({ error: "A Drop Zone challenge needs two players." }, { status: 409 });
+        }
+        const { data: profiles } = await svc
+          .from("profiles")
+          .select("id, display_name, username, avatar_url")
+          .in("id", players);
+        const byId = new Map((profiles ?? []).map((row) => [row.id as string, row]));
+        const seats = players.map((playerId, index) => {
+          const profile = byId.get(playerId);
+          return buildCoinPusherSeat({
+            playerId,
+            displayName:
+              profile?.display_name?.trim() || profile?.username?.trim() || `Player ${index + 1}`,
+            avatarUrl: profile?.avatar_url,
+            accentColor: index === 0 ? "#D4AF37" : "#38BDF8",
+          });
+        });
+        matchId = randomUUID();
+        const state = createCoinPusherMatch({
+          matchId,
+          mode: "public",
+          ranked: true,
+          seats,
+          nowMs,
+        });
+        await arenaService.registerMatch({
+          matchId,
+          status: "live",
+          broadcastDelayMs: 0,
+          initialEngine: { gameType: "drop_zone", state, seq: 1 },
+          initialEvents: createCoinPusherMatchStartEvents(state, nowMs),
+        });
       } else {
         const isChase = challenge.game_type === "chase" || challenge.mode.startsWith("chase_");
         const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;

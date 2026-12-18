@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildChallengeAuthUrl,
   buildChallengeShareUrl,
+  CHALLENGE_GAME_CONFIG,
   generateChallengeToken,
 } from "@/lib/challenges/challenge-service";
 import { safeNextPath } from "@/lib/presentation";
@@ -13,6 +14,13 @@ describe("TRC Challenge Link & Deep-Link Auth Return", () => {
     expect(t1).not.toBe(t2);
     expect(t1.length).toBeGreaterThanOrEqual(24);
     expect(t1).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+
+  it("includes Drop Zone 1v1 challenge configuration", () => {
+    expect(CHALLENGE_GAME_CONFIG.drop_zone).toEqual({
+      label: "Drop Zone",
+      modes: [{ id: "drop_zone_1v1", label: "1v1 Shared Coin Pusher", maxPlayers: 2 }],
+    });
   });
 
   it("uses configured canonical domain and preserves exact challenge destination across register/login", () => {
