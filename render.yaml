@@ -8,14 +8,13 @@ services:
     runtime: node
     # Match CI (.github/workflows/trc-pr-validation.yml → Node 22).
     # Install build tooling with development semantics, verify Tailwind PostCSS is present, then build in production mode.
-    buildCommand: NODE_ENV=development npm ci --include=dev && npm ls @tailwindcss/postcss && NODE_ENV=production npm run build
+    # Next.js sets NODE_ENV for its own build/start commands. Do not set it globally: npm ci must install build-time devDependencies.
+    buildCommand: npm ci && npm ls @tailwindcss/postcss && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: "22.24.0"
-      - key: NODE_ENV
-        value: production
       # Inlined at build time — must be set before the first successful deploy build.
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
