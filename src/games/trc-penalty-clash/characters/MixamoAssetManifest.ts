@@ -76,12 +76,15 @@ export const MIXAMO_CLIP_MANIFEST: readonly MixamoClipEntry[] = [
   { key: 'jog_forward', url: PENALTY_ASSET_PATHS.mixamo.jogForward, tier: 'secondary', inPlaceRoot: true, loop: true },
 ] as const;
 
-/** Clip time of the strike, the landing, or the highest reach, and the full file length. Measured from the hips track. */
+/**
+ * Clip time of the foot on the ball, the outstretched save, or the highest reach, and the full file length.
+ * The dive cues are the reach, not the later moment the hips hit the ground.
+ */
 export const SOCCER_CLIP_CUE = {
   penalty_kick: { contactSec: 1.17, durationSec: 1.5 },
-  keeper_dive_right: { contactSec: 1.45, durationSec: 3.4 },
-  keeper_dive_left: { contactSec: 1.4, durationSec: 3.23 },
-  keeper_block: { contactSec: 0.93, durationSec: 2.63 },
+  keeper_dive_right: { contactSec: 1.28, durationSec: 3.4 },
+  keeper_dive_left: { contactSec: 1.2, durationSec: 3.23 },
+  keeper_block: { contactSec: 0.75, durationSec: 2.63 },
   keeper_leap: { contactSec: 0.83, durationSec: 2.9 },
 } as const;
 
@@ -94,9 +97,10 @@ export function keeperSaveClip(
   return height === 'high' ? 'keeper_leap' : 'keeper_block';
 }
 
-/** The kick starts with the run-up. Scale it so the strike in the file meets the ball. */
-export function kickTimeScale(clipContactSec: number, gameContactSec: number): number {
-  return Math.min(1.45, Math.max(0.8, clipContactSec / Math.max(0.4, gameContactSec)));
+/** When the recorded strike actually happens if playback waits or speeds up to meet `gameContactSec`. */
+export function recordedStrikeArrival(clipContactSec: number, gameContactSec: number): number {
+  const play = clipPlaybackForContact(clipContactSec, gameContactSec);
+  return play.startSec + clipContactSec / play.timeScale;
 }
 
 /** A dive starts during the run-up when there is time, so it is not played at double speed. */

@@ -7,7 +7,7 @@ import {
   chooseApproachClip,
   clipPlaybackForContact,
   clipsShareLocomotionPhase,
-  kickTimeScale,
+  recordedStrikeArrival,
   keeperSaveClip,
   locomotionTimeScale,
   retargetClipToSkeleton,
@@ -93,7 +93,12 @@ describe('penalty clash mixamo wiring', () => {
     expect(timed.timeScale).toBe(1);
     expect(timed.startSec).toBeCloseTo(0.35, 2);
     expect(clipPlaybackForContact(1.45, 0.7).timeScale).toBeCloseTo(1.65, 2);
-    expect(kickTimeScale(1.17, 1.3)).toBeCloseTo(0.9, 2);
+    for (const approach of [0.72, 1.05, 1.42]) {
+      for (const kick of [0.3, 0.38]) {
+        const contact = approach + kick * 0.55;
+        expect(recordedStrikeArrival(1.17, contact)).toBeCloseTo(contact, 2);
+      }
+    }
     expect(clipsShareLocomotionPhase('walking', 'running')).toBe(true);
     expect(clipsShareLocomotionPhase('idle', 'running')).toBe(false);
   });

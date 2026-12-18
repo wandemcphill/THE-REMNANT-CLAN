@@ -146,7 +146,7 @@ export interface RequestRow {
   id: string; ownerUserId: string; title: string; description: string; category: string; pillar: Pillar;
   audience: "men" | "women" | "any"; ageMin: number | null; ageMax: number | null; countryCode: string; stateRegion: string;
   city: string; locality: string; radiusKm: number; durationDays: number; visibility: "all_eligible" | "verified_only" | "same_city_only";
-  mediaPermission: "none" | "on_accept"; messageRequired: boolean;   status: RequestStatus; tier: "standard" | "premium" | "featured";
+  mediaPermission: "none" | "on_accept"; messageRequired: boolean; status: RequestStatus; tier: "standard" | "premium" | "featured";
   promotedUntil: number | null; publishedAt: number | null; expiresAt: number | null; submissionCount: number; createdAt: number; updatedAt: number;
   eventPlace: string; eventWhen: "weekend" | "month" | "date" | null; eventAt: number | null;
 }
