@@ -1,0 +1,478 @@
+/**
+ * TRC AJO / ISUSU — Pure Domain Rules Engine
+ *
+ * Covers:
+ * - Agreed room maturity thresholds (New 0, Established 1–2, Proven 3, Trusted 4–5, Longstanding 6+)
+ * - Frequency normalization (30-day equivalent) & Higher-Value Exception
+ * - Yellow & Red restriction enforcement
+ * - Two-phase precommitted, unbiased (32-bit rejection sampling) payout rotation
+ * - Turn swap conflict detection
+ */
+
+import { createHash, randomBytes } from "node:crypto";
+import {
+  AjoRoom,
+  AllocationAuditRecord,
+  ContributionFrequency,
+  EligibilityEvaluation,
+  PublicUserProfile,
+  RestrictionSeverity,
+  RoomMaturityLevel,
+  RoomRecruitmentStatus,
+  SwapStatus,
+  TurnSwapRequest,
+} from "./types";
+
+export const AJO_ROTATION_ALGORITHM = "trc-ajo-unbiased-fy-sha256-v2";
+
+/**
+ * Computes room maturity level from verified clean completed cycles:
+ * - New: 0 completed cycles
+ * - Established: 1–2 completed cycles
+ * - Proven: 3 completed cycles
+ * - Trusted: 4–5 completed cycles
+ * - Longstanding: 6+ completed cycles
+ */
+export function computeRoomMaturityLevel(
+  cleanCompletedCycles: number,
+  hasUnresolvedObligations = false
+): RoomMaturityLevel {
+  const effectiveCycles = hasUnresolvedObligations
+    ? Math.max(0, cleanCompletedCycles - 1)
+    : cleanCompletedCycles;
+
+  if (effectiveCycles <= 0) return RoomMaturityLevel.NEW;
+  if (effectiveCycles <= 2) return RoomMaturityLevel.ESTABLISHED;
+  if (effectiveCycles === 3) return RoomMaturityLevel.PROVEN;
+  if (effectiveCycles <= 5) return RoomMaturityLevel.TRUSTED;
+  return RoomMaturityLevel.LONGSTANDING;
+}
+
+export function getRoomMaturityLabel(level: RoomMaturityLevel): string {
+  switch (level) {
+    case RoomMaturityLevel.NEW:
+      return "New Room";
+    case RoomMaturityLevel.ESTABLISHED:
+      return "Established";
+    case RoomMaturityLevel.PROVEN:
+      return "Proven";
+    case RoomMaturityLevel.TRUSTED:
+      return "Trusted";
+    case RoomMaturityLevel.LONGSTANDING:
+      return "Longstanding";
+  }
+}
+
+export function getRequiredCompletedCyclesForRoom(roomCompletedCycles: number): number {
+  if (roomCompletedCycles <= 2) return 0;
+  if (roomCompletedCycles === 3) return 1;
+  if (roomCompletedCycles <= 5) return 3;
+  if (roomCompletedCycles <= 8) return 4;
+  return 5;
+}
+
+export function normalizeToMonthlyCommitmentCoins(
+  amountCoins: number,
+  frequency: ContributionFrequency,
+  customIntervalDays?: number
+): number {
+  if (amountCoins <= 0) return 0;
+  let periodDays: number;
+  switch (frequency) {
+    case ContributionFrequency.DAILY:
+      periodDays = 1;
+      break;
+    case ContributionFrequency.WEEKLY:
+      periodDays = 7;
+      break;
+    case ContributionFrequency.BIWEEKLY:
+      periodDays = 14;
+      break;
+    case ContributionFrequency.MONTHLY:
+      periodDays = 30;
+      break;
+    case ContributionFrequency.CUSTOM:
+      periodDays = Math.max(1, customIntervalDays ?? 30);
+      break;
+  }
+  return Math.round((amountCoins * 30) / periodDays);
+}
+
+export function computeYellowRestrictionCeiling(previousCommitmentCoins: number): number {
+  return Math.max(1000, Math.floor(previousCommitmentCoins * 0.3));
+}
+
+export function evaluateEntryQualification(params: {
+  user: PublicUserProfile;
+  room: AjoRoom;
+  currentOccupiedSlots: number;
+  alreadyMemberInCycle: boolean;
+  availableWalletCoins: number;
+}): EligibilityEvaluation {
+  const { user, room, currentOccupiedSlots, alreadyMemberInCycle, availableWalletCoins } =
+    params;
+  const reasons: string[] = [];
+
+  const requiredCycles = getRequiredCompletedCyclesForRoom(room.reputation.completedCycles);
+  const userCycles = user.reputation.completedCyclesCount;
+
+  const normalizedTargetMonthly = normalizeToMonthlyCommitmentCoins(
+    room.contributionAmountCoins,
+    room.frequency,
+    room.customIntervalDays
+  );
+
+  let normalizedUserHighestMonthly = 0;
+  if (user.reputation.completedHistory.length > 0) {
+    for (const rec of user.reputation.completedHistory) {
+      if (!rec.cleanCompletion) continue;
+      const rate = normalizeToMonthlyCommitmentCoins(
+        rec.contributionAmountCoins,
+        rec.frequency,
+        rec.customIntervalDays
+      );
+      if (rate > normalizedUserHighestMonthly) {
+        normalizedUserHighestMonthly = rate;
+      }
+    }
+  } else if (
+    user.reputation.highestCompletedAmountCoins > 0 &&
+    user.reputation.highestCompletedFrequency &&
+    user.reputation.completedCyclesCount > 0
+  ) {
+    normalizedUserHighestMonthly = normalizeToMonthlyCommitmentCoins(
+      user.reputation.highestCompletedAmountCoins,
+      user.reputation.highestCompletedFrequency,
+      user.reputation.highestCompletedCustomDays
+    );
+  }
+
+  const baseResult = {
+    roomId: room.id,
+    userId: user.id,
+    requiredCompletedCycles: requiredCycles,
+    userCompletedCycles: userCycles,
+    qualifiedViaHigherValueException: false,
+    normalizedTargetMonthlyCoins: normalizedTargetMonthly,
+    normalizedUserHighestMonthlyCoins: normalizedUserHighestMonthly,
+  };
+
+  if (alreadyMemberInCycle) {
+    return {
+      ...baseResult,
+      eligible: false,
+      blockingCode: "ALREADY_MEMBER",
+      reasons: [
+        "You already hold one position in this room cycle. TRC rules allow only one seat per member per room.",
+      ],
+    };
+  }
+
+  if (room.recruitmentStatus !== RoomRecruitmentStatus.RECRUITING) {
+    return {
+      ...baseResult,
+      eligible: false,
+      blockingCode: "ROOM_NOT_RECRUITING",
+      reasons: ["This room is not currently open for recruitment."],
+    };
+  }
+
+  if (currentOccupiedSlots >= room.maxParticipants) {
+    return {
+      ...baseResult,
+      eligible: false,
+      blockingCode: "ROOM_FULL",
+      reasons: ["All positions in this room cycle are currently filled."],
+    };
+  }
+
+  if (!user.verification.verified) {
+    return {
+      ...baseResult,
+      eligible: false,
+      blockingCode: "UNVERIFIED",
+      reasons: [
+        "TRC identity verification is required before joining an Ajo room. Existing TRC / Connections verification is recognized automatically.",
+      ],
+    };
+  }
+
+  const activeRed = user.activeRestrictions.find(
+    (r) => r.active && r.severity === RestrictionSeverity.RED
+  );
+  if (activeRed || user.reputation.unresolvedObligationsCoins > 0) {
+    return {
+      ...baseResult,
+      eligible: false,
+      blockingCode: "RED_RESTRICTION",
+      reasons: [
+        `Active Red Marker (Unresolved Ajo Default): new Ajo participation is restricted until the unresolved obligation (${(
+          activeRed?.unresolvedAmountCoins ?? user.reputation.unresolvedObligationsCoins
+        ).toLocaleString()} TRC Coin) is settled or cleared through appeal.`,
+      ],
+    };
+  }
+
+  const activeYellows = user.activeRestrictions.filter(
+    (r) =>
+      r.active &&
+      r.severity === RestrictionSeverity.YELLOW &&
+      r.maxAllowedContributionCoins !== null
+  );
+  if (activeYellows.length > 0) {
+    const strictCeiling = Math.min(
+      ...activeYellows.map((r) => r.maxAllowedContributionCoins as number)
+    );
+    if (room.contributionAmountCoins > strictCeiling) {
+      return {
+        ...baseResult,
+        eligible: false,
+        blockingCode: "YELLOW_CEILING_EXCEEDED",
+        reasons: [
+          `Active Yellow Marker limits your maximum contribution per period to ${strictCeiling.toLocaleString()} TRC Coin. This room requires ${room.contributionAmountCoins.toLocaleString()} TRC Coin. Complete a smaller Ajo cleanly to raise your ceiling.`,
+        ],
+      };
+    }
+    reasons.push(
+      `Within active Yellow Marker ceiling (limit ${strictCeiling.toLocaleString()} TRC Coin per period).`
+    );
+  }
+
+  let qualifiedViaHigherValueException = false;
+  if (userCycles < requiredCycles) {
+    if (
+      userCycles >= 1 &&
+      normalizedUserHighestMonthly >= normalizedTargetMonthly &&
+      normalizedUserHighestMonthly > 0
+    ) {
+      qualifiedViaHigherValueException = true;
+      reasons.push(
+        `Qualified via Higher-Value Experience Exception: your verified completed periodic rate (${normalizedUserHighestMonthly.toLocaleString()} TRC Coin / 30d eq.) meets or exceeds this room's rate (${normalizedTargetMonthly.toLocaleString()} TRC Coin / 30d eq.).`
+      );
+    } else {
+      return {
+        ...baseResult,
+        eligible: false,
+        blockingCode: "INSUFFICIENT_CYCLE_HISTORY",
+        reasons: [
+          `This ${getRoomMaturityLabel(room.reputation.maturityLevel)} room (${room.reputation.completedCycles} completed cycles) requires at least ${requiredCycles} completed Ajo cycle(s). You currently have ${userCycles} completed cycle(s).`,
+          normalizedUserHighestMonthly > 0
+            ? `Higher-Value Experience Exception not met: your verified highest normalized rate (${normalizedUserHighestMonthly.toLocaleString()} TRC Coin / 30d eq.) is below this room's normalized rate (${normalizedTargetMonthly.toLocaleString()} TRC Coin / 30d eq.).`
+            : "Complete a higher-value verified cycle or build completed Ajo cycles to unlock this maturity tier.",
+        ],
+      };
+    }
+  } else {
+    reasons.push(
+      requiredCycles === 0
+        ? "Open entry room: no prior completed Ajo cycles required."
+        : `Meets room maturity threshold (${userCycles} completed cycles >= ${requiredCycles} required).`
+    );
+  }
+
+  if (availableWalletCoins < room.contributionAmountCoins) {
+    return {
+      ...baseResult,
+      eligible: false,
+      qualifiedViaHigherValueException,
+      blockingCode: "INSUFFICIENT_BALANCE",
+      reasons: [
+        `Insufficient TRC Coin balance (${availableWalletCoins.toLocaleString()} TRC Coin available; ${room.contributionAmountCoins.toLocaleString()} TRC Coin required to reserve this seat). Fund via TRC P2P Traders or transfer winnings in Wallet.`,
+      ],
+    };
+  }
+
+  return {
+    ...baseResult,
+    eligible: true,
+    qualifiedViaHigherValueException,
+    blockingCode: null,
+    reasons: [
+      ...reasons,
+      "All automated verification, trust, and TRC Coin wallet checks passed cleanly.",
+    ],
+  };
+}
+
+/**
+ * Generates an independently timestamped SHA-256 precommitment before final-slot entropy
+ * is revealed so an operator cannot rerun draws silently until a favorite member wins.
+ */
+export function createCyclePrecommitment(
+  cycleId: string,
+  createdAtIso = new Date().toISOString()
+): {
+  secretHex: string;
+  precommitmentHash: string;
+  precommitmentCreatedAt: string;
+} {
+  const truncatedIso = new Date(createdAtIso).toISOString();
+  const secretHex = randomBytes(32).toString("hex");
+  const precommitmentHash = createHash("sha256")
+    .update(`${cycleId}|${secretHex}|${truncatedIso}`)
+    .digest("hex");
+  return {
+    secretHex,
+    precommitmentHash,
+    precommitmentCreatedAt: truncatedIso,
+  };
+}
+
+/**
+ * Deterministic unbiased Fisher-Yates shuffle matching SQL `private.ajo_unbiased_shuffle`.
+ * Uses 32-bit rejection sampling (threshold = floor(2^32 / range) * range) so modulo bias is zero.
+ */
+export function unbiasedShuffleWithSeed(userIds: string[], seedHex: string): string[] {
+  const arr = [...userIds].sort((a, b) => a.localeCompare(b));
+  let counter = 0;
+
+  for (let i = arr.length - 1; i > 0; i--) {
+    const range = i + 1;
+    const limit = Math.floor(0x100000000 / range) * range;
+    let u32: number;
+    do {
+      const digest = createHash("sha256").update(`${seedHex}:${counter}`).digest();
+      counter += 1;
+      u32 = digest.readUInt32BE(0);
+    } while (u32 >= limit);
+
+    const j = u32 % range;
+    if (j !== i) {
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
+  return arr;
+}
+
+/**
+ * Executes two-phase verifiable payout rotation when final member fills the cycle.
+ * Combines precommitted server secret with final-slot client entropy & sorted participant IDs.
+ */
+export function generateVerifiablePayoutRotation(params: {
+  cycleId: string;
+  roomId: string;
+  cycleNumber: number;
+  memberUserIds: string[];
+  precommitment?: {
+    secretHex: string;
+    precommitmentHash: string;
+    precommitmentCreatedAt: string;
+  };
+  clientEntropy?: string;
+}): AllocationAuditRecord {
+  const {
+    cycleId,
+    roomId,
+    cycleNumber,
+    memberUserIds,
+    precommitment = createCyclePrecommitment(cycleId),
+    clientEntropy = randomBytes(16).toString("hex"),
+  } = params;
+
+  if (memberUserIds.length < 2) {
+    throw new Error("At least 2 members are required to lock a cycle rotation.");
+  }
+
+  const expectedPrecommit = createHash("sha256")
+    .update(
+      `${cycleId}|${precommitment.secretHex}|${new Date(
+        precommitment.precommitmentCreatedAt
+      ).toISOString()}`
+    )
+    .digest("hex");
+
+  if (expectedPrecommit !== precommitment.precommitmentHash) {
+    throw new Error("Precommitment verification failed before reveal.");
+  }
+
+  const sorted = [...memberUserIds].sort((a, b) => a.localeCompare(b));
+  const combinedSeed = createHash("sha256")
+    .update(`${precommitment.secretHex}|${clientEntropy}|${sorted.join(",")}|${cycleId}`)
+    .digest("hex");
+
+  const resultingOrderUserIds = unbiasedShuffleWithSeed(sorted, combinedSeed);
+  const commitmentHash = createHash("sha256")
+    .update(
+      `${precommitment.precommitmentHash}|${combinedSeed}|${resultingOrderUserIds.join(",")}`
+    )
+    .digest("hex");
+
+  return {
+    cycleId,
+    roomId,
+    cycleNumber,
+    precommitmentHash: precommitment.precommitmentHash,
+    precommitmentCreatedAt: precommitment.precommitmentCreatedAt,
+    allocatedAt: new Date().toISOString(),
+    entropySource: precommitment.secretHex,
+    clientEntropy,
+    algorithm: AJO_ROTATION_ALGORITHM,
+    commitmentHash,
+    resultingOrderUserIds,
+  };
+}
+
+/**
+ * Allows any auditor or member to independently verify that an allocated cycle rotation
+ * matches its sealed precommitment, revealed entropy, and unbiased shuffle order.
+ */
+export function verifyCycleRotationProof(audit: AllocationAuditRecord): boolean {
+  const expectedPrecommit = createHash("sha256")
+    .update(
+      `${audit.cycleId}|${audit.entropySource}|${new Date(
+        audit.precommitmentCreatedAt
+      ).toISOString()}`
+    )
+    .digest("hex");
+
+  if (expectedPrecommit !== audit.precommitmentHash) {
+    return false;
+  }
+
+  const sorted = [...audit.resultingOrderUserIds].sort((a, b) => a.localeCompare(b));
+  const combinedSeed = createHash("sha256")
+    .update(`${audit.entropySource}|${audit.clientEntropy}|${sorted.join(",")}|${audit.cycleId}`)
+    .digest("hex");
+
+  const replayedOrder = unbiasedShuffleWithSeed(sorted, combinedSeed);
+  if (replayedOrder.join(",") !== audit.resultingOrderUserIds.join(",")) {
+    return false;
+  }
+
+  const expectedFinalHash = createHash("sha256")
+    .update(`${audit.precommitmentHash}|${combinedSeed}|${replayedOrder.join(",")}`)
+    .digest("hex");
+
+  return expectedFinalHash === audit.commitmentHash;
+}
+
+export function detectSwapConflict(params: {
+  requesterUserId: string;
+  targetUserId: string;
+  requesterOriginalPeriod: number;
+  targetOriginalPeriod: number;
+  existingSwaps: TurnSwapRequest[];
+}): string | null {
+  const activeStatuses = new Set([SwapStatus.PENDING, SwapStatus.COUNTERED]);
+  for (const sw of params.existingSwaps) {
+    if (!activeStatuses.has(sw.status)) continue;
+    const touchesPeriods =
+      sw.requesterOriginalPeriod === params.requesterOriginalPeriod ||
+      sw.targetOriginalPeriod === params.requesterOriginalPeriod ||
+      sw.requesterOriginalPeriod === params.targetOriginalPeriod ||
+      sw.targetOriginalPeriod === params.targetOriginalPeriod;
+    if (touchesPeriods) {
+      return `Conflicting active swap request (${sw.id}) already involves one of these payout periods.`;
+    }
+  }
+  return null;
+}
+
+export function sanitizeVerificationForUi<T extends { opaqueProviderRef?: string | null }>(
+  ref: T
+): Omit<T, "opaqueProviderRef"> {
+  const { opaqueProviderRef: _omitted, ...safe } = ref;
+  void _omitted;
+  return safe;
+}

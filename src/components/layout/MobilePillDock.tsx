@@ -47,6 +47,8 @@ export function MobilePillDock({
         pathname.startsWith("/wallet") ||
         pathname.startsWith("/marketplace") ||
         pathname.startsWith("/raffle") ||
+        pathname.startsWith("/ajo") ||
+        pathname.startsWith("/rooms") ||
         pathname.startsWith("/trader")
       );
     }

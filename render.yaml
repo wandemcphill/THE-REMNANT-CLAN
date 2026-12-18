@@ -65,6 +65,11 @@ services:
         value: "0"
       - key: TRC_WHOT_SESSION_SECRET
         generateValue: true
+      # TRC Board Games (Scrabble & Checkers, see docs/engineering/BOARD_GAMES.md). Ships OFF.
+      - key: TRC_BOARD_GAMES_ENABLED
+        value: "0"
+      - key: TRC_BOARD_GAMES_REAL_VALUE
+        value: "0"
       # TRC Connections (Love, Friends, Requests, Nikah, Introductions, Blueprint). Off until the owner flips it.
       # Paid products (TRC Coin) additionally need TRC_CONNECTIONS_PURCHASES=1 after finance sign-off.
       # Blueprint Watch jobs and digests run via .github/workflows/trc-connections-sweep.yml (POST /api/connections/process-due).
@@ -78,3 +83,9 @@ services:
         sync: false
       - key: DIDIT_WORKFLOW_ID
         sync: false
+      # TRC Ajo / Isusu. Real coin collections/payouts stay disabled (0) until finance/legal sign-off.
+      # Collection sweeps run via .github/workflows/trc-ajo-sweep.yml (POST /api/ajo/process-due).
+      - key: TRC_AJO_ENABLED
+        value: "1"
+      - key: TRC_AJO_REAL_VALUE
+        value: "0"

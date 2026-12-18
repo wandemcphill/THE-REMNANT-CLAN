@@ -11,6 +11,7 @@ import {
   UserPlus,
   Briefcase,
   Search,
+  Landmark,
 } from "lucide-react";
 import {
   VAULT_RAIL_LINKS,
@@ -24,6 +25,7 @@ const VAULT_ICONS: Record<string, typeof Wallet> = {
   "/wallet/claim": Gift,
   "/marketplace/buy": Coins,
   "/raffle": Ticket,
+  "/ajo": Landmark,
   "/wallet/campaigns": Target,
   "/referrals": UserPlus,
 };

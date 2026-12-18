@@ -19,6 +19,7 @@ import {
   Trophy,
   MessageSquare,
   Spade,
+  SpellCheck,
   HeartHandshake,
   Compass,
 } from "lucide-react";
@@ -116,6 +117,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     adminOnly: true,
   },
   {
+    href: "/admin/board-games",
+    label: "Board Games Desk",
+    icon: SpellCheck,
+    group: "live_community",
+    adminOnly: true,
+  },
+  {
     href: "/admin/penalty-clash",
     label: "Penalty Clash Desk",
     icon: Goal,
@@ -178,6 +186,12 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     icon: Coins,
     group: "treasury_draws",
     treasuryAccess: true,
+  },
+  {
+    href: "/admin/ajo",
+    label: "Ajo Operations",
+    icon: Scale,
+    group: "treasury_draws",
   },
   {
     href: "/admin/traders",

@@ -17,7 +17,10 @@ import {
   GraduationCap,
   Gift,
   Trophy,
+  Star,
+  AlertTriangle,
 } from "lucide-react";
+import { getSafePublicAjoTrustMap } from "@/lib/ajo/public-trust";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import type { Post, PostComment, Profile } from "@/types/database";
@@ -152,6 +155,7 @@ export default async function ProfilePage({
     { data: favouriteRow },
     { data: gameRatingsRaw },
     { data: activityEventsRaw },
+    ajoTrustMap,
   ] = await Promise.all([
     supabase
       .from("affiliate_community_members")
@@ -179,7 +183,10 @@ export default async function ProfilePage({
       .order("created_at", { ascending: false })
       .limit(8)
       .then((res) => (res.error ? { data: [] } : res)),
+    getSafePublicAjoTrustMap([profile.id]),
   ]);
+
+  const ajoTrust = ajoTrustMap.get(profile.id) ?? null;
 
   const profileCommunities = (profileMembershipsRaw || [])
     .map(
@@ -317,6 +324,19 @@ export default async function ProfilePage({
                       <ShieldCheck className="h-3 w-3" /> {profile.seal_serial_code}
                     </Link>
                   )}
+                  {ajoTrust && ajoTrust.greenAjoStars > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-mint)]">
+                      <Star className="h-3 w-3" /> {ajoTrust.greenAjoStars} Green Ajo Star{ajoTrust.greenAjoStars === 1 ? "" : "s"}
+                    </span>
+                  ) : null}
+                  {ajoTrust && ajoTrust.activeRedDefaults > 0 ? (
+                    <span
+                      title="Unresolved post-payout Ajo default on record"
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-flame)]"
+                    >
+                      <AlertTriangle className="h-3 w-3" /> Active Ajo Red Marker
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </div>

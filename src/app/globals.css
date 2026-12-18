@@ -950,9 +950,79 @@ a:focus-visible {
   .animate-ad-progress,
   .animate-ping,
   .animate-pulse,
-  .animate-bounce {
+  .animate-bounce,
+  .animate-tile-pop,
+  .animate-piece-land,
+  .animate-capture-burst,
+  .animate-crown-rise,
+  .animate-gift-float,
+  .animate-reaction-float {
     animation: none !important;
   }
+}
+
+/* Tabletop board-game keyframes (Scrabble & Checkers) */
+@keyframes trc-tile-pop {
+  0% { transform: scale(0.84); opacity: 0.4; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes trc-piece-land {
+  0% { transform: scale(1.18) translateY(-4px); opacity: 0.75; }
+  65% { transform: scale(0.95) translateY(0); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes trc-capture-burst {
+  0% { transform: scale(0.45); opacity: 0.95; }
+  70% { transform: scale(1.35); opacity: 0.45; }
+  100% { transform: scale(1.05); opacity: 0.7; }
+}
+
+@keyframes trc-crown-rise {
+  0% { transform: scale(0.5) translateY(6px); opacity: 0; }
+  70% { transform: scale(1.18) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes trc-gift-float {
+  0% { transform: translateY(18px) scale(0.85); opacity: 0; }
+  18% { transform: translateY(0) scale(1.05); opacity: 1; }
+  82% { transform: translateY(-10px) scale(1); opacity: 1; }
+  100% { transform: translateY(-28px) scale(0.95); opacity: 0; }
+}
+
+@keyframes trc-reaction-float {
+  0% { transform: translate3d(0, 18px, 0) scale(0.45) rotate(-6deg); opacity: 0; }
+  14% { transform: translate3d(calc(var(--rx-drift, 0px) * 0.25), -24px, 0) scale(calc(var(--rx-scale, 1) * 1.12)) rotate(4deg); opacity: 1; }
+  45% { transform: translate3d(var(--rx-drift, 0px), -125px, 0) scale(var(--rx-scale, 1)) rotate(-3deg); opacity: 1; }
+  78% { transform: translate3d(calc(var(--rx-drift, 0px) * -0.45), -220px, 0) scale(calc(var(--rx-scale, 1) * 0.96)) rotate(2deg); opacity: 0.88; }
+  100% { transform: translate3d(calc(var(--rx-drift, 0px) * 0.35), -295px, 0) scale(calc(var(--rx-scale, 1) * 0.82)) rotate(0deg); opacity: 0; }
+}
+
+.animate-tile-pop {
+  animation: trc-tile-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-piece-land {
+  animation: trc-piece-land 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-capture-burst {
+  animation: trc-capture-burst 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-crown-rise {
+  animation: trc-crown-rise 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-gift-float {
+  animation: trc-gift-float 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-reaction-float {
+  animation: trc-reaction-float var(--rx-duration, 2100ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Chip rows scroll on a phone, and the scrollbar stays visible. */
@@ -1007,4 +1077,40 @@ a:focus-visible {
     width: 100%;
     opacity: 0.45;
   }
+}
+
+/* TRC Ajo / Isusu dark-navy & gold surface isolation inside Vault World */
+.trc-ajo-scope {
+  color-scheme: dark;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-zinc-50: #f8fafc;
+  --color-zinc-100: #f1f5f9;
+  --color-zinc-200: #e2e8f0;
+  --color-zinc-300: #cbd5e1;
+  --color-zinc-400: #94a3b8;
+  --color-zinc-500: #64748b;
+  --color-zinc-600: #475569;
+  --color-zinc-700: #334155;
+  --color-zinc-800: #1e293b;
+  --color-zinc-900: #0f172a;
+  --color-zinc-950: #070d19;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #86efac;
+  --color-sky-200: #bae6fd;
+  --color-sky-300: #7dd3fc;
 }

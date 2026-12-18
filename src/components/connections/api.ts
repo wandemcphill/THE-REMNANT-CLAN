@@ -62,6 +62,7 @@ export interface ProfileCard {
   attributes: Record<string, unknown>; religion: string | null; denomination: string | null; ethnicity: string | null;
   nikah: Record<string, unknown> | null; media: MediaView[]; introVideo: MediaView | null; completionScore: number;
   labels: Array<"featured" | "boosted">; compat: { scorePercent: number | null; confidence: string } | null;
+  ajoTrust?: { completedCleanCycles: number; greenAjoStars: number; trustScore: number; activeRedDefaults: number } | null;
 }
 export interface Compatibility {
   pillar: Pillar; scorePercent: number | null; comparedQuestions: number; sharedAnswers: number; confidence: string;

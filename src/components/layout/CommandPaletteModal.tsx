@@ -40,6 +40,8 @@ import {
   Sparkles,
   Trophy,
   Spade,
+  SpellCheck,
+  Grid2x2,
 } from "lucide-react";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import {
@@ -282,6 +284,22 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Spade,
   },
   {
+    href: "/games/scrabble",
+    title: "Scrabble",
+    subtitle: "Solo, rooms, wagers, and a private-rack spectator view",
+    section: "Live & Games",
+    keywords: "scrabble words tiles board game wager leaderboard",
+    icon: SpellCheck,
+  },
+  {
+    href: "/games/checkers",
+    title: "Checkers",
+    subtitle: "English 8×8 and international 10×10, solo or wagered",
+    section: "Live & Games",
+    keywords: "checkers draughts board game 8x8 10x10 wager spectate",
+    icon: Grid2x2,
+  },
+  {
     href: "/penalty-clash",
     title: "Penalty Clash",
     subtitle: "3D penalty shootouts: computer, private rooms, career and tournaments with trophies",
@@ -442,6 +460,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Gift,
   },
   {
+    href: "/ajo",
+    title: "TRC Ajo / Isusu Savings Circles",
+    subtitle: "Group rotational savings rooms, Rescue Seat, Ajo Flex & payout schedules",
+    section: "Wallet",
+    keywords: "ajo isusu savings circle payout schedule swap flex rescue seat trc coin",
+    icon: Coins,
+  },
+  {
     href: "/wallet/campaigns",
     title: "Promotional Coin Campaigns",
     subtitle: "Browse active promotional campaigns & submit evidence",
@@ -528,6 +554,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     keywords: "admin disputes p2p escrow resolve",
     icon: ShieldAlert,
     platformOwnerOnly: true,
+  },
+  {
+    href: "/admin/ajo",
+    title: "TRC Ajo Operations Console",
+    subtitle: "Risk radar, appeals, reconciliation, Rescue Seat intervention & audit logs",
+    section: "Admin",
+    keywords: "admin ajo isusu risk radar reconciliation appeals audit restrictions",
+    icon: Banknote,
+    staffOnly: true,
   },
   {
     href: "/admin/audience",
