@@ -3,7 +3,24 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { X, LogOut, LogIn, Search, ShieldAlert } from "lucide-react";
+import {
+  X,
+  LogOut,
+  LogIn,
+  Search,
+  ShieldAlert,
+  Gamepad2,
+  Brain,
+  HeartHandshake,
+  Radio,
+  Coins,
+  Ticket,
+  Landmark,
+  ShoppingBag,
+  Megaphone,
+  Users,
+  ArrowUpRight,
+} from "lucide-react";
 import { TrcLogo } from "@/components/brand/TrcLogo";
 import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
 import { CommandPaletteModal } from "@/components/layout/CommandPaletteModal";
@@ -22,10 +39,32 @@ import {
   QuickWalletDrawer,
   type WalletDrawerSnapshot,
 } from "@/components/finance/QuickWalletDrawer";
+import {
+  PRIMARY_PRODUCT_NAV,
+  isProductDestinationActive,
+} from "@/lib/layout/world-config";
+import {
+  ACCENT_STYLES,
+  TRC_GAMES_CATALOG,
+  type ProductDestination,
+} from "@/lib/products/catalog";
 import type { ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { defaultOpsHrefForRole } from "@/components/admin/ops-nav-config";
 import { createClient } from "@/lib/supabase/client";
+
+const DRAWER_ICONS: Record<ProductDestination["id"], typeof Gamepad2> = {
+  games: Gamepad2,
+  quiz: Brain,
+  connections: HeartHandshake,
+  host: Radio,
+  "coin-market": Coins,
+  raffle: Ticket,
+  ajo: Landmark,
+  shop: ShoppingBag,
+  advertise: Megaphone,
+  community: Users,
+};
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -59,6 +98,7 @@ export function AppShell({
   const showOps =
     isClanAdmin(currentUser?.role) || isClanStaff(currentUser?.role);
   const opsHref = defaultOpsHrefForRole(currentUser?.role);
+  const isFullscreenCanvas = pathname === "/danfo" || pathname === "/japa";
 
   const walletTotal = walletSnapshot
     ? walletSnapshot.ordinary +
@@ -168,20 +208,20 @@ export function AppShell({
       />
 
       <div className="flex flex-1 w-full">
-        {/* Adaptive Left Rail by World (Clan uses Top Two-Tier Nav, zero sidebar) */}
-        {world === "stage" ? (
+        {/* Contextual Left Rails for deep Stage, Vault, and Admin workspaces */}
+        {!isFullscreenCanvas && world === "stage" ? (
           <StageIconRail
             isLiveNow={settings.is_live_now}
             onOpenSearch={() => setSearchOpen(true)}
           />
         ) : null}
-        {world === "vault" ? (
+        {!isFullscreenCanvas && world === "vault" ? (
           <VaultSubRail
             isApprovedTrader={isApprovedTrader}
             onOpenSearch={() => setSearchOpen(true)}
           />
         ) : null}
-        {showOps && world === "ops" ? (
+        {!isFullscreenCanvas && showOps && world === "ops" ? (
           <OpsSidebar
             viewerRole={currentUser?.role ?? null}
             hasTreasuryAccess={hasTreasuryAccess}
@@ -191,73 +231,115 @@ export function AppShell({
 
         <div
           className={
-            pathname === "/danfo" || pathname === "/japa"
+            isFullscreenCanvas
               ? "min-w-0 flex-1 flex flex-col"
-              : "min-w-0 flex-1 flex flex-col justify-between pb-[max(8.5rem,calc(7rem+env(safe-area-inset-bottom)))] lg:pb-10"
+              : "min-w-0 flex-1 flex flex-col justify-between pb-[max(8.5rem,calc(7rem+env(safe-area-inset-bottom)))] lg:pb-12"
           }
         >
-          <main className={pathname === "/danfo" || pathname === "/japa" ? "min-w-0 h-[calc(100dvh-4.5rem)]" : "min-w-0 flex-1"}>
+          <main
+            className={
+              isFullscreenCanvas
+                ? "min-w-0 h-[calc(100dvh-5.5rem)]"
+                : "min-w-0 flex-1"
+            }
+          >
             {children}
           </main>
 
-          {pathname === "/danfo" || pathname === "/japa" ? null : (
-          <footer className="mx-auto w-full max-w-7xl px-4 sm:px-6 mt-12 pt-6 border-t border-[var(--trc-border)] flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-[var(--trc-ink-muted)]">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-black tracking-wide text-[var(--trc-ink)]">
-                THE REMNANT CLAN (TRC)
-              </span>
-              <span>· Official Digital HQ of {settings.founder_name}</span>
-              <span className="hidden sm:inline">
-                · LIVE Mon–Sun at 2:00 PM and 8:00 PM WAT
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link href="/passport" className="hover:text-[var(--trc-blue)] transition">
-                Verify Clan Seal
-              </Link>
-              <Link href="/notifications" className="hover:text-[var(--trc-blue)] transition">
-                Inbox &amp; Alerts
-              </Link>
-              <Link href="/alerts" className="hover:text-[var(--trc-blue)] transition">
-                WhatsApp Opt-In
-              </Link>
-              <Link href="/advertise" className="hover:text-[var(--trc-blue)] transition">
-                Sponsor &amp; Advertise
-              </Link>
-              <a
-                href={settings.founder_tiktok_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-[var(--trc-flame)] hover:underline"
-              >
-                {settings.founder_tiktok_handle} ↗
-              </a>
-            </div>
-          </footer>
+          {isFullscreenCanvas ? null : (
+            <footer className="mx-auto w-full max-w-7xl px-4 sm:px-6 mt-14 pt-8 border-t border-[var(--trc-border)] text-xs text-[var(--trc-ink-muted)]">
+              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 pb-8">
+                <div className="space-y-3">
+                  <TrcLogo size="sm" subtitle="PLAY · COMPETE · CONNECT · BUILD" />
+                  <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">
+                    The Remnant Clan (TRC) unites 3D games, live quizzes, adults-only Connections, rotational savings circles, verified coin trading, live shows, and {settings.founder_name}&apos;s global community.
+                  </p>
+                  <a
+                    href={settings.founder_tiktok_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold text-[#FF8568] hover:underline"
+                  >
+                    {settings.founder_tiktok_handle} LIVE 2:00 PM &amp; 8:00 PM WAT
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--trc-ink)]">
+                    Play &amp; Experience
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    <li><Link href="/games" className="hover:text-white transition">Games Hub (9 Titles)</Link></li>
+                    <li><Link href="/quizzes" className="hover:text-white transition">Quiz &amp; 18-Field Practice</Link></li>
+                    <li><Link href="/chase" className="hover:text-white transition">CHASE Trivia Pursuit</Link></li>
+                    <li><Link href="/connections" className="hover:text-white transition">Connections (18+)</Link></li>
+                    <li><Link href="/host" className="hover:text-white transition">Platform Host &amp; LIVE</Link></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--trc-ink)]">
+                    Coin, Savings &amp; Commerce
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    <li><Link href="/marketplace/buy" className="hover:text-white transition">Buy &amp; Sell Coin</Link></li>
+                    <li><Link href="/raffle" className="hover:text-white transition">Weekly TRC Raffle (18+)</Link></li>
+                    <li><Link href="/ajo" className="hover:text-white transition">Ajo / Isusu Circles</Link></li>
+                    <li><Link href="/stickers" className="hover:text-white transition">TRC Shop (Stickers &amp; Gifts)</Link></li>
+                    <li><Link href="/advertise" className="hover:text-white transition">Advertise &amp; Sponsor</Link></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[var(--trc-ink)]">
+                    Community &amp; Account
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    <li><Link href="/community" className="hover:text-white transition">Community HQ</Link></li>
+                    <li><Link href="/giveaways" className="hover:text-white transition">Giveaways &amp; Recharge PINs</Link></li>
+                    <li><Link href="/passport" className="hover:text-white transition">Verify Clan Seal</Link></li>
+                    <li><Link href="/alerts" className="hover:text-white transition">WhatsApp &amp; Show Alerts</Link></li>
+                    <li><Link href="/download" className="hover:text-white transition">Download TRC App</Link></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--trc-border)] pt-5 text-[11px]">
+                <p>
+                  <strong className="text-[var(--trc-ink)]">THE REMNANT CLAN (TRC)</strong> · Paid raffles, Connections, and JAPA are 18+ only. Ajo / Isusu runs in preview readiness mode (live coin execution disabled).
+                </p>
+                <div className="flex items-center gap-4">
+                  <Link href="/notifications" className="hover:text-white transition">Inbox</Link>
+                  <Link href="/wallet" className="hover:text-white transition">Wallet</Link>
+                  <Link href="/clinic" className="hover:text-white transition">Creator Clinic</Link>
+                </div>
+              </div>
+            </footer>
           )}
         </div>
       </div>
 
-      {/* Compact Mobile Secondary Utility Sheet (Appearance, Command Launcher, Staff Ops, Sign out) */}
+      {/* Full Mobile Product Directory Drawer (All 10 Destinations + Games + Account) */}
       {drawerOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Quick navigation menu"
+          aria-label="TRC Platform Menu"
           className="fixed inset-0 z-50 lg:hidden flex"
         >
           <div
-            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative ml-auto flex h-full w-80 max-w-[86vw] flex-col justify-between border-l border-[var(--trc-border)] bg-[var(--trc-surface)] p-5 text-[var(--trc-ink)] overflow-y-auto shadow-2xl">
-            <div className="space-y-4">
+          <div className="relative ml-auto flex h-full w-[22rem] max-w-[90vw] flex-col justify-between border-l border-[var(--trc-border-strong)] bg-[var(--trc-bg)] p-5 text-[var(--trc-ink)] overflow-y-auto shadow-2xl">
+            <div className="space-y-5">
               <div className="flex items-center justify-between pb-4 border-b border-[var(--trc-border)]">
-                <TrcLogo size="sm" />
+                <TrcLogo size="sm" subtitle="10 TRC PRODUCTS" />
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface-2)] text-[var(--trc-ink)] cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--trc-border)] bg-[var(--trc-surface)] text-[var(--trc-ink)] cursor-pointer"
                   aria-label="Close menu"
                 >
                   <X className="h-4 w-4" />
@@ -268,118 +350,90 @@ export function AppShell({
                 <Link
                   href={opsHref}
                   onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl border border-[var(--trc-flame)]/40 bg-[var(--trc-flame)]/10 px-3.5 py-2.5 text-sm font-bold text-[var(--trc-flame)]"
+                  className="flex items-center gap-2.5 rounded-xl border border-[#FF5A36]/40 bg-[#FF5A36]/12 px-3.5 py-2.5 text-sm font-bold text-[#FFB09D]"
                 >
                   <ShieldAlert className="h-4 w-4" />
                   Admin Controls
                 </Link>
               )}
 
-              <div className="space-y-1 text-sm font-bold">
+              <div>
+                <p className="mb-2.5 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--trc-ink-muted)]">
+                  Explore TRC
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {PRIMARY_PRODUCT_NAV.map((dest) => {
+                    const Icon = DRAWER_ICONS[dest.id];
+                    const active = isProductDestinationActive(pathname, dest);
+                    const style = ACCENT_STYLES[dest.accent];
+                    return (
+                      <Link
+                        key={dest.id}
+                        href={dest.href}
+                        onClick={() => setDrawerOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex flex-col gap-1.5 rounded-2xl border p-3 transition ${
+                          active
+                            ? `${style.softBg} ${style.border} text-white`
+                            : "border-[var(--trc-border)] bg-[var(--trc-surface)] text-[var(--trc-ink-soft)] hover:border-[var(--trc-border-strong)]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <Icon className={`h-4 w-4 ${style.text}`} />
+                          {dest.id === "host" && settings.is_live_now ? (
+                            <span className="h-2 w-2 rounded-full bg-[#FF5A36] animate-pulse" />
+                          ) : null}
+                        </div>
+                        <span className="text-xs font-extrabold leading-tight text-white">
+                          {dest.label}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--trc-ink-muted)]">
+                    Jump into a Game
+                  </p>
+                  <Link
+                    href="/games"
+                    onClick={() => setDrawerOpen(false)}
+                    className="text-[11px] font-bold text-[#6BA0FF]"
+                  >
+                    See all 9 →
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {TRC_GAMES_CATALOG.map((game) => (
+                    <Link
+                      key={game.id}
+                      href={game.href}
+                      onClick={() => setDrawerOpen(false)}
+                      className="rounded-lg border border-[var(--trc-border)] bg-[var(--trc-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--trc-ink-soft)] hover:border-[#2E6BFF] hover:text-white transition"
+                    >
+                      {game.title}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
                 <Link
-                  href="/battles"
+                  href="/wallet"
                   onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                  className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2.5 text-center hover:border-[#F5C542]"
                 >
-                  Box Games &amp; Voting
-                </Link>
-                <Link
-                  href="/arena"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Game Arena
-                </Link>
-                <Link
-                  href="/arena/drop-zone"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Drop Zone 3D
-                </Link>
-                <Link
-                  href="/property-tycoon"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Property Tycoon
-                </Link>
-                <Link
-                  href="/ludo"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Ludo 3D
-                </Link>
-                <Link
-                  href="/games/whot-arena"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  WHOT ARENA
-                </Link>
-                <Link
-                  href="/games/scrabble"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Scrabble
-                </Link>
-                <Link
-                  href="/games/checkers"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Checkers
-                </Link>
-                <Link
-                  href="/penalty-clash"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Penalty Clash
-                </Link>
-                <Link
-                  href="/danfo"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  TRC Danfo
-                </Link>
-                <Link
-                  href="/japa"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  JAPA
-                </Link>
-                <Link
-                  href="/raffle"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Weekly TRC Raffle
-                </Link>
-                <Link
-                  href="/giveaways"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Giveaways &amp; Airtime PINs
-                </Link>
-                <Link
-                  href="/clinic"
-                  onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
-                >
-                  Help &amp; Guides
+                  My Wallet
                 </Link>
                 <Link
                   href="/passport"
                   onClick={() => setDrawerOpen(false)}
-                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                  className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-2.5 text-center hover:border-[#2E6BFF]"
                 >
-                  Member ID Card
+                  Member ID
                 </Link>
               </div>
 
@@ -389,14 +443,14 @@ export function AppShell({
                   setDrawerOpen(false);
                   setSearchOpen(true);
                 }}
-                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-3.5 py-2.5 text-sm font-bold cursor-pointer"
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] px-3.5 py-2.5 text-sm font-bold cursor-pointer"
               >
-                <Search className="h-4 w-4 text-[var(--trc-blue)]" />
-                Jump anywhere in TRC...
+                <Search className="h-4 w-4 text-[#5C8EFF]" />
+                Jump anywhere in TRC…
               </button>
             </div>
 
-            <div className="pt-4 mt-4 border-t border-[var(--trc-border)] space-y-3">
+            <div className="pt-4 mt-5 border-t border-[var(--trc-border)] space-y-3">
               <ThemeSwitcher placement="top" align="left" />
               {currentUser ? (
                 <button
@@ -407,13 +461,22 @@ export function AppShell({
                   <LogOut className="h-4 w-4" /> Sign out
                 </button>
               ) : (
-                <Link
-                  href="/auth"
-                  onClick={() => setDrawerOpen(false)}
-                  className="w-full trc-btn-primary flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm"
-                >
-                  <LogIn className="h-4 w-4" /> Create an account
-                </Link>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/auth?mode=login"
+                    onClick={() => setDrawerOpen(false)}
+                    className="trc-btn-quiet text-xs"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/auth?mode=register"
+                    onClick={() => setDrawerOpen(false)}
+                    className="trc-btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs"
+                  >
+                    <LogIn className="h-3.5 w-3.5" /> Join Free
+                  </Link>
+                </div>
               )}
             </div>
           </div>

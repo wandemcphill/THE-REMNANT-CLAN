@@ -66,12 +66,19 @@ export default async function MarketplaceSellPage({
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Coin Traders Marketplace"
+        eyebrow="Buy & Sell Coin · P2P Marketplace"
         title="Sell TRC Coin & TikTok Coins"
-        description="Cash out Withdrawable Prize TRC or sell TikTok Coins directly to KYC-verified TRC merchants. Prize TRC locks in escrow until you confirm fiat arrives in your bank."
+        description="Sell Withdrawable Prize TRC or TikTok Coins directly to KYC-verified TRC merchants. Prize TRC locks in escrow until you confirm fiat arrives in your bank."
         action={
           <div className="flex flex-wrap gap-2">
-            {isApprovedTrader ? (
+            {!user ? (
+              <Link
+                href="/auth?mode=login&next=/marketplace/sell"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#F5C542] px-4 text-xs font-black text-[#070D1F] hover:brightness-105 transition"
+              >
+                Sign in to Sell
+              </Link>
+            ) : isApprovedTrader ? (
               <Link href="/trader/offers" className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-xs">
                 Manage Offers
               </Link>

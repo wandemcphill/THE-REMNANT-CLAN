@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { StickerMarketplaceClient } from "@/components/stickers/StickerMarketplaceClient";
 import type {
@@ -8,6 +9,7 @@ import type {
 import { createClient } from "@/lib/supabase/server";
 import { selectApprovedStickers } from "@/lib/stickers/catalog-query";
 
+export const metadata = pageMetadata("/stickers");
 export const dynamic = "force-dynamic";
 
 export default async function StickersPage() {

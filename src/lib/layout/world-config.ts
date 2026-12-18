@@ -1,3 +1,8 @@
+import {
+  TRC_PRIMARY_DESTINATIONS,
+  type ProductDestination,
+} from "@/lib/products/catalog";
+
 export type TrcWorld = "clan" | "stage" | "vault" | "ops";
 export type TrcAppearance = "auto" | "dark" | "obsidian";
 
@@ -65,31 +70,31 @@ export interface WorldMetadata {
 export const WORLD_META: Record<TrcWorld, WorldMetadata> = {
   clan: {
     id: "clan",
-    label: "Community",
-    tagline: "Home Feed, Members, Videos & Help",
+    label: "Platform",
+    tagline: "Games, Community, Connections, Shop & Hosting",
     defaultHref: "/",
-    surfaceScheme: "light",
+    surfaceScheme: "dark",
   },
   stage: {
     id: "stage",
     label: "Live & Games",
-    tagline: "TikTok Live, Box Battles, Arena & Giveaways",
-    defaultHref: "/live",
+    tagline: "Games Hub, Quiz, CHASE, LIVE Shows & Box Battles",
+    defaultHref: "/games",
     surfaceScheme: "dark",
   },
   vault: {
     id: "vault",
-    label: "Wallet",
-    tagline: "TRC Coins, Buy & Sell, Weekly Raffle & Referrals",
-    defaultHref: "/wallet",
-    surfaceScheme: "light",
+    label: "Coin & Savings",
+    tagline: "Buy & Sell Coin, Raffle, Ajo / Isusu & Wallet",
+    defaultHref: "/marketplace/buy",
+    surfaceScheme: "dark",
   },
   ops: {
     id: "ops",
     label: "Admin",
     tagline: "Staff Tools, Treasury & Moderation",
     defaultHref: "/admin",
-    surfaceScheme: "light",
+    surfaceScheme: "dark",
   },
 };
 
@@ -101,58 +106,42 @@ export interface NavLinkSpec {
   exact?: boolean;
 }
 
-export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] = [
-  { href: "/", label: "Home", matchPrefixes: ["/"] },
-  {
-    href: "/feed",
-    label: "Feed",
-    matchPrefixes: ["/feed"],
-  },
-  {
-    href: "/directory",
-    label: "Members",
-    matchPrefixes: [
-      "/directory",
-      "/gifters",
-      "/subscribers",
-      "/partners",
-      "/affiliates",
-      "/birthdays",
-    ],
-  },
-  { href: "/connections", label: "Connections", matchPrefixes: ["/connections"] },
-  {
-    href: "/stickers",
-    label: "Sticker Shop",
-    matchPrefixes: ["/stickers"],
-  },
-  {
-    href: "/trailers",
-    label: "Videos & Photos",
-    matchPrefixes: ["/trailers", "/albums"],
-  },
-  {
-    href: "/clinic",
-    label: "Help & Guides",
-    matchPrefixes: ["/clinic", "/tutorials", "/help"],
-  },
-  {
-    href: "/passport",
-    label: "Member ID",
-    matchPrefixes: ["/passport", "/verify"],
-  },
-  {
-    href: "/dashboard",
-    label: "My Account",
-    matchPrefixes: ["/dashboard", "/messages", "/notifications", "/alerts"],
-  },
-  { href: "/advertise", label: "Advertise", matchPrefixes: ["/advertise"] },
-];
+export const PRIMARY_PRODUCT_NAV = TRC_PRIMARY_DESTINATIONS;
+
+/**
+ * Active-state matcher for the 10 top-level TRC product destinations.
+ * Enforces specificity so /arena/drop-zone activates Games (not Quiz) and
+ * "/" does not falsely highlight sub-destinations.
+ */
+export function isProductDestinationActive(
+  pathname: string,
+  destination: ProductDestination
+): boolean {
+  const clean = (pathname || "/").split("?")[0].split("#")[0] || "/";
+  if (clean === "/") return false;
+
+  // Drop Zone lives under /arena/drop-zone and belongs to Games, not Quiz.
+  if (matchesPrefix(clean, "/arena/drop-zone")) {
+    return destination.id === "games";
+  }
+
+  return destination.matchPrefixes.some((prefix) => matchesPrefix(clean, prefix));
+}
+
+export const CLAN_PILLAR_LINKS: readonly NavLinkSpec[] =
+  TRC_PRIMARY_DESTINATIONS.map((dest) => ({
+    href: dest.href,
+    label: dest.label,
+    shortLabel: dest.shortLabel,
+    matchPrefixes: dest.matchPrefixes,
+  }));
 
 export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
+  { href: "/games", label: "All Games", shortLabel: "Games", exact: true },
+  { href: "/host", label: "Platform Host", shortLabel: "Host", exact: true },
   { href: "/live", label: "Live Chat", shortLabel: "Live", exact: true },
   { href: "/chase", label: "Chase Game", shortLabel: "Chase" },
-  { href: "/arena", label: "Game Arena", shortLabel: "Arena" },
+  { href: "/arena", label: "Quiz Arena", shortLabel: "Arena", exact: true },
   { href: "/arena/drop-zone", label: "Drop Zone", shortLabel: "Drop" },
   { href: "/property-tycoon", label: "Property Tycoon", shortLabel: "Tycoon" },
   { href: "/ludo", label: "Ludo 3D", shortLabel: "Ludo" },
@@ -161,24 +150,24 @@ export const STAGE_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/games/checkers", label: "Checkers", shortLabel: "Checkers" },
   { href: "/penalty-clash", label: "Penalty Clash", shortLabel: "Penalty" },
   { href: "/leaderboards", label: "Rankings", shortLabel: "Ranks" },
-  { href: "/live/stage", label: "Prize Wheel", shortLabel: "Wheel" },
+  { href: "/live/stage", label: "TV Stage", shortLabel: "Stage" },
   { href: "/battles", label: "Box Games", shortLabel: "Boxes" },
-  { href: "/quizzes", label: "Live Quizzes", shortLabel: "Quizzes" },
+  { href: "/quizzes", label: "Quiz Hub", shortLabel: "Quiz" },
   { href: "/giveaways", label: "Giveaways", shortLabel: "Prizes" },
   { href: "/missions", label: "Daily Tasks", shortLabel: "Tasks" },
   { href: "/recap", label: "Nightly Recap", shortLabel: "Recap" },
 ];
 
 export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
-  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"], exact: true },
-  { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
   {
     href: "/marketplace/buy",
-    label: "Buy & Sell Coins",
+    label: "Buy & Sell Coin",
     matchPrefixes: ["/marketplace", "/coins"],
   },
   { href: "/raffle", label: "Weekly Raffle", matchPrefixes: ["/raffle"] },
-  { href: "/ajo", label: "TRC Ajo Circles", matchPrefixes: ["/ajo", "/rooms"] },
+  { href: "/ajo", label: "Ajo / Isusu", matchPrefixes: ["/ajo", "/rooms"] },
+  { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"], exact: true },
+  { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
   {
     href: "/wallet/campaigns",
     label: "Bonus Tasks",
@@ -190,8 +179,16 @@ export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
 export const TRADER_RAIL_LINKS: readonly NavLinkSpec[] = [
   { href: "/trader/dashboard", label: "Trader Overview" },
   { href: "/trader/offers", label: "P2P Offers" },
-  { href: "/trader/orders", label: "Orders & Buyback", matchPrefixes: ["/trader/orders", "/trader/buyback"] },
-  { href: "/trader/wholesale", label: "Wholesale & Payouts", matchPrefixes: ["/trader/wholesale", "/trader/payments", "/trader/history"] },
+  {
+    href: "/trader/orders",
+    label: "Orders & Buyback",
+    matchPrefixes: ["/trader/orders", "/trader/buyback"],
+  },
+  {
+    href: "/trader/wholesale",
+    label: "Wholesale & Payouts",
+    matchPrefixes: ["/trader/wholesale", "/trader/payments", "/trader/history"],
+  },
 ];
 
 export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {

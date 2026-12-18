@@ -128,18 +128,33 @@ describe("AppShell Tri-World layout and navigation", () => {
     mockWorld = "clan";
   });
 
-  it("renders the 5-slot mobile dock for guests with Coins tab and no Admin pill", () => {
+  it("renders all 10 product destinations on desktop and the 5-slot mobile dock for guests with Coins tab and no Admin pill", () => {
     render(
       <AppShell currentUser={null} settings={baseSettings}>
         <div>Child</div>
       </AppShell>
     );
 
+    const primaryNav = screen.getByRole("navigation", { name: "TRC Primary Navigation" });
+    const primaryLinks = within(primaryNav).getAllByRole("link");
+    expect(primaryLinks.map((el) => el.textContent?.trim())).toEqual([
+      "Games",
+      "Quiz",
+      "Connections",
+      "Platform Host",
+      "Buy & Sell Coin",
+      "Raffle",
+      "Ajo / Isusu",
+      "Shop",
+      "Advertise",
+      "Community",
+    ]);
+
     const dock = screen.getByRole("navigation", { name: "Mobile Primary Navigation" });
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Members",
+      "Games",
       "LIVE",
       "Coins",
       "Sign in",
@@ -159,7 +174,7 @@ describe("AppShell Tri-World layout and navigation", () => {
     const links = within(dock).getAllByRole("link");
     expect(links.map((el) => el.textContent?.trim())).toEqual([
       "Home",
-      "Members",
+      "Games",
       "LIVE",
       "Wallet",
       "Me",

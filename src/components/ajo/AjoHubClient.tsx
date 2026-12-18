@@ -490,7 +490,7 @@ export function AjoHubClient() {
               ) : null}
             </>
           ) : (
-            <AjoCard className="space-y-3">
+            <AjoCard className="space-y-4">
               <div className="flex items-center gap-2 text-[#F5D061]">
                 <Sparkles className="h-5 w-5" />
                 <h2 className="text-base font-black text-white">
@@ -501,8 +501,29 @@ export function AjoHubClient() {
                 Sign in with your existing TRC account to check your verification
                 status, join open Ajo rooms using your TRC Ordinary wallet, propose
                 turn swaps or Ajo Flex payout sharing, and access cycle-isolated
-                member chat. Unauthenticated visitors can inspect safe room previews below.
+                member chat. Unauthenticated visitors can inspect safe room previews
+                and compare savings plans below.
               </p>
+              <div className="grid gap-2.5 sm:grid-cols-3 text-xs pt-1">
+                <div className="rounded-xl border border-emerald-500/25 bg-[#070D19] p-3">
+                  <p className="font-extrabold text-emerald-300">1. Pick a Circle</p>
+                  <p className="mt-0.5 text-slate-400">
+                    Compare weekly, bi-weekly, or monthly templates and open public circles.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#D4AF37]/25 bg-[#070D19] p-3">
+                  <p className="font-extrabold text-[#F5D061]">2. Precommitted Rotation</p>
+                  <p className="mt-0.5 text-slate-400">
+                    Every cycle locks verifiable payout ordering with transparent 3% pool fee math.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-sky-400/25 bg-[#070D19] p-3">
+                  <p className="font-extrabold text-sky-300">3. Flex &amp; Rescue Safety</p>
+                  <p className="mt-0.5 text-slate-400">
+                    Ajo Flex payout sharing, turn swaps, and Rescue Seat transfers protect groups.
+                  </p>
+                </div>
+              </div>
             </AjoCard>
           )}
 

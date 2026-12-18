@@ -40,10 +40,16 @@ export type SeoRoute = {
  */
 export const PUBLIC_SEO_ROUTES: readonly SeoRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
+  { path: "/games", changeFrequency: "daily", priority: 0.95 },
+  { path: "/quizzes", changeFrequency: "daily", priority: 0.9 },
+  { path: "/host", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/community", changeFrequency: "daily", priority: 0.9 },
   { path: "/live", changeFrequency: "daily", priority: 0.9 },
   { path: "/battles", changeFrequency: "daily", priority: 0.9 },
+  { path: "/raffle", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/ajo", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/stickers", changeFrequency: "weekly", priority: 0.8 },
   { path: "/giveaways", changeFrequency: "daily", priority: 0.8 },
-  { path: "/raffle", changeFrequency: "weekly", priority: 0.8 },
   { path: "/directory", changeFrequency: "weekly", priority: 0.8 },
   { path: "/gifters", changeFrequency: "weekly", priority: 0.7 },
   { path: "/partners", changeFrequency: "weekly", priority: 0.7 },
@@ -84,9 +90,39 @@ export type PageSeo = { title: string; description: string };
  */
 export const PAGE_SEO: Record<string, PageSeo> = {
   "/": {
-    title: "The Remnant Clan (TRC) — Box Battles, Raffles & Giveaways",
+    title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
     description:
-      "Official digital HQ of Mumcy Imisi's TikTok community: box battles, recharge card giveaways, paid TRC Coin raffles, top gifters and affiliate hosts.",
+      "Play 3D board & arcade games, enter live quizzes, join TRC Ajo circles, explore Connections, buy TRC Coins via verified traders, and watch live shows.",
+  },
+  "/games": {
+    title: "TRC Games — Ludo 3D, WHOT, Scrabble, Danfo, JAPA & More",
+    description:
+      "Explore 9 playable TRC games: Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Danfo, and JAPA (18+).",
+  },
+  "/quizzes": {
+    title: "TRC Quiz — Live Companion Quizzes, 18-Field Practice & CHASE",
+    description:
+      "Practice free across 18 trivia fields, join live host-run Bible & general knowledge quizzes, compete in CHASE, or queue 1v1 in Naija Quiz Arena.",
+  },
+  "/host": {
+    title: "Platform Host — LIVE Shows, Box Battles & Creator Clinic | TRC",
+    description:
+      "Discover TRC hosting tools: LIVE moderation, TV Stage wheel, Box Games, Quiz-Show hosting, Gift-Stage overlays, Creator Clinic, and Affiliate Hubs.",
+  },
+  "/community": {
+    title: "TRC Community HQ — Mumcy Imisi, Feed, Gifters & Live Shows",
+    description:
+      "Official community hub of The Remnant Clan and Mumcy Imisi: live broadcasts, clan updates, top gifters, birthdays, trailers, and verified members.",
+  },
+  "/ajo": {
+    title: "TRC Ajo / Isusu — Native Rotational Savings Circles | TRC",
+    description:
+      "Explore structured TRC Ajo / Isusu savings circles with precommitted payout rotation, Ajo Flex sharing, and Rescue Seat safeguards (preview mode).",
+  },
+  "/stickers": {
+    title: "TRC Shop — Nigerian Slang Sticker Packs & Digital Gifts | TRC",
+    description:
+      "Browse free and paid Nigerian slang sticker packs, animated studio reactions, and contextual digital gifts for TRC LIVE shows, games, and chats.",
   },
   "/live": {
     title: "Mumcy Imisi LIVE — Box Battles, TV Wheel & Recharge Drops | TRC",

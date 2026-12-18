@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Gift, Lock, Search, Sparkles, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageChrome";
 import {
@@ -198,15 +199,23 @@ export function StickerMarketplaceClient({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="TRC Expression Studio"
-        title="Nigerian Slang Sticker Shop"
-        description="Unlock original illustrated TRC sticker packs permanently using Ordinary TRC Coin. Use owned packs across CHASE, Arena games, and private DMs — or gift packs to friends."
+        eyebrow="TRC Shop · Stickers & Stage Gifts"
+        title="TRC Digital Shop"
+        description="Browse free and paid Nigerian slang sticker packs permanently unlocked with Ordinary TRC Coins, plus contextual animated Stage Gifts used across LIVE shows, CHASE, board games, and DMs."
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {!isAuthenticated ? (
+              <Link
+                href="/auth?mode=login&next=/stickers"
+                className="inline-flex min-h-10 items-center rounded-xl bg-[#8B5CF6] px-3.5 text-xs font-extrabold text-white hover:brightness-110 transition"
+              >
+                Sign in to Unlock
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => setView("browse")}
-              className={`min-h-10 rounded-xl px-3.5 text-xs font-bold ${
+              className={`min-h-10 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                 view === "browse" ? "trc-gold-btn" : "trc-btn-quiet"
               }`}
             >
@@ -215,7 +224,7 @@ export function StickerMarketplaceClient({
             <button
               type="button"
               onClick={() => setView("library")}
-              className={`min-h-10 rounded-xl px-3.5 text-xs font-bold ${
+              className={`min-h-10 rounded-xl px-3.5 text-xs font-bold cursor-pointer ${
                 view === "library" ? "trc-gold-btn" : "trc-btn-quiet"
               }`}
             >
@@ -224,6 +233,47 @@ export function StickerMarketplaceClient({
           </div>
         }
       />
+
+      {/* Contextual Stage Gifts Showcase (Genuine Gift Catalog Preview) */}
+      <section className="rounded-2xl border border-[#A78BFA]/30 bg-[var(--trc-surface)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-xl">
+          <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#C4B5FD]">
+            Live Stage &amp; Room Virtual Gifts
+          </p>
+          <p className="text-sm font-bold text-white">
+            Send animated gifts directly inside LIVE shows, games, profiles, and DMs
+          </p>
+          <p className="text-xs text-[var(--trc-ink-muted)]">
+            Virtual gifts use your Ordinary TRC Coin balance with transparent creator splits
+            (70/30 standard, or 40/30/30 on hosted stages) and trigger real-time stage overlays.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar shrink-0">
+          {[
+            { src: "/gift-engine/gifts/royal-crown.webp", name: "Royal Crown" },
+            { src: "/gift-engine/gifts/champion-trophy.webp", name: "Trophy" },
+            { src: "/gift-engine/gifts/talking-drum.webp", name: "Talking Drum" },
+            { src: "/gift-engine/gifts/party-jollof.webp", name: "Party Jollof" },
+            { src: "/gift-engine/gifts/owambe-spray.webp", name: "Owambe Spray" },
+          ].map((gift) => (
+            <div
+              key={gift.name}
+              className="flex flex-col items-center rounded-xl border border-white/10 bg-[#081026] px-2.5 py-2 shrink-0 w-20"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={gift.src}
+                alt={gift.name}
+                loading="lazy"
+                className="h-10 w-10 object-contain"
+              />
+              <span className="mt-1 text-[10px] font-bold text-[#D5E0F5] truncate max-w-full">
+                {gift.name}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {banner ? <StatusBanner tone={banner.tone} message={banner.text} /> : null}
 

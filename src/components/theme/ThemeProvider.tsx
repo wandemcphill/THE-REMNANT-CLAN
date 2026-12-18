@@ -26,15 +26,15 @@ export const TRC_THEMES: ThemeOption[] = [
   {
     id: "triworld-auto",
     appearance: "auto",
-    name: "Tri-World Auto",
-    subtitle: "Chalk Clan · Carbon Stage · Mist Vault",
-    swatches: ["#F4F3EF", "#121417", "#2454FF"],
+    name: "Midnight Navy",
+    subtitle: "Signature TRC Navy · Electric · Coral · Emerald",
+    swatches: ["#060B1A", "#2E6BFF", "#FF5A36"],
   },
   {
     id: "studio-dark",
     appearance: "dark",
-    name: "Studio Dark",
-    subtitle: "Matte Carbon Across All Worlds",
+    name: "Studio Carbon",
+    subtitle: "Matte Broadcast Carbon Across All Surfaces",
     swatches: ["#121417", "#FF4D2E", "#2CEAA3"],
   },
   {

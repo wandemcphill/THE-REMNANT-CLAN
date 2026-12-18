@@ -26,134 +26,152 @@
   --oklch-mint: oklch(63.5% 0.145 162);       /* #0EA571 */
   --oklch-acid-mint: oklch(83.5% 0.165 160);  /* #2CEAA3 */
 
+  /* Distinctive TRC Midnight Navy & 5-Accent Product Colour System */
+  --trc-navy-ground: #060b1a;
+  --trc-navy-surface: #0c152e;
+  --trc-navy-surface-2: #132043;
+  --trc-electric: #2e6bff;
+  --trc-electric-bright: #5c8eff;
+  --trc-electric-soft: rgba(46, 107, 255, 0.16);
+  --trc-coral: #ff5a36;
+  --trc-coral-soft: rgba(255, 90, 54, 0.16);
+  --trc-emerald: #10b981;
+  --trc-emerald-bright: #2ceaa3;
+  --trc-emerald-soft: rgba(44, 234, 163, 0.15);
+  --trc-gold-accent: #f5c542;
+  --trc-gold-accent-soft: rgba(245, 197, 66, 0.16);
+  --trc-violet: #8b5cf6;
+  --trc-violet-bright: #a78bfa;
+  --trc-violet-soft: rgba(139, 92, 246, 0.16);
+
   /* Legacy Obsidian Gold constants preserved for opt-in fallback */
-  --trc-obsidian: #070709;
-  --trc-surface-elevated: #171721;
-  --trc-gold: #1b2a6b;
-  --trc-gold-bright: #2454ff;
-  --trc-crimson: #e84c2b;
-  --trc-border: rgba(20, 21, 25, 0.11);
+  --trc-obsidian: #060b1a;
+  --trc-surface-elevated: #132043;
+  --trc-gold: #f5c542;
+  --trc-gold-bright: #2e6bff;
+  --trc-crimson: #ff5a36;
+  --trc-border: rgba(148, 179, 255, 0.14);
 }
 
-/* ===== 2. SEMANTIC WORLD TOKENS ===== */
+/* ===== 2. SEMANTIC WORLD TOKENS (MIDNIGHT NAVY PRODUCT-FIRST FOUNDATION) ===== */
 
-/* WORLD 1: CLAN — Lagos Editorial (Warm Mineral Chalk + Adire Indigo + Flame) */
+/* WORLD 1: CLAN / PLATFORM — Midnight Navy + Electric Blue + Coral + Emerald + Gold + Violet */
 :root,
 [data-world="clan"] {
-  --trc-ground: var(--oklch-chalk);
-  --trc-bg: #f4f3ef;
-  --trc-surface: var(--oklch-porcelain);
-  --trc-surface-2: var(--oklch-stone);
-  --trc-surface-elevated: #e9e7e0;
-  --trc-ink: #141519;
-  --trc-ink-soft: #2e333d;
-  --trc-ink-muted: #555963;
-  --trc-body-text: #141519;
-  --trc-logo-plate: #121417;
-  --trc-border: rgba(20, 21, 25, 0.11);
-  --trc-border-strong: rgba(27, 42, 107, 0.28);
-  --trc-card-from: #ffffff;
-  --trc-card-to: #faf9f6;
-  --trc-card-border: rgba(20, 21, 25, 0.11);
-  --trc-ring: 0 0 0 1px rgba(20, 21, 25, 0.09), 0 8px 24px -14px rgba(20, 21, 25, 0.1);
-  --trc-flame: #e84c2b;
-  --trc-flame-soft: rgba(232, 76, 43, 0.1);
-  --trc-blue: #1b2a6b;
+  --trc-ground: var(--trc-navy-ground);
+  --trc-bg: #060b1a;
+  --trc-surface: var(--trc-navy-surface);
+  --trc-surface-2: var(--trc-navy-surface-2);
+  --trc-surface-elevated: #182752;
+  --trc-ink: #f5f8ff;
+  --trc-ink-soft: #d5e0f5;
+  --trc-ink-muted: #93a7cc;
+  --trc-body-text: #f5f8ff;
+  --trc-logo-plate: #091229;
+  --trc-border: rgba(148, 179, 255, 0.14);
+  --trc-border-strong: rgba(148, 179, 255, 0.28);
+  --trc-card-from: #0f1b3b;
+  --trc-card-to: #0a1228;
+  --trc-card-border: rgba(148, 179, 255, 0.14);
+  --trc-ring: 0 0 0 1px rgba(148, 179, 255, 0.11), 0 16px 38px -18px rgba(0, 4, 18, 0.8);
+  --trc-flame: #ff5a36;
+  --trc-flame-soft: rgba(255, 90, 54, 0.16);
+  --trc-blue: #2e6bff;
   --trc-blue-ink: #ffffff;
-  --trc-blue-soft: rgba(27, 42, 107, 0.09);
-  --trc-mint: #0f766e;
-  --trc-mint-ink: #ffffff;
-  --trc-mint-soft: rgba(15, 118, 110, 0.1);
-  --trc-gold: #1b2a6b;
-  --trc-gold-bright: #e84c2b;
-  --trc-crimson: #e84c2b;
-  --trc-cta-bg: #e84c2b;
+  --trc-blue-soft: rgba(46, 107, 255, 0.16);
+  --trc-mint: #2ceaa3;
+  --trc-mint-ink: #04130d;
+  --trc-mint-soft: rgba(44, 234, 163, 0.15);
+  --trc-gold: #f5c542;
+  --trc-gold-bright: #ff5a36;
+  --trc-crimson: #ff5a36;
+  --trc-cta-bg: #2e6bff;
   --trc-cta-ink: #ffffff;
-  --trc-glow-a: rgba(27, 42, 107, 0.06);
-  --trc-glow-b: rgba(232, 76, 43, 0.06);
+  --trc-glow-a: rgba(46, 107, 255, 0.16);
+  --trc-glow-b: rgba(139, 92, 246, 0.12);
 
-  /* Light-world Tailwind scale safety net (keep pure white/black intact for colored pills & CTAs) */
+  /* Crisp dark-foundation Tailwind scale parity */
   --color-white: #ffffff;
-  --color-black: #000000;
-  --color-zinc-50: #141519;
-  --color-zinc-100: #141519;
-  --color-zinc-200: #1e232d;
-  --color-zinc-300: #374151;
-  --color-zinc-400: #4b5563;
-  --color-zinc-500: #6b7280;
-  --color-zinc-600: #9ca3af;
-  --color-zinc-700: #d1d5db;
-  --color-zinc-800: #e5e7eb;
-  --color-zinc-900: #e9e7e0;
-  --color-zinc-950: #f4f3ef;
-  --color-amber-100: #1b2a6b;
-  --color-amber-200: #1b2a6b;
-  --color-amber-300: #1b2a6b;
-  --color-amber-400: #e84c2b;
-  --color-rose-100: #881337;
-  --color-rose-200: #9f1239;
-  --color-rose-300: #be123c;
-  --color-rose-400: #e84c2b;
-  --color-red-200: #991b1b;
-  --color-red-300: #b91c1c;
-  --color-emerald-100: #064e3b;
-  --color-emerald-200: #065f46;
-  --color-emerald-300: #047857;
-  --color-emerald-400: #0f766e;
-  --color-green-200: #166534;
-  --color-green-300: #15803d;
-  --color-sky-200: #1d4ed8;
-  --color-sky-300: #1e40af;
-  --color-indigo-200: #3730a3;
-  --color-indigo-300: #4338ca;
-  --color-blue-200: #1e40af;
-  --color-blue-300: #1d4ed8;
-  --color-orange-200: #9a3412;
-  --color-orange-300: #c2410c;
-  --color-yellow-100: #854d0e;
-  --color-yellow-200: #a16207;
-  --color-yellow-300: #a16207;
-  --color-pink-200: #9d174d;
-  --color-pink-300: #be185d;
-  color-scheme: light;
+  --color-black: #040712;
+  --color-zinc-50: #f8fafc;
+  --color-zinc-100: #f1f5f9;
+  --color-zinc-200: #e2e8f0;
+  --color-zinc-300: #cbd5e1;
+  --color-zinc-400: #94a3b8;
+  --color-zinc-500: #64748b;
+  --color-zinc-600: #475569;
+  --color-zinc-700: #334155;
+  --color-zinc-800: #1b2a4e;
+  --color-zinc-900: #0f1a36;
+  --color-zinc-950: #060b1a;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #f5c542;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #2ceaa3;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #86efac;
+  --color-sky-200: #bae6fd;
+  --color-sky-300: #7dd3fc;
+  --color-indigo-200: #c7d2fe;
+  --color-indigo-300: #a5b4fc;
+  --color-blue-200: #bfdbfe;
+  --color-blue-300: #93c5fd;
+  --color-orange-200: #fed7aa;
+  --color-orange-300: #fdba74;
+  --color-yellow-100: #fef9c3;
+  --color-yellow-200: #fef08a;
+  --color-yellow-300: #fde047;
+  --color-pink-200: #fbcfe8;
+  --color-pink-300: #f9a8d4;
+  color-scheme: dark;
 }
 
-/* WORLD 2: STAGE — Signal Studio (Matte Broadcast Carbon + Vermilion + Acid Mint) */
+/* WORLD 2: STAGE — Midnight Navy Studio (Broadcast Coral + Electric Blue + Emerald) */
 [data-world="stage"] {
-  --trc-ground: var(--oklch-carbon);
-  --trc-bg: #121417;
-  --trc-surface: var(--oklch-slate);
-  --trc-surface-2: var(--oklch-gunmetal);
-  --trc-surface-elevated: #252a31;
-  --trc-ink: #f4f6f8;
-  --trc-ink-soft: #d5dce6;
-  --trc-ink-muted: #9aa4b2;
-  --trc-body-text: #f4f6f8;
-  --trc-logo-plate: #121417;
-  --trc-border: rgba(244, 246, 248, 0.12);
-  --trc-border-strong: rgba(244, 246, 248, 0.24);
-  --trc-card-from: #1b1f24;
-  --trc-card-to: #16191e;
-  --trc-card-border: rgba(244, 246, 248, 0.11);
-  --trc-ring: 0 0 0 1px rgba(244, 246, 248, 0.09), 0 14px 34px -16px rgba(0, 0, 0, 0.72);
-  --trc-flame: #ff4d2e;
-  --trc-flame-soft: rgba(255, 77, 46, 0.16);
-  --trc-blue: #3b6bff;
+  --trc-ground: #070c1c;
+  --trc-bg: #070c1c;
+  --trc-surface: #0e1732;
+  --trc-surface-2: #162348;
+  --trc-surface-elevated: #1b2b57;
+  --trc-ink: #f5f8ff;
+  --trc-ink-soft: #d5e0f5;
+  --trc-ink-muted: #93a7cc;
+  --trc-body-text: #f5f8ff;
+  --trc-logo-plate: #091229;
+  --trc-border: rgba(148, 179, 255, 0.15);
+  --trc-border-strong: rgba(148, 179, 255, 0.28);
+  --trc-card-from: #111d3f;
+  --trc-card-to: #0b132b;
+  --trc-card-border: rgba(148, 179, 255, 0.14);
+  --trc-ring: 0 0 0 1px rgba(148, 179, 255, 0.11), 0 16px 38px -18px rgba(0, 4, 18, 0.85);
+  --trc-flame: #ff5a36;
+  --trc-flame-soft: rgba(255, 90, 54, 0.18);
+  --trc-blue: #2e6bff;
   --trc-blue-ink: #ffffff;
-  --trc-blue-soft: rgba(59, 107, 255, 0.16);
+  --trc-blue-soft: rgba(46, 107, 255, 0.18);
   --trc-mint: #2ceaa3;
-  --trc-mint-ink: #090b0e;
-  --trc-mint-soft: rgba(44, 234, 163, 0.14);
-  --trc-gold: #2ceaa3;
-  --trc-gold-bright: #ff4d2e;
-  --trc-crimson: #ff4d2e;
-  --trc-cta-bg: #ff4d2e;
+  --trc-mint-ink: #04130d;
+  --trc-mint-soft: rgba(44, 234, 163, 0.15);
+  --trc-gold: #f5c542;
+  --trc-gold-bright: #ff5a36;
+  --trc-crimson: #ff5a36;
+  --trc-cta-bg: #ff5a36;
   --trc-cta-ink: #ffffff;
-  --trc-glow-a: rgba(255, 77, 46, 0.12);
-  --trc-glow-b: rgba(44, 234, 163, 0.08);
+  --trc-glow-a: rgba(255, 90, 54, 0.14);
+  --trc-glow-b: rgba(46, 107, 255, 0.12);
 
   --color-white: #ffffff;
-  --color-black: #090b0e;
+  --color-black: #040712;
   --color-zinc-50: #f8fafc;
   --color-zinc-100: #f4f6f8;
   --color-zinc-200: #e2e8f0;
@@ -162,17 +180,17 @@
   --color-zinc-500: #64748b;
   --color-zinc-600: #475569;
   --color-zinc-700: #334155;
-  --color-zinc-800: #252a31;
-  --color-zinc-900: #1b1f24;
-  --color-zinc-950: #121417;
-  --color-amber-100: #d1fae5;
-  --color-amber-200: #2ceaa3;
-  --color-amber-300: #2ceaa3;
-  --color-amber-400: #ff4d2e;
+  --color-zinc-800: #1b2a4e;
+  --color-zinc-900: #0f1a36;
+  --color-zinc-950: #060b1a;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #f5c542;
   --color-rose-100: #ffe4e6;
   --color-rose-200: #fecdd3;
   --color-rose-300: #fda4af;
-  --color-rose-400: #ff4d2e;
+  --color-rose-400: #ff5a36;
   --color-red-200: #fecaca;
   --color-red-300: #fca5a5;
   --color-emerald-100: #d1fae5;
@@ -197,84 +215,84 @@
   color-scheme: dark;
 }
 
-/* WORLD 3 & 4: VAULT & OPS — Pulse Super-App (Frosted Mist + Electric Cobalt + Mint) */
+/* WORLD 3 & 4: VAULT & OPS — Midnight Navy Vault (Electric Blue + Gold + Emerald) */
 [data-world="vault"],
 [data-world="ops"] {
-  --trc-ground: var(--oklch-mist);
-  --trc-bg: #eff3f8;
-  --trc-surface: var(--oklch-porcelain);
-  --trc-surface-2: var(--oklch-mist-2);
-  --trc-surface-elevated: #e4eaf2;
-  --trc-ink: #0f172a;
-  --trc-ink-soft: #273449;
-  --trc-ink-muted: #526075;
-  --trc-body-text: #0f172a;
-  --trc-logo-plate: #121417;
-  --trc-border: rgba(15, 23, 42, 0.1);
-  --trc-border-strong: rgba(36, 84, 255, 0.28);
-  --trc-card-from: #ffffff;
-  --trc-card-to: #f8fafd;
-  --trc-card-border: rgba(15, 23, 42, 0.09);
-  --trc-ring: 0 0 0 1px rgba(15, 23, 42, 0.07), 0 10px 26px -14px rgba(15, 23, 42, 0.12);
-  --trc-flame: #e63276;
-  --trc-flame-soft: rgba(230, 50, 118, 0.1);
-  --trc-blue: #2454ff;
+  --trc-ground: #060c1d;
+  --trc-bg: #060c1d;
+  --trc-surface: #0d1631;
+  --trc-surface-2: #142248;
+  --trc-surface-elevated: #1a2c5a;
+  --trc-ink: #f5f8ff;
+  --trc-ink-soft: #d5e0f5;
+  --trc-ink-muted: #93a7cc;
+  --trc-body-text: #f5f8ff;
+  --trc-logo-plate: #091229;
+  --trc-border: rgba(148, 179, 255, 0.14);
+  --trc-border-strong: rgba(46, 107, 255, 0.34);
+  --trc-card-from: #101c3d;
+  --trc-card-to: #0a132b;
+  --trc-card-border: rgba(148, 179, 255, 0.14);
+  --trc-ring: 0 0 0 1px rgba(148, 179, 255, 0.11), 0 16px 38px -18px rgba(0, 4, 18, 0.82);
+  --trc-flame: #ff5a36;
+  --trc-flame-soft: rgba(255, 90, 54, 0.16);
+  --trc-blue: #2e6bff;
   --trc-blue-ink: #ffffff;
-  --trc-blue-soft: rgba(36, 84, 255, 0.1);
-  --trc-mint: #0ea571;
-  --trc-mint-ink: #ffffff;
-  --trc-mint-soft: rgba(14, 165, 113, 0.11);
-  --trc-gold: #2454ff;
-  --trc-gold-bright: #0ea571;
-  --trc-crimson: #e63276;
-  --trc-cta-bg: #2454ff;
+  --trc-blue-soft: rgba(46, 107, 255, 0.16);
+  --trc-mint: #2ceaa3;
+  --trc-mint-ink: #04130d;
+  --trc-mint-soft: rgba(44, 234, 163, 0.15);
+  --trc-gold: #f5c542;
+  --trc-gold-bright: #2ceaa3;
+  --trc-crimson: #ff5a36;
+  --trc-cta-bg: #2e6bff;
   --trc-cta-ink: #ffffff;
-  --trc-glow-a: rgba(36, 84, 255, 0.07);
-  --trc-glow-b: rgba(14, 165, 113, 0.06);
+  --trc-glow-a: rgba(46, 107, 255, 0.14);
+  --trc-glow-b: rgba(245, 197, 66, 0.11);
 
   --color-white: #ffffff;
-  --color-black: #000000;
-  --color-zinc-50: #0f172a;
-  --color-zinc-100: #0f172a;
-  --color-zinc-200: #1e293b;
-  --color-zinc-300: #334155;
-  --color-zinc-400: #475569;
+  --color-black: #040712;
+  --color-zinc-50: #f8fafc;
+  --color-zinc-100: #f1f5f9;
+  --color-zinc-200: #e2e8f0;
+  --color-zinc-300: #cbd5e1;
+  --color-zinc-400: #94a3b8;
   --color-zinc-500: #64748b;
-  --color-zinc-600: #94a3b8;
-  --color-zinc-700: #cbd5e1;
-  --color-zinc-800: #e2e8f0;
-  --color-zinc-900: #e4eaf2;
-  --color-zinc-950: #eff3f8;
-  --color-amber-100: #1e3a8a;
-  --color-amber-200: #2454ff;
-  --color-amber-300: #2454ff;
-  --color-amber-400: #2454ff;
-  --color-rose-100: #881337;
-  --color-rose-200: #9f1239;
-  --color-rose-300: #be123c;
-  --color-rose-400: #e63276;
-  --color-red-200: #991b1b;
-  --color-red-300: #b91c1c;
-  --color-emerald-100: #064e3b;
-  --color-emerald-200: #065f46;
-  --color-emerald-300: #047857;
-  --color-emerald-400: #0ea571;
-  --color-green-200: #166534;
-  --color-green-300: #15803d;
-  --color-sky-200: #1d4ed8;
-  --color-sky-300: #2454ff;
-  --color-indigo-200: #3730a3;
-  --color-indigo-300: #4338ca;
-  --color-blue-200: #1e40af;
-  --color-blue-300: #1d4ed8;
-  --color-orange-200: #9a3412;
-  --color-orange-300: #c2410c;
-  --color-yellow-100: #854d0e;
-  --color-yellow-200: #a16207;
-  --color-yellow-300: #a16207;
-  --color-pink-200: #9d174d;
-  --color-pink-300: #be185d;
-  color-scheme: light;
+  --color-zinc-600: #475569;
+  --color-zinc-700: #334155;
+  --color-zinc-800: #1b2a4e;
+  --color-zinc-900: #0f1a36;
+  --color-zinc-950: #060b1a;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #f5c542;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #2ceaa3;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #86efac;
+  --color-sky-200: #bae6fd;
+  --color-sky-300: #7dd3fc;
+  --color-indigo-200: #c7d2fe;
+  --color-indigo-300: #a5b4fc;
+  --color-blue-200: #bfdbfe;
+  --color-blue-300: #93c5fd;
+  --color-orange-200: #fed7aa;
+  --color-orange-300: #fdba74;
+  --color-yellow-100: #fef9c3;
+  --color-yellow-200: #fef08a;
+  --color-yellow-300: #fde047;
+  --color-pink-200: #fbcfe8;
+  --color-pink-300: #f9a8d4;
+  color-scheme: dark;
 }
 
 /* APPEARANCE OVERRIDE: Studio Dark Parity across all worlds */
@@ -624,20 +642,34 @@ a:focus-visible {
   .trc-field {
     width: 100%;
     border-radius: 0.75rem;
-    border: 1px solid var(--trc-border);
-    background: var(--trc-surface);
+    border: 1px solid var(--trc-border-strong);
+    background: color-mix(in srgb, var(--trc-ground) 72%, var(--trc-surface));
     padding: 0.7rem 0.85rem;
     font-size: 0.875rem;
     color: var(--trc-ink);
     min-height: 2.75rem;
   }
 
-  [data-world="stage"] .trc-field,
-  [data-appearance="dark"] .trc-field,
-  [data-appearance="obsidian"] .trc-field {
-    background: color-mix(in srgb, var(--trc-ground) 82%, transparent);
-    border-color: var(--trc-border-strong);
-    color: var(--trc-ink);
+  /* Product-first Midnight Navy Hero & Expressive Surface Gradients */
+  .trc-hero-mesh {
+    background:
+      radial-gradient(ellipse 68% 58% at 12% 10%, rgba(46, 107, 255, 0.26), transparent 62%),
+      radial-gradient(ellipse 52% 48% at 88% 16%, rgba(255, 90, 54, 0.2), transparent 60%),
+      radial-gradient(ellipse 50% 45% at 62% 96%, rgba(139, 92, 246, 0.16), transparent 62%),
+      linear-gradient(155deg, #0b1636 0%, #070e24 55%, #060b1a 100%);
+  }
+
+  .trc-product-card {
+    background: linear-gradient(180deg, rgba(16, 28, 61, 0.94) 0%, rgba(10, 18, 41, 0.98) 100%);
+    border: 1px solid rgba(148, 179, 255, 0.15);
+    box-shadow: 0 18px 42px -22px rgba(0, 4, 18, 0.88);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .trc-product-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(148, 179, 255, 0.32);
+    box-shadow: 0 22px 48px -20px rgba(46, 107, 255, 0.25);
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
@@ -799,43 +831,12 @@ a:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Light-world legacy inline dark color safeguards (excluding [data-surface="dark"]) */
-[data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-[#0"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-[#1"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-[#0"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-[#1"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-[#0"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-[#1"]:not([data-surface="dark"]):not([data-surface="dark"] *) {
-  background-color: var(--trc-surface) !important;
-}
-
-[data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-black/"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-black/"]:not([data-surface="dark"]):not([data-surface="dark"] *),
-[data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) [class*="bg-black/"]:not([data-surface="dark"]):not([data-surface="dark"] *) {
-  background-color: var(--trc-surface-2) !important;
-}
-
-[data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) input:not([type="checkbox"]):not([type="radio"]):not([data-surface="dark"] *),
-[data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) select:not([data-surface="dark"] *),
-[data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) textarea:not([data-surface="dark"] *),
-[data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) input:not([type="checkbox"]):not([type="radio"]):not([data-surface="dark"] *),
-[data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) select:not([data-surface="dark"] *),
-[data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) textarea:not([data-surface="dark"] *),
-[data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) input:not([type="checkbox"]):not([type="radio"]):not([data-surface="dark"] *),
-[data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) select:not([data-surface="dark"] *),
-[data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) textarea:not([data-surface="dark"] *) {
-  background-color: #ffffff !important;
-  border-color: var(--trc-border) !important;
-  color: var(--trc-ink) !important;
-}
-
-/* Light-world legacy interior .text-white safeguard (leaves colored CTAs, pills & dark surfaces crisp white) */
-@layer utilities {
-  [data-world="clan"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) .text-white:not([data-surface="dark"]):not([data-surface="dark"] *):not([class*="bg-"]):not(.trc-btn-primary):not(.trc-gold-btn):not(nav a[aria-current="page"]):not(nav a[aria-current="page"] *):not(button[class*="bg-"] *):not(a[class*="bg-"] *),
-  [data-world="vault"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) .text-white:not([data-surface="dark"]):not([data-surface="dark"] *):not([class*="bg-"]):not(.trc-btn-primary):not(.trc-gold-btn):not(nav a[aria-current="page"]):not(nav a[aria-current="page"] *):not(button[class*="bg-"] *):not(a[class*="bg-"] *),
-  [data-world="ops"]:not([data-appearance="dark"]):not([data-appearance="obsidian"]) .text-white:not([data-surface="dark"]):not([data-surface="dark"] *):not([class*="bg-"]):not(.trc-btn-primary):not(.trc-gold-btn):not(nav a[aria-current="page"]):not(nav a[aria-current="page"] *):not(button[class*="bg-"] *):not(a[class*="bg-"] *) {
-    color: var(--trc-ink);
-  }
+/* Dark-foundation inputs keep clean Midnight Navy contrast everywhere */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+select,
+textarea {
+  background-color: color-mix(in srgb, var(--trc-ground) 72%, var(--trc-surface));
+  color: var(--trc-ink);
 }
 
 @keyframes pulse-ring {

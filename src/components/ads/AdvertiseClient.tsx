@@ -113,11 +113,13 @@ export function AdvertiseClient({
           <Megaphone className="h-3.5 w-3.5" /> Official TRC Media Kit &amp; Brand Partnerships
         </div>
         <h1 className="trc-editorial-title mt-1.5 max-w-3xl font-display text-2xl font-bold text-[var(--trc-ink)] sm:text-4xl">
-          Advertise to an Engaged, Action-Driven Community — With Measurable ROI
+          Advertise Across TRC Games, Live Shows &amp; Community — With Measurable ROI
         </h1>
         <p className="mt-2.5 max-w-2xl text-xs leading-relaxed text-[var(--trc-ink-muted)] sm:text-sm">
           Corporations, SMEs, creators, and entrepreneurs partner with{" "}
-          <strong className="text-[var(--trc-blue)]">The Remnant Clan (TRC)</strong> to drive real product sales, WhatsApp inquiries, website traffic, and rapid follower growth across TikTok &amp; Instagram.
+          <strong className="text-[#F5C542]">The Remnant Clan (TRC)</strong> to sponsor Box
+          Games, Arena events, featured homepage placements, and branded giveaway drops with
+          tracked impressions and clicks.
         </p>
 
         <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--trc-border)] rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)]">
