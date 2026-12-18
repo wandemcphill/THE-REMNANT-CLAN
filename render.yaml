@@ -8,7 +8,7 @@ services:
     runtime: node
     # Keep NODE_ENV=production for the service; unset it only for npm ci so build-time devDependencies are installed.
     # Verify Tailwind PostCSS is present before running the production Next.js build.
-    buildCommand: env -u NODE_ENV npm ci && npm ls @tailwindcss/postcss && npm run build
+    buildCommand: env -u NODE_ENV npm ci && test -f node_modules/@tailwindcss/postcss/package.json && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
