@@ -90,6 +90,8 @@ export function ProfileDetailModal({ userId, pillar, onClose, onChanged }: { use
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--trc-ink-soft)]">
                 {c.verified ? <VerifiedBadge /> : null}
+                {c.ajoTrust?.greenAjoStars ? <Chip tone="ok">★ {c.ajoTrust.greenAjoStars} Green Ajo Star{c.ajoTrust.greenAjoStars === 1 ? "" : "s"}</Chip> : null}
+                {c.ajoTrust?.activeRedDefaults ? <Chip tone="warn">Active Ajo Red Marker</Chip> : null}
                 <span>{c.location}</span>{c.distance ? <span>· {c.distance}</span> : null}
               </div>
               {c.headline ? <p className="font-medium text-[var(--trc-ink)]">{c.headline}</p> : null}

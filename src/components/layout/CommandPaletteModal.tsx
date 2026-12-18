@@ -434,6 +434,14 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: Gift,
   },
   {
+    href: "/ajo",
+    title: "TRC Ajo / Isusu Savings Circles",
+    subtitle: "Group rotational savings rooms, Rescue Seat, Ajo Flex & payout schedules",
+    section: "Wallet",
+    keywords: "ajo isusu savings circle payout schedule swap flex rescue seat trc coin",
+    icon: Coins,
+  },
+  {
     href: "/wallet/campaigns",
     title: "Promotional Coin Campaigns",
     subtitle: "Browse active promotional campaigns & submit evidence",
@@ -520,6 +528,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     keywords: "admin disputes p2p escrow resolve",
     icon: ShieldAlert,
     platformOwnerOnly: true,
+  },
+  {
+    href: "/admin/ajo",
+    title: "TRC Ajo Operations Console",
+    subtitle: "Risk radar, appeals, reconciliation, Rescue Seat intervention & audit logs",
+    section: "Admin",
+    keywords: "admin ajo isusu risk radar reconciliation appeals audit restrictions",
+    icon: Banknote,
+    staffOnly: true,
   },
   {
     href: "/admin/audience",

@@ -20,5 +20,6 @@ export function notificationHref(item: {
   if (item.context_type === "trc_p2p_orders") return "/marketplace/orders";
   if (item.context_type === "trc_sticker_packs") return "/stickers";
   if (item.context_type === "trc_gifter_tier_config") return "/leaderboards";
+  if (item.context_type?.startsWith("ajo")) return "/ajo";
   return null;
 }

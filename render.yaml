@@ -78,3 +78,9 @@ services:
         sync: false
       - key: DIDIT_WORKFLOW_ID
         sync: false
+      # TRC Ajo / Isusu. Real coin collections/payouts stay disabled (0) until finance/legal sign-off.
+      # Collection sweeps run via .github/workflows/trc-ajo-sweep.yml (POST /api/ajo/process-due).
+      - key: TRC_AJO_ENABLED
+        value: "1"
+      - key: TRC_AJO_REAL_VALUE
+        value: "0"
