@@ -172,7 +172,7 @@ export function DiscoveryView({ pillar }: { pillar: Pillar }) {
                   <div className="space-y-0.5 p-3">
                     <div className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-[var(--trc-ink)]">{c.displayName}, {c.age}</span>{c.compat?.scorePercent != null ? <span className="text-xs font-semibold text-[var(--trc-blue)]">{c.compat.scorePercent}%</span> : null}</div>
                     <p className="truncate text-xs text-[var(--trc-ink-muted)]">{[c.location, c.distance].filter(Boolean).join(" · ")}</p>
-                    <div className="flex flex-wrap items-center gap-1">{c.verified ? <VerifiedBadge /> : null}{c.labels.map((l) => <Chip key={l} tone="warn">{l === "featured" ? "Featured" : "Boosted"}</Chip>)}</div>
+                    <div className="flex flex-wrap items-center gap-1">{c.verified ? <VerifiedBadge /> : null}{c.ajoTrust?.greenAjoStars ? <Chip tone="ok">★ {c.ajoTrust.greenAjoStars} Ajo</Chip> : null}{c.ajoTrust?.activeRedDefaults ? <Chip tone="warn">Ajo Red Marker</Chip> : null}{c.labels.map((l) => <Chip key={l} tone="warn">{l === "featured" ? "Featured" : "Boosted"}</Chip>)}</div>
                   </div>
                 </button>
               </li>

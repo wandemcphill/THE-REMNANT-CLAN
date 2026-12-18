@@ -42,6 +42,9 @@ describe("forbidden-role API privilege matrix", () => {
       "communications.reminders.enqueue",
       "quizzes.create-pack",
       "automation.go-live-blast",
+      "ajo.worker.process-due",
+      "ajo.ops.read",
+      "ajo.ops.intervene",
     ]);
   });
 

@@ -16,6 +16,7 @@ import { activeQuestions, blockedSet, loadFacts, loadFactsBatch, requireViewer }
 import { entitlementKeys, hasEntitlement } from "./entitlements";
 import { mediaForViewer } from "./media";
 import { projectCard, type ProfileCard } from "./projection";
+import { getSafePublicAjoTrustMap } from "@/lib/ajo/public-trust";
 import { resolveCell } from "./profile";
 import { clampPage, list, needUuid, oneOf, pairKey, text } from "./util";
 
@@ -179,13 +180,16 @@ export async function discover(deps: Deps, viewerId: string, q: DiscoverQuery) {
 
   const { page, pageSize, offset } = clampPage(q.page, q.pageSize);
   const slice = scored.slice(offset, offset + pageSize);
+  const ajoTrustMap = await getSafePublicAjoTrustMap(slice.map((s) => s.f.profile.userId));
   const items: ProfileCard[] = [];
   for (const s of slice) {
     const media = await mediaForViewer(deps, viewerId, s.f.profile.userId, { coverOnly: true });
     const compat = explainCompatibility(viewer, s.f, pillar, questions);
     const level = boost.get(s.f.profile.userId) ?? 0;
     items.push(projectCard({ ...viewer, profile: { ...viewer.profile, latCell: origin.latCell, lngCell: origin.lngCell } }, s.f, pillar, media, {
-      labels: level === 2 ? ["featured"] : level === 1 ? ["boosted"] : [], compat,
+      labels: level === 2 ? ["featured"] : level === 1 ? ["boosted"] : [],
+      compat,
+      ajoTrust: ajoTrustMap.get(s.f.profile.userId) ?? null,
     }));
   }
   return { items, page, pageSize, total: scored.length, hasMore: offset + pageSize < scored.length };
@@ -195,7 +199,10 @@ export async function viewProfile(deps: Deps, viewerId: string, targetId: string
   const { viewer, target } = await assertCanReach(deps, viewerId, targetId, pillar);
   const questions = await activeQuestions(deps, pillar);
   const compat = explainCompatibility(viewer, target, pillar, questions);
-  const media = await mediaForViewer(deps, viewerId, targetId);
+  const [media, ajoTrustMap] = await Promise.all([
+    mediaForViewer(deps, viewerId, targetId),
+    getSafePublicAjoTrustMap([targetId]),
+  ]);
   await deps.store.upsert("profileViews", { viewerUserId: viewerId, targetUserId: targetId, viewedAt: deps.now() }, ["viewerUserId", "targetUserId"]);
   const [ua, ub] = pairKey(viewerId, targetId);
   const [match, mineReact, saved] = await Promise.all([
@@ -204,7 +211,7 @@ export async function viewProfile(deps: Deps, viewerId: string, targetId: string
     deps.store.one("savedProfiles", { userId: viewerId, targetUserId: targetId }),
   ]);
   return {
-    card: projectCard(viewer, target, pillar, media, { compat }),
+    card: projectCard(viewer, target, pillar, media, { compat, ajoTrust: ajoTrustMap.get(targetId) ?? null }),
     compatibility: compat,
     state: { matchId: match?.id ?? null, reaction: mineReact?.kind ?? null, saved: Boolean(saved) },
   };

@@ -29,6 +29,35 @@ export async function POST(request: Request) {
       signature: request.headers.get("x-signature"),
       timestamp: request.headers.get("x-timestamp"),
     }, secret);
+    if (r.status === 200 && typeof r.body.status === "string") {
+      try {
+        const parsed = JSON.parse(raw) as { session_id?: string };
+        if (parsed.session_id) {
+          const { createServiceRoleClient } = await import("@/lib/automation-auth");
+          const db = createServiceRoleClient();
+          const mapped =
+            r.body.status === "verified"
+              ? "VERIFIED"
+              : r.body.status === "rejected" || r.body.status === "failed"
+                ? "REJECTED"
+                : null;
+          if (db && mapped) {
+            const nowIso = new Date().toISOString();
+            await db
+              .from("ajo_verification_references")
+              .update({
+                status: mapped,
+                liveness_verified: mapped === "VERIFIED",
+                verified_at: mapped === "VERIFIED" ? nowIso : null,
+                updated_at: nowIso,
+              })
+              .eq("opaque_provider_ref", `didit:${parsed.session_id}`);
+          }
+        }
+      } catch {
+        // Non-blocking sync: connections_verification_records remains authoritative
+      }
+    }
     return NextResponse.json(r.body, { status: r.status });
   } catch (e) {
     console.error("[connections:didit]", e instanceof Error ? e.message : e);

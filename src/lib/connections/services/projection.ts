@@ -31,6 +31,12 @@ export interface ProfileCard {
   completionScore: number;
   labels: Array<"featured" | "boosted">;
   compat: { scorePercent: number | null; confidence: CompatibilityExplanation["confidence"] } | null;
+  ajoTrust?: {
+    completedCleanCycles: number;
+    greenAjoStars: number;
+    trustScore: number;
+    activeRedDefaults: number;
+  } | null;
 }
 
 const PUBLIC_ATTRS = [
@@ -44,7 +50,11 @@ export function projectCard(
   cand: MemberFacts,
   pillar: Pillar,
   media: MediaView[],
-  extra: { labels?: ProfileCard["labels"]; compat?: CompatibilityExplanation | null } = {},
+  extra: {
+    labels?: ProfileCard["labels"];
+    compat?: CompatibilityExplanation | null;
+    ajoTrust?: ProfileCard["ajoTrust"];
+  } = {},
 ): ProfileCard {
   const p = cand.profile;
   const attrs = p.attributes as Record<string, unknown>;
@@ -76,5 +86,6 @@ export function projectCard(
     completionScore: p.completionScore,
     labels: extra.labels ?? [],
     compat: extra.compat ? { scorePercent: extra.compat.scorePercent, confidence: extra.compat.confidence } : null,
+    ajoTrust: extra.ajoTrust ?? null,
   };
 }

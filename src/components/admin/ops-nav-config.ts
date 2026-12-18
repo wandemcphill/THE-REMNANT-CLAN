@@ -188,6 +188,12 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     treasuryAccess: true,
   },
   {
+    href: "/admin/ajo",
+    label: "Ajo Operations",
+    icon: Scale,
+    group: "treasury_draws",
+  },
+  {
     href: "/admin/traders",
     label: "Trader KYC",
     icon: BadgeCheck,

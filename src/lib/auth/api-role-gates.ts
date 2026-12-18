@@ -200,6 +200,24 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     path: "/api/automation/go-live-blast",
     privilege: "clan_admin" as const,
   },
+  {
+    id: "ajo.worker.process-due",
+    method: "POST",
+    path: "/api/ajo/process-due",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "ajo.ops.read",
+    method: "GET",
+    path: "/api/ajo/ops",
+    privilege: "clan_staff" as const,
+  },
+  {
+    id: "ajo.ops.intervene",
+    method: "POST",
+    path: "/api/ajo/ops",
+    privilege: "clan_admin" as const,
+  },
 ] as const;
 
 export type SensitiveApiRouteId = (typeof SENSITIVE_API_ROLE_MATRIX)[number]["id"];
