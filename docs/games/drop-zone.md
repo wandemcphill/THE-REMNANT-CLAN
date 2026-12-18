@@ -15,8 +15,10 @@ Arcade points are match scores. They are not TRC wallet credits. Sponsor prize s
 
 ## Entry
 
-- `POST /api/arena/drop-zone` with `mode` of `solo`, `public`, `private`, or `join`
-- `GET /api/arena/drop-zone` lists public and solo matches for Watch Live. Private rooms are omitted and their snapshots require the invite code.
+- `POST /api/arena/drop-zone` with `mode` of `solo`, `public`, `private`, `daily_tournament`, or `join`
+- `GET /api/arena/drop-zone` lists public tables for Watch Live plus the live `dailyTournament` summary and real UTC standings. Private rooms are omitted and their snapshots require the invite code (`?invite=`).
+- Friends can also challenge one another via `/challenge/[token]` (`game_type = drop_zone`, `drop_zone_1v1`).
+- Daily Seeded Open gives every member 6 drops on the shared UTC seeded coin bed and coin queue (`daily_tournament`, unranked, best score per player per UTC day).
 - Staff can still launch two members from the arena lobby. Staff may pass coin point values and drop allowances. Members cannot.
 
-Default rules are 3 drops per turn, 3 turns each, coin values 1, 5, 10, and 25, and a moving drop indicator. Set `TRC_DROP_ZONE_ENABLED=0` to refuse new entry without changing the rest of the arena.
+Default rules are 3 drops per turn, 3 turns each, coin values 1, 5, 10, and 25, and a moving drop indicator (Daily Seeded Open uses 6 drops in 1 turn). Set `TRC_DROP_ZONE_ENABLED=0` to refuse new entry without changing the rest of the arena.

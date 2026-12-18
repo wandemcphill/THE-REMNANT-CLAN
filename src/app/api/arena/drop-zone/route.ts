@@ -7,19 +7,19 @@ import {
   resolveNextRequestArenaAuth,
 } from "@/lib/arena/http-handlers";
 import { createComputerOpponent } from "@/lib/games/coin-pusher/computer";
-import { createCoinPusherMatch, hashInviteCode, type CoinPusherSeat } from "@/lib/games/coin-pusher/match";
+import { loadDailyTournamentSummary } from "@/lib/games/coin-pusher/daily-service";
+import {
+  buildCoinPusherSeat,
+  createCoinPusherMatch,
+  createCoinPusherMatchStartEvents,
+  hashInviteCode,
+  type CoinPusherSeat,
+} from "@/lib/games/coin-pusher/match";
 import { DROP_ZONE_COMPUTER_ID, dropZonePlayEnabled } from "@/lib/games/coin-pusher/rules";
 import type { ComputerDifficulty } from "@/lib/games/coin-pusher/types";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "P";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
-}
 
 function inviteCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -33,15 +33,12 @@ async function memberSeat(userId: string): Promise<CoinPusherSeat> {
     .select("display_name, username, avatar_url")
     .eq("id", userId)
     .maybeSingle();
-  const displayName = data?.display_name?.trim() || data?.username?.trim() || "Player";
-  return {
+  return buildCoinPusherSeat({
     playerId: userId,
-    displayName,
-    ...(data?.avatar_url ? { avatarUrl: data.avatar_url } : {}),
-    initials: initialsOf(displayName),
+    displayName: data?.display_name?.trim() || data?.username?.trim() || "Player",
+    avatarUrl: data?.avatar_url,
     accentColor: "#D4AF37",
-    isComputer: false,
-  };
+  });
 }
 
 export async function GET() {
@@ -54,7 +51,11 @@ export async function GET() {
   } catch (err) {
     return arenaStorageUnavailableResponse(err);
   }
-  const listed = await service.listMatches({ status: "live", limit: 30 });
+  const auth = await resolveNextRequestArenaAuth().catch(() => ({ userId: null, isStaff: false }));
+  const [listed, dailyTournament] = await Promise.all([
+    service.listMatches({ status: "live", limit: 30 }),
+    loadDailyTournamentSummary(service, { viewerUserId: auth.userId }),
+  ]);
   const matches = [];
   for (const match of listed) {
     if (match.gameType !== "drop_zone") continue;
@@ -77,7 +78,7 @@ export async function GET() {
       })),
     });
   }
-  return NextResponse.json({ ok: true, matches });
+  return NextResponse.json({ ok: true, matches, dailyTournament });
 }
 
 export async function POST(request: Request) {
@@ -158,8 +159,8 @@ export async function POST(request: Request) {
     }
   }
 
-  if (mode !== "public" && mode !== "private" && mode !== "solo") {
-    return NextResponse.json({ error: "Choose solo, public, private, or join." }, { status: 400 });
+  if (mode !== "public" && mode !== "private" && mode !== "solo" && mode !== "daily_tournament") {
+    return NextResponse.json({ error: "Choose solo, public, private, daily_tournament, or join." }, { status: 400 });
   }
 
   const requestedDifficulty = body?.difficulty;
@@ -170,6 +171,7 @@ export async function POST(request: Request) {
   const cpu = createComputerOpponent(difficulty);
   const code = mode === "private" ? inviteCode() : null;
   const matchId = randomUUID();
+  const nowMs = Date.now();
   const seats: CoinPusherSeat[] =
     mode === "solo"
       ? [
@@ -188,8 +190,8 @@ export async function POST(request: Request) {
   const state = createCoinPusherMatch({
     matchId,
     mode,
-    nowMs: Date.now(),
-    ...(mode === "solo" ? { ranked: false } : {}),
+    nowMs,
+    ...(mode === "solo" || mode === "daily_tournament" ? { ranked: false } : {}),
     seats,
     ...(code ? { inviteCodeHash: hashInviteCode(code) } : {}),
   });
@@ -199,18 +201,7 @@ export async function POST(request: Request) {
       status: "live",
       broadcastDelayMs: 0,
       initialEngine: { gameType: "drop_zone", state, seq: 1 },
-      initialEvents: [
-        createArenaEvent({
-          matchId,
-          gameType: "drop_zone",
-          type: "match.started",
-          seq: 1,
-          occurredAtMs: Date.now(),
-          visibility: "public",
-          idempotencyKey: `${matchId}:start`,
-          payload: { mode, playerIds: seats.map((item) => item.playerId) },
-        }),
-      ],
+      initialEvents: createCoinPusherMatchStartEvents(state, nowMs),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not start Drop Zone";

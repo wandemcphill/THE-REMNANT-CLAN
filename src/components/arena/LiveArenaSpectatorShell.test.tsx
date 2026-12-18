@@ -1,13 +1,13 @@
 /** @vitest-environment jsdom */
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { LiveArenaSpectatorShell } from "@/components/arena/LiveArenaSpectatorShell";
 import type { ProjectedMatchState } from "@/lib/arena/projection";
 import { createCoinPusherMatch } from "@/lib/games/coin-pusher/match";
 import { DROP_ZONE_COMPUTER_ID } from "@/lib/games/coin-pusher/rules";
 
-const { stageHold } = vi.hoisted(() => ({
+const { stageHold, lastStageProps } = vi.hoisted(() => ({
   stageHold: {
     current: null as {
       playerId: string;
@@ -15,6 +15,10 @@ const { stageHold } = vi.hoisted(() => ({
       simulationId: string;
       dropId: string;
     } | null,
+  },
+  lastStageProps: {
+    muted: undefined as boolean | undefined,
+    onToggleMute: undefined as (() => void) | undefined,
   },
 }));
 
@@ -24,12 +28,18 @@ vi.mock("@/lib/arena/use-arena-realtime", () => ({
 
 vi.mock("@/components/games/coin-pusher/CoinPusherStage", () => ({
   CoinPusherStage: ({
+    muted,
+    onToggleMute,
     onOutcomeHold,
   }: {
+    muted?: boolean;
+    onToggleMute?: () => void;
     onOutcomeHold?: (
       hold: { playerId: string; points: number; simulationId: string; dropId: string } | null,
     ) => void;
   }) => {
+    lastStageProps.muted = muted;
+    lastStageProps.onToggleMute = onToggleMute;
     useEffect(() => {
       onOutcomeHold?.(stageHold.current);
     }, [onOutcomeHold]);
@@ -256,5 +266,43 @@ describe("LiveArenaSpectatorShell", () => {
     expect(screen.queryByText(/= 25/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/token_landed/i)).toHaveLength(1);
     stageHold.current = null;
+  });
+
+  it("synchronizes shell Effects toggle and CoinPusherStage mute callback", () => {
+    const state = createCoinPusherMatch({
+      matchId: "dz-mute",
+      mode: "solo",
+      ranked: false,
+      nowMs: 1_000,
+      seats: [
+        {
+          playerId: "p-ada",
+          displayName: "Ada",
+          initials: "AD",
+          accentColor: "#D4AF37",
+          isComputer: false,
+        },
+      ],
+    });
+    render(
+      <LiveArenaSpectatorShell
+        title="TRC Arena · drop zone"
+        matchId="dz-mute"
+        stage={{
+          gameType: "drop_zone",
+          projection: baseProjection({ gameType: "drop_zone", status: "live", scores: { "p-ada": 0 }, winnerId: null }),
+          state,
+        }}
+        events={[]}
+        playerNames={{ "p-ada": "Ada" }}
+      />,
+    );
+    expect(lastStageProps.muted).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /effects on/i }));
+    expect(lastStageProps.muted).toBe(true);
+    act(() => {
+      lastStageProps.onToggleMute?.();
+    });
+    expect(screen.getByRole("button", { name: /effects on/i })).toBeInTheDocument();
   });
 });

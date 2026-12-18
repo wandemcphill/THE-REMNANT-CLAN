@@ -161,7 +161,14 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   const [popups, setPopups] = useState<FloatingScorePopup[]>([]);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [cabinetMuted, setCabinetMuted] = useState(false);
-  const audioMuted = muted || cabinetMuted;
+  const audioMuted = onToggleMute ? muted : muted || cabinetMuted;
+  const handleToggleMute = useCallback(() => {
+    if (onToggleMute) {
+      onToggleMute();
+    } else {
+      setCabinetMuted((value) => !value);
+    }
+  }, [onToggleMute]);
   const [turnBanner, setTurnBanner] = useState<{
     points: number;
     coinsCount: number;
@@ -463,7 +470,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
       }
 
       if (e.code === 'KeyM') {
-        onToggleMute?.();
+        handleToggleMute();
         return;
       }
 
@@ -518,7 +525,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [triggerStartFromTitle, triggerBuzzerDrop, setGameState, onToggleMute, onSelectFixedSlot]);
+  }, [triggerStartFromTitle, triggerBuzzerDrop, setGameState, handleToggleMute, onSelectFixedSlot]);
 
   const slotCount = data.fixedSlotCount ?? data.machineConfig.fixedDropSlots;
   const followCommittedSlot = isComputerActive || data.dropPhase !== "ready";
@@ -726,10 +733,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
               tournament={tournament}
               onToggleBroadcast={() => onToggleBroadcast?.()}
               onToggleLeaderboard={() => setShowLeaderboard((v) => !v)}
-              onToggleMute={() => {
-                setCabinetMuted((value) => !value);
-                onToggleMute?.();
-              }}
+              onToggleMute={handleToggleMute}
               onToggleLowData={() => onToggleLowData?.()}
               onPause={() => setGameState('paused')}
               onSwitchMode={onSwitchMode}

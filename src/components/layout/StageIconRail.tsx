@@ -18,6 +18,7 @@ import {
   Dices,
   Goal,
   Spade,
+  Coins,
 } from "lucide-react";
 import {
   STAGE_RAIL_LINKS,
@@ -29,6 +30,7 @@ const ICON_BY_HREF: Record<string, typeof Radio> = {
   "/live": Radio,
   "/chase": Flame,
   "/arena": Gamepad2,
+  "/arena/drop-zone": Coins,
   "/property-tycoon": Building2,
   "/ludo": Dices,
   "/games/whot-arena": Spade,

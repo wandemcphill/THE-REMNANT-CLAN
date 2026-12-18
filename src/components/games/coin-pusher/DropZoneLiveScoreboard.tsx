@@ -143,46 +143,54 @@ export const DropZoneLiveScoreboard: React.FC<DropZoneLiveScoreboardProps> = ({
 
       {tournament ? (
         <div className="space-y-1.5">
-          {tournament.leaderboard.slice(0, 10).map((entry, idx) => (
-            <div
-              key={entry.entryId}
-              className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
-                entry.isCurrentUser
-                  ? 'border-[#38BDF8]/70 bg-[#11223E]'
-                  : idx === 0
-                    ? 'border-[#D4AF37]/50 bg-[#1A160B]'
-                    : 'border-[#1E293B] bg-[#0F1523]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-6 w-6 shrink-0 items-center justify-center font-mono-num text-xs font-bold">
-                  {idx === 0 ? (
-                    <Crown className="h-4 w-4 text-[#F5D061]" />
-                  ) : idx === 1 ? (
-                    <Medal className="h-4 w-4 text-[#CBD5E1]" />
-                  ) : idx === 2 ? (
-                    <Medal className="h-4 w-4 text-[#D97706]" />
-                  ) : (
-                    <span className="text-[#64748B]">#{idx + 1}</span>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white truncate">
-                    {entry.playerName}
-                    {entry.isCurrentUser ? ' (You)' : ''}
-                  </div>
-                  <div className="text-[10px] text-[#94A3B8]">
-                    {entry.coinsCollected} coins · {entry.dropsUsed}/{tournament.dropsTotal} drops
-                  </div>
-                </div>
-              </div>
-              <div className="font-mono-num text-base font-bold text-[#F5D061] pl-2">
-                {Math.round(entry.score)}
-              </div>
+          {tournament.leaderboard.length === 0 ? (
+            <div className="rounded-lg border border-[#1E293B] bg-[#0F1523] px-3 py-3 text-xs text-[#94A3B8]">
+              No completed runs yet today. Finish all {tournament.dropsTotal} drops to post the first Daily Open score.
             </div>
-          ))}
+          ) : (
+            tournament.leaderboard.slice(0, 10).map((entry, idx) => (
+              <div
+                key={entry.entryId}
+                className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
+                  entry.isCurrentUser
+                    ? 'border-[#38BDF8]/70 bg-[#11223E]'
+                    : idx === 0
+                      ? 'border-[#D4AF37]/50 bg-[#1A160B]'
+                      : 'border-[#1E293B] bg-[#0F1523]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center font-mono-num text-xs font-bold">
+                    {idx === 0 ? (
+                      <Crown className="h-4 w-4 text-[#F5D061]" />
+                    ) : idx === 1 ? (
+                      <Medal className="h-4 w-4 text-[#CBD5E1]" />
+                    ) : idx === 2 ? (
+                      <Medal className="h-4 w-4 text-[#D97706]" />
+                    ) : (
+                      <span className="text-[#64748B]">#{idx + 1}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-white truncate">
+                      {entry.playerName}
+                      {entry.isCurrentUser ? ' (You)' : ''}
+                    </div>
+                    <div className="text-[10px] text-[#94A3B8]">
+                      {entry.coinsCollected} coins · {entry.dropsUsed}/{tournament.dropsTotal} drops
+                    </div>
+                  </div>
+                </div>
+                <div className="font-mono-num text-base font-bold text-[#F5D061] pl-2">
+                  {Math.round(entry.score)}
+                </div>
+              </div>
+            ))
+          )}
           <div className="pt-2 text-[10px] text-[#64748B]">
-            Seeded daily board synced locally for demo; connect TRC backend API to sync global rankings.
+            {tournament.leaderboard.some((entry) => entry.isDemoSeed)
+              ? 'Demo seeded standings synced locally.'
+              : `Live TRC Arena Daily Open standings for ${tournament.dateKey} (UTC).`}
           </div>
         </div>
       ) : (

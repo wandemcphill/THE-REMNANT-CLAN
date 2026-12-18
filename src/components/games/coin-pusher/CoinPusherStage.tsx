@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DeterministicSimulationController } from "@/lib/games/coin-pusher/engine/DeterministicSimulationController";
 import { DEFAULT_MACHINE_CONFIG, DEFAULT_TRAJECTORY_CONFIG } from "@/lib/games/coin-pusher/engine/config";
+import { computeDailyBoardSeed, getUtcDateKey } from "@/lib/games/coin-pusher/engine/dailyTournament";
 import {
   buildCoinPusherTurnState,
   buildDropZoneVisualData,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/games/coin-pusher/view";
 import type { CoinPusherMatchState } from "@/lib/games/coin-pusher/match";
 import { pusherConfigFor } from "@/lib/games/coin-pusher/match";
-import type { DropZoneSpectatorData, GameEvent } from "@/lib/games/coin-pusher/types";
+import type { DailyTournamentState, DropZoneSpectatorData, GameEvent } from "@/lib/games/coin-pusher/types";
 import { DropZoneSpectatorMode } from "./DropZoneSpectatorMode";
 import { DropZoneVisual } from "./DropZoneVisual";
 
@@ -26,7 +27,10 @@ export interface CoinPusherStageProps {
   viewerUserId?: string;
   readOnly?: boolean;
   lowData?: boolean;
+  muted?: boolean;
   profilesById?: Record<string, CoinPusherProfile>;
+  onToggleMute?: () => void;
+  onToggleLowData?: () => void;
   onDrop: (dropPosition: number, slotIndex?: number) => void | Promise<void>;
   onAck: (simulationId: string) => void;
   onReleaseComputer: () => void;
@@ -109,7 +113,10 @@ export function CoinPusherStage({
   viewerUserId,
   readOnly = false,
   lowData = false,
+  muted,
   profilesById,
+  onToggleMute,
+  onToggleLowData,
   onDrop,
   onAck,
   onReleaseComputer,
@@ -150,6 +157,10 @@ export function CoinPusherStage({
   const releasedTurn = useRef<string | null>(null);
   const dropPending = useRef(false);
   const [dropLocked, setDropLocked] = useState(false);
+  const [localMuted, setLocalMuted] = useState(false);
+  const effectiveMuted = muted ?? localMuted;
+  const handleToggleMute = onToggleMute ?? (() => setLocalMuted((value) => !value));
+  const [dailyTournamentRemote, setDailyTournamentRemote] = useState<DailyTournamentState | null>(null);
   const acked = useRef(new Set<string>());
   const [liveEvents, setLiveEvents] = useState<GameEvent[]>([]);
   const onAckRef = useRef(onAck);
@@ -336,9 +347,25 @@ export function CoinPusherStage({
     onAck(simulationId);
   };
 
+  useEffect(() => {
+    if (named.mode !== "daily_tournament") return;
+    let cancelled = false;
+    void fetch("/api/arena/drop-zone", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { dailyTournament?: DailyTournamentState } | null) => {
+        if (!cancelled && json?.dailyTournament) {
+          setDailyTournamentRemote(json.dailyTournament);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [named.mode, named.status]);
+
   const spectatorData: DropZoneSpectatorData = {
     gameId: named.matchId,
-    matchTitle: "TRC ARENA — DROP ZONE",
+    matchTitle: named.dailyTournamentCode ? `DAILY OPEN · ${named.dailyTournamentCode}` : "TRC ARENA — DROP ZONE",
     matchStatus: named.status === "completed" ? "completed" : named.phase === "resolving" ? "between_turns" : "live",
     spectator: {
       spectatorId: viewerUserId || "spectator",
@@ -377,19 +404,52 @@ export function CoinPusherStage({
     winner: named.winnerId ? visual.players.find((player) => player.playerId === named.winnerId) ?? null : null,
   };
 
+  const tournamentState: DailyTournamentState | null =
+    named.mode === "daily_tournament"
+      ? (() => {
+          const dateKey = named.dailyDateKey ?? getUtcDateKey();
+          const boardSeed = named.dailyBoardSeed ?? computeDailyBoardSeed(dateKey);
+          const remote = dailyTournamentRemote;
+          const hiddenDropCount = holdOutcome && named.replay ? 1 : 0;
+          return {
+            dateKey,
+            tournamentCode: named.dailyTournamentCode ?? `TRC-${dateKey.replace(/-/g, "")}`,
+            title: `Daily Seeded Open · ${dateKey}`,
+            boardSeed,
+            dropsTotal: named.rules.dropsPerTurn,
+            dropsUsed: Math.max(0, named.history.length - hiddenDropCount),
+            currentScore: visual.currentScore,
+            coinsCollected: visual.activePlayer.totalCoinsCollected,
+            bestScore: Math.max(remote?.bestScore ?? 0, named.status === "completed" ? visual.currentScore : 0),
+            isComplete: named.status === "completed",
+            leaderboard: remote?.leaderboard ?? [],
+          };
+        })()
+      : null;
+
   return (
     <div className="space-y-3" data-testid="coin-pusher-stage">
       {canControl ? (
         <DropZoneVisual
           embedded
           data={visual}
-          gameMode={named.seats.some((seat) => seat.isComputer) ? "solo" : "multiplayer"}
+          gameMode={
+            named.mode === "daily_tournament"
+              ? "daily_tournament"
+              : named.seats.some((seat) => seat.isComputer)
+                ? "solo"
+                : "multiplayer"
+          }
+          tournament={tournamentState}
           lowData={lowData}
+          muted={effectiveMuted}
           gameState="playing"
           turnState={turnState}
           computerAimTarget={aim}
           computerTurnStatus={aimNote}
           computerBuzzerActive={buzzer}
+          onToggleMute={handleToggleMute}
+          onToggleLowData={onToggleLowData}
           interactionLocked={!myTurn || dropLocked || named.status === "waiting"}
           onDropRequest={(request) => {
             if (dropPending.current || !myTurn || named.phase !== "awaiting_drop") return;
@@ -407,9 +467,12 @@ export function CoinPusherStage({
           embedded
           data={spectatorData}
           lowData={lowData}
+          muted={effectiveMuted}
           computerAimTarget={aim}
           computerTurnStatus={aimNote}
           computerBuzzerActive={buzzer}
+          onToggleMute={handleToggleMute}
+          onToggleLowData={onToggleLowData}
           onSimulationComplete={(simulationId) => {
             // A watcher records the fall locally so the shelf stays on the committed board.
             // Only the dropping player's browser sends the acknowledgement.
@@ -451,11 +514,13 @@ export function CoinPusherStage({
       ) : null}
       {named.status === "completed" ? (
         <p className="text-sm font-semibold text-[#F5D061]">
-          {named.winnerId
-            ? `${visual.players.find((player) => player.playerId === named.winnerId)?.displayName ?? "Winner"} takes the match.`
-            : named.turnPoints === 0 && visual.players.every((player) => player.score === 0)
-              ? "No coins were collected. The match ends level."
-              : "The match ends level. Nobody takes a unique lead."}
+          {named.mode === "daily_tournament"
+            ? `Daily Seeded Open run complete · ${Math.round(visual.activePlayer.score)} pts (${visual.activePlayer.totalCoinsCollected} coins) on Seed #${named.dailyBoardSeed ?? computeDailyBoardSeed(named.dailyDateKey ?? getUtcDateKey())}. Open the Trophy drawer to compare today's rankings.`
+            : named.winnerId
+              ? `${visual.players.find((player) => player.playerId === named.winnerId)?.displayName ?? "Winner"} takes the match.`
+              : named.turnPoints === 0 && visual.players.every((player) => player.score === 0)
+                ? "No coins were collected. The match ends level."
+                : "The match ends level. Nobody takes a unique lead."}
         </p>
       ) : null}
     </div>

@@ -3,14 +3,17 @@ import { sha256Hex } from "@/lib/arena/sha256";
 import { evaluateBoardForComputer } from "./computer";
 import { BoardStateManager } from "./engine/BoardStateManager";
 import { DEFAULT_MACHINE_CONFIG, DEFAULT_PUSHER_CONFIG, DEFAULT_TRAJECTORY_CONFIG } from "./engine/config";
+import { computeDailyBoardSeed, getUtcDateKey } from "./engine/dailyTournament";
 import { DeterministicSimulationController } from "./engine/DeterministicSimulationController";
 import { createInitialPusherState } from "./engine/scenarios";
 import {
   coinCatalogFromRules,
   DROP_ZONE_COMPUTER_ID,
+  isDropZoneComputer,
   resolveCoinPusherRules,
   type CoinPusherRules,
 } from "./rules";
+export { isDropZoneComputer };
 import type {
   BoardState,
   CoinState,
@@ -21,7 +24,7 @@ import type {
   PusherState,
 } from "./types";
 
-export type CoinPusherPlayMode = "solo" | "public" | "private";
+export type CoinPusherPlayMode = "solo" | "public" | "private" | "daily_tournament";
 export type CoinPusherPhase = "waiting" | "awaiting_drop" | "computer_aiming" | "resolving" | "completed";
 
 export interface CoinPusherSeat {
@@ -82,6 +85,9 @@ export interface CoinPusherMatchState {
   mode: CoinPusherPlayMode;
   ranked: boolean;
   inviteCodeHash?: string;
+  dailyDateKey?: string;
+  dailyTournamentCode?: string;
+  dailyBoardSeed?: number;
   rules: CoinPusherRules;
   seats: CoinPusherSeat[];
   openSeat: boolean;
@@ -143,10 +149,6 @@ export function hashInviteCode(code: string): string {
   return sha256Hex(`trc-drop-zone-invite:${code.trim().toUpperCase()}`);
 }
 
-export function isDropZoneComputer(playerId: string): boolean {
-  return playerId === DROP_ZONE_COMPUTER_ID;
-}
-
 export function pusherConfigFor(rules: CoinPusherRules): PusherConfig {
   return { ...DEFAULT_PUSHER_CONFIG, cycleDurationSeconds: rules.pusherCycleSeconds };
 }
@@ -162,11 +164,52 @@ function initialsOf(name: string): string {
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
 }
 
+export function buildCoinPusherSeat(input: {
+  playerId: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  accentColor?: string;
+}): CoinPusherSeat {
+  const name = input.displayName.trim().slice(0, 40) || "Player";
+  return {
+    playerId: input.playerId,
+    displayName: name,
+    ...(input.avatarUrl ? { avatarUrl: input.avatarUrl } : {}),
+    initials: initialsOf(name),
+    accentColor: input.accentColor ?? "#D4AF37",
+    isComputer: false,
+  };
+}
+
+export function createCoinPusherMatchStartEvents(
+  state: CoinPusherMatchState,
+  occurredAtMs: number = Date.now(),
+): ArenaEventEnvelope[] {
+  return [
+    createArenaEvent({
+      matchId: state.matchId,
+      gameType: "drop_zone",
+      type: "match.started",
+      seq: 1,
+      occurredAtMs,
+      visibility: "public",
+      idempotencyKey: `${state.matchId}:start`,
+      payload: {
+        mode: state.mode,
+        playerIds: state.seats.map((item) => item.playerId),
+        ...(state.dailyDateKey
+          ? { dailyDateKey: state.dailyDateKey, dailyBoardSeed: state.dailyBoardSeed }
+          : {}),
+      },
+    }),
+  ];
+}
+
 function catalog(rules: CoinPusherRules): Record<string, CoinTypeDefinition> {
   return coinCatalogFromRules(rules);
 }
 
-function makeCoin(state: Pick<CoinPusherMatchState, "matchId" | "rules">, serial: number, seed: number): CoinState {
+function makeCoin(state: Pick<CoinPusherMatchState, "matchId" | "rules" | "dailyDateKey">, serial: number, seed: number): CoinState {
   const types = state.rules.coinTypes;
   const def = types[seed % types.length] ?? types[0];
   return BoardStateManager.createCoinFromDefinition(
@@ -189,34 +232,59 @@ export function createCoinPusherMatch(input: {
   mode: CoinPusherPlayMode;
   ranked?: boolean;
   inviteCodeHash?: string;
+  dailyDateKey?: string;
   rules?: unknown;
   nowMs?: number;
 }): CoinPusherMatchState {
   if (!input.matchId.trim()) throw new Error("matchId is required");
   if (input.seats.length < 1) throw new Error("At least one seat is required");
-  const rules = resolveCoinPusherRules(input.rules);
+  const isDaily = input.mode === "daily_tournament";
+  const resolvedRules = resolveCoinPusherRules(
+    isDaily
+      ? {
+          ...(typeof input.rules === "object" && input.rules !== null ? input.rules : {}),
+          dropsPerTurn: 6,
+          rounds: 1,
+        }
+      : input.rules,
+  );
+  const rules: CoinPusherRules = isDaily ? { ...resolvedRules, maxPlayers: 1 } : resolvedRules;
   if (input.seats.length > rules.maxPlayers) {
     throw new Error(`Drop Zone seats cannot exceed ${rules.maxPlayers}`);
   }
   const humans = input.seats.filter((seat) => !seat.isComputer);
   if (humans.length < 1) throw new Error("A human player is required");
-  const waiting = input.mode !== "solo" && humans.length < rules.maxPlayers;
-  const boardSeed = seedFrom(`${input.matchId}|board`);
+  if (isDaily && (humans.length !== 1 || input.seats.length !== 1)) {
+    throw new Error("Daily Seeded Tournament takes one human seat");
+  }
+  const nowMs = input.nowMs ?? Date.now();
+  const dailyDateKey = isDaily
+    ? input.dailyDateKey?.trim() || getUtcDateKey(new Date(nowMs))
+    : undefined;
+  const dailyBoardSeed = dailyDateKey ? computeDailyBoardSeed(dailyDateKey) : undefined;
+  const dailyTournamentCode = dailyDateKey ? `TRC-${dailyDateKey.replace(/-/g, "")}` : undefined;
+  const waiting = !isDaily && input.mode !== "solo" && humans.length < rules.maxPlayers;
+  const boardSeed = dailyBoardSeed ?? seedFrom(`${input.matchId}|board`);
   const board = BoardStateManager.createInitialBoard(
     DEFAULT_MACHINE_CONFIG,
     boardSeed,
     catalog(rules),
   );
   const serial = board.coins.length + 1;
-  const seeded = makeCoin({ matchId: input.matchId, rules }, serial, seedFrom(`${input.matchId}|coin|${serial}`));
+  const seeded = makeCoin(
+    { matchId: input.matchId, rules, ...(dailyDateKey ? { dailyDateKey } : {}) },
+    serial,
+    dailyDateKey ? seedFrom(`daily|${dailyDateKey}|coin|${serial}`) : seedFrom(`${input.matchId}|coin|${serial}`),
+  );
   const scores = emptyTallies(input.seats);
   const created: CoinPusherMatchState = {
     version: 1,
     matchId: input.matchId,
     status: waiting ? "waiting" : "live",
     mode: input.mode,
-    ranked: input.ranked ?? (input.mode !== "solo" && !waiting && humans.length >= 2),
+    ranked: input.ranked ?? (!isDaily && input.mode !== "solo" && !waiting && humans.length >= 2),
     ...(input.inviteCodeHash ? { inviteCodeHash: input.inviteCodeHash } : {}),
+    ...(dailyDateKey ? { dailyDateKey, dailyTournamentCode, dailyBoardSeed } : {}),
     rules,
     seats: input.seats.map((seat) => ({ ...seat })),
     openSeat: waiting,
@@ -483,7 +551,13 @@ function commitSimulation(
     [input.playerId]: (state.coinsCollectedByPlayer[input.playerId] ?? 0) + collectedCoins.length,
   };
   const serial = state.nextCoinSerial;
-  const nextCoin = makeCoin(state, serial, seedFrom(`${state.matchId}|coin|${serial}|${dropId}`));
+  const nextCoin = makeCoin(
+    state,
+    serial,
+    state.dailyDateKey
+      ? seedFrom(`daily|${state.dailyDateKey}|coin|${serial}`)
+      : seedFrom(`${state.matchId}|coin|${serial}|${dropId}`),
+  );
   const replay: CoinPusherReplay = {
     simulationId,
     simulationSeed,
@@ -633,7 +707,7 @@ export function applyCoinPusherAction(
       status: filled ? "live" : "waiting",
       phase: filled ? "awaiting_drop" : "waiting",
       phaseStartedAtMs: ctx.occurredAtMs,
-      ranked: state.mode !== "solo" && filled,
+      ranked: state.mode !== "solo" && state.mode !== "daily_tournament" && filled,
     };
     next = withComputerAimIfNeeded(next);
     return {
@@ -740,7 +814,9 @@ export function applyCoinPusherAction(
   return commitSimulation(state, {
     playerId: seat.playerId,
     dropPosition,
-    seedText: `${state.matchId}|${ctx.clientActionId}|drop`,
+    seedText: state.dailyDateKey
+      ? `daily|${state.dailyDateKey}|drop|${state.history.length}|${dropPosition}`
+      : `${state.matchId}|${ctx.clientActionId}|drop`,
     dropKey: ctx.clientActionId,
     atMs: ctx.occurredAtMs,
     seqStart: ctx.seqStart,

@@ -151,7 +151,9 @@ export function ChallengeLandingClient({
         setError(json?.error ?? "Unable to accept challenge");
         return;
       }
-      if (json.matchId) {
+      if (json.redirectTo) {
+        router.push(json.redirectTo);
+      } else if (json.matchId) {
         router.push(`/arena/${json.matchId}`);
       } else {
         router.refresh();
@@ -423,10 +425,24 @@ export function ChallengeLandingClient({
             This invitation is <strong className="text-[var(--trc-ink)]">{effectiveStatus}</strong> and no longer accepting new players.
             <div className="mt-3">
               <Link
-                href="/chase"
+                href={
+                  challenge.game_type === "drop_zone"
+                    ? "/arena/drop-zone"
+                    : challenge.game_type === "penalty_clash"
+                      ? "/penalty-clash"
+                      : challenge.game_type === "quiz_arena"
+                        ? "/arena"
+                        : "/chase"
+                }
                 className="trc-btn-primary inline-flex rounded-xl px-4 py-2 text-xs font-bold"
               >
-                Play CHASE Now
+                {challenge.game_type === "drop_zone"
+                  ? "Open Drop Zone"
+                  : challenge.game_type === "penalty_clash"
+                    ? "Open Penalty Clash"
+                    : challenge.game_type === "quiz_arena"
+                      ? "Open Quiz Arena"
+                      : "Play CHASE Now"}
               </Link>
             </div>
           </div>

@@ -109,6 +109,7 @@ export function LiveArenaSpectatorShell({
 }: LiveArenaSpectatorShellProps) {
   const [mode, setMode] = useState<SpectatorViewMode>(initialMode);
   const [effectsOptIn, setEffectsOptIn] = useState(initialMode === "full_broadcast");
+  const [lowDataMuted, setLowDataMuted] = useState(true);
   const isTerminal =
     stage.projection.status === "completed" || stage.projection.status === "cancelled";
   const realtimeStatus = useArenaRealtime(
@@ -420,7 +421,16 @@ export function LiveArenaSpectatorShell({
             viewerUserId={viewerUserId}
             readOnly={dropZoneReadOnly}
             lowData={mode === "low_data"}
+            muted={mode === "full_broadcast" ? !derived.allowVisualEffects : lowDataMuted}
             profilesById={profilesById}
+            onToggleMute={() => {
+              if (mode === "full_broadcast") {
+                setEffectsOptIn((prev) => !prev);
+              } else {
+                setLowDataMuted((prev) => !prev);
+              }
+            }}
+            onToggleLowData={() => switchMode(mode === "low_data" ? "full_broadcast" : "low_data")}
             onDrop={(dropPosition, slotIndex) => onDropZoneDrop?.(dropPosition, slotIndex)}
             onAck={(simulationId) => onDropZoneAck?.(simulationId)}
             onReleaseComputer={() => onDropZoneReleaseComputer?.()}
