@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "scripts",
+    "src/games/trc-danfo/tests",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "src/test/**",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "src/games/japa/studio/sim/vitestAssert.ts"
+  ]
+}
