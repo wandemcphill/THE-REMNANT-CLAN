@@ -1,0 +1,227 @@
+import { describe, expect, it } from "vitest";
+import { calculatePrizePool, WINNER_TAKES_ALL, validatePrizeFormula } from "./finance";
+import { MemoryBoardStore, MemoryCoinPoster } from "./memory-store";
+import { BoardGameService } from "./service";
+import { getLegalCheckersMoves } from "@/lib/games/checkers/engine";
+import type { CheckersGameState } from "@/lib/games/checkers/types";
+import type { ScrabbleGameState } from "@/lib/games/scrabble/types";
+
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const C = "33333333-3333-4333-8333-333333333333";
+const D = "44444444-4444-4444-8444-444444444444";
+const E = "55555555-5555-4555-8555-555555555555";
+
+function harness(balances: Record<string, number> = {}) {
+  let now = 1_700_000_000_000;
+  const poster = new MemoryCoinPoster();
+  for (const [id, amount] of Object.entries(balances)) poster.setBalance(`user:${id}:trc_coin`, amount);
+  const store = new MemoryBoardStore(poster, now);
+  for (const id of [A, B, C, D, E]) {
+    store.profiles.set(id, {
+      userId: id,
+      displayName: `Player ${id.slice(0, 4)}`,
+      username: `user_${id.slice(0, 4)}`,
+      avatarUrl: null,
+      rating: 1500,
+    });
+  }
+  const games = new BoardGameService(store, () => now, () => true);
+  return {
+    games,
+    poster,
+    store,
+    advance(ms: number) {
+      now += ms;
+    },
+  };
+}
+
+describe("board game prize math", () => {
+  it("takes 10% from a 4,000 pool and pays the winner 3,600", () => {
+    const prize = calculatePrizePool({ buyInPerPlayer: 1000, participantCount: 4, formula: WINNER_TAKES_ALL, commissionBps: 1000 });
+    expect(prize.grossPool).toBe(4000);
+    expect(prize.houseCommissionAmount).toBe(400);
+    expect(prize.netPrizePool).toBe(3600);
+    expect(prize.payouts.first).toBe(3600);
+  });
+
+  it("rejects a formula that does not add up to 100", () => {
+    const result = validatePrizeFormula({ ...WINNER_TAKES_ALL, firstPlacePercent: 60, secondPlaceEnabled: true, secondPlacePercent: 60 });
+    expect(result.valid).toBe(false);
+  });
+});
+
+describe("board game rooms, escrow, and matches", () => {
+  it("filters rooms and keeps private tables off the public list", async () => {
+    const { games } = harness({ [A]: 5000, [B]: 5000 });
+    const created = await games.createRoom(A, { game: "checkers", name: "Five hundred", ruleset: "english_american", entryFee: 500, visibility: "public" });
+    expect(created.ok).toBe(true);
+    await games.createRoom(A, { game: "scrabble", name: "Hidden", ruleset: "standard_english", entryFee: 0, visibility: "private" });
+    const listed = await games.listRooms({ game: "checkers", wagered: true, minBuyIn: 100, maxBuyIn: 500, available: true, spectators: true });
+    expect(listed.map((room) => room.name)).toEqual(["Five hundred"]);
+    const hidden = await games.listRooms({ game: "scrabble" });
+    expect(hidden).toHaveLength(0);
+    const denied = await games.joinRoom(B, "nope");
+    expect(denied.ok).toBe(false);
+  });
+
+  it("rejects a short balance and does not open a seat", async () => {
+    const { games, poster } = harness({ [A]: 50 });
+    const created = await games.createRoom(A, { game: "checkers", name: "Too rich", ruleset: "english_american", entryFee: 500 });
+    expect(created.ok).toBe(false);
+    if (!created.ok) expect(created.code).toBe("INSUFFICIENT_FUNDS");
+    expect(await games.listRooms({})).toHaveLength(0);
+    expect(poster.balance(`user:${A}:trc_coin`)).toBe(50);
+  });
+
+  it("holds a stake once, refunds a cancel, and pays the verified winner once", async () => {
+    const { games, poster } = harness({ [A]: 5000, [B]: 5000 });
+    const room = await games.createRoom(A, { game: "checkers", name: "Stakes", ruleset: "english_american", entryFee: 1000, spectatorDelaySeconds: 30, turnTimerSeconds: 120 });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const again = await games.joinRoom(A, room.room.id);
+    expect(again.ok).toBe(false);
+    expect(poster.balance(`user:${A}:trc_coin`)).toBe(4000);
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok).toBe(true);
+    if (!joined.ok || !joined.matchId) return;
+    expect(poster.balance(`user:${B}:trc_coin`)).toBe(4000);
+    const postsAfterHold = poster.posts;
+    const resigned = await games.act(B, joined.matchId, { expectedVersion: 1, clientActionId: "resign-1", kind: "resign" });
+    expect(resigned.ok).toBe(true);
+    expect(poster.balance(`user:${A}:trc_coin:withdrawable_prize`)).toBe(1800);
+    expect(poster.balance( "platform:trc_coin:fee")).toBe(200);
+    expect(poster.balance("platform:trc_coin:board_escrow")).toBe(0);
+    const repeat = await games.act(B, joined.matchId, { expectedVersion: 1, clientActionId: "resign-2", kind: "resign" });
+    expect(repeat.ok).toBe(true);
+    expect(poster.posts).toBe(postsAfterHold + 2);
+    const board = await games.leaderboard({ game: "checkers", ruleset: "english_american", period: "all_time" });
+    expect(board[0]?.userId).toBe(A);
+    expect(board[0]?.wins).toBe(1);
+  });
+
+  it("refunds a cancelled room in full", async () => {
+    const { games, poster } = harness({ [A]: 2000, [B]: 2000 });
+    const room = await games.createRoom(A, { game: "scrabble", name: "Cancel me", ruleset: "standard_english", entryFee: 500, maxPlayers: 4 });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    await games.joinRoom(B, room.room.id);
+    const cancelled = await games.cancelRoom(A, room.room.id);
+    expect(cancelled.ok).toBe(true);
+    expect(poster.balance(`user:${A}:trc_coin`)).toBe(2000);
+    expect(poster.balance(`user:${B}:trc_coin`)).toBe(2000);
+  });
+
+  it("does not pair different stakes or rulesets, and blocks a second queue ticket", async () => {
+    const { games } = harness({ [A]: 5000, [B]: 5000, [C]: 5000 });
+    const first = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    const other = await games.enqueue(B, { game: "checkers", ruleset: "international_draughts", entryFee: 500 });
+    expect(first.ok && other.ok).toBe(true);
+    if (!first.ok || !other.ok) return;
+    expect(first.matchId).toBeNull();
+    expect(other.matchId).toBeNull();
+    const duplicate = await games.enqueue(A, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    expect(duplicate.ok).toBe(false);
+    const partner = await games.enqueue(C, { game: "checkers", ruleset: "english_american", entryFee: 500 });
+    expect(partner.ok).toBe(true);
+    if (!partner.ok) return;
+    expect(partner.matchId).toBeTruthy();
+  });
+
+  it("keeps scrabble racks private, rejects illegal checkers moves, and ignores gifts", async () => {
+    const { games } = harness();
+    const room = await games.createRoom(A, { game: "scrabble", name: "Letters", ruleset: "standard_english", entryFee: 0, allowSpectators: true });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok && joined.matchId).toBeTruthy();
+    if (!joined.ok || !joined.matchId) return;
+    const watching = await games.snapshot(E, joined.matchId, { spectate: true });
+    expect(watching.ok).toBe(true);
+    if (!watching.ok) return;
+    const seen = watching.state as ScrabbleGameState;
+    expect(seen.tileBag).toEqual([]);
+    expect(seen.players.every((player) => player.rack.length === 0)).toBe(true);
+    expect(seen.players.every((player) => player.rackCount === 7)).toBe(true);
+
+    const checkers = await games.createRoom(C, { game: "checkers", name: "Board", ruleset: "english_american", entryFee: 0 });
+    expect(checkers.ok).toBe(true);
+    if (!checkers.ok) return;
+    const seated = await games.joinRoom(D, checkers.room.id);
+    expect(seated.ok && seated.matchId).toBeTruthy();
+    if (!seated.ok || !seated.matchId) return;
+    const before = await games.snapshot(C, seated.matchId);
+    expect(before.ok).toBe(true);
+    if (!before.ok) return;
+    expect((before.state as CheckersGameState).allowUndo).toBe(false);
+    const illegal = await games.act(C, seated.matchId, { expectedVersion: before.version, clientActionId: "bad", kind: "move", from: { row: 0, col: 0 }, to: { row: 1, col: 1 } });
+    expect(illegal.ok).toBe(false);
+    const chat = await games.social(C, seated.matchId, { kind: "chat", body: "nice move" });
+    expect(chat.ok).toBe(true);
+    if (!chat.ok) return;
+    expect(chat.version).toBe(before.version);
+    const after = await games.snapshot(C, seated.matchId);
+    expect(after.ok && after.version).toBe(before.version);
+  });
+
+  it("lets a private room be joined with a code and records no solo result", async () => {
+    const { games, store } = harness();
+    const room = await games.createRoom(A, { game: "checkers", name: "Quiet", ruleset: "international_draughts", visibility: "private", entryFee: 0 });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const blocked = await games.joinRoom(B, room.room.id);
+    expect(blocked.ok).toBe(false);
+    const joined = await games.joinRoom(B, room.room.id, room.room.code);
+    expect(joined.ok).toBe(true);
+    const solo = await games.startSolo("solo-1", { ruleset: "standard_english", difficulty: "beginner" });
+    expect(solo.ok).toBe(true);
+    if (!solo.ok) return;
+    const passed = await games.soloAct("solo-1", { expectedVersion: 1, clientActionId: "pass", kind: "pass" });
+    expect(passed.ok).toBe(true);
+    if (!passed.ok) return;
+    expect(passed.ai?.action).toBeTruthy();
+    expect(await store.history("scrabble", null, 0)).toHaveLength(0);
+  });
+
+  it("shows a delayed spectator frame and then the move", async () => {
+    const { games, advance } = harness({ [A]: 3000, [B]: 3000 });
+    const room = await games.createRoom(A, {
+      game: "checkers",
+      name: "Delay",
+      ruleset: "english_american",
+      entryFee: 100,
+      spectatorDelaySeconds: 30,
+      turnTimerSeconds: 180,
+    });
+    expect(room.ok).toBe(true);
+    if (!room.ok) return;
+    const joined = await games.joinRoom(B, room.room.id);
+    expect(joined.ok && joined.matchId).toBeTruthy();
+    if (!joined.ok || !joined.matchId) return;
+    const opening = await games.snapshot(A, joined.matchId);
+    expect(opening.ok).toBe(true);
+    if (!opening.ok) return;
+    const state = opening.state as CheckersGameState;
+    const move = state ? legalOpening(state) : null;
+    expect(move).toBeTruthy();
+    if (!move) return;
+    const played = await games.act(A, joined.matchId, { expectedVersion: opening.version, clientActionId: "m1", kind: "move", from: move.from, to: move.to, path: move.path });
+    expect(played.ok).toBe(true);
+    const early = await games.snapshot(E, joined.matchId, { spectate: true });
+    expect(early.ok).toBe(true);
+    if (!early.ok) return;
+    expect((early.state as CheckersGameState).turnNumber).toBe(1);
+    advance(31_000);
+    const later = await games.snapshot(E, joined.matchId, { spectate: true });
+    expect(later.ok).toBe(true);
+    if (!later.ok) return;
+    expect((later.state as CheckersGameState).turnNumber).toBeGreaterThan(1);
+  });
+});
+
+function legalOpening(state: CheckersGameState): { from: { row: number; col: number }; to: { row: number; col: number }; path: Array<{ row: number; col: number }> } | null {
+  const [move] = getLegalCheckersMoves(state.board, state.currentTurn, state.rulesetId);
+  if (!move) return null;
+  return { from: move.from, to: move.to, path: move.path };
+}

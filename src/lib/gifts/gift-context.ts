@@ -20,11 +20,15 @@ export const SESSION_CONTEXT_TYPES: ReadonlySet<string> = new Set(["box_games", 
 /** TRC Whot Arena: the id is a `trc_whot_matches` row; the recipient must be a seated player. */
 export const WHOT_MATCH_CONTEXT_TYPES: ReadonlySet<string> = new Set(["whot_arena"]);
 
+/** Scrabble and Checkers match ids. The recipient must be seated at that table. */
+export const BOARD_MATCH_CONTEXT_TYPES: ReadonlySet<string> = new Set(["scrabble", "checkers"]);
+
 /** Every context a verified gift may be broadcast into on `arena:<id>:public`. */
 export const ROOM_GIFT_CONTEXT_TYPES: ReadonlySet<string> = new Set([
   ...ARENA_MATCH_CONTEXT_TYPES,
   ...SESSION_CONTEXT_TYPES,
   ...WHOT_MATCH_CONTEXT_TYPES,
+  ...BOARD_MATCH_CONTEXT_TYPES,
 ]);
 
 /** Channel-name safe id: stops a caller injecting separators into `arena:<id>:public`. */

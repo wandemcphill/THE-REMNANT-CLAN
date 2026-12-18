@@ -40,6 +40,8 @@ import {
   Sparkles,
   Trophy,
   Spade,
+  SpellCheck,
+  Grid2x2,
 } from "lucide-react";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import {
@@ -280,6 +282,22 @@ const COMMAND_ITEMS: CommandItem[] = [
     section: "Live & Games",
     keywords: "whot card game nigerian arena 3d quick match rooms competition tournament spectate leaderboard",
     icon: Spade,
+  },
+  {
+    href: "/games/scrabble",
+    title: "Scrabble",
+    subtitle: "Solo, rooms, wagers, and a private-rack spectator view",
+    section: "Live & Games",
+    keywords: "scrabble words tiles board game wager leaderboard",
+    icon: SpellCheck,
+  },
+  {
+    href: "/games/checkers",
+    title: "Checkers",
+    subtitle: "English 8×8 and international 10×10, solo or wagered",
+    section: "Live & Games",
+    keywords: "checkers draughts board game 8x8 10x10 wager spectate",
+    icon: Grid2x2,
   },
   {
     href: "/penalty-clash",

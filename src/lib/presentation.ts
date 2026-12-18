@@ -93,6 +93,8 @@ export function destinationName(path: string | null): string | null {
   if (path.startsWith("/property-tycoon")) return "Property Tycoon";
   if (path.startsWith("/penalty-clash")) return "Penalty Clash";
   if (path.startsWith("/games/whot") || path.startsWith("/whot")) return "WHOT";
+  if (path.startsWith("/games/scrabble")) return "Scrabble";
+  if (path.startsWith("/games/checkers")) return "Checkers";
   if (path.startsWith("/raffle")) return "the raffle";
   if (path.startsWith("/marketplace")) return "the marketplace";
   if (path.startsWith("/wallet")) return "your wallet";

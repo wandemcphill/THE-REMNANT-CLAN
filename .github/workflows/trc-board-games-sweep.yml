@@ -1,0 +1,74 @@
+name: TRC Board Games Sweep
+
+# Advances expired Scrabble & Checkers turn deadlines, forfeits stalled seats, cancels stale open rooms and expired
+# matchmaking tickets, and retries pending wager refunds and prize settlements via POST /api/board-games/process-due.
+#
+# Required GitHub Actions secrets (owner-configured; never commit values):
+#   TRC_APP_URL                 - origin of the deployed app, e.g. https://theremnantclan.com
+#   TRC_FINANCE_WORKER_SECRET   - same value as the host env TRC_FINANCE_WORKER_SECRET
+#
+# Scheduled runs skip (exit 0) when secrets are missing, Board Games is gated (HTTP 503 while TRC_BOARD_GAMES_ENABLED=0),
+# or its route is not deployed yet (HTTP 404).
+# workflow_dispatch fails loudly when secrets are missing.
+# Note: The BoardGameService also runs due-item maintenance opportunistically on room/match requests.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-board-games-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep-board-games:
+    name: Call Scrabble & Checkers sweeper endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/board-games/process-due
+        env:
+          TRC_APP_URL: ${{ secrets.TRC_APP_URL }}
+          TRC_FINANCE_WORKER_SECRET: ${{ secrets.TRC_FINANCE_WORKER_SECRET }}
+          IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TRC_APP_URL:-}" ] || [ -z "${TRC_FINANCE_WORKER_SECRET:-}" ]; then
+            echo "TRC_APP_URL and/or TRC_FINANCE_WORKER_SECRET are not configured in repository secrets."
+            if [ "$IS_DISPATCH" = "1" ]; then
+              echo "Failing workflow_dispatch so the operator notices."
+              exit 1
+            fi
+            echo "Skipping scheduled run until the owner configures both secrets."
+            exit 0
+          fi
+
+          BASE="${TRC_APP_URL%/}"
+          URL="${BASE}/api/board-games/process-due"
+          echo "Calling ${URL}"
+
+          HTTP_CODE=$(curl -sS -o /tmp/trc-board-games-sweep.json -w "%{http_code}" \
+            -X POST \
+            -H "content-type: application/json" \
+            -H "x-trc-worker-secret: ${TRC_FINANCE_WORKER_SECRET}" \
+            --data "{}" \
+            "$URL")
+
+          echo "HTTP ${HTTP_CODE}"
+          cat /tmp/trc-board-games-sweep.json || true
+          echo
+          if [ "$IS_DISPATCH" = "0" ] && { [ "$HTTP_CODE" = "503" ] || [ "$HTTP_CODE" = "404" ]; }; then
+            if [ "$HTTP_CODE" = "503" ]; then
+              echo "Board Games module is currently gated (503); skipping scheduled sweep cleanly."
+            else
+              echo "Board Games worker route is not present in the deployed app yet (404); skipping scheduled sweep cleanly."
+            fi
+            exit 0
+          fi
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

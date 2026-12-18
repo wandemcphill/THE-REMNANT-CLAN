@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ARENA_MATCH_CONTEXT_TYPES,
+  BOARD_MATCH_CONTEXT_TYPES,
   isSafeGiftContextId,
   isUuid,
   ROOM_GIFT_CONTEXT_TYPES,
@@ -56,6 +57,24 @@ export async function authoriseRoomGiftContext(
     if (input.recipientUserId) {
       const { data: seat, error: seatErr } = await adminDb
         .from("trc_whot_match_players")
+        .select("user_id")
+        .eq("match_id", contextId)
+        .eq("user_id", input.recipientUserId)
+        .maybeSingle();
+      if (seatErr) return { ok: false, reason: "lookup_failed" };
+      if (!seat) return { ok: false, reason: "context_not_found" };
+    }
+    return { ok: true };
+  }
+  if (BOARD_MATCH_CONTEXT_TYPES.has(contextType)) {
+    if (!isUuid(contextId)) return { ok: false, reason: "context_not_found" };
+    const { data, error } = await adminDb.from("trc_board_matches").select("id, status").eq("id", contextId).maybeSingle();
+    if (error) return { ok: false, reason: "lookup_failed" };
+    if (!data) return { ok: false, reason: "context_not_found" };
+    if (["cancelled"].includes((data as { status?: string }).status ?? "")) return { ok: false, reason: "context_closed" };
+    if (input.recipientUserId) {
+      const { data: seat, error: seatErr } = await adminDb
+        .from("trc_board_match_players")
         .select("user_id")
         .eq("match_id", contextId)
         .eq("user_id", input.recipientUserId)
