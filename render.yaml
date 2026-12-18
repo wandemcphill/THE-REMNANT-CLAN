@@ -7,8 +7,8 @@ services:
     name: the-remnant-clan
     runtime: node
     # Match CI (.github/workflows/trc-pr-validation.yml → Node 22).
-    # Tailwind's PostCSS plugin is a build-time dependency; NODE_ENV=production otherwise makes npm ci omit it.
-    buildCommand: npm ci --include=dev && npm run build
+    # Install build tooling with development semantics, verify Tailwind PostCSS is present, then build in production mode.
+    buildCommand: NODE_ENV=development npm ci --include=dev && npm ls @tailwindcss/postcss && NODE_ENV=production npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
