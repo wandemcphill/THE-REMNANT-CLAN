@@ -7,7 +7,7 @@ name: TRC Ludo Sweep
 #   TRC_APP_URL                 - origin of the deployed app, e.g. https://theremnantclan.com
 #   TRC_FINANCE_WORKER_SECRET   - same value as the host env TRC_FINANCE_WORKER_SECRET
 #
-# Scheduled runs skip (exit 0) when secrets are missing or when Ludo is gated (HTTP 503 while TRC_LUDO_ENABLED=0).
+# Scheduled runs skip (exit 0) when secrets are missing, Ludo is gated (HTTP 503), or its route is not deployed yet (HTTP 404).
 # workflow_dispatch fails loudly when secrets are missing.
 # GitHub cron has a 5 minute floor and is best-effort; the match service also settles due turns lazily on every
 # snapshot/action, so a delayed sweep never blocks live play.
@@ -61,8 +61,12 @@ jobs:
           echo "HTTP ${HTTP_CODE}"
           cat /tmp/trc-ludo-sweep.json || true
           echo
-          if [ "$HTTP_CODE" = "503" ] && [ "$IS_DISPATCH" = "0" ]; then
-            echo "Ludo is currently gated (503); skipping scheduled sweep cleanly."
+          if [ "$IS_DISPATCH" = "0" ] && { [ "$HTTP_CODE" = "503" ] || [ "$HTTP_CODE" = "404" ]; }; then
+            if [ "$HTTP_CODE" = "503" ]; then
+              echo "Ludo is currently gated (503); skipping scheduled sweep cleanly."
+            else
+              echo "Ludo worker route is not present in the deployed app yet (404); skipping this scheduled sweep until deployment catches up."
+            fi
             exit 0
           fi
           if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
