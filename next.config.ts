@@ -2,6 +2,11 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Production installs omit dev-only test tooling. Keep Next's app build typecheck scoped
+  // to deployable code; the full tsconfig.json (including tests) remains checked by CI.
+  typescript: {
+    tsconfigPath: "tsconfig.build.json",
+  },
   // Pin Turbopack/file-tracing to this app. Game module + public/assets live in-repo.
   turbopack: {
     root: path.join(__dirname),
