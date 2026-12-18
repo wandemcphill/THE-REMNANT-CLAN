@@ -7,7 +7,7 @@ name: TRC Connections Sweep
 #   TRC_APP_URL                 - origin of the deployed app
 #   TRC_FINANCE_WORKER_SECRET   - same value as the host env TRC_FINANCE_WORKER_SECRET
 #
-# Scheduled runs skip (exit 0) when secrets are missing or Connections is gated (HTTP 503 while TRC_CONNECTIONS_ENABLED=0).
+# Scheduled runs skip (exit 0) when secrets are missing, Connections is gated (HTTP 503), or its route is not deployed yet (HTTP 404).
 # workflow_dispatch fails loudly when secrets are missing. GitHub cron is best-effort with a 5 minute floor;
 # reads revalidate eligibility live, so a delayed sweep never shows an ineligible member.
 
@@ -56,8 +56,12 @@ jobs:
           echo "HTTP ${HTTP_CODE}"
           cat /tmp/trc-connections-sweep.json || true
           echo
-          if [ "$HTTP_CODE" = "503" ] && [ "$IS_DISPATCH" = "0" ]; then
-            echo "Connections is currently gated (503); skipping scheduled sweep cleanly."
+          if [ "$IS_DISPATCH" = "0" ] && { [ "$HTTP_CODE" = "503" ] || [ "$HTTP_CODE" = "404" ]; }; then
+            if [ "$HTTP_CODE" = "503" ]; then
+              echo "Connections is currently gated (503); skipping scheduled sweep cleanly."
+            else
+              echo "Connections worker route is not present in the deployed app yet (404); skipping this scheduled sweep until deployment catches up."
+            fi
             exit 0
           fi
           if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
