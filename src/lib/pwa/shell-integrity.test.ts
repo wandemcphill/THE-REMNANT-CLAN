@@ -26,7 +26,8 @@ describe("PWA / Capacitor shell integrity", () => {
 
   it("keeps service worker core assets and same-origin notification navigation", () => {
     const sw = readRepo("public/sw.js");
-    expect(sw).toContain('CACHE_NAME = "trc-pwa-v4"');
+    expect(sw).toContain('CACHE_NAME = "trc-pwa-v5"');
+    expect(sw).toContain("isImmutableNextAsset");
     expect(sw).toContain('"/download"');
     expect(sw).toContain('"/icons/icon-512.png"');
     expect(sw).toContain('"/icons/apple-touch-icon.png"');

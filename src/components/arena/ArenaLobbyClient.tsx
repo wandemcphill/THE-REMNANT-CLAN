@@ -693,6 +693,14 @@ export function ArenaLobbyClient({
               <Swords className="h-3.5 w-3.5 text-[var(--trc-flame)]" />
               Box Games
             </Link>
+            <Link href="/games/scrabble" className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs">
+              <Trophy className="h-3.5 w-3.5 text-[var(--trc-gold)]" />
+              Scrabble
+            </Link>
+            <Link href="/games/checkers" className="trc-btn-quiet inline-flex min-h-11 items-center gap-1.5 px-3.5 text-xs">
+              <Trophy className="h-3.5 w-3.5 text-[var(--trc-mint)]" />
+              Checkers
+            </Link>
           </div>
         }
       />

@@ -312,6 +312,20 @@ export function AppShell({
                   WHOT ARENA
                 </Link>
                 <Link
+                  href="/games/scrabble"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Scrabble
+                </Link>
+                <Link
+                  href="/games/checkers"
+                  onClick={() => setDrawerOpen(false)}
+                  className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
+                >
+                  Checkers
+                </Link>
+                <Link
                   href="/penalty-clash"
                   onClick={() => setDrawerOpen(false)}
                   className="block rounded-xl px-3 py-2.5 hover:bg-[var(--trc-surface-2)]"
