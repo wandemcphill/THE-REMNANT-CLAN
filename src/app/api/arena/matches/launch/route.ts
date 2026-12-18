@@ -179,6 +179,7 @@ export async function POST(request: Request) {
       matchId,
       mode: "public",
       ranked: true,
+      nowMs,
       rules: resolveCoinPusherRules(body?.rules),
       seats: resolvedProfiles.map((prof, index) => {
         const displayName = prof.display_name?.trim() || prof.username;

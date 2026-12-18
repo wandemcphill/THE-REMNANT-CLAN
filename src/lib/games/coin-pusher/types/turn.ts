@@ -62,6 +62,8 @@ export interface DropZoneVisualData {
   boardState: BoardState;
   initialBoardState: BoardState;
   pusherState: PusherState;
+  /** Wall-clock time at which `pusherState.phase` is exact. */
+  pusherAtMs?: number;
   pusherConfig: PusherConfig;
   machineConfig: MachineGeometryConfig;
 

@@ -97,6 +97,7 @@ export class DropZoneSceneEngine {
   private indicatorPhase = 0;
   private currentNormalizedDropPos = 0;
   private externalTargetPosition: number | null = null;
+  private carriageArmed = false;
   private lastIndicatorNotify = 0;
   private resizeObserver: ResizeObserver | null = null;
   private handleContextLost: (e: Event) => void;
@@ -128,7 +129,7 @@ export class DropZoneSceneEngine {
     );
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl && !options.lowData;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const canvas = this.renderer.domElement;
     canvas.style.width = '100%';
@@ -139,6 +140,7 @@ export class DropZoneSceneEngine {
 
     this.handleContextLost = (e: Event) => {
       e.preventDefault();
+      if (this.disposed) return;
       this.callbacks.onWebGLContextError?.('WebGL context lost — attempting automatic recovery.');
     };
     this.handleContextRestored = () => {
@@ -269,6 +271,10 @@ export class DropZoneSceneEngine {
     this.externalTargetPosition = normX;
   }
 
+  public setCarriageArmed(armed: boolean): void {
+    this.carriageArmed = armed;
+  }
+
   public setShowPodiums(visible: boolean): void {
     this.podiums.setVisible(visible);
   }
@@ -301,9 +307,6 @@ export class DropZoneSceneEngine {
     if (data.coinToDrop) {
       this.dropper.setPreviewCoin(data.coinToDrop);
     }
-    if (data.dropControlMode === 'fixed_slots') {
-      this.currentNormalizedDropPos = data.dropPosition;
-    }
 
     this.podiums.syncPlayers(data.players, data.activePlayer.playerId);
   }
@@ -323,13 +326,16 @@ export class DropZoneSceneEngine {
       if (typeof gl.fenceSync === 'function') {
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
+        let polls = 0;
         const poll = () => {
           if (this.disposed) {
             if (sync) gl.deleteSync(sync);
             return;
           }
           const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-          if (state === gl.UNSIGNALED) {
+          polls += 1;
+          // Some software renderers never signal the fence. Stop waiting so the pusher keeps moving.
+          if (state === gl.UNSIGNALED && polls < 6) {
             this.frameId = window.setTimeout(poll, 5);
           } else {
             if (sync) gl.deleteSync(sync);
@@ -360,11 +366,12 @@ export class DropZoneSceneEngine {
       // 1. Update upper targeting carriage position
       const isAnim = this.physicsBridge.isAnimatingDrop();
       const isReady =
+        this.carriageArmed &&
         !this.isTitleScreen &&
         !this.paused &&
         !isAnim &&
         this.currentData.dropsRemaining > 0 &&
-        this.currentData.dropPhase !== 'requesting';
+        this.currentData.dropPhase === 'ready';
 
       if (this.externalTargetPosition !== null && !isAnim && !this.paused && !this.isTitleScreen) {
         // Smoothly glide 3D gantry carriage toward computer's selected drop position
@@ -376,6 +383,7 @@ export class DropZoneSceneEngine {
           this.callbacks.onIndicatorMove?.(this.currentNormalizedDropPos);
         }
       } else if (
+        this.carriageArmed &&
         this.currentData.dropControlMode === 'moving_indicator' &&
         !isAnim &&
         !this.paused &&
@@ -394,7 +402,7 @@ export class DropZoneSceneEngine {
       this.dropper.setTargetPosition(
         isAnim ? this.currentData.dropPosition : this.currentNormalizedDropPos,
         isReady,
-        !isAnim && this.currentData.dropsRemaining > 0,
+        this.carriageArmed && !isAnim && this.currentData.dropsRemaining > 0,
       );
 
       // 2. Step physics playback or continuous idle pusher at real-time speed

@@ -10,6 +10,7 @@ import {
   type PrizeFundingRecord,
 } from "@/lib/monetization/prize-funding";
 import type { OrchestratedEngineState } from "@/lib/arena/match-orchestrator";
+import { coinPusherWinnerForPayout } from "@/lib/games/coin-pusher/match";
 
 export interface ArenaPrizePayoutLine {
   userId: string;
@@ -61,9 +62,7 @@ export function extractArenaWinnerUserId(
       }
       return engine.winnerId ?? null;
     case "drop_zone":
-      return engine.state.ranked && engine.state.winnerId && !engine.state.seats.some((seat) => seat.isComputer && seat.playerId === engine.state.winnerId)
-        ? engine.state.winnerId
-        : null;
+      return coinPusherWinnerForPayout(engine.state);
     case "roll_and_drop":
     case "chase":
       return engine.state.winnerId ?? null;

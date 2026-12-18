@@ -166,9 +166,14 @@ export interface DropZoneSpectatorData {
   initialBoardState: BoardState;
   finalBoardState: BoardState;
   pusherState: PusherState;
+  pusherAtMs?: number;
   coinToDrop: CoinState;
   dropPosition: number;
   dropControlMode: DropControlMode;
+  fixedSlotCount?: number;
+  pusherConfig?: import("./board").PusherConfig;
+  machineConfig?: import("./board").MachineGeometryConfig;
+  trajectoryConfig?: import("./simulation").TrajectoryConfig;
   simulationId: string | null;
   simulationSeed: number;
   collectedCoinIds: string[];

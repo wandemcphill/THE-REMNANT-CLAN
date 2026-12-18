@@ -9,6 +9,8 @@ import { ShareAccomplishmentModal } from "@/components/accomplishments/ShareAcco
 import { CreateChallengeModal } from "@/components/challenges/CreateChallengeModal";
 import { GiftPickerModal } from "@/components/gifts/GiftPickerModal";
 import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
+import { isCoinPusherMatchState } from "@/lib/games/coin-pusher/match";
+import { dropZoneEventDetail } from "@/lib/games/coin-pusher/view";
 import { PlayerProfileDrawer } from "@/components/profile/PlayerProfileDrawer";
 import { ReactionBar } from "@/components/stickers/ReactionBar";
 import {
@@ -48,6 +50,15 @@ interface ReplayApiResponse {
   blockedReason?: string;
   events?: ArenaEventEnvelope[];
   error?: string;
+}
+
+function dropZoneInviteQuery(matchId: string): string {
+  try {
+    const code = sessionStorage.getItem(`trc-dz-invite:${matchId}`)?.trim();
+    return code ? `&invite=${encodeURIComponent(code)}` : "";
+  } catch {
+    return "";
+  }
 }
 
 function buildStageFromSnapshot(snapshot: ProjectedMatchState): SpectatorStagePayload {
@@ -115,6 +126,7 @@ export function ArenaMatchRoomClient({
   const [replayData, setReplayData] = useState<ReplayApiResponse | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [dropZoneInviteCode, setDropZoneInviteCode] = useState<string | null>(null);
   const [startBusy, setStartBusy] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
@@ -136,7 +148,7 @@ export function ArenaMatchRoomClient({
     async (opts?: { forceFull?: boolean }) => {
       try {
         const seqParam = opts?.forceFull ? 0 : lastAckRef.current;
-        const url = `/api/arena/matches/${encodeURIComponent(matchId)}/snapshot?mode=${encodeURIComponent(mode)}&role=${encodeURIComponent(role)}&lastAckSeq=${seqParam}`;
+        const url = `/api/arena/matches/${encodeURIComponent(matchId)}/snapshot?mode=${encodeURIComponent(mode)}&role=${encodeURIComponent(role)}&lastAckSeq=${seqParam}${dropZoneInviteQuery(matchId)}`;
         const res = await fetch(url, { cache: "no-store" });
         const data = (await res.json()) as SnapshotApiResponse;
         if (res.status === 404 && !hasSnapshotRef.current && initial404RetriesRef.current < 2) {
@@ -188,7 +200,7 @@ export function ArenaMatchRoomClient({
   const fetchReplay = useCallback(async () => {
     setReplayLoading(true);
     try {
-      const url = `/api/arena/matches/${encodeURIComponent(matchId)}/replay?mode=${encodeURIComponent(mode)}`;
+      const url = `/api/arena/matches/${encodeURIComponent(matchId)}/replay?mode=${encodeURIComponent(mode)}${dropZoneInviteQuery(matchId)}`;
       const res = await fetch(url, { cache: "no-store" });
       const data = (await res.json()) as ReplayApiResponse;
       setReplayData(data);
@@ -198,6 +210,15 @@ export function ArenaMatchRoomClient({
       setReplayLoading(false);
     }
   }, [matchId, mode]);
+
+  useEffect(() => {
+    try {
+      const code = sessionStorage.getItem(`trc-dz-invite:${matchId}`);
+      setDropZoneInviteCode(code);
+    } catch {
+      setDropZoneInviteCode(null);
+    }
+  }, [matchId]);
 
   useEffect(() => {
     setLoading(true);
@@ -345,11 +366,17 @@ export function ArenaMatchRoomClient({
 
   const playerNames = useMemo(() => {
     const out: Record<string, string> = {};
+    if (snapshot?.gameType === "drop_zone" && isCoinPusherMatchState(snapshot.dropZoneState)) {
+      for (const seat of snapshot.dropZoneState.seats) {
+        out[seat.playerId] = seat.displayName;
+      }
+    }
     for (const [id, prof] of Object.entries(profilesById)) {
-      out[id] = prof.display_name || prof.username;
+      const name = prof.display_name || prof.username;
+      if (name) out[id] = name;
     }
     return out;
-  }, [profilesById]);
+  }, [profilesById, snapshot]);
 
   const participantKey = participantIds.join(",");
   useEffect(() => {
@@ -451,10 +478,13 @@ export function ArenaMatchRoomClient({
 
   const handleCancelMatch = useCallback(async () => {
     if (!canCancelMatch || cancelBusy) return;
+    const dropZoneTable = snapshot?.gameType === "drop_zone";
     const confirmed = window.confirm(
-      isStaff && !isParticipant
-        ? "Cancel this Arena match for all players? Queue holds will release."
-        : "Abandon this Arena match? You and opponents leave; queue holds release so you can requeue."
+      dropZoneTable
+        ? "Leave this Drop Zone table? The match ends for the seats at it."
+        : isStaff && !isParticipant
+          ? "Cancel this Arena match for all players? Queue holds will release."
+          : "Abandon this Arena match? You and opponents leave; queue holds release so you can requeue."
     );
     if (!confirmed) return;
     setCancelBusy(true);
@@ -482,7 +512,9 @@ export function ArenaMatchRoomClient({
       setCancelFeedback(
         data.cancelledNow === false
           ? `Match already ${data.status ?? "terminal"}.`
-          : "Match cancelled. Queue holds released — you can requeue from the lobby."
+          : snapshot?.gameType === "drop_zone"
+            ? "The Drop Zone table is closed."
+            : "Match cancelled. Queue holds released — you can requeue from the lobby."
       );
       await fetchSnapshot({ forceFull: true });
     } catch {
@@ -490,7 +522,7 @@ export function ArenaMatchRoomClient({
     } finally {
       setCancelBusy(false);
     }
-  }, [canCancelMatch, cancelBusy, fetchSnapshot, isParticipant, isStaff, matchId]);
+  }, [canCancelMatch, cancelBusy, fetchSnapshot, isParticipant, isStaff, matchId, snapshot?.gameType]);
 
   const canActAsHost = Boolean(viewerUserId && isStaff && !isParticipant);
 
@@ -684,7 +716,13 @@ export function ArenaMatchRoomClient({
                         </button>
                       ) : null}
                       <Link
-                        href={snapshot?.gameType === "chase" ? "/chase" : "/arena"}
+                        href={
+                          snapshot?.gameType === "chase"
+                            ? "/chase"
+                            : snapshot?.gameType === "drop_zone"
+                              ? "/arena/drop-zone"
+                              : "/arena"
+                        }
                         className="trc-btn-quiet inline-flex min-h-11 items-center rounded-xl px-4 text-xs"
                       >
                         Queue again
@@ -715,7 +753,11 @@ export function ArenaMatchRoomClient({
                 />
               ) : null}
 
-              {actionFeedback ? (
+              {actionFeedback &&
+              !(
+                snapshot?.gameType === "drop_zone" &&
+                actionFeedback.startsWith("Action accepted")
+              ) ? (
                 <StatusBanner
                   tone={
                     actionFeedback.startsWith("Action accepted") ||
@@ -729,7 +771,7 @@ export function ArenaMatchRoomClient({
                 />
               ) : null}
 
-              {canCancelMatch ? (
+              {canCancelMatch && snapshot.gameType !== "drop_zone" ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/25 bg-rose-950/20 p-3 sm:p-4">
                   <p className="max-w-xl text-xs leading-relaxed text-zinc-300">
                     Stuck or leaving early?{" "}
@@ -783,6 +825,12 @@ export function ArenaMatchRoomClient({
                 <StatusBanner tone="warning" title="Sync warning" message={error} />
               ) : null}
 
+              {snapshot.gameType === "drop_zone" && dropZoneInviteCode ? (
+                <p className="rounded-xl border border-[var(--trc-gold)]/40 bg-black/30 px-4 py-3 text-sm text-white">
+                  Private room code: <strong className="font-mono tracking-wider">{dropZoneInviteCode}</strong>
+                </p>
+              ) : null}
+
               <LiveArenaSpectatorShell
                 title={`TRC Arena · ${snapshot.gameType.replace(/_/g, " ")}`}
                 matchId={matchId}
@@ -798,30 +846,33 @@ export function ArenaMatchRoomClient({
                 secondsLeft={secondsLeft}
                 actionBusy={actionBusy}
                 dropZoneReadOnly={!isParticipant}
-                onDropZoneDrop={(dropPosition, slotIndex) =>
-                  void handleDispatchAction({
+                onDropZoneDrop={(dropPosition, slotIndex) => {
+                  if (!viewerUserId) return;
+                  return handleDispatchAction({
                     gameType: "drop_zone",
                     type: "drop",
                     playerId: viewerUserId,
                     dropPosition,
                     ...(slotIndex !== undefined ? { slotIndex } : {}),
-                  })
-                }
-                onDropZoneAck={(simulationId) =>
+                  });
+                }}
+                onDropZoneAck={(simulationId) => {
+                  if (!viewerUserId) return;
                   void handleDispatchAction({
                     gameType: "drop_zone",
                     type: "ack_simulation",
                     playerId: viewerUserId,
                     simulationId,
-                  })
-                }
-                onDropZoneReleaseComputer={() =>
+                  });
+                }}
+                onDropZoneReleaseComputer={() => {
+                  if (!viewerUserId) return;
                   void handleDispatchAction({
                     gameType: "drop_zone",
                     type: "release_computer",
                     playerId: viewerUserId,
-                  })
-                }
+                  });
+                }}
                 onModeChange={setMode}
                 onRequestResync={() => void fetchSnapshot()}
                 onOpenProfile={(uid) => setDrawerUserId(uid)}
@@ -920,11 +971,25 @@ export function ArenaMatchRoomClient({
                 />
               ) : null}
 
+              {snapshot.gameType === "drop_zone" && canCancelMatch ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={cancelBusy}
+                    onClick={() => void handleCancelMatch()}
+                    className="trc-btn-quiet inline-flex min-h-11 items-center border-rose-400/40 px-4 text-xs text-rose-100 disabled:opacity-50"
+                  >
+                    {cancelBusy ? "Leaving…" : isStaff && !isParticipant ? "Close table" : "Leave table"}
+                  </button>
+                </div>
+              ) : null}
+
               {viewerUserId &&
               role === "contestant" &&
               isParticipant &&
               snapshot.status === "live" &&
               snapshot.gameType !== "chase" &&
+              snapshot.gameType !== "drop_zone" &&
               !snapshot.penaltyShootout ? (
                 <section className="trc-sheet trc-texture-studio space-y-3 rounded-2xl border-[var(--trc-flame)]/30 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1303,16 +1368,22 @@ export function ArenaMatchRoomClient({
             />
           ) : (
             <ol className="trc-hairline-list text-xs">
-              {(replayData?.events ?? []).map((evt) => (
+              {(replayData?.events ?? []).map((evt) => {
+                const detail = dropZoneEventDetail(evt);
+                return (
                 <li
                   key={evt.eventId}
                   className="trc-hairline-item flex items-center justify-between gap-3 px-2 py-2.5"
                 >
                   <span className="font-mono text-[var(--trc-flame)] tabular-nums">#{evt.seq}</span>
-                  <span className="flex-1 text-[var(--trc-ink)]">{evt.type.replace(/_/g, " ")}</span>
+                  <span className="flex-1 text-[var(--trc-ink)]">
+                    <span className="block">{evt.type.replace(/_/g, " ")}</span>
+                    {detail ? <span className="block text-[var(--trc-ink-muted)]">{detail}</span> : null}
+                  </span>
                   <span className="text-[var(--trc-ink-muted)]">{evt.visibility}</span>
                 </li>
-              ))}
+                );
+              })}
             </ol>
           )}
         </section>

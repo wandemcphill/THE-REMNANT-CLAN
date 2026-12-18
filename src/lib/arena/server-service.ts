@@ -33,6 +33,7 @@ import {
   type ArenaPrizeLedgerPort,
 } from "@/lib/monetization/arena-prize-ledger";
 import { measureSerializedBytes } from "./payload-size";
+import { notifyArenaStateChanged } from "@/lib/arena/notify-state";
 import { recordVerifiedMatchOutcome } from "@/lib/progression/progression-service";
 import { dueDropZoneMaintenance } from "@/lib/games/coin-pusher/match";
 import { tickTycoon } from "@/lib/games/property-tycoon/engine";
@@ -764,6 +765,8 @@ export class ArenaServerService {
       }
     }
 
+    notifyArenaStateChanged(input.matchId);
+
     if (nextStatus === "completed") {
       await this.recordCompletionProgression(updated, input.occurredAtMs);
       if (this.hooks.onMatchCompleted) {
@@ -825,7 +828,9 @@ export class ArenaServerService {
         Math.max(event.visibleAtMs, event.occurredAtMs + record.broadcastDelayMs) > input.nowMs
       );
 
-    if (hasPendingPublicEvent) {
+    // Drop Zone spectators watch the fall. The cabinet holds the new score until that
+    // animation finishes, so a delay must not replace the table with an empty pending card.
+    if (hasPendingPublicEvent && record.engine.gameType !== "drop_zone") {
       // The event stream is delayed, but the stored engine is already authoritative/latest.
       // Never return that newer engine projection to a spectator during the delay window.
       const safeSnapshot = {
@@ -1110,7 +1115,7 @@ export class ArenaServerService {
       const marker =
         action.type === "ack_simulation"
           ? action.simulationId
-          : `${current.engine.state.turnId}:${current.engine.state.phase}`;
+          : `${current.engine.state.turnId}:${current.engine.state.dropsUsedThisTurn}`;
       const clientActionId = `dz-stall:${current.matchId}:${action.type}:${marker}`;
       if (current.processedActions[clientActionId]) return current;
       try {

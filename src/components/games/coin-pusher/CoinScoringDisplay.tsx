@@ -48,6 +48,7 @@ export interface CoinScoringDisplayProps {
   onToggleLowData: () => void;
   onPause: () => void;
   onSwitchMode?: () => void;
+  embedded?: boolean;
 }
 
 const TIER_TEXT_COLOR: Record<CoinVisualTier, string> = {
@@ -109,10 +110,11 @@ export const CoinScoringDisplay: React.FC<CoinScoringDisplayProps> = ({
   onToggleLowData,
   onPause,
   onSwitchMode,
+  embedded = false,
 }) => {
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
+    <div className={`pointer-events-none z-20 flex flex-col justify-between ${embedded ? "absolute inset-0" : "fixed inset-0"}`}>
       {/* TOP PERIMETER BROADCAST HEADER STRIP */}
       <div className="w-full px-2 pt-2 sm:px-5 sm:pt-4 flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 sm:gap-3">
         {/* Left: Active Player + Score + Remaining Drops */}
@@ -256,41 +258,45 @@ export const CoinScoringDisplay: React.FC<CoinScoringDisplayProps> = ({
             <Trophy className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onToggleBroadcast();
-            }}
-            aria-label="Toggle Broadcast Presentation"
-            title="Broadcast Mode"
-            className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border transition-colors ${
-              broadcastMode
-                ? 'border-[#38BDF8]/70 bg-[#2563EB]/25 text-[#38BDF8]'
-                : 'border-transparent bg-[#131926] text-[#CBD5E1] hover:border-[#38BDF8]/40 hover:text-white'
-            }`}
-          >
-            <Tv className="w-4 h-4" />
-          </button>
+          {embedded ? null : (
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleBroadcast();
+              }}
+              aria-label="Toggle Broadcast Presentation"
+              title="Broadcast Mode"
+              className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border transition-colors ${
+                broadcastMode
+                  ? 'border-[#38BDF8]/70 bg-[#2563EB]/25 text-[#38BDF8]'
+                  : 'border-transparent bg-[#131926] text-[#CBD5E1] hover:border-[#38BDF8]/40 hover:text-white'
+              }`}
+            >
+              <Tv className="w-4 h-4" />
+            </button>
+          )}
 
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onToggleLowData();
-            }}
-            aria-label={lowData ? 'Disable Low-Data Mode' : 'Enable Low-Data Mode'}
-            title={lowData ? 'Low-Data: On' : 'Low-Data: Off'}
-            className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border transition-colors ${
-              lowData
-                ? 'border-[#10B981]/70 bg-[#10B981]/20 text-[#34D399]'
-                : 'border-transparent bg-[#131926] text-[#CBD5E1] hover:border-[#10B981]/40 hover:text-white'
-            }`}
-          >
-            <Gauge className="w-4 h-4" />
-          </button>
+          {embedded ? null : (
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleLowData();
+              }}
+              aria-label={lowData ? 'Disable Low-Data Mode' : 'Enable Low-Data Mode'}
+              title={lowData ? 'Low-Data: On' : 'Low-Data: Off'}
+              className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-md border transition-colors ${
+                lowData
+                  ? 'border-[#10B981]/70 bg-[#10B981]/20 text-[#34D399]'
+                  : 'border-transparent bg-[#131926] text-[#CBD5E1] hover:border-[#10B981]/40 hover:text-white'
+              }`}
+            >
+              <Gauge className="w-4 h-4" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -310,6 +316,7 @@ export const CoinScoringDisplay: React.FC<CoinScoringDisplayProps> = ({
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
 
+          {embedded ? null : (
           <button
             type="button"
             tabIndex={-1}
@@ -323,11 +330,12 @@ export const CoinScoringDisplay: React.FC<CoinScoringDisplayProps> = ({
           >
             <Pause className="w-4 h-4" />
           </button>
+          )}
         </div>
       </div>
 
       {/* FLOATING PIT SCORE CALLOUTS (+1, +5, +10, +25) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[26%] sm:bottom-[30%] z-30 h-44">
+      <div className={`pointer-events-none inset-x-0 bottom-[26%] z-30 h-44 sm:bottom-[30%] ${embedded ? "absolute" : "fixed"}`}>
         {popups.map((p) => (
           <div
             key={p.id}
@@ -346,7 +354,7 @@ export const CoinScoringDisplay: React.FC<CoinScoringDisplayProps> = ({
 
       {/* BRIEF TURN COLLECTION RESOLUTION BANNER */}
       {lastTurnSummary && lastTurnSummary.visible && (
-        <div className="pointer-events-none fixed left-1/2 top-20 sm:top-24 -translate-x-1/2 z-30">
+        <div className={`pointer-events-none left-1/2 z-30 -translate-x-1/2 ${embedded ? "absolute top-16" : "fixed top-20 sm:top-24"}`}>
           <div
             data-testid="turn-resolution-banner"
             className={`rounded-lg border px-5 py-2.5 text-center shadow-[0_14px_34px_rgba(0,0,0,0.75)] ${
@@ -383,6 +391,7 @@ export const CoinScoringDisplay: React.FC<CoinScoringDisplayProps> = ({
           activePlayerId={data.activePlayer.playerId}
           tournament={gameMode === 'daily_tournament' ? tournament : null}
           variant="modal_drawer"
+          embedded={embedded}
           onClose={!broadcastMode ? onToggleLeaderboard : undefined}
         />
       )}

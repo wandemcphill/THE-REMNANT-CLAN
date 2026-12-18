@@ -38,15 +38,21 @@ export class CoinPhysicsVisualBridge {
   private readonly turnAnim = new TurnAnimationController();
   private pusherController: PusherController;
   private idlePusherState: PusherState;
+  private anchorPusher: PusherState;
+  private anchorAtMs = 0;
   private lastLoadedSimKey = '';
 
   constructor(data: DropZoneVisualData) {
     this.pusherController = new PusherController(data.pusherConfig);
+    this.anchorPusher = { ...data.pusherState };
+    this.anchorAtMs = data.pusherAtMs ?? 0;
     this.idlePusherState = { ...data.pusherState };
   }
 
   public syncData(data: DropZoneVisualData): { startedNewSimulation: boolean } {
     this.pusherController = new PusherController(data.pusherConfig);
+    this.anchorPusher = { ...data.pusherState };
+    this.anchorAtMs = data.pusherAtMs ?? 0;
     this.idlePusherState.isRunning = data.pusherState.isRunning;
 
     const simKey = data.simulationId ? `${data.simulationId}:${data.replayNonce ?? 0}` : '';
@@ -102,7 +108,7 @@ export class CoinPhysicsVisualBridge {
           zPosition: playback.pusherZ,
           velocityZ: 0,
           direction: playback.pusherDirection,
-          isRunning: this.idlePusherState.isRunning,
+          isRunning: this.anchorAtMs > 0 ? this.anchorPusher.isRunning : this.idlePusherState.isRunning,
         };
 
         const droppedId = this.turnAnim.getDroppedCoinId();
@@ -127,8 +133,10 @@ export class CoinPhysicsVisualBridge {
       }
     }
 
-    // Idle continuous reciprocating mechanical pusher movement
-    this.idlePusherState = this.pusherController.step(this.idlePusherState, dt);
+    // A live table holds the committed pose. Sliding the bar alone would pass through the coin bed.
+    if (this.anchorAtMs <= 0) {
+      this.idlePusherState = this.pusherController.step(this.idlePusherState, dt);
+    }
     return {
       pusherZ: this.idlePusherState.zPosition,
       pusherDirection: this.idlePusherState.direction,

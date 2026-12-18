@@ -24,6 +24,8 @@ export interface DropZoneBroadcastStudioProps {
   onSwitchMode?: () => void;
   /** Bottom clearance if host mounts the Dev Director Dock */
   dockExpanded?: boolean;
+  /** Keep the broadcast graphics on the cabinet when the match page can scroll. */
+  embedded?: boolean;
 }
 
 const SPECTATOR_CAMERA_BAR_SHOTS: BroadcastCameraShot[] = [
@@ -59,6 +61,7 @@ export const DropZoneBroadcastStudio: React.FC<DropZoneBroadcastStudioProps> = (
   onToggleLowData,
   onSwitchMode,
   dockExpanded = false,
+  embedded = false,
 }) => {
   const { activePlayer, turnState, players, spectator, winner, matchStatus } = spectatorData;
   const sortedWinners = [...players].sort((a, b) => b.score - a.score);
@@ -68,7 +71,7 @@ export const DropZoneBroadcastStudio: React.FC<DropZoneBroadcastStudioProps> = (
     <div
       data-testid="broadcast-studio-overlay"
       data-spectator-readonly={String(spectator.isReadOnly)}
-      className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between"
+      className={`pointer-events-none z-20 flex flex-col justify-between ${embedded ? "absolute inset-0" : "fixed inset-0"}`}
     >
       {/* TOP PERIMETER: TRC TV BROADCAST BUG (LEFT) + LIVE SCOREBOARD (RIGHT) */}
       <div className="w-full px-3 pt-3 sm:px-5 sm:pt-4 flex items-start justify-between gap-3">
@@ -160,7 +163,7 @@ export const DropZoneBroadcastStudio: React.FC<DropZoneBroadcastStudioProps> = (
       {champion && matchStatus === 'completed' && (
         <div
           data-testid="broadcast-winner-banner"
-          className="pointer-events-none fixed inset-x-0 top-24 z-30 flex justify-center px-4"
+          className={`pointer-events-none z-30 flex justify-center px-4 ${embedded ? "absolute inset-x-0 top-16" : "fixed inset-x-0 top-24"}`}
         >
           <div className="rounded-xl border-2 border-[#D4AF37] bg-[#080C15]/95 px-7 py-4 text-center shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
             <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-display font-bold tracking-[0.22em] text-[#38BDF8]">
@@ -180,8 +183,10 @@ export const DropZoneBroadcastStudio: React.FC<DropZoneBroadcastStudioProps> = (
 
       {/* BOTTOM TV BROADCAST LOWER-THIRD + CAMERA DIRECTOR BAR */}
       <div
-        className={`pointer-events-none fixed inset-x-0 z-20 flex flex-col items-center gap-2 px-3 transition-all ${
-          dockExpanded ? 'bottom-[172px] sm:bottom-[148px]' : 'bottom-12 sm:bottom-14'
+        className={`pointer-events-none z-20 flex flex-col items-center gap-2 px-3 transition-all ${
+          embedded
+            ? "absolute inset-x-0 bottom-3"
+            : `fixed inset-x-0 ${dockExpanded ? "bottom-[172px] sm:bottom-[148px]" : "bottom-12 sm:bottom-14"}`
         }`}
       >
         {/* TV Broadcast Lower-Third Strip */}
@@ -246,7 +251,7 @@ export const DropZoneBroadcastStudio: React.FC<DropZoneBroadcastStudioProps> = (
                   COLLECTION
                 </div>
                 <div className="font-mono-num text-base font-bold text-[#38BDF8]">
-                  {spectatorData.collectedCoins.length} coins
+                  {turnState.collectedThisTurn.length} coins
                 </div>
               </div>
             </div>
