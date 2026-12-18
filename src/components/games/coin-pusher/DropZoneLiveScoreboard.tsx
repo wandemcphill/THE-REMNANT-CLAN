@@ -11,6 +11,8 @@ export interface DropZoneLiveScoreboardProps {
   tournament?: DailyTournamentState | null;
   variant?: 'broadcast_card' | 'modal_drawer';
   onClose?: () => void;
+  /** Stay inside the cabinet when the match page can scroll. */
+  embedded?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export const DropZoneLiveScoreboard: React.FC<DropZoneLiveScoreboardProps> = ({
   tournament,
   variant = 'broadcast_card',
   onClose,
+  embedded = false,
 }) => {
   const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
 
@@ -107,7 +110,9 @@ export const DropZoneLiveScoreboard: React.FC<DropZoneLiveScoreboardProps> = ({
   return (
     <div
       data-testid="leaderboard-drawer"
-      className="pointer-events-auto fixed right-3 top-16 sm:right-5 sm:top-20 z-30 w-[320px] sm:w-[360px] max-h-[72vh] overflow-y-auto trc-scroll rounded-xl border border-[#D4AF37]/40 bg-[#090D16]/96 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.85)]"
+      className={`pointer-events-auto z-30 w-[320px] sm:w-[360px] overflow-y-auto trc-scroll rounded-xl border border-[#D4AF37]/40 bg-[#090D16]/96 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.85)] ${
+        embedded ? "absolute right-3 top-16 max-h-[70%]" : "fixed right-3 top-16 sm:right-5 sm:top-20 max-h-[72vh]"
+      }`}
     >
       <div className="mb-3 flex items-center justify-between border-b border-[#D4AF37]/20 pb-2.5">
         <div>

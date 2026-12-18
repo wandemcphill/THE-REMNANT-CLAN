@@ -66,6 +66,8 @@ export interface DropZoneVisualProps {
   dockExpanded?: boolean;
   /** Fit inside the TRC arena page instead of taking over the browser viewport. */
   embedded?: boolean;
+  /** Seated player whose turn it is not. The buzzer stays visible but cannot release a coin. */
+  interactionLocked?: boolean;
   children?: React.ReactNode;
 }
 
@@ -105,6 +107,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   onGameEvent,
   dockExpanded = false,
   embedded = false,
+  interactionLocked = false,
   children,
 }) => {
   const isReadOnlySpectator = gameMode === 'spectator' || Boolean(spectator?.isReadOnly);
@@ -147,10 +150,18 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   gameStateRef.current = gameState;
 
   const [webglError, setWebglError] = useState<string>('');
+  const [sceneEpoch, setSceneEpoch] = useState(0);
+  const recoveringRef = useRef(false);
+  const recoveriesRef = useRef(0);
   const [buzzerPressed, setBuzzerPressed] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(0);
+  const selectedSlotRef = useRef(0);
+  selectedSlotRef.current = selectedSlot;
   const [animationPhase, setAnimationPhase] = useState<AnimationPhase>('idle');
   const [popups, setPopups] = useState<FloatingScorePopup[]>([]);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [cabinetMuted, setCabinetMuted] = useState(false);
+  const audioMuted = muted || cabinetMuted;
   const [turnBanner, setTurnBanner] = useState<{
     points: number;
     coinsCount: number;
@@ -171,7 +182,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   // Initialize Web Audio once
   useEffect(() => {
     const audio = new DropZoneAudioEngine();
-    audio.setMuted(muted);
+    audio.setMuted(muted || cabinetMuted);
     audioRef.current = audio;
     return () => {
       audio.dispose();
@@ -181,8 +192,8 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   }, []);
 
   useEffect(() => {
-    audioRef.current?.setMuted(muted);
-  }, [muted]);
+    audioRef.current?.setMuted(audioMuted);
+  }, [audioMuted]);
 
   const handleCoinEvent = useCallback((ev: CoinSimulationEvent) => {
     audioRef.current?.handleCoinEvent(ev);
@@ -264,12 +275,27 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
           onPlaybackComplete: handlePlaybackComplete,
           onAnimationPhaseChange: setAnimationPhase,
           onIndicatorMove: handleIndicatorMove,
-          onWebGLContextError: setWebglError,
+          onWebGLContextError: (message) => {
+            if (!message) {
+              setWebglError('');
+              return;
+            }
+            if (recoveringRef.current || recoveriesRef.current >= 3) {
+              setWebglError(message);
+              return;
+            }
+            recoveriesRef.current += 1;
+            recoveringRef.current = true;
+            setWebglError(message);
+            setSceneEpoch((epoch) => epoch + 1);
+          },
         },
       });
       sceneRef.current = engine;
+      recoveringRef.current = false;
       setWebglError('');
     } catch (err) {
+      recoveringRef.current = false;
       setWebglError(
         err instanceof Error
           ? `3D WebGL viewport unavailable: ${err.message}`
@@ -283,7 +309,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
       sceneRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lowData]);
+  }, [lowData, sceneEpoch]);
 
   // Keep engine synced with authoritative data & UI switches without tearing down WebGL
   useEffect(() => {
@@ -297,19 +323,47 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   useEffect(() => {
     sceneRef.current?.setTitleMode(gameState === 'title');
     sceneRef.current?.setPaused(gameState === 'paused');
-  }, [gameState]);
+  }, [gameState, sceneEpoch]);
 
   useEffect(() => {
     sceneRef.current?.setCameraPreset(cameraPreset, focusPlayerIndex);
-  }, [cameraPreset, focusPlayerIndex]);
+  }, [cameraPreset, focusPlayerIndex, sceneEpoch]);
 
   useEffect(() => {
     sceneRef.current?.setShowPodiums(showPodiums);
-  }, [showPodiums]);
+  }, [showPodiums, sceneEpoch]);
 
   useEffect(() => {
-    sceneRef.current?.setExternalTargetPosition(computerAimTarget);
-  }, [computerAimTarget]);
+    if (computerAimTarget !== null) {
+      sceneRef.current?.setExternalTargetPosition(computerAimTarget);
+      return;
+    }
+    if (
+      data.dropControlMode === "fixed_slots" &&
+      !isReadOnlySpectator &&
+      !interactionLocked &&
+      data.dropPhase === "ready" &&
+      !isComputerActive
+    ) {
+      const count = data.fixedSlotCount ?? data.machineConfig.fixedDropSlots;
+      const index = Math.max(0, Math.min(count - 1, selectedSlot));
+      const norm = count <= 1 ? 0 : -1 + (2 * index) / (count - 1);
+      sceneRef.current?.setExternalTargetPosition(norm);
+      return;
+    }
+    sceneRef.current?.setExternalTargetPosition(null);
+  }, [
+    computerAimTarget,
+    data.dropControlMode,
+    data.dropPhase,
+    data.fixedSlotCount,
+    data.machineConfig.fixedDropSlots,
+    interactionLocked,
+    isComputerActive,
+    isReadOnlySpectator,
+    sceneEpoch,
+    selectedSlot,
+  ]);
 
   useEffect(() => {
     if (computerBuzzerActive) {
@@ -327,10 +381,20 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
 
   const canDrop =
     !isReadOnlySpectator &&
+    !interactionLocked &&
     !isComputerActive &&
     gameState === 'playing' &&
     !isBusy &&
+    data.dropPhase === 'ready' &&
     data.dropsRemaining > 0;
+
+  useEffect(() => {
+    const armed =
+      data.dropPhase === "ready" &&
+      data.dropsRemaining > 0 &&
+      (canDrop || isComputerActive || isReadOnlySpectator);
+    sceneRef.current?.setCarriageArmed(armed);
+  }, [canDrop, data.dropPhase, data.dropsRemaining, isComputerActive, isReadOnlySpectator, sceneEpoch]);
 
   const triggerStartFromTitle = useCallback(() => {
     audioRef.current?.unlock();
@@ -350,16 +414,18 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
     setBuzzerPressed(true);
     window.setTimeout(() => setBuzzerPressed(false), 180);
 
-    const dropPosition =
-      data.dropControlMode === 'fixed_slots'
-        ? data.dropPosition
-        : sceneRef.current?.getCurrentDropPosition() ?? 0;
-
     const slotCount = data.fixedSlotCount ?? data.machineConfig.fixedDropSlots;
     const slotIndex =
-      data.dropControlMode === 'fixed_slots'
-        ? Math.round(((dropPosition + 1) / 2) * Math.max(1, slotCount - 1))
+      data.dropControlMode === "fixed_slots"
+        ? Math.max(0, Math.min(slotCount - 1, selectedSlot))
         : undefined;
+    const rawDropPosition =
+      slotIndex !== undefined
+        ? slotCount <= 1
+          ? 0
+          : -1 + (2 * slotIndex) / (slotCount - 1)
+        : (sceneRef.current?.getCurrentDropPosition() ?? 0);
+    const dropPosition = Number.isFinite(rawDropPosition) ? rawDropPosition : 0;
 
     onDropRequestRef.current({
       gameId: data.gameId,
@@ -370,12 +436,14 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
       dropControlMode: data.dropControlMode,
       requestedAt: Date.now(),
     });
-  }, [canDrop, data]);
+  }, [canDrop, data, selectedSlot]);
 
   const isReadOnlySpectatorRef = useRef(isReadOnlySpectator);
   isReadOnlySpectatorRef.current = isReadOnlySpectator;
   const isComputerActiveRef = useRef(isComputerActive);
   isComputerActiveRef.current = isComputerActive;
+  const embeddedRef = useRef(embedded);
+  embeddedRef.current = embedded;
 
   // Unified edge-triggered keyboard handler (Enter/Space on title, Space to drop, Esc/P to pause, M mute)
   useEffect(() => {
@@ -405,6 +473,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
       }
 
       if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (embeddedRef.current) return;
         e.preventDefault();
         if (gameStateRef.current === 'playing') {
           setGameState('paused');
@@ -424,10 +493,10 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
         ) {
           e.preventDefault();
           const count = dataRef.current.fixedSlotCount ?? dataRef.current.machineConfig.fixedDropSlots;
-          const currentIdx = Math.round(((dataRef.current.dropPosition + 1) / 2) * Math.max(1, count - 1));
           const delta = e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1;
-          const nextIdx = Math.max(0, Math.min(count - 1, currentIdx + delta));
+          const nextIdx = Math.max(0, Math.min(count - 1, selectedSlotRef.current + delta));
           const nextPos = count <= 1 ? 0 : -1 + (2 * nextIdx) / (count - 1);
+          setSelectedSlot(nextIdx);
           onSelectFixedSlot?.(nextIdx, nextPos);
         }
       }
@@ -452,14 +521,17 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
   }, [triggerStartFromTitle, triggerBuzzerDrop, setGameState, onToggleMute, onSelectFixedSlot]);
 
   const slotCount = data.fixedSlotCount ?? data.machineConfig.fixedDropSlots;
-  const activeSlotIdx = Math.round(((data.dropPosition + 1) / 2) * Math.max(1, slotCount - 1));
+  const followCommittedSlot = isComputerActive || data.dropPhase !== "ready";
+  const activeSlotIdx = followCommittedSlot
+    ? Math.round(((data.dropPosition + 1) / 2) * Math.max(1, slotCount - 1))
+    : Math.max(0, Math.min(slotCount - 1, selectedSlot));
   const sortedFinalPlayers = [...data.players].sort((a, b) => b.score - a.score);
 
   return (
     <div
       className={
         embedded
-          ? "relative h-[min(78vh,920px)] w-full overflow-hidden bg-[#07090E]"
+          ? "relative h-[clamp(360px,calc(100dvh-22rem),640px)] w-full overflow-hidden bg-[#07090E]"
           : "relative h-screen w-screen overflow-hidden bg-[#07090E]"
       }
       data-testid="dropzone-root"
@@ -642,25 +714,29 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
         <>
           {!hideDefaultHud ? (
             <CoinScoringDisplay
+              embedded={embedded}
               data={data}
               popups={popups}
               lastTurnSummary={turnBanner}
               broadcastMode={broadcastMode}
               showLeaderboard={showLeaderboard}
-              muted={muted}
+              muted={audioMuted}
               lowData={lowData}
               gameMode={gameMode}
               tournament={tournament}
               onToggleBroadcast={() => onToggleBroadcast?.()}
               onToggleLeaderboard={() => setShowLeaderboard((v) => !v)}
-              onToggleMute={() => onToggleMute?.()}
+              onToggleMute={() => {
+                setCabinetMuted((value) => !value);
+                onToggleMute?.();
+              }}
               onToggleLowData={() => onToggleLowData?.()}
               onPause={() => setGameState('paused')}
               onSwitchMode={onSwitchMode}
             />
           ) : (
             /* Keep floating +1/+5/+10/+25 pit score popups visible in Broadcast Spectator Mode */
-            <div className="pointer-events-none fixed inset-x-0 bottom-[28%] sm:bottom-[32%] z-30 h-44">
+            <div className={`pointer-events-none inset-x-0 z-30 h-44 ${embedded ? "absolute bottom-[28%]" : "fixed bottom-[28%] sm:bottom-[32%]"}`}>
               {popups.map((p) => (
                 <div
                   key={p.id}
@@ -679,8 +755,10 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
           {/* PHYSICAL PLAYER BUZZER & DROP POSITIONING CONSOLE (STRICTLY HIDDEN IN SPECTATOR MODE) */}
           {gameState === 'playing' && !isReadOnlySpectator && (
             <div
-              className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-3 transition-transform duration-200 ${
-                dockExpanded ? 'bottom-[175px] sm:bottom-[152px]' : 'bottom-14 sm:bottom-16'
+              className={`pointer-events-none z-30 flex justify-center px-3 transition-transform duration-200 ${
+                embedded
+                  ? "absolute inset-x-0 bottom-4"
+                  : `fixed inset-x-0 ${dockExpanded ? "bottom-[175px] sm:bottom-[152px]" : "bottom-14 sm:bottom-16"}`
               }`}
             >
               <div className="pointer-events-auto flex flex-col sm:flex-row items-center gap-3 rounded-xl border border-[#D4AF37]/35 bg-[#090D16]/94 px-4 py-2.5 shadow-[0_14px_38px_rgba(0,0,0,0.78)] max-w-[94vw]">
@@ -690,9 +768,17 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
                     <span className="truncate max-w-[165px]">
                       {isComputerActive
                         ? computerTurnStatus ?? `${data.activePlayer.displayName} AIMING...`
-                        : data.dropControlMode === 'moving_indicator'
-                          ? 'TIMING RAIL'
-                          : `SELECT DROP SLOT (${slotCount})`}
+                        : canDrop
+                          ? data.dropControlMode === 'moving_indicator'
+                            ? 'TIMING RAIL'
+                            : `SELECT DROP SLOT (${slotCount})`
+                          : interactionLocked
+                            ? 'WAITING'
+                            : isBusy
+                              ? 'RESOLVING'
+                              : data.dropPhase === 'resolved'
+                                ? 'MATCH OVER'
+                                : 'TURN COMPLETE'}
                     </span>
                     <span className="font-mono-num text-[#F5D061]">
                       NEXT: {data.coinToDrop.pointValue} PT
@@ -731,9 +817,10 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
                             key={idx}
                             type="button"
                             tabIndex={-1}
-                            disabled={isBusy}
+                            disabled={!canDrop}
                             onClick={(e) => {
                               e.currentTarget.blur();
+                              setSelectedSlot(idx);
                               onSelectFixedSlot?.(idx, norm);
                             }}
                             aria-label={`Select Drop Position ${idx + 1}`}
@@ -782,11 +869,15 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
                         : isBusy
                           ? 'CPU DROPPING...'
                           : 'CPU AIMING...'
-                      : isBusy
-                        ? 'RESOLVING...'
-                        : data.dropsRemaining > 0
-                          ? 'DROP COIN'
-                          : 'TURN COMPLETE'}
+                      : interactionLocked
+                        ? 'WAITING'
+                        : isBusy
+                          ? 'RESOLVING...'
+                          : data.dropPhase === 'resolved'
+                            ? 'MATCH OVER'
+                            : data.dropPhase === 'ready' && data.dropsRemaining > 0
+                              ? 'DROP COIN'
+                              : 'TURN COMPLETE'}
                   </span>
                 </button>
               </div>
@@ -803,7 +894,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Game Paused"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#07090E]/82 p-4"
+          className={`${embedded ? "absolute" : "fixed"} inset-0 z-40 flex items-center justify-center bg-[#07090E]/82 p-4`}
         >
           <div className="w-full max-w-sm rounded-xl border border-[#D4AF37]/40 bg-[#0B101B] p-6 shadow-2xl">
             <h2 className="font-display text-2xl font-bold tracking-wide text-[#F5D061] mb-1">

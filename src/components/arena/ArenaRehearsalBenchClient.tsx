@@ -575,38 +575,6 @@ export function ArenaRehearsalBenchClient() {
             </button>
           )}
 
-          {activeTab === "drop_zone" && (
-            <>
-              {[0, 1, 2, 3, 4].map((lane) => (
-                <button
-                  key={lane}
-                  type="button"
-                  onClick={() => {
-                    const positions = [-0.8, -0.4, 0, 0.4, 0.8];
-                    const activeId = dropZone.state.seats[dropZone.state.activePlayerIndex]?.playerId ?? "p-ada";
-                    const replay = dropZone.state.replay;
-                    const action = dropZone.state.phase === "resolving" && replay
-                      ? { type: "ack_simulation" as const, playerId: "p-ada", simulationId: replay.simulationId }
-                      : { type: "drop" as const, playerId: activeId, dropPosition: positions[lane] ?? 0 };
-                    const dropped = applyCoinPusherAction(dropZone.state, action, {
-                      seqStart: dropZone.seq,
-                      occurredAtMs: Date.now(),
-                      clientActionId: `reh-${dropZone.seq}-${lane}`,
-                    });
-                    setDropZone((prev) => ({
-                      state: dropped.nextState,
-                      events: [...prev.events, ...dropped.events],
-                      seq: prev.seq + dropped.events.length,
-                    }));
-                  }}
-                  className="trc-btn-quiet inline-flex min-h-11 items-center px-3 text-xs"
-                >
-                  Drop Lane {lane + 1}
-                </button>
-              ))}
-            </>
-          )}
-
           {activeTab === "roll_and_drop" && (
             <>
               <button
@@ -732,6 +700,53 @@ export function ArenaRehearsalBenchClient() {
         bracketNodes={bracketNodes}
         onModeChange={setMode}
         onRequestResync={() => setSimulateSeqGap(false)}
+        viewerUserId={activeTab === "drop_zone" ? "p-ada" : undefined}
+        onDropZoneDrop={(dropPosition, slotIndex) => {
+          setDropZone((prev) => {
+            const activeId = prev.state.seats[prev.state.activePlayerIndex]?.playerId;
+            if (prev.state.phase !== "awaiting_drop" || activeId !== "p-ada") return prev;
+            try {
+              const dropped = applyCoinPusherAction(
+                prev.state,
+                { type: "drop", playerId: "p-ada", dropPosition, ...(slotIndex !== undefined ? { slotIndex } : {}) },
+                { seqStart: prev.seq, occurredAtMs: Date.now(), clientActionId: `reh-drop-${prev.seq}` },
+              );
+              return { state: dropped.nextState, events: [...prev.events, ...dropped.events], seq: prev.seq + dropped.events.length };
+            } catch {
+              return prev;
+            }
+          });
+        }}
+        onDropZoneAck={(simulationId) => {
+          setDropZone((prev) => {
+            if (prev.state.phase !== "resolving" || prev.state.replay?.simulationId !== simulationId) return prev;
+            try {
+              const acked = applyCoinPusherAction(
+                prev.state,
+                { type: "ack_simulation", playerId: "p-ada", simulationId },
+                { seqStart: prev.seq, occurredAtMs: Date.now(), clientActionId: `reh-ack-${simulationId}` },
+              );
+              return { state: acked.nextState, events: [...prev.events, ...acked.events], seq: prev.seq + acked.events.length };
+            } catch {
+              return prev;
+            }
+          });
+        }}
+        onDropZoneReleaseComputer={() => {
+          setDropZone((prev) => {
+            if (prev.state.phase !== "computer_aiming") return prev;
+            try {
+              const released = applyCoinPusherAction(
+                prev.state,
+                { type: "release_computer", playerId: "p-ada" },
+                { seqStart: prev.seq, occurredAtMs: Date.now(), clientActionId: `reh-cpu-${prev.state.turnId}` },
+              );
+              return { state: released.nextState, events: [...prev.events, ...released.events], seq: prev.seq + released.events.length };
+            } catch {
+              return prev;
+            }
+          });
+        }}
       />
     </div>
   );

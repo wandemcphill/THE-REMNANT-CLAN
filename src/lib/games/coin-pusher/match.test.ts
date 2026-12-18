@@ -9,13 +9,17 @@ import { DeterministicSimulationController } from "./engine/DeterministicSimulat
 import { DEMO_SCENARIOS, createInitialPusherState } from "./engine/scenarios";
 import {
   applyCoinPusherAction,
+  coinPusherWinnerForPayout,
   createCoinPusherMatch,
   hashInviteCode,
+  projectCoinPusherState,
+  pusherConfigFor,
   type CoinPusherAction,
   type CoinPusherMatchState,
   type CoinPusherSeat,
 } from "./match";
 import { DROP_ZONE_COMPUTER_ID } from "./rules";
+import { buildCoinPusherTurnState, buildDropZoneVisualData } from "./view";
 
 const ada: CoinPusherSeat = {
   playerId: "p-ada",
@@ -72,6 +76,89 @@ describe("coin pusher match authority", { timeout: 30_000 }, () => {
       }
     }
     expect(() => act(dropped.nextState, { type: "drop", playerId: "p-tunde", dropPosition: 0 }, "drop-2")).toThrow(/not your turn|already being resolved/i);
+  });
+
+  it("keeps the score and shelf on the pre-drop picture until the fall is shown", () => {
+    const start = table();
+    const dropped = act(start, { type: "drop", playerId: "p-ada", dropPosition: 0.1 }, "drop-hold-score");
+    const held = buildDropZoneVisualData(dropped.nextState, null, { holdOutcome: true });
+    const shown = buildDropZoneVisualData(dropped.nextState, null);
+    expect(held.currentScore).toBe(start.scores["p-ada"]);
+    expect(held.turnTotal).toBe(0);
+    expect(held.dropsRemaining).toBe(start.dropsRemaining);
+    expect(held.players[0]?.score).toBe(start.scores["p-ada"]);
+    expect(held.boardState.coins.map((coin) => coin.coinId)).toEqual(start.board.coins.map((coin) => coin.coinId));
+    expect(held.pusherState.phase).toBeCloseTo(start.pusher.phase, 5);
+    expect(shown.currentScore).toBe(dropped.nextState.scores["p-ada"]);
+    expect(shown.dropsRemaining).toBe(dropped.nextState.dropsRemaining);
+    expect(shown.turnTotal).toBe(dropped.nextState.turnPoints);
+    expect(shown.boardState.coins.map((coin) => coin.coinId)).toEqual(
+      dropped.nextState.board.coins.map((coin) => coin.coinId),
+    );
+    const turn = buildCoinPusherTurnState(dropped.nextState, { holdOutcome: true });
+    expect(turn.currentScore).toBe(start.scores["p-ada"]);
+    expect(turn.dropsRemaining).toBe(start.dropsRemaining);
+    expect(turn.turnTotal).toBe(0);
+    expect(turn.collectedThisTurn).toEqual([]);
+    const playback = {
+      simulationId: dropped.nextState.replay?.simulationId ?? "",
+      frames: [
+        { time: 0, pusherZ: 0, pusherPhase: 0, pusherDirection: "forward" as const, coins: [] },
+        { time: 1, pusherZ: 0.2, pusherPhase: 0.2, pusherDirection: "forward" as const, coins: [] },
+      ],
+      coinEvents: [],
+    };
+    const playing = buildDropZoneVisualData(dropped.nextState, playback, { holdOutcome: true });
+    const finished = buildDropZoneVisualData(dropped.nextState, playback, { holdOutcome: false });
+    expect(playing.simulationFrames?.length).toBe(2);
+    expect(playing.boardState.coins.map((coin) => coin.coinId)).toEqual(start.board.coins.map((coin) => coin.coinId));
+    expect(finished.simulationFrames).toBeUndefined();
+    expect(finished.currentScore).toBe(dropped.nextState.scores["p-ada"]);
+    expect(finished.boardState.coins.map((coin) => coin.coinId)).toEqual(
+      dropped.nextState.board.coins.map((coin) => coin.coinId),
+    );
+  });
+
+  it("replays a serialized snapshot into the same collection the server committed", () => {
+    const dropped = act(table(), { type: "drop", playerId: "p-ada", dropPosition: 0.15 }, "drop-json");
+    const projected = projectCoinPusherState(dropped.nextState, "full_broadcast");
+    const replay = JSON.parse(JSON.stringify(projected.replay)) as NonNullable<typeof projected.replay>;
+    const again = DeterministicSimulationController.simulateDrop({
+      simulationId: replay.simulationId,
+      dropId: replay.dropId,
+      simulationSeed: replay.simulationSeed,
+      dropPosition: replay.dropPosition,
+      playerId: replay.playerId,
+      coinToDrop: replay.coinToDrop,
+      boardState: replay.initialBoard,
+      pusherState: replay.initialPusher,
+      pusherConfig: pusherConfigFor(projected.rules),
+      machineConfig: DEFAULT_MACHINE_CONFIG,
+      trajectoryConfig: DEFAULT_TRAJECTORY_CONFIG,
+    });
+    expect([...again.collectedCoinIds].sort()).toEqual([...replay.collectedCoinIds].sort());
+    expect(again.frames.length).toBeGreaterThan(1);
+  });
+
+  it("starts a drop from the committed pusher pose after time has passed", () => {
+    const start = createCoinPusherMatch({
+      matchId: "dz-pusher-hold",
+      mode: "public",
+      nowMs: 10_000,
+      rules: { dropsPerTurn: 1, rounds: 1 },
+      seats: [ada, tunde],
+    });
+    const atMs = 10_000 + 1_900;
+    const dropped = applyCoinPusherAction(start, { type: "drop", playerId: "p-ada", dropPosition: 0.2 }, {
+      seqStart: 2,
+      occurredAtMs: atMs,
+      clientActionId: "drop-hold",
+    });
+    const replay = dropped.nextState.replay;
+    expect(replay?.initialPusher.phase).toBeCloseTo(start.pusher.phase, 5);
+    expect(replay?.initialPusher.zPosition).toBeCloseTo(start.pusher.zPosition, 5);
+    expect(dropped.nextState.pusher.phase).not.toBeCloseTo(start.pusher.phase, 2);
+    expect(dropped.nextState.pusherAtMs).toBe(atMs + Math.round(DEFAULT_TRAJECTORY_CONFIG.durationSeconds * 1000));
   });
 
   it("awards 1 + 5 + 10 + 25 when those denominations fall", () => {
@@ -189,6 +276,20 @@ describe("coin pusher match authority", { timeout: 30_000 }, () => {
         "forged",
       ),
     ).toThrow(/cannot submit scores/i);
+  });
+
+  it("lets only the player who dropped acknowledge the result", () => {
+    const start = table();
+    const dropped = act(start, { type: "drop", playerId: "p-ada", dropPosition: 0.05 }, "drop-ack-owner");
+    const simulationId = dropped.nextState.replay?.simulationId ?? "";
+    expect(() =>
+      act(dropped.nextState, { type: "ack_simulation", playerId: "p-tunde", simulationId }, "ack-other"),
+    ).toThrow(/who dropped/i);
+    const acked = act(dropped.nextState, { type: "ack_simulation", playerId: "p-ada", simulationId }, "ack-owner");
+    expect(acked.nextState.seats[acked.nextState.activePlayerIndex]?.playerId).toBe("p-tunde");
+    expect(acked.nextState.board.coins.map((coin) => coin.coinId)).toEqual(
+      dropped.nextState.board.coins.map((coin) => coin.coinId),
+    );
   });
 
   it("acknowledges a drop once, then gives the same board to the next player", () => {
@@ -323,6 +424,16 @@ describe("coin pusher match authority", { timeout: 30_000 }, () => {
       "dz-private",
     );
     expect(allowed.status).toBe(200);
+    const replayDenied = await handlers.getReplay(
+      new Request("http://localhost/api/arena/matches/dz-private/replay"),
+      "dz-private",
+    );
+    expect(replayDenied.status).toBe(403);
+    const replayAllowed = await handlers.getReplay(
+      new Request(`http://localhost/api/arena/matches/dz-private/replay?invite=${code}`),
+      "dz-private",
+    );
+    expect(replayAllowed.status).toBe(200);
     const control = await handlers.dispatchAction(
       new Request("http://localhost/api/arena/matches/dz-private/actions", {
         method: "POST",
@@ -367,5 +478,194 @@ describe("coin pusher match authority", { timeout: 30_000 }, () => {
     expect(after.engine.state.phase).toBe("awaiting_drop");
     expect(after.engine.state.activePlayerIndex).toBe(1);
     expect(after.engine.state.scores["p-ada"]).toBe(score);
+  });
+
+  it("releases each later computer drop in the same turn", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const state = createCoinPusherMatch({
+      matchId: "dz-cpu-drops",
+      mode: "solo",
+      ranked: false,
+      nowMs: 1_000,
+      rules: { dropsPerTurn: 2, rounds: 1 },
+      seats: [
+        ada,
+        {
+          playerId: DROP_ZONE_COMPUTER_ID,
+          displayName: "NEXUS-9",
+          initials: "N9",
+          accentColor: "#10B981",
+          isComputer: true,
+          difficulty: "normal",
+        },
+      ],
+    });
+    await service.registerMatch({
+      matchId: state.matchId,
+      status: "live",
+      initialEngine: { gameType: "drop_zone", state, seq: 1 },
+    });
+
+    const read = async () => {
+      const record = await service.getMatchRecord(state.matchId);
+      if (record?.engine.gameType !== "drop_zone") throw new Error("missing drop zone");
+      return record.engine.state;
+    };
+
+    for (const id of ["human-1", "human-2"]) {
+      const before = await read();
+      await service.dispatchCommand({
+        matchId: state.matchId,
+        clientActionId: id,
+        occurredAtMs: before.phaseStartedAtMs + 1_000,
+        action: { gameType: "drop_zone", type: "drop", playerId: "p-ada", dropPosition: 0.15 },
+      });
+      const resolving = await read();
+      await service.getViewerSnapshot({
+        matchId: state.matchId,
+        nowMs: resolving.phaseStartedAtMs + 8_000,
+        mode: "full_broadcast",
+        viewerRole: "contestant",
+        viewerUserId: "p-ada",
+      });
+    }
+
+    const aiming = await read();
+    expect(aiming.phase).toBe("computer_aiming");
+    expect(aiming.dropsRemaining).toBe(2);
+    const shelfIds = aiming.board.coins.map((coin) => coin.coinId);
+
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: aiming.phaseStartedAtMs + 8_000,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "p-ada",
+    });
+    const first = await read();
+    expect(first.phase).toBe("resolving");
+    expect(first.replay?.playerId).toBe(DROP_ZONE_COMPUTER_ID);
+
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: first.phaseStartedAtMs + 8_000,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "p-ada",
+    });
+    const secondAim = await read();
+    expect(secondAim.phase).toBe("computer_aiming");
+    expect(secondAim.dropsRemaining).toBe(1);
+
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: secondAim.phaseStartedAtMs + 8_000,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "p-ada",
+    });
+    const second = await read();
+    expect(second.phase).toBe("resolving");
+    expect(second.replay?.playerId).toBe(DROP_ZONE_COMPUTER_ID);
+    expect(second.replay?.simulationId).not.toBe(first.replay?.simulationId);
+    expect(second.history.filter((drop) => drop.playerId === DROP_ZONE_COMPUTER_ID)).toHaveLength(2);
+    const removed = new Set(second.board.collectedCoinIds);
+    expect(shelfIds.filter((id) => !removed.has(id)).every((id) => second.board.coins.some((coin) => coin.coinId === id))).toBe(true);
+  });
+
+  it("plays a solo match to completion on the shared board", async () => {
+    const service = new ArenaServerService(new InMemoryArenaStore());
+    const state = createCoinPusherMatch({
+      matchId: "dz-solo-full",
+      mode: "solo",
+      ranked: false,
+      nowMs: 1_000,
+      rules: { dropsPerTurn: 1, rounds: 1 },
+      seats: [
+        ada,
+        {
+          playerId: DROP_ZONE_COMPUTER_ID,
+          displayName: "NEXUS-9",
+          initials: "N9",
+          accentColor: "#10B981",
+          isComputer: true,
+          difficulty: "normal",
+        },
+      ],
+    });
+    await service.registerMatch({
+      matchId: state.matchId,
+      status: "live",
+      initialEngine: { gameType: "drop_zone", state, seq: 1 },
+    });
+
+    await service.dispatchCommand({
+      matchId: state.matchId,
+      clientActionId: "solo-full-drop",
+      occurredAtMs: 2_000,
+      action: { gameType: "drop_zone", type: "drop", playerId: "p-ada", dropPosition: -0.35 },
+    });
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: 12_000,
+      mode: "full_broadcast",
+      viewerRole: "contestant",
+      viewerUserId: "p-ada",
+    });
+    const aiming = await service.getMatchRecord(state.matchId);
+    if (aiming?.engine.gameType !== "drop_zone") throw new Error("missing solo match");
+    expect(aiming.engine.state.phase).toBe("computer_aiming");
+    const intent = aiming.engine.state.computerIntent;
+    expect(intent?.dropPosition).toEqual(expect.any(Number));
+
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: 12_000 + 7_000,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    const stillAiming = await service.getMatchRecord(state.matchId);
+    if (stillAiming?.engine.gameType !== "drop_zone") throw new Error("missing solo match");
+    expect(stillAiming.engine.state.phase).toBe("computer_aiming");
+
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: 12_000 + 8_000,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    const resolving = await service.getMatchRecord(state.matchId);
+    if (resolving?.engine.gameType !== "drop_zone") throw new Error("missing solo match");
+    expect(resolving.engine.state.phase).toBe("resolving");
+    expect(resolving.engine.state.replay?.playerId).toBe(DROP_ZONE_COMPUTER_ID);
+    expect(resolving.engine.state.replay?.dropPosition).toBe(intent?.dropPosition);
+    expect(resolving.engine.state.scores[DROP_ZONE_COMPUTER_ID]).toBe(resolving.engine.state.replay?.pointsEarned);
+
+    await service.getViewerSnapshot({
+      matchId: state.matchId,
+      nowMs: 12_000 + 8_000 + 8_000,
+      mode: "full_broadcast",
+      viewerRole: "spectator",
+    });
+    const done = await service.getMatchRecord(state.matchId);
+    if (done?.engine.gameType !== "drop_zone") throw new Error("missing solo match");
+    expect(done.engine.state.status).toBe("completed");
+    expect(done.status).toBe("completed");
+    expect(coinPusherWinnerForPayout(done.engine.state)).toBeNull();
+    const seen = new Set<string>();
+    for (const drop of done.engine.state.history) {
+      expect(drop.pointsAwarded).toBe(drop.pointValues.reduce((sum, value) => sum + value, 0));
+      for (const coinId of drop.collectedCoinIds) {
+        expect(seen.has(coinId)).toBe(false);
+        seen.add(coinId);
+        expect(done.engine.state.board.coins.some((coin) => coin.coinId === coinId)).toBe(false);
+      }
+    }
+    expect(done.engine.state.scores["p-ada"]).toBe(
+      done.engine.state.history.filter((drop) => drop.playerId === "p-ada").reduce((sum, drop) => sum + drop.pointsAwarded, 0),
+    );
+    expect(done.engine.state.scores[DROP_ZONE_COMPUTER_ID]).toBe(
+      done.engine.state.history.filter((drop) => drop.playerId === DROP_ZONE_COMPUTER_ID).reduce((sum, drop) => sum + drop.pointsAwarded, 0),
+    );
   });
 });

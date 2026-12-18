@@ -31,19 +31,28 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [privateMatchId, setPrivateMatchId] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState("");
   const [joinId, setJoinId] = useState("");
   const [live, setLive] = useState<LiveMatch[]>([]);
+  const [storageNote, setStorageNote] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch("/api/arena/drop-zone", { cache: "no-store" });
-        const data = (await res.json()) as { matches?: LiveMatch[] };
-        if (!cancelled && Array.isArray(data.matches)) setLive(data.matches);
+        const data = (await res.json()) as { matches?: LiveMatch[]; error?: string };
+        if (cancelled) return;
+        if (!res.ok) {
+          setStorageNote(data.error || "Drop Zone tables are unavailable.");
+          setLive([]);
+          return;
+        }
+        setStorageNote(null);
+        if (Array.isArray(data.matches)) setLive(data.matches);
       } catch {
-        if (!cancelled) setLive([]);
+        if (!cancelled) setStorageNote("Drop Zone tables are unavailable.");
       }
     })();
     return () => {
@@ -58,18 +67,41 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
     }
     setBusy(label);
     setError(null);
+    const requestedMatchId = typeof body.matchId === "string" ? body.matchId : "";
+    const requestedCode = typeof body.inviteCode === "string" ? body.inviteCode.trim() : "";
+    if (requestedMatchId && requestedCode) {
+      try {
+        sessionStorage.setItem(`trc-dz-invite:${requestedMatchId}`, requestedCode);
+      } catch {
+        setInviteCode(requestedCode);
+        setPrivateMatchId(requestedMatchId);
+      }
+    }
     try {
       const data = await postDropZone(body);
-      if (data.inviteCode) setInviteCode(data.inviteCode);
+      if (data.inviteCode && data.matchId) {
+        try {
+          sessionStorage.setItem(`trc-dz-invite:${data.matchId}`, data.inviteCode);
+        } catch {
+          setInviteCode(data.inviteCode);
+          setPrivateMatchId(data.matchId);
+          return;
+        }
+      }
       if (data.matchId) router.push(`/arena/${data.matchId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Drop Zone could not start");
+      const message = err instanceof Error ? err.message : "Drop Zone could not start";
+      if (requestedMatchId && /not open|full/i.test(message)) {
+        router.push(`/arena/${requestedMatchId}`);
+        return;
+      }
+      setError(message);
     } finally {
       setBusy(null);
     }
   }
 
-  const watching = live.filter((match) => match.status === "live" && match.mode !== "private");
+  const watching = live.filter((match) => match.mode === "public" && match.status !== "completed");
 
   return (
     <div className="space-y-8">
@@ -83,9 +115,20 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
 
       {error ? <p className="rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">{error}</p> : null}
       {inviteCode ? (
-        <p className="rounded-xl border border-[var(--trc-gold)]/40 px-4 py-3 text-sm">
-          Private room code: <strong>{inviteCode}</strong>
-        </p>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--trc-gold)]/40 px-4 py-3 text-sm">
+          <p>
+            Private room code: <strong>{inviteCode}</strong>
+          </p>
+          {privateMatchId ? (
+            <button
+              type="button"
+              className="trc-gold-btn min-h-11 rounded-xl px-4 text-sm"
+              onClick={() => router.push(`/arena/${privateMatchId}`)}
+            >
+              Enter room
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -134,16 +177,30 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
         </section>
 
         <section className="trc-sheet space-y-4 rounded-2xl p-5">
-          <h2 className="font-display text-lg font-bold">Watch live</h2>
-          <p className="text-sm text-[var(--trc-ink-soft)]">Follow a match that is already moving. Spectators cannot drop coins or change the board.</p>
-          {watching.length === 0 ? <p className="text-sm text-[var(--trc-ink-soft)]">No public Drop Zone matches are live right now.</p> : null}
+          <h2 className="font-display text-lg font-bold">Public tables</h2>
+          <p className="text-sm text-[var(--trc-ink-soft)]">
+            Sit at an open table, or watch one that is already full. Spectators cannot drop coins or change the board.
+          </p>
+          {storageNote ? <p className="text-sm text-rose-200">{storageNote}</p> : null}
+          {!storageNote && watching.length === 0 ? <p className="text-sm text-[var(--trc-ink-soft)]">No public Drop Zone tables are open right now.</p> : null}
           <ul className="space-y-2">
             {watching.map((match) => (
               <li key={match.matchId}>
-                <button type="button" className="trc-btn-quiet min-h-11 w-full rounded-xl px-3 text-left text-sm" onClick={() => router.push(`/arena/${match.matchId}`)}>
-                  <span className="font-semibold capitalize">{match.mode}</span>
+                <button
+                  type="button"
+                  className="trc-btn-quiet min-h-11 w-full rounded-xl px-3 text-left text-sm"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    if (match.openSeat) {
+                      void start(`sit:${match.matchId}`, { mode: "join", matchId: match.matchId });
+                      return;
+                    }
+                    router.push(`/arena/${match.matchId}`);
+                  }}
+                >
+                  <span className="font-semibold">{match.openSeat ? "Sit down" : "Watch"}</span>
                   <span className="mt-1 block text-xs text-[var(--trc-ink-soft)]">
-                    {match.players.map((player) => `${player.displayName} ${player.score}`).join(" · ") || "Waiting"}
+                    {match.players.map((player) => `${player.displayName} ${player.score}`).join(" · ") || "Waiting for a player"}
                   </span>
                 </button>
               </li>

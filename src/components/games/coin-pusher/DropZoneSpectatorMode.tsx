@@ -30,6 +30,9 @@ export interface DropZoneSpectatorModeProps {
   onToggleLowData?: () => void;
   onSwitchMode?: () => void;
   embedded?: boolean;
+  computerAimTarget?: number | null;
+  computerTurnStatus?: string | null;
+  computerBuzzerActive?: boolean;
   children?: React.ReactNode;
 }
 
@@ -55,6 +58,9 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
   onToggleLowData,
   onSwitchMode,
   embedded = false,
+  computerAimTarget = null,
+  computerTurnStatus = null,
+  computerBuzzerActive = false,
   children,
 }) => {
   const directorRef = useRef<DropZoneCameraDirector>(new DropZoneCameraDirector('studio', 550));
@@ -144,13 +150,15 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
       dropId: data.simulationId,
       dropPosition: data.dropPosition,
       dropControlMode: data.dropControlMode,
+      fixedSlotCount: data.fixedSlotCount,
       coinToDrop: data.coinToDrop,
       dropPhase: data.turnState.dropPhase,
       boardState: data.boardState,
       initialBoardState: data.initialBoardState,
       pusherState: data.pusherState,
-      pusherConfig: DEFAULT_PUSHER_CONFIG,
-      machineConfig: DEFAULT_MACHINE_CONFIG,
+      pusherAtMs: data.pusherAtMs,
+      pusherConfig: data.pusherConfig ?? DEFAULT_PUSHER_CONFIG,
+      machineConfig: data.machineConfig ?? DEFAULT_MACHINE_CONFIG,
       collectedCoinIds: data.collectedCoinIds,
       collectedCoins: data.collectedCoins,
       pointsEarned: data.pointsEarned,
@@ -159,7 +167,7 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
       resultRevealAuthorised: data.resultRevealAuthorised,
       simulationId: data.simulationId,
       simulationSeed: data.simulationSeed,
-      trajectoryConfig: DEFAULT_TRAJECTORY_CONFIG,
+      trajectoryConfig: data.trajectoryConfig ?? DEFAULT_TRAJECTORY_CONFIG,
       coinEvents: data.coinEvents,
       animationPhase: data.simulationId ? 'upper_descent' : 'idle',
       simulationFrames: data.simulationFrames,
@@ -172,7 +180,7 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
       data-testid="dropzone-spectator-mode"
       data-spectator-id={data.spectator.spectatorId}
       data-spectator-readonly={String(data.spectator.isReadOnly)}
-      className={embedded ? "relative h-[min(78vh,920px)] w-full overflow-hidden" : "relative h-screen w-screen overflow-hidden"}
+      className={embedded ? "relative h-[clamp(360px,calc(100dvh-22rem),640px)] w-full overflow-hidden" : "relative h-screen w-screen overflow-hidden"}
     >
       <DropZoneVisual
         data={visualData}
@@ -188,6 +196,9 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
         broadcastMode={true}
         dockExpanded={dockExpanded}
         embedded={embedded}
+        computerAimTarget={computerAimTarget}
+        computerTurnStatus={computerTurnStatus}
+        computerBuzzerActive={computerBuzzerActive}
         onDropRequest={blockedDropRequest}
         onSimulationComplete={onSimulationComplete}
         onGameEvent={handleSceneGameEvent}
@@ -204,6 +215,7 @@ export const DropZoneSpectatorMode: React.FC<DropZoneSpectatorModeProps> = ({
           onToggleLowData={() => onToggleLowData?.()}
           onSwitchMode={onSwitchMode}
           dockExpanded={dockExpanded}
+          embedded={embedded}
         />
         {children}
       </DropZoneVisual>

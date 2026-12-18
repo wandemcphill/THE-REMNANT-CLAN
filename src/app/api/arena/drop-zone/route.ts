@@ -61,7 +61,7 @@ export async function GET() {
     const record = await service.getMatchRecord(match.matchId);
     if (!record || record.engine.gameType !== "drop_zone") continue;
     const state = record.engine.state;
-    if (state.mode === "private") continue;
+    if (state.mode !== "public" || state.status === "completed") continue;
     matches.push({
       matchId: match.matchId,
       mode: state.mode,
@@ -84,10 +84,8 @@ export async function POST(request: Request) {
   if (!dropZonePlayEnabled()) {
     return NextResponse.json({ error: "Drop Zone is not available." }, { status: 403 });
   }
-  const auth = await resolveNextRequestArenaAuth();
-  if (!auth.userId) {
-    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  }
+  const body = await request.json().catch(() => null);
+  const mode = typeof body?.mode === "string" ? body.mode : "";
   let service;
   try {
     service = getRuntimeArenaService();
@@ -95,8 +93,10 @@ export async function POST(request: Request) {
     return arenaStorageUnavailableResponse(err);
   }
 
-  const body = await request.json().catch(() => null);
-  const mode = typeof body?.mode === "string" ? body.mode : "";
+  const auth = await resolveNextRequestArenaAuth();
+  if (!auth.userId) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
   const seat = await memberSeat(auth.userId);
 
   if (mode === "join") {
@@ -188,6 +188,7 @@ export async function POST(request: Request) {
   const state = createCoinPusherMatch({
     matchId,
     mode,
+    nowMs: Date.now(),
     ...(mode === "solo" ? { ranked: false } : {}),
     seats,
     ...(code ? { inviteCodeHash: hashInviteCode(code) } : {}),

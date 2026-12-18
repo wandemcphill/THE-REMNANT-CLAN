@@ -15,6 +15,9 @@ import { ChaseStudioHost } from "@/components/games/ChaseStudioHost";
 import type { ChasePlayerIdentity } from "@/components/games/ChaseStage";
 import { DiceRaceStage } from "@/components/games/DiceRaceStage";
 import { CoinPusherStage } from "@/components/games/coin-pusher/CoinPusherStage";
+import { isCoinPusherMatchState, isDropZoneComputer } from "@/lib/games/coin-pusher/match";
+import { dropZoneEventDetail } from "@/lib/games/coin-pusher/view";
+import { resolvePublicMediaUrl } from "@/lib/public-profile";
 import { DropZoneStage } from "@/components/games/DropZoneStage";
 import { GiftStageOverlayHost } from "@/components/gifts/GiftStageOverlayHost";
 import { PenaltyClashStage } from "@/components/games/PenaltyClashStage";
@@ -56,7 +59,7 @@ export interface LiveArenaSpectatorShellProps {
   onQuizBuzz?: () => void;
   /** Quiz Show studio stage: contestant locked an option (`kind` selects the server action). */
   onQuizAnswer?: (optionIndex: number, kind: "turn" | "buzz") => void;
-  onDropZoneDrop?: (dropPosition: number, slotIndex?: number) => void;
+  onDropZoneDrop?: (dropPosition: number, slotIndex?: number) => void | Promise<void>;
   onDropZoneAck?: (simulationId: string) => void;
   onDropZoneReleaseComputer?: () => void;
   dropZoneReadOnly?: boolean;
@@ -132,9 +135,73 @@ export function LiveArenaSpectatorShell({
   }
 
   const nameOf = (id: string) => playerNames[id] || id.slice(0, 8);
-  const scores = Object.entries(stage.projection.scores).sort(([, a], [, b]) => b - a);
+  const [scoreHold, setScoreHold] = useState<{
+    playerId: string;
+    points: number;
+    simulationId: string;
+    dropId: string;
+  } | null>(null);
+  const timelineEvents = derived.orderedEvents.filter((evt) => {
+    if (!scoreHold) return true;
+    const payload = evt.payload as { simulationId?: unknown };
+    if (evt.type === "drop.token_landed" && payload.simulationId === scoreHold.simulationId) return false;
+    if (evt.type === "score.updated" && evt.idempotencyKey === `${evt.matchId}:${scoreHold.dropId}:score`) {
+      return false;
+    }
+    return true;
+  });
+  const scores = Object.entries(stage.projection.scores)
+    .map(([uid, score]) => {
+      const shown = scoreHold?.playerId === uid ? Math.max(0, score - scoreHold.points) : score;
+      return [uid, shown] as const;
+    })
+    .sort(([, a], [, b]) => b - a);
   const isCompleted = stage.projection.status === "completed";
   const winnerId = stage.projection.winnerId;
+  const coinPusherTable =
+    stage.gameType === "drop_zone" && !("board" in stage) && isCoinPusherMatchState(stage.state);
+  const scoreboard =
+    scores.length > 0 ? (
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Scoreboard">
+        {scores.map(([uid, score]) => {
+          const eliminated = stage.projection.eliminatedUserIds.includes(uid);
+          const isWinner = Boolean(winnerId && uid === winnerId);
+          const machine = isDropZoneComputer(uid);
+          const avatarUrl = machine ? null : resolvePublicMediaUrl(profilesById?.[uid]?.avatar_url);
+          const label = `${isWinner ? "★ " : ""}${nameOf(uid)}`;
+          return (
+            <li
+              key={uid}
+              className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs ${
+                isWinner
+                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-50"
+                  : eliminated
+                    ? "border-rose-500/30 bg-rose-950/20 text-zinc-400 line-through"
+                    : "border-white/10 bg-white/[0.03] text-zinc-100"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                ) : null}
+                {onOpenProfile && !machine ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenProfile(uid)}
+                    className="truncate font-semibold text-left hover:text-amber-300 transition-colors cursor-pointer"
+                  >
+                    {label}
+                  </button>
+                ) : (
+                  <span className="truncate font-semibold">{label}</span>
+                )}
+              </span>
+              <span className="font-mono font-bold tabular-nums text-amber-300">{score}</span>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
 
   return (
     <div
@@ -187,7 +254,9 @@ export function LiveArenaSpectatorShell({
               </span>
             )}
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--trc-ink)]">{title}</h2>
+          {coinPusherTable ? null : (
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--trc-ink)]">{title}</h2>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -278,44 +347,8 @@ export function LiveArenaSpectatorShell({
         </section>
       ) : null}
 
-      {/* Scoreboard Strip */}
-      {scores.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Scoreboard">
-          {scores.map(([uid, score]) => {
-            const eliminated = stage.projection.eliminatedUserIds.includes(uid);
-            const isWinner = Boolean(winnerId && uid === winnerId);
-            return (
-              <li
-                key={uid}
-                className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-xs ${
-                  isWinner
-                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-50"
-                    : eliminated
-                      ? "border-rose-500/30 bg-rose-950/20 text-zinc-400 line-through"
-                      : "border-white/10 bg-white/[0.03] text-zinc-100"
-                }`}
-              >
-                {onOpenProfile ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenProfile(uid)}
-                    className="truncate font-semibold text-left hover:text-amber-300 transition-colors cursor-pointer"
-                  >
-                    {isWinner ? "★ " : ""}
-                    {nameOf(uid)}
-                  </button>
-                ) : (
-                  <span className="truncate font-semibold">
-                    {isWinner ? "★ " : ""}
-                    {nameOf(uid)}
-                  </span>
-                )}
-                <span className="font-mono font-bold tabular-nums text-amber-300">{score}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      {/* Scoreboard sits under the coin pusher so the buzzer stays in view. */}
+      {coinPusherTable ? null : scoreboard}
 
       {/* Hold all game renderers while a newer state is inside the spectator delay window. */}
       {stage.projection.broadcastPending ? (
@@ -381,7 +414,7 @@ export function LiveArenaSpectatorShell({
             activeUserId={viewerUserId}
             lastRollSummary={stage.lastRollSummary}
           />
-        ) : stage.gameType === "drop_zone" && !("board" in stage) ? (
+        ) : stage.gameType === "drop_zone" && !("board" in stage) && isCoinPusherMatchState(stage.state) ? (
           <CoinPusherStage
             state={stage.state}
             viewerUserId={viewerUserId}
@@ -391,7 +424,10 @@ export function LiveArenaSpectatorShell({
             onDrop={(dropPosition, slotIndex) => onDropZoneDrop?.(dropPosition, slotIndex)}
             onAck={(simulationId) => onDropZoneAck?.(simulationId)}
             onReleaseComputer={() => onDropZoneReleaseComputer?.()}
+            onOutcomeHold={setScoreHold}
           />
+        ) : stage.gameType === "drop_zone" && !("board" in stage) ? (
+          <p className="px-4 py-6 text-sm text-white/70">This Drop Zone table is from the older shelf and cannot be opened on the coin pusher.</p>
         ) : stage.gameType === "roll_and_drop" && !("board" in stage) ? (
           <DropZoneStage
             state={stage.state.deck}
@@ -518,6 +554,7 @@ export function LiveArenaSpectatorShell({
         </aside>
       )}
 
+      {coinPusherTable ? scoreboard : null}
       </>
       )}
 
@@ -532,29 +569,33 @@ export function LiveArenaSpectatorShell({
       )}
 
       {/* Compact Event Feed */}
-      {derived.orderedEvents.length > 0 && (
+      {timelineEvents.length > 0 && (
         <section className="trc-sheet rounded-2xl p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--trc-ink-muted)]">
-            Verified Match Timeline ({derived.orderedEvents.length})
+            Verified Match Timeline ({timelineEvents.length})
           </h3>
           <ul className="trc-hairline-list text-xs text-[var(--trc-ink-muted)] max-h-48 overflow-y-auto">
-            {derived.orderedEvents
+            {timelineEvents
               .slice()
               .reverse()
               .slice(0, mode === "low_data" ? 8 : 20)
-              .map((evt) => (
+              .map((evt) => {
+                const detail = dropZoneEventDetail(evt);
+                return (
                 <li
                   key={evt.eventId}
                   className="trc-hairline-item flex items-center justify-between gap-2 py-1.5"
                 >
                   <span className="font-mono text-[var(--trc-ink)]">
                     #{evt.seq} · {evt.type}
+                    {detail ? ` · ${detail}` : ""}
                   </span>
                   <span className="text-[11px] text-[var(--trc-ink-muted)]">
                     {new Date(evt.occurredAtMs).toISOString().slice(11, 19)} UTC
                   </span>
                 </li>
-              ))}
+                );
+              })}
           </ul>
         </section>
       )}

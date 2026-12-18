@@ -163,6 +163,14 @@ export function participantIdsForEngine(engine: OrchestratedEngineState): Set<st
   return ids;
 }
 
+function privateDropZoneDenied(engine: OrchestratedEngineState, auth: ArenaRequestAuth, invite: string): boolean {
+  if (engine.gameType !== "drop_zone" || engine.state.mode !== "private") return false;
+  if (auth.isStaff) return false;
+  if (auth.userId && participantIdsForEngine(engine).has(auth.userId)) return false;
+  const expected = engine.state.inviteCodeHash;
+  return !invite || !expected || hashInviteCode(invite) !== expected;
+}
+
 function hardenActionRngSeed(
   action: ArenaCommandAction,
   matchId: string,
@@ -476,16 +484,10 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
           return NextResponse.json({ error: "This Penalty Clash match is private." }, { status: 403 });
         }
         if (
-          snapshotRecord?.engine.gameType === "drop_zone" &&
-          snapshotRecord.engine.state.mode === "private" &&
-          !isParticipant &&
-          !auth.isStaff
+          snapshotRecord &&
+          privateDropZoneDenied(snapshotRecord.engine, auth, url.searchParams.get("invite") ?? "")
         ) {
-          const invite = url.searchParams.get("invite") ?? "";
-          const expected = snapshotRecord.engine.state.inviteCodeHash;
-          if (!invite || !expected || hashInviteCode(invite) !== expected) {
-            return NextResponse.json({ error: "This Drop Zone room is private." }, { status: 403 });
-          }
+          return NextResponse.json({ error: "This Drop Zone room is private." }, { status: 403 });
         }
         if (requestedRole === "host" && auth.isStaff) {
           viewerRole = isParticipant ? "contestant" : "host";
@@ -637,6 +639,7 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
     },
 
     async getReplay(req: Request, matchId: string): Promise<Response> {
+      const auth = await opts.resolveAuth(req);
       const url = new URL(req.url);
       const mode: SpectatorViewMode =
         url.searchParams.get("mode") === "low_data" ? "low_data" : "full_broadcast";
@@ -646,6 +649,9 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
         const match = await opts.service.getMatchRecord(matchId);
         if (!match) {
           return NextResponse.json({ error: `Arena match ${matchId} not found` }, { status: 404 });
+        }
+        if (privateDropZoneDenied(match.engine, auth, url.searchParams.get("invite") ?? "")) {
+          return NextResponse.json({ error: "This Drop Zone room is private." }, { status: 403 });
         }
 
         let tournamentStillActive = false;
@@ -676,8 +682,15 @@ export function createArenaHttpHandlers(opts: CreateArenaHttpHandlersOptions) {
   };
 }
 
-let rehearsalServiceSingleton: ArenaServerService | null = null;
-let persistentServiceSingleton: ArenaServerService | null = null;
+/**
+ * Route handlers are compiled into separate server bundles. A module-level variable
+ * would give each route its own match list, so a table created on one route would
+ * 404 on the snapshot route. The process object is shared by every bundle.
+ */
+const arenaRuntimeGlobal = globalThis as typeof globalThis & {
+  __trcArenaRehearsalService?: ArenaServerService;
+  __trcArenaPersistentService?: ArenaServerService;
+};
 
 /**
  * Production must never silently fall back to process memory: serverless instances do not
@@ -713,21 +726,25 @@ export function getRuntimeArenaService(): ArenaServerService {
     if (!svcClient) {
       throw new Error("Arena persistence is enabled but Supabase service-role configuration is missing.");
     }
-    if (!persistentServiceSingleton) {
-      persistentServiceSingleton = new ArenaServerService(
+    if (!arenaRuntimeGlobal.__trcArenaPersistentService) {
+      arenaRuntimeGlobal.__trcArenaPersistentService = new ArenaServerService(
         new SupabaseArenaStore(svcClient as unknown as SupabaseArenaDbClient),
         createSupabaseArenaPrizeLedger(svcClient as unknown as SupabaseArenaDbClient),
         arenaProductHooks
       );
     }
-    return persistentServiceSingleton;
+    return arenaRuntimeGlobal.__trcArenaPersistentService;
   }
 
   if (process.env.TRC_ARENA_REHEARSAL_MODE === "1" && process.env.NODE_ENV !== "production") {
-    if (!rehearsalServiceSingleton) {
-      rehearsalServiceSingleton = new ArenaServerService(new InMemoryArenaStore(), null, arenaProductHooks);
+    if (!arenaRuntimeGlobal.__trcArenaRehearsalService) {
+      arenaRuntimeGlobal.__trcArenaRehearsalService = new ArenaServerService(
+        new InMemoryArenaStore(),
+        null,
+        arenaProductHooks
+      );
     }
-    return rehearsalServiceSingleton;
+    return arenaRuntimeGlobal.__trcArenaRehearsalService;
   }
 
   throw new Error(

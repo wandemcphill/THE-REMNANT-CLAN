@@ -97,6 +97,8 @@ export interface CoinPusherMatchState {
   phaseStartedAtMs: number;
   board: BoardState;
   pusher: PusherState;
+  /** Commit time of the current pusher pose. A live table holds this pose until the next drop replay. */
+  pusherAtMs?: number;
   coinToDrop: CoinState;
   nextCoinSerial: number;
   scores: Record<string, number>;
@@ -130,6 +132,12 @@ export type CoinPusherAction =
   | { type: "complete_match" };
 
 const CLIENT_SCORE_FIELDS = ["pointsEarned", "collectedCoinIds", "collectedCoins", "finalBoardState", "scores", "boardState"] as const;
+
+export function isCoinPusherMatchState(value: unknown): value is CoinPusherMatchState {
+  if (!value || typeof value !== "object") return false;
+  const state = value as CoinPusherMatchState;
+  return state.version === 1 && Array.isArray(state.seats) && Array.isArray(state.board?.coins);
+}
 
 export function hashInviteCode(code: string): string {
   return sha256Hex(`trc-drop-zone-invite:${code.trim().toUpperCase()}`);
@@ -220,9 +228,10 @@ export function createCoinPusherMatch(input: {
     turnPoints: 0,
     collectedThisTurn: [],
     phase: waiting ? "waiting" : input.seats[0]?.isComputer ? "computer_aiming" : "awaiting_drop",
-    phaseStartedAtMs: input.nowMs ?? 0,
+    phaseStartedAtMs: input.nowMs ?? Date.now(),
     board,
     pusher: createInitialPusherState(0.08, pusherConfigFor(rules), true),
+    pusherAtMs: input.nowMs ?? Date.now(),
     coinToDrop: seeded,
     nextCoinSerial: serial + 1,
     scores,
@@ -236,6 +245,12 @@ export function createCoinPusherMatch(input: {
     winnerId: null,
   };
   return withComputerAimIfNeeded(created);
+}
+
+function humanAckPlayerId(state: CoinPusherMatchState): string | null {
+  const dropper = state.seats.find((seat) => seat.playerId === state.replay?.playerId);
+  if (dropper && !dropper.isComputer) return dropper.playerId;
+  return state.seats.find((seat) => !seat.isComputer)?.playerId ?? null;
 }
 
 function activeSeat(state: CoinPusherMatchState): CoinPusherSeat {
@@ -504,6 +519,7 @@ function commitSimulation(
     phaseStartedAtMs: input.atMs,
     board: finalBoard,
     pusher: result.finalPusherState,
+    pusherAtMs: input.atMs + Math.round(DEFAULT_TRAJECTORY_CONFIG.durationSeconds * 1000),
     scores,
     coinsCollectedByPlayer,
     dropsRemaining: state.dropsRemaining - 1,
@@ -648,6 +664,10 @@ export function applyCoinPusherAction(
     if (state.phase !== "resolving" || state.replay?.simulationId !== action.simulationId) {
       throw new Error("No matching drop is waiting for acknowledgement");
     }
+    const ackPlayerId = humanAckPlayerId(state);
+    if (ackPlayerId && action.playerId !== ackPlayerId) {
+      throw new Error("Only the player who dropped can acknowledge this result");
+    }
     const advanced = advanceAfterResolvedDrop(
       { ...state, ackedSimulationIds: [...state.ackedSimulationIds, action.simulationId].slice(-24) },
       ctx.occurredAtMs,
@@ -746,15 +766,15 @@ const COMPUTER_RELEASE_GRACE_MS = 8_000;
 export function dueDropZoneMaintenance(state: CoinPusherMatchState, nowMs: number): CoinPusherAction | null {
   const started = state.phaseStartedAtMs ?? 0;
   if (started <= 0 || state.status !== "live") return null;
-  const actor = state.seats.find((seat) => !seat.isComputer);
-  if (!actor) return null;
+  const actorId = state.phase === "resolving" ? humanAckPlayerId(state) : state.seats.find((seat) => !seat.isComputer)?.playerId;
+  if (!actorId) return null;
   if (state.phase === "resolving" && state.replay) {
     const waitMs = Math.ceil(DEFAULT_TRAJECTORY_CONFIG.durationSeconds * 1000) + ACK_GRACE_MS;
     if (nowMs - started < waitMs) return null;
-    return { type: "ack_simulation", playerId: actor.playerId, simulationId: state.replay.simulationId };
+    return { type: "ack_simulation", playerId: actorId, simulationId: state.replay.simulationId };
   }
   if (state.phase === "computer_aiming" && nowMs - started >= COMPUTER_RELEASE_GRACE_MS) {
-    return { type: "release_computer", playerId: actor.playerId };
+    return { type: "release_computer", playerId: actorId };
   }
   return null;
 }
