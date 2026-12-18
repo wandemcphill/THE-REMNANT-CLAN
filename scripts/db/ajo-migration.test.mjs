@@ -50,6 +50,13 @@ const w = (uid) => `user:${uid}:trc_coin`;
 const ESC = "platform:trc_coin:ajo_escrow";
 const FEE = "platform:trc_coin:fee";
 
+// Sets both the JSON claims (real Supabase) and the per-claim GUCs the replay bootstrap's auth.uid()/auth.role() read.
+const setClaims = async (claims) => {
+  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+  await c.query("select set_config('request.jwt.claim.role', $1, true)", [claims.role ?? ""]);
+  await c.query("select set_config('request.jwt.claim.sub', $1, true)", [claims.sub ?? ""]);
+};
+
 const balance = async (code) =>
   Number(
     (
@@ -64,10 +71,21 @@ const balance = async (code) =>
 try {
   await c.query("begin");
 
+  // Fresh replay databases have no platform owner; every profile insert auto-follows it.
+  const owner = await c.query("select id from public.profiles where role = 'mumcy_imisi' limit 1");
+  if (owner.rowCount === 0) {
+    const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa999";
+    await c.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [ownerId, "ajo-owner@trc-ajo.invalid"]);
+    await c.query(
+      "insert into public.profiles (id, username, display_name, role) values ($1, 'ajo_platform_owner', 'Platform Owner', 'mumcy_imisi') on conflict (id) do nothing",
+      [ownerId]
+    );
+  }
+
   for (let i = 0; i < users.length; i++) {
     const uid = users[i];
     await c.query(
-      "insert into auth.users (id, aud, role, email) values ($1, 'authenticated', 'authenticated', $2) on conflict (id) do nothing",
+      "insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing",
       [uid, `ajo-test-${i + 1}@trc-ajo.invalid`]
     );
     await c.query(
@@ -76,7 +94,7 @@ try {
     );
   }
 
-  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "service_role" })]);
+  await setClaims({ role: "service_role" });
   await c.query("select set_config('role', 'service_role', true)");
 
   for (const uid of users) {
@@ -118,6 +136,7 @@ try {
   assert.equal(blocked.code, "AJO_REAL_VALUE_DISABLED");
 
   // 2. Scoped trc_ajo_post refuses direct P2P / fee outside payout release
+  await c.query("savepoint sp_bad_fee");
   await rejects(
     () =>
       c.query("select public.trc_ajo_post($1::jsonb)", [
@@ -133,6 +152,7 @@ try {
       ]),
     /fee account only permitted|not permitted/i
   );
+  await c.query("rollback to savepoint sp_bad_fee");
 
   // 3. Enable live_financials_enabled inside test tx & test hold/replay/cancel/lock
   await c.query("update public.trc_ajo_settings set live_financials_enabled = true where id = 1");
@@ -273,12 +293,12 @@ try {
   await c.query("insert into public.ajo_room_messages (room_id, cycle_id, cycle_number, sender_user_id, sender_display_name, body, message_type) values ($1, $2, 1, $3, 'Tester', 'Secret chat', 'USER_CHAT')", [roomId, cycleId, users[0]]);
 
   await c.query("reset role");
-  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: users[0], role: "authenticated" })]);
+  await setClaims({ sub: users[0], role: "authenticated" });
   await c.query("select set_config('role', 'authenticated', true)");
   assert.equal((await c.query("select count(*)::int as n from public.ajo_contribution_obligations where cycle_id = $1 and user_id = $2", [cycleId, users[1]])).rows[0].n, 0);
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 1);
 
-  await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: users[3], role: "authenticated" })]);
+  await setClaims({ sub: users[3], role: "authenticated" });
   assert.equal((await c.query("select count(*)::int as n from public.ajo_room_messages where cycle_id = $1", [cycleId])).rows[0].n, 0);
 
   await c.query("savepoint sp_sec");
