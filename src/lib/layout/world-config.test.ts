@@ -52,6 +52,9 @@ describe("resolveWorldForPath", () => {
       "/chase",
       "/arena",
       "/arena/match-123",
+      "/games/trc-quiz-arena",
+      "/games/trc-quiz-arena/tournaments",
+      "/games/trc-quiz-arena/tournaments/sample-cup",
       "/leaderboards",
       "/challenge/token123",
       "/battles",
@@ -148,6 +151,7 @@ describe("resolveWorldForPath", () => {
       PRIMARY_PRODUCT_NAV.some((d) => isProductDestinationActive("/", d))
     ).toBe(false);
     expect(isProductDestinationActive("/games", byId("games"))).toBe(true);
+    expect(isProductDestinationActive("/games/trc-quiz-arena", byId("games"))).toBe(true);
     expect(isProductDestinationActive("/danfo", byId("games"))).toBe(true);
     expect(isProductDestinationActive("/japa", byId("games"))).toBe(true);
     expect(isProductDestinationActive("/arena/drop-zone", byId("games"))).toBe(true);
