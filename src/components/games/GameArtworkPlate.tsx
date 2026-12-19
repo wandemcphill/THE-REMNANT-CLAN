@@ -364,5 +364,40 @@ export function GameArtworkPlate({
           </svg>
         </div>
       );
+
+    case "trc-quiz-arena":
+      return (
+        <div
+          className={`relative ${heightClass} w-full overflow-hidden bg-gradient-to-br from-[#0B1438] via-[#131F52] to-[#070B1E] flex items-center justify-between px-5`}
+        >
+          <div className="pointer-events-none absolute -top-10 -left-8 h-36 w-36 rounded-full bg-[#F5B731]/25 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-10 right-2 h-36 w-36 rounded-full bg-[#38BDF8]/25 blur-2xl" />
+          <svg
+            viewBox="0 0 180 140"
+            className="relative z-10 h-32 w-44 shrink-0"
+            aria-hidden="true"
+          >
+            {/* Three Competitive Studio Pillars */}
+            <rect x="8" y="42" width="44" height="74" rx="8" fill="#16214D" stroke="#F5B731" strokeWidth="2" />
+            <text x="30" y="64" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="900">+200</text>
+            <text x="30" y="82" textAnchor="middle" fill="#CBD5E1" fontSize="6.5" fontWeight="700">SPEED</text>
+            <rect x="64" y="26" width="52" height="90" rx="8" fill="#12275A" stroke="#38BDF8" strokeWidth="2" />
+            <rect x="75" y="34" width="30" height="16" rx="3" fill="#F5B731" />
+            <text x="90" y="45" textAnchor="middle" fill="#070B1E" fontSize="7.5" fontWeight="900">TRC</text>
+            <text x="90" y="72" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="800">12-RUNG</text>
+            <text x="90" y="88" textAnchor="middle" fill="#6EE7B7" fontSize="7" fontWeight="800">ELADA</text>
+            <rect x="128" y="42" width="44" height="74" rx="8" fill="#0E2249" stroke="#10B981" strokeWidth="2" />
+            <text x="150" y="64" textAnchor="middle" fill="#6EE7B7" fontSize="8" fontWeight="900">SKIP 0</text>
+            <text x="150" y="82" textAnchor="middle" fill="#CBD5E1" fontSize="6.5" fontWeight="700">RISK</text>
+          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/games/trc-quiz-arena/images/ara_host_chidi_1797640181089.jpg"
+            alt="Host Chidi on the TRC Quiz Arena broadcast stage"
+            loading="lazy"
+            className="relative z-10 h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover border-2 border-[#F5B731]/75 shadow-[0_12px_28px_rgba(0,0,0,0.65)]"
+          />
+        </div>
+      );
   }
 }

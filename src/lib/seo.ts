@@ -41,6 +41,7 @@ export type SeoRoute = {
 export const PUBLIC_SEO_ROUTES: readonly SeoRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
   { path: "/games", changeFrequency: "daily", priority: 0.95 },
+  { path: "/games/trc-quiz-arena", changeFrequency: "daily", priority: 0.92 },
   { path: "/quizzes", changeFrequency: "daily", priority: 0.9 },
   { path: "/host", changeFrequency: "weekly", priority: 0.9 },
   { path: "/community", changeFrequency: "daily", priority: 0.9 },
@@ -95,9 +96,14 @@ export const PAGE_SEO: Record<string, PageSeo> = {
       "Play 3D board & arcade games, enter live quizzes, join TRC Ajo circles, explore Connections, buy TRC Coins via verified traders, and watch live shows.",
   },
   "/games": {
-    title: "TRC Games — Ludo 3D, Boxing, WHOT, Scrabble, Danfo & More",
+    title: "TRC Games — Quiz Arena, Ludo 3D, Boxing, WHOT, Danfo & JAPA",
     description:
-      "Play 10 TRC games: Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Boxing, Danfo, and JAPA (18+).",
+      "Explore 11 TRC games: Quiz Arena, Ludo 3D, Property Tycoon, WHOT, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Boxing, Danfo & JAPA (18+).",
+  },
+  "/games/trc-quiz-arena": {
+    title: "TRC Quiz Arena — Speed Challenge, Risk & Reward & Elada Match",
+    description:
+      "Compete in Speed Challenge, Risk & Reward, and Elada Match with 22,000+ verified global & country trivia questions and live tournaments.",
   },
   "/games/boxing": {
     title: "TRC Boxing Championship — 3D Ring Career & Arena | TRC",

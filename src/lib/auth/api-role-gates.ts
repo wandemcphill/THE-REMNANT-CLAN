@@ -219,6 +219,18 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     privilege: "clan_admin" as const,
   },
   {
+    id: "quiz-arena.admin.read",
+    method: "GET",
+    path: "/api/admin/quiz-arena",
+    privilege: "clan_staff" as const,
+  },
+  {
+    id: "quiz-arena.admin.write",
+    method: "POST",
+    path: "/api/admin/quiz-arena",
+    privilege: "clan_admin" as const,
+  },
+  {
     id: "boxing.admin.read",
     method: "GET",
     path: "/api/admin/boxing",

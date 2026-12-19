@@ -32,6 +32,7 @@ describe("GamesCatalogueClient", () => {
     expect(screen.getByRole("heading", { name: "TRC Boxing Championship" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "TRC Danfo" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "JAPA" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "TRC Quiz Arena" })).toBeInTheDocument();
 
     expect(screen.getByText(/18\+ Age Gate & Desktop Keyboard Required/i)).toBeInTheDocument();
     expect(screen.queryByText(/jackpot/i)).toBeNull();
@@ -42,6 +43,7 @@ describe("GamesCatalogueClient", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Guest Playable" }));
     expect(screen.getByText("Ludo 3D")).toBeInTheDocument();
+    expect(screen.getByText("TRC Quiz Arena")).toBeInTheDocument();
     expect(screen.queryByText("JAPA")).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "All 10 Games" }));
