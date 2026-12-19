@@ -1,0 +1,570 @@
+/*
+ * TRC Quiz Arena — Scoped Broadcast Studio Stylesheet
+ * Every selector is strictly namespaced under `.trc-quiz-arena` so this module
+ * can be dropped into an external Next.js/React host without leaking global CSS.
+ * No `backdrop-filter` is used over the WebGL canvas to maintain crisp 60fps.
+ */
+
+.trc-quiz-arena {
+  --trc-navy: #060a1b;
+  --trc-indigo: #0f1736;
+  --trc-surface: rgba(13, 21, 52, 0.92);
+  --trc-surface-strong: rgba(9, 15, 38, 0.96);
+  --trc-border: rgba(148, 163, 184, 0.22);
+  --trc-blue: #2563eb;
+  --trc-sky: #38bdf8;
+  --trc-gold: #f5b731;
+  --trc-gold-light: #fde68a;
+  --trc-violet: #7c3aed;
+  --trc-coral: #f97360;
+  --trc-emerald: #10b981;
+  --trc-font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+  --trc-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --trc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  background: radial-gradient(circle at 50% 0%, #111d4a 0%, #060a1b 60%);
+  color: #f8fafc;
+  font-family: var(--trc-font-body);
+  overflow-x: hidden;
+  isolation: isolate;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.trc-quiz-arena *,
+.trc-quiz-arena *::before,
+.trc-quiz-arena *::after {
+  box-sizing: border-box;
+}
+
+.trc-quiz-arena .trc-display {
+  font-family: var(--trc-font-display);
+  text-wrap: balance;
+}
+
+.trc-quiz-arena .trc-mono {
+  font-family: var(--trc-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.trc-quiz-arena .trc-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Broadcast metallic glass surfaces (specular top highlight, zero backdrop-filter) */
+.trc-quiz-arena .trc-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(22, 34, 78, 0.92) 0%,
+    rgba(11, 18, 46, 0.95) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow:
+    0 18px 42px rgba(2, 5, 18, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.trc-quiz-arena .trc-panel-strong {
+  background: linear-gradient(
+    165deg,
+    rgba(18, 29, 68, 0.96) 0%,
+    rgba(8, 13, 34, 0.98) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  box-shadow:
+    0 24px 60px rgba(2, 4, 15, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.trc-quiz-arena .trc-panel-gold {
+  background: linear-gradient(
+    155deg,
+    rgba(42, 32, 18, 0.95) 0%,
+    rgba(18, 19, 44, 0.97) 58%,
+    rgba(11, 15, 34, 0.98) 100%
+  );
+  border: 1px solid rgba(245, 183, 49, 0.62);
+  box-shadow:
+    0 20px 50px rgba(245, 183, 49, 0.12),
+    0 14px 36px rgba(2, 5, 18, 0.62),
+    inset 0 1px 0 rgba(253, 230, 138, 0.28);
+}
+
+.trc-quiz-arena .trc-modal-backdrop {
+  background-color: rgba(3, 6, 18, 0.92);
+}
+
+.trc-quiz-arena .trc-modal-surface {
+  background-color: #080f2a;
+  border: 1px solid rgba(100, 116, 139, 0.6);
+  box-shadow:
+    0 28px 72px rgba(2, 4, 15, 0.94),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.trc-quiz-arena .trc-modal-card {
+  background-color: #0d173a;
+  border: 1px solid rgba(100, 116, 139, 0.45);
+}
+
+/* Elevated broadcast buttons with crisp bevels & tactile press */
+.trc-quiz-arena .trc-btn-gold {
+  background: linear-gradient(180deg, #fcd34d 0%, #f5b731 55%, #d99714 100%);
+  color: #070b1e;
+  border: 1px solid rgba(254, 240, 138, 0.6);
+  box-shadow:
+    0 10px 26px rgba(245, 183, 49, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1), filter 130ms ease, box-shadow 130ms ease;
+}
+
+.trc-quiz-arena .trc-btn-gold:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 30px rgba(245, 183, 49, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.trc-quiz-arena .trc-btn-gold:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.trc-quiz-arena .trc-btn-primary {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 60%, #1d4ed8 100%);
+  color: #ffffff;
+  border: 1px solid rgba(125, 211, 252, 0.4);
+  box-shadow:
+    0 10px 28px rgba(37, 99, 235, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1), filter 130ms ease;
+}
+
+.trc-quiz-arena .trc-btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.trc-quiz-arena .trc-btn-primary:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.trc-quiz-arena .trc-btn-ghost {
+  background: linear-gradient(180deg, rgba(20, 32, 74, 0.92) 0%, rgba(11, 18, 46, 0.94) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.trc-quiz-arena .trc-btn-ghost:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  transform: translateY(-1px);
+}
+
+.trc-quiz-arena .trc-btn-ghost:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Tactile topic / AI card elevation */
+.trc-quiz-arena .trc-topic-card {
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trc-quiz-arena .trc-topic-card:hover {
+  transform: translateY(-2px);
+}
+
+.trc-quiz-arena .trc-topic-card:active {
+  transform: scale(0.985);
+}
+
+/* Focus visibility for keyboard & accessibility */
+.trc-quiz-arena button:focus-visible,
+.trc-quiz-arena input:focus-visible,
+.trc-quiz-arena select:focus-visible {
+  outline: 2px solid var(--trc-gold);
+  outline-offset: 2px;
+}
+
+/* Shimmering progress fill */
+@keyframes trcProgressShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.trc-quiz-arena .trc-progress-shimmer {
+  background: linear-gradient(90deg, #38bdf8 0%, #f5b731 45%, #fde68a 60%, #38bdf8 100%);
+  background-size: 200% 100%;
+  animation: trcProgressShimmer 3.8s linear infinite;
+}
+
+/* Studio urgency pulse on countdown clock */
+@keyframes trcUrgentPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 96, 0.45);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(249, 115, 96, 0);
+    transform: scale(1.04);
+  }
+}
+
+.trc-quiz-arena .trc-urgent-pulse {
+  animation: trcUrgentPulse 750ms ease-in-out infinite;
+}
+
+/* Studio fallback spotlight sweep */
+@keyframes trcSpotlightSweepLeft {
+  0%, 100% {
+    transform: rotate(-18deg) translateX(0);
+    opacity: 0.42;
+  }
+  50% {
+    transform: rotate(-6deg) translateX(24px);
+    opacity: 0.62;
+  }
+}
+
+@keyframes trcSpotlightSweepRight {
+  0%, 100% {
+    transform: rotate(18deg) translateX(0);
+    opacity: 0.42;
+  }
+  50% {
+    transform: rotate(6deg) translateX(-24px);
+    opacity: 0.62;
+  }
+}
+
+@keyframes trcCountdownPop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes trcPanelEnter {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes trcHostBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes trcScoreDeltaFloat {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes trcPodiumRise {
+  0% {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.trc-quiz-arena .trc-beam-left {
+  animation: trcSpotlightSweepLeft 7.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.trc-quiz-arena .trc-beam-right {
+  animation: trcSpotlightSweepRight 8.2s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.trc-quiz-arena .trc-countdown-pop {
+  animation: trcCountdownPop 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-quiz-arena .trc-panel-enter {
+  animation: trcPanelEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-quiz-arena .trc-host-bob {
+  animation: trcHostBob 3.2s ease-in-out infinite;
+}
+
+.trc-quiz-arena .trc-score-delta {
+  animation: trcScoreDeltaFloat 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-quiz-arena .trc-podium-rise {
+  animation: trcPodiumRise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Answer button tactile press & lock feedback */
+.trc-quiz-arena .trc-answer-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 140ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trc-quiz-arena .trc-answer-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 24px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.trc-quiz-arena .trc-answer-btn:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+
+@keyframes trcPenaltyFlash {
+  0% {
+    transform: scale(0.985);
+    box-shadow: 0 0 0 0 rgba(249, 115, 96, 0.65);
+  }
+  40% {
+    transform: scale(1.01);
+    box-shadow: 0 0 28px 4px rgba(249, 115, 96, 0.35);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 10px 26px rgba(249, 115, 96, 0.18);
+  }
+}
+
+.trc-quiz-arena .trc-penalty-flash {
+  animation: trcPenaltyFlash 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Animated Host Speech Bubble */
+@keyframes trcBubblePop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes trcHostSpeaking {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    transform: translateY(-3px) scale(1.03);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.01);
+  }
+  75% {
+    transform: translateY(-4px) scale(1.035);
+  }
+}
+
+@keyframes trcWaveBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes trcCursorBlink {
+  0%, 48% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes trcCountdownRing {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.trc-quiz-arena .trc-bubble-pop {
+  transform-origin: left center;
+  animation: trcBubblePop 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-quiz-arena .trc-host-speaking {
+  animation: trcHostSpeaking 680ms ease-in-out infinite;
+}
+
+.trc-quiz-arena .trc-wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  border-radius: 9999px;
+  transform-origin: center bottom;
+  animation: trcWaveBar 580ms ease-in-out infinite;
+}
+
+.trc-quiz-arena .trc-wave-bar:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.trc-quiz-arena .trc-wave-bar:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.trc-quiz-arena .trc-bubble-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 2px;
+  vertical-align: -0.14em;
+  border-radius: 1px;
+  animation: trcCursorBlink 520ms steps(1, end) infinite;
+}
+
+.trc-quiz-arena .trc-countdown-ring {
+  animation: trcCountdownRing 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-quiz-arena .trc-championship-sheen {
+  background-color: #0e1634;
+  background-image: linear-gradient(
+    145deg,
+    rgba(245, 183, 49, 0.16) 0%,
+    rgba(24, 24, 58, 0.96) 46%,
+    rgba(13, 19, 44, 0.98) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.22);
+}
+
+@keyframes trcTickerSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.trc-quiz-arena .trc-ticker-enter {
+  animation: trcTickerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.trc-quiz-arena .trc-audio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+.trc-quiz-arena .trc-audio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #f8fafc;
+  border: 2px solid #0b1330;
+  box-shadow: 0 2px 8px rgba(2, 5, 18, 0.6);
+  cursor: pointer;
+}
+
+.trc-quiz-arena .trc-audio-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #f8fafc;
+  border: 2px solid #0b1330;
+  box-shadow: 0 2px 8px rgba(2, 5, 18, 0.6);
+  cursor: pointer;
+}
+
+.trc-quiz-arena .trc-audio-range:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 4px;
+}
+
+/* Respect reduced motion across all studio animations */
+@media (prefers-reduced-motion: reduce) {
+  .trc-quiz-arena .trc-beam-left,
+  .trc-quiz-arena .trc-beam-right,
+  .trc-quiz-arena .trc-host-bob,
+  .trc-quiz-arena .trc-host-speaking,
+  .trc-quiz-arena .trc-countdown-pop,
+  .trc-quiz-arena .trc-countdown-ring,
+  .trc-quiz-arena .trc-panel-enter,
+  .trc-quiz-arena .trc-bubble-pop,
+  .trc-quiz-arena .trc-wave-bar,
+  .trc-quiz-arena .trc-bubble-cursor,
+  .trc-quiz-arena .trc-score-delta,
+  .trc-quiz-arena .trc-podium-rise,
+  .trc-quiz-arena .trc-urgent-pulse,
+  .trc-quiz-arena .trc-progress-shimmer,
+  .trc-quiz-arena .trc-penalty-flash,
+  .trc-quiz-arena .trc-ticker-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}
