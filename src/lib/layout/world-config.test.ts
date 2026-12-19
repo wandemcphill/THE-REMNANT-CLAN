@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   PREHYDRATION_WORLD_SCRIPT,
+  PRIMARY_PRODUCT_NAV,
   STAGE_RAIL_LINKS,
   VAULT_RAIL_LINKS,
   isNavLinkActive,
+  isProductDestinationActive,
   resolveWorldForPath,
 } from "@/lib/layout/world-config";
 
@@ -135,5 +137,32 @@ describe("resolveWorldForPath", () => {
     expect(isNavLinkActive("/wallet", walletOverview)).toBe(true);
     expect(isNavLinkActive("/wallet/claim", walletOverview)).toBe(false);
     expect(isNavLinkActive("/wallet/claim", dailyClaim)).toBe(true);
+  });
+
+  it("activates exactly the matching product destination across all 10 TRC destinations", () => {
+    const byId = (id: string) =>
+      PRIMARY_PRODUCT_NAV.find((dest) => dest.id === id)!;
+
+    expect(PRIMARY_PRODUCT_NAV).toHaveLength(10);
+    expect(
+      PRIMARY_PRODUCT_NAV.some((d) => isProductDestinationActive("/", d))
+    ).toBe(false);
+    expect(isProductDestinationActive("/games", byId("games"))).toBe(true);
+    expect(isProductDestinationActive("/danfo", byId("games"))).toBe(true);
+    expect(isProductDestinationActive("/japa", byId("games"))).toBe(true);
+    expect(isProductDestinationActive("/arena/drop-zone", byId("games"))).toBe(true);
+    expect(isProductDestinationActive("/arena/drop-zone", byId("quiz"))).toBe(false);
+    expect(isProductDestinationActive("/quizzes", byId("quiz"))).toBe(true);
+    expect(isProductDestinationActive("/chase", byId("quiz"))).toBe(true);
+    expect(isProductDestinationActive("/arena", byId("quiz"))).toBe(true);
+    expect(isProductDestinationActive("/connections/love", byId("connections"))).toBe(true);
+    expect(isProductDestinationActive("/host", byId("host"))).toBe(true);
+    expect(isProductDestinationActive("/clinic", byId("host"))).toBe(true);
+    expect(isProductDestinationActive("/marketplace/buy", byId("coin-market"))).toBe(true);
+    expect(isProductDestinationActive("/raffle", byId("raffle"))).toBe(true);
+    expect(isProductDestinationActive("/ajo", byId("ajo"))).toBe(true);
+    expect(isProductDestinationActive("/stickers", byId("shop"))).toBe(true);
+    expect(isProductDestinationActive("/advertise", byId("advertise"))).toBe(true);
+    expect(isProductDestinationActive("/community", byId("community"))).toBe(true);
   });
 });

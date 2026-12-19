@@ -69,11 +69,35 @@ interface CommandItem {
 const COMMAND_ITEMS: CommandItem[] = [
   {
     href: "/",
-    title: "Clan Bento HQ",
-    subtitle: "Official Front Page, Leadership, Feed & Sponsors",
+    title: "TRC Platform Home",
+    subtitle: "Play. Compete. Connect. Build. — All 10 TRC Products",
     section: "Community",
-    keywords: "home feed front page mumcy imisi",
+    keywords: "home landing products games quiz connections host coin raffle ajo shop advertise",
     icon: LayoutDashboard,
+  },
+  {
+    href: "/games",
+    title: "TRC Games Hub (9 Playable Games)",
+    subtitle: "Ludo 3D, Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, Danfo & JAPA",
+    section: "Live & Games",
+    keywords: "games catalogue hub ludo tycoon whot scrabble checkers drop zone penalty clash danfo japa",
+    icon: Gamepad2,
+  },
+  {
+    href: "/host",
+    title: "Platform Host Hub",
+    subtitle: "LIVE shows, Box Battles, TV Stage wheel, Quiz Studio, Gift-Stage, Creator Clinic & Affiliates",
+    section: "Live & Games",
+    keywords: "platform host creator live stage wheel clinic affiliate studio box battles",
+    icon: Radio,
+  },
+  {
+    href: "/community",
+    title: "TRC Community HQ",
+    subtitle: "Mumcy Imisi Official HQ, Leadership, Clan Feed, Birthdays, Trailers & Sponsors",
+    section: "Community",
+    keywords: "community clan hq mumcy imisi leadership feed birthdays trailers sponsors",
+    icon: Users,
   },
   {
     href: "/feed",

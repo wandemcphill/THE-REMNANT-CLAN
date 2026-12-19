@@ -1,7 +1,9 @@
+import { pageMetadata } from "@/lib/seo";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
 import { PUBLIC_QUIZ_QUESTION_COLUMNS } from "@/lib/quiz-public";
 import { QuizArenaClient } from "@/components/quizzes/QuizArenaClient";
+import { QuizDiscoveryBanner } from "@/components/quizzes/QuizDiscoveryBanner";
 import { QuizPackPracticeStudio } from "@/components/quizzes/QuizPackPracticeStudio";
 import type {
   Profile,
@@ -9,6 +11,8 @@ import type {
   QuizScore,
   QuizSession,
 } from "@/types/database";
+
+export const metadata = pageMetadata("/quizzes");
 
 export default async function QuizzesPage() {
   const supabase = await createClient();
@@ -82,16 +86,24 @@ export default async function QuizzesPage() {
   }
 
   return (
-    <PageFrame>
+    <PageFrame width="wide">
       <div className="space-y-8">
-        <QuizArenaClient
-          currentUser={currentUser}
-          initialSessions={sessionRows}
-          initialQuestions={questionRows}
-          initialScores={(scores || []) as QuizScore[]}
-          myAnsweredMap={myAnsweredMap}
+        <QuizDiscoveryBanner
+          liveSessionCount={sessionRows.length}
+          isAuthenticated={Boolean(currentUser)}
         />
-        <QuizPackPracticeStudio />
+        <div id="live-quizzes" className="scroll-mt-28">
+          <QuizArenaClient
+            currentUser={currentUser}
+            initialSessions={sessionRows}
+            initialQuestions={questionRows}
+            initialScores={(scores || []) as QuizScore[]}
+            myAnsweredMap={myAnsweredMap}
+          />
+        </div>
+        <div id="practice-studio" className="scroll-mt-28">
+          <QuizPackPracticeStudio />
+        </div>
       </div>
     </PageFrame>
   );

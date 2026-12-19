@@ -47,13 +47,13 @@ const fontMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "The Remnant Clan (TRC) — Mumcy Imisi Official Digital HQ",
+  title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
   description:
-    "Official Digital Headquarters for Mumcy Imisi's TikTok Community. Apply for State, Church (C&S, CAC, CCC), Akewi & Bible Quiz Box Battles, enter Recharge Card & Subscriber Giveaways, explore Official Gifters, Partners & Affiliate Creators.",
+    "Play 3D board & arcade games, join live quizzes and CHASE, connect with adults 18+, explore TRC Ajo / Isusu circles, trade TRC Coins via verified merchants, and discover Mumcy Imisi's community.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "TRC Clan",
+    title: "TRC",
   },
   icons: {
     icon: "/icons/icon-192.png",
@@ -62,27 +62,27 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "The Remnant Clan (TRC)",
-    title: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
+    title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
     description:
-      "Community Box Battles, Automated Giveaways, Official Gifters, Corporate Sponsors & Affiliate Creator Hub.",
+      "Games, Quiz, Connections, Platform Host, Buy & Sell Coin, Raffle, Ajo / Isusu, Shop, Advertise, and Community in one platform.",
     images: [
       {
         url: "/brand/trc-hero.jpg",
-        alt: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
+        alt: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "The Remnant Clan (TRC) — Mumcy Imisi Official HQ",
+    title: "The Remnant Clan (TRC) — Play. Compete. Connect. Build.",
     description:
-      "Community Box Battles, Automated Giveaways, Official Gifters, Corporate Sponsors & Affiliate Creator Hub.",
+      "Games, Quiz, Connections, Platform Host, Buy & Sell Coin, Raffle, Ajo / Isusu, Shop, Advertise, and Community in one platform.",
     images: ["/brand/trc-hero.jpg"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#121417",
+  themeColor: "#060B1A",
   width: "device-width",
   initialScale: 1,
   // Required for env(safe-area-inset-*) on notched iOS / Android PWAs.

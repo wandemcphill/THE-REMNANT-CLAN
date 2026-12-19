@@ -291,6 +291,26 @@ export default async function RafflePage() {
 
   return (
     <PageFrame>
+      <section className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-2xl border border-[#FF5A36]/30 bg-gradient-to-r from-[#1D1227] via-[#0E1630] to-[#0A1228] p-4 text-xs">
+        <div>
+          <p className="font-extrabold text-[#FF8568]">Paid Weekday Draws (18+)</p>
+          <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
+            Enter with Ordinary TRC, Promotional TRC, or a mix — capped at 10 tickets per draw.
+          </p>
+        </div>
+        <div>
+          <p className="font-extrabold text-[#F5C542]">Commit-Reveal Transparency</p>
+          <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
+            Seed hashes publish before ticket sales open and reveal after server settlement.
+          </p>
+        </div>
+        <div>
+          <p className="font-extrabold text-[#2CEAA3]">Withdrawable Prize Payouts</p>
+          <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
+            Settled prizes credit Withdrawable Prize TRC. Free drops stay separate on /giveaways.
+          </p>
+        </div>
+      </section>
       <RaffleClient
         currentUser={currentUser}
         draws={clientDraws}

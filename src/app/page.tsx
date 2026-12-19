@@ -1,568 +1,1423 @@
-import { loadPostComments } from "@/lib/feed/post-comments";
-import { pageMetadata } from "@/lib/seo";
-import { PageFrame } from "@/components/layout/PageChrome";
 import Link from "next/link";
-import { EmptyState } from "@/components/ui/StatePrimitives";
 import {
-  Radio,
-  Gift,
-  ExternalLink,
   ArrowRight,
-  Sparkles,
+  Brain,
   CheckCircle2,
+  Coins,
+  Compass,
+  Crown,
+  ExternalLink,
+  Gamepad2,
+  Gift,
+  HeartHandshake,
+  Keyboard,
+  Landmark,
+  Lock,
+  Megaphone,
+  Radio,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Swords,
+  Ticket,
+  Tv,
   Users,
+  Wallet,
 } from "lucide-react";
-import { createClient, getServerAuthUser } from "@/lib/supabase/server";
-import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
-import type {
-  AdCampaign,
-  BirthdayWish,
-  BoxEvent,
-  Broadcast,
-  ClanSettings,
-  Giveaway,
-  MovieTrailer,
-  Post,
-  PostComment,
-  Profile,
-} from "@/types/database";
-import { MediaComposer } from "@/components/feed/MediaComposer";
-import { FeedPostCard } from "@/components/feed/FeedPostCard";
-import { BirthdayCelebrationSection } from "@/components/birthdays/BirthdayCelebrationSection";
-import { PublicClanPeople } from "@/components/home/PublicClanPeople";
-import { GiftersSponsorsSwiper } from "@/components/home/GiftersSponsorsSwiper";
-import { MemberNextStep } from "@/components/home/MemberNextStep";
-import { LiveShowReminder } from "@/components/live/LiveShowReminder";
+import { PageFrame } from "@/components/layout/PageChrome";
+import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
-import { SponsoredBannerCard } from "@/components/ads/SponsoredBannerCard";
-import { HomeTrailerSpotlight } from "@/components/trailers/HomeTrailerSpotlight";
-import { nextClanStep } from "@/lib/clan-desk";
-import { splitTodayAndUpcomingBirthdays } from "@/lib/birthdays";
-import { PUBLIC_PROFILE_COLUMNS, withPublicProfileColumns } from "@/lib/public-profile";
-import { formatWat, isFillerMedia } from "@/lib/presentation";
+import { createClient, getServerAuthUser } from "@/lib/supabase/server";
+import { pageMetadata } from "@/lib/seo";
+import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
+import { formatTrcCoin } from "@/lib/finance/money";
+import { listApprovedMarketplaceTraders } from "@/lib/finance/marketplace-offers";
+import { filterMemberRaffleDraws } from "@/lib/finance/raffle-listing";
+import { isAjoLiveFinancialsEnvEnabled } from "@/lib/ajo/config";
+import { selectStageAds } from "@/lib/monetization/ad-inventory";
 import {
   isOfficialPlatformHost,
+  selectPublicHomePeople,
   type PublicHomeProfile,
 } from "@/lib/public-home";
+import { isFillerMedia } from "@/lib/presentation";
 import {
-  selectAdsForPlacement,
-  selectStageAds,
-} from "@/lib/monetization/ad-inventory";
+  QUIZ_PACK_CATALOG,
+  TOTAL_QUIZ_PACK_QUESTIONS,
+} from "@/lib/quiz-packs/catalog";
+import {
+  ACCENT_STYLES,
+  TRC_GAMES_CATALOG,
+  TRC_PRIMARY_DESTINATIONS,
+  TRC_QUIZ_EXPERIENCES,
+} from "@/lib/products/catalog";
+import type {
+  AdCampaign,
+  AffiliateCommunity,
+  ClanSettings,
+  Giveaway,
+} from "@/types/database";
 
 export const metadata = pageMetadata("/");
+
+const FEATURED_GAME_IDS = [
+  "ludo",
+  "property-tycoon",
+  "whot",
+  "drop-zone",
+  "danfo",
+  "japa",
+] as const;
+
+const WEEKDAYS = [
+  "",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+type PublicRaffleRow = {
+  id: string;
+  weekday: number;
+  ticket_price: number | string;
+  winner_count: number;
+  draw_time_local: string;
+  status: string;
+  sales_close_at: string | null;
+  draw_at: string | null;
+  seed_commit: string | null;
+  seed_reveal: string | null;
+  gross_pool: number | string;
+  prize_pool: number | string;
+  sponsorship_pool?: number | string | null;
+  config_frozen: boolean;
+  audience_scope?: "all" | "subscribers_only" | null;
+};
 
 export default async function HomePage() {
   const supabase = await createClient();
   const user = await getServerAuthUser();
 
   const [
-    { data: settings },
+    { data: settingsRow },
+    { count: registeredMemberCount },
     { data: publicProfiles },
-    { data: broadcasts },
-    { data: upcomingBattles },
+    { data: rawRaffleDraws },
     { data: activeGiveaways },
-    { data: rawPosts },
-    { data: birthdayProfiles },
-    { data: birthdayWishes },
+    { count: activeOffersCount },
+    approvedTraders,
+    { data: ajoSettingsRow },
+    { count: publicAjoRoomCount },
+    { count: publishedStickerPacksCount },
     { data: adCampaigns },
-    { data: homeTrailers },
+    { data: affiliatesRows },
     tiktokStats,
   ] = await Promise.all([
     supabase.from("clan_settings").select("*").eq("id", "trc").maybeSingle(),
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase
       .from("profiles")
       .select(
-        "id, username, display_name, tiktok_handle, role, avatar_url, bio, top_gifter_rank, gifter_coins_manual, seal_serial_code, business_name, business_category, business_description, city, country"
+        "id, username, display_name, tiktok_handle, role, avatar_url, bio, top_gifter_rank, gifter_coins_manual"
       )
-      .in("role", [
-        "mumcy_imisi",
-        "chief_moderator",
-        "moderator",
-        "gifter",
-        "partner",
-      ])
+      .in("role", ["mumcy_imisi", "chief_moderator", "moderator", "gifter"])
       .order("created_at", { ascending: true }),
     supabase
-      .from("broadcasts")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(3),
-    supabase
-      .from("box_events")
-      .select("*, category:box_categories(*)")
-      .is("affiliate_id", null)
-      .in("status", ["open", "live", "voting"])
-      .order("starts_at", { ascending: true })
-      .limit(4),
+      .from("trc_raffle_draws")
+      .select(
+        "id, weekday, ticket_price, winner_count, draw_time_local, status, sales_close_at, draw_at, seed_commit, seed_reveal, gross_pool, prize_pool, sponsorship_pool, config_frozen, audience_scope"
+      )
+      .not("draw_at", "is", null)
+      .not("sales_close_at", "is", null)
+      .order("draw_at", { ascending: true })
+      .limit(6),
     supabase
       .from("giveaways")
-      .select("*")
+      .select("id, title, prize_summary, giveaway_type, status")
       .eq("status", "active")
       .order("ends_at", { ascending: true })
       .limit(3),
-    withPublicProfileColumns((cols) =>
-      supabase
-        .from("posts")
-        .select(
-          `*, author:profiles!posts_author_id_fkey(${cols}), media:post_media(*), album:albums(id, title)`
-        )
-        .is("affiliate_id", null)
-        .order("is_pinned", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(8)
-    ),
-    // Birthdays (day and month) are hidden from anon, so the celebrant list is for signed-in users only.
-    user
-      ? supabase
-          .from("profiles")
-          .select("*")
-          .not("birth_day", "is", null)
-          .not("birth_month", "is", null)
-      : Promise.resolve({ data: [] }),
     supabase
-      .from("birthday_wishes")
-      .select(
-        "*, sender:profiles!birthday_wishes_sender_id_fkey(username, display_name, avatar_url, role), celebrant:profiles!birthday_wishes_celebrant_id_fkey(username, display_name, tiktok_handle)"
-      )
-      .order("created_at", { ascending: false })
-      .limit(8),
+      .from("trc_trader_offers")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active"),
+    listApprovedMarketplaceTraders(supabase).catch(() => []),
+    supabase
+      .from("trc_ajo_settings")
+      .select("enabled, live_financials_enabled")
+      .eq("id", "default")
+      .maybeSingle(),
+    supabase
+      .from("trc_ajo_rooms")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["recruiting", "ready", "active"]),
+    supabase
+      .from("trc_sticker_packs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
     supabase
       .from("ad_campaigns")
       .select("*")
       .eq("is_active", true)
-      .in("placement", ["homepage_hero", "top_banner", "feed_card"])
+      .in("placement", ["homepage_hero", "top_banner"])
       .order("impressions_count", { ascending: false })
-      .limit(8),
+      .limit(6),
     supabase
-      .from("movie_trailers")
-      .select("*")
-      .order("is_featured", { ascending: false })
-      .order("created_at", { ascending: false })
+      .from("affiliate_communities")
+      .select("id, slug, community_name, host_name, is_live_now, community_member_count")
+      .order("is_live_now", { ascending: false })
+      .order("community_member_count", { ascending: false })
       .limit(4),
     getMumcyTikTokStats(),
   ]);
 
-  let currentUser: Profile | null = null;
-  let likedPostIds = new Set<string>();
-  if (user) {
-    const [{ data: me }, { data: myLikes }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase.from("post_likes").select("post_id").eq("user_id", user.id),
-    ]);
-    currentUser = (me as Profile | null) ?? null;
-    likedPostIds = new Set((myLikes || []).map((l) => l.post_id));
-  }
-
-  const posts = (rawPosts || []) as Post[];
-  const postIds = posts.map((p) => p.id);
-  const commentsByPost = new Map<string, PostComment[]>();
-
-  if (postIds.length > 0) {
-    const { data: allComments } = await supabase
-      .from("post_comments")
-      .select(
-        "*, author:profiles!post_comments_author_id_fkey(username, display_name, avatar_url, role, is_verified)"
-      )
-      .in("post_id", postIds)
-      .order("created_at", { ascending: true });
-
-    for (const c of (allComments || []) as PostComment[]) {
-      const arr = commentsByPost.get(c.post_id) || [];
-      arr.push(c);
-      commentsByPost.set(c.post_id, arr);
-    }
-  }
-
-  const clan = (settings as ClanSettings | null) ?? {
+  const clan: ClanSettings = (settingsRow as ClanSettings | null) ?? {
+    id: "trc",
+    clan_name: "The Remnant Clan",
+    short_code: "TRC",
     founder_name: "Mumcy Imisi",
+    founder_tiktok_handle: "@mumcyimisiioluwa",
     founder_tiktok_url: "https://www.tiktok.com/@mumcyimisiioluwa",
-    is_live_now: true,
-    live_title: "State & Church Box Games Arena",
+    is_live_now: false,
+    live_title: "Mumcy Imisi LIVE — Community Box Games Arena",
     live_stream_url: "https://www.tiktok.com/@mumcyimisiioluwa/live",
+    baseline_community_reach: 64200,
+    updated_at: new Date().toISOString(),
   };
 
-  const { todaysCelebrants, upcomingCelebrants } = splitTodayAndUpcomingBirthdays(
-    (birthdayProfiles || []) as Profile[]
-  );
+  const visibleRaffleDraws = filterMemberRaffleDraws(
+    ((rawRaffleDraws as PublicRaffleRow[] | null) ?? []),
+    { heldTicketDrawIds: new Set(), now: new Date() }
+  ).slice(0, 3);
 
-  const battles = (upcomingBattles || []) as BoxEvent[];
-  const homeBroadcasts = (broadcasts || []) as Broadcast[];
-  const homeGiveaways = (activeGiveaways || []) as Giveaway[];
-  const featuredBattle = battles[0];
-  const otherBattles = battles.slice(1);
-  const campaigns = (adCampaigns || []) as AdCampaign[];
-  const stageCampaigns = selectStageAds(campaigns) as AdCampaign[];
-  const feedCampaigns = selectAdsForPlacement(campaigns, "feed_card", 2) as AdCampaign[];
-  const trailers = (homeTrailers || []) as MovieTrailer[];
-  const canUploadTrailers =
-    !!currentUser &&
-    ["mumcy_imisi", "chief_moderator", "moderator"].includes(currentUser.role);
-  const clanPeople = (publicProfiles || []) as PublicHomeProfile[];
-  const heroHostProfile =
-    clanPeople.find((p) => isOfficialPlatformHost(p)) ??
-    clanPeople.find((p) => p.role === "mumcy_imisi") ??
+  const giveaways = (activeGiveaways || []) as Pick<
+    Giveaway,
+    "id" | "title" | "prize_summary" | "giveaway_type" | "status"
+  >[];
+
+  const ajoLiveEnabled =
+    isAjoLiveFinancialsEnvEnabled() &&
+    Boolean(
+      (ajoSettingsRow as { live_financials_enabled?: boolean } | null)
+        ?.live_financials_enabled
+    );
+
+  const stageCampaigns = selectStageAds(
+    ((adCampaigns || []) as AdCampaign[])
+  ) as AdCampaign[];
+
+  const people = selectPublicHomePeople(
+    ((publicProfiles || []) as PublicHomeProfile[])
+  );
+  const hostProfile =
+    people.host ??
+    ((publicProfiles || []) as PublicHomeProfile[]).find((p) =>
+      isOfficialPlatformHost(p)
+    ) ??
     null;
-  const heroHostAvatar =
-    heroHostProfile?.avatar_url ||
+  const hostAvatar =
+    hostProfile?.avatar_url ||
     (tiktokStats.avatarUrl && !isFillerMedia(tiktokStats.avatarUrl)
       ? tiktokStats.avatarUrl
       : null);
-  const heroFollowers = formatTikTokCompact(tiktokStats.followerCount);
-  const swiperPillars = ((publicProfiles || []) as Profile[]).filter((p) =>
-    p.role === "gifter" || p.role === "partner"
+
+  const featuredGames = FEATURED_GAME_IDS.map(
+    (id) => TRC_GAMES_CATALOG.find((g) => g.id === id)!
   );
+  const affiliates = (affiliatesRows || []) as Pick<
+    AffiliateCommunity,
+    | "id"
+    | "slug"
+    | "community_name"
+    | "host_name"
+    | "is_live_now"
+    | "community_member_count"
+  >[];
 
   return (
     <PageFrame width="wide">
-    <div className="space-y-6 sm:space-y-8">
-      {/* LAGOS EDITORIAL BENTO ROW 1: Editorial Hero with Framed Host Plate (8 cols) + Embedded Dark Stage Now Portal (4 cols) */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="trc-sheet trc-texture-adire trc-fade-in relative overflow-hidden rounded-2xl p-5 sm:p-7 lg:col-span-8 flex flex-col justify-between gap-5">
-          <div className="relative z-10 grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <div className="max-w-xl min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em]">
-                <span className="inline-flex items-center gap-2 text-[var(--trc-flame)]">
-                  <span className="relative h-2 w-2 rounded-full bg-[var(--trc-flame)] live-dot-ring" />
-                  {clan.is_live_now
-                    ? `${clan.founder_name} is live on TikTok`
-                    : `${clan.founder_name} hosts tonight`}
+      <div className="space-y-12 sm:space-y-16">
+        {/* ================================================================
+            SECTION 1: PRODUCT HERO & PRIMARY CALLS TO ACTION
+           ================================================================ */}
+        <section className="trc-hero-mesh relative overflow-hidden rounded-3xl border border-[var(--trc-border-strong)] p-6 sm:p-10 lg:p-12 shadow-2xl">
+          <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#2E6BFF]/22 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-[#FF5A36]/18 blur-3xl" />
+
+          <div className="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E6BFF]/45 bg-[#2E6BFF]/16 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#99BDFF]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  The Remnant Clan Platform
                 </span>
-                <span className="text-[var(--trc-ink-muted)]">· Lagos &amp; Diaspora</span>
+                {clan.is_live_now ? (
+                  <Link
+                    href="/live"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FF5A36]/50 bg-[#FF5A36]/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#FFB09D] hover:bg-[#FF5A36]/30 transition"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-[#FF5A36] animate-pulse" />
+                    LIVE Now
+                  </Link>
+                ) : null}
               </div>
 
-              <h1 className="trc-editorial-title mt-3 text-3xl sm:text-5xl font-bold tracking-tight text-[var(--trc-ink)] leading-[1.08]">
-                Tonight at <span className="text-[var(--trc-flame)]">2:00 PM</span> and{" "}
-                <span className="text-[var(--trc-blue)]">8:00 PM WAT</span>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-black tracking-tight text-white leading-[1.03]">
+                PLAY.{" "}
+                <span className="text-[#5C8EFF]">COMPETE.</span>{" "}
+                <span className="text-[#FF7857]">CONNECT.</span>{" "}
+                <span className="text-[#2CEAA3]">BUILD.</span>
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-[var(--trc-ink-muted)] leading-relaxed">
-                {clan.live_title}. The clan meets every day at those two hours. Join the
-                TikTok live, then come back here to vote.
+
+              <p className="max-w-2xl text-sm sm:text-base lg:text-lg leading-relaxed text-[#C9D6EE]">
+                One destination for 9 playable games, 18-field live &amp; solo quizzes,
+                adults-only Connections, rotational Ajo / Isusu circles, verified TRC Coin
+                trading, weekday raffles, live show hosting, digital sticker packs, and a
+                vibrant global community.
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                <a
-                  href={clan.live_stream_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="trc-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm"
-                >
-                  <Radio className="h-4 w-4" />
-                  <span>Join TikTok Live</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href="/live"
-                  className="trc-btn-quiet"
+                  href="/games"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2E6BFF] px-6 py-3 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(46,107,255,0.85)] hover:brightness-110 transition"
                 >
-                  Open Live &amp; Games
+                  <Gamepad2 className="h-4 w-4" />
+                  <span>Explore Games</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link
-                  href="/directory"
-                  className="trc-btn-quiet"
+                <a
+                  href="#discover-trc"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--trc-border-strong)] bg-[var(--trc-surface)]/90 px-5 py-3 text-sm font-extrabold text-white hover:border-[#2CEAA3] hover:bg-[var(--trc-surface-2)] transition"
                 >
-                  Browse Members
+                  <Compass className="h-4 w-4 text-[#2CEAA3]" />
+                  <span>Discover TRC</span>
+                </a>
+                {user ? (
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-[#D5E0F5] hover:bg-white/10 transition"
+                  >
+                    My Dashboard
+                  </Link>
+                ) : (
+                  <Link
+                    href="/auth?mode=register"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#F5C542]/45 bg-[#F5C542]/14 px-5 py-3 text-sm font-extrabold text-[#FDE68A] hover:bg-[#F5C542]/24 transition"
+                  >
+                    Create Free Account
+                  </Link>
+                )}
+              </div>
+
+              {/* Verified Real Platform Counters */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                <div className="rounded-2xl border border-white/10 bg-[#070E24]/75 px-3.5 py-2.5">
+                  <p className="font-mono text-lg sm:text-xl font-black text-[#6BA0FF] tabular-nums">
+                    {TRC_GAMES_CATALOG.length}
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#93A7CC]">
+                    Playable Games
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#070E24]/75 px-3.5 py-2.5">
+                  <p className="font-mono text-lg sm:text-xl font-black text-[#FF8568] tabular-nums">
+                    {QUIZ_PACK_CATALOG.length} Fields
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#93A7CC]">
+                    {TOTAL_QUIZ_PACK_QUESTIONS.toLocaleString()} Quiz Qs
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#070E24]/75 px-3.5 py-2.5">
+                  <p className="font-mono text-lg sm:text-xl font-black text-[#2CEAA3] tabular-nums">
+                    10
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#93A7CC]">
+                    Core TRC Products
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#070E24]/75 px-3.5 py-2.5">
+                  <p className="font-mono text-lg sm:text-xl font-black text-[#F5C542] tabular-nums">
+                    {registeredMemberCount != null
+                      ? registeredMemberCount.toLocaleString()
+                      : formatTikTokCompact(tiktokStats.followerCount)}
+                  </p>
+                  <p className="text-[11px] font-semibold text-[#93A7CC]">
+                    {registeredMemberCount != null
+                      ? "Registered Members"
+                      : "Community Reach"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Visual Product Showcase Mosaic (Real TRC Art & Previews) */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              <Link
+                href="/games"
+                className="group relative col-span-2 overflow-hidden rounded-2xl border border-[#2E6BFF]/40 bg-[#0A132C] transition hover:border-[#2E6BFF]"
+              >
+                <GameArtworkPlate gameId="ludo" compact />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#060B1A] via-transparent to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#2E6BFF] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                      Games Hub
+                    </span>
+                    <p className="mt-1 font-display text-base font-bold text-white">
+                      Ludo 3D, WHOT, Tycoon &amp; 6 More
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#99BDFF] group-hover:translate-x-1 transition" />
+                </div>
+              </Link>
+
+              <Link
+                href="/quizzes"
+                className="group relative overflow-hidden rounded-2xl border border-[#FF5A36]/35 bg-[#0A132C] h-36 transition hover:border-[#FF5A36]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/quiz-show/studio_backdrop.webp"
+                  alt="TRC Quiz Studio Stage"
+                  className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#060B1A] via-[#060B1A]/35 to-transparent" />
+                <div className="absolute bottom-2.5 left-3 right-3">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#FF8568]">
+                    Quiz &amp; CHASE
+                  </span>
+                  <p className="font-display text-sm font-bold text-white leading-tight">
+                    Free 18-Field Practice
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href="/host"
+                className="group relative overflow-hidden rounded-2xl border border-[#2CEAA3]/35 bg-[#0A132C] h-36 transition hover:border-[#2CEAA3]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/broadcast-wheel/studio_stage.webp"
+                  alt="TRC Live Broadcast Studio Stage"
+                  className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#060B1A] via-[#060B1A]/35 to-transparent" />
+                <div className="absolute bottom-2.5 left-3 right-3">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#2CEAA3]">
+                    Platform Host
+                  </span>
+                  <p className="font-display text-sm font-bold text-white leading-tight">
+                    LIVE, Stage &amp; Clinic
+                  </p>
+                </div>
+              </Link>
+            </div>
+          </div>
+
+          {/* 10-Destination Platform Ecosystem Quick-Discover Bar */}
+          <div
+            id="discover-trc"
+            className="relative z-10 mt-8 pt-6 border-t border-white/10"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#93A7CC]">
+                All 10 TRC Destinations — Explore Without Signing Up First
+              </p>
+              <span className="text-[11px] text-[#93A7CC]">
+                Sign in only when an action requires an account
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              {TRC_PRIMARY_DESTINATIONS.map((dest) => {
+                const style = ACCENT_STYLES[dest.accent];
+                return (
+                  <Link
+                    key={dest.id}
+                    href={dest.href}
+                    className="group flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#081026]/85 px-3 py-2.5 hover:border-white/25 hover:bg-[#101C3E] transition"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`h-2 w-2 rounded-full shrink-0 ${style.dot}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate text-xs font-extrabold text-white">
+                        {dest.label}
+                      </span>
+                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#93A7CC] group-hover:text-white group-hover:translate-x-0.5 transition" />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 2: FEATURED GAMES & UNIQUE TRC EXPERIENCES
+           ================================================================ */}
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#6BA0FF]">
+                Signature TRC Originals
+              </p>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
+                Featured Games &amp; Unique TRC Experiences
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[var(--trc-ink-muted)]">
+                Built natively inside TRC — from 3D Nigerian tabletop favorites and Lagos
+                commercial transport to our 18+ living city world and coin-pusher arcade.
+              </p>
+            </div>
+            <Link
+              href="/games"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2E6BFF]/40 bg-[#2E6BFF]/14 px-4 py-2.5 text-xs font-extrabold text-[#99BDFF] hover:bg-[#2E6BFF] hover:text-white transition"
+            >
+              <span>Open Full Games Hub</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {featuredGames.map((game) => {
+              const style = ACCENT_STYLES[game.accent];
+              return (
+                <article
+                  key={game.id}
+                  className="trc-product-card group flex flex-col overflow-hidden rounded-3xl"
+                >
+                  <div className="relative">
+                    <GameArtworkPlate gameId={game.id} />
+                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider backdrop-blur-md ${style.badge}`}
+                      >
+                        {game.categoryLabel}
+                      </span>
+                      {game.adultOnly18Plus ? (
+                        <span className="rounded-full border border-rose-400/50 bg-rose-950/80 px-2.5 py-0.5 text-[10px] font-black uppercase text-rose-200">
+                          18+ Age Gate
+                        </span>
+                      ) : null}
+                      {game.desktopKeyboardOnly ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-0.5 text-[10px] font-bold text-zinc-200">
+                          <Keyboard className="h-3 w-3" /> Desktop Keyboard
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between p-5 space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-lg font-black text-white">
+                          {game.title}
+                        </h3>
+                        <span className="text-[11px] font-bold text-[var(--trc-ink-muted)]">
+                          {game.players}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--trc-ink-soft)]">
+                        {game.description}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {game.modes.slice(0, 3).map((mode) => (
+                          <span
+                            key={mode}
+                            className="rounded-lg border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[#C9D6EE]"
+                          >
+                            {mode}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
+                        {game.accessLabel}
+                      </span>
+                      <Link
+                        href={game.href}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E6BFF] px-3.5 py-2 text-xs font-extrabold text-white hover:brightness-110 transition"
+                      >
+                        <span>{game.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 3: GAMES CATALOGUE (ALL 9 REAL NON-QUIZ GAMES)
+           ================================================================ */}
+        <section className="rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)]/90 p-5 sm:p-8 space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#6BA0FF]">
+                Complete Games Catalogue
+              </p>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
+                All {TRC_GAMES_CATALOG.length} Playable TRC Games
+              </h2>
+              <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
+                Every title links directly to its real in-app engine, matchmaking, rooms, and
+                server-authoritative rules.
+              </p>
+            </div>
+            <Link
+              href="/games"
+              className="trc-btn-quiet text-xs"
+            >
+              Filter &amp; Compare All Games →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {TRC_GAMES_CATALOG.map((game) => {
+              const style = ACCENT_STYLES[game.accent];
+              return (
+                <Link
+                  key={game.id}
+                  href={game.href}
+                  className="group flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#081026] p-4 hover:border-[#2E6BFF]/55 hover:bg-[#0E1A3B] transition"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-base font-extrabold text-white group-hover:text-[#99BDFF] transition">
+                        {game.title}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${style.badge}`}
+                      >
+                        {game.categoryLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--trc-ink-muted)] line-clamp-2">
+                      {game.subtitle} — {game.modes.slice(0, 3).join(" · ")}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] pt-2 border-t border-white/10">
+                    <span className="font-semibold text-[#C9D6EE]">
+                      {game.adultOnly18Plus
+                        ? "18+ · Desktop Keyboard"
+                        : game.guestPlayable
+                          ? "Guest Practice Available"
+                          : "TRC Account Required"}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-extrabold text-[#6BA0FF]">
+                      Play <ArrowRight className="h-3 w-3" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 4: RAFFLE & PRIZES
+           ================================================================ */}
+        <section className="rounded-3xl border border-[#FF5A36]/30 bg-gradient-to-br from-[#1D1227] via-[#121633] to-[#080E23] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#FF8568]">
+                <Ticket className="h-3.5 w-3.5" /> Raffle &amp; Prizes · 18+
+              </p>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
+                Weekday TRC Coin Raffle Draws
+              </h2>
+              <p className="mt-1.5 text-sm text-[#D5E0F5]">
+                Paid weekday TRC Coin draws with published pre-draw cryptographic seed
+                commitments, clear ticket caps (max 10 per draw), and Ordinary or Promotional
+                TRC Coin balance rules.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/raffle"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#FF5A36] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(255,90,54,0.8)] hover:brightness-110 transition"
+              >
+                <span>Open Weekly Raffle</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link href="/giveaways" className="trc-btn-quiet text-xs">
+                Separate: Free Giveaways
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {visibleRaffleDraws.length > 0 ? (
+                visibleRaffleDraws.map((draw) => (
+                  <Link
+                    key={draw.id}
+                    href="/raffle"
+                    className="rounded-2xl border border-white/12 bg-[#080F25]/90 p-4 hover:border-[#FF5A36]/60 transition flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#FF8568]">
+                          {WEEKDAYS[draw.weekday] || "Weekday"} Draw
+                        </span>
+                        <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-200">
+                          {draw.status}
+                        </span>
+                      </div>
+                      <p className="mt-2 font-mono text-xl font-black text-[#F5C542] tabular-nums">
+                        {formatTrcCoin(Number(draw.prize_pool || 0))}
+                      </p>
+                      <p className="text-[11px] text-[#93A7CC]">
+                        Ticket: {formatTrcCoin(Number(draw.ticket_price || 0))} ·{" "}
+                        {draw.winner_count} winner{draw.winner_count === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#FF8568]">
+                      View draw rules &amp; seed →
+                    </span>
+                  </Link>
+                ))
+              ) : (
+                <div className="sm:col-span-3 rounded-2xl border border-white/10 bg-[#080F25]/90 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-black uppercase tracking-wider text-[#FF8568]">
+                      Commit-Reveal Verified Draws
+                    </p>
+                    <p className="text-sm font-bold text-white">
+                      Inspect upcoming weekday draw schedules, prize splits, and settled winners.
+                    </p>
+                    <p className="text-xs text-[#93A7CC]">
+                      18+ attestation required to purchase tickets. Ordinary and Promotional TRC
+                      Coins are supported according to published draw rules.
+                    </p>
+                  </div>
+                  <Link href="/raffle" className="trc-btn-quiet shrink-0 text-xs">
+                    See Raffle Board →
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Explicitly Separated Community Giveaways Callout */}
+            <div className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#080F25]/90 p-5 flex flex-col justify-between gap-3">
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#2CEAA3]">
+                  <Gift className="h-3.5 w-3.5" /> Separate Product · /giveaways
+                </span>
+                <h3 className="font-display text-base font-bold text-white">
+                  Recharge Card PINs &amp; Lucky Draws
+                </h3>
+                <p className="text-xs leading-relaxed text-[#93A7CC]">
+                  {giveaways.length > 0
+                    ? `${giveaways.length} active community drop${giveaways.length === 1 ? "" : "s"} open now (e.g. ${giveaways[0].title}).`
+                    : "Airtime PIN drops, loyalty-ticket lucky draws, and subscriber appreciation grants — strictly separate from paid TRC Coin raffles."}
+                </p>
+              </div>
+              <Link
+                href="/giveaways"
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#2CEAA3] hover:underline"
+              >
+                <span>Open Giveaways Board</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 5: AJO / ISUSU
+           ================================================================ */}
+        <section className="rounded-3xl border border-[#2CEAA3]/30 bg-gradient-to-br from-[#07211F] via-[#0B1830] to-[#060B1A] p-6 sm:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2CEAA3]/40 bg-[#10B981]/16 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#6EE7B7]">
+                  <Landmark className="h-3.5 w-3.5" /> Native Rotational Savings
+                </span>
+                {!ajoLiveEnabled ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C542]/45 bg-[#F5C542]/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#FDE68A]">
+                    Preview &amp; Readiness Mode · Real Value Off
+                  </span>
+                ) : null}
+              </div>
+
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
+                TRC Ajo / Isusu Savings Circles
+              </h2>
+              <p className="text-sm leading-relaxed text-[#C9D6EE]">
+                Structured group rotational savings built natively for TRC: precommitted
+                verifiable payout schedules, Ajo Flex payout sharing, Rescue Seat continuity
+                protections, trust scores, and Didit identity verification.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="rounded-2xl border border-white/10 bg-[#071124]/85 p-3.5">
+                  <p className="text-xs font-extrabold text-[#2CEAA3]">
+                    Precommitted Rotation
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#93A7CC]">
+                    Transparent payout order hashes and clear contribution schedules.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#071124]/85 p-3.5">
+                  <p className="text-xs font-extrabold text-[#F5C542]">
+                    Ajo Flex &amp; Rescue Seat
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#93A7CC]">
+                    Structured seat swaps, co-sharing, and audited rescue seat transfers.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#071124]/85 p-3.5">
+                  <p className="text-xs font-extrabold text-[#6BA0FF]">
+                    Compliance-First Gate
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#93A7CC]">
+                    Explore rooms &amp; plan calculator publicly while live coin execution stays
+                    off pending approval.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/ajo"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#10B981] px-5 py-2.5 text-xs font-black text-[#04130D] shadow-[0_10px_24px_-8px_rgba(16,185,129,0.75)] hover:brightness-110 transition"
+                >
+                  <span>Explore Ajo / Isusu</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                {publicAjoRoomCount != null && publicAjoRoomCount > 0 ? (
+                  <span className="text-xs font-semibold text-[#6EE7B7]">
+                    {publicAjoRoomCount} public circle{publicAjoRoomCount === 1 ? "" : "s"} visible in preview
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-[#93A7CC]">
+                    Compare weekly, bi-weekly &amp; monthly plans free
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-2xl border border-[#2CEAA3]/25 bg-[#070D19] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <span className="text-xs font-black uppercase tracking-wider text-[#F5C542]">
+                  Circle Safeguards
+                </span>
+                <span className="rounded-full bg-[#10B981]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#6EE7B7]">
+                  RLS &amp; Ledger Audited
+                </span>
+              </div>
+              <ul className="space-y-2.5 text-xs text-[#D5E0F5]">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2CEAA3] mt-0.5" />
+                  <span>Public preview &amp; interactive plan calculator open before sign-in.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2CEAA3] mt-0.5" />
+                  <span>Green Ajo Stars &amp; non-financial trust summaries protect circle integrity.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#F5C542] mt-0.5" />
+                  <span>
+                    Real-value coin holds &amp; payouts remain disabled (preview readiness mode) until final financial sign-off.
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 6: QUIZ (LIVE COMPANION, 18-FIELD STUDIO, CHASE & ARENA)
+           ================================================================ */}
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#FF8568]">
+                <Brain className="h-3.5 w-3.5" /> Quiz &amp; Trivia Competitions
+              </p>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
+                Practice Free, Play Live, or Chase the Hot Seat
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-sm text-[var(--trc-ink-muted)]">
+                {TOTAL_QUIZ_PACK_QUESTIONS.toLocaleString()} addressable questions across{" "}
+                {QUIZ_PACK_CATALOG.length} knowledge fields — from Bible Scripture and Naija
+                Culture to STEM, Law, Business, and Sports.
+              </p>
+            </div>
+            <Link
+              href="/quizzes"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A36] px-4 py-2.5 text-xs font-extrabold text-white hover:brightness-110 transition"
+            >
+              <span>Open Quiz Hub</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {TRC_QUIZ_EXPERIENCES.map((item) => {
+              const style = ACCENT_STYLES[item.accent];
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="trc-product-card group relative overflow-hidden rounded-3xl flex flex-col justify-between"
+                >
+                  {item.image ? (
+                    <div className="relative h-36 w-full overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A1229] via-[#0A1229]/30 to-transparent" />
+                      <span
+                        className={`absolute top-3 left-3 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase backdrop-blur-md ${style.badge}`}
+                      >
+                        {item.badge}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-1.5">
+                      {!item.image ? (
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${style.badge}`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                      <h3 className="font-display text-lg font-black text-white">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[var(--trc-ink-soft)]">
+                        {item.description}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10 text-xs">
+                      <span className="text-[11px] font-semibold text-[var(--trc-ink-muted)]">
+                        {item.accessLabel}
+                      </span>
+                      <span className={`inline-flex items-center gap-1 font-extrabold ${style.text}`}>
+                        {item.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 7: CONNECTIONS
+           ================================================================ */}
+        <section className="rounded-3xl border border-[#A78BFA]/35 bg-gradient-to-br from-[#1B123B] via-[#111536] to-[#060B1A] p-6 sm:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A78BFA]/45 bg-[#8B5CF6]/18 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#DDD6FE]">
+                <HeartHandshake className="h-3.5 w-3.5" /> Adults 18+ · Privacy-First
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
+                TRC Connections — Love, Friends, Nikah &amp; Events
+              </h2>
+              <p className="text-sm leading-relaxed text-[#D5E0F5]">
+                Meet real people across Love, Friendship, Marriage-minded Nikah (with optional
+                Wali involvement), local Events &amp; Hangouts, Open Requests, Trusted
+                Introductions, and Blueprint alerts.
+              </p>
+              <div className="flex flex-wrap gap-2 text-[11px] font-bold text-[#DDD6FE]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#A78BFA]/35 bg-[#8B5CF6]/15 px-3 py-1">
+                  <Lock className="h-3 w-3" /> Text-Only Chats (No Photo/Video DMs)
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#A78BFA]/35 bg-[#8B5CF6]/15 px-3 py-1">
+                  <ShieldCheck className="h-3 w-3" /> Server-Side Face-Blur &amp; Verification
+                </span>
+              </div>
+              <div className="pt-1">
+                <Link
+                  href="/connections"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(139,92,246,0.75)] hover:brightness-110 transition"
+                >
+                  <span>Discover Connections</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
 
-            {/* Framed Host Editorial Portrait Card */}
+            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {[
+                { name: "Love", desc: "Intentional relationships" },
+                { name: "Friends", desc: "Shared hobbies & activities" },
+                { name: "Nikah", desc: "Marriage + optional Wali" },
+                { name: "Events", desc: "Hangouts, nights & travel" },
+                { name: "Requests", desc: "Post who you hope to meet" },
+                { name: "Blueprint", desc: "Compatibility alerts" },
+              ].map((mode) => (
+                <Link
+                  key={mode.name}
+                  href="/connections"
+                  className="rounded-2xl border border-white/10 bg-[#0A0F28]/90 p-3.5 hover:border-[#A78BFA]/55 transition"
+                >
+                  <p className="font-display text-sm font-bold text-white">
+                    {mode.name}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#A8B8D8]">{mode.desc}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 8: BUY & SELL COIN
+           ================================================================ */}
+        <section className="rounded-3xl border border-[#F5C542]/35 bg-gradient-to-br from-[#231B0B] via-[#131932] to-[#060B1A] p-6 sm:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C542]/45 bg-[#F5C542]/16 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#FDE68A]">
+                <Coins className="h-3.5 w-3.5" /> TRC Coin P2P Marketplace
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
+                Buy &amp; Sell Coin With KYC-Verified Traders
+              </h2>
+              <p className="text-sm leading-relaxed text-[#D5E0F5]">
+                TRC operates a trader-powered P2P marketplace protected by ledger escrow.
+                Buy TRC Coins from manually KYC-approved merchants, or sell eligible
+                Withdrawable Prize TRC with bilateral confirmation and dispute protection.
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link
+                  href="/marketplace/buy"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#F5C542] px-5 py-2.5 text-xs font-black text-[#070D1F] shadow-[0_10px_24px_-8px_rgba(245,197,66,0.75)] hover:brightness-105 transition"
+                >
+                  <span>Buy Coins</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/marketplace/sell" className="trc-btn-quiet text-xs">
+                  Sell Withdrawable Prize TRC
+                </Link>
+                <Link href="/marketplace/orders" className="trc-btn-quiet text-xs">
+                  My Escrow Orders
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-[#080F24]/90 p-4">
+                <p className="font-mono text-2xl font-black text-[#F5C542] tabular-nums">
+                  {activeOffersCount ?? 0}
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-white">Live Trader Offers</p>
+                <p className="mt-1 text-[11px] text-[#93A7CC]">
+                  Browse rates &amp; payment rails publicly before signing in.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#080F24]/90 p-4">
+                <p className="font-mono text-2xl font-black text-[#2CEAA3] tabular-nums">
+                  {approvedTraders.length}
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-white">Verified Merchants</p>
+                <p className="mt-1 text-[11px] text-[#93A7CC]">
+                  KYC-approved traders locked by platform ledger escrow.
+                </p>
+              </div>
+              <Link
+                href="/traders/apply"
+                className="col-span-2 flex items-center justify-between rounded-2xl border border-[#F5C542]/30 bg-[#F5C542]/10 px-4 py-3 text-xs font-extrabold text-[#FDE68A] hover:bg-[#F5C542]/18 transition"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Wallet className="h-4 w-4" />
+                  Apply as a Verified TRC Coin Trader (KYC)
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 9: PLATFORM HOST
+           ================================================================ */}
+        <section className="rounded-3xl border border-[var(--trc-border-strong)] bg-[var(--trc-surface)] overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="relative min-h-[220px] lg:col-span-5 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/broadcast-wheel/studio_stage.webp"
+                alt="TRC Live Broadcast & Host Studio"
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#0C152E] via-[#0C152E]/50 to-transparent" />
+              <div className="absolute bottom-4 left-5 right-5 space-y-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A36] px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
+                  <Tv className="h-3 w-3" /> Real Broadcast Tooling
+                </span>
+                <p className="font-display text-lg font-black text-white">
+                  TV Stage, Box Battles, Quizzes &amp; Gift Overlays
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8 lg:col-span-7 space-y-4">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#FF8568]">
+                <Radio className="h-3.5 w-3.5" /> Platform Host &amp; Creator Studio
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
+                Host Live Shows, Box Games &amp; Affiliate Communities
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--trc-ink-soft)]">
+                Explore TRC&apos;s genuine hosting stack: LIVE chat &amp; moderation desks,
+                interactive Box Tools, full-screen TV Stage wheel &amp; scoreboard, CHASE &amp;
+                live quiz hosting, verified Gift-Stage overlays, 1-on-1 TikTok Creator Clinic
+                training, and approved Affiliate Creator Hubs.
+              </p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                <Link href="/live" className="rounded-xl border border-white/10 bg-[#081026] px-3 py-2.5 font-bold text-white hover:border-[#FF5A36] transition">
+                  LIVE Lounge
+                </Link>
+                <Link href="/live/stage" className="rounded-xl border border-white/10 bg-[#081026] px-3 py-2.5 font-bold text-white hover:border-[#FF5A36] transition">
+                  TV Stage Mode
+                </Link>
+                <Link href="/battles" className="rounded-xl border border-white/10 bg-[#081026] px-3 py-2.5 font-bold text-white hover:border-[#FF5A36] transition">
+                  Box Battles
+                </Link>
+                <Link href="/clinic" className="rounded-xl border border-white/10 bg-[#081026] px-3 py-2.5 font-bold text-white hover:border-[#2CEAA3] transition">
+                  Host Clinic
+                </Link>
+                <Link href="/affiliates" className="rounded-xl border border-white/10 bg-[#081026] px-3 py-2.5 font-bold text-white hover:border-[#2E6BFF] transition">
+                  Affiliate Hubs ({affiliates.length})
+                </Link>
+                <Link href="/tutorials" className="rounded-xl border border-white/10 bg-[#081026] px-3 py-2.5 font-bold text-white hover:border-[#F5C542] transition">
+                  Host Academy
+                </Link>
+              </div>
+
+              <div className="pt-1">
+                <Link
+                  href="/host"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#FF5A36] px-5 py-2.5 text-xs font-extrabold text-white hover:brightness-110 transition"
+                >
+                  <span>Open Platform Host Hub</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            SECTION 10: SHOP (STICKERS & VIRTUAL GIFTS)
+           ================================================================ */}
+        <section className="rounded-3xl border border-[#A78BFA]/30 bg-[var(--trc-surface)] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#C4B5FD]">
+                <ShoppingBag className="h-3.5 w-3.5" /> TRC Digital Shop
+              </p>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
+                Nigerian Slang Sticker Packs &amp; Stage Gifts
+              </h2>
+              <p className="mt-1.5 text-sm text-[var(--trc-ink-muted)]">
+                Unlock permanent TRC slang sticker packs (including free starter packs and
+                animated reactions) and send real-time animated gifts in LIVE shows, games, and
+                DMs using Ordinary TRC Coins.
+              </p>
+            </div>
             <Link
-              href={heroHostProfile ? `/profile/${heroHostProfile.username}` : "/directory"}
-              className="group flex sm:flex-col items-center sm:items-center gap-3.5 sm:gap-2.5 rounded-2xl border border-[var(--trc-border-strong)] bg-[var(--trc-surface)]/95 p-3.5 sm:p-4 sm:w-44 shadow-sm hover:border-[var(--trc-blue)] transition shrink-0"
+              href="/stickers"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#8B5CF6] px-5 py-2.5 text-xs font-extrabold text-white hover:brightness-110 transition"
             >
-              <div className="relative h-16 w-16 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--trc-blue)]/30 bg-[var(--trc-surface-elevated)]">
-                {heroHostAvatar ? (
+              <span>Browse TRC Shop</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              {
+                src: "/stickers/studio/packs/trc-banter-shock_thumb.webp",
+                label: "Banter & Shock Pack",
+                tag: "Stickers",
+              },
+              {
+                src: "/stickers/studio/packs/trc-hype-praise_thumb.webp",
+                label: "Hype & Praise Pack",
+                tag: "Stickers",
+              },
+              {
+                src: "/stickers/studio/packs/trc-football-gaming_thumb.webp",
+                label: "Football & Gaming",
+                tag: "Stickers",
+              },
+              {
+                src: "/gift-engine/gifts/royal-crown.webp",
+                label: "Royal Crown",
+                tag: "Stage Gift",
+              },
+              {
+                src: "/gift-engine/gifts/talking-drum.webp",
+                label: "Talking Drum",
+                tag: "Stage Gift",
+              },
+              {
+                src: "/gift-engine/gifts/champion-trophy.webp",
+                label: "Champion Trophy",
+                tag: "Stage Gift",
+              },
+            ].map((item) => (
+              <Link
+                key={item.label}
+                href="/stickers"
+                className="group rounded-2xl border border-white/10 bg-[#081026] p-3 text-center hover:border-[#A78BFA]/55 transition"
+              >
+                <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl bg-[#0F1B3D] p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.src}
+                    alt={item.label}
+                    loading="lazy"
+                    className="h-full w-full object-contain group-hover:scale-110 transition duration-300"
+                  />
+                </div>
+                <p className="mt-2.5 text-xs font-extrabold text-white truncate">
+                  {item.label}
+                </p>
+                <p className="text-[10px] font-bold uppercase text-[#C4B5FD]">
+                  {item.tag}
+                </p>
+              </Link>
+            ))}
+          </div>
+          {publishedStickerPacksCount != null && publishedStickerPacksCount > 0 ? (
+            <p className="text-xs text-[var(--trc-ink-muted)]">
+              {publishedStickerPacksCount} published sticker pack
+              {publishedStickerPacksCount === 1 ? "" : "s"} currently live in the catalog.
+            </p>
+          ) : null}
+        </section>
+
+        {/* ================================================================
+            SECTION 11: ADVERTISE & SPONSORSHIP
+           ================================================================ */}
+        <section className="space-y-4">
+          <div className="rounded-3xl border border-[#F5C542]/30 bg-gradient-to-r from-[#1A1622] via-[#111936] to-[#0A1128] p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="max-w-2xl space-y-2.5">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#F5C542]">
+                <Megaphone className="h-3.5 w-3.5" /> Advertise &amp; Brand Sponsorships
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
+                Partner With TRC Across Games, Live Shows &amp; Community
+              </h2>
+              <p className="text-sm text-[#C9D6EE]">
+                Sponsor Box Games, featured banners, giveaway drops, or dedicated business
+                partner pages with transparent impressions and click analytics across{" "}
+                {formatTikTokCompact(
+                  tiktokStats.followerCount || clan.baseline_community_reach
+                )}{" "}
+                social reach.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold text-[#FDE68A]">
+                <span className="rounded-full border border-[#F5C542]/35 bg-[#F5C542]/10 px-2.5 py-0.5">
+                  Bronze · Feed Banner
+                </span>
+                <span className="rounded-full border border-[#F5C542]/35 bg-[#F5C542]/10 px-2.5 py-0.5">
+                  Silver · Business Spotlight
+                </span>
+                <span className="rounded-full border border-[#F5C542]/35 bg-[#F5C542]/10 px-2.5 py-0.5">
+                  Gold · Arena Event Sponsor
+                </span>
+                <span className="rounded-full border border-[#F5C542]/35 bg-[#F5C542]/10 px-2.5 py-0.5">
+                  Platinum · Headline Takeover
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <Link
+                href="/advertise"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#F5C542] px-5 py-2.5 text-xs font-black text-[#070D1F] hover:brightness-105 transition"
+              >
+                <span>Open Media Kit &amp; Inquire</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link href="/partners" className="trc-btn-quiet text-xs">
+                Verified Sponsors
+              </Link>
+            </div>
+          </div>
+
+          {stageCampaigns.length > 0 ? (
+            <DynamicAdStage campaigns={stageCampaigns} />
+          ) : null}
+        </section>
+
+        {/* ================================================================
+            SECTION 12: COMMUNITY, CREATORS & MUMCY IMISI
+           ================================================================ */}
+        <section className="rounded-3xl border border-[#2CEAA3]/30 bg-[var(--trc-surface)] p-6 sm:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#2CEAA3]">
+                <Users className="h-3.5 w-3.5" /> Community, Creators &amp; Founder
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-white">
+                Powered by {clan.founder_name} &amp; The Remnant Clan
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--trc-ink-soft)]">
+                TRC started as a living community — and our full community home now thrives
+                at <strong className="text-white">/community</strong> with daily 2:00 PM &amp;
+                8:00 PM WAT shows, clan updates, top gifters, birthdays, trailers, affiliate
+                creators, and member directories.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Link
+                  href="/community"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#10B981] px-5 py-2.5 text-xs font-black text-[#04130D] hover:brightness-110 transition"
+                >
+                  <span>Enter Community HQ</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link href="/feed" className="trc-btn-quiet text-xs">
+                  Activity Feed
+                </Link>
+                <Link href="/gifters" className="trc-btn-quiet text-xs">
+                  <Crown className="h-3.5 w-3.5 text-[#F5C542]" /> Top Gifters
+                </Link>
+                <Link href="/directory" className="trc-btn-quiet text-xs">
+                  Directory
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-2xl border border-white/12 bg-[#081026] p-5 flex flex-col sm:flex-row items-center gap-4">
+              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-[#2CEAA3]/45 bg-[#121F44]">
+                {hostAvatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={heroHostAvatar}
+                    src={hostAvatar}
                     alt={clan.founder_name}
-                    className="h-full w-full object-cover object-top group-hover:scale-105 transition duration-500"
+                    className="h-full w-full object-cover object-top"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xl font-black text-[var(--trc-blue)]">
+                  <div className="flex h-full w-full items-center justify-center text-2xl font-black text-[#2CEAA3]">
                     {clan.founder_name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
               </div>
-              <div className="min-w-0 sm:text-center">
-                <div className="flex items-center sm:justify-center gap-1">
-                  <span className="text-xs font-extrabold text-[var(--trc-ink)] truncate">
-                    {clan.founder_name}
-                  </span>
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--trc-blue)]" />
+              <div className="min-w-0 text-center sm:text-left space-y-1.5">
+                <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                  <h3 className="font-display text-lg font-black text-white truncate">
+                    {hostProfile?.display_name || clan.founder_name}
+                  </h3>
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2CEAA3]" />
                 </div>
-                <p className="text-[11px] font-medium text-[var(--trc-ink-muted)] truncate">
-                  Official Clan Host
+                <p className="text-xs font-semibold text-[#93A7CC]">
+                  Official Founder &amp; Platform Host · {clan.founder_tiktok_handle}
                 </p>
-                <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-[var(--trc-blue-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--trc-blue)] tabular-nums">
-                  <Users className="h-3 w-3" /> {heroFollowers} reach
-                </div>
-              </div>
-            </Link>
-          </div>
-
-          {currentUser && (
-            <MemberNextStep
-              compact
-              points={currentUser.loyalty_points || 0}
-              tickets={currentUser.raffle_tickets || 0}
-              nextLabel={
-                nextClanStep({
-                  hasOpenBattle: battles.length > 0,
-                  hasGiveaway: homeGiveaways.length > 0,
-                }).label
-              }
-              nextHref={
-                nextClanStep({
-                  hasOpenBattle: battles.length > 0,
-                  hasGiveaway: homeGiveaways.length > 0,
-                }).href
-              }
-            />
-          )}
-        </div>
-
-        {/* Embedded Dark Stage Portal Card */}
-        <aside
-          data-surface="dark"
-          className="rounded-2xl bg-[#121417] trc-texture-studio text-[#F4F6F8] p-5 sm:p-6 lg:col-span-4 border border-white/10 shadow-2xl flex flex-col justify-between gap-4"
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-black uppercase tracking-wider text-[#FF4D2E]">
-                Stage Now · Live Arena
-              </span>
-              <Link
-                href="/battles"
-                className="text-xs font-bold text-[#2CEAA3] hover:underline"
-              >
-                All battles →
-              </Link>
-            </div>
-
-            {battles.length === 0 || !featuredBattle ? (
-              <div className="border-t border-white/10 pt-3 space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2CEAA3]">
-                  Box Battles
+                <p className="text-xs text-[#D5E0F5]">
+                  {formatTikTokCompact(tiktokStats.followerCount)} TikTok followers ·{" "}
+                  {people.moderators.length} moderators · {people.topGifters.length} featured
+                  top gifters
                 </p>
-                <p className="font-display text-base font-bold text-white">
-                  Daily Stage Opens 2:00 PM &amp; 8:00 PM WAT
-                </p>
-                <p className="text-xs text-zinc-400">
-                  No battle is posted yet. Enter LIVE Lounge or queue for 1v1 Quiz Arena.
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y divide-white/10 border-t border-white/10">
-                <Link
-                  href="/battles"
-                  className="block py-3 transition hover:bg-white/5 rounded-lg px-1"
-                >
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2CEAA3]">
-                    {featuredBattle.category?.name || "Box battle"}
-                  </p>
-                  <h2 className="mt-1 font-display text-lg font-bold text-white leading-snug line-clamp-2">
-                    {featuredBattle.title}
-                  </h2>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {formatWat(featuredBattle.starts_at) || "Time to be announced"}
-                  </p>
-                </Link>
-
-                {otherBattles.slice(0, 2).map((ev) => (
-                  <Link
-                    key={ev.id}
-                    href="/battles"
-                    className="flex items-start justify-between gap-3 py-2.5 px-1 text-xs hover:bg-white/5 rounded-lg transition"
+                <div className="flex flex-wrap justify-center sm:justify-start gap-3 pt-1 text-xs font-bold">
+                  {hostProfile ? (
+                    <Link
+                      href={`/profile/${hostProfile.username}`}
+                      className="text-[#2CEAA3] hover:underline"
+                    >
+                      Host Profile →
+                    </Link>
+                  ) : null}
+                  <a
+                    href={clan.founder_tiktok_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#FF8568] hover:underline"
                   >
-                    <span className="font-bold text-white line-clamp-2 leading-snug">{ev.title}</span>
-                    <span className="shrink-0 text-[11px] text-zinc-400 tabular-nums">
-                      {formatWat(ev.starts_at) || "TBA"}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            {homeGiveaways[0] && (
-              <Link
-                href="/giveaways"
-                className="flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs hover:text-[#FF4D2E] transition"
-              >
-                <div className="min-w-0">
-                  <span className="text-[10px] font-extrabold uppercase text-[#FF4D2E]">
-                    Active Giveaway
-                  </span>
-                  <p className="line-clamp-2 font-bold text-white leading-snug">
-                    {homeGiveaways[0].title}
-                  </p>
+                    TikTok LIVE <ExternalLink className="h-3 w-3" />
+                  </a>
                 </div>
-                <Gift className="h-4 w-4 shrink-0 text-[#FF4D2E]" />
-              </Link>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href="/live"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#FF4D2E] px-3 py-2 text-xs font-extrabold text-white transition hover:brightness-110"
-            >
-              Open Live Chat
-            </Link>
-            <Link
-              href="/arena"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-extrabold text-white transition hover:bg-white/10"
-            >
-              Game Arena
-            </Link>
-          </div>
-        </aside>
-      </section>
-
-      <DynamicAdStage campaigns={stageCampaigns} />
-
-      {/* BENTO ROW 2: Trailers Spotlight + Live Reminder */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
-        {(trailers.length > 0 || canUploadTrailers) ? (
-          <>
-            <div className="lg:col-span-7">
-              <HomeTrailerSpotlight
-                trailers={trailers}
-                canUpload={canUploadTrailers}
-                isRegistered={!!currentUser}
-              />
-            </div>
-            <div className="lg:col-span-5 flex">
-              <div className="w-full flex [&>section]:w-full">
-                <LiveShowReminder />
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="lg:col-span-12">
-            <LiveShowReminder />
-          </div>
-        )}
-      </section>
-
-      <PublicClanPeople
-        profiles={clanPeople}
-        founderName={clan.founder_name}
-        founderHandle={
-          (settings as ClanSettings | null)?.founder_tiktok_handle || "@mumcyimisiioluwa"
-        }
-        founderFollowers={formatTikTokCompact(tiktokStats.followerCount)}
-        founderLikes={formatTikTokCompact(tiktokStats.heartCount)}
-        founderAvatarUrl={
-          tiktokStats.avatarUrl && !isFillerMedia(tiktokStats.avatarUrl)
-            ? tiktokStats.avatarUrl
-            : null
-        }
-      />
-
-      {swiperPillars.length > 0 && (
-        <GiftersSponsorsSwiper pillars={swiperPillars} />
-      )}
-
-      {/* BENTO ROW 3: Around the Live + Birthdays side-by-side */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-        {(homeBroadcasts.length > 0 || homeGiveaways.length > 0) && (
-          <div className="lg:col-span-6 space-y-3">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="trc-eyebrow">Around the live</p>
-                <h2 className="trc-editorial-title font-display text-xl font-bold text-[var(--trc-ink)]">
-                  Broadcasts and giveaways
-                </h2>
-              </div>
-              {homeGiveaways.length > 0 && (
-                <Link href="/giveaways" className="text-sm font-bold text-[var(--trc-blue)] hover:underline">
-                  Enter
-                </Link>
-              )}
-            </div>
-            <div className="trc-sheet rounded-2xl px-4 sm:px-5 py-1">
-              <div className="trc-hairline-list">
-                {homeBroadcasts.map((b) => (
-                  <div key={b.id} className="py-3">
-                    <p className="trc-eyebrow">{b.category}</p>
-                    <h3 className="mt-1 font-display text-sm font-bold text-[var(--trc-ink)]">{b.title}</h3>
-                    <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">{b.body}</p>
-                  </div>
-                ))}
-                {homeGiveaways.map((ga) => (
-                  <Link
-                    key={ga.id}
-                    href="/giveaways"
-                    className="trc-hairline-item transition"
-                  >
-                    <div className="min-w-0">
-                      <p className="trc-eyebrow">Giveaway</p>
-                      <h3 className="mt-0.5 font-display font-bold text-[var(--trc-ink)]">{ga.title}</h3>
-                      <p className="text-sm font-semibold text-[var(--trc-flame)]">{ga.prize_summary}</p>
-                    </div>
-                    <Gift className="h-4 w-4 shrink-0 text-[var(--trc-flame)]" />
-                  </Link>
-                ))}
               </div>
             </div>
           </div>
-        )}
+        </section>
 
-        <div className={homeBroadcasts.length > 0 || homeGiveaways.length > 0 ? "lg:col-span-6" : "lg:col-span-12"}>
-          <BirthdayCelebrationSection
-            currentUser={currentUser}
-            todaysCelebrants={todaysCelebrants}
-            upcomingCelebrants={upcomingCelebrants}
-            initialWishes={(birthdayWishes || []) as BirthdayWish[]}
-            compact
-          />
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-3">
-          <p className="trc-eyebrow flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4" /> From the clan
+        {/* ================================================================
+            SECTION 13: REGISTRATION CALL TO ACTION (FOLLOWED BY GLOBAL FOOTER)
+           ================================================================ */}
+        <section className="trc-hero-mesh rounded-3xl border border-[#2E6BFF]/40 p-7 sm:p-10 text-center space-y-5">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-[#2E6BFF]/40 bg-[#2E6BFF]/16 px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-[#99BDFF]">
+            <Swords className="h-3.5 w-3.5" /> Ready to Jump In?
           </p>
-          <h2 className="trc-editorial-title text-xl font-display font-bold text-[var(--trc-ink)]">Updates</h2>
-        </div>
-        <MediaComposer currentUser={currentUser} />
-        <div className="space-y-5">
-          {feedCampaigns.map((campaign) => (
-            <SponsoredBannerCard key={campaign.id} campaign={campaign} />
-          ))}
-          {posts.length === 0 ? (
-            <EmptyState title="Highlights will appear here when the clan posts them." />
-          ) : (
-            posts.map((post) => (
-              <FeedPostCard
-                key={post.id}
-                post={post}
-                currentUser={currentUser}
-                initiallyLiked={likedPostIds.has(post.id)}
-                initialComments={commentsByPost.get(post.id) || []}
-              />
-            ))
-          )}
-        </div>
-      </section>
-
-      <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--trc-ink-muted)]">
-        <span className="font-semibold">Also in the clan</span>
-        <Link href="/marketplace/buy" className="hover:text-[var(--trc-blue)]">Coin market</Link>
-        <Link href="/clinic" className="hover:text-[var(--trc-blue)]">Coach clinic</Link>
-        <Link href="/albums" className="hover:text-[var(--trc-blue)]">Albums</Link>
-        <Link href="/partners" className="hover:text-[var(--trc-blue)]">Sponsors</Link>
-        <Link href="/trailers" className="hover:text-[var(--trc-blue)]">Trailers</Link>
-        <Link href="/recap" className="hover:text-[var(--trc-blue)]">Nightly recap</Link>
-        <Link href="/download" className="hover:text-[var(--trc-blue)] inline-flex items-center gap-1">
-          Download <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </nav>
-    </div>
+          <h2 className="mx-auto max-w-2xl font-display text-3xl sm:text-4xl font-black text-white leading-tight">
+            One Username. Zero Email Clutter. Everything TRC.
+          </h2>
+          <p className="mx-auto max-w-xl text-sm sm:text-base text-[#C9D6EE]">
+            Browse TRC freely right now, or create a privacy-first account with just a
+            username and password to save game stats, claim daily promotional coins, join live
+            quizzes, and enter member spaces.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {user ? (
+              <>
+                <Link
+                  href="/games"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#2E6BFF] px-6 py-3 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(46,107,255,0.85)] hover:brightness-110 transition"
+                >
+                  <Gamepad2 className="h-4 w-4" />
+                  <span>Play TRC Games</span>
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="trc-btn-quiet px-6 py-3 text-sm"
+                >
+                  Open My Workspace
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/auth?mode=register"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#2E6BFF] px-6 py-3 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(46,107,255,0.85)] hover:brightness-110 transition"
+                >
+                  <span>Create Free Account</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/auth?mode=login"
+                  className="trc-btn-quiet px-6 py-3 text-sm"
+                >
+                  Member Sign In
+                </Link>
+                <Link
+                  href="/games"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-[#D5E0F5] hover:bg-white/10 transition"
+                >
+                  Explore Games First
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
     </PageFrame>
   );
 }
-
-

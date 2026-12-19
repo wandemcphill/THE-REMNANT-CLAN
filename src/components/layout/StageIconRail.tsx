@@ -21,6 +21,8 @@ import {
   Coins,
   SpellCheck,
   Grid2x2,
+  LayoutGrid,
+  Mic2,
 } from "lucide-react";
 import {
   STAGE_RAIL_LINKS,
@@ -29,6 +31,8 @@ import {
 import { ThemeSwitcher } from "@/components/theme/ThemeProvider";
 
 const ICON_BY_HREF: Record<string, typeof Radio> = {
+  "/games": LayoutGrid,
+  "/host": Mic2,
   "/live": Radio,
   "/chase": Flame,
   "/arena": Gamepad2,
@@ -63,7 +67,7 @@ export function StageIconRail({
   return (
     <aside
       aria-label="Stage Studio Navigation"
-      className="hidden lg:flex self-start w-16 shrink-0 flex-col items-center justify-start gap-3 border-r border-b border-[var(--trc-border)] bg-[var(--trc-surface)] py-3 sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto rounded-br-2xl"
+      className="hidden lg:flex self-start w-16 shrink-0 flex-col items-center justify-start gap-3 border-r border-b border-[var(--trc-border)] bg-[var(--trc-surface)] py-3 sticky top-[6.25rem] max-h-[calc(100vh-6.25rem)] overflow-y-auto rounded-br-2xl"
     >
       <div className="flex flex-col items-center gap-1.5 w-full px-1.5">
         {STAGE_RAIL_LINKS.map((item) => {

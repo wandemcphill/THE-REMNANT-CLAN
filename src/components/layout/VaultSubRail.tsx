@@ -46,7 +46,7 @@ export function VaultSubRail({
   return (
     <aside
       aria-label="Wallet Navigation"
-      className="hidden lg:flex self-start w-60 shrink-0 flex-col justify-start gap-4 border-r border-b border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-3 sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto rounded-br-2xl"
+      className="hidden lg:flex self-start w-60 shrink-0 flex-col justify-start gap-4 border-r border-b border-[var(--trc-border)] bg-[var(--trc-surface)] px-3 py-3 sticky top-[6.25rem] max-h-[calc(100vh-6.25rem)] overflow-y-auto rounded-br-2xl"
     >
       <div className="space-y-3.5">
         <div>

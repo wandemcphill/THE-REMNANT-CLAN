@@ -59,12 +59,19 @@ export default async function MarketplaceBuyPage({
   return (
     <PageFrame>
       <PageHeader
-        eyebrow="Coin Traders Marketplace"
+        eyebrow="Buy & Sell Coin · P2P Marketplace"
         title="Buy TRC Coin & TikTok Coins"
         description="Trade safely with KYC-approved TRC merchants. TRC Coin purchases lock into platform ledger escrow before fiat release; TikTok Coin purchases lock inventory with bilateral handle & delivery proof protection."
         action={
           <div className="flex flex-wrap gap-2">
-            {isApprovedTrader ? (
+            {!user ? (
+              <Link
+                href="/auth?mode=login&next=/marketplace/buy"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#F5C542] px-4 text-xs font-black text-[#070D1F] hover:brightness-105 transition"
+              >
+                Sign in to Buy
+              </Link>
+            ) : isApprovedTrader ? (
               <Link href="/trader/offers" className="trc-gold-btn inline-flex items-center justify-center rounded-xl px-4 text-xs">
                 Manage Offers
               </Link>
@@ -79,6 +86,26 @@ export default async function MarketplaceBuyPage({
           </div>
         }
       />
+      <section className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-2xl border border-[#F5C542]/25 bg-[#0C152E] p-3.5 text-xs">
+        <div>
+          <p className="font-extrabold text-[#F5C542]">1. Verified Merchants Only</p>
+          <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
+            Every listed seller passes manual TRC KYC review before publishing offers.
+          </p>
+        </div>
+        <div>
+          <p className="font-extrabold text-[#2CEAA3]">2. Ledger Escrow Lock</p>
+          <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
+            Trader TRC Coins lock in platform escrow the moment an order opens.
+          </p>
+        </div>
+        <div>
+          <p className="font-extrabold text-[#6BA0FF]">3. Track &amp; Dispute Protection</p>
+          <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
+            Upload payment proofs, verify delivery, and track settlements on /marketplace/orders.
+          </p>
+        </div>
+      </section>
       <MarketplaceSubNav />
       <MarketplaceClient
         mode="buy"
