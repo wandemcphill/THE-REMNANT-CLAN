@@ -47,6 +47,11 @@ describe("forbidden-role API privilege matrix", () => {
       "ajo.ops.intervene",
       "quiz-arena.admin.read",
       "quiz-arena.admin.write",
+      "boxing.admin.read",
+      "boxing.admin.settings",
+      "boxing.admin.catalog",
+      "boxing.admin.actions",
+      "boxing.championship.admin",
     ]);
   });
 

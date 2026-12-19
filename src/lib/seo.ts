@@ -96,14 +96,19 @@ export const PAGE_SEO: Record<string, PageSeo> = {
       "Play 3D board & arcade games, enter live quizzes, join TRC Ajo circles, explore Connections, buy TRC Coins via verified traders, and watch live shows.",
   },
   "/games": {
-    title: "TRC Games — Quiz Arena, Ludo 3D, WHOT, Scrabble, Danfo & JAPA",
+    title: "TRC Games — Quiz Arena, Ludo 3D, Boxing, WHOT, Danfo & JAPA",
     description:
-      "Explore 10 TRC games: Quiz Arena, Ludo 3D, Property Tycoon, WHOT, Scrabble, Checkers, Drop Zone, Penalty Clash, Danfo & JAPA (18+).",
+      "Explore 11 TRC games: Quiz Arena, Ludo 3D, Property Tycoon, WHOT, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Boxing, Danfo & JAPA (18+).",
   },
   "/games/trc-quiz-arena": {
     title: "TRC Quiz Arena — Speed Challenge, Risk & Reward & Elada Match",
     description:
       "Compete in Speed Challenge, Risk & Reward, and Elada Match with 22,000+ verified global & country trivia questions and live tournaments.",
+  },
+  "/games/boxing": {
+    title: "TRC Boxing Championship — 3D Ring Career & Arena | TRC",
+    description:
+      "Step into the TRC 3D Championship Ring with custom male and female fighters, Orthodox and Southpaw styles, gym progression, and permanent fight records.",
   },
   "/quizzes": {
     title: "TRC Quiz — Live Companion Quizzes, 18-Field Practice & CHASE",

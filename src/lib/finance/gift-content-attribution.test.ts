@@ -23,7 +23,7 @@ export function assertGiftContentAttribution(input: {
     if (!owner) throw new Error(`${contentType} content not found`);
     return;
   }
-  if (contentType === "post" || contentType === "box_application") {
+  if (contentType === "post" || contentType === "box_application" || contentType === "boxer") {
     const owner = resolveOwner(contentType, contentId);
     if (!owner) throw new Error(`${contentType} content not found`);
     if (owner !== beneficiaryId) {
@@ -99,5 +99,26 @@ describe("gift content attribution", () => {
         resolveOwner: () => null,
       })
     ).toThrow(/both/);
+  });
+
+  it("enforces owner beneficiary attribution on boxer gifts", () => {
+    expect(() =>
+      assertGiftContentAttribution({
+        contentType: "boxer",
+        contentId: "boxer-uuid-1",
+        beneficiaryId: beneficiary,
+        resolveOwner: (contentType, contentId) =>
+          contentType === "boxer" && contentId === "boxer-uuid-1" ? beneficiary : null,
+      })
+    ).not.toThrow();
+
+    expect(() =>
+      assertGiftContentAttribution({
+        contentType: "boxer",
+        contentId: "boxer-uuid-1",
+        beneficiaryId: other,
+        resolveOwner: () => beneficiary,
+      })
+    ).toThrow(/does not belong/);
   });
 });

@@ -29,6 +29,7 @@ describe("GamesCatalogueClient", () => {
     expect(screen.getByRole("heading", { name: "Checkers / Draughts" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Drop Zone" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Penalty Clash" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "TRC Boxing Championship" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "TRC Danfo" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "JAPA" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "TRC Quiz Arena" })).toBeInTheDocument();

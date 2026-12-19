@@ -215,7 +215,10 @@ function GameCard({
   const style = ACCENT_STYLES[game.accent];
   const needsLoginToEnter =
     !isAuthenticated &&
-    (game.id === "danfo" || game.id === "japa" || game.id === "penalty-clash");
+    (game.id === "danfo" ||
+      game.id === "japa" ||
+      game.id === "penalty-clash" ||
+      game.id === "boxing");
 
   return (
     <article className="trc-product-card flex flex-col overflow-hidden rounded-3xl">

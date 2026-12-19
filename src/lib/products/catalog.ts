@@ -33,9 +33,9 @@ export const TRC_PRIMARY_DESTINATIONS: readonly ProductDestination[] = [
     shortLabel: "Games",
     href: "/games",
     accent: "electric",
-    tagline: "10 Playable TRC Originals & Tabletop Classics",
+    tagline: "11 Playable TRC Originals & Tabletop Classics",
     summary:
-      "Play TRC Quiz Arena, Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Danfo, and JAPA.",
+      "Play TRC Quiz Arena, Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Boxing Championship, TRC Danfo, and JAPA.",
     matchPrefixes: [
       "/games",
       "/danfo",
@@ -195,6 +195,7 @@ export type GameVisualKey =
   | "checkers"
   | "drop-zone"
   | "penalty-clash"
+  | "boxing"
   | "danfo"
   | "japa"
   | "trc-quiz-arena";
@@ -418,6 +419,33 @@ export const TRC_GAMES_CATALOG: readonly TrcGameCatalogItem[] = [
     featured: true,
     ctaLabel: "Enter Penalty Clash",
     assetImage: "/gift-engine/gifts/top-corner-football.webp",
+  },
+  {
+    id: "boxing",
+    title: "TRC Boxing Championship",
+    subtitle: "3D Ring Combat & Career",
+    href: "/games/boxing",
+    category: "arcade-sport",
+    categoryLabel: "3D Sports",
+    accent: "gold",
+    players: "Solo Career, CPU & Brackets",
+    modes: [
+      "CPU Championship Bouts",
+      "3 Saved Boxers",
+      "Gym Training & Techniques",
+      "Equalised & Open Brackets",
+      "TRC Boxing Shop",
+    ],
+    description:
+      "Realistic 3D championship boxing inside a competition TRC ring featuring custom male & female fighters, Orthodox and Southpaw stances, 5 fighting styles, gym progression, and permanent fight records.",
+    accessLabel: "TRC Account Required",
+    guestPlayable: false,
+    requiresSignIn: true,
+    platformNotes: ["Desktop & Mobile WebGL 2", "Low / Medium / High quality tiers"],
+    economyNote:
+      "Free career & CPU bouts; live TRC Coin shop purchasing remains strictly feature-gated until verified.",
+    featured: true,
+    ctaLabel: "Enter The Ring",
   },
   {
     id: "danfo",

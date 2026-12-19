@@ -138,6 +138,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     adminOnly: true,
   },
   {
+    href: "/admin/boxing",
+    label: "Boxing Desk",
+    icon: Swords,
+    group: "live_community",
+    adminOnly: true,
+  },
+  {
     href: "/admin/connections",
     label: "Connections Desk",
     icon: HeartHandshake,
