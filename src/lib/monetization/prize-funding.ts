@@ -20,6 +20,11 @@ export const ALLOWED_AD_PLACEMENTS = [
   "results",
   "podium",
   "leaderboard",
+  "boxing_ring_led",
+  "boxing_arena_billboard",
+  "boxing_arena_tv",
+  "boxing_entrance_screen",
+  "boxing_break_screen",
 ] as const;
 
 export const FORBIDDEN_GAMEPLAY_SURFACES = [
@@ -29,6 +34,7 @@ export const FORBIDDEN_GAMEPLAY_SURFACES = [
   "game_controls",
   "live_penalty_aim",
   "live_board_move",
+  "boxing_punch_overlay",
 ] as const;
 
 export type AllowedAdPlacement = (typeof ALLOWED_AD_PLACEMENTS)[number];

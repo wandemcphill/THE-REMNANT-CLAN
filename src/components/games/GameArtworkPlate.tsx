@@ -314,6 +314,31 @@ export function GameArtworkPlate({
         </div>
       );
 
+    case "boxing":
+      return (
+        <div
+          className={`relative ${heightClass} w-full overflow-hidden flex items-center justify-center`}
+          style={{
+            background:
+              "radial-gradient(circle at 50% 30%, rgba(234,179,8,0.34), rgba(15,23,42,0.96) 72%)",
+          }}
+        >
+          <svg viewBox="0 0 280 140" className="h-full w-full" aria-hidden="true">
+            <rect x="24" y="96" width="232" height="16" rx="4" fill="#1e293b" stroke="#eab308" strokeWidth="1.5" />
+            <line x1="42" y1="36" x2="42" y2="96" stroke="#b91c1c" strokeWidth="5" strokeLinecap="round" />
+            <line x1="238" y1="36" x2="238" y2="96" stroke="#1d4ed8" strokeWidth="5" strokeLinecap="round" />
+            <line x1="42" y1="50" x2="238" y2="50" stroke="#f8fafc" strokeWidth="2" opacity="0.7" />
+            <line x1="42" y1="68" x2="238" y2="68" stroke="#ef4444" strokeWidth="2" opacity="0.8" />
+            <line x1="42" y1="84" x2="238" y2="84" stroke="#eab308" strokeWidth="2.5" opacity="0.9" />
+            <circle cx="118" cy="64" r="16" fill="#dc2626" stroke="#fef08a" strokeWidth="2" />
+            <circle cx="162" cy="64" r="16" fill="#2563eb" stroke="#fef08a" strokeWidth="2" />
+            <text x="140" y="128" textAnchor="middle" fill="#fde047" fontSize="12" fontWeight="800" letterSpacing="2">
+              TRC CHAMPIONSHIP RING
+            </text>
+          </svg>
+        </div>
+      );
+
     case "japa":
       return (
         <div

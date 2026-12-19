@@ -4,6 +4,7 @@ export const TRC_FOLLOW_TARGET_TYPES = [
   "gifter",
   "sponsor",
   "member",
+  "boxer",
 ] as const;
 
 export type TrcFollowTargetType = (typeof TRC_FOLLOW_TARGET_TYPES)[number];
