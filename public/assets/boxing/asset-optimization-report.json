@@ -1,0 +1,181 @@
+{
+  "generatedAt": "2026-12-19T19:01:48.246Z",
+  "characters": {
+    "male": {
+      "rawBytes": 3356636,
+      "optBytes": 869288,
+      "tris": 15608,
+      "joints": 66
+    },
+    "female": {
+      "rawBytes": 4036980,
+      "optBytes": 960728,
+      "tris": 17852,
+      "joints": 66
+    }
+  },
+  "cosmetics": {
+    "hair_short": {
+      "rawBytes": 2121976,
+      "optBytes": 157456,
+      "tris": 3678
+    },
+    "hair_ponytail": {
+      "rawBytes": 2339476,
+      "optBytes": 192292,
+      "tris": 5352
+    },
+    "hair_afro": {
+      "rawBytes": 2650176,
+      "optBytes": 120416,
+      "tris": 2192
+    },
+    "hair_bob": {
+      "rawBytes": 1984588,
+      "optBytes": 94544,
+      "tris": 2248
+    },
+    "hair_mohawk": {
+      "rawBytes": 983024,
+      "optBytes": 22560,
+      "tris": 720
+    },
+    "hair_cornrows": {
+      "rawBytes": 1971756,
+      "optBytes": 666328,
+      "tris": 27800
+    },
+    "hair_box_braids": {
+      "rawBytes": 1771148,
+      "optBytes": 531516,
+      "tris": 20328
+    },
+    "entrance_robe": {
+      "rawBytes": 1634536,
+      "optBytes": 554760,
+      "tris": 14880
+    },
+    "gloves_pack": {
+      "optBytes": 93912,
+      "tris": 3096
+    }
+  },
+  "animations": {
+    "core": {
+      "optBytes": 1490500,
+      "clips": [
+        "ara_fight_idle",
+        "ara_punch",
+        "ara_punch_low",
+        "ara_punch_combo",
+        "ara_block",
+        "ara_dodge_left",
+        "ara_dodge_right",
+        "ara_roll_forward",
+        "ara_stumble_recover",
+        "ara_hit",
+        "ara_hit_front",
+        "ara_hit_back",
+        "ara_hit_left",
+        "ara_hit_right",
+        "ara_knockdown",
+        "ara_death_forward",
+        "ara_death_backward",
+        "ara_get_up_face_up",
+        "ara_get_up_face_down",
+        "ara_walk",
+        "ara_walk_back",
+        "ara_strafe_left",
+        "ara_strafe_right",
+        "ara_turn_left_45",
+        "ara_turn_left_90",
+        "ara_turn_right_45",
+        "ara_turn_right_90",
+        "m2m_fighting_idle",
+        "m2m_fighting_left_jab",
+        "m2m_fighting_right_jab",
+        "m2m_punch_jab",
+        "m2m_punch_cross",
+        "m2m_melee_hook",
+        "m2m_melee_hook_rec",
+        "m2m_overhandthrow",
+        "m2m_defend",
+        "m2m_dodge_left",
+        "m2m_dodge_right",
+        "m2m_dodge_back",
+        "m2m_hit_head",
+        "m2m_hit_chest",
+        "m2m_hit_knockback",
+        "m2m_death_a",
+        "m2m_death_b",
+        "m2m_dizzy",
+        "m2m_laytoidle",
+        "m2m_tired_hunched",
+        "m2m_idle_hurt",
+        "m2m_idle_shakeoff",
+        "m2m_strafe_left",
+        "m2m_strafe_right",
+        "m2m_walk",
+        "m2m_walk_backwards",
+        "m2m_turn_left_90",
+        "m2m_turn_right_90",
+        "bx_uppercut_right",
+        "bx_uppercut_left",
+        "bx_body_hook_left",
+        "bx_body_hook_right",
+        "bx_bob_weave",
+        "bx_shoulder_roll",
+        "bx_rope_a_dope"
+      ]
+    },
+    "showcase": {
+      "optBytes": 1633148,
+      "clips": [
+        "ara_cheer",
+        "ara_clap",
+        "ara_dance_groove",
+        "ara_dance_bounce",
+        "ara_thumbs_up",
+        "ara_bow",
+        "ara_siu_celebration",
+        "m2m_walk_cautious",
+        "m2m_walk_formal",
+        "m2m_victory",
+        "m2m_victory_fist_pump",
+        "m2m_cheer_one_arms",
+        "m2m_cheer_two_arms",
+        "m2m_dance_body_roll",
+        "m2m_dance_arm_pump",
+        "m2m_salute"
+      ]
+    }
+  },
+  "venue": {
+    "boxing_ring": {
+      "optBytes": 104424,
+      "tris": 1896
+    }
+  },
+  "fkVerification": {
+    "leftJabPeakLeftHand": [
+      0.247,
+      1.318,
+      0.753
+    ],
+    "crossPeakRightHand": [
+      -0.045,
+      1.361,
+      0.791
+    ],
+    "dodgeLeftMidHead": [
+      0.244,
+      1.077,
+      0.495
+    ],
+    "deathEndHips": [
+      0.007,
+      0.17,
+      0.822
+    ]
+  }
+}
