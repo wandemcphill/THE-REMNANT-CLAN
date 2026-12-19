@@ -117,6 +117,13 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     adminOnly: true,
   },
   {
+    href: "/admin/quiz-arena",
+    label: "Quiz Arena Ops",
+    icon: Trophy,
+    group: "live_community",
+    adminOnly: true,
+  },
+  {
     href: "/admin/board-games",
     label: "Board Games Desk",
     icon: SpellCheck,

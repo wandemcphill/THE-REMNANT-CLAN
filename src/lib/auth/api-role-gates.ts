@@ -218,6 +218,18 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     path: "/api/ajo/ops",
     privilege: "clan_admin" as const,
   },
+  {
+    id: "quiz-arena.admin.read",
+    method: "GET",
+    path: "/api/admin/quiz-arena",
+    privilege: "clan_staff" as const,
+  },
+  {
+    id: "quiz-arena.admin.write",
+    method: "POST",
+    path: "/api/admin/quiz-arena",
+    privilege: "clan_admin" as const,
+  },
 ] as const;
 
 export type SensitiveApiRouteId = (typeof SENSITIVE_API_ROLE_MATRIX)[number]["id"];
