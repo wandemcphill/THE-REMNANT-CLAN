@@ -33,7 +33,18 @@ export const PLACEMENT_TO_ALLOWED_SURFACES: Record<
   homepage_hero: ["dashboard"],
   top_banner: ["dashboard"],
   feed_card: ["dashboard", "competition_page"],
-  arena_sponsor: ["waiting_room", "round_break", "results", "podium", "leaderboard"],
+  arena_sponsor: [
+    "waiting_room",
+    "round_break",
+    "results",
+    "podium",
+    "leaderboard",
+    "boxing_ring_led",
+    "boxing_arena_billboard",
+    "boxing_arena_tv",
+    "boxing_entrance_screen",
+    "boxing_break_screen",
+  ],
   giveaway_sponsor: ["competition_page", "results", "leaderboard"],
 };
 

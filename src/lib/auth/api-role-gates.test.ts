@@ -45,6 +45,11 @@ describe("forbidden-role API privilege matrix", () => {
       "ajo.worker.process-due",
       "ajo.ops.read",
       "ajo.ops.intervene",
+      "boxing.admin.read",
+      "boxing.admin.settings",
+      "boxing.admin.catalog",
+      "boxing.admin.actions",
+      "boxing.championship.admin",
     ]);
   });
 

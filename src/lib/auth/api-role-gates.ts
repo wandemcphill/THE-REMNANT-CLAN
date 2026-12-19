@@ -218,6 +218,36 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     path: "/api/ajo/ops",
     privilege: "clan_admin" as const,
   },
+  {
+    id: "boxing.admin.read",
+    method: "GET",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.settings",
+    method: "PUT",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.catalog",
+    method: "PATCH",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.actions",
+    method: "POST",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.championship.admin",
+    method: "PUT",
+    path: "/api/boxing/championship",
+    privilege: "clan_admin" as const,
+  },
 ] as const;
 
 export type SensitiveApiRouteId = (typeof SENSITIVE_API_ROLE_MATRIX)[number]["id"];

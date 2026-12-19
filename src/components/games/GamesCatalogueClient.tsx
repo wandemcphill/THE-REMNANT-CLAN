@@ -25,7 +25,7 @@ import { EmptyState } from "@/components/ui/StatePrimitives";
 type FilterId = "all" | GameCategory | "guest" | "account";
 
 const FILTERS: ReadonlyArray<{ id: FilterId; label: string }> = [
-  { id: "all", label: "All 9 Games" },
+  { id: "all", label: "All 10 Games" },
   { id: "board-card", label: "Board & Card" },
   { id: "arcade-sport", label: "Arcade & Sport" },
   { id: "3d-world", label: "3D & Worlds" },
@@ -215,7 +215,10 @@ function GameCard({
   const style = ACCENT_STYLES[game.accent];
   const needsLoginToEnter =
     !isAuthenticated &&
-    (game.id === "danfo" || game.id === "japa" || game.id === "penalty-clash");
+    (game.id === "danfo" ||
+      game.id === "japa" ||
+      game.id === "penalty-clash" ||
+      game.id === "boxing");
 
   return (
     <article className="trc-product-card flex flex-col overflow-hidden rounded-3xl">

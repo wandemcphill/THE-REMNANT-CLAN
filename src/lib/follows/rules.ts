@@ -20,6 +20,7 @@ export function assertFollowTargetType(value: unknown): TrcFollowTargetType {
     "gifter",
     "sponsor",
     "member",
+    "boxer",
   ]);
   if (typeof value !== "string" || !allowed.has(value)) {
     throw new Error("Unsupported follow target type");
