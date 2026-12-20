@@ -186,12 +186,12 @@ const challenges: ChallengeGateway = {
   async state(id) {
     const db = createServiceRoleClient();
     if (!db) return null;
-    const { data } = await db.from("trc_challenges").select("status, game_type, mode, token, arena_match_id").eq("id", id).maybeSingle();
+    const { data } = await db.from("trc_challenges").select("status, game_type, mode, token, arena_match_id, activity_redirect_to").eq("id", id).maybeSingle();
     if (!data) return null;
-    const row = data as { status: string; game_type: string; mode: string; token: string; arena_match_id: string | null };
+    const row = data as { status: string; game_type: string; mode: string; token: string; arena_match_id: string | null; activity_redirect_to: string | null };
     const redirectTo =
       row.status === "started" || row.status === "completed"
-        ? resolveChallengeRedirect({ gameType: row.game_type, mode: row.mode, arenaMatchId: row.arena_match_id, token: row.token })
+        ? row.activity_redirect_to || resolveChallengeRedirect({ gameType: row.game_type, mode: row.mode, arenaMatchId: row.arena_match_id, token: row.token })
         : null;
     return { status: row.status, arenaMatchId: row.arena_match_id, redirectTo };
   },
