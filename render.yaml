@@ -91,6 +91,8 @@ services:
         sync: false
       - key: DIDIT_WEBHOOK_SECRET
         sync: false
+      - key: DIDIT_WEBHOOK_SECRET_PREVIOUS
+        sync: false
       - key: DIDIT_WORKFLOW_ID
         sync: false
       # TRC Ajo / Isusu. Real coin collections/payouts stay disabled (0) until finance/legal sign-off.
