@@ -51,14 +51,14 @@ export function revealForAttempt(attempt: ShootoutAttempt): AuthorisedRevealPayl
 /** How long the cinematic for one attempt runs before the next selection screen is shown. */
 export function revealDurationMs(reveal: AuthorisedRevealPayload): number {
   const t = reveal.timing;
-  const seconds =
-    t.approachDurationSec +
-    t.kickSwingDurationSec +
+  const contactTime = t.approachDurationSec + t.kickSwingDurationSec * 0.55;
+  const timelineEnd =
+    contactTime +
     reveal.ballTrajectory.flightDurationSec +
     reveal.ballTrajectory.postImpactDurationSec +
-    t.postImpactHoldSec +
-    1.4;
-  return Math.round(seconds * 1000);
+    t.postImpactHoldSec;
+  // ReplayController completes at timelineEnd; this small buffer keeps the official result visible.
+  return Math.round((timelineEnd + 0.25) * 1000);
 }
 
 const MODE_LABEL: Record<string, string> = {
@@ -112,10 +112,16 @@ export function buildVisualData(input: VisualDataInput): PenaltyClashData {
     awayKicks: kicksFor(shown, "away"),
   };
 
+  const cameraAttemptNo =
+    playing?.attemptNo ??
+    view.current?.attemptNo ??
+    view.attempts[view.attempts.length - 1]?.attemptNo ??
+    1;
   const base = {
     matchId: view.matchId,
     environment: view.environment,
     ballSkin: view.ballSkin,
+    cameraVariant: Math.max(0, cameraAttemptNo - 1) % 3,
     scoreSummary,
     ceremony: input.ceremony ?? null,
     replay: {
