@@ -27,41 +27,47 @@ export const ReplayControls: React.FC<ReplayControlsProps> = ({
   onCameraRequest,
   onReset,
 }) => {
-  if (!visible) return null;
+  if (!visible || !(onReplay || onPlaybackRateChange || onCameraRequest || onReset)) return null;
 
   const isSlowMo = playbackRate < 0.8;
 
   return (
     <div className="pcg-replay-bar pcg-interactive" data-testid="replay-controls">
-      <button
-        type="button"
-        className="pcg-btn pcg-btn-gold"
-        onClick={onReplay}
-        data-testid="btn-replay"
-      >
-        <RotateCcw size={13} />
-        REPLAY
-      </button>
+      {onReplay && (
+        <button
+          type="button"
+          className="pcg-btn pcg-btn-gold"
+          onClick={onReplay}
+          data-testid="btn-replay"
+        >
+          <RotateCcw size={13} />
+          REPLAY
+        </button>
+      )}
 
-      <button
-        type="button"
-        className={`pcg-btn ${isSlowMo ? 'pcg-btn-active' : ''}`}
-        onClick={() => onPlaybackRateChange?.(isSlowMo ? 1.0 : 0.35)}
-        data-testid="btn-slow-motion"
-      >
-        <Gauge size={13} />
-        {isSlowMo ? 'NORMAL SPEED' : 'SLOW MOTION'}
-      </button>
+      {onPlaybackRateChange && (
+        <button
+          type="button"
+          className={`pcg-btn ${isSlowMo ? 'pcg-btn-active' : ''}`}
+          onClick={() => onPlaybackRateChange(isSlowMo ? 1.0 : 0.35)}
+          data-testid="btn-slow-motion"
+        >
+          <Gauge size={13} />
+          {isSlowMo ? 'NORMAL SPEED' : 'SLOW MOTION'}
+        </button>
+      )}
 
-      <button
-        type="button"
-        className={`pcg-btn ${requestedCamera === 'wide_establishing' ? 'pcg-btn-active' : ''}`}
-        onClick={() => onCameraRequest?.('wide_establishing')}
-        data-testid="btn-wide-shot"
-      >
-        <Camera size={13} />
-        WIDE SHOT
-      </button>
+      {onCameraRequest && (
+        <button
+          type="button"
+          className={`pcg-btn ${requestedCamera === 'wide_establishing' ? 'pcg-btn-active' : ''}`}
+          onClick={() => onCameraRequest('wide_establishing')}
+          data-testid="btn-wide-shot"
+        >
+          <Camera size={13} />
+          WIDE SHOT
+        </button>
+      )}
 
       {onReset && (
         <button
