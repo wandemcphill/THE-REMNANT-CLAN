@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchPublicTikTokProfile } from "@/lib/tiktok-stats";
 import { isClanStaff } from "@/lib/clan-config";
 import {
+  createServiceRoleClient,
   denyUnauthenticatedBridgeAccess,
   resolveBridgeServiceAccess,
 } from "@/lib/automation-auth";
@@ -63,6 +64,15 @@ async function syncTikTok(req: Request) {
   }
 
   const db = service ?? supabase;
+  // Sync values are fetched from TikTok by this server route. Never let a
+  // browser session write arbitrary counts through the SECURITY DEFINER RPCs.
+  const writeDb = service ?? createServiceRoleClient();
+  if (!writeDb) {
+    return NextResponse.json(
+      { ok: false, error: "TikTok sync requires the configured server-side service role." },
+      { status: 503 }
+    );
+  }
 
   const profileQuery = staff
     ? db
@@ -88,6 +98,35 @@ async function syncTikTok(req: Request) {
     return NextResponse.json({ ok: false, error: error?.message || hubError?.message }, { status: 500 });
   }
 
+  // The affiliate_communities read policy is public. Re-check ownership or
+  // moderator membership here before using the service-role writer.
+  if (!staff) {
+    const hub = affiliateHubs?.[0];
+    if (!user || !hub || hub.id !== affiliateId) {
+      return NextResponse.json({ ok: false, error: "Affiliate hub not found or not authorised." }, { status: 403 });
+    }
+
+    const isOwner = hub.owner_id === user.id;
+    let isModerator = false;
+    if (!isOwner) {
+      const { data: moderator, error: moderatorError } = await supabase
+        .from("affiliate_moderators")
+        .select("id")
+        .eq("affiliate_id", hub.id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (moderatorError) {
+        return NextResponse.json({ ok: false, error: moderatorError.message }, { status: 500 });
+      }
+      isModerator = Boolean(moderator);
+    }
+
+    if (!isOwner && !isModerator) {
+      return NextResponse.json({ ok: false, error: "Only this affiliate hub's owner or moderators can sync it." }, { status: 403 });
+    }
+  }
+
   let syncedCount = 0;
   const failedProfileIds: string[] = [];
   const failedAffiliateIds: string[] = [];
@@ -103,7 +142,7 @@ async function syncTikTok(req: Request) {
       const handle = p.tiktok_handle || p.username;
       const stats = await fetchPublicTikTokProfile(handle);
       if (!stats) return;
-      const { error: profileErr } = await db.rpc("apply_synced_tiktok_profile", {
+      const { error: profileErr } = await writeDb.rpc("apply_synced_tiktok_profile", {
         p_profile_id: p.id,
         p_followers: stats.followerCount,
         p_likes: stats.heartCount,
@@ -130,7 +169,7 @@ async function syncTikTok(req: Request) {
       if (!hub.tiktok_handle) return;
       const stats = await fetchPublicTikTokProfile(hub.tiktok_handle);
       if (!stats) return;
-      const { error: affiliateErr } = await db.rpc("apply_synced_affiliate_tiktok", {
+      const { error: affiliateErr } = await writeDb.rpc("apply_synced_affiliate_tiktok", {
         p_affiliate_id: hub.id,
         p_followers: stats.followerCount,
         p_likes: stats.heartCount,
