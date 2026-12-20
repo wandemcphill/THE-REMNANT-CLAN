@@ -184,7 +184,8 @@ async function syncChallenge(deps: Deps, c: ChatChallengeRow): Promise<ChatChall
     const live = c.challengeId ? await deps.challenges?.state(c.challengeId).catch(() => null) : null;
     if (live) {
       redirectTo = live.redirectTo;
-      const next = live.status === "started" || live.status === "completed"
+      // Started matches remain joinable from Connections chat; only terminal matches are closed.
+      const next = live.status === "completed"
         ? "completed"
         : live.status === "cancelled"
           ? "cancelled"
@@ -202,7 +203,8 @@ async function syncChallenge(deps: Deps, c: ChatChallengeRow): Promise<ChatChall
 
     // A recipient may accept the chat card but the platform accept endpoint can fail transiently.
     // Keep the accepted invitation retryable, then expire both records together at the original deadline.
-    if (c.expiresAt < deps.now()) {
+    const stillWaitingForLaunch = !live || live.status === "open" || live.status === "full";
+    if (stillWaitingForLaunch && c.expiresAt < deps.now()) {
       if (c.challengeId) await deps.challenges?.cancel(c.challengeId).catch(() => undefined);
       const [u] = await deps.store.update("chatChallenges", { id: c.id, status: c.status }, {
         status: "expired",
