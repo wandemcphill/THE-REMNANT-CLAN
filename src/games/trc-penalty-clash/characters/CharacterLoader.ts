@@ -201,8 +201,11 @@ async function getOrLoadBaseAssets(): Promise<CachedBaseAssets> {
       for (const [k, clip] of essentialResults) {
         if (clip) essentialClips[k] = clip;
       }
-      if (!essentialClips.idle && baseGroup.animations?.[0]) {
-        essentialClips.idle = retargetClipToSkeleton(baseGroup.animations[0], prefix, true, 'idle');
+      const missingEssential = essentialEntries
+        .filter((entry) => !essentialClips[entry.key])
+        .map((entry) => entry.key);
+      if (missingEssential.length > 0) {
+        throw new Error(`Required Mixamo football motions failed to load: ${missingEssential.join(', ')}`);
       }
 
       reportAssetHealth({
