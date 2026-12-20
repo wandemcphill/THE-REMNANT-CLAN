@@ -1,3 +1,5 @@
+import { createClient } from "@/lib/supabase/server";
+
 /** Display name for the signed-in viewer, passed to the game for the offline profile. Never an email address. */
 export function viewerDisplayName(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string {
   const meta = user?.user_metadata ?? {};
@@ -8,9 +10,26 @@ export function viewerDisplayName(user: { user_metadata?: Record<string, unknown
   return "Player 1";
 }
 
-/** Best-effort photo fallback for offline practice; online seats use the moderation-safe profiles.avatar_url URL. */
-export function viewerProfilePhotoUrl(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string {
-  const meta = user?.user_metadata ?? {};
+/** Read the canonical, moderation-safe profile image for offline practice. */
+export async function viewerProfilePhotoUrl(
+  user: { id: string; user_metadata?: Record<string, unknown> | null } | null | undefined,
+): Promise<string> {
+  if (!user?.id) return "";
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("avatar_url, profile_photo_flagged")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!error && data && data.profile_photo_flagged !== true) {
+      const url = data.avatar_url;
+      if (typeof url === "string" && url.startsWith("https://")) return url;
+    }
+  } catch {
+    // Fall through to auth metadata if the optional profile lookup is unavailable.
+  }
+  const meta = user.user_metadata ?? {};
   for (const key of ["avatar_url", "picture", "photo_url"]) {
     const value = meta[key];
     if (typeof value === "string" && /^https:\/\//i.test(value)) return value;
