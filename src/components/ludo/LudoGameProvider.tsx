@@ -76,8 +76,27 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
     let onMessage: ((e: MessageEvent) => void) | null = null;
 
     void (async () => {
-      // Owned themes come from the server catalogue; an unauthenticated visitor playing offline just gets the starters.
-      const themes = await api.themes();
+      // Theme catalogue is optional for boot: never let an unavailable API keep the Godot iframe
+      // from mounting. The game has local starter themes and can hydrate server-owned themes later.
+      let themeTimeout: ReturnType<typeof window.setTimeout> | undefined;
+      const themeTimeoutResult: Awaited<ReturnType<LudoApi["themes"]>> = await Promise.race([
+        api.themes(),
+        new Promise<Awaited<ReturnType<LudoApi["themes"]>>>((resolve) => {
+          themeTimeout = window.setTimeout(
+            () =>
+              resolve({
+                ok: false,
+                status: 0,
+                code: "THEME_CATALOGUE_TIMEOUT",
+                error: "Theme catalogue timed out; starting with available default themes.",
+              }),
+            7_000,
+          );
+        }),
+      ]).finally(() => {
+        if (themeTimeout !== undefined) window.clearTimeout(themeTimeout);
+      });
+      const themes = themeTimeoutResult;
       if (cancelled) return;
       const catalogue = themes.ok ? themes.items : [];
       const initData = () => ({
