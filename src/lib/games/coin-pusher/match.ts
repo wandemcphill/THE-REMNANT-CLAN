@@ -582,7 +582,6 @@ function questionEvent(
 
 function nextQuestionAfterBothMissed(
   state: CoinPusherMatchState,
-  lastAnswererIndex: number,
   atMs: number,
 ): CoinPusherMatchState {
   const starterIndex = state.quizQuestionStarterIndex ?? state.activePlayerIndex;
@@ -698,7 +697,7 @@ function resolveQuizAnswer(
     };
   }
 
-  const advanced = nextQuestionAfterBothMissed(state, state.activePlayerIndex, ctx.occurredAtMs);
+  const advanced = nextQuestionAfterBothMissed(state, ctx.occurredAtMs);
   if (advanced.status === "completed") {
     const done = finishMatch(advanced, ctx.occurredAtMs, ctx.seqStart + 1, ctx.delay);
     return {
@@ -741,9 +740,12 @@ function advanceAfterResolvedDrop(state: CoinPusherMatchState, atMs: number): Co
     return withComputerAimIfNeeded(next);
   }
 
+  const quizMode = quizEnabled(state);
+  const starterIndex = state.quizQuestionStarterIndex ?? state.activePlayerIndex;
+  const completedTurnSeat = quizMode ? state.seats[starterIndex] ?? seat : seat;
   const turnsCompletedByPlayer = {
     ...state.turnsCompletedByPlayer,
-    [seat.playerId]: (state.turnsCompletedByPlayer[seat.playerId] ?? 0) + 1,
+    [completedTurnSeat.playerId]: (state.turnsCompletedByPlayer[completedTurnSeat.playerId] ?? 0) + 1,
   };
   const everyoneDone = state.seats.every(
     (item) => (turnsCompletedByPlayer[item.playerId] ?? 0) >= state.rules.rounds,
@@ -760,10 +762,11 @@ function advanceAfterResolvedDrop(state: CoinPusherMatchState, atMs: number): Co
     };
   }
 
-  const nextIndex = (state.activePlayerIndex + 1) % state.seats.length;
+  const nextIndex = quizMode
+    ? (starterIndex + 1) % state.seats.length
+    : (state.activePlayerIndex + 1) % state.seats.length;
   const nextTurn = state.turnNumber + 1;
   const nextQuestionIndex = (state.quizQuestionIndex ?? -1) + 1;
-  const quizEnabled = Boolean(state.quizQuestions?.length);
   const quizDeckExhausted = quizEnabled && nextQuestionIndex >= (state.quizQuestions?.length ?? 0);
   const moved: CoinPusherMatchState = {
     ...state,
