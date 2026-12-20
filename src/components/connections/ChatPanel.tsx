@@ -11,7 +11,7 @@ import { btnPrimary, btnQuiet, Chip, Notice } from "./ui";
 interface Msg { id: string; mine: boolean; kind: string; body: string; createdAt: number; sticker: { id: string; assetUrl: string | null } | null; card: { chatChallengeId: string; gameLabel: string; modeLabel: string } | null }
 interface Sugg { openers: Array<{ id: string; text: string }>; replies: Array<{ id: string; text: string }>; questions: Array<{ id: string; text: string }> }
 interface Wa { mine: { enabled: boolean; hasNumber: boolean; requestedByThem: boolean }; theirs: { enabled: boolean; requestedByMe: boolean; link: string | null } }
-interface Ch { id: string; status: string; mine: boolean; message: string; gameLabel: string; modeLabel: string; token: string | null; redirectTo: string | null; canRespond: boolean; canCancel: boolean }
+interface Ch { id: string; status: string; mine: boolean; message: string; gameLabel: string; modeLabel: string; token: string | null; redirectTo: string | null; canRespond: boolean; canCancel: boolean; canStart: boolean }
 
 /** Chat for ONE active match. Text, emoji, stickers, and unified Play invitations. */
 export function ChatPanel({
@@ -84,6 +84,32 @@ export function ChatPanel({
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
 
+  async function resumeAccepted(c: Ch) {
+    if (!c.token) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const path = "/api/challenges/" + encodeURIComponent(c.token) + "/accept";
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      const result = (await res.json().catch(() => ({}))) as { redirectTo?: string; error?: string };
+      if (!res.ok) throw new Error(result.error ?? "Could not start the accepted game");
+      if (result.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
+      throw new Error("The challenge is accepted but the room is not ready yet. Try again shortly.");
+    } catch (e) {
+      setErr(errMsg(e));
+      await loadAux();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const chips = sugg ? [...sugg.replies, ...(msgs.length === 0 ? sugg.openers : []), ...sugg.questions].slice(0, 8) : [];
   const live = challenges.filter((c) => ["proposed", "accepted"].includes(c.status));
 
@@ -115,6 +141,7 @@ export function ChatPanel({
                 {c.canRespond ? <><button className={btnPrimary} disabled={busy} onClick={() => respond(c, "accept")}>Accept and play</button><button className={btnQuiet} disabled={busy} onClick={() => respond(c, "decline")}>Decline</button></> : null}
                 {c.canCancel ? <button className={btnQuiet} disabled={busy} onClick={() => respond(c, "cancel")}>Withdraw</button> : null}
                 {c.status === "accepted" && c.redirectTo ? <button className={btnPrimary} onClick={() => router.push(c.redirectTo!)}>Join game</button> : null}
+                {c.canStart && c.token ? <button className={btnPrimary} disabled={busy} onClick={() => void resumeAccepted(c)}>Start game</button> : null}
               </span>
             </div>
           ))}
