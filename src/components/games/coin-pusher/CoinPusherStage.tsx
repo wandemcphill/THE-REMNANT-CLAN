@@ -321,7 +321,11 @@ export function CoinPusherStage({
     return undefined;
   }, [holdOutcome, named.replay]);
   const active = visual.players[named.activePlayerIndex] ?? visual.activePlayer;
-  const leader = [...visual.players].sort((a, b) => b.score - a.score)[0];
+  const leader = [...visual.players].sort((a, b) =>
+    named.quizEnabled
+      ? b.totalCoinsCollected - a.totalCoinsCollected || b.score - a.score
+      : b.score - a.score,
+  )[0];
   const visibleHistory =
     holdOutcome && named.replay
       ? named.history.filter((drop) => drop.simulationId !== named.replay?.simulationId)
@@ -333,7 +337,9 @@ export function CoinPusherStage({
     ? [
         ["On shelf", String(visual.boardState.coins.length)],
         ["Collected", String(Math.max(0, named.board.collectedCoinIds.length - hiddenCollected))],
-        ["Leader", leader ? `${leader.displayName} ${leader.score}` : "—"],
+        ["Leader", leader
+          ? `${leader.displayName} · ${leader.totalCoinsCollected} coins`
+          : "—"],
         ["Best coin", highest > 0 ? String(highest) : "—"],
         [
           "Question",
