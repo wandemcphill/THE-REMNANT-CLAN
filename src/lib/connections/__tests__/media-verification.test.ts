@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { moderateMedia, uploadPhoto, uploadVideo } from "../services/media";
-import { canonicalJson, handleDiditWebhook, VERIFICATION_VALID_DAYS } from "../services/verification";
+import { canonicalJson, handleDiditWebhook, verifyDiditSignature, VERIFICATION_VALID_DAYS } from "../services/verification";
 import { DAY, JPEG, makeWorld, MP4, type World } from "../testing/harness";
 
 let w: World;
@@ -202,16 +202,70 @@ describe("Verification (Didit + manual fallback)", () => {
     expect((await w.ok(b, "GET", "me")).verified).toBe(false);
   });
 
-  it("declined/abandoned never verify, and a terminal result cannot be flipped by a later webhook", async () => {
+  it("reconciles legitimate Didit post-decision transitions and rejects stale approvals", async () => {
     const a = await w.member(1);
     const sid = await sessionOf(a);
     const declined = body(sid, "Declined", a);
     await handleDiditWebhook(w.deps, declined, signed(declined), SECRET);
     expect(w.store.all("verifications")[0].status).toBe("rejected");
-    const approve = body(sid, "Approved", a);
-    const r = await handleDiditWebhook(w.deps, approve, signed(approve), SECRET);
-    expect(r.body).toMatchObject({ ignored: "terminal" });
+
+    let authoritativeStatus = "Declined";
+    if (w.deps.didit) {
+      w.deps.didit.getDecision = async (sessionId) => ({
+        sessionId,
+        status: authoritativeStatus,
+        vendorData: a,
+        decisionReason: null,
+      });
+    }
+
+    // A delayed older Approved delivery must not override Didit's current Declined decision.
+    const staleApproval = body(sid, "Approved", a);
+    const staleResult = await handleDiditWebhook(w.deps, staleApproval, signed(staleApproval), SECRET);
+    expect(staleResult.body).toMatchObject({ status: "rejected" });
+    expect(w.store.all("verifications")[0].status).toBe("rejected");
+
+    // A reviewer can legitimately reopen the same session for resubmission.
+    authoritativeStatus = "Resubmitted";
+    const resubmitted = body(sid, "Resubmitted", a);
+    const resubmittedResult = await handleDiditWebhook(w.deps, resubmitted, signed(resubmitted), SECRET);
+    expect(resubmittedResult.body).toMatchObject({ status: "pending" });
+    expect(w.store.all("verifications")[0].status).toBe("pending");
+
+    // Once the new attempt is approved, the account is verified again.
+    const approved = body(sid, "Approved", a);
+    const approvedResult = await handleDiditWebhook(w.deps, approved, signed(approved), SECRET);
+    expect(approvedResult.body).toMatchObject({ status: "verified" });
+    expect((await w.ok(a, "GET", "me")).verified).toBe(true);
+
+    // Kyc Expired is a valid post-approval transition and must revoke the current verified state.
+    authoritativeStatus = "Kyc Expired";
+    const expired = body(sid, "Kyc Expired", a);
+    const expiredResult = await handleDiditWebhook(w.deps, expired, signed(expired), SECRET);
+    expect(expiredResult.body).toMatchObject({ status: "expired" });
     expect((await w.ok(a, "GET", "me")).verified).toBe(false);
+
+    const b = await w.member(2);
+    const sidB = await sessionOf(b);
+    const abandoned = body(sidB, "Abandoned", b);
+    await handleDiditWebhook(w.deps, abandoned, signed(abandoned), SECRET);
+    expect((await w.ok(b, "GET", "me")).verified).toBe(false);
+  });
+
+  it("accepts the previous V3 signature only when the previous webhook secret is configured", async () => {
+    const a = await w.member(1);
+    const sid = await sessionOf(a);
+    const raw = body(sid, "Approved", a);
+    const previousSecret = "whsec_previous_test_secret";
+    const previousSignature = createHmac("sha256", previousSecret)
+      .update(canonicalJson(JSON.parse(raw)))
+      .digest("hex");
+    const headers = {
+      signatureV2Previous: previousSignature,
+      timestamp: String(nowSec()),
+    };
+    expect(verifyDiditSignature(raw, headers, SECRET, w.clock.t, previousSecret)).toEqual({ ok: true });
+    expect(verifyDiditSignature(raw, headers, SECRET, w.clock.t)).toMatchObject({ ok: false, reason: "bad_signature" });
   });
 
   it("verification expires after a year", async () => {
