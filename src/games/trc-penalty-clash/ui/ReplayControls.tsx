@@ -1,11 +1,11 @@
 /**
  * TRC ARENA — PENALTY CLASH
  * Broadcast Replay & Camera Speed Controls
- * Provides REPLAY, SLOW MOTION / NORMAL SPEED, RETURN TO WIDE SHOT, and RESET.
+ * Provides replay, slow motion, camera reset, and an explicit next-kick action.
  */
 
 import React from 'react';
-import { Camera, Gauge, RotateCcw, RefreshCw } from 'lucide-react';
+import { Camera, Gauge, RotateCcw, SkipForward } from 'lucide-react';
 import type { CameraPresetId } from '../types';
 
 interface ReplayControlsProps {
@@ -63,15 +63,18 @@ export const ReplayControls: React.FC<ReplayControlsProps> = ({
         WIDE SHOT
       </button>
 
-      <button
-        type="button"
-        className="pcg-btn"
-        onClick={onReset}
-        data-testid="btn-reset"
-      >
-        <RefreshCw size={13} />
-        RESET
-      </button>
+      {onReset && (
+        <button
+          type="button"
+          className="pcg-btn pcg-btn-gold"
+          onClick={onReset}
+          data-testid="btn-next-kick"
+          title="Skip the remaining replay and move to the next kick"
+        >
+          <SkipForward size={13} />
+          NEXT KICK
+        </button>
+      )}
     </div>
   );
 };
