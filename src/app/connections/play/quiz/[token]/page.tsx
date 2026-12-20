@@ -13,8 +13,8 @@ export default async function ConnectionsQuizDuelPage({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    const next = \`/connections/play/quiz/\${encodeURIComponent(token)}\`;
-    redirect(\`/auth?mode=login&next=\${encodeURIComponent(next)}\`);
+    const next = `/connections/play/quiz/${encodeURIComponent(token)}`;
+    redirect(`/auth?mode=login&next=${encodeURIComponent(next)}`);
   }
   return <ConnectionsQuizDuelClient token={token} />;
 }
