@@ -16,6 +16,8 @@ import {
   type CoinPusherSeat,
 } from "@/lib/games/coin-pusher/match";
 import { DROP_ZONE_COMPUTER_ID, dropZonePlayEnabled } from "@/lib/games/coin-pusher/rules";
+import { getUtcDateKey } from "@/lib/games/coin-pusher/engine/dailyTournament";
+import { drawPackQuestions } from "@/lib/quiz-packs/service";
 import type { ComputerDifficulty } from "@/lib/games/coin-pusher/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -187,8 +189,24 @@ export async function POST(request: Request) {
           },
         ]
       : [seat];
+  const dailyQuestionSeed = mode === "daily_tournament"
+    ? `drop-zone-daily:${getUtcDateKey(new Date(nowMs))}`
+    : `drop-zone:${matchId}`;
+  const quizQuestions = drawPackQuestions({
+    count: 60,
+    seed: dailyQuestionSeed,
+    difficulty: "mixed",
+  }).map((question) => ({
+    questionId: question.id,
+    prompt: question.prompt,
+    options: [...question.options],
+    correctIndex: question.correctIndex,
+    explanation: question.explanation,
+    subject: question.category,
+  }));
   const state = createCoinPusherMatch({
     matchId,
+    quizQuestions,
     mode,
     nowMs,
     ...(mode === "solo" || mode === "daily_tournament" ? { ranked: false } : {}),
