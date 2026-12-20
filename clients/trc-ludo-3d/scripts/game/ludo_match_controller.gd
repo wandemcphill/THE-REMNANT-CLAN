@@ -963,13 +963,14 @@ func _update_hud_state(status_msg: String = "") -> void:
 		return
 	_ruleset_label.text = engine.ruleset.display_name.to_upper()
 	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
+	var human_turn: bool = _is_human_turn()
 	if cur_p != null and engine.phase != LudoTypes.TurnPhase.GAME_OVER:
-		var you: String = " - YOU" if (_online and cur_p.color == _my_color) else ""
-		_turn_banner_label.text = "%s%s — %s'S TURN" % ["YOUR TURN" if human_turn else cur_p.name, you, LudoTypes.COLOR_NAMES[cur_p.color]]
+		if human_turn:
+			_turn_banner_label.text = "YOUR TURN — %s" % cur_p.name
+		else:
+			_turn_banner_label.text = "%s'S TURN (%s)" % [cur_p.name, LudoTypes.COLOR_NAMES[cur_p.color]]
 	if _timer_label != null and (not _online or engine.phase == LudoTypes.TurnPhase.GAME_OVER):
 		_timer_label.text = ""
-
-	var human_turn: bool = _is_human_turn()
 	if status_msg != "":
 		_status_label.text = status_msg
 	elif cur_p != null:
