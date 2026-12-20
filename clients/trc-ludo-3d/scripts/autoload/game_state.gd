@@ -17,6 +17,7 @@ const MATCH_SCENE := "res://scenes/ludo_match.tscn"
 const STARTER_THEMES: Array[String] = ["classic", "wooden", "african_heritage"]
 
 var player_name: String = "Player 1"
+var player_profile_photo_url: String = ""
 var selected_avatar: int = 0 # 0 = avatar_1.png, 1 = avatar_2.png
 var selected_theme_id: String = "classic"
 var owned_themes: Array[String] = ["classic", "wooden", "african_heritage"]
@@ -186,7 +187,8 @@ func build_players_from_pending_config() -> Array[LudoTypes.PlayerConfig]:
 			p_name = ai_names[i % ai_names.size()]
 
 		var av_idx: int = selected_avatar if is_first else ((selected_avatar + i) % 2)
-		result.append(LudoTypes.PlayerConfig.new(col, p_name, p_is_ai, diff, av_idx))
+		var photo_url: String = player_profile_photo_url if is_first and not p_is_ai else ""
+		result.append(LudoTypes.PlayerConfig.new(col, p_name, p_is_ai, diff, av_idx, photo_url))
 
 	return result
 
@@ -199,6 +201,8 @@ func _on_host_init(data: Dictionary) -> void:
 		var nm: String = str(profile.get("displayName", "")).strip_edges()
 		if nm != "":
 			player_name = nm.substr(0, 24)
+		var photo: String = str(profile.get("avatarUrl", "")).strip_edges()
+		player_profile_photo_url = photo if photo.begins_with("https://") else ""
 	# The server is the only authority on ownership. Starters are always available.
 	var owned: Array[String] = STARTER_THEMES.duplicate()
 	if typeof(data.get("ownedThemeIds")) == TYPE_ARRAY:
