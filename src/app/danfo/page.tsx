@@ -1,16 +1,20 @@
-import { redirect } from "next/navigation";
 import { DanfoGameClient } from "@/components/danfo/DanfoGameClient";
+import { PublicGamePreviewPage } from "@/components/games/PublicGamePreviewPage";
 import { danfoSchemaErrorResponse } from "@/lib/danfo/schemaErrors";
 import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "TRC Danfo | The Remnant Clan",
-  description: "Drive a Lagos commercial transport career inside The Remnant Clan.",
+  description: "Drive a Lagos commercial transport career inside The Remnant Clan — Korope, Yellow Danfo, Keke Napep, and BRT.",
 };
 
 export default async function DanfoPage() {
   const user = await getServerAuthUser();
-  if (!user) redirect("/auth?mode=login&next=/danfo");
+  if (!user) {
+    return <PublicGamePreviewPage game="danfo" returnPath="/danfo" />;
+  }
 
   const supabase = await createClient();
   const { data: profile } = await supabase

@@ -24,7 +24,7 @@ function suggestTitle(category: string, place: string, when: string) {
 }
 
 export function RequestsHub({ focusId, events = false }: { focusId?: string; events?: boolean } = {}) {
-  const { config } = useConnections();
+  const { config, me } = useConnections();
   const [tab, setTab] = useState<Tab>(focusId ? "mine" : "browse");
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function RequestsHub({ focusId, events = false }: { focusId?: string; eve
   const [products, setProducts] = useState<Array<{ code: string; name: string; priceTrc: number }>>([]);
   const [purchasesOn, setPurchasesOn] = useState<boolean | null>(null);
   const payKeys = useRef<Record<string, string>>({});
-  const [draft, setDraft] = useState({ title: "", description: "", category: "", audience: "any", durationDays: "14", messageRequired: false, mediaPermission: "none", eventPlace: "", eventWhen: "weekend", eventOn: "", tier: "standard" });
+  const [draft, setDraft] = useState({ title: "", description: "", category: "", audience: "any", durationDays: "14", messageRequired: false, mediaPermission: "none", publicPreview: false, eventPlace: "", eventWhen: "weekend", eventOn: "", tier: "standard" });
   const [manage, setManage] = useState<MyReq | null>(null);
   const [subs, setSubs] = useState<Sub[]>([]);
 
@@ -108,6 +108,9 @@ export function RequestsHub({ focusId, events = false }: { focusId?: string; eve
     if (r) { focused.current = true; void openManage(r); }
   }, [focusId, tab, mine]); // eslint-disable-line react-hooks/exhaustive-deps
   const reqCats = config.categories.request.filter((c) => c.active && (events ? isEvent(c.id) : !isEvent(c.id)));
+  const selectedCat = reqCats.find((c) => c.id === draft.category);
+  const canPublicPreview = Boolean(selectedCat && !selectedCat.adultOnly && draft.audience === "any");
+  const friendsEnabled = ((me.profile?.enabledPillars as string[] | undefined) ?? []).includes("friends");
   const priceOf = (code: string) => products.find((p) => p.code === code)?.priceTrc;
   const label = (id: string) => config.categories.request.find((c) => c.id === id)?.label ?? id;
   const myRows = mine.filter((r) => events === isEvent(r.category));
@@ -120,6 +123,7 @@ export function RequestsHub({ focusId, events = false }: { focusId?: string; eve
         <button className={btnPrimary} onClick={() => setCreating(true)}>{events ? "Post an event" : "New request"}</button>
       </div>
       {events ? <p className="text-sm text-[var(--trc-ink-muted)]">Say what you want to do, where, and when. A hangout at Lekki Conservation Centre this weekend, a rave or a club night, or travel buddies to Senegal. Your first live event is free. {purchasesOn === false ? "Extra listings and featured placement are not on sale yet." : `An Event listing${priceOf("event_standard") != null ? ` (${priceOf("event_standard")} TRC)` : ""} lets you keep three live events for 14 days. Featured placement${priceOf("event_featured") != null ? ` is ${priceOf("event_featured")} TRC for 7 days` : " is sold separately"}. Both come off your TRC Coin balance.`} A paid post never skips blocks, age, or privacy. People respond to you, and a chat opens only if you accept.</p> : <p className="text-sm text-[var(--trc-ink-muted)]">Looking for a hangout, a rave, a club night, or travel buddies? <Link className="font-semibold underline" href="/connections/events">Post it on Events</Link>.</p>}
+      {events && !friendsEnabled ? <Notice kind="info">Posting an event uses your <strong>Friends</strong> section. <Link className="font-semibold underline" href="/connections/profile">Turn on Friends in My profile</Link> before hosting.</Notice> : null}
       {err ? <Notice kind="error">{err}</Notice> : null}
       {ok ? <Notice kind="success">{ok}</Notice> : null}
 
@@ -190,7 +194,7 @@ export function RequestsHub({ focusId, events = false }: { focusId?: string; eve
       {creating ? (
         <Modal title={events ? "Post an event" : "New request"} onClose={() => setCreating(false)}>
           <div className="space-y-3">
-            <Field label={events ? "What" : "Category"}><Select value={draft.category} onChange={(v) => setDraft({ ...draft, category: v })} placeholder="Choose…" options={reqCats.map((c) => ({ value: c.id, label: c.label }))} /></Field>
+            <Field label={events ? "What" : "Category"}><Select value={draft.category} onChange={(v) => { const nextCat = reqCats.find((c) => c.id === v); setDraft({ ...draft, category: v, publicPreview: nextCat && !nextCat.adultOnly && draft.audience === "any" ? draft.publicPreview : false }); }} placeholder="Choose…" options={reqCats.map((c) => ({ value: c.id, label: c.label }))} /></Field>
             {events ? (
               <>
                 <Field label="Where" hint="A venue, area, or destination. Lekki Conservation Centre, or Senegal."><input className="trc-field min-h-10 w-full rounded-xl px-3" maxLength={120} value={draft.eventPlace} onChange={(e) => setDraft({ ...draft, eventPlace: e.target.value })} /></Field>
@@ -201,7 +205,7 @@ export function RequestsHub({ focusId, events = false }: { focusId?: string; eve
             <Field label="Title" hint={events ? "Leave this blank and we will write one from the place and time." : undefined}><input className="trc-field min-h-10 w-full rounded-xl px-3" maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
             <Field label="Details"><textarea className="trc-field w-full rounded-xl p-3 text-sm" rows={4} maxLength={1500} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Open to"><Select value={draft.audience} onChange={(v) => setDraft({ ...draft, audience: v })} options={[{ value: "any", label: "Anyone" }, { value: "men", label: "Men" }, { value: "women", label: "Women" }]} /></Field>
+              <Field label="Open to"><Select value={draft.audience} onChange={(v) => setDraft({ ...draft, audience: v, publicPreview: v === "any" ? draft.publicPreview : false })} options={[{ value: "any", label: "Anyone" }, { value: "men", label: "Men" }, { value: "women", label: "Women" }]} /></Field>
               {events ? null : <Field label="Runs for (days)"><input type="number" min={1} max={90} className="trc-field min-h-10 w-full rounded-xl px-3" value={draft.durationDays} onChange={(e) => setDraft({ ...draft, durationDays: e.target.value })} /></Field>}
             </div>
             {events ? null : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.messageRequired} onChange={(e) => setDraft({ ...draft, messageRequired: e.target.checked })} /> Require a message with each response</label>}
@@ -214,14 +218,20 @@ export function RequestsHub({ focusId, events = false }: { focusId?: string; eve
               </Field>
             ) : null}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.mediaPermission === "on_accept"} onChange={(e) => setDraft({ ...draft, mediaPermission: e.target.checked ? "on_accept" : "none" })} /> Reveal my photos to people I accept</label>
+            {canPublicPreview ? (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={draft.publicPreview} onChange={(e) => setDraft({ ...draft, publicPreview: e.target.checked })} />
+                <span>Show in public Connections previews (only title, city/area, timing and response count — never your profile)</span>
+              </label>
+            ) : null}
             {events ? <p className="text-xs text-[var(--trc-ink-muted)]">The first live standard event is free. An extra listing or featured placement asks you to pay in TRC Coin before it goes live. The same products are on <Link className="underline" href="/connections/account">Account</Link>.</p> : null}
             <button className={btnPrimary} disabled={!draft.category || (events ? draft.eventPlace.trim().length < 2 || (draft.eventWhen === "date" && !draft.eventOn) : draft.title.trim().length < 3)} onClick={() => run(async () => {
               if (events) {
                 const title = draft.title.trim() || suggestTitle(draft.category, draft.eventPlace, draft.eventWhen);
-                const body = { category: draft.category, title, description: draft.description, audience: draft.audience, eventPlace: draft.eventPlace, eventWhen: draft.eventWhen, eventOn: draft.eventWhen === "date" ? draft.eventOn : undefined, mediaPermission: draft.mediaPermission, tier: draft.tier };
+                const body = { category: draft.category, title, description: draft.description, audience: draft.audience, eventPlace: draft.eventPlace, eventWhen: draft.eventWhen, eventOn: draft.eventWhen === "date" ? draft.eventOn : undefined, mediaPermission: draft.mediaPermission, publicPreview: canPublicPreview && draft.publicPreview, tier: draft.tier };
                 await withEventPayment(() => post("events", body));
               } else {
-                await post("requests", { ...draft, durationDays: Number(draft.durationDays) });
+                await post("requests", { ...draft, publicPreview: canPublicPreview && draft.publicPreview, durationDays: Number(draft.durationDays) });
               }
               setCreating(false); setTab("mine");
             }, events ? "Your event is live." : "Saved as a draft. Publish it when you are ready.")}>{events ? (draft.tier === "featured" ? "Post featured" : "Post") : "Save draft"}</button>
@@ -263,7 +273,7 @@ export function ActivitiesPanel() {
   const [items, setItems] = useState<Act[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [d, setD] = useState({ title: "", category: "", description: "", startsAt: "", maxParticipants: "6" });
+  const [d, setD] = useState({ title: "", category: "", description: "", startsAt: "", maxParticipants: "6", publicPreview: false });
   const cats = config.categories.friendship.filter((c) => c.active);
   const load = useCallback(() => get<{ items: Act[] }>("activities").then((r) => setItems(r.items)).catch((e) => setErr(errMsg(e))), []);
   useEffect(() => { void load(); }, [load]);
@@ -293,6 +303,10 @@ export function ActivitiesPanel() {
               <Field label="When"><input type="datetime-local" className="trc-field min-h-10 w-full rounded-xl px-3" value={d.startsAt} onChange={(e) => setD({ ...d, startsAt: e.target.value })} /></Field>
               <Field label="Max people"><input type="number" min={2} max={100} className="trc-field min-h-10 w-full rounded-xl px-3" value={d.maxParticipants} onChange={(e) => setD({ ...d, maxParticipants: e.target.value })} /></Field>
             </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={d.publicPreview} onChange={(e) => setD({ ...d, publicPreview: e.target.checked })} />
+              <span>Show in public Connections previews (only title, city and timing — never your name)</span>
+            </label>
             <button className={btnPrimary} disabled={!d.category || d.title.trim().length < 3} onClick={() => run(async () => { await post("activities", { ...d, startsAt: d.startsAt ? new Date(d.startsAt).getTime() : undefined, maxParticipants: Number(d.maxParticipants) }); setCreating(false); })}>Create</button>
           </div>
         </Modal>

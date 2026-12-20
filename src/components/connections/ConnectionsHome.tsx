@@ -27,7 +27,7 @@ export function ConnectionsHome() {
 
   return (
     <div className="space-y-4">
-      {!me.verified ? <Notice kind="info">Verify your identity to earn a badge and unlock face-blur privacy. <Link className="font-semibold underline" href="/connections/profile">Go to my profile</Link></Notice> : null}
+      {!me.verified ? <Notice kind="info">Verify your identity to earn a verified member badge. Face blur and silhouette privacy controls are already available in your profile. <Link className="font-semibold underline" href="/connections/profile">Go to my profile</Link></Notice> : null}
       {score < 100 ? (
         <section className="trc-card rounded-2xl p-4">
           <div className="mb-2 flex items-center justify-between gap-3 text-sm">

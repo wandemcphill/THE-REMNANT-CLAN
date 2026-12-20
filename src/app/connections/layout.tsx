@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Connections | TRC",
-  description: "Meet people for love, friendship and marriage on TRC. Adults only, privacy first.",
-  robots: { index: false, follow: false },
+  description: "Meet people for love, friendship and marriage on TRC. Explore every section publicly; participation is 18+ and privacy first.",
+  robots: { index: true, follow: true },
 };
 
 export default async function ConnectionsLayout({ children }: { children: ReactNode }) {

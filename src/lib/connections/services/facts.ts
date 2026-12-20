@@ -74,6 +74,19 @@ export async function blockedSet(deps: Deps, userId: string): Promise<Set<string
 }
 
 export async function requireViewer(deps: Deps, userId: string): Promise<MemberFacts> {
+  if (deps.ageGateway) {
+    const central = await deps.ageGateway.getStatus(userId);
+    if (central.requiresReconciliation) {
+      return fail(
+        403,
+        "age_conflict_pending_review",
+        "Your date-of-birth records conflict across TRC features and are awaiting staff review",
+      );
+    }
+    if (central.attested && !central.isAdult) {
+      return fail(403, "underage", "TRC Connections is restricted to adults aged 18 and above");
+    }
+  }
   const f = await loadFacts(deps, userId);
   if (!f) return fail(403, "not_activated", "Activate TRC Connections before using it");
   if (f.profile.status !== "active") return fail(403, "profile_inactive", "Your Connections profile is not active");

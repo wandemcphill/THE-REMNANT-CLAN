@@ -34,7 +34,7 @@ export default async function LudoMatchPage({ params }: { params: Promise<{ matc
       <PageFrame width="wide">
         <section className="trc-sheet space-y-2 rounded-2xl p-5">
           <h1 className="text-lg font-bold">Sign in to join this match</h1>
-          <Link href="/auth?mode=login" className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
+          <Link href={`/auth?mode=login&next=${encodeURIComponent(`/ludo/${decodeURIComponent(matchId)}`)}`} className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
             Sign in
           </Link>
         </section>

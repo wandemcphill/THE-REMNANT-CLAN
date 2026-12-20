@@ -87,14 +87,25 @@ export async function createRequest(deps: Deps, userId: string, input: Record<st
   const ageMin = input.ageMin != null ? int(input.ageMin, 18, 99, 18) : null;
   const ageMax = input.ageMax != null ? int(input.ageMax, 18, 99, 99) : null;
   if (ageMin != null && ageMax != null && ageMin > ageMax) return fail(400, "invalid_input", "Age range is inverted");
+  const audience = oneOf(input.audience, AUDIENCE, "audience", "any");
+  const visibility = oneOf(input.visibility, VISIBILITY, "visibility", "all_eligible");
+  const publicPreview = Boolean(input.publicPreview);
+  if (publicPreview && (cat.adultOnly || audience !== "any" || visibility !== "all_eligible")) {
+    return fail(
+      400,
+      "invalid_input",
+      "Public discovery previews are only allowed for non-adult listings open to everyone (all eligible).",
+    );
+  }
   const event = isEventCategory(cat.id) ? readEvent(input, deps.now()) : { eventPlace: "", eventWhen: null, eventAt: null };
   const row = await deps.store.insert("requests", {
     ownerUserId: userId, title: text(input.title, 120, 3, "Title"), description: text(input.description, 1500), category: cat.id, pillar,
-    audience: oneOf(input.audience, AUDIENCE, "audience", "any"), ageMin, ageMax,
+    audience, ageMin, ageMax,
     countryCode: (text(input.countryCode, 2) || owner.profile.countryCode).toUpperCase(), stateRegion: text(input.stateRegion, 80) || owner.profile.stateRegion,
     city: text(input.city, 80) || owner.profile.city, locality: text(input.locality, 80), radiusKm: int(input.radiusKm, 1, 20000, 25),
-    durationDays: Math.max(TIER_MIN_DAYS[tier], int(input.durationDays, 1, 90, 14)), visibility: oneOf(input.visibility, VISIBILITY, "visibility", "all_eligible"),
+    durationDays: Math.max(TIER_MIN_DAYS[tier], int(input.durationDays, 1, 90, 14)), visibility,
     mediaPermission: oneOf(input.mediaPermission, ["none", "on_accept"] as const, "media permission", "none"), messageRequired: Boolean(input.messageRequired),
+    publicPreview,
     status: "draft", tier, promotedUntil: null, publishedAt: null, expiresAt: null, submissionCount: 0, createdAt: deps.now(), updatedAt: deps.now(),
     ...event,
   });
@@ -120,6 +131,7 @@ async function ownRequest(deps: Deps, userId: string, id: string) {
 }
 
 export async function publishRequest(deps: Deps, userId: string, id: string) {
+  await requireViewer(deps, userId);
   const r = await ownRequest(deps, userId, id);
   if (r.status === "published") return r;
   if (r.status !== "draft" && r.status !== "paused") return fail(409, "invalid_state", `A ${r.status} request cannot be published`);
@@ -351,11 +363,17 @@ export async function createActivity(deps: Deps, userId: string, input: Record<s
   if (!cat) return fail(400, "invalid_input", "Choose an activity category");
   const startsAt = input.startsAt != null ? Number(input.startsAt) : null;
   if (startsAt != null && (!Number.isFinite(startsAt) || startsAt < deps.now())) return fail(400, "invalid_input", "Start time must be in the future");
+  const audience = oneOf(input.audience, AUDIENCE, "audience", "any");
+  const publicPreview = Boolean(input.publicPreview);
+  if (publicPreview && audience !== "any") {
+    return fail(400, "invalid_input", "Public discovery previews are only allowed for activities open to everyone.");
+  }
   await enforceRate(deps, userId, "activity", 10, DAY_MS);
   const row = await deps.store.insert("activities", {
     hostUserId: userId, title: text(input.title, 120, 3, "Title"), category: cat.id, description: text(input.description, 1000),
     countryCode: host.profile.countryCode, stateRegion: host.profile.stateRegion, city: text(input.city, 80) || host.profile.city, locality: text(input.locality, 80),
-    startsAt, audience: oneOf(input.audience, AUDIENCE, "audience", "any"), maxParticipants: int(input.maxParticipants, 2, 100, 6),
+    startsAt, audience, maxParticipants: int(input.maxParticipants, 2, 100, 6),
+    publicPreview,
     status: "open", groupRef: null, createdAt: deps.now(),
   });
   await deps.store.upsert("activityRsvps", { activityId: row.id, userId, createdAt: deps.now() }, ["activityId", "userId"]);

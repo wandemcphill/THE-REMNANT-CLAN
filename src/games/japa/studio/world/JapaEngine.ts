@@ -928,7 +928,17 @@ export class JapaEngine {
   }
 
   private async hydrateDistrictAraAssets(loadToken: number): Promise<void> {
-    // Let the player character finish building first so the hero upgrades immediately
+    // Immediately hydrate all sidewalk pedestrians from zero-CDN local rigged Nigerian GLBs
+    // in parallel so zero primitive pedestrians sit waiting behind serial network queues.
+    if (!this.destroyed && loadToken === this.npcLoadGen && this.pedestrianManager) {
+      this.pedestrianManager.requestAraCrowd(
+        this.isSoftwareGl,
+        Math.max(12, this.pedestrianManager.activeCount),
+        () => this.destroyed || loadToken !== this.npcLoadGen,
+      );
+    }
+
+    // Let the player character finish building while pedestrians are already upgrading
     try {
       await this.playerLoadPromise;
     } catch {
@@ -937,7 +947,7 @@ export class JapaEngine {
 
     if (this.destroyed || loadToken !== this.npcLoadGen || !this.district) return;
 
-    // Interleave Ara 3D vehicles & NPCs so the street upgrades progressively without blocking
+    // Interleave vehicles & named NPCs so the street upgrades progressively without blocking
     const vehicles = [...this.district.vehicles];
     const npcs = [...this.district.npcs];
     const maxLen = Math.max(vehicles.length, npcs.length);
@@ -953,8 +963,21 @@ export class JapaEngine {
           if (this.destroyed || loadToken !== this.npcLoadGen) return;
           attachStaticBodyMesh(veh.rig, mesh);
           this.emitHudSnapshot(true);
-        } catch {
-          // Keep the block chassis if the Lagos model fails to load.
+        } catch (err) {
+          console.warn(`[JAPA] Lagos vehicle GLB failed for ${veh.rig.assetId}; attempting Ara fallback`, err);
+          if (veh.araVehicle) {
+            try {
+              const fallbackVeh = await loadAraVehicleProp(veh.araVehicle, this.isSoftwareGl);
+              if (this.destroyed || loadToken !== this.npcLoadGen) {
+                fallbackVeh.dispose();
+                return;
+              }
+              attachAraVehicleToRig(veh.rig, fallbackVeh);
+              this.emitHudSnapshot(true);
+            } catch {
+              // Error already logged via runtimeAssetHealth
+            }
+          }
         }
       } else if (veh && veh.araVehicle) {
         try {
@@ -979,6 +1002,7 @@ export class JapaEngine {
             role: 'npc',
             isSoftwareGl: this.isSoftwareGl,
             carryProp: npc.config.araCarry ?? 'default',
+            seed: npc.config.characterId,
           });
           if (this.destroyed || loadToken !== this.npcLoadGen) {
             controller.dispose();
@@ -987,20 +1011,9 @@ export class JapaEngine {
           attachAraController(npc.rig, controller);
           this.emitHudSnapshot(true);
         } catch {
-          // Keep instant fallback rig for this NPC if CDN is unavailable
+          // Local fallback inside loadAraCharacter already attempted & logged
         }
       }
-    }
-
-    // After hero NPCs & vehicles are hydrated, progressively upgrade featured sidewalk crowd members
-    if (!this.destroyed && loadToken === this.npcLoadGen && this.pedestrianManager) {
-      // Every passerby on a normal GPU gets an Ara character (Lagos peaks at 12).
-      // Software WebGL keeps a small budget so the block fallback stays the safety net.
-      this.pedestrianManager.requestAraCrowd(
-        this.isSoftwareGl,
-        this.isSoftwareGl ? 4 : 12,
-        () => this.destroyed || loadToken !== this.npcLoadGen,
-      );
     }
   }
 
@@ -4047,8 +4060,9 @@ export class JapaEngine {
     const speedKmh = this.activeVehicle ? getVehicleSpeedKmh(this.activeVehicle.state.speed) : 0;
     const gearLabel = this.activeVehicle ? getVehicleGear(this.activeVehicle.state.speed) : 'FOOT';
     const npcAraLoaded = this.district.npcs.reduce((acc, n) => acc + (n.rig.araController ? 1 : 0), 0);
-    const araLoadedCount = (this.playerRig?.araController ? 1 : 0) + npcAraLoaded;
-    const araTotalCount = 1 + this.district.npcs.length;
+    const crowdStats = this.pedestrianManager?.getHydrationStats() ?? { loaded: 0, total: 0 };
+    const araLoadedCount = (this.playerRig?.araController ? 1 : 0) + npcAraLoaded + crowdStats.loaded;
+    const araTotalCount = 1 + this.district.npcs.length + crowdStats.total;
     const araVehiclesLoaded = this.district.vehicles.reduce((acc, v) => acc + (v.rig.hasAraModel ? 1 : 0), 0);
     const araVehiclesTotal = this.district.vehicles.length;
 

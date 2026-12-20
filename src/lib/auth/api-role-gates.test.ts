@@ -52,6 +52,9 @@ describe("forbidden-role API privilege matrix", () => {
       "boxing.admin.catalog",
       "boxing.admin.actions",
       "boxing.championship.admin",
+      "admin.asset-health.read",
+      "admin.age-attestation.read",
+      "admin.age-attestation.resolve",
     ]);
   });
 

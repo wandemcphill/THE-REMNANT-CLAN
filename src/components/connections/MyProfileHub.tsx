@@ -281,7 +281,7 @@ function Contact({ whatsapp, run, busy }: Sub & { whatsapp?: { set: boolean; mas
 function Verification({ status, verified, run, busy }: Sub & { status: string | null; verified: boolean }) {
   const [note, setNote] = useState("");
   return (
-    <Section title="Identity verification" hint="Verified members get a badge and can blur their face for privacy.">
+    <Section title="Identity verification" hint="Verified members earn an identity badge. Face blur and silhouette privacy modes are available to all Connections members.">
       <p className="text-sm">Status: <Chip tone={verified ? "ok" : "plain"}>{verified ? "Verified" : status ?? "Not started"}</Chip></p>
       {!verified ? (
         <div className="mt-3 space-y-3">
@@ -296,12 +296,24 @@ function Verification({ status, verified, run, busy }: Sub & { status: string | 
 }
 
 function Lifecycle({ p, run, busy }: Sub & { p: P }) {
+  const suspended = p.status === "suspended";
+  const deleted = p.status === "deleted";
   return (
     <Section title="Pause or leave Connections">
-      <div className="flex flex-wrap gap-2">
-        {p.status === "deactivated" ? <button className={btnPrimary} disabled={busy} onClick={() => run(() => post("profile/status", { mode: "reactivate" }), "Welcome back.")}>Reactivate</button> : <button className={btnQuiet} disabled={busy} onClick={() => window.confirm("Hide your profile and close your Requests?") && run(() => post("profile/status", { mode: "deactivate" }), "Your profile is hidden.")}>Deactivate</button>}
-        <button className={btnQuiet} disabled={busy} onClick={() => window.confirm("Delete your Connections profile? This cannot be undone. Your TRC account is not affected.") && run(() => post("profile/status", { mode: "delete" }), "Your Connections profile was deleted.")}>Delete Connections profile</button>
-      </div>
+      {suspended ? <Notice kind="warning">Your profile is suspended by moderators. Contact support if you believe this is an error.</Notice> : null}
+      {deleted ? <Notice kind="info">This Connections profile has been deleted. Your TRC account remains active.</Notice> : null}
+      {!deleted ? (
+        <div className="flex flex-wrap gap-2">
+          {p.status === "deactivated" ? (
+            <button className={btnPrimary} disabled={busy} onClick={() => run(() => post("profile/status", { mode: "reactivate" }), "Welcome back.")}>Reactivate</button>
+          ) : !suspended ? (
+            <button className={btnQuiet} disabled={busy} onClick={() => window.confirm("Hide your profile and close your Requests?") && run(() => post("profile/status", { mode: "deactivate" }), "Your profile is hidden.")}>Deactivate</button>
+          ) : null}
+          {!suspended ? (
+            <button className={btnQuiet} disabled={busy} onClick={() => window.confirm("Delete your Connections profile? This cannot be undone. Your TRC account is not affected.") && run(() => post("profile/status", { mode: "delete" }), "Your Connections profile was deleted.")}>Delete Connections profile</button>
+          ) : null}
+        </div>
+      ) : null}
     </Section>
   );
 }

@@ -2,35 +2,35 @@ import type { InteriorType } from '../contracts/types';
 import type { ModelFitSpec } from './assetModelLoader';
 import { JAPA_GLB_ASSETS } from './assetModelLoader';
 
-/** Textured Lagos models the owner released from quarantine. */
+/** Textured Lagos models — vehicles & converted self-contained Surulere runtime GLBs (all git-tracked). */
 export const LAGOS_HERITAGE = {
   danfo: '/assets/vehicles/lagos-danfo-bus.glb',
   keke: '/assets/vehicles/keke-napep.glb',
   korope: '/assets/vehicles/korope-bus.glb',
-  faceMe: '/assets/world/surulere/01_Houses/FaceMeIFaceYou/Compound_Unfurnished/NG_FaceMeIFaceYou_Compound_Unfurnished.fbx',
-  bungalow: '/assets/world/surulere/01_Houses/Bungalow_3Bed/Compound_Unfurnished/NG_Bungalow_3Bed_Compound_Unfurnished.fbx',
-  duplex: '/assets/world/surulere/01_Houses/Duplex/HouseOnly/NG_Duplex_HouseOnly.fbx',
-  flats: '/assets/world/surulere/01_Houses/BlockOfFlats_3Storey/Compound_Unfurnished/NG_BlockOfFlats_3Storey_Compound_Unfurnished.fbx',
-  road2Lane: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_2Lane.fbx',
-  roadResidential: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_2Lane_Residential.fbx',
-  roadFaded: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_TwoWay_Faded.fbx',
-  junction: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Junction_Pad_8m.fbx',
-  corner: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Corner90_R8.fbx',
-  zebra: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Zebra_Worn_7m.fbx',
-  busBay: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusBay_10m.fbx',
-  busPull: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_BusStop_Pulloff.fbx',
-  curb: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_curb_bw.fbx',
-  drain: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Edge_open_drain.fbx',
-  kerb: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_KerbBW.fbx',
-  gutter: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_Gutter_Covered.fbx',
-  bollard: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Bollard_BW.fbx',
-  paintedDivider: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Div_painted.fbx',
-  parkingBay: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Parking_Bay.fbx',
-  streetSign: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Street_Sign.fbx',
-  pothole: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Pothole_Decal.fbx',
-  sandPatch: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Sand_Patch_A.fbx',
-  shoulder: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shoulder_Lane.fbx',
-  shrub: '/assets/world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shrub.fbx',
+  faceMe: '/assets/world/surulere-runtime/ng-face-me-i-face-you-unfurnished.glb',
+  bungalow: '/assets/world/surulere-runtime/ng-bungalow-3bed-unfurnished.glb',
+  duplex: '/assets/world/surulere-runtime/ng-duplex-house-only.glb',
+  flats: '/assets/world/surulere-runtime/ng-block-of-flats-3storey-unfurnished.glb',
+  road2Lane: '/assets/world/surulere-runtime/ng-road-rk-2lane.glb',
+  roadResidential: '/assets/world/surulere-runtime/ng-road-rk-2lane-residential.glb',
+  roadFaded: '/assets/world/surulere-runtime/ng-road-rk-two-way-faded.glb',
+  junction: '/assets/world/surulere-runtime/ng-road-rk-junction-pad-8m.glb',
+  corner: '/assets/world/surulere-runtime/ng-road-rk-corner90-r8.glb',
+  zebra: '/assets/world/surulere-runtime/ng-road-rk-zebra-worn-7m.glb',
+  busBay: '/assets/world/surulere-runtime/ng-road-rk-bus-bay-10m.glb',
+  busPull: '/assets/world/surulere-runtime/ng-road-rk-bus-stop-pulloff.glb',
+  curb: '/assets/world/surulere-runtime/ng-road-rk-edge-curb-bw.glb',
+  drain: '/assets/world/surulere-runtime/ng-road-rk-edge-open-drain.glb',
+  kerb: '/assets/world/surulere-runtime/ng-road-rk-road-kerb-bw.glb',
+  gutter: '/assets/world/surulere-runtime/ng-road-rk-road-gutter-covered.glb',
+  bollard: '/assets/world/surulere-runtime/ng-road-rk-bollard-bw.glb',
+  paintedDivider: '/assets/world/surulere-runtime/ng-road-rk-div-painted.glb',
+  parkingBay: '/assets/world/surulere-runtime/ng-road-rk-parking-bay.glb',
+  streetSign: '/assets/world/surulere-runtime/ng-road-rk-street-sign.glb',
+  pothole: '/assets/world/surulere-runtime/ng-road-rk-pothole-decal.glb',
+  sandPatch: '/assets/world/surulere-runtime/ng-road-rk-sand-patch-a.glb',
+  shoulder: '/assets/world/surulere-runtime/ng-road-rk-shoulder-lane.glb',
+  shrub: '/assets/world/surulere-runtime/ng-road-rk-shrub.glb',
 } as const;
 
 /**
@@ -45,7 +45,7 @@ export function transitBodyForAsset(assetId: string): ModelFitSpec | null {
     return { url: LAGOS_HERITAGE.keke, fitMode: 'contain', targetWidth: 1.45, targetHeight: 1.9, targetDepth: 2.7, yOffset: 0.02 };
   }
   if (assetId === 'veh:lagos_korope_v1') {
-    return { url: LAGOS_HERITAGE.korope, fitMode: 'contain', targetWidth: 1.9, targetHeight: 2.4, targetDepth: 4.8, yOffset: 0.02 };
+    return { url: LAGOS_HERITAGE.korope, fitMode: 'footprint', targetWidth: 1.56, targetHeight: 1.9, targetDepth: 3.65, yOffset: 0.02 };
   }
   return null;
 }

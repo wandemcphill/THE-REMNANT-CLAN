@@ -14,6 +14,7 @@ import {
   stepPedestrianCrowd,
 } from '../sim/pedestrianCrowd';
 import { loadAraCharacter } from './araCharacterBridge';
+import { reportAssetHealth } from '@/lib/assets/runtimeAssetHealth';
 import {
   animateHumanRig,
   ArticulatedHumanRig,
@@ -91,6 +92,14 @@ export class PedestrianCrowdManager {
     return this.state.agents;
   }
 
+  public getHydrationStats(): { loaded: number; total: number } {
+    let loaded = 0;
+    for (const entry of this.visuals.values()) {
+      if (entry.rig.araController) loaded += 1;
+    }
+    return { loaded, total: this.visuals.size };
+  }
+
   private mountAgentVisual(agent: PedestrianAgent): void {
     const rig = createArticulatedHuman(
       {
@@ -146,7 +155,9 @@ export class PedestrianCrowdManager {
     for (const agent of spawned) {
       this.mountAgentVisual(agent);
     }
-    if (spawned.length > 0 && this.araBudget > 0) void this.pumpAra();
+    if ((spawned.length > 0 || despawnedIds.length > 0) && this.araBudget > 0) {
+      void this.pumpAra();
+    }
 
     for (const agent of this.state.agents) {
       const entry = this.visuals.get(agent.id);
@@ -209,13 +220,13 @@ export class PedestrianCrowdManager {
   }
 
   /**
-   * Upgrades sidewalk pedestrians to Ara 3D Gen, one at a time, up to `budget`.
-   * People who arrive later take a freed slot when someone leaves.
-   * A failed build leaves that person on the block rig.
+   * Upgrades ALL visible sidewalk pedestrians to git-tracked, PBR-textured,
+   * SkeletonUtils-cloned local Nigerian/Ara3D rigged GLBs (zero CDN latency,
+   * no software-WebGL primitive downgrade).
    */
   public requestAraCrowd(isSoftwareGl: boolean, budget: number, isCancelled: () => boolean): void {
     this.araSoftwareGl = isSoftwareGl;
-    this.araBudget = budget;
+    this.araBudget = Math.max(budget, this.state.agents.length);
     this.araCancel = isCancelled;
     void this.pumpAra();
   }
@@ -224,42 +235,70 @@ export class PedestrianCrowdManager {
     if (this.araPumping || this.disposed) return;
     this.araPumping = true;
     try {
-      while (!this.disposed && !this.araCancel() && this.araUpgraded < this.araBudget) {
-        const agent = this.state.agents.find((candidate) => {
+      while (!this.disposed && !this.araCancel() && this.araUpgraded < Math.max(this.araBudget, this.state.agents.length)) {
+        const candidates = this.state.agents.filter((candidate) => {
           const entry = this.visuals.get(candidate.id);
           return (
             entry &&
             !entry.rig.araController &&
             entry.rig.root.userData.araPending !== true &&
-            !this.araFailed.has(candidate.id) &&
-            candidate.appearance.araPreset
+            !this.araFailed.has(candidate.id)
           );
         });
-        if (!agent) break;
-        const entry = this.visuals.get(agent.id);
-        if (!entry) break;
-        const preset = agent.appearance.araPreset;
-        if (!preset) break;
-        entry.rig.root.userData.araPending = true;
-        try {
-          const controller = await loadAraCharacter(preset, {
-            role: 'npc',
-            isSoftwareGl: this.araSoftwareGl,
-          });
-          const stillHere = this.visuals.get(agent.id);
-          if (this.disposed || this.araCancel() || !stillHere || stillHere.rig !== entry.rig) {
-            controller.dispose();
-            return;
-          }
-          attachAraController(entry.rig, controller);
-          this.araUpgraded += 1;
-        } catch {
-          // One failure per person. Otherwise a dead CDN retries the same passerby forever.
-          this.araFailed.add(agent.id);
-        } finally {
-          const current = this.visuals.get(agent.id);
-          if (current) current.rig.root.userData.araPending = false;
-        }
+        if (candidates.length === 0) break;
+
+        // Upgrade in small parallel batches using cached local rigged GLBs (SkeletonUtils.clone)
+        const batch = candidates.slice(0, this.araSoftwareGl ? 3 : 6);
+        await Promise.all(
+          batch.map(async (agent) => {
+            const entry = this.visuals.get(agent.id);
+            if (!entry) return;
+            const preset = agent.appearance.araPreset || agent.displayName;
+            entry.rig.root.userData.araPending = true;
+            try {
+              const controller = await loadAraCharacter(preset, {
+                role: 'npc',
+                isSoftwareGl: this.araSoftwareGl,
+                preferLocal: true,
+                seed: `${this.cityId}:${agent.id}:${preset}`,
+              });
+              const stillHere = this.visuals.get(agent.id);
+              if (this.disposed || this.araCancel() || !stillHere || stillHere.rig !== entry.rig) {
+                controller.dispose();
+                // Do NOT abort the entire loop when one pedestrian despawns mid-build!
+                return;
+              }
+              attachAraController(entry.rig, controller);
+              this.araUpgraded += 1;
+            } catch (err) {
+              this.araFailed.add(agent.id);
+              reportAssetHealth({
+                game: 'japa',
+                scene: 'pedestrians',
+                assetId: `pedestrian:${agent.id}`,
+                expectedUrl: `local_character:${preset}`,
+                actualUrl: null,
+                status: 'failed',
+                loaderType: 'GLTFLoader',
+                meshCount: 0,
+                vertexCount: 0,
+                skinnedMeshCount: 0,
+                boneCount: 0,
+                animationClips: [],
+                materialCount: 0,
+                textureCount: 0,
+                boundingBox: null,
+                fallbackUsed: 'primitive_rig_error',
+                errorReason: err instanceof Error ? err.message : String(err),
+                httpStatus: null,
+                required: true,
+              });
+            } finally {
+              const current = this.visuals.get(agent.id);
+              if (current) current.rig.root.userData.araPending = false;
+            }
+          }),
+        );
       }
     } finally {
       this.araPumping = false;

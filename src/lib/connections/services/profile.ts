@@ -205,7 +205,60 @@ export async function activate(deps: Deps, userId: string, input: ActivationInpu
 
   const existingDob = await deps.store.one("dobs", { userId });
   const dobInput = typeof input.dateOfBirth === "string" ? input.dateOfBirth.trim() : "";
-  if (existingDob) {
+
+  if (deps.ageGateway) {
+    // Canonical central TRC age service path (reuses JAPA/Connections DOBs, locks underage globally, blocks conflicts)
+    const central = await deps.ageGateway.getStatus(userId);
+    if (central.requiresReconciliation) {
+      return fail(
+        403,
+        "age_conflict_pending_review",
+        "Your date-of-birth records conflict across TRC features and are awaiting staff reconciliation.",
+      );
+    }
+    if (central.attested && !central.isAdult) {
+      await audit(deps, { id: userId, role: acct.role }, "activation_denied_underage", "account", userId, {
+        source: "central_age_service",
+      });
+      return fail(403, "underage", "TRC Connections is for adults aged 18 and above");
+    }
+    if (central.attested && central.isAdult) {
+      const syncedDob = await deps.ageGateway.syncAdultDobToConnections(userId);
+      if (dobInput && syncedDob && dobInput !== syncedDob) {
+        fail(409, "dob_locked", "Date of birth cannot be changed. Contact support if it is wrong.");
+      }
+      if (!existingDob && syncedDob) {
+        try {
+          await deps.store.insert("dobs", { userId, dateOfBirth: syncedDob, source: "self_declared", lockedAt: now });
+        } catch (e) {
+          if (!(e instanceof StoreConflictError)) throw e;
+        }
+      }
+    } else {
+      // Unattested account: submit once to central TRC age service (locks both adult & underage globally)
+      const recorded = await deps.ageGateway.recordAttestation(userId, dobInput);
+      if (!recorded.ok) {
+        if (recorded.code === "UNDERAGE") {
+          await audit(deps, { id: userId, role: acct.role }, "activation_denied_underage", "account", userId, {});
+          return fail(403, "underage", recorded.message);
+        }
+        if (recorded.code === "AGE_CONFLICT_PENDING_REVIEW") {
+          return fail(403, "age_conflict_pending_review", recorded.message);
+        }
+        if (recorded.code === "AGE_LOCKED") {
+          return fail(409, "dob_locked", recorded.message);
+        }
+        return fail(400, "invalid_dob", recorded.message);
+      }
+      if (!existingDob) {
+        try {
+          await deps.store.insert("dobs", { userId, dateOfBirth: dobInput, source: "self_declared", lockedAt: now });
+        } catch (e) {
+          if (!(e instanceof StoreConflictError)) throw e;
+        }
+      }
+    }
+  } else if (existingDob) {
     if (dobInput && dobInput !== existingDob.dateOfBirth) fail(409, "dob_locked", "Date of birth cannot be changed. Contact support if it is wrong.");
   } else {
     if (!parseDob(dobInput)) return fail(400, "invalid_dob", "Enter your date of birth as YYYY-MM-DD");
@@ -329,12 +382,33 @@ export async function deactivate(deps: Deps, userId: string, mode: "deactivate" 
 
 /** The member's own view. Includes private-by-design fields they supplied, but never the DOB itself. */
 export async function getMyProfile(deps: Deps, userId: string) {
-  const facts = await loadFacts(deps, userId);
-  if (!facts) return { activated: false as const };
+  const [facts, acct, centralAge] = await Promise.all([
+    loadFacts(deps, userId),
+    deps.store.one("accounts", { id: userId }),
+    deps.ageGateway ? deps.ageGateway.getStatus(userId) : Promise.resolve(null),
+  ]);
+  const safeAge = centralAge
+    ? {
+        state: centralAge.state,
+        attested: centralAge.attested,
+        isAdult: centralAge.isAdult,
+        requiresReconciliation: centralAge.requiresReconciliation,
+        ageYears: centralAge.ageYears,
+      }
+    : null;
+  if (!facts) {
+    return {
+      activated: false as const,
+      accountRole: acct?.role ?? "member",
+      ageStatus: safeAge,
+    };
+  }
   const [contact, ents] = await Promise.all([deps.store.one("contacts", { userId }), deps.store.select("verifications", { userId })]);
   const num = contact?.whatsappE164 ?? null;
   return {
     activated: true as const,
+    accountRole: acct?.role ?? facts.role,
+    ageStatus: safeAge,
     age: facts.age,
     profile: facts.profile,
     sensitive: { religion: facts.religion, denomination: facts.denomination, ethnicity: facts.ethnicity, discloseReligion: facts.discloseReligion, discloseEthnicity: facts.discloseEthnicity },

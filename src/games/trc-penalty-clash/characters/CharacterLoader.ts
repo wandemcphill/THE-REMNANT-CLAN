@@ -14,6 +14,11 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {
+  extractHttpStatusFromError,
+  inspectObject3DAssetMetrics,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
+import {
   MIXAMO_BASE_CHARACTER_URL,
   MIXAMO_CLIP_MANIFEST,
   detectSkeletonPrefix,
@@ -65,9 +70,19 @@ let cachedAssetsPromise: Promise<CachedBaseAssets> | null = null;
 const secondaryListeners = new Set<(clips: Partial<Record<MixamoClipKey, THREE.AnimationClip>>) => void>();
 const fbxLoader = new FBXLoader();
 
-function loadFbx(url: string): Promise<THREE.Group> {
+async function loadFbx(url: string): Promise<THREE.Group> {
   // Clip paths contain spaces ("left strafe.fbx", "Offensive Idle.fbx"). An unencoded URL 404s.
-  return fbxLoader.loadAsync(encodeURI(url));
+  const encoded = encodeURI(url);
+  try {
+    return await fbxLoader.loadAsync(encoded);
+  } catch (firstErr) {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    try {
+      return await fbxLoader.loadAsync(encoded);
+    } catch {
+      throw firstErr;
+    }
+  }
 }
 
 async function loadClipSafe(
@@ -75,13 +90,80 @@ async function loadClipSafe(
   targetPrefix: string,
   inPlaceRoot: boolean,
   key: MixamoClipKey,
+  required: boolean,
 ): Promise<THREE.AnimationClip | null> {
   try {
     const fbx = await loadFbx(url);
     const clip = fbx.animations?.find((candidate) => candidate.duration > 0.05 && candidate.tracks.length > 0) ?? fbx.animations?.[0];
-    if (!clip) return null;
-    return retargetClipToSkeleton(clip, targetPrefix, inPlaceRoot, key);
-  } catch {
+    if (!clip) {
+      reportAssetHealth({
+        game: 'trc-penalty-clash',
+        scene: 'characters',
+        assetId: `clip:${key}`,
+        expectedUrl: url,
+        actualUrl: url,
+        status: 'failed',
+        loaderType: 'FBXLoader',
+        meshCount: 0,
+        vertexCount: 0,
+        skinnedMeshCount: 0,
+        boneCount: 0,
+        animationClips: [],
+        materialCount: 0,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: null,
+        errorReason: `No valid animation clip found in ${url}`,
+        httpStatus: 200,
+        required,
+      });
+      return null;
+    }
+    const retargeted = retargetClipToSkeleton(clip, targetPrefix, inPlaceRoot, key);
+    reportAssetHealth({
+      game: 'trc-penalty-clash',
+      scene: 'characters',
+      assetId: `clip:${key}`,
+      expectedUrl: url,
+      actualUrl: url,
+      status: 'loaded',
+      loaderType: 'FBXLoader',
+      meshCount: 0,
+      vertexCount: 0,
+      skinnedMeshCount: 0,
+      boneCount: 0,
+      animationClips: [retargeted.name],
+      materialCount: 0,
+      textureCount: 0,
+      boundingBox: null,
+      fallbackUsed: null,
+      errorReason: null,
+      httpStatus: 200,
+      required,
+    });
+    return retargeted;
+  } catch (err) {
+    reportAssetHealth({
+      game: 'trc-penalty-clash',
+      scene: 'characters',
+      assetId: `clip:${key}`,
+      expectedUrl: url,
+      actualUrl: null,
+      status: 'failed',
+      loaderType: 'FBXLoader',
+      meshCount: 0,
+      vertexCount: 0,
+      skinnedMeshCount: 0,
+      boneCount: 0,
+      animationClips: [],
+      materialCount: 0,
+      textureCount: 0,
+      boundingBox: null,
+      fallbackUsed: null,
+      errorReason: err instanceof Error ? err.message : String(err),
+      httpStatus: extractHttpStatusFromError(err),
+      required,
+    });
     return null;
   }
 }
@@ -90,57 +172,113 @@ async function getOrLoadBaseAssets(): Promise<CachedBaseAssets> {
   if (cachedAssetsPromise) return cachedAssetsPromise;
 
   cachedAssetsPromise = (async () => {
-    const baseGroup = await loadFbx(MIXAMO_BASE_CHARACTER_URL);
-    baseGroup.updateMatrixWorld(true);
+    try {
+      const baseGroup = await loadFbx(MIXAMO_BASE_CHARACTER_URL);
+      baseGroup.updateMatrixWorld(true);
 
-    const bbox = new THREE.Box3().setFromObject(baseGroup);
-    const size = new THREE.Vector3();
-    bbox.getSize(size);
-    const rawHeight = size.y > 0.1 ? size.y : 180.5;
-    const scaleFactor = 1.80 / rawHeight;
-    const prefix = detectSkeletonPrefix(baseGroup);
-
-    const essentialEntries = MIXAMO_CLIP_MANIFEST.filter((e) => e.tier === 'essential');
-    const essentialResults = await Promise.all(
-      essentialEntries.map((entry) =>
-        loadClipSafe(entry.url, prefix, entry.inPlaceRoot, entry.key).then((clip) => [entry.key, clip] as const),
-      ),
-    );
-
-    const essentialClips: Partial<Record<MixamoClipKey, THREE.AnimationClip>> = {};
-    for (const [k, clip] of essentialResults) {
-      if (clip) essentialClips[k] = clip;
-    }
-    if (!essentialClips.idle && baseGroup.animations?.[0]) {
-      essentialClips.idle = retargetClipToSkeleton(baseGroup.animations[0], prefix, true, 'idle');
-    }
-
-    const cache: CachedBaseAssets = {
-      baseGroup,
-      scaleFactor,
-      baseMinY: bbox.min.y,
-      prefix,
-      essentialClips,
-      secondaryClips: {},
-      secondaryLoaded: false,
-    };
-
-    const secondaryEntries = MIXAMO_CLIP_MANIFEST.filter((e) => e.tier === 'secondary');
-    void Promise.all(
-      secondaryEntries.map((entry) =>
-        loadClipSafe(entry.url, prefix, entry.inPlaceRoot, entry.key).then((clip) => [entry.key, clip] as const),
-      ),
-    ).then((results) => {
-      for (const [k, clip] of results) {
-        if (clip) cache.secondaryClips[k] = clip;
+      const metrics = inspectObject3DAssetMetrics(baseGroup, baseGroup.animations);
+      if (metrics.isDegenerate || metrics.skinnedMeshCount === 0 || metrics.boneCount < 20) {
+        throw new Error(
+          `Penalty Clash base Mixamo rig failed validation (meshes=${metrics.meshCount}, skinned=${metrics.skinnedMeshCount}, bones=${metrics.boneCount})`,
+        );
       }
-      cache.secondaryLoaded = true;
-      for (const listener of secondaryListeners) {
-        listener(cache.secondaryClips);
-      }
-    });
 
-    return cache;
+      const bbox = new THREE.Box3().setFromObject(baseGroup);
+      const size = new THREE.Vector3();
+      bbox.getSize(size);
+      const rawHeight = size.y > 0.1 ? size.y : 180.5;
+      const scaleFactor = 1.80 / rawHeight;
+      const prefix = detectSkeletonPrefix(baseGroup);
+
+      const essentialEntries = MIXAMO_CLIP_MANIFEST.filter((e) => e.tier === 'essential');
+      const essentialResults = await Promise.all(
+        essentialEntries.map((entry) =>
+          loadClipSafe(entry.url, prefix, entry.inPlaceRoot, entry.key, true).then((clip) => [entry.key, clip] as const),
+        ),
+      );
+
+      const essentialClips: Partial<Record<MixamoClipKey, THREE.AnimationClip>> = {};
+      for (const [k, clip] of essentialResults) {
+        if (clip) essentialClips[k] = clip;
+      }
+      if (!essentialClips.idle && baseGroup.animations?.[0]) {
+        essentialClips.idle = retargetClipToSkeleton(baseGroup.animations[0], prefix, true, 'idle');
+      }
+
+      reportAssetHealth({
+        game: 'trc-penalty-clash',
+        scene: 'characters',
+        assetId: 'character:mixamo_base_65bone',
+        expectedUrl: MIXAMO_BASE_CHARACTER_URL,
+        actualUrl: MIXAMO_BASE_CHARACTER_URL,
+        status: 'loaded',
+        loaderType: 'FBXLoader',
+        meshCount: metrics.meshCount,
+        vertexCount: metrics.vertexCount,
+        skinnedMeshCount: metrics.skinnedMeshCount,
+        boneCount: metrics.boneCount,
+        animationClips: Object.keys(essentialClips),
+        materialCount: metrics.materialCount,
+        textureCount: metrics.textureCount,
+        boundingBox: metrics.boundingBox,
+        fallbackUsed: null,
+        errorReason: null,
+        httpStatus: 200,
+        required: true,
+      });
+
+      const cache: CachedBaseAssets = {
+        baseGroup,
+        scaleFactor,
+        baseMinY: bbox.min.y,
+        prefix,
+        essentialClips,
+        secondaryClips: {},
+        secondaryLoaded: false,
+      };
+
+      const secondaryEntries = MIXAMO_CLIP_MANIFEST.filter((e) => e.tier === 'secondary');
+      void Promise.all(
+        secondaryEntries.map((entry) =>
+          loadClipSafe(entry.url, prefix, entry.inPlaceRoot, entry.key, false).then((clip) => [entry.key, clip] as const),
+        ),
+      ).then((results) => {
+        for (const [k, clip] of results) {
+          if (clip) cache.secondaryClips[k] = clip;
+        }
+        cache.secondaryLoaded = true;
+        for (const listener of secondaryListeners) {
+          listener(cache.secondaryClips);
+        }
+      });
+
+      return cache;
+    } catch (err) {
+      // Evict rejected promise so subsequent retries can recover
+      cachedAssetsPromise = null;
+      reportAssetHealth({
+        game: 'trc-penalty-clash',
+        scene: 'characters',
+        assetId: 'character:mixamo_base_65bone',
+        expectedUrl: MIXAMO_BASE_CHARACTER_URL,
+        actualUrl: null,
+        status: 'failed',
+        loaderType: 'FBXLoader',
+        meshCount: 0,
+        vertexCount: 0,
+        skinnedMeshCount: 0,
+        boneCount: 0,
+        animationClips: [],
+        materialCount: 0,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: null,
+        errorReason: err instanceof Error ? err.message : String(err),
+        httpStatus: extractHttpStatusFromError(err),
+        required: true,
+      });
+      throw err;
+    }
   })();
 
   return cachedAssetsPromise;

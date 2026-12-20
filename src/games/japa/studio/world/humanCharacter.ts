@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AraDriveClipId, CharacterPose } from '../contracts/types';
-import type { AraCharacterController } from './araCharacterBridge';
+import type { JapaCharacterController } from './araCharacterBridge';
 
 export interface HumanAppearance {
   skinTone: number;
@@ -26,7 +26,7 @@ export interface ArticulatedHumanRig {
   calfR: THREE.Group;
   shadowMesh: THREE.Mesh;
   gaitPhase: number;
-  araController: AraCharacterController | null;
+  araController: JapaCharacterController | null;
 }
 
 export function createArticulatedHuman(
@@ -279,7 +279,7 @@ export function createArticulatedHuman(
  */
 export function attachAraController(
   rig: ArticulatedHumanRig,
-  controller: AraCharacterController,
+  controller: JapaCharacterController,
 ): void {
   if (rig.araController) {
     rig.araController.dispose();

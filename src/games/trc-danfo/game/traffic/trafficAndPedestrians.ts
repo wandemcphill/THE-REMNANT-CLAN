@@ -110,6 +110,7 @@ export interface CharterWalkerSpec {
 interface RoadsideNpcActor {
   rig: ArticulatedHumanRig;
   mixamoRig?: LoadedMixamoCharacter;
+  ual?: UalCharacter;
   x: number;
   z: number;
   heading: number;
@@ -649,6 +650,24 @@ export function createTrafficAndPedestrianSystem(
     attachUniversalLibrary(library) {
       ualLibrary = library;
       for (const pax of worldPassengers) dressWithUal(pax);
+      // Upgrade Agbero & LASTMA roadside NPCs to rigged PBR Nigerian characters too (zero primitive figures left)
+      roadsideNpcs.forEach((npc, idx) => {
+        if (npc.ual) return;
+        const ual = createUalCharacter(library, {
+          shirt: npc.isOfficial ? '#84cc16' : '#374151',
+          skin: '#5a3520',
+          gender: 'male',
+          characterRole: npc.isOfficial ? 'traffic_official' : 'conductor',
+          seed: `roadside_${idx}`,
+        });
+        ual.root.position.set(npc.x, 0, npc.z);
+        ual.root.rotation.y = npc.heading;
+        ual.play(npc.isOfficial ? 'pointing' : 'arguing');
+        scene.add(ual.root);
+        npc.ual = ual;
+        npc.rig.root.visible = false;
+        if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
+      });
     },
     spawnAlightingPassenger(doorWorldX, doorWorldZ, appearance) {
       const rig = createArticulatedHuman({
@@ -951,10 +970,19 @@ export function createTrafficAndPedestrianSystem(
         onCharterGroupAborted(groupId);
       }
 
-      // Step nearby Agbero & LASTMA Traffic Official Mixamo animations
+      // Step nearby Agbero & LASTMA Traffic Official character animations
       for (const npc of roadsideNpcs) {
-        if (!npc.mixamoRig) continue;
         const dist = Math.hypot(playerX - npc.x, playerZ - npc.z);
+        if (npc.ual) {
+          npc.ual.root.visible = true;
+          npc.rig.root.visible = false;
+          if (npc.mixamoRig) npc.mixamoRig.root.visible = false;
+          if (dist < 110) {
+            npc.ual.update(dt);
+          }
+          continue;
+        }
+        if (!npc.mixamoRig) continue;
         if (dist < 85) {
           stepMixamoCharacter(npc.mixamoRig, npc.action, dt);
         }
@@ -1012,6 +1040,10 @@ export function createTrafficAndPedestrianSystem(
       });
       roadsideNpcs.forEach((n) => {
         n.rig.dispose();
+        if (n.ual) {
+          scene.remove(n.ual.root);
+          n.ual.dispose();
+        }
         if (n.mixamoRig) {
           scene.remove(n.mixamoRig.root);
           n.mixamoRig.dispose();

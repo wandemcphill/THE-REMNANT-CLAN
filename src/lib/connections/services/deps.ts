@@ -47,12 +47,21 @@ export interface ChallengeGateway {
   state(challengeId: string): Promise<{ status: string; arenaMatchId: string | null; redirectTo: string | null } | null>;
 }
 
+import type { AccountAgeStatus, RecordAgeAttestationResult } from "@/lib/age";
+
 export interface StickerResolver {
   resolve(userId: string, stickerId: string): Promise<{ phrase: string; assetUrl: string | null; animatedUrl: string | null; packId: string | null; version: number | null } | null>;
 }
 
+export interface CentralAgeGateway {
+  getStatus(userId: string): Promise<AccountAgeStatus>;
+  recordAttestation(userId: string, dateOfBirth: string): Promise<RecordAgeAttestationResult>;
+  syncAdultDobToConnections(userId: string): Promise<string | null>;
+}
+
 export interface Deps {
   stickers?: StickerResolver;
+  ageGateway?: CentralAgeGateway;
   store: ConnectionsStore;
   notifier: Notifier;
   media?: MediaStorage;

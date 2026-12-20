@@ -1004,6 +1004,8 @@ export class LagosEngineController {
       skin: driver.skinTone,
       gender: driver.gender,
       fit: this.onFoot || !this.vehicleRig ? 'street' : 'cabin',
+      characterRole: 'player_driver',
+      seed: driver.name || 'player_driver',
     });
     this.attachDriverToVehicleOrScene();
     this.ualDriver.play(this.onFoot || !this.vehicleRig ? 'idle' : 'driving');
@@ -1023,17 +1025,42 @@ export class LagosEngineController {
 
   private spawnUalMechanics() {
     if (!this.ualLibrary || this.ualMechanics.length > 0) return;
-    for (const mech of MECHANIC_WORKSHOPS) {
+    for (const [idx, mech] of MECHANIC_WORKSHOPS.entries()) {
       const mechanic = createUalCharacter(this.ualLibrary, {
         shirt: '#1e3a8a',
         skin: '#5a3520',
         gender: 'male',
+        characterRole: 'mechanic',
+        seed: `mechanic_${idx}`,
       });
       mechanic.root.position.set(mech.x - 1.8, 0, mech.z + 2.4);
       mechanic.root.rotation.y = Math.PI * 0.4;
       mechanic.play('fixing');
       this.scene.add(mechanic.root);
       this.ualMechanics.push(mechanic);
+    }
+    // Spawn rigged Nigerian Ojota Market Traders immediately alongside Ojota Motor Park
+    const ojotaTraders = [
+      { x: 9.8, z: -169.5, rotY: -Math.PI * 0.6, shirt: '#c2410c', skin: '#6f4328', gender: 'female' as const, role: 'talking' as const },
+      { x: 10.6, z: -175.5, rotY: -Math.PI * 0.5, shirt: '#15803d', skin: '#4c2c1a', gender: 'male' as const, role: 'hailing' as const },
+    ];
+    for (const [idx, tr] of ojotaTraders.entries()) {
+      const trader = createUalCharacter(this.ualLibrary, {
+        shirt: tr.shirt,
+        skin: tr.skin,
+        gender: tr.gender,
+        characterRole: 'trader',
+        seed: `ojota_trader_${idx}`,
+      });
+      trader.root.position.set(tr.x, 0, tr.z);
+      trader.root.rotation.y = tr.rotY;
+      trader.play(tr.role);
+      this.scene.add(trader.root);
+      this.ualMechanics.push(trader);
+    }
+    // Hide any duplicate Mixamo mannequin world NPCs once PBR Nigerian traders are live
+    for (const npc of this.mixamoWorldNpcs) {
+      npc.rig.root.visible = false;
     }
   }
 
@@ -1214,6 +1241,8 @@ export class LagosEngineController {
         skin: conductor.skinTone,
         gender: 'male',
         fit: 'cabin',
+        characterRole: 'conductor',
+        seed: conductor.name || 'conductor',
       });
       this.conductorRig.root.visible = false;
       if (this.mixamoConductor) this.mixamoConductor.root.visible = false;
@@ -1247,7 +1276,7 @@ export class LagosEngineController {
       }
     }
     if (!this.conductorRig) return;
-    if (!spec.requiresConductor || this.mixamoConductor) {
+    if (!spec.requiresConductor || this.mixamoConductor || this.ualConductor) {
       this.conductorRig.root.visible = false;
       return;
     }

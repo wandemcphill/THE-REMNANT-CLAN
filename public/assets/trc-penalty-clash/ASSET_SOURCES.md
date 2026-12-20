@@ -11,9 +11,8 @@ referenced in place) or generated at runtime.
 | Trophy and ceremony effects | Procedural geometry and particles | built in code |
 | Audio | Procedural Web Audio (no audio files) | built in code; mute persisted in localStorage |
 
-## Known gaps (not faked)
+## Known notes (verified)
 
-- There is no dedicated Mixamo kick, dive, save, celebrate or defeat FBX in the repository. The scene drives the existing
-  skeletons procedurally (run-up, swing, dive, reactions) on top of the shipped idle/locomotion clips.
-- No unlicensed third-party textures, models or sounds were added. No runtime asset is fetched from an external URL.
-- Danfo's runtime is not modified; Penalty Clash only reads the shared static files.
+- All 7 dedicated soccer motion clips (`soccer-penalty-kick.fbx`, `keeper-idle.fbx`, `keeper-dive-left.fbx`, `keeper-dive-right.fbx`, `keeper-body-block.fbx`, `keeper-leap.fbx`, `jog-forward.fbx`) are tracked under `public/assets/trc-penalty-clash/motions/` and wired into `MixamoAssetManifest.ts`.
+- The shared 65-bone skinned base character (`/assets/mixamo/raw/Idle Transition (1).fbx`) and all active locomotion/gesture clips are allowlisted and tracked in Git so CI and deployed builds load both footballers cleanly.
+- No runtime asset is fetched from an external URL.

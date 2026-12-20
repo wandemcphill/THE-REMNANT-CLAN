@@ -10,10 +10,15 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath, CHALLENGE_GAME_CONFIG, generateChallengeToken } from "@/lib/challenges/challenge-service";
 import { createClient } from "@/lib/supabase/server";
 import { resolveSendableSticker } from "@/lib/stickers/sticker-access";
+import {
+  getAccountAgeStatus,
+  recordAgeAttestation,
+  syncCentralDobToLegacyConnections,
+} from "@/lib/age";
 import { route, type ApiResult } from "./api/router";
 import { CONNECTIONS_MEDIA_BUCKET, ConnectionsError, connectionsEnabledEnv, connectionsPurchasesEnv, diditConfig, diditConfigured } from "./settings";
 import type {
-  ChallengeGateway, Deps, DiditProvider, ImageProcessor, MediaStorage, Notifier, StickerResolver,
+  CentralAgeGateway, ChallengeGateway, Deps, DiditProvider, ImageProcessor, MediaStorage, Notifier, StickerResolver,
 } from "./services/deps";
 import { seedQuestionBank } from "./services/questionnaire";
 import { supabaseConnectionsStore } from "./supabase-store";
@@ -158,6 +163,13 @@ const stickers: StickerResolver = {
   },
 };
 
+const ageGateway: CentralAgeGateway = {
+  getStatus: (userId) => getAccountAgeStatus(userId),
+  recordAttestation: (userId, dateOfBirth) =>
+    recordAgeAttestation(userId, dateOfBirth, "connections", { syncConnectionsTable: true }),
+  syncAdultDobToConnections: (userId) => syncCentralDobToLegacyConnections(userId),
+};
+
 // ---------------------------------------------------------------- singleton
 let deps: Deps | null = null;
 let seeded: Promise<unknown> | null = null;
@@ -167,7 +179,7 @@ export const connectionsEnabled = () => connectionsEnabledEnv();
 export function getConnectionsDeps(opts: { admin?: boolean } = {}): Deps {
   if (!opts.admin && !connectionsEnabled()) throw new ConnectionsUnavailableError("TRC Connections is not enabled on this deployment.");
   if (!createServiceRoleClient()) throw new ConnectionsUnavailableError("TRC Connections needs the Supabase service role.");
-  deps ??= { store: supabaseConnectionsStore, notifier, media: storage, images, didit, challenges, stickers, now: Date.now, flags: { purchases: connectionsPurchasesEnv } };
+  deps ??= { store: supabaseConnectionsStore, notifier, media: storage, images, didit, challenges, stickers, ageGateway, now: Date.now, flags: { purchases: connectionsPurchasesEnv } };
   return deps;
 }
 

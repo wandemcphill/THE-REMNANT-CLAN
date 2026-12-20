@@ -16,6 +16,10 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import {
+  extractHttpStatusFromError,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
+import {
   BUNDLED_MIXAMO_SKINNED_CHARACTER_PATH,
   INITIAL_MIXAMO_ANIMATION_MANIFEST,
   MIXAMO_CORE_BONES,
@@ -268,6 +272,28 @@ export function loadBundledMixamoLibrary(): Promise<BundledMixamoLibrary | null>
         }),
       );
 
+      reportAssetHealth({
+        game: 'trc-danfo',
+        scene: 'mixamo',
+        assetId: 'mixamo:base_character',
+        expectedUrl: BUNDLED_MIXAMO_SKINNED_CHARACTER_PATH,
+        actualUrl: BUNDLED_MIXAMO_SKINNED_CHARACTER_PATH,
+        status: failedPaths.length === 0 ? 'loaded' : 'fallback',
+        loaderType: 'FBXLoader',
+        meshCount: 1,
+        vertexCount: 0,
+        skinnedMeshCount: base.report.hasSkinnedMesh ? 1 : 0,
+        boneCount: base.report.boneCount,
+        animationClips: loadedActionKeys,
+        materialCount: 1,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: failedPaths.length > 0 ? `partial_clips_failed:${failedPaths.length}` : null,
+        errorReason: failedPaths.length > 0 ? `Failed clips: ${failedPaths.join(', ')}` : null,
+        httpStatus: 200,
+        required: false,
+      });
+
       return {
         sourceObject: base.object,
         sourceReport: base.report,
@@ -275,7 +301,30 @@ export function loadBundledMixamoLibrary(): Promise<BundledMixamoLibrary | null>
         loadedActionKeys,
         failedPaths,
       };
-    } catch {
+    } catch (err) {
+      // Evict failed cache so subsequent retry can recover
+      cachedLibraryPromise = null;
+      reportAssetHealth({
+        game: 'trc-danfo',
+        scene: 'mixamo',
+        assetId: 'mixamo:base_character',
+        expectedUrl: BUNDLED_MIXAMO_SKINNED_CHARACTER_PATH,
+        actualUrl: null,
+        status: 'failed',
+        loaderType: 'FBXLoader',
+        meshCount: 0,
+        vertexCount: 0,
+        skinnedMeshCount: 0,
+        boneCount: 0,
+        animationClips: [],
+        materialCount: 0,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: 'trc_local_nigerian_characters',
+        errorReason: err instanceof Error ? err.message : String(err),
+        httpStatus: extractHttpStatusFromError(err),
+        required: false,
+      });
       return null;
     }
   })();

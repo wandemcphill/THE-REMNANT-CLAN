@@ -45,6 +45,14 @@ export const PUBLIC_SEO_ROUTES: readonly SeoRoute[] = [
   { path: "/quizzes", changeFrequency: "daily", priority: 0.9 },
   { path: "/host", changeFrequency: "weekly", priority: 0.9 },
   { path: "/community", changeFrequency: "daily", priority: 0.9 },
+  { path: "/connections", changeFrequency: "daily", priority: 0.85 },
+  { path: "/connections/love", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/connections/friends", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/connections/requests", changeFrequency: "daily", priority: 0.75 },
+  { path: "/connections/events", changeFrequency: "daily", priority: 0.8 },
+  { path: "/connections/nikah", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/connections/introductions", changeFrequency: "weekly", priority: 0.65 },
+  { path: "/connections/blueprint", changeFrequency: "weekly", priority: 0.65 },
   { path: "/live", changeFrequency: "daily", priority: 0.9 },
   { path: "/battles", changeFrequency: "daily", priority: 0.9 },
   { path: "/raffle", changeFrequency: "weekly", priority: 0.85 },
@@ -209,6 +217,46 @@ export const PAGE_SEO: Record<string, PageSeo> = {
     title: "Weekly Recap — Box Battles & Giveaways | The Remnant Clan",
     description:
       "The weekly recap of TRC box battle results, giveaway winners and community highlights.",
+  },
+  "/connections": {
+    title: "TRC Connections — Love, Friends, Nikah, Events & Requests",
+    description:
+      "Explore Connections sections, privacy controls, sample cards and host-published public events before signing in. Participation is for adults 18+.",
+  },
+  "/connections/love": {
+    title: "Connections Love — Consent-First Relationship Discovery | TRC",
+    description:
+      "Preview Connections Love privacy modes, mutual match mechanics and chat rules without creating an account.",
+  },
+  "/connections/friends": {
+    title: "Connections Friends & Activities | TRC",
+    description:
+      "Explore friendship discovery and local RSVP activities on TRC Connections.",
+  },
+  "/connections/requests": {
+    title: "Connections Requests — Public Previews & Lifecycle | TRC",
+    description:
+      "Preview how Connections Requests work and browse host-published public requests.",
+  },
+  "/connections/events": {
+    title: "Connections Events — Community Meetups & Hangouts | TRC",
+    description:
+      "Browse public host-published hangouts, social nights and travel buddy listings on TRC Connections.",
+  },
+  "/connections/nikah": {
+    title: "Connections Nikah — Private Marriage & Optional Wali Support | TRC",
+    description:
+      "Learn how TRC Nikah protects marriage profiles and gives invited Walis scoped oversight.",
+  },
+  "/connections/introductions": {
+    title: "Connections Introductions — Mutual Consent Intros | TRC",
+    description:
+      "Preview how friends can introduce two TRC Connections members only when both accept.",
+  },
+  "/connections/blueprint": {
+    title: "Connections Blueprint — Private Match Preferences | TRC",
+    description:
+      "Explore how private Blueprint must-haves, dealbreakers and compatibility alerts work on TRC.",
   },
 };
 

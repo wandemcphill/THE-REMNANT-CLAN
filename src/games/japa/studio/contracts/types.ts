@@ -370,7 +370,7 @@ export interface AssetManifestEntry {
   assetId: string;
   category: 'character' | 'vehicle' | 'building' | 'interior_prop' | 'street_prop' | 'vegetation';
   name: string;
-  runtimeSource: 'procedural_composite_v1' | 'ara3d_runtime_glb' | 'quaternius_mint_glb' | 'gltf_pending_grok';
+  runtimeSource: 'procedural_composite_v1' | 'ara3d_runtime_glb' | 'quaternius_mint_glb' | 'local_trc_glb' | 'gltf_pending_grok';
   scaleMeters: [number, number, number];
   lodTiers: number;
   hasCollisionProxy: boolean;

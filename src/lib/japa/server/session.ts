@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleClient } from '@/lib/automation-auth';
 import { createClient } from '@/lib/supabase/server';
+import { getAccountAgeStatus, syncCentralDobToLegacyJapa } from '@/lib/age';
 import type { CityId } from '@/games/japa/studio/contracts/types';
 import { computeAgeYears, isAdultDateOfBirth } from './age';
 import type { PhaseAuthorityStore, PhaseInitContext, PhaseKey } from './phaseAuthority';
@@ -12,6 +13,7 @@ export interface JapaAgeStatus {
   attested: boolean;
   adult: boolean;
   ageYears: number | null;
+  requiresReconciliation?: boolean;
 }
 
 export type JapaGateFailure = { error: NextResponse };
@@ -63,12 +65,37 @@ export function ageStatusFor(dateOfBirth: string | null | undefined, now = new D
   };
 }
 
-/** Same as `requireJapaPlayer`, but refuses members who have not attested to being 18 or over. */
+/** Same as `requireJapaPlayer`, routing 18+ eligibility through the central TRC account age service. */
 export async function requireAdultJapaPlayer(supabase: UserClient) {
   const gate = await requireJapaPlayer(supabase);
   if ('error' in gate) return gate;
-  const age = ageStatusFor(gate.player.date_of_birth as string | null);
-  if (!age.attested) return failure(403, 'AGE_REQUIRED', 'Confirm your date of birth to enter JAPA');
+
+  // Query canonical TRC account age service when service role is configured (reconciles legacy Connections + JAPA DOBs)
+  let age: JapaAgeStatus;
+  if (createServiceRoleClient()) {
+    const central = await getAccountAgeStatus(gate.user.id);
+    if (central.requiresReconciliation) {
+      return failure(
+        403,
+        'AGE_CONFLICT_PENDING_REVIEW',
+        'Your date-of-birth records conflict across TRC features and are awaiting staff review.',
+      );
+    }
+    if (central.attested && !gate.player.date_of_birth) {
+      // Backwards-compatibly mirror central DOB into japa_players so japa_characters_own RLS succeeds seamlessly
+      await syncCentralDobToLegacyJapa(gate.user.id);
+    }
+    age = {
+      attested: central.attested,
+      adult: central.isAdult,
+      ageYears: central.ageYears,
+      requiresReconciliation: central.requiresReconciliation,
+    };
+  } else {
+    age = ageStatusFor(gate.player.date_of_birth as string | null);
+  }
+
+  if (!age.attested) return failure(403, 'AGE_REQUIRED', 'Confirm your date of birth once to enter JAPA');
   if (!age.adult) return failure(403, 'UNDERAGE', 'JAPA is for adults aged 18 or over');
   if (activeSuspensionEnd(gate.player.suspended_until as string | null)) {
     return failure(403, 'SUSPENDED', 'Your JAPA access is paused');

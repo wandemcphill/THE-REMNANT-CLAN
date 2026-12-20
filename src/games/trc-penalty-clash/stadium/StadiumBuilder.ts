@@ -10,6 +10,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TRC_PALETTE } from '../types';
 import { PENALTY_ASSET_PATHS } from '../assets/assetManifest';
+import {
+  extractHttpStatusFromError,
+  inspectObject3DAssetMetrics,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
 
 export interface BuiltStadium {
   group: THREE.Group;
@@ -27,14 +32,61 @@ function loadCachedGlb(url: string): Promise<THREE.Group | null> {
   if (existing) return existing;
 
   const loader = new GLTFLoader();
-  const promise = new Promise<THREE.Group | null>((resolve) => {
-    loader.load(
-      url,
-      (gltf) => resolve(gltf.scene),
-      undefined,
-      () => resolve(null),
-    );
-  });
+  const promise = loader
+    .loadAsync(url)
+    .then((gltf) => {
+      const metrics = inspectObject3DAssetMetrics(gltf.scene, gltf.animations);
+      if (metrics.isDegenerate) {
+        throw new Error(`Stadium GLB loaded with 0 valid meshes: ${url}`);
+      }
+      reportAssetHealth({
+        game: 'trc-penalty-clash',
+        scene: 'stadium',
+        assetId: `stadium:${url.split('/').pop() ?? url}`,
+        expectedUrl: url,
+        actualUrl: url,
+        status: 'loaded',
+        loaderType: 'GLTFLoader',
+        meshCount: metrics.meshCount,
+        vertexCount: metrics.vertexCount,
+        skinnedMeshCount: metrics.skinnedMeshCount,
+        boneCount: metrics.boneCount,
+        animationClips: metrics.animationClips,
+        materialCount: metrics.materialCount,
+        textureCount: metrics.textureCount,
+        boundingBox: metrics.boundingBox,
+        fallbackUsed: null,
+        errorReason: null,
+        httpStatus: 200,
+        required: true,
+      });
+      return gltf.scene;
+    })
+    .catch((err) => {
+      gltfCache.delete(url);
+      reportAssetHealth({
+        game: 'trc-penalty-clash',
+        scene: 'stadium',
+        assetId: `stadium:${url.split('/').pop() ?? url}`,
+        expectedUrl: url,
+        actualUrl: null,
+        status: 'failed',
+        loaderType: 'GLTFLoader',
+        meshCount: 0,
+        vertexCount: 0,
+        skinnedMeshCount: 0,
+        boneCount: 0,
+        animationClips: [],
+        materialCount: 0,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: 'procedural_grandstands_only',
+        errorReason: err instanceof Error ? err.message : String(err),
+        httpStatus: extractHttpStatusFromError(err),
+        required: true,
+      });
+      return null;
+    });
   gltfCache.set(url, promise);
   return promise;
 }

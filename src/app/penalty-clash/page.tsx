@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { PageFrame } from "@/components/layout/PageChrome";
 import { PenaltyClashHub } from "@/components/penalty-clash/PenaltyClashHub";
+import { PublicGamePreviewPage } from "@/components/games/PublicGamePreviewPage";
 import { getServerAuthUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 
 export default async function PenaltyClashPage() {
   const user = await getServerAuthUser();
-  if (!user) redirect("/auth?mode=login&next=/penalty-clash");
+  if (!user) {
+    return <PublicGamePreviewPage game="penalty-clash" returnPath="/penalty-clash" />;
+  }
   return (
     <PageFrame width="wide">
       <PenaltyClashHub />

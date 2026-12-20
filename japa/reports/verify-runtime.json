@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-15T18:53:07.241Z",
-  "checked": 56,
-  "ok": 56,
+  "at": "2026-12-20T08:45:25.326Z",
+  "checked": 86,
+  "ok": 86,
   "results": [
     {
       "id": "japa.furniture_appliance.wooden_crate_01",
@@ -393,6 +393,216 @@
       "url": "/japa/runtime/global/architecture/mint_low_poly_farm_silo.glb",
       "exists": true,
       "triangles": 1592,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.inherited_keke_napep",
+      "url": "/assets/vehicles/keke-napep.glb",
+      "exists": true,
+      "triangles": 19312,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.inherited_korope_bus",
+      "url": "/assets/vehicles/korope-bus.glb",
+      "exists": true,
+      "triangles": 19990,
+      "error": null
+    },
+    {
+      "id": "japa.automobile.inherited_lagos_danfo_bus",
+      "url": "/assets/vehicles/lagos-danfo-bus.glb",
+      "exists": true,
+      "triangles": 19510,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.inherited_1_kanal_house",
+      "url": "/assets/houses/1-kanal-house.glb",
+      "exists": true,
+      "triangles": 19370,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.inherited_10_marla_house",
+      "url": "/assets/houses/10-marla-house.glb",
+      "exists": true,
+      "triangles": 18764,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.inherited_30x40_house",
+      "url": "/assets/houses/30x40-house.glb",
+      "exists": true,
+      "triangles": 18956,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.surulere_face_me_i_face_you",
+      "url": "/assets/world/surulere-runtime/ng-face-me-i-face-you-unfurnished.glb",
+      "exists": true,
+      "triangles": 22154,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.surulere_bungalow_3bed",
+      "url": "/assets/world/surulere-runtime/ng-bungalow-3bed-unfurnished.glb",
+      "exists": true,
+      "triangles": 20347,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.surulere_duplex",
+      "url": "/assets/world/surulere-runtime/ng-duplex-house-only.glb",
+      "exists": true,
+      "triangles": 14381,
+      "error": null
+    },
+    {
+      "id": "japa.architecture.surulere_block_of_flats",
+      "url": "/assets/world/surulere-runtime/ng-block-of-flats-3storey-unfurnished.glb",
+      "exists": true,
+      "triangles": 25786,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_2lane",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-2lane.glb",
+      "exists": true,
+      "triangles": 2350,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_2lane_residential",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-2lane-residential.glb",
+      "exists": true,
+      "triangles": 2056,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_2lane_faded",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-two-way-faded.glb",
+      "exists": true,
+      "triangles": 1624,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_junction_pad",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-junction-pad-8m.glb",
+      "exists": true,
+      "triangles": 1606,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_corner_90",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-corner90-r8.glb",
+      "exists": true,
+      "triangles": 2632,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_zebra",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-zebra-worn-7m.glb",
+      "exists": true,
+      "triangles": 894,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_bus_bay",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-bus-bay-10m.glb",
+      "exists": true,
+      "triangles": 1864,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_bus_pull",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-bus-stop-pulloff.glb",
+      "exists": true,
+      "triangles": 3038,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_edge_curb",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-edge-curb-bw.glb",
+      "exists": true,
+      "triangles": 2368,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_open_drain",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-edge-open-drain.glb",
+      "exists": true,
+      "triangles": 2448,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_kerb",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-road-kerb-bw.glb",
+      "exists": true,
+      "triangles": 1850,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_gutter",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-road-gutter-covered.glb",
+      "exists": true,
+      "triangles": 1676,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_bollard",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-bollard-bw.glb",
+      "exists": true,
+      "triangles": 994,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_painted_divider",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-div-painted.glb",
+      "exists": true,
+      "triangles": 1790,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_parking_bay",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-parking-bay.glb",
+      "exists": true,
+      "triangles": 1942,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_street_sign",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-street-sign.glb",
+      "exists": true,
+      "triangles": 1644,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_pothole",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-pothole-decal.glb",
+      "exists": true,
+      "triangles": 892,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_sand_patch",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-sand-patch-a.glb",
+      "exists": true,
+      "triangles": 1618,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_shoulder",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-shoulder-lane.glb",
+      "exists": true,
+      "triangles": 1528,
+      "error": null
+    },
+    {
+      "id": "japa.road_infrastructure.surulere_shrub",
+      "url": "/assets/world/surulere-runtime/ng-road-rk-shrub.glb",
+      "exists": true,
+      "triangles": 988,
       "error": null
     }
   ]

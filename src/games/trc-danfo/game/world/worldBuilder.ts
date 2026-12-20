@@ -33,6 +33,7 @@ import {
   preloadHouseGlbCatalog,
   type HouseGlbId,
 } from './houseModelLibrary';
+import { upgradeTrafficMeshWithGlb } from '../vehicles/vehicleModelLibrary';
 import { mountSuppliedWorldProps } from './suppliedWorldProps';
 
 export interface LagosWorldRuntime {
@@ -685,18 +686,16 @@ export function buildLagosWorld(
     const fascia = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(14.2, 0.7, 6.2)), accentMat);
     fascia.position.set(0, 4.65, -2.8);
 
-    // Two elevated forecourt display pedestals with stylized showcase commercial vehicles
+    // Two elevated forecourt display pedestals showcasing real Lagos Danfo & Korope GLB models
     for (const [idx, px] of [-3.6, 3.6].entries()) {
-      const ped = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.4, 0.28, 4.6)), showroomPedestalMat);
+      const ped = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.4, 0.28, 5.2)), showroomPedestalMat);
       ped.position.set(px, 0.24, 2.6);
-      const displayBody = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.75, 1.35, 3.3)),
-        idx === 0 ? showroomGoldMat : showroomWhiteMat,
-      );
-      displayBody.position.set(px, 1.15, 2.6);
-      const displayCabin = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.62, 0.55, 2.2)), glassShowroomMat);
-      displayCabin.position.set(px, 1.78, 2.55);
-      g.add(ped, displayBody, displayCabin);
+      const displayGroup = new THREE.Group();
+      displayGroup.name = idx === 0 ? 'dealership_showcase_danfo' : 'dealership_showcase_korope';
+      displayGroup.position.set(px, 0.38, 2.6);
+      const modelId = idx === 0 ? 'lagos_danfo_bus' : 'korope_bus';
+      void upgradeTrafficMeshWithGlb(displayGroup, modelId, () => worldDisposed);
+      g.add(ped, displayGroup);
     }
 
     const signTex = trackTex(
