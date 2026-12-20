@@ -973,8 +973,10 @@ func _rebuild_player_cards() -> void:
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(name_lbl)
 
+		var is_viewer_seat: bool = p.color == (_my_color if _online else engine.players[0].color)
+		var role_tag: String = "YOU" if is_viewer_seat and not p.is_ai else ("CPU" if p.is_ai else "OPPONENT")
 		var sub_lbl := Label.new()
-		sub_lbl.text = "%s • 0/4 Home" % LudoTypes.COLOR_NAMES[p.color]
+		sub_lbl.text = "%s • 0/4 Home • %s" % [LudoTypes.COLOR_NAMES[p.color], role_tag]
 		sub_lbl.add_theme_font_size_override("font_size", 12)
 		sub_lbl.add_theme_color_override("font_color", p_col.lightened(0.25))
 		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -990,6 +992,7 @@ func _rebuild_player_cards() -> void:
 			"panel": card,
 			"sub_lbl": sub_lbl,
 			"color": p_col,
+			"role_tag": role_tag,
 		}
 
 
@@ -1033,7 +1036,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 			tag = " • Left"
 		elif _online and not bool(flags.get("is_ai", false)) and not bool(flags.get("connected", true)):
 			tag = " • Offline"
-		sub_lbl.text = "%s • %d/4 Home%s" % [LudoTypes.COLOR_NAMES[col], finished, tag]
+		sub_lbl.text = "%s • %d/4 Home • %s%s" % [LudoTypes.COLOR_NAMES[col], finished, str(info.get("role_tag", "OPPONENT")), tag]
 		var is_active: bool = (cur_p != null and cur_p.color == col and engine.phase != LudoTypes.TurnPhase.GAME_OVER)
 		if is_active:
 			card.add_theme_stylebox_override("panel", UIThemeHelper.make_panel_style(Color(0.16, 0.19, 0.26, 0.96), UIThemeHelper.ACCENT_GOLD, 12, 10, 8, 3))
