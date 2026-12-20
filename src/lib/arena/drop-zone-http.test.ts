@@ -19,7 +19,17 @@ describe("drop zone HTTP drops", () => {
       mode: "solo",
       ranked: false,
       nowMs: 1_000,
-      rules: { dropsPerTurn: 1, rounds: 1 },
+      rules: { dropsPerTurn: 1, rounds: 6 },
+      quizQuestions: [
+        {
+          questionId: "dz-http-question-1",
+          prompt: "Which planet is known as the Red Planet?",
+          options: ["Venus", "Mars", "Jupiter", "Mercury"],
+          correctIndex: 1,
+          explanation: "Mars is commonly called the Red Planet.",
+          subject: "Science",
+        },
+      ],
       seats: [
         {
           playerId: "p-ada",
@@ -67,6 +77,30 @@ describe("drop zone HTTP drops", () => {
       serverRngSalt: "test-salt",
       now: () => 2_000,
     });
+    const premature = await seated.dispatchAction(
+      actionRequest({
+        clientActionId: "ada-premature-drop",
+        action: { gameType: "drop_zone", type: "drop", playerId: "p-ada", dropPosition: 0.2 },
+      }),
+      "dz-http",
+    );
+    expect(premature.status).toBe(400);
+
+    const answer = await seated.dispatchAction(
+      actionRequest({
+        clientActionId: "ada-correct-answer",
+        action: {
+          gameType: "drop_zone",
+          type: "submit_answer",
+          playerId: "p-ada",
+          questionId: "dz-http-question-1",
+          selectedIndex: 1,
+        },
+      }),
+      "dz-http",
+    );
+    expect(answer.status).toBe(200);
+
     const dropped = await seated.dispatchAction(
       actionRequest({
         clientActionId: "ada-drop",
@@ -84,6 +118,8 @@ describe("drop zone HTTP drops", () => {
     const body = await snap.json();
     const table = body.snapshot.dropZoneState;
     expect(table.phase).toBe("resolving");
+    expect(table.quizEnabled).toBe(true);
+    expect(body.snapshot.activeQuestion.answerRevealed).toBe(true);
     expect(table.scores["p-ada"]).toBe(table.replay.pointsEarned);
     expect(table.board.coins.some((coin: { coinId: string }) => table.replay.collectedCoinIds.includes(coin.coinId))).toBe(false);
     expect(body.isParticipant).toBe(true);
@@ -102,45 +138,12 @@ describe("drop zone HTTP drops", () => {
     );
     expect(acked.status).toBe(200);
 
-    const aiming = await service.getMatchRecord("dz-http");
-    if (aiming?.engine.gameType !== "drop_zone") throw new Error("missing table");
-    expect(aiming.engine.state.phase).toBe("computer_aiming");
-    const intent = aiming.engine.state.computerIntent;
-    expect(intent?.dropPosition).toEqual(expect.any(Number));
-
-    const released = await seated.dispatchAction(
-      actionRequest({
-        clientActionId: "ada-release",
-        action: { gameType: "drop_zone", type: "release_computer", playerId: "p-ada" },
-      }),
-      "dz-http",
-    );
-    expect(released.status).toBe(200);
-
-    const resolving = await service.getMatchRecord("dz-http");
-    if (resolving?.engine.gameType !== "drop_zone") throw new Error("missing table");
-    expect(resolving.engine.state.phase).toBe("resolving");
-    expect(resolving.engine.state.replay?.playerId).toBe(DROP_ZONE_COMPUTER_ID);
-    expect(resolving.engine.state.replay?.dropPosition).toBe(intent?.dropPosition);
-    expect(resolving.engine.state.scores[DROP_ZONE_COMPUTER_ID]).toBe(resolving.engine.state.replay?.pointsEarned);
-
-    const closed = await seated.dispatchAction(
-      actionRequest({
-        clientActionId: "cpu-ack",
-        action: {
-          gameType: "drop_zone",
-          type: "ack_simulation",
-          playerId: "p-ada",
-          simulationId: resolving.engine.state.replay?.simulationId,
-        },
-      }),
-      "dz-http",
-    );
-    expect(closed.status).toBe(200);
-    const done = await service.getMatchRecord("dz-http");
-    if (done?.engine.gameType !== "drop_zone") throw new Error("missing table");
-    expect(done.status).toBe("completed");
-    expect(coinPusherWinnerForPayout(done.engine.state)).toBeNull();
+    const nextQuestion = await service.getMatchRecord("dz-http");
+    if (nextQuestion?.engine.gameType !== "drop_zone") throw new Error("missing table");
+    expect(nextQuestion.engine.state.phase).toBe("computer_answering");
+    expect(nextQuestion.engine.state.quizQuestionIndex).toBe(1);
+    expect(nextQuestion.engine.state.quizQuestions?.[1]).toBeDefined();
+    expect(coinPusherWinnerForPayout(nextQuestion.engine.state)).toBeNull();
   });
 
   it("keeps the coin pusher visible to spectators during a fair delay", async () => {
