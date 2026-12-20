@@ -109,7 +109,7 @@ const didit: DiditProvider = {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": c.apiKey },
       body: JSON.stringify({ workflow_id: c.workflowId, vendor_data: userId, callback: callbackUrl, callback_method: "both" }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(2_500),
     });
     if (!res.ok) throw new Error(`didit session failed (${res.status})`);
     const j = (await res.json()) as { session_id?: string; url?: string };
