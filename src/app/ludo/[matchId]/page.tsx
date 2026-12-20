@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageFrame } from "@/components/layout/PageChrome";
 import LudoGameStage from "@/components/ludo/LudoGameStage";
 import { ludoEnabled } from "@/lib/ludo/http";
-import { viewerDisplayName } from "@/lib/ludo/viewer";
+import { viewerDisplayName, viewerProfilePhotoUrl } from "@/lib/ludo/viewer";
 import { getServerAuthUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export default async function LudoMatchPage({ params }: { params: Promise<{ matc
 
   return (
     <PageFrame width="wide">
-      <LudoGameStage mode={{ kind: "online", matchId: decodeURIComponent(matchId) }} viewerName={viewerDisplayName(user)} />
+      <LudoGameStage mode={{ kind: "online", matchId: decodeURIComponent(matchId) }} viewerName={viewerDisplayName(user)} viewerPhotoUrl={viewerProfilePhotoUrl(user)} />
     </PageFrame>
   );
 }
