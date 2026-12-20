@@ -1005,6 +1005,7 @@ export class WhotLoungeScene3D {
         this.isSpectatorMode ? [] : localPlayer?.hand ?? [],
         this.currentLegalCardIds
       );
+      this.renderOpponentHands(this.currentMatchState, localSeatIdx);
     }
   }
 
@@ -1021,6 +1022,10 @@ export class WhotLoungeScene3D {
       const localAvatar = localId ? this.avatars.get(localId) : undefined;
       if (localAvatar) {
         localAvatar.root.visible = !hideNearSeat;
+      }
+      const localPlaceholder = localId ? this.avatarPlaceholders.get(localId) : undefined;
+      if (localPlaceholder) {
+        localPlaceholder.visible = !hideNearSeat;
       }
     }
   }
