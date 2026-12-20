@@ -56,7 +56,7 @@ export function mapDiditStatus(s: string): VerificationStatus {
     case "approved": return "verified";
     case "declined": return "rejected";
     case "in review": case "in_review": return "manual_review";
-    case "expired": case "abandoned": case "cancelled": case "canceled": return "expired";
+    case "expired": case "kyc expired": case "abandoned": case "cancelled": case "canceled": return "expired";
     case "failed": return "failed";
     default: return "pending";
   }
