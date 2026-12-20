@@ -239,6 +239,23 @@ describe("Verification (Didit + manual fallback)", () => {
     expect(w.store.all("audit").some((x) => x.action.startsWith("verification_"))).toBe(true);
   });
 
+  it("uses the signed V3 webhook payload without blocking on a second provider API request", async () => {
+    const a = await w.member(1);
+    const sid = await sessionOf(a);
+    let decisionReads = 0;
+    if (w.deps.didit) {
+      w.deps.didit.getDecision = async () => {
+        decisionReads += 1;
+        throw new Error("Webhook handling must not synchronously fetch a decision.");
+      };
+    }
+    const raw = body(sid, "Approved", a);
+    const result = await handleDiditWebhook(w.deps, raw, signed(raw), SECRET);
+    expect(result.status).toBe(200);
+    expect(decisionReads).toBe(0);
+    expect((await w.ok(a, "GET", "me")).verified).toBe(true);
+  });
+
   it("callback refresh without a valid provider decision never approves the account", async () => {
     const a = await w.member(1);
     await sessionOf(a);
