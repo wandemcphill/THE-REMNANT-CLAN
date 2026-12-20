@@ -97,10 +97,20 @@ describe("visual adapter", () => {
     expect(reveal.revealAuthorised).toBe(true);
     expect(reveal.reveal?.officialOutcome).toBe("SAVE");
     expect(reveal.statusBannerText).toBe("SAVED");
+    expect(reveal.cameraVariant).toBe(1);
     // the scoreboard does not include the kick that is still playing
     expect(reveal.scoreSummary?.awayKicks).toEqual([]);
 
     expect(nextUnplayed(view, 2)).toBeNull();
-    expect(revealDurationMs(revealForAttempt(view.attempts[0]))).toBeGreaterThan(1500);
+    const firstReveal = revealForAttempt(view.attempts[0]);
+    const expectedTimelineMs = Math.round((
+      firstReveal.timing.approachDurationSec +
+      firstReveal.timing.kickSwingDurationSec * 0.55 +
+      firstReveal.ballTrajectory.flightDurationSec +
+      firstReveal.ballTrajectory.postImpactDurationSec +
+      firstReveal.timing.postImpactHoldSec +
+      0.25
+    ) * 1000);
+    expect(revealDurationMs(firstReveal)).toBe(expectedTimelineMs);
   });
 });
