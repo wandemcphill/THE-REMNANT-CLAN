@@ -7,7 +7,7 @@ beforeEach(async () => {
   w = await makeWorld();
 });
 
-describe("Connections Chat Play Launcher (two-account E2E)", () => {
+describe("Connections Chat Play Launcher (two-account invitation contract)", () => {
   it("lists the full unified TRC Games and Quizzes catalogue in Connections chat", async () => {
     const a = await w.member(1);
     const catalog = getConnectionsActivityCatalog();
@@ -39,7 +39,7 @@ describe("Connections Chat Play Launcher (two-account E2E)", () => {
     expect((res.games as unknown[]).length).toBeGreaterThanOrEqual(4);
   });
 
-  it("supports two-account invite, decline, cancel, and accept flow without minting coin", async () => {
+  it("supports two-account chat invite, decline, cancel, and accept flow without minting coin", async () => {
     const a = await w.member(1);
     const b = await w.member(2);
     const matchId = await w.store.ensureMatch(a, b, "love", "love_like", null);
