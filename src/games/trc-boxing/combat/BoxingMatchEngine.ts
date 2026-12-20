@@ -199,7 +199,7 @@ export class BoxingMatchEngine {
         victoryAnimId: params.setup.fighter.equippedCosmetics.victoryAnimId,
       },
       attrs: playerAttrs,
-      pos: new THREE.Vector3(-0.5, params.ringSurfaceY, 0.5),
+      pos: new THREE.Vector3(-0.45, params.ringSurfaceY, 0.45),
       yaw: 0,
       hp: 100,
       stamina: 100,
@@ -229,7 +229,7 @@ export class BoxingMatchEngine {
         equippedTechniques: FIGHTING_STYLE_INFO[params.setup.opponent.fightingStyle].starterTechniqueIds,
       },
       attrs: cpuAttrs,
-      pos: new THREE.Vector3(0.5, params.ringSurfaceY, -0.5),
+      pos: new THREE.Vector3(0.45, params.ringSurfaceY, -0.45),
       yaw: Math.PI,
       hp: 100,
       stamina: 100,
@@ -974,7 +974,7 @@ export class BoxingMatchEngine {
           sim.hp = Math.min(100, sim.hp + 16 * rec);
           sim.stamina = Math.min(100, sim.stamina + 38 * rec);
           sim.guard = 100;
-          sim.pos.set(sim.side === "player" ? -0.5 : 0.5, this.ringSurfaceY, sim.side === "player" ? 0.5 : -0.5);
+          sim.pos.set(sim.side === "player" ? -0.45 : 0.45, this.ringSurfaceY, sim.side === "player" ? 0.45 : -0.45);
         }
         this.phase = "fighting";
         this.bannerText = `ROUND ${this.round} — BOX!`;
