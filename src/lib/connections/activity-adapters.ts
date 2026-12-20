@@ -6,6 +6,9 @@
 import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath } from "@/lib/challenges/challenge-service";
 import type { CompetitiveMode, QuizCategoryId } from "@/games/trc-quiz-arena/types";
+import { ALL_QUIZ_PACK_IDS, isValidQuizPackId } from "@/lib/quiz-packs/catalog";
+import { drawPackQuestions } from "@/lib/quiz-packs/service";
+import type { QuizPackId } from "@/lib/quiz-packs/types";
 
 export interface LaunchedChatSession {
   /** Authoritative room/match/tournament ID stored on trc_challenges.arena_match_id (when UUID) or null. */
@@ -14,8 +17,6 @@ export interface LaunchedChatSession {
   redirectTo: string;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const asUuidOrNull = (v: string | null | undefined) => (v && UUID_RE.test(v) ? v : null);
 
 /**
  * Pure URL resolver for an already-started challenge (used by both accept/route.ts and Connections chat sync).
@@ -35,10 +36,8 @@ export function resolveChallengeRedirect(input: {
   if (gameType === "ludo" && arenaMatchId) return `/ludo/room/${arenaMatchId}`;
   if (gameType === "property_tycoon" && arenaMatchId) return `/property-tycoon/room/${arenaMatchId}`;
   if (gameType === "boxing") return `/games/boxing`;
-  if (gameType === "quiz_show") return `/quizzes?challenge=${encodeURIComponent(token)}`;
-  if (gameType.startsWith("quiz_pack:")) {
-    const packId = gameType.slice("quiz_pack:".length);
-    return `/quiz?pack=${encodeURIComponent(packId)}&challenge=${encodeURIComponent(token)}`;
+  if (gameType === "quiz_show" || gameType.startsWith("quiz_pack:")) {
+    return `/connections/play/quiz/${encodeURIComponent(token)}`;
   }
   if (gameType.startsWith("trc_quiz_arena:")) {
     return arenaMatchId
@@ -82,7 +81,7 @@ export async function launchConnectionsActivitySession(input: {
     const joined = await rt.games.joinRoom(recipientId, created.room.id, created.room.code);
     if (!joined.ok) throw new Error(joined.message);
     return {
-      arenaMatchId: asUuidOrNull(created.room.id),
+      arenaMatchId: null,
       redirectTo: `/games/${gameType}/rooms/${created.room.id}`,
     };
   }
@@ -104,7 +103,7 @@ export async function launchConnectionsActivitySession(input: {
     const joined = await rt.rooms.join(created.room.id, recipientId, { code: created.room.code ?? undefined });
     if (!joined.ok) throw new Error(joined.message);
     return {
-      arenaMatchId: asUuidOrNull(created.room.id),
+      arenaMatchId: null,
       redirectTo: `/games/whot-arena/rooms/${created.room.id}`,
     };
   }
@@ -124,7 +123,7 @@ export async function launchConnectionsActivitySession(input: {
     await rt.rooms.invite(challengerId, created.view.room.id, [recipientId]);
     await rt.rooms.respond(recipientId, created.view.room.id, true);
     return {
-      arenaMatchId: asUuidOrNull(created.view.room.id),
+      arenaMatchId: null,
       redirectTo: `/ludo/room/${created.view.room.id}`,
     };
   }
@@ -143,34 +142,40 @@ export async function launchConnectionsActivitySession(input: {
     if (!created.ok) throw new Error(created.message);
     await svc.joinRoom(recipientId, { roomId: created.room.id, code: created.room.code ?? undefined });
     return {
-      arenaMatchId: asUuidOrNull(created.room.id),
+      arenaMatchId: null,
       redirectTo: `/property-tycoon/room/${created.room.id}`,
     };
   }
 
-  // 5. TRC Boxing Championship
+  // 5. TRC Boxing Championship — create the private room, then actually seat the invited fighter.
   if (gameType === "boxing") {
     const db = createServiceRoleClient();
-    if (db) {
-      const [{ data: f1 }, { data: f2 }] = await Promise.all([
-        db.from("trc_bx_fighters").select("id").eq("user_id", challengerId).limit(1).maybeSingle(),
-        db.from("trc_bx_fighters").select("id").eq("user_id", recipientId).limit(1).maybeSingle(),
-      ]);
-      if (f1?.id && f2?.id) {
-        const { getBoxingEcosystemService } = await import("@/lib/boxing/ecosystem-service");
-        const room = await getBoxingEcosystemService().createRoom({
-          userId: challengerId,
-          fighterId: f1.id as string,
-          roomMode: "practice",
-          visibility: "private",
-        });
-        return {
-          arenaMatchId: asUuidOrNull(room.id),
-          redirectTo: `/games/boxing?room=${encodeURIComponent(room.id)}`,
-        };
-      }
+    if (!db) throw new Error("Boxing challenge service is unavailable.");
+    const [{ data: f1 }, { data: f2 }] = await Promise.all([
+      db.from("trc_bx_fighters").select("id").eq("user_id", challengerId).limit(1).maybeSingle(),
+      db.from("trc_bx_fighters").select("id").eq("user_id", recipientId).limit(1).maybeSingle(),
+    ]);
+    if (!f1?.id || !f2?.id) {
+      throw new Error("Both participants must create a TRC boxer before starting a Boxing challenge.");
     }
-    return { arenaMatchId: null, redirectTo: "/games/boxing" };
+    const { getBoxingEcosystemService } = await import("@/lib/boxing/ecosystem-service");
+    const boxing = getBoxingEcosystemService();
+    const room = await boxing.createRoom({
+      userId: challengerId,
+      fighterId: f1.id as string,
+      roomMode: "practice",
+      visibility: "private",
+    });
+    await boxing.joinRoom({
+      userId: recipientId,
+      roomId: room.id,
+      fighterId: f2.id as string,
+    });
+    return {
+      // Boxing rooms live in trc_bx_rooms, not trc_arena_matches.
+      arenaMatchId: null,
+      redirectTo: \`/games/boxing?room=\${encodeURIComponent(room.id)}\`,
+    };
   }
 
   // 6. TRC Quiz Arena (22,000+ bank, all 14 categories)
@@ -226,11 +231,75 @@ export async function launchConnectionsActivitySession(input: {
     };
   }
 
-  // 7. Standalone Quiz Packs (all 18 fields) & Quiz Show Studio
+  // 7. Standalone Quiz Packs (all 18 fields) & Quiz Show Studio — one persistent timed duel for both users.
   if (gameType.startsWith("quiz_pack:") || gameType === "quiz_show") {
+    const db = createServiceRoleClient();
+    if (!db) throw new Error("Shared quiz challenge storage is unavailable.");
+
+    const { data: challenge, error: challengeError } = await db
+      .from("trc_challenges")
+      .select("id, status")
+      .eq("token", token)
+      .maybeSingle();
+    if (challengeError || !challenge) {
+      throw new Error(challengeError?.message ?? "The Connections quiz invitation could not be found.");
+    }
+    const { data: participants, error: participantsError } = await db
+      .from("trc_challenge_participants")
+      .select("user_id")
+      .eq("challenge_id", challenge.id);
+    if (participantsError) throw new Error(participantsError.message);
+    const participantIds = new Set((participants ?? []).map((p) => String(p.user_id)));
+    if (!participantIds.has(challengerId) || !participantIds.has(recipientId)) {
+      throw new Error("Both invited participants must be in the challenge before the quiz can start.");
+    }
+
+    const { data: existing } = await db
+      .from("trc_connections_quiz_duels")
+      .select("id")
+      .eq("challenge_id", challenge.id)
+      .maybeSingle();
+    if (!existing) {
+      const requestedPack = gameType === "quiz_show" ? "all_mixed" : gameType.slice("quiz_pack:".length);
+      const packIds: QuizPackId[] =
+        requestedPack === "all_mixed"
+          ? [...ALL_QUIZ_PACK_IDS]
+          : isValidQuizPackId(requestedPack)
+            ? [requestedPack]
+            : [];
+      if (packIds.length === 0) throw new Error("This quiz pack is not supported.");
+
+      const questionCount = mode === "shared_20q" ? 20 : 10;
+      const questions = drawPackQuestions({
+        packIds,
+        count: questionCount,
+        difficulty: "mixed",
+        seed: \`trc-connections-quiz-duel:\${token}\`,
+      });
+      if (questions.length !== questionCount) {
+        throw new Error("The shared quiz could not prepare the same question set for both players.");
+      }
+
+      const startedAt = new Date();
+      const expiresAt = new Date(startedAt.getTime() + questionCount * 25_000 + 5 * 60_000);
+      const { error: insertError } = await db.from("trc_connections_quiz_duels").insert({
+        challenge_id: challenge.id,
+        challenge_token: token,
+        game_type: gameType,
+        pack_id: requestedPack,
+        question_ids: questions.map((q) => q.id),
+        question_count: questionCount,
+        question_seconds: 25,
+        started_at: startedAt.toISOString(),
+        expires_at: expiresAt.toISOString(),
+        status: "active",
+      });
+      if (insertError && insertError.code !== "23505") throw new Error(insertError.message);
+    }
+
     return {
       arenaMatchId: null,
-      redirectTo: resolveChallengeRedirect({ gameType, mode, arenaMatchId: null, token }),
+      redirectTo: \`/connections/play/quiz/\${encodeURIComponent(token)}\`,
     };
   }
 
