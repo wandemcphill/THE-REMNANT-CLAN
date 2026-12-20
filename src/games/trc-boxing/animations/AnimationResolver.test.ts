@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import { CLIP_CATALOGUE, mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import { missingCatalogueClipNames } from "./ClipLibraryLoader";
 import {
   ALL_SUPPORTED_MOVES,
   resolveFighterClip,
@@ -47,6 +48,18 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(blockedExchange.receiverCue.descriptor.clipName).toBe("bx_rope_a_dope");
 
     expect(ALL_SUPPORTED_MOVES.length).toBeGreaterThanOrEqual(35);
+  });
+
+  it("validates that all registered boxing clips exist in the selected animation pack", () => {
+    const core = Object.values(CLIP_CATALOGUE)
+      .filter((entry) => entry.pack === "core")
+      .map((entry) => entry.clipName);
+    const showcase = Object.values(CLIP_CATALOGUE)
+      .filter((entry) => entry.pack === "showcase")
+      .map((entry) => entry.clipName);
+    expect(missingCatalogueClipNames(core, "core")).toEqual([]);
+    expect(missingCatalogueClipNames(showcase, "showcase")).toEqual([]);
+    expect(missingCatalogueClipNames(core.filter((name) => name !== "m2m_punch_jab"), "core")).toContain("m2m_punch_jab");
   });
 
   it("mirrors Left* <-> Right* bone tracks and conjugates quaternion YZ reflection for Southpaw", () => {
