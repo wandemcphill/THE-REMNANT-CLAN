@@ -25,8 +25,8 @@ function snap(seq: number, over: Partial<MatchSnapshot> = {}): MatchSnapshot {
       ],
     } as unknown as MatchSnapshot["state"],
     players: [
-      { seat: 0, color: 0, userId: "user-ada", displayName: "Ada", isAi: false, connected: true, forfeited: false },
-      { seat: 1, color: 2, userId: "user-bola", displayName: "Bola", isAi: false, connected: true, forfeited: false },
+      { seat: 0, color: 0, userId: "user-ada", displayName: "Ada", profilePhotoUrl: null, isAi: false, connected: true, forfeited: false },
+      { seat: 1, color: 2, userId: "user-bola", displayName: "Bola", profilePhotoUrl: null, isAi: false, connected: true, forfeited: false },
     ],
     yourSeat: 0,
     yourColor: 0,
