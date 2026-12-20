@@ -126,7 +126,7 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--trc-gold)]">TRC Arena</p>
         <h1 className="font-display text-3xl font-bold text-[var(--trc-ink)] sm:text-4xl">Drop Zone</h1>
         <p className="max-w-2xl text-sm leading-6 text-[var(--trc-ink-soft)]">
-          Drop a coin onto the shared bed. The pusher moves, and you score only the coins that fall into the pit on your turn. Points stay on the match scoreboard. They are not added to your TRC wallet.
+          Answer a question correctly to earn one coin push on the shared pusher. If you miss, the same question passes to your opponent. Keep answering and pushing to collect the most coins. Points stay on the match scoreboard; they are not added to your TRC wallet.
         </p>
       </header>
 
@@ -188,7 +188,7 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
 
         <section className="trc-sheet space-y-4 rounded-2xl p-5">
           <h2 className="font-display text-lg font-bold">Play against computer</h2>
-          <p className="text-sm text-[var(--trc-ink-soft)]">One human, one computer, the same machine and the same scoring rules.</p>
+          <p className="text-sm text-[var(--trc-ink-soft)]">Answer questions against the computer. Correct answers earn your coin push; wrong answers give the computer a chance to answer the same question.</p>
           <div className="flex gap-2">
             {(["easy", "normal", "hard"] as const).map((level) => (
               <button
@@ -247,7 +247,7 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
             </p>
             <h2 className="font-display text-lg font-bold">Same coin bed for every member today</h2>
             <p className="max-w-2xl text-sm text-[var(--trc-ink-soft)]">
-              Every entrant today plays the exact same initial coin layout and drop sequence (6 drops per run). Your best UTC score takes your rank on today&apos;s board.
+              Every entrant today receives the same six-question quiz and initial coin layout. Correct answers earn one push. Your best UTC score takes your rank on today&apos;s board.
               {dailyTournament ? ` Seed #${dailyTournament.boardSeed}.` : ""}
             </p>
           </div>
@@ -257,7 +257,7 @@ export function DropZoneEntryClient({ isAuthenticated }: { isAuthenticated: bool
             disabled={busy !== null}
             onClick={() => void start("daily_tournament", { mode: "daily_tournament" })}
           >
-            {busy === "daily_tournament" ? "Loading daily board…" : "Play Daily Open (6 Drops)"}
+            {busy === "daily_tournament" ? "Loading daily board…" : "Play Daily Quiz Open (6 Questions)"}
           </button>
         </div>
 

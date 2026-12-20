@@ -1,0 +1,116 @@
+name: TRC Ludo Godot Web Validation
+
+on:
+  pull_request:
+    paths:
+      - "clients/trc-ludo-3d/**"
+      - "scripts/ludo/**"
+      - "public/games/trc-ludo-3d/**"
+      - ".github/workflows/trc-ludo-godot.yml"
+  push:
+    branches: [main]
+    paths:
+      - "clients/trc-ludo-3d/**"
+      - "scripts/ludo/**"
+      - "public/games/trc-ludo-3d/**"
+      - ".github/workflows/trc-ludo-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trc-ludo-godot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  godot-import-run-export:
+    name: Godot 4.3 import, boot smoke test & Web export
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.3 and Web export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Verify Godot version
+        run: |
+          version="$(godot --version)"
+          echo "$version"
+          case "$version" in
+            4.3.*) ;;
+            *) echo "Expected Godot 4.3, got $version"; exit 1 ;;
+          esac
+
+      - name: Import project and compile scripts
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path clients/trc-ludo-3d --editor --import --quit 2>&1 | tee godot-import.log
+          if grep -Eiq 'SCRIPT ERROR|Parse Error|Failed to load script|Parse Error:' godot-import.log; then
+            echo "Godot reported script or import errors."
+            exit 1
+          fi
+
+      - name: Run main scene headlessly
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 45s godot --headless --path clients/trc-ludo-3d --quit-after 240 2>&1 | tee godot-startup.log
+          if grep -Eiq 'SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid get index|Node not found' godot-startup.log; then
+            echo "Godot main scene emitted runtime errors."
+            exit 1
+          fi
+
+      - name: Export the browser build using the repository export script
+        env:
+          GODOT_BIN: godot
+        run: node scripts/ludo/export-godot-web.mjs
+
+      - name: Verify generated browser export
+        run: |
+          test -s public/games/trc-ludo-3d/index.html
+          test -s public/games/trc-ludo-3d/index.js
+          test -s public/games/trc-ludo-3d/index.wasm
+          test -s public/games/trc-ludo-3d/index.pck
+          node -e "const m=require('./public/games/trc-ludo-3d/export-manifest.json'); for (const n of ['index.html','index.js','index.wasm','index.pck']) if (!m.files.some(f=>f.name===n && f.bytes>0)) throw new Error('Missing export manifest entry: '+n)"
+      - name: Upload regenerated Ludo Web export
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-ludo-web-export
+          path: public/games/trc-ludo-3d/
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Commit regenerated Ludo Web files to the PR branch
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          export_dir="$RUNNER_TEMP/trc-ludo-web-export"
+          mkdir -p "$export_dir"
+          cp -a public/games/trc-ludo-3d/. "$export_dir/"
+
+          git fetch origin "$PR_BRANCH"
+          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
+          rm -rf public/games/trc-ludo-3d
+          mkdir -p public/games/trc-ludo-3d
+          cp -a "$export_dir/." public/games/trc-ludo-3d/
+          git add public/games/trc-ludo-3d
+
+          if git diff --cached --quiet; then
+            echo "The committed Ludo Web export is already current."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(ludo): refresh Godot 4.3 Web export [skip ci]"
+          git push origin "HEAD:$PR_BRANCH"

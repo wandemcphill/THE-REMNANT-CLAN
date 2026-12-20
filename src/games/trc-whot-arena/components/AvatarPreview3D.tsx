@@ -315,7 +315,7 @@ export const AvatarPreview3D: React.FC<AvatarPreview3DProps> = ({
             className="flex items-center gap-2 rounded-lg bg-[#F5C542] px-4 py-2 text-xs font-bold text-[#070709] transition-transform hover:scale-[1.02] whitespace-nowrap"
           >
             <Check className="h-4 w-4" />
-            Confirm {activeSpec.displayName}
+            Use This Appearance
           </button>
           <button
             type="button"
@@ -348,7 +348,7 @@ export const AvatarPreview3D: React.FC<AvatarPreview3DProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-            {filteredAvatars.map((av) => {
+            {filteredAvatars.map((av, index) => {
               const isSelected = av.avatarId === activeSpec.avatarId;
               return (
                 <button
@@ -368,13 +368,10 @@ export const AvatarPreview3D: React.FC<AvatarPreview3DProps> = ({
                       border: `2px solid ${av.visualPalette.accentHex}`,
                     }}
                   >
-                    {av.displayName
-                      .split(' ')
-                      .map((w) => w[0])
-                      .join('')}
+                    {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-white">{av.displayName}</div>
+                    <div className="truncate text-sm font-semibold text-white">Appearance {String(index + 1).padStart(2, '0')}</div>
                     <div className="truncate text-xs text-slate-400">
                       {av.cultureCategory} · Age {av.ageYears} ·{' '}
                       {av.outfitCategory === 'traditional' ? 'Traditional' : 'Modern'}
@@ -394,7 +391,7 @@ export const AvatarPreview3D: React.FC<AvatarPreview3DProps> = ({
             <div className="pointer-events-none absolute inset-x-0 top-4 flex justify-center">
               <div className="flex items-center gap-2 rounded-lg border border-[#F5C542]/40 bg-[#0D0F15] px-3.5 py-2 text-xs font-medium text-[#F5C542]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Loading {activeSpec.displayName} 3D character...
+                Loading player appearance...
               </div>
             </div>
           )}
@@ -483,7 +480,7 @@ export const AvatarPreview3D: React.FC<AvatarPreview3DProps> = ({
         {/* Right: Cultural Details & Supported Customisation */}
         <div className="trc-scroll flex flex-col gap-4 border-t border-white/10 bg-[#0D0F15] p-5 lg:col-span-3 lg:border-l lg:border-t-0 overflow-y-auto">
           <div>
-            <h3 className="font-display text-lg font-bold text-white">{activeSpec.displayName}</h3>
+            <h3 className="font-display text-lg font-bold text-white">Selected Player Appearance</h3>
             <p className="mt-0.5 text-xs text-[#F5C542]">{activeSpec.roleSubtitle}</p>
             <p className="mt-2 text-xs leading-relaxed text-slate-300">{activeSpec.culturalNotes}</p>
           </div>
@@ -639,7 +636,7 @@ export const AvatarPreview3D: React.FC<AvatarPreview3DProps> = ({
                             outfitPrimaryHex: pack.primaryHex,
                             outfitAccentHex: pack.accentHex,
                           }));
-                          setTokenMessage(`Applied ${pack.name} to ${activeSpec.displayName}.`);
+                          setTokenMessage(`Applied ${pack.name} to your selected player appearance.`);
                         }}
                         className={`shrink-0 rounded px-2.5 py-1 text-[11px] font-bold ${
                           isApplied

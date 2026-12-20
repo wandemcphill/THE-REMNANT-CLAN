@@ -22,7 +22,7 @@ describe("TRC product-first catalog integrity", () => {
     ]);
   });
 
-  it("lists all 11 genuine operational games and never advertises a fabricated Jackpot game", () => {
+  it("lists the nine non-quiz games and keeps quiz games in the Quiz catalogue", () => {
     const ids = TRC_GAMES_CATALOG.map((g) => g.id);
     expect(ids).toEqual([
       "ludo",
@@ -30,13 +30,24 @@ describe("TRC product-first catalog integrity", () => {
       "whot",
       "scrabble",
       "checkers",
-      "drop-zone",
       "penalty-clash",
       "boxing",
       "danfo",
       "japa",
-      "trc-quiz-arena",
     ]);
+
+    expect(TRC_QUIZ_EXPERIENCES.map((experience) => experience.id)).toEqual([
+      "practice-studio",
+      "live-companion",
+      "trc-quiz-arena",
+      "chase",
+      "quiz-arena",
+      "drop-zone",
+    ]);
+    expect(TRC_QUIZ_EXPERIENCES.find((experience) => experience.id === "drop-zone")?.href)
+      .toBe("/quizzes/drop-zone");
+    expect(TRC_QUIZ_EXPERIENCES.find((experience) => experience.id === "trc-quiz-arena")?.href)
+      .toBe("/quizzes/trc-quiz-arena");
 
     const serialized = JSON.stringify({
       TRC_PRIMARY_DESTINATIONS,

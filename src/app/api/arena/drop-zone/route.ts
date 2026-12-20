@@ -16,6 +16,8 @@ import {
   type CoinPusherSeat,
 } from "@/lib/games/coin-pusher/match";
 import { DROP_ZONE_COMPUTER_ID, dropZonePlayEnabled } from "@/lib/games/coin-pusher/rules";
+import { getUtcDateKey } from "@/lib/games/coin-pusher/engine/dailyTournament";
+import { drawPackQuestions } from "@/lib/quiz-packs/service";
 import type { ComputerDifficulty } from "@/lib/games/coin-pusher/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -62,7 +64,12 @@ export async function GET() {
     const record = await service.getMatchRecord(match.matchId);
     if (!record || record.engine.gameType !== "drop_zone") continue;
     const state = record.engine.state;
-    if (state.mode !== "public" || state.status === "completed") continue;
+    if (
+      state.mode !== "public" ||
+      state.status === "completed" ||
+      !Array.isArray(state.quizQuestions) ||
+      state.quizQuestions.length === 0
+    ) continue;
     matches.push({
       matchId: match.matchId,
       mode: state.mode,
@@ -134,7 +141,12 @@ export async function POST(request: Request) {
       const record = await service.getMatchRecord(match.matchId);
       if (!record || record.engine.gameType !== "drop_zone") continue;
       const table = record.engine.state;
-      if (table.mode !== "public" || !table.openSeat) continue;
+      if (
+        table.mode !== "public" ||
+        !table.openSeat ||
+        !Array.isArray(table.quizQuestions) ||
+        table.quizQuestions.length === 0
+      ) continue;
       if (table.seats.some((item) => item.playerId === auth.userId)) {
         return NextResponse.json({ ok: true, matchId: match.matchId });
       }
@@ -187,8 +199,24 @@ export async function POST(request: Request) {
           },
         ]
       : [seat];
+  const dailyQuestionSeed = mode === "daily_tournament"
+    ? `drop-zone-daily:${getUtcDateKey(new Date(nowMs))}`
+    : `drop-zone:${matchId}`;
+  const quizQuestions = drawPackQuestions({
+    count: 60,
+    seed: dailyQuestionSeed,
+    difficulty: "mixed",
+  }).map((question) => ({
+    questionId: question.id,
+    prompt: question.prompt,
+    options: [...question.options],
+    correctIndex: question.correctIndex,
+    explanation: question.explanation,
+    subject: question.category,
+  }));
   const state = createCoinPusherMatch({
     matchId,
+    quizQuestions,
     mode,
     nowMs,
     ...(mode === "solo" || mode === "daily_tournament" ? { ranked: false } : {}),

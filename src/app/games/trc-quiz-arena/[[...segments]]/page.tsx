@@ -1,57 +1,9 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import {
-  TrcQuizArenaClientEntry,
-  type TrcQuizArenaRouteInitial,
-} from "@/components/games/trc-quiz-arena/TrcQuizArenaClientEntry";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "TRC Quiz Arena | The Remnant Clan",
-  description:
-    "Compete in Speed Challenge, Risk & Reward, and Elada Ladder (3 Stages, 12 Rungs, 1 Briefcase), backed by 22,000+ verified global trivia questions and live multiplayer elimination tournaments.",
-};
-
-function resolveQuizArenaRoute(
-  segments: string[],
-  searchParams: { spectateToken?: string; spectate?: string }
-): TrcQuizArenaRouteInitial | null {
-  const [first, second, ...rest] = segments;
-  if (rest.length > 0) return null;
-
-  const spectateToken =
-    typeof searchParams.spectateToken === "string" &&
-    /^[A-Za-z0-9_-]{8,128}$/.test(searchParams.spectateToken.trim())
-      ? searchParams.spectateToken.trim()
-      : undefined;
-
-  if (!first) {
-    return { view: "lobby" };
-  }
-
-  if (first === "profile") {
-    return second ? null : { view: "profile" };
-  }
-
-  if (first === "tournaments") {
-    if (!second) {
-      return { view: "tournaments" };
-    }
-    if (!/^[a-zA-Z0-9_-]{3,80}$/.test(second)) {
-      return null;
-    }
-    return {
-      view: "tournaments",
-      roomSlug: second,
-      spectateToken,
-    };
-  }
-
-  return null;
-}
-
-export default async function TrcQuizArenaPage({
+/** Keep old bookmarks and room links working while directing discovery to Quiz. */
+export default async function LegacyTrcQuizArenaPage({
   params,
   searchParams,
 }: {
@@ -60,15 +12,13 @@ export default async function TrcQuizArenaPage({
 }) {
   const { segments = [] } = await params;
   const sp = await searchParams;
-  const spectateToken = Array.isArray(sp.spectateToken)
-    ? sp.spectateToken[0]
-    : sp.spectateToken;
-  const spectate = Array.isArray(sp.spectate) ? sp.spectate[0] : sp.spectate;
-
-  const initial = resolveQuizArenaRoute(segments, { spectateToken, spectate });
-  if (!initial) {
-    notFound();
+  const query = new URLSearchParams();
+  for (const key of ["spectateToken", "spectate"] as const) {
+    const raw = sp[key];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof value === "string" && value.length > 0) query.set(key, value);
   }
-
-  return <TrcQuizArenaClientEntry initial={initial} />;
+  const path = segments.length ? `/${segments.map(encodeURIComponent).join("/")}` : "";
+  const suffix = query.size ? `?${query.toString()}` : "";
+  redirect(`/quizzes/trc-quiz-arena${path}${suffix}`);
 }

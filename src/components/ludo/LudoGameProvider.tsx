@@ -16,7 +16,7 @@ interface LudoSessionContextValue {
   status: SessionStatus;
   /** True once the Godot iframe completed the HOST_INIT handshake. */
   gameReady: boolean;
-  /** False until the player's owned themes have been loaded (the frame is mounted after this). */
+  /** False until the optional theme lookup has settled or reached its boot timeout. */
   bootReady: boolean;
   settings: LudoClientSettings;
   updateSettings: (patch: Partial<LudoClientSettings>) => void;
@@ -76,8 +76,34 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
     let onMessage: ((e: MessageEvent) => void) | null = null;
 
     void (async () => {
-      // Owned themes come from the server catalogue; an unauthenticated visitor playing offline just gets the starters.
-      const themes = await api.themes();
+      // Theme catalogue is optional for boot: never let an unavailable API keep the Godot iframe
+      // from mounting. The game can start immediately with its bundled starter themes.
+      let themeTimeout: number | undefined;
+      const themeFallback: Awaited<ReturnType<LudoApi["themes"]>> = {
+        ok: false,
+        status: 0,
+        code: "THEME_CATALOGUE_UNAVAILABLE",
+        error: "Theme catalogue unavailable; starting with bundled themes.",
+      };
+      const themeLookup = api.themes().catch(() => themeFallback);
+      const themeTimeoutResult: Awaited<ReturnType<LudoApi["themes"]>> = await Promise.race([
+        themeLookup,
+        new Promise<Awaited<ReturnType<LudoApi["themes"]>>>((resolve) => {
+          themeTimeout = window.setTimeout(
+            () =>
+              resolve({
+                ok: false,
+                status: 0,
+                code: "THEME_CATALOGUE_TIMEOUT",
+                error: "Theme catalogue timed out; starting with bundled themes.",
+              }),
+            7_000,
+          );
+        }),
+      ]).finally(() => {
+        if (themeTimeout !== undefined) window.clearTimeout(themeTimeout);
+      });
+      const themes = themeTimeoutResult;
       if (cancelled) return;
       const catalogue = themes.ok ? themes.items : [];
       const initData = () => ({

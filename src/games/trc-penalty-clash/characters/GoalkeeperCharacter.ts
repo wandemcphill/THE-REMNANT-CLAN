@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import { createFallbackFootballer, disposeFallbackFootballer } from './ProceduralFootballCharacter';
 import {
   applyAppearanceToRig,
   createClonedFootballCharacter,
@@ -36,6 +37,7 @@ export class GoalkeeperCharacter {
   private anim: MixamoAnimationController | null = null;
   private unsubSecondary: (() => void) | null = null;
   private disposed = false;
+  private fallback: THREE.Group | null = null;
 
   private appearance: CharacterAppearance;
   private appearanceKey = '';
@@ -51,6 +53,8 @@ export class GoalkeeperCharacter {
     this.speedSample.copy(this.group.position);
     this.group.add(this.bodyPivot);
     this.appearance = resolveCharacterAppearance(identity, 'goalkeeper');
+    this.fallback = createFallbackFootballer('goalkeeper', this.appearance);
+    this.bodyPivot.add(this.fallback);
     void this.init(identity);
   }
 
@@ -62,6 +66,11 @@ export class GoalkeeperCharacter {
         return;
       }
       this.rig = rig;
+      if (this.fallback) {
+        this.bodyPivot.remove(this.fallback);
+        disposeFallbackFootballer(this.fallback);
+        this.fallback = null;
+      }
       this.bodyPivot.add(rig.root);
       this.anim = new MixamoAnimationController(rig.modelRoot, rig.clips);
       this.anim.play(this.readyClip(), { fadeDuration: 0.12 });
@@ -82,13 +91,20 @@ export class GoalkeeperCharacter {
     if (key === this.appearanceKey) return;
     this.appearanceKey = key;
     this.appearance = next;
+    if (this.fallback) {
+      this.bodyPivot.remove(this.fallback);
+      disposeFallbackFootballer(this.fallback);
+      this.fallback = createFallbackFootballer('goalkeeper', next);
+      this.bodyPivot.add(this.fallback);
+    }
     if (this.rig) {
       applyAppearanceToRig(this.rig, next, 'goalkeeper');
     }
   }
 
+  /** True while either the production rig or its visible humanoid fallback is on the goal line. */
   public isLoaded(): boolean {
-    return this.rig !== null;
+    return this.rig !== null || this.fallback !== null;
   }
 
   public reset(): void {
@@ -292,6 +308,11 @@ export class GoalkeeperCharacter {
     this.anim?.dispose();
     if (this.rig) {
       for (const d of this.rig.disposables) d.dispose();
+    }
+    if (this.fallback) {
+      this.bodyPivot.remove(this.fallback);
+      disposeFallbackFootballer(this.fallback);
+      this.fallback = null;
     }
   }
 }

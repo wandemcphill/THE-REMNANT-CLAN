@@ -219,18 +219,18 @@ describe('User Question Memory & Tournament Fairness Service', () => {
 });
 
 describe('Shareable Tournament Room URLs & Direct Room Access Control', () => {
-  it('builds and parses canonical /games/trc-quiz-arena/tournaments/{slug} URLs and never embeds or honors raw 6-digit codes', () => {
+  it('builds and parses canonical /quizzes/trc-quiz-arena/tournaments/{slug} URLs and never embeds or honors raw 6-digit codes', () => {
     const pathOnly = buildCanonicalTournamentPath('lagos-grand-slam');
-    assert.equal(pathOnly, '/games/trc-quiz-arena/tournaments/lagos-grand-slam');
+    assert.equal(pathOnly, '/quizzes/trc-quiz-arena/tournaments/lagos-grand-slam');
 
     const fullUrl = buildCanonicalTournamentUrl('lagos-grand-slam', {
       origin: 'https://trc.example',
     });
-    assert.equal(fullUrl, 'https://trc.example/games/trc-quiz-arena/tournaments/lagos-grand-slam');
+    assert.equal(fullUrl, 'https://trc.example/quizzes/trc-quiz-arena/tournaments/lagos-grand-slam');
 
     // Even if someone tampers with ?code=123456 in URL, parser ignores raw code
     const parsedTampered = parseTournamentLocation(
-      '/games/trc-quiz-arena/tournaments/lagos-grand-slam',
+      '/quizzes/trc-quiz-arena/tournaments/lagos-grand-slam',
       '?code=123456&roomCode=654321'
     );
     assert.ok(parsedTampered);
@@ -246,7 +246,7 @@ describe('Shareable Tournament Room URLs & Direct Room Access Control', () => {
     assert.equal(privPath.includes('code='), false);
 
     const parsedPriv = parseTournamentLocation(
-      '/games/trc-quiz-arena/tournaments/vip-invitational',
+      '/quizzes/trc-quiz-arena/tournaments/vip-invitational',
       `?spectateToken=${token}`
     );
     assert.equal(parsedPriv?.slug, 'vip-invitational');

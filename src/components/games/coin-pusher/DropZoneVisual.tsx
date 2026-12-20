@@ -873,7 +873,7 @@ export const DropZoneVisual: React.FC<DropZoneVisualProps> = ({
                         : isBusy
                           ? 'CPU DROPPING...'
                           : 'CPU AIMING...'
-                      : interactionLocked
+                      : interactionLocked && data.dropPhase !== 'resolved'
                         ? 'WAITING'
                         : isBusy
                           ? 'RESOLVING...'

@@ -118,7 +118,7 @@ export function TrcQuizArenaClientEntry({
   );
 
   const handleExit = useCallback(() => {
-    router.push("/games");
+    router.push("/quizzes");
   }, [router]);
 
   return (
@@ -134,15 +134,15 @@ export function TrcQuizArenaClientEntry({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/games"
+              href="/quizzes"
               data-testid="qa-return-to-games"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0E1A42] hover:bg-[#162761] px-2.5 py-1.5 font-bold text-slate-200 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Return to Games</span>
+              <span>Return to Quiz Hub</span>
             </Link>
             <Link
-              href="/games/trc-quiz-arena"
+              href="/quizzes/trc-quiz-arena"
               data-testid="qa-nav-arena-home"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 font-semibold text-slate-200"
             >
@@ -150,7 +150,7 @@ export function TrcQuizArenaClientEntry({
               <span>Arena Hub</span>
             </Link>
             <Link
-              href="/games/trc-quiz-arena/tournaments"
+              href="/quizzes/trc-quiz-arena/tournaments"
               data-testid="qa-nav-tournaments"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 font-semibold text-sky-200"
             >
@@ -158,7 +158,7 @@ export function TrcQuizArenaClientEntry({
               <span>Tournaments</span>
             </Link>
             <Link
-              href="/games/trc-quiz-arena/profile"
+              href="/quizzes/trc-quiz-arena/profile"
               data-testid="qa-nav-profile"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1.5 font-semibold text-purple-200"
             >
@@ -183,7 +183,7 @@ export function TrcQuizArenaClientEntry({
               </span>
             ) : (
               <Link
-                href="/login?next=/games/trc-quiz-arena"
+                href="/login?next=/quizzes/trc-quiz-arena"
                 data-testid="qa-guest-identity-pill"
                 className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-500/15 px-3 py-1 font-bold text-amber-200 hover:bg-amber-500/25"
               >

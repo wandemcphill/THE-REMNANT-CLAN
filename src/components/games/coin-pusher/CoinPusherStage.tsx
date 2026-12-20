@@ -321,22 +321,41 @@ export function CoinPusherStage({
     return undefined;
   }, [holdOutcome, named.replay]);
   const active = visual.players[named.activePlayerIndex] ?? visual.activePlayer;
-  const leader = [...visual.players].sort((a, b) => b.score - a.score)[0];
+  const leader = [...visual.players].sort((a, b) =>
+    named.quizEnabled
+      ? b.totalCoinsCollected - a.totalCoinsCollected || b.score - a.score
+      : b.score - a.score,
+  )[0];
   const visibleHistory =
     holdOutcome && named.replay
       ? named.history.filter((drop) => drop.simulationId !== named.replay?.simulationId)
       : named.history;
   const highest = visibleHistory.reduce((max, drop) => Math.max(max, ...drop.pointValues, 0), 0);
   const hiddenCollected = holdOutcome ? named.replay?.collectedCoinIds.length ?? 0 : 0;
-  const stats = [
-    ["On shelf", String(visual.boardState.coins.length)],
-    ["Collected", String(Math.max(0, named.board.collectedCoinIds.length - hiddenCollected))],
-    ["Leader", leader ? `${leader.displayName} ${leader.score}` : "—"],
-    ["Best coin", highest > 0 ? String(highest) : "—"],
-    ["This turn", String(turnState.turnTotal)],
-    ["Drops", String(visual.dropsRemaining)],
-    ["Turn", `${named.turnNumber}/${named.rules.rounds * Math.max(1, named.seats.length)}`],
-  ] as const;
+  const questionsPerMatch = named.rules.rounds * Math.max(1, named.seats.length);
+  const stats = named.quizEnabled
+    ? [
+        ["On shelf", String(visual.boardState.coins.length)],
+        ["Collected", String(Math.max(0, named.board.collectedCoinIds.length - hiddenCollected))],
+        ["Leader", leader
+          ? `${leader.displayName} · ${leader.totalCoinsCollected} coins`
+          : "—"],
+        ["Best coin", highest > 0 ? String(highest) : "—"],
+        [
+          "Question",
+          `${Math.min(questionsPerMatch, (named.quizQuestionIndex ?? 0) + 1)}/${questionsPerMatch}`,
+        ],
+        ["Coin pushes", String(named.history.length)],
+      ] as const
+    : [
+        ["On shelf", String(visual.boardState.coins.length)],
+        ["Collected", String(Math.max(0, named.board.collectedCoinIds.length - hiddenCollected))],
+        ["Leader", leader ? `${leader.displayName} ${leader.score}` : "—"],
+        ["Best coin", highest > 0 ? String(highest) : "—"],
+        ["This turn", String(turnState.turnTotal)],
+        ["Drops", String(visual.dropsRemaining)],
+        ["Turn", `${named.turnNumber}/${questionsPerMatch}`],
+      ] as const;
 
   const acknowledge = (simulationId: string) => {
     if (!canControl || acked.current.has(simulationId)) return;
@@ -416,8 +435,15 @@ export function CoinPusherStage({
             tournamentCode: named.dailyTournamentCode ?? `TRC-${dateKey.replace(/-/g, "")}`,
             title: `Daily Seeded Open · ${dateKey}`,
             boardSeed,
-            dropsTotal: named.rules.dropsPerTurn,
-            dropsUsed: Math.max(0, named.history.length - hiddenDropCount),
+            dropsTotal: named.rules.dropsPerTurn * named.rules.rounds,
+            dropsUsed: named.quizEnabled
+              ? named.status === "completed"
+                ? named.rules.dropsPerTurn * named.rules.rounds
+                : Math.min(
+                    named.rules.dropsPerTurn * named.rules.rounds,
+                    named.quizQuestionIndex ?? 0,
+                  )
+              : Math.max(0, named.history.length - hiddenDropCount),
             currentScore: visual.currentScore,
             coinsCollected: visual.activePlayer.totalCoinsCollected,
             bestScore: Math.max(remote?.bestScore ?? 0, named.status === "completed" ? visual.currentScore : 0),
@@ -450,7 +476,7 @@ export function CoinPusherStage({
           computerBuzzerActive={buzzer}
           onToggleMute={handleToggleMute}
           onToggleLowData={onToggleLowData}
-          interactionLocked={!myTurn || dropLocked || named.status === "waiting"}
+          interactionLocked={!myTurn || dropLocked || named.status === "waiting" || named.phase !== "awaiting_drop"}
           onDropRequest={(request) => {
             if (dropPending.current || !myTurn || named.phase !== "awaiting_drop") return;
             dropPending.current = true;

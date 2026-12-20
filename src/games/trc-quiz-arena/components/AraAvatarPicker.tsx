@@ -28,7 +28,7 @@ export const AraAvatarPicker: React.FC<AraAvatarPickerProps> = ({
           <span>{label}</span>
         </div>
         <span className="text-[11px] text-sky-300 font-semibold">
-          {SELECTABLE_ARA_AVATARS.find((a) => a.id === selectedAvatarId)?.name ?? 'Tari'}
+          Appearance {Math.max(0, SELECTABLE_ARA_AVATARS.findIndex((a) => a.id === selectedAvatarId)) + 1}
         </span>
       </div>
 
@@ -41,7 +41,7 @@ export const AraAvatarPicker: React.FC<AraAvatarPickerProps> = ({
             : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5'
         }
       >
-        {SELECTABLE_ARA_AVATARS.map((avatar) => {
+        {SELECTABLE_ARA_AVATARS.map((avatar, index) => {
           const active = selectedAvatarId === avatar.id;
           return (
             <button
@@ -79,16 +79,12 @@ export const AraAvatarPicker: React.FC<AraAvatarPickerProps> = ({
                 avatarId={avatar.id}
                 accentHex={active ? avatar.accentHex : '#475569'}
                 size={compact ? 42 : 52}
-                label={`${avatar.name} — ${avatar.roleTitle}`}
+                label={`Player appearance ${index + 1}`}
               />
               <div className="trc-display mt-1.5 text-xs font-bold text-white leading-tight">
-                {avatar.name}
+                Appearance {String(index + 1).padStart(2, '0')}
               </div>
-              {!compact && (
-                <div className="mt-0.5 text-[10px] text-slate-400 truncate max-w-full">
-                  {avatar.roleTitle}
-                </div>
-              )}
+
             </button>
           );
         })}

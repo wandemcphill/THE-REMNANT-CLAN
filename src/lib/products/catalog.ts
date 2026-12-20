@@ -33,9 +33,9 @@ export const TRC_PRIMARY_DESTINATIONS: readonly ProductDestination[] = [
     shortLabel: "Games",
     href: "/games",
     accent: "electric",
-    tagline: "11 Playable TRC Originals & Tabletop Classics",
+    tagline: "9 Playable TRC Games & Tabletop Classics",
     summary:
-      "Play TRC Quiz Arena, Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Boxing Championship, TRC Danfo, and JAPA.",
+      "Play Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Penalty Clash, TRC Boxing Championship, TRC Danfo, and JAPA.",
     matchPrefixes: [
       "/games",
       "/danfo",
@@ -43,7 +43,6 @@ export const TRC_PRIMARY_DESTINATIONS: readonly ProductDestination[] = [
       "/ludo",
       "/property-tycoon",
       "/penalty-clash",
-      "/arena/drop-zone",
     ],
     publicDiscovery: true,
   },
@@ -53,9 +52,9 @@ export const TRC_PRIMARY_DESTINATIONS: readonly ProductDestination[] = [
     shortLabel: "Quiz",
     href: "/quizzes",
     accent: "coral",
-    tagline: "Live Companion Quizzes, 18-Field Practice & CHASE",
+    tagline: "Live Shows, 18-Field Practice, CHASE & Quiz Games",
     summary:
-      "Practice free across 18 knowledge fields, play host-led LIVE quizzes, queue 1v1 Naija Quiz Arena, or compete in CHASE.",
+      "Play distinct quiz experiences: CHASE, Naija Quiz Arena, Drop Zone Quiz, TRC Quiz Arena game shows, LIVE Companion, and 18-field practice.",
     matchPrefixes: ["/quizzes", "/quiz", "/chase", "/arena", "/leaderboards"],
     publicDiscovery: true,
   },
@@ -368,32 +367,6 @@ export const TRC_GAMES_CATALOG: readonly TrcGameCatalogItem[] = [
     ctaLabel: "Play Checkers",
   },
   {
-    id: "drop-zone",
-    title: "Drop Zone",
-    subtitle: "3D Coin Pusher Arcade",
-    href: "/arena/drop-zone",
-    category: "arcade-sport",
-    categoryLabel: "3D Arcade",
-    accent: "gold",
-    players: "Solo, 1v1 & Daily Open",
-    modes: [
-      "1v1 Multiplayer",
-      "Solo vs Computer",
-      "Daily Seeded Open",
-      "Private Rooms",
-      "Friend Challenges",
-    ],
-    description:
-      "Server-authoritative 3D coin pusher cabinet where every drop is physics-verified. Compete in 1v1 duels, challenge friends, or climb the Daily Seeded Open.",
-    accessLabel: "Public Lobby & Spectate · Sign in to Play",
-    guestPlayable: false,
-    requiresSignIn: true,
-    platformNotes: ["Desktop & Mobile", "Low-Data mode toggle supported"],
-    economyNote: "Match scoreboard points only — does not credit or debit TRC Coin wallets.",
-    featured: true,
-    ctaLabel: "Play Drop Zone",
-  },
-  {
     id: "penalty-clash",
     title: "Penalty Clash",
     subtitle: "3D Football Shootouts",
@@ -507,43 +480,11 @@ export const TRC_GAMES_CATALOG: readonly TrcGameCatalogItem[] = [
     featured: true,
     ctaLabel: "Open JAPA (18+ Desktop)",
   },
-  {
-    id: "trc-quiz-arena",
-    title: "TRC Quiz Arena",
-    subtitle: "3-Mode Trivia Stage & Multiplayer Tournaments",
-    href: "/games/trc-quiz-arena",
-    secondaryHref: "/games/trc-quiz-arena/tournaments",
-    secondaryLabel: "Tournament Hub",
-    category: "board-card",
-    categoryLabel: "Game Show & Tournaments",
-    accent: "gold",
-    players: "Solo vs AI or Up to 60 in Tournaments",
-    modes: [
-      "Speed Challenge (Simultaneous Race · No Skip)",
-      "Risk & Reward (Answer or Skip)",
-      "Elada Match — Ladder Match (12-Rung Briefcase Climb)",
-      "Multiplayer Elimination Tournaments (1v1, 3P, 4P & 6P)",
-    ],
-    description:
-      "Choose your competitive style: answer fastest in Speed Challenge, take calculated risks in Risk & Reward, or climb the 12-rung tower in Elada Match — Ladder Match across 22,000+ verified global & Nigerian questions.",
-    accessLabel: "Guest Quick Play · TRC Sign-In for History & Tournaments",
-    guestPlayable: true,
-    requiresSignIn: false,
-    platformNotes: [
-      "3D WebGL Game-Show Stage with automatic architectural fallback",
-      "Unified universal speed scoring (+200 max / −150 wrong) across all 3 formats",
-      "Works on mobile touch & desktop keyboard",
-    ],
-    economyNote:
-      "Solo & guest play are free mock-only rounds; free multiplayer tournaments run live while paid coin entries stay compliance-disabled.",
-    featured: true,
-    ctaLabel: "PLAY NOW",
-    assetImage: "/games/trc-quiz-arena/images/ara_host_chidi_1797640181089.jpg",
-  },
 ] as const;
 
 export interface QuizExperienceItem {
   id: string;
+  section: "competitive" | "shows" | "practice";
   title: string;
   href: string;
   badge: string;
@@ -557,6 +498,7 @@ export interface QuizExperienceItem {
 export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
   {
     id: "practice-studio",
+    section: "practice",
     title: "18-Field Solo Practice Studio",
     href: "/quizzes#practice-studio",
     badge: "Free Public Play",
@@ -569,6 +511,7 @@ export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
   },
   {
     id: "live-companion",
+    section: "shows",
     title: "LIVE Companion Quizzes",
     href: "/quizzes#live-quizzes",
     badge: "Realtime Host Show",
@@ -579,7 +522,21 @@ export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
     ctaLabel: "Join Live Quizzes",
   },
   {
+    id: "trc-quiz-arena",
+    section: "shows",
+    title: "TRC Quiz Arena Game Show",
+    href: "/quizzes/trc-quiz-arena",
+    badge: "3 Quiz Modes · Tournaments",
+    accent: "gold",
+    accessLabel: "Guest Quick Play · Sign-In for History & Tournaments",
+    description:
+      "Choose Speed Challenge, Risk & Reward, or Elada Ladder on the TRC studio stage, then enter multiplayer elimination tournaments.",
+    ctaLabel: "Enter TRC Quiz Arena",
+    image: "/games/trc-quiz-arena/images/ara_host_chidi_1797640181089.jpg",
+  },
+  {
     id: "chase",
+    section: "competitive",
     title: "CHASE Trivia Pursuit",
     href: "/chase",
     badge: "2P / 3P / 4P & Solo",
@@ -592,6 +549,7 @@ export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
   },
   {
     id: "quiz-arena",
+    section: "competitive",
     title: "Naija Quiz Arena & Stage Show",
     href: "/arena",
     badge: "1v1 & 3P Glicko-2",
@@ -601,6 +559,19 @@ export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
       "Server-timed 1v1 and 3-player competitive matchmaking across 13 Nigerian & TRC categories, plus staff-hosted Broadcast Quiz Game Show rooms.",
     ctaLabel: "Open Quiz Arena",
     image: "/broadcast-wheel/studio_stage.webp",
+  },
+  {
+    id: "drop-zone",
+    section: "competitive",
+    title: "Drop Zone Quiz",
+    href: "/quizzes/drop-zone",
+    badge: "Question → Coin Push",
+    accent: "gold",
+    accessLabel: "Public Lobby & Spectate · Sign-In to Play",
+    description:
+      "Answer to earn a coin push. A wrong answer passes the same question to your opponent; the player who collects the most coins wins.",
+    ctaLabel: "Enter Drop Zone Quiz",
+    image: "/gift-engine/gifts/top-corner-football.webp",
   },
 ] as const;
 

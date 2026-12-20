@@ -1,4 +1,4 @@
-export const CANONICAL_TOURNAMENT_BASE_PATH = '/games/trc-quiz-arena/tournaments';
+export const CANONICAL_TOURNAMENT_BASE_PATH = '/quizzes/trc-quiz-arena/tournaments';
 
 export interface ParsedTournamentRoute {
   slug: string;
@@ -27,7 +27,7 @@ export function generateRoomSpectatorToken(
 
 /**
  * Builds the canonical shareable tournament room path:
- *   /games/trc-quiz-arena/tournaments/{publicSlug}
+ *   /quizzes/trc-quiz-arena/tournaments/{publicSlug}
  * Optional ?spectateToken=... is only appended when explicitly requested for private rooms.
  * SECURITY: Raw 6-digit contestant access codes are NEVER embedded in any URL.
  */
@@ -69,9 +69,9 @@ export function parseTournamentLocation(
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const rawToken = params.get('spectateToken')?.trim() || undefined;
 
-  // Canonical route: /games/trc-quiz-arena/tournaments/{publicSlug}
+  // Canonical route: /quizzes/trc-quiz-arena/tournaments/{publicSlug}
   const canonicalMatch = cleanPath.match(
-    /^\/games\/trc-quiz-arena\/tournaments\/([^/]+)$/i
+    /^\/(?:quizzes|games)\/trc-quiz-arena\/tournaments\/([^/]+)$/i
   );
   if (canonicalMatch?.[1]) {
     return {

@@ -49,7 +49,7 @@ const ARENA_ACTION_TYPES: Record<ArenaCommandAction["gameType"], readonly string
   ],
   penalty_clash: ["lock_choice", "resolve_round", "next_round", "substitute", "force_timeout", "forfeit"],
   dice_race: ["roll", "unlock_roll"],
-  drop_zone: ["drop", "ack_simulation", "release_computer", "join", "complete_match"],
+  drop_zone: ["drop", "submit_answer", "ack_simulation", "release_computer", "join", "complete_match"],
   roll_and_drop: ["roll", "drop", "unlock_roll", "complete_match"],
   chase: ["submit_hot_seat", "submit_chaser", "advance_turn", "force_timeout", "forfeit"],
   // Property Tycoon is deliberately NOT dispatchable through the generic actions route: its

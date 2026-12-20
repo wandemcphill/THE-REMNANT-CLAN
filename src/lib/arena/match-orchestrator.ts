@@ -271,6 +271,19 @@ export type ArenaCommandAction =
     }
   | {
       gameType: "drop_zone";
+      type: "submit_answer";
+      playerId: string;
+      questionId: string;
+      selectedIndex: number;
+    }
+  | {
+      /** Internal maintenance action only; not present in the public HTTP allowlist. */
+      gameType: "drop_zone";
+      type: "answer_computer" | "timeout_answer";
+      playerId: string;
+    }
+  | {
+      gameType: "drop_zone";
       type: "ack_simulation";
       playerId: string;
       simulationId: string;
@@ -1223,17 +1236,31 @@ export class ArenaMatchCoordinator {
         diceRaceState: dr,
       };
     } else if (this.engine.gameType === "drop_zone") {
-      const dz = projectCoinPusherState(this.engine.state, opts.mode);
+      const authoritativeDropZone = this.engine.state;
+      const dz = projectCoinPusherState(authoritativeDropZone, opts.mode);
+      const quizQuestion =
+        authoritativeDropZone.quizQuestions?.[authoritativeDropZone.quizQuestionIndex ?? 0] ?? null;
       authState = {
         matchId: dz.matchId,
         tournamentId: dz.tournamentId,
         gameType: "drop_zone",
         status: dz.status === "completed" ? "completed" : "live",
         seq: this.engine.seq,
-        round: dz.turnNumber,
+        round: dz.quizEnabled ? (dz.quizQuestionIndex ?? 0) + 1 : dz.turnNumber,
         scores: dz.scores,
         eliminatedUserIds: [],
-        activeQuestion: null,
+        activeQuestion: quizQuestion
+          ? {
+              questionId: quizQuestion.questionId,
+              prompt: quizQuestion.prompt,
+              options: [...quizQuestion.options],
+              correctIndex: quizQuestion.correctIndex,
+              ...(quizQuestion.explanation ? { explanation: quizQuestion.explanation } : {}),
+              openedAtMs: authoritativeDropZone.phaseStartedAtMs,
+              closesAtMs: authoritativeDropZone.phaseStartedAtMs + 25_000,
+              answerRevealed: Boolean(authoritativeDropZone.quizAnswerRevealed),
+            }
+          : null,
         upcomingQuestions: [],
         submissionsByUser: {},
         penaltyRound: null,

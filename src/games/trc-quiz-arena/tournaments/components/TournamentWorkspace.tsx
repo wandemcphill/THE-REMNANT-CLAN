@@ -101,7 +101,7 @@ function syncBrowserRoomUrl(publicSlug: string | null, spectateToken?: string) {
   try {
     const nextPath = publicSlug
       ? buildCanonicalTournamentPath(publicSlug, { spectateToken })
-      : '/games/trc-quiz-arena/tournaments';
+      : '/quizzes/trc-quiz-arena/tournaments';
     if (window.location.pathname + window.location.search !== nextPath) {
       window.history.replaceState(null, '', nextPath);
     }
@@ -509,7 +509,7 @@ export const TournamentWorkspace: React.FC<TournamentWorkspaceProps> = ({
           onUpdateFilters={setFilters}
           onBackToLobby={() => {
             if (typeof window !== 'undefined' && window.history?.replaceState) {
-              window.history.replaceState(null, '', '/games/trc-quiz-arena');
+              window.history.replaceState(null, '', '/quizzes/trc-quiz-arena');
             }
             onClearRoomRoute?.();
             onExitTournaments();
