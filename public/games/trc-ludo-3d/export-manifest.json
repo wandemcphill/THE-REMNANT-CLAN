@@ -3,7 +3,6 @@
   "godot": "4.3.stable.official.77dcf97d8",
   "threads": false,
   "renderer": "gl_compatibility",
-  "exportedAt": "2026-12-16T14:44:58.921Z",
   "files": [
     {
       "name": "index.apple-touch-icon.png",
@@ -18,7 +17,7 @@
     {
       "name": "index.html",
       "bytes": 4891,
-      "sha256": "151554dae6381e70b05c0dcf0065e275c7d8c41fbbcae5e8cf98da7a6388cfc9"
+      "sha256": "b585b406383705b7cb53a27a2299dd4681a255cd697ff6a321f94f5aa4743796"
     },
     {
       "name": "index.icon.png",
@@ -32,8 +31,8 @@
     },
     {
       "name": "index.pck",
-      "bytes": 1957360,
-      "sha256": "1e92d3e56823dd6c927848d2ef253a0e40d490a00a193a630cf30c63281c9004"
+      "bytes": 1957296,
+      "sha256": "a8fc370a215a84777e7090f2334c9679da10b893e5adc6bb24803a4259e7e3b5"
     },
     {
       "name": "index.png",
