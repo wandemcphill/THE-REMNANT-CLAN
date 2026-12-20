@@ -7,3 +7,13 @@ export function viewerDisplayName(user: { user_metadata?: Record<string, unknown
   }
   return "Player 1";
 }
+
+/** Best-effort photo fallback for offline practice; online seats use the moderation-safe profiles.avatar_url URL. */
+export function viewerProfilePhotoUrl(user: { user_metadata?: Record<string, unknown> | null } | null | undefined): string {
+  const meta = user?.user_metadata ?? {};
+  for (const key of ["avatar_url", "picture", "photo_url"]) {
+    const value = meta[key];
+    if (typeof value === "string" && /^https:\/\//i.test(value)) return value;
+  }
+  return "";
+}
