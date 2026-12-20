@@ -416,7 +416,7 @@ export function CoinPusherStage({
             tournamentCode: named.dailyTournamentCode ?? `TRC-${dateKey.replace(/-/g, "")}`,
             title: `Daily Seeded Open · ${dateKey}`,
             boardSeed,
-            dropsTotal: named.rules.dropsPerTurn,
+            dropsTotal: named.rules.dropsPerTurn * named.rules.rounds,
             dropsUsed: Math.max(0, named.history.length - hiddenDropCount),
             currentScore: visual.currentScore,
             coinsCollected: visual.activePlayer.totalCoinsCollected,
@@ -450,7 +450,7 @@ export function CoinPusherStage({
           computerBuzzerActive={buzzer}
           onToggleMute={handleToggleMute}
           onToggleLowData={onToggleLowData}
-          interactionLocked={!myTurn || dropLocked || named.status === "waiting"}
+          interactionLocked={!myTurn || dropLocked || named.status === "waiting" || named.phase !== "awaiting_drop"}
           onDropRequest={(request) => {
             if (dropPending.current || !myTurn || named.phase !== "awaiting_drop") return;
             dropPending.current = true;
