@@ -31,6 +31,8 @@ import {
 export interface Participant {
   userId: string | null;
   displayName: string;
+  /** Optional pre-resolved canonical TRC photo URL. MatchService re-resolves from profiles for safety. */
+  profilePhotoUrl?: string | null;
   isAi?: boolean;
   aiDifficulty?: Difficulty;
 }
@@ -73,6 +75,7 @@ export interface MatchSnapshot {
     color: number;
     userId: string | null;
     displayName: string;
+    profilePhotoUrl: string | null;
     isAi: boolean;
     connected: boolean;
     forfeited: boolean;
@@ -135,14 +138,20 @@ export class LudoMatchService {
     const matchId = input.matchId ?? randomUUID();
     const seed = newMatchSeed();
     const colors = colorsForPlayerCount(n as PlayerCount);
-    const enginePlayers: PlayerConfig[] = input.participants.map((p, i) => ({
+    // Resolve photos via the canonical profiles table; never trust client-supplied URLs.
+    const participants = await Promise.all(input.participants.map(async (participant) => {
+      if (participant.isAi || !participant.userId) return { ...participant, profilePhotoUrl: null };
+      const profile = await this.store.getUser(participant.userId);
+      return { ...participant, profilePhotoUrl: profile?.avatarUrl ?? null };
+    }));
+    const enginePlayers: PlayerConfig[] = participants.map((p, i) => ({
       color: colors[i],
       name: p.displayName,
       userId: p.userId,
       isAi: Boolean(p.isAi),
       aiDifficulty: p.aiDifficulty ?? "normal",
     }));
-    for (const p of input.participants) {
+    for (const p of participants) {
       if (!p.isAi && !p.userId) throw new Error("Human participants need a user id");
     }
     const startIdx = deriveDeterministicInt(seed, `ludo:start:${matchId}`, 0, n);
@@ -175,12 +184,13 @@ export class LudoMatchService {
       completedAtMs: null,
       updatedAtMs: now,
     };
-    const players: MatchPlayerRecord[] = input.participants.map((p, i) => ({
+    const players: MatchPlayerRecord[] = participants.map((p, i) => ({
       matchId,
       seat: i,
       color: colors[i],
       userId: p.isAi ? null : p.userId,
       displayName: p.displayName,
+      profilePhotoUrl: p.profilePhotoUrl ?? null,
       isAi: Boolean(p.isAi),
       aiDifficulty: p.isAi ? (p.aiDifficulty ?? "normal") : null,
       sessionTokenHash: null,
@@ -252,6 +262,7 @@ export class LudoMatchService {
         color: p.color,
         userId: p.userId,
         displayName: p.displayName,
+        profilePhotoUrl: p.isAi ? null : p.profilePhotoUrl,
         isAi: p.isAi,
         connected: p.isAi ? true : p.connected,
         forfeited: p.forfeited,
