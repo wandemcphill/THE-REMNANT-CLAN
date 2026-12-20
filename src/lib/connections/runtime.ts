@@ -108,7 +108,7 @@ const didit: DiditProvider = {
     const res = await fetch(`${c.baseUrl}/v3/session/`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": c.apiKey },
-      body: JSON.stringify({ workflow_id: c.workflowId, vendor_data: userId, callback: callbackUrl, callback_method: "both" }),
+      body: JSON.stringify({ workflow_id: c.workflowId, vendor_data: userId, callback: callbackUrl }),
       signal: AbortSignal.timeout(2_500),
     });
     if (!res.ok) throw new Error(`didit session failed (${res.status})`);
