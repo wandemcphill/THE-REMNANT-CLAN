@@ -102,18 +102,24 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
   const lastAttempt = view && playedCount !== null && playedCount > 0 ? view.attempts[playedCount - 1] : null;
   const playing = replaying && lastAttempt ? lastAttempt : pending;
 
-  // Advance after each cinematic.
+  // Manual skip is available during a live kick cinematic. The normal path advances automatically.
+  const advanceKick = useCallback(() => {
+    if (!view || !playing || replaying) return;
+    setPlayedCount((count) => Math.min(view.attempts.length, (count ?? 0) + 1));
+  }, [view, playing, replaying]);
+
+  // Match the renderer's own deterministic timeline, then allow a short result-card hold.
   useEffect(() => {
     if (!playing) return;
     const timer = window.setTimeout(
       () => {
         if (replaying) setReplaying(false);
-        else setPlayedCount((c) => (c ?? 0) + 1);
+        else setPlayedCount((count) => Math.min(view?.attempts.length ?? 0, (count ?? 0) + 1));
       },
       revealDurationMs(revealForAttempt(playing)),
     );
     return () => window.clearTimeout(timer);
-  }, [playing, replaying]);
+  }, [playing, replaying, view?.attempts.length]);
 
   // Reset local technique pick for every new kick.
   const attemptNo = view?.current?.attemptNo ?? 0;
@@ -215,6 +221,11 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
   const sub = view.allowSubstitutions && mySeat && view.myRole === "shooter" && view.current?.myZone === null && !playing;
   const roster = mySeat ? view.seats[mySeat].roster : null;
   const youWon = mySeat !== null && view.winnerSeat === mySeat;
+  const roleBanner = visualData.participantRole === "shooter"
+    ? { title: "YOU ARE SHOOTING", detail: "Choose one of the nine goal zones for your shot." }
+    : visualData.participantRole === "goalkeeper"
+      ? { title: "YOU ARE THE GOALKEEPER", detail: "Choose where to dive to try to save the shot." }
+      : { title: "LIVE PENALTY SHOOTOUT", detail: "Watch the shooter and goalkeeper make their choices." };
   const hubHref = meta?.links.tournamentId
     ? `/penalty-clash/tournaments/${meta.links.tournamentId}`
     : meta?.links.roomId
@@ -241,6 +252,21 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
       {feedback ? <StatusBanner tone="error" message={feedback} /> : null}
       {error ? <StatusBanner tone="warning" title="Sync warning" message={error} /> : null}
 
+      <section
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/25 bg-[#111827] px-3 py-2.5"
+        role="status"
+        aria-live="polite"
+        data-testid="pc-player-role"
+      >
+        <div>
+          <p className="text-xs font-extrabold tracking-wider text-amber-200">{roleBanner.title}</p>
+          <p className="mt-0.5 text-[11px] text-zinc-300">{roleBanner.detail}</p>
+        </div>
+        <span className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-200">
+          {view.current ? `KICK ${view.current.attemptNo}` : "FULL TIME"}
+        </span>
+      </section>
+
       <div className="relative h-[min(78vh,720px)] min-h-[480px] overflow-hidden rounded-2xl border border-white/10 bg-black" data-testid="pc-stage">
         <PenaltyClashVisualLazy
           data={visualData}
@@ -249,6 +275,7 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
           onTargetSelect={canAct ? onTargetSelect : undefined}
           onToggleMute={prefs.toggleMuted}
           onToggleLowData={prefs.toggleLowData}
+          onReset={playing && !replaying ? advanceKick : undefined}
           onReplay={
             lastAttempt && !playing
               ? () => {
