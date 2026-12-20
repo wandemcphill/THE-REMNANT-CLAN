@@ -7,7 +7,6 @@ import { createServiceRoleClient } from "@/lib/automation-auth";
 import { buildChallengePath } from "@/lib/challenges/challenge-service";
 import type { CompetitiveMode, QuizCategoryId } from "@/games/trc-quiz-arena/types";
 import { ALL_QUIZ_PACK_IDS, isValidQuizPackId } from "@/lib/quiz-packs/catalog";
-import { drawPackQuestions } from "@/lib/quiz-packs/service";
 import type { QuizPackId } from "@/lib/quiz-packs/types";
 import { CLASSIC_WHOT_PRESET, LAGOS_BLITZ_PRESET } from "@/lib/games/whot/rulesets/presets";
 
@@ -122,7 +121,7 @@ export async function launchConnectionsActivitySession(input: {
     });
     if (!created.ok) throw new Error(created.message);
     const invited = await rt.rooms.invite(challengerId, created.view.room.id, [recipientId]);
-    if (!invited.ok || !invited.invited.includes(recipientId)) {
+    if (!invited.ok || invited.invited.length !== 1) {
       throw new Error(invited.ok ? "The Ludo invite was not issued to the invited player." : invited.message);
     }
     const accepted = await rt.rooms.respond(recipientId, created.view.room.id, true);
@@ -279,6 +278,7 @@ export async function launchConnectionsActivitySession(input: {
       if (packIds.length === 0) throw new Error("This quiz pack is not supported.");
 
       const questionCount = mode === "shared_20q" ? 20 : 10;
+      const { drawPackQuestions } = await import("@/lib/quiz-packs/service");
       const questions = drawPackQuestions({
         packIds,
         count: questionCount,
