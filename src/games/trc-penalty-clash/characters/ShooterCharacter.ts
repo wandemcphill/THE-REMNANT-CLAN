@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { createFallbackFootballer, disposeFallbackFootballer } from './ProceduralFootballCharacter';
 import {
   applyAppearanceToRig,
   createClonedFootballCharacter,
@@ -79,6 +80,7 @@ export class ShooterCharacter {
   private anim: MixamoAnimationController | null = null;
   private unsubSecondary: (() => void) | null = null;
   private disposed = false;
+  private fallback: THREE.Group | null = null;
 
   private appearance: CharacterAppearance;
   private appearanceKey = '';
@@ -98,6 +100,8 @@ export class ShooterCharacter {
     this.group.position.copy(this.startPos);
     this.group.rotation.y = this.startYaw;
     this.speedSample.copy(this.group.position);
+    this.fallback = createFallbackFootballer('shooter', this.appearance);
+    this.group.add(this.fallback);
     void this.init(identity);
   }
 
@@ -123,6 +127,11 @@ export class ShooterCharacter {
         return;
       }
       this.rig = rig;
+      if (this.fallback) {
+        this.group.remove(this.fallback);
+        disposeFallbackFootballer(this.fallback);
+        this.fallback = null;
+      }
       this.group.add(rig.root);
       this.anim = new MixamoAnimationController(rig.modelRoot, rig.clips);
       this.anim.play('idle', { fadeDuration: 0.12 });
@@ -151,8 +160,9 @@ export class ShooterCharacter {
     }
   }
 
+  /** True while either the production rig or its visible humanoid fallback is on the pitch. */
   public isLoaded(): boolean {
-    return this.rig !== null;
+    return this.rig !== null || this.fallback !== null;
   }
 
   public getHandsWorldMidpoint(target: THREE.Vector3): THREE.Vector3 {
@@ -414,6 +424,11 @@ export class ShooterCharacter {
     this.anim?.dispose();
     if (this.rig) {
       for (const d of this.rig.disposables) d.dispose();
+    }
+    if (this.fallback) {
+      this.group.remove(this.fallback);
+      disposeFallbackFootballer(this.fallback);
+      this.fallback = null;
     }
   }
 }
