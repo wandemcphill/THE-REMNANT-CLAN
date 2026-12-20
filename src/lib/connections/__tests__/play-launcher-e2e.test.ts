@@ -39,6 +39,27 @@ describe("Connections Chat Play Launcher (two-account invitation contract)", () 
     expect((res.games as unknown[]).length).toBeGreaterThanOrEqual(4);
   });
 
+  it("keeps a started platform match visible in chat with a Join Game destination", async () => {
+    const a = await w.member(1);
+    const b = await w.member(2);
+    const matchId = await w.store.ensureMatch(a, b, "love", "love_like", null);
+    const proposed = await w.ok(a, "POST", "matches/" + matchId + "/challenges", {
+      gameType: "chase",
+      mode: "chase_2p",
+    });
+    const platformChallenge = w.challengeLog[w.challengeLog.length - 1];
+    await w.ok(b, "POST", "matches/" + matchId + "/challenges/" + proposed.id + "/accept");
+    platformChallenge.status = "started";
+
+    const listing = await w.ok(b, "GET", "matches/" + matchId + "/challenges");
+    const rows = listing.data as Array<Record<string, unknown>>;
+    const row = rows.find((item) => item.id === proposed.id);
+    expect(row?.status).toBe("accepted");
+    expect(row?.redirectTo).toBe("/arena/arena-1");
+    expect(row?.canStart).toBe(false);
+    expect(row?.token).toBeTruthy();
+  });
+
   it("keeps accepted invitations retryable and expires them with the platform challenge after 24 hours", async () => {
     const a = await w.member(1);
     const b = await w.member(2);
