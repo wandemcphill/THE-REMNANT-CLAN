@@ -41,13 +41,12 @@ jobs:
 
       - name: Verify Godot version
         run: |
-          godot --version
           version="$(godot --version)"
-echo "$version"
-case "$version" in
-  4.3.*) ;;
-  *) echo "Expected Godot 4.3, got $version"; exit 1 ;;
-esac
+          echo "$version"
+          case "$version" in
+            4.3.*) ;;
+            *) echo "Expected Godot 4.3, got $version"; exit 1 ;;
+          esac
 
       - name: Import project and compile scripts
         shell: bash
