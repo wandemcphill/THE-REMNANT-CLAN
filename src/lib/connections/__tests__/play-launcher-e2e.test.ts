@@ -39,6 +39,33 @@ describe("Connections Chat Play Launcher (two-account invitation contract)", () 
     expect((res.games as unknown[]).length).toBeGreaterThanOrEqual(4);
   });
 
+  it("keeps accepted invitations retryable and expires them with the platform challenge after 24 hours", async () => {
+    const a = await w.member(1);
+    const b = await w.member(2);
+    const matchId = await w.store.ensureMatch(a, b, "love", "love_like", null);
+    const proposed = await w.ok(a, "POST", "matches/" + matchId + "/challenges", {
+      gameType: "whot",
+      mode: "CLASSIC_WHOT_V1",
+    });
+    const platformChallenge = w.challengeLog[w.challengeLog.length - 1];
+    const accepted = await w.ok(b, "POST", "matches/" + matchId + "/challenges/" + proposed.id + "/accept");
+    expect(accepted.status).toBe("accepted");
+
+    const before = await w.ok(b, "GET", "matches/" + matchId + "/challenges");
+    const beforeRows = before as unknown as Array<Record<string, unknown>>;
+    const row = beforeRows.find((item) => item.id === proposed.id);
+    expect(row?.canStart).toBe(true);
+    expect(row?.token).toBeTruthy();
+
+    w.advance(24 * HOUR + 1);
+    const after = await w.ok(b, "GET", "matches/" + matchId + "/challenges");
+    const afterRows = after as unknown as Array<Record<string, unknown>>;
+    const expired = afterRows.find((item) => item.id === proposed.id);
+    expect(expired?.status).toBe("expired");
+    expect(expired?.canStart).toBe(false);
+    expect(platformChallenge.status).toBe("cancelled");
+  });
+
   it("supports two-account chat invite, decline, cancel, and accept flow without minting coin", async () => {
     const a = await w.member(1);
     const b = await w.member(2);
