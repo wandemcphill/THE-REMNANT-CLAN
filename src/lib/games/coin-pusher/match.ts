@@ -25,7 +25,24 @@ import type {
 } from "./types";
 
 export type CoinPusherPlayMode = "solo" | "public" | "private" | "daily_tournament";
-export type CoinPusherPhase = "waiting" | "awaiting_drop" | "computer_aiming" | "resolving" | "completed";
+export type CoinPusherPhase =
+  | "waiting"
+  | "awaiting_answer"
+  | "awaiting_opponent_answer"
+  | "computer_answering"
+  | "awaiting_drop"
+  | "computer_aiming"
+  | "resolving"
+  | "completed";
+
+export interface DropZoneQuizQuestion {
+  questionId: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation?: string;
+  subject?: string;
+}
 
 export interface CoinPusherSeat {
   playerId: string;
@@ -116,6 +133,23 @@ export interface CoinPusherMatchState {
   ackedSimulationIds: string[];
   releasedTurnIds: string[];
   winnerId: string | null;
+  /** Server-only question deck. Never included in the browser Drop Zone state. */
+  quizQuestions?: DropZoneQuizQuestion[];
+  quizQuestionIndex?: number;
+  quizQuestionStarterIndex?: number;
+  quizAttemptedPlayerIds?: string[];
+  quizAnswerRevealed?: boolean;
+  quizQuestionOpenedAtMs?: number;
+}
+
+export type ProjectedCoinPusherMatchState = Omit<
+  CoinPusherMatchState,
+  "inviteCodeHash" | "quizQuestions" | "quizQuestionStarterIndex" | "quizAttemptedPlayerIds"
+> & {
+  quizEnabled: boolean;
+  quizQuestionCount: number;
+  activeQuizPlayerId: string | null;
+  lastIncorrectAnswererId: string | null;
 }
 
 export type CoinPusherAction =
@@ -127,6 +161,11 @@ export type CoinPusherAction =
     }
   | { type: "ack_simulation"; playerId: string; simulationId: string }
   | { type: "release_computer"; playerId: string }
+  | { type: "submit_answer"; playerId: string; questionId: string; selectedIndex: number }
+  /** Internal maintenance only; deliberately not exposed by the HTTP action allowlist. */
+  | { type: "answer_computer"; playerId: string }
+  /** Internal deadline action; a missed answer is treated as incorrect. */
+  | { type: "timeout_answer"; playerId: string }
   | {
       type: "join";
       playerId: string;
@@ -234,19 +273,46 @@ export function createCoinPusherMatch(input: {
   inviteCodeHash?: string;
   dailyDateKey?: string;
   rules?: unknown;
+  quizQuestions?: DropZoneQuizQuestion[];
   nowMs?: number;
 }): CoinPusherMatchState {
   if (!input.matchId.trim()) throw new Error("matchId is required");
   if (input.seats.length < 1) throw new Error("At least one seat is required");
   const isDaily = input.mode === "daily_tournament";
+  const quizQuestions = Array.isArray(input.quizQuestions)
+    ? input.quizQuestions
+        .filter((question) =>
+          question &&
+          typeof question.questionId === "string" &&
+          typeof question.prompt === "string" &&
+          Array.isArray(question.options) &&
+          question.options.length >= 2 &&
+          Number.isInteger(question.correctIndex) &&
+          question.correctIndex >= 0 &&
+          question.correctIndex < question.options.length,
+        )
+        .map((question) => ({
+          ...question,
+          options: question.options.slice(0, 6).map((option) => String(option).slice(0, 500)),
+          prompt: question.prompt.slice(0, 1200),
+          ...(question.explanation ? { explanation: question.explanation.slice(0, 1200) } : {}),
+          ...(question.subject ? { subject: question.subject.slice(0, 80) } : {}),
+        }))
+    : [];
+  const quizEnabled = quizQuestions.length > 0;
   const resolvedRules = resolveCoinPusherRules(
     isDaily
       ? {
           ...(typeof input.rules === "object" && input.rules !== null ? input.rules : {}),
-          dropsPerTurn: 6,
-          rounds: 1,
+          dropsPerTurn: quizEnabled ? 1 : 6,
+          rounds: quizEnabled ? 6 : 1,
         }
-      : input.rules,
+      : quizEnabled
+        ? {
+            ...(typeof input.rules === "object" && input.rules !== null ? input.rules : {}),
+            dropsPerTurn: 1,
+          }
+        : input.rules,
   );
   const rules: CoinPusherRules = isDaily ? { ...resolvedRules, maxPlayers: 1 } : resolvedRules;
   if (input.seats.length > rules.maxPlayers) {
@@ -295,7 +361,11 @@ export function createCoinPusherMatch(input: {
     dropsUsedThisTurn: 0,
     turnPoints: 0,
     collectedThisTurn: [],
-    phase: waiting ? "waiting" : input.seats[0]?.isComputer ? "computer_aiming" : "awaiting_drop",
+    phase: waiting
+      ? "waiting"
+      : quizEnabled
+        ? input.seats[0]?.isComputer ? "computer_answering" : "awaiting_answer"
+        : input.seats[0]?.isComputer ? "computer_aiming" : "awaiting_drop",
     phaseStartedAtMs: input.nowMs ?? Date.now(),
     board,
     pusher: createInitialPusherState(0.08, pusherConfigFor(rules), true),
@@ -311,6 +381,16 @@ export function createCoinPusherMatch(input: {
     ackedSimulationIds: [],
     releasedTurnIds: [],
     winnerId: null,
+    ...(quizEnabled
+      ? {
+          quizQuestions,
+          quizQuestionIndex: 0,
+          quizQuestionStarterIndex: 0,
+          quizAttemptedPlayerIds: [],
+          quizAnswerRevealed: false,
+          quizQuestionOpenedAtMs: nowMs,
+        }
+      : {}),
   };
   return withComputerAimIfNeeded(created);
 }
@@ -455,6 +535,197 @@ function finishMatch(state: CoinPusherMatchState, atMs: number, seq: number, del
   };
 }
 
+const QUESTION_ANSWER_TIMEOUT_MS = 25_000;
+const COMPUTER_ANSWER_GRACE_MS = 2_500;
+
+function quizEnabled(state: CoinPusherMatchState): boolean {
+  return Boolean(state.quizQuestions?.length);
+}
+
+function currentQuizQuestion(state: CoinPusherMatchState): DropZoneQuizQuestion | null {
+  return state.quizQuestions?.[state.quizQuestionIndex ?? 0] ?? null;
+}
+
+function deterministicComputerAnswer(state: CoinPusherMatchState, playerId: string): number {
+  const question = currentQuizQuestion(state);
+  if (!question) return 0;
+  const seat = state.seats.find((item) => item.playerId === playerId);
+  const accuracy = seat?.difficulty === "easy" ? 42 : seat?.difficulty === "hard" ? 82 : 64;
+  const roll = seedFrom(`${state.matchId}|${question.questionId}|${playerId}|answer`) % 100;
+  if (roll < accuracy) return question.correctIndex;
+  const wrongSeed = seedFrom(`${state.matchId}|${question.questionId}|${playerId}|wrong`);
+  const wrongOption = wrongSeed % (question.options.length - 1);
+  return wrongOption >= question.correctIndex ? wrongOption + 1 : wrongOption;
+}
+
+function questionEvent(
+  state: CoinPusherMatchState,
+  type: string,
+  seq: number,
+  atMs: number,
+  payload: Record<string, unknown>,
+  delay: number,
+): ArenaEventEnvelope {
+  return createArenaEvent({
+    matchId: state.matchId,
+    tournamentId: state.tournamentId,
+    gameType: "drop_zone",
+    type,
+    seq,
+    occurredAtMs: atMs,
+    broadcastDelayMs: delay,
+    visibility: "public",
+    idempotencyKey: `${state.matchId}:quiz:${state.quizQuestionIndex ?? 0}:${type}:${seq}`,
+    payload: { questionId: currentQuizQuestion(state)?.questionId ?? null, ...payload },
+  });
+}
+
+function nextQuestionAfterBothMissed(
+  state: CoinPusherMatchState,
+  lastAnswererIndex: number,
+  atMs: number,
+): CoinPusherMatchState {
+  const starterIndex = state.quizQuestionStarterIndex ?? state.activePlayerIndex;
+  const starterId = state.seats[starterIndex]?.playerId;
+  const turnsCompletedByPlayer = starterId
+    ? {
+        ...state.turnsCompletedByPlayer,
+        [starterId]: (state.turnsCompletedByPlayer[starterId] ?? 0) + 1,
+      }
+    : state.turnsCompletedByPlayer;
+  const everyoneDone = state.seats.every(
+    (item) => (turnsCompletedByPlayer[item.playerId] ?? 0) >= state.rules.rounds,
+  );
+  const nextQuestionIndex = (state.quizQuestionIndex ?? 0) + 1;
+  if (everyoneDone || nextQuestionIndex >= (state.quizQuestions?.length ?? 0)) {
+    return {
+      ...state,
+      turnsCompletedByPlayer,
+      quizAnswerRevealed: true,
+      status: "completed",
+      phase: "completed",
+      phaseStartedAtMs: atMs,
+      openSeat: false,
+      replay: null,
+      computerIntent: null,
+    };
+  }
+  const nextIndex = (lastAnswererIndex + 1) % state.seats.length;
+  const nextSeat = state.seats[nextIndex];
+  const nextTurn = state.turnNumber + 1;
+  return {
+    ...state,
+    turnsCompletedByPlayer,
+    activePlayerIndex: nextIndex,
+    turnNumber: nextTurn,
+    turnId: `${state.matchId}:turn:${nextTurn}`,
+    dropsRemaining: 1,
+    dropsUsedThisTurn: 0,
+    turnPoints: 0,
+    collectedThisTurn: [],
+    phase: nextSeat?.isComputer ? "computer_answering" : "awaiting_answer",
+    phaseStartedAtMs: atMs,
+    replay: null,
+    computerIntent: null,
+    quizQuestionIndex: nextQuestionIndex,
+    quizQuestionStarterIndex: nextIndex,
+    quizAttemptedPlayerIds: [],
+    quizAnswerRevealed: false,
+    quizQuestionOpenedAtMs: atMs,
+  };
+}
+
+function resolveQuizAnswer(
+  state: CoinPusherMatchState,
+  playerId: string,
+  selectedIndex: number | null,
+  ctx: { seqStart: number; occurredAtMs: number; delay: number },
+): { nextState: CoinPusherMatchState; events: ArenaEventEnvelope[] } {
+  const question = currentQuizQuestion(state);
+  if (!quizEnabled(state) || !question) throw new Error("No active Drop Zone question");
+  const seat = activeSeat(state);
+  if (seat.playerId !== playerId) throw new Error("It is not your question to answer");
+  const attempted = state.quizAttemptedPlayerIds ?? [];
+  if (attempted.includes(playerId)) throw new Error("You have already answered this question");
+  const isCorrect = selectedIndex !== null && selectedIndex === question.correctIndex;
+
+  if (isCorrect) {
+    const nextState: CoinPusherMatchState = {
+      ...state,
+      phase: seat.isComputer ? "computer_aiming" : "awaiting_drop",
+      phaseStartedAtMs: ctx.occurredAtMs,
+      activePlayerIndex: state.activePlayerIndex,
+      dropsRemaining: 1,
+      quizAttemptedPlayerIds: [...attempted, playerId],
+      quizAnswerRevealed: true,
+      computerIntent: null,
+    };
+    return {
+      nextState: withComputerAimIfNeeded(nextState),
+      events: [
+        questionEvent(state, "question.answered", ctx.seqStart, ctx.occurredAtMs, {
+          playerId,
+          correct: true,
+          correctIndex: question.correctIndex,
+          awardedCoinPush: true,
+        }, ctx.delay),
+      ],
+    };
+  }
+
+  const nextAttempted = [...attempted, playerId];
+  const nextIndex = (state.activePlayerIndex + 1) % state.seats.length;
+  if (nextAttempted.length < state.seats.length) {
+    const nextSeat = state.seats[nextIndex];
+    const passed: CoinPusherMatchState = {
+      ...state,
+      activePlayerIndex: nextIndex,
+      phase: nextSeat?.isComputer ? "computer_answering" : "awaiting_opponent_answer",
+      phaseStartedAtMs: ctx.occurredAtMs,
+      quizAttemptedPlayerIds: nextAttempted,
+      quizAnswerRevealed: false,
+      computerIntent: null,
+    };
+    return {
+      nextState: passed,
+      events: [
+        questionEvent(state, "question.passed", ctx.seqStart, ctx.occurredAtMs, {
+          playerId,
+          passedToPlayerId: nextSeat?.playerId ?? null,
+        }, ctx.delay),
+      ],
+    };
+  }
+
+  const advanced = nextQuestionAfterBothMissed(state, state.activePlayerIndex, ctx.occurredAtMs);
+  if (advanced.status === "completed") {
+    const done = finishMatch(advanced, ctx.occurredAtMs, ctx.seqStart, ctx.delay);
+    return {
+      nextState: done.nextState,
+      events: [
+        questionEvent(state, "question.missed", ctx.seqStart, ctx.occurredAtMs, {
+          playerId,
+          correctIndex: question.correctIndex,
+          explanation: question.explanation ?? null,
+          nextQuestion: false,
+        }, ctx.delay),
+        ...done.events,
+      ],
+    };
+  }
+  return {
+    nextState: advanced,
+    events: [
+      questionEvent(state, "question.missed", ctx.seqStart, ctx.occurredAtMs, {
+        playerId,
+        correctIndex: question.correctIndex,
+        explanation: question.explanation ?? null,
+        nextQuestion: true,
+      }, ctx.delay),
+    ],
+  };
+}
+
 function advanceAfterResolvedDrop(state: CoinPusherMatchState, atMs: number): CoinPusherMatchState {
   const seat = activeSeat(state);
   const dropsRemaining = state.dropsRemaining;
@@ -490,22 +761,39 @@ function advanceAfterResolvedDrop(state: CoinPusherMatchState, atMs: number): Co
 
   const nextIndex = (state.activePlayerIndex + 1) % state.seats.length;
   const nextTurn = state.turnNumber + 1;
+  const nextQuestionIndex = (state.quizQuestionIndex ?? -1) + 1;
+  const quizEnabled = Boolean(state.quizQuestions?.length);
+  const quizDeckExhausted = quizEnabled && nextQuestionIndex >= (state.quizQuestions?.length ?? 0);
   const moved: CoinPusherMatchState = {
     ...state,
     turnsCompletedByPlayer,
     activePlayerIndex: nextIndex,
     turnNumber: nextTurn,
     turnId: `${state.matchId}:turn:${nextTurn}`,
-    dropsRemaining: state.rules.dropsPerTurn,
+    dropsRemaining: quizEnabled ? 1 : state.rules.dropsPerTurn,
     dropsUsedThisTurn: 0,
     turnPoints: 0,
     collectedThisTurn: [],
-    phase: state.seats[nextIndex]?.isComputer ? "computer_aiming" : "awaiting_drop",
+    phase: quizEnabled
+      ? state.seats[nextIndex]?.isComputer ? "computer_answering" : "awaiting_answer"
+      : state.seats[nextIndex]?.isComputer ? "computer_aiming" : "awaiting_drop",
     phaseStartedAtMs: atMs,
     replay: null,
     computerIntent: null,
+    ...(quizEnabled
+      ? {
+          quizQuestionIndex: nextQuestionIndex,
+          quizQuestionStarterIndex: nextIndex,
+          quizAttemptedPlayerIds: [],
+          quizAnswerRevealed: false,
+          quizQuestionOpenedAtMs: atMs,
+        }
+      : {}),
+    ...(quizDeckExhausted
+      ? { phase: "completed" as const, status: "completed" as const, winnerId: null }
+      : {}),
   };
-  return withComputerAimIfNeeded(moved);
+  return quizDeckExhausted ? moved : withComputerAimIfNeeded(moved);
 }
 
 function commitSimulation(
@@ -705,7 +993,19 @@ export function applyCoinPusherAction(
       turnsCompletedByPlayer: { ...state.turnsCompletedByPlayer, [seat.playerId]: 0 },
       openSeat: !filled,
       status: filled ? "live" : "waiting",
-      phase: filled ? "awaiting_drop" : "waiting",
+      phase: filled
+        ? quizEnabled(state) ? "awaiting_answer" : "awaiting_drop"
+        : "waiting",
+      ...(filled && quizEnabled(state)
+        ? {
+            quizQuestionIndex: 0,
+            quizQuestionStarterIndex: 0,
+            quizAttemptedPlayerIds: [],
+            quizAnswerRevealed: false,
+            quizQuestionOpenedAtMs: ctx.occurredAtMs,
+            dropsRemaining: 1,
+          }
+        : {}),
       phaseStartedAtMs: ctx.occurredAtMs,
       ranked: state.mode !== "solo" && state.mode !== "daily_tournament" && filled,
     };
@@ -729,7 +1029,46 @@ export function applyCoinPusherAction(
   }
 
   if (state.status !== "live") throw new Error("Drop Zone is waiting for players");
+
+  if (action.type === "answer_computer") {
+    const seat = activeSeat(state);
+    if (state.phase !== "computer_answering" || !seat.isComputer || seat.playerId !== action.playerId) {
+      throw new Error("The computer is not ready to answer");
+    }
+    return resolveQuizAnswer(state, seat.playerId, deterministicComputerAnswer(state, seat.playerId), {
+      seqStart: ctx.seqStart,
+      occurredAtMs: ctx.occurredAtMs,
+      delay,
+    });
+  }
+
   assertHumanSeat(state, action.playerId);
+
+  if (action.type === "submit_answer" || action.type === "timeout_answer") {
+    if (!quizEnabled(state)) throw new Error("Drop Zone quiz is not enabled for this match");
+    if (state.phase !== "awaiting_answer" && state.phase !== "awaiting_opponent_answer") {
+      throw new Error("The question is not accepting answers");
+    }
+    if (action.type === "submit_answer") {
+      const question = currentQuizQuestion(state);
+      if (!question || action.questionId !== question.questionId) {
+        throw new Error("That question has expired. Refresh the match.");
+      }
+      if (!Number.isInteger(action.selectedIndex) || action.selectedIndex < 0 || action.selectedIndex >= question.options.length) {
+        throw new Error("Choose one of the available answers");
+      }
+      return resolveQuizAnswer(state, action.playerId, action.selectedIndex, {
+        seqStart: ctx.seqStart,
+        occurredAtMs: ctx.occurredAtMs,
+        delay,
+      });
+    }
+    return resolveQuizAnswer(state, action.playerId, null, {
+      seqStart: ctx.seqStart,
+      occurredAtMs: ctx.occurredAtMs,
+      delay,
+    });
+  }
 
   if (action.type === "ack_simulation") {
     if (state.ackedSimulationIds.includes(action.simulationId)) {
@@ -842,15 +1181,28 @@ const COMPUTER_RELEASE_GRACE_MS = 8_000;
 export function dueDropZoneMaintenance(state: CoinPusherMatchState, nowMs: number): CoinPusherAction | null {
   const started = state.phaseStartedAtMs ?? 0;
   if (started <= 0 || state.status !== "live") return null;
-  const actorId = state.phase === "resolving" ? humanAckPlayerId(state) : state.seats.find((seat) => !seat.isComputer)?.playerId;
+  const actorId = state.phase === "resolving"
+    ? humanAckPlayerId(state)
+    : state.seats[state.activePlayerIndex]?.playerId ?? null;
   if (!actorId) return null;
   if (state.phase === "resolving" && state.replay) {
     const waitMs = Math.ceil(DEFAULT_TRAJECTORY_CONFIG.durationSeconds * 1000) + ACK_GRACE_MS;
     if (nowMs - started < waitMs) return null;
     return { type: "ack_simulation", playerId: actorId, simulationId: state.replay.simulationId };
   }
+  if (
+    state.phase === "awaiting_answer" ||
+    state.phase === "awaiting_opponent_answer"
+  ) {
+    if (nowMs - started >= QUESTION_ANSWER_TIMEOUT_MS) {
+      return { type: "timeout_answer", playerId: actorId };
+    }
+  }
+  if (state.phase === "computer_answering" && nowMs - started >= COMPUTER_ANSWER_GRACE_MS) {
+    return { type: "answer_computer", playerId: actorId };
+  }
   if (state.phase === "computer_aiming" && nowMs - started >= COMPUTER_RELEASE_GRACE_MS) {
-    return { type: "release_computer", playerId: actorId };
+    return { type: "release_computer", playerId: state.seats.find((seat) => !seat.isComputer)?.playerId ?? actorId };
   }
   return null;
 }
@@ -859,10 +1211,23 @@ export function dueDropZoneMaintenance(state: CoinPusherMatchState, nowMs: numbe
 export function projectCoinPusherState(
   state: CoinPusherMatchState,
   mode: "full_broadcast" | "low_data",
-): CoinPusherMatchState {
-  const { inviteCodeHash: _hidden, ...rest } = state;
-  if (mode === "low_data") return { ...rest, replay: null };
-  return rest;
+): ProjectedCoinPusherMatchState {
+  const {
+    inviteCodeHash: _hidden,
+    quizQuestions: _privateDeck,
+    quizQuestionStarterIndex: _privateStarter,
+    quizAttemptedPlayerIds: attempted = [],
+    ...rest
+  } = state;
+  const projected: ProjectedCoinPusherMatchState = {
+    ...rest,
+    quizEnabled: quizEnabled(state),
+    quizQuestionCount: state.quizQuestions?.length ?? 0,
+    activeQuizPlayerId: state.seats[state.activePlayerIndex]?.playerId ?? null,
+    lastIncorrectAnswererId: attempted[attempted.length - 1] ?? null,
+  };
+  if (mode === "low_data") return { ...projected, replay: null };
+  return projected;
 }
 
 export function coinPusherWinnerForPayout(state: CoinPusherMatchState): string | null {
