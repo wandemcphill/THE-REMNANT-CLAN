@@ -18,7 +18,7 @@ interface ReadinessRow {
   dbSwitch: string;
   financialSwitch: string;
   workerStatus: string;
-  status: "Verified" | "Partial (Free Only)" | "Blocked";
+  status: "Configured (Checks Only)" | "Partial (Free Only)" | "Blocked";
   blockers: string[];
 }
 
@@ -101,8 +101,8 @@ export default async function AdminReadinessPage() {
       envSwitch: envOk ? "Yes (1)" : "No (0)",
       dbSwitch: dbEnabled ? "Yes" : "No",
       financialSwitch: realEnv && dbLive ? "Yes" : `Paused (env=${realEnv ? 1 : 0}, db=${dbLive})`,
-      workerStatus: workerConfigured ? "Configured (trc-ajo-sweep)" : "Blocked",
-      status: !envOk || !dbEnabled ? "Blocked" : realEnv && dbLive ? "Verified" : "Partial (Free Only)",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: !envOk || !dbEnabled ? "Blocked" : realEnv && dbLive ? "Configured (Checks Only)" : "Partial (Free Only)",
       blockers,
     });
   }
@@ -126,8 +126,8 @@ export default async function AdminReadinessPage() {
       envSwitch: envOk ? "Yes (1)" : "No (0)",
       dbSwitch: dbOk && bucketOk ? "Yes" : "Partial",
       financialSwitch: purchEnv ? "Yes (1)" : "Paused (0)",
-      workerStatus: workerConfigured ? "Configured (trc-connections-sweep)" : "Blocked",
-      status: !envOk || !dbOk || !bucketOk ? "Blocked" : purchEnv && diditOk ? "Verified" : "Partial (Free Only)",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: !envOk || !dbOk || !bucketOk ? "Blocked" : purchEnv && diditOk ? "Configured (Checks Only)" : "Partial (Free Only)",
       blockers,
     });
   }
@@ -141,7 +141,7 @@ export default async function AdminReadinessPage() {
       dbSwitch: "Yes (clan_settings)",
       financialSwitch: finRes.data?.payment_mode ?? "paused",
       workerStatus: "N/A",
-      status: "Verified",
+      status: "Configured (Checks Only)",
       blockers: [],
     });
   }
@@ -163,8 +163,8 @@ export default async function AdminReadinessPage() {
       envSwitch: envOk ? "Yes (1)" : "No (0)",
       dbSwitch: dbEnabled ? "Yes" : "No",
       financialSwitch: realEnv && dbWager ? "Yes" : `Paused (env=${realEnv ? 1 : 0}, db=${dbWager})`,
-      workerStatus: workerConfigured ? "Configured (trc-board-games-sweep)" : "Blocked",
-      status: !envOk || !dbEnabled ? "Blocked" : realEnv && dbWager ? "Verified" : "Partial (Free Only)",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: !envOk || !dbEnabled ? "Blocked" : realEnv && dbWager ? "Configured (Checks Only)" : "Partial (Free Only)",
       blockers,
     });
   }
@@ -187,8 +187,8 @@ export default async function AdminReadinessPage() {
       envSwitch: envOk ? "Yes (1)" : "No (0)",
       dbSwitch: dbEnabled ? "Yes" : "No",
       financialSwitch: realEnv && dbPaid ? "Yes" : `Paused (env=${realEnv ? 1 : 0}, db=${dbPaid})`,
-      workerStatus: workerConfigured ? "Configured (trc-whot-sweep)" : "Blocked",
-      status: !envOk || !dbEnabled ? "Blocked" : realEnv && dbPaid ? "Verified" : "Partial (Free Only)",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: !envOk || !dbEnabled ? "Blocked" : realEnv && dbPaid ? "Configured (Checks Only)" : "Partial (Free Only)",
       blockers,
     });
   }
@@ -209,8 +209,8 @@ export default async function AdminReadinessPage() {
       envSwitch: envOk ? "Yes (1)" : "No (0)",
       dbSwitch: dbEnabled ? "Yes" : "No",
       financialSwitch: realEnv ? "Yes (1)" : "Paused (0)",
-      workerStatus: workerConfigured ? "Configured (trc-ludo-sweep)" : "Blocked",
-      status: !envOk || !dbEnabled ? "Blocked" : realEnv ? "Verified" : "Partial (Free Only)",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: !envOk || !dbEnabled ? "Blocked" : realEnv ? "Configured (Checks Only)" : "Partial (Free Only)",
       blockers,
     });
   }
@@ -235,8 +235,8 @@ export default async function AdminReadinessPage() {
       envSwitch: dbEnv && tournEnv ? "Yes (1)" : `Partial (DB=${dbEnv ? 1 : 0})`,
       dbSwitch: dbEnabled ? "Yes" : "No",
       financialSwitch: paidEnv && compEnv && dbPaid ? "Yes" : "Paused (Free Open)",
-      workerStatus: workerConfigured ? "Configured (trc-arena-sweep)" : "Blocked",
-      status: !dbEnv || !rngOk || !dbEnabled ? "Blocked" : paidEnv && dbPaid ? "Verified" : "Partial (Free Only)",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: !dbEnv || !rngOk || !dbEnabled ? "Blocked" : paidEnv && dbPaid ? "Configured (Checks Only)" : "Partial (Free Only)",
       blockers,
     });
   }
@@ -256,8 +256,8 @@ export default async function AdminReadinessPage() {
       envSwitch: paystackOk && koraOk ? "Yes (Both)" : paystackOk ? "Paystack Only" : "Missing",
       dbSwitch: `mode=${mode}`,
       financialSwitch: mode === "automatic" ? "Automatic" : mode,
-      workerStatus: workerConfigured ? "Configured (trc-wholesale-recover)" : "Blocked",
-      status: paystackOk && koraOk && mode !== "paused" ? "Verified" : "Blocked",
+      workerStatus: workerConfigured ? "Shared secret present" : "Shared secret missing",
+      status: paystackOk && koraOk && mode !== "paused" ? "Configured (Checks Only)" : "Blocked",
       blockers,
     });
   }
@@ -268,7 +268,7 @@ export default async function AdminReadinessPage() {
       <PageHeader
         eyebrow="Platform Owner · Launch Control"
         title="Launch Readiness & Feature Matrix"
-        description="Effective multi-layer readiness across Render environment variables, Supabase settings/storage, financial switches, and scheduled workers. Secrets are never displayed."
+        description="Configuration snapshot across Render variables, Supabase settings/storage, and finance switches. This page does not run live payment or Didit sandbox tests, verify scheduled-job health, or prove two-account gameplay. Secrets are never displayed."
       />
       <div className="trc-card overflow-x-auto rounded-2xl p-4">
         <table className="w-full min-w-[780px] text-left text-sm">
@@ -278,8 +278,8 @@ export default async function AdminReadinessPage() {
               <th className="py-2 pr-4">Env Switch</th>
               <th className="py-2 pr-4">DB Switch</th>
               <th className="py-2 pr-4">Financial Switch</th>
-              <th className="py-2 pr-4">Worker</th>
-              <th className="py-2 pr-4">Actual Status</th>
+              <th className="py-2 pr-4">Worker auth secret</th>
+              <th className="py-2 pr-4">Configuration Status</th>
               <th className="py-2">Exact Blockers</th>
             </tr>
           </thead>
@@ -298,7 +298,7 @@ export default async function AdminReadinessPage() {
                 <td className="py-3 pr-4">
                   <span
                     className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                      r.status === "Verified"
+                      r.status === "Configured (Checks Only)"
                         ? "bg-emerald-500/20 text-emerald-300"
                         : r.status === "Partial (Free Only)"
                           ? "bg-amber-500/20 text-amber-300"
