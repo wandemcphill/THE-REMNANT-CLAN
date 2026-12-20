@@ -137,7 +137,7 @@ export async function POST(
       matchId: challenge.arena_match_id,
       redirectTo:
         challenge.status === "started" || challenge.status === "completed"
-          ? resolveChallengeRedirect({
+          ? challenge.activity_redirect_to || resolveChallengeRedirect({
               gameType: challenge.game_type,
               mode: challenge.mode,
               arenaMatchId: challenge.arena_match_id,
@@ -241,7 +241,7 @@ export async function POST(
       // Another concurrent acceptor already filled & started it
       const { data: latest } = await svc
         .from("trc_challenges")
-        .select("status, arena_match_id")
+        .select("status, arena_match_id, activity_redirect_to")
         .eq("id", challenge.id)
         .maybeSingle();
       return NextResponse.json({
@@ -250,7 +250,7 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId: latest?.arena_match_id ?? null,
-        redirectTo: resolveChallengeRedirect({
+        redirectTo: latest?.activity_redirect_to || resolveChallengeRedirect({
           gameType: challenge.game_type,
           mode: challenge.mode,
           arenaMatchId: latest?.arena_match_id ?? null,
@@ -264,7 +264,7 @@ export async function POST(
       if (challenge.game_type === "box_battle") {
         await svc
           .from("trc_challenges")
-          .update({ status: "started" })
+          .update({ status: "started", activity_redirect_to: "/battles" })
           .eq("id", challenge.id);
         return NextResponse.json({
           ok: true,
@@ -288,7 +288,7 @@ export async function POST(
       if (launched) {
         await svc
           .from("trc_challenges")
-          .update({ status: "started", arena_match_id: launched.arenaMatchId })
+          .update({ status: "started", arena_match_id: launched.arenaMatchId, activity_redirect_to: launched.redirectTo })
           .eq("id", challenge.id);
 
         await Promise.all(
@@ -409,9 +409,12 @@ export async function POST(
         });
       }
 
+      const matchRedirectTo = penaltyChallenge
+        ? `/penalty-clash/matches/${matchId}`
+        : `/arena/${matchId}`;
       await svc
         .from("trc_challenges")
-        .update({ status: "started", arena_match_id: matchId })
+        .update({ status: "started", arena_match_id: matchId, activity_redirect_to: matchRedirectTo })
         .eq("id", challenge.id);
 
       // Notify participants other than caller
@@ -438,7 +441,7 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId,
-        redirectTo: penaltyChallenge ? `/penalty-clash/matches/${matchId}` : `/arena/${matchId}`,
+        redirectTo: matchRedirectTo,
       });
     } catch (err) {
       // Revert clean state so another player can join once service recovers
@@ -449,7 +452,7 @@ export async function POST(
         .eq("user_id", user.id);
       await svc
         .from("trc_challenges")
-        .update({ status: "open" })
+        .update({ status: "open", activity_redirect_to: null })
         .eq("id", challenge.id)
         .eq("status", "full");
       return arenaStorageUnavailableResponse(err);
