@@ -85,8 +85,13 @@ export function resolveBroadcastPose(params: {
 
   switch (activeRig) {
     case "entrance_cam":
-      outPos.set(playerPos.x + 1.85, ringSurfaceY + 1.75, playerPos.z + 2.75);
-      outLook.set(playerPos.x, ringSurfaceY + 1.25, playerPos.z);
+      // Establish the shared ring first; do not crop the opposing corner out of the entrance shot.
+      outPos.set(
+        midX + (isPortrait ? 1.1 : 2.0),
+        ringSurfaceY + (isPortrait ? 4.4 : 3.2),
+        midZ + (isPortrait ? 8.2 : 6.8),
+      );
+      outLook.set(midX, ringSurfaceY + 1.22, midZ);
       break;
     case "knockdown_cam":
       outPos.set(midX + px * (isPortrait ? 3.8 : 2.95), ringSurfaceY + 1.22, midZ + pz * (isPortrait ? 3.8 : 2.95));
