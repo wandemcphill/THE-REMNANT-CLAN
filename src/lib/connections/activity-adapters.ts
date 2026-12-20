@@ -11,7 +11,7 @@ import { drawPackQuestions } from "@/lib/quiz-packs/service";
 import type { QuizPackId } from "@/lib/quiz-packs/types";
 
 export interface LaunchedChatSession {
-  /** Authoritative room/match/tournament ID stored on trc_challenges.arena_match_id (when UUID) or null. */
+  /** ID only when the launched session is actually backed by public.trc_arena_matches; native room IDs stay in their own engine tables. */
   arenaMatchId: string | null;
   /** Exact route where both participants enter the same shared session. */
   redirectTo: string;
