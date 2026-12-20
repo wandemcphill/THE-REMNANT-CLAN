@@ -1,0 +1,222 @@
+[
+  {
+    "sourceId": "unsd-m49",
+    "publisher": "United Nations Statistics Division (UNSD)",
+    "title": "Standard Country or Area Codes for Statistical Use (M49)",
+    "url": "https://unstats.un.org/unsd/methodology/m49/",
+    "licence": "UN Open Data Terms of Use",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "United Nations Statistics Division — M49 Methodology"
+  },
+  {
+    "sourceId": "un-wpp-2024",
+    "publisher": "United Nations Department of Economic and Social Affairs (UN DESA)",
+    "title": "World Population Prospects 2024 Revision",
+    "url": "https://population.un.org/wpp/",
+    "licence": "CC BY 3.0 IGO",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "UN DESA Population Division — World Population Prospects 2024"
+  },
+  {
+    "sourceId": "un-wup-2018-2024",
+    "publisher": "United Nations Population Division",
+    "title": "World Urbanization Prospects & City Population Compendium",
+    "url": "https://population.un.org/wup/",
+    "licence": "CC BY 3.0 IGO",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "UN Population Division — World Urbanization Prospects"
+  },
+  {
+    "sourceId": "world-bank-meta",
+    "publisher": "World Bank Group",
+    "title": "World Bank Country Metadata & Development Indicators",
+    "url": "https://data.worldbank.org/",
+    "licence": "CC BY 4.0",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "World Bank Open Data"
+  },
+  {
+    "sourceId": "national-constitutions",
+    "publisher": "Constitute Project & National Official Gazettes",
+    "title": "Official Constitutional Provisions (Capitals, Languages & Heads of State)",
+    "url": "https://www.constituteproject.org/",
+    "licence": "CC BY-NC-SA 4.0 / Public Official Texts",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "official-reference",
+    "attribution": "National Constitutions & Official State Records"
+  },
+  {
+    "sourceId": "iso-3166",
+    "publisher": "International Organization for Standardization (ISO)",
+    "title": "ISO 3166-1 Country Codes (Alpha-2, Alpha-3, Numeric)",
+    "url": "https://www.iso.org/iso-3166-country-codes.html",
+    "licence": "ISO Public Code List Reference",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "official-reference",
+    "attribution": "ISO 3166 Maintenance Agency"
+  },
+  {
+    "sourceId": "glottolog-5",
+    "publisher": "Max Planck Institute for Evolutionary Anthropology",
+    "title": "Glottolog 5.0 Language Family & Classification Database",
+    "url": "https://glottolog.org/",
+    "licence": "CC BY 4.0",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "Hammarström et al. — Glottolog 5.0 (CC BY 4.0)"
+  },
+  {
+    "sourceId": "unesco-whc",
+    "publisher": "UNESCO World Heritage Centre",
+    "title": "World Heritage List & Intangible Cultural Heritage Register",
+    "url": "https://whc.unesco.org/en/list/",
+    "licence": "CC BY-SA 3.0 IGO",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "UNESCO World Heritage Centre"
+  },
+  {
+    "sourceId": "smithsonian-gvp",
+    "publisher": "Smithsonian Institution",
+    "title": "Global Volcanism Program — Volcanoes of the World",
+    "url": "https://volcano.si.edu/",
+    "licence": "Smithsonian Open Access / CC0",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "Smithsonian Institution Global Volcanism Program"
+  },
+  {
+    "sourceId": "usgs-hydro-geo",
+    "publisher": "U.S. Geological Survey & International Hydrographic Organization",
+    "title": "Global Physiographic, Mountain, River & Ocean Reference Data",
+    "url": "https://www.usgs.gov/",
+    "licence": "Public Domain (U.S. Government Works)",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "USGS & IHO Global Geography Reference"
+  },
+  {
+    "sourceId": "iupac-periodic",
+    "publisher": "International Union of Pure and Applied Chemistry (IUPAC)",
+    "title": "IUPAC Periodic Table of the Elements & Standard Atomic Weights",
+    "url": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+    "licence": "IUPAC Open Educational Reference",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "IUPAC Periodic Table of Elements"
+  },
+  {
+    "sourceId": "nasa-esa-astro",
+    "publisher": "NASA & European Space Agency (ESA)",
+    "title": "Planetary Fact Sheets, Deep-Space Missions & Astronomical Catalogues",
+    "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+    "licence": "Public Domain (NASA) / CC BY-SA 3.0 IGO (ESA)",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "NASA Planetary Fact Sheets & ESA Archives"
+  },
+  {
+    "sourceId": "nobel-archive",
+    "publisher": "The Nobel Foundation",
+    "title": "Official Nobel Prize Laureates Archive (1901–2024)",
+    "url": "https://www.nobelprize.org/prizes/",
+    "licence": "Public Historical Record Reference",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "The Nobel Foundation Official Archive"
+  },
+  {
+    "sourceId": "fifa-caf-uefa",
+    "publisher": "FIFA, CAF, UEFA & CONMEBOL",
+    "title": "Official International & Club Football Competition Archives",
+    "url": "https://www.fifa.com/tournaments",
+    "licence": "Public Historical Sports Record",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "FIFA / CAF / UEFA Official Tournament Records"
+  },
+  {
+    "sourceId": "ioc-sports-records",
+    "publisher": "International Olympic Committee & World Athletics",
+    "title": "Olympic Games Host Archive & Official International Sports Records",
+    "url": "https://olympics.com/en/olympic-games",
+    "licence": "Public Historical Sports Record",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "IOC & World Athletics Official Records"
+  },
+  {
+    "sourceId": "bible-canon-public",
+    "publisher": "Public Domain Biblical Canon (KJV / WEB / Historical Reference)",
+    "title": "Canonical 66-Book Old & New Testament Scripture Index",
+    "url": "https://worldenglish.bible/",
+    "licence": "Public Domain (CC0)",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "Public Domain Canonical Scripture Reference"
+  },
+  {
+    "sourceId": "nigeria-official-records",
+    "publisher": "Federal Republic of Nigeria & Lagos State Archives",
+    "title": "Nigerian States, Civic Constitutions, Heritage & Lagos Cultural Directory",
+    "url": "https://nigeria.gov.ng/",
+    "licence": "Public Official Civic Record",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "Federal Republic of Nigeria & Lagos State Cultural Records"
+  },
+  {
+    "sourceId": "acm-ieee-ietf",
+    "publisher": "ACM, IEEE, IETF & Open Computing History Archives",
+    "title": "RFC Standards, Programming Language History, Turing Awards & Gaming Archives",
+    "url": "https://www.rfc-editor.org/",
+    "licence": "IETF Open Standards / Public Technical Record",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "IETF RFCs, ACM Turing Archive & Computing History"
+  },
+  {
+    "sourceId": "cinema-music-archives",
+    "publisher": "AMPAS, Recording Academy, AMVCA, Headies & African Cultural Archives",
+    "title": "Global Cinema, Nollywood, Afrobeats & Pop Culture Historical Records",
+    "url": "https://www.oscars.org/oscars/ceremonies",
+    "licence": "Public Historical Cultural Record",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "AMPAS, Recording Academy, AMVCA & Headies Archives"
+  },
+  {
+    "sourceId": "world-history-archives",
+    "publisher": "UNESCO General History of Africa & World Historical Chronologies",
+    "title": "Verified World & African Civilisations, Treaties & Independence Chronology",
+    "url": "https://www.unesco.org/en/general-history-africa",
+    "licence": "CC BY-SA 3.0 IGO",
+    "dataYear": 2024,
+    "ingestedAt": "2026-12-19",
+    "verificationStatus": "verified",
+    "attribution": "UNESCO General History of Africa & Historical Reference Archives"
+  }
+]

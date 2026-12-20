@@ -1,4 +1,4 @@
-// Proves TRC migration 20261381 (Central Age Attestation & Public Connections Preview Opt-In):
+// Proves TRC migration 20261392 (Central Age Attestation & Public Connections Preview Opt-In):
 //  - Canonical table `trc_account_age_attestations` & immutable `trc_account_age_audit_logs`
 //  - Client-role (anon / authenticated) denial via RLS + REVOKE
 //  - No self-resolution constraint (`resolved_by <> user_id`)
@@ -19,7 +19,7 @@ if (!["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname)) {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MIGRATION_SQL = fs.readFileSync(
-  path.join(ROOT, "supabase", "migrations", "20261381_trc_central_age_and_public_discovery.sql"),
+  path.join(ROOT, "supabase", "migrations", "20261392_trc_central_age_and_public_discovery.sql"),
   "utf8",
 );
 

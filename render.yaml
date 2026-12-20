@@ -89,3 +89,16 @@ services:
         value: "1"
       - key: TRC_AJO_REAL_VALUE
         value: "0"
+      # TRC Quiz Arena Tournaments. Free tournaments enabled; real coin entry & payouts ship fail-closed (0).
+      - key: QUIZ_TOURNAMENTS_ENABLED
+        value: "1"
+      - key: QUIZ_TOURNAMENT_PAID_ENTRY_ENABLED
+        value: "0"
+      - key: QUIZ_TOURNAMENT_PAYOUTS_ENABLED
+        value: "0"
+      - key: QUIZ_TOURNAMENT_COMPLIANCE_APPROVED
+        value: "0"
+      - key: QUIZ_TOURNAMENT_ALLOWED_JURISDICTIONS
+        value: ""
+      - key: QUIZ_TOURNAMENT_ROOM_CODE_PEPPER
+        generateValue: true

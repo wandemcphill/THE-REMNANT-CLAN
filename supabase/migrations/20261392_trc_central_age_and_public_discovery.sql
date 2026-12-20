@@ -242,7 +242,7 @@ begin
         'conflict_detected',
         null,
         'conflict_pending_review',
-        'migration_20261381',
+        'migration_20261392',
         'Legacy Connections and JAPA DOB records disagree',
         jsonb_build_object('has_connections_dob', true, 'has_japa_dob', true)
       );

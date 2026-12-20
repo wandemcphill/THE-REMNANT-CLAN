@@ -25,7 +25,7 @@ import { EmptyState } from "@/components/ui/StatePrimitives";
 type FilterId = "all" | GameCategory | "guest" | "account";
 
 const FILTERS: ReadonlyArray<{ id: FilterId; label: string }> = [
-  { id: "all", label: "All 9 Games" },
+  { id: "all", label: "All 10 Games" },
   { id: "board-card", label: "Board & Card" },
   { id: "arcade-sport", label: "Arcade & Sport" },
   { id: "3d-world", label: "3D & Worlds" },
@@ -75,12 +75,12 @@ export function GamesCatalogueClient({
               <Gamepad2 className="h-3.5 w-3.5" /> TRC Games Hub
             </span>
             <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-white leading-[1.06]">
-              9 Playable Games.{" "}
+              10 Playable Games.{" "}
               <span className="text-[#5C8EFF]">Zero Fillers.</span>
             </h1>
             <p className="text-sm sm:text-base text-[#C9D6EE] leading-relaxed">
-              Explore every operational non-quiz game inside The Remnant Clan — from 3D
-              Nigerian classics like Ludo 3D, WHOT Arena, and Lagos Property Tycoon to
+              Explore every operational game inside The Remnant Clan — from TRC Quiz Arena
+              and 3D Nigerian classics like Ludo 3D, WHOT Arena, and Lagos Property Tycoon to
               Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Danfo, and JAPA.
             </p>
           </div>
@@ -215,7 +215,10 @@ function GameCard({
   const style = ACCENT_STYLES[game.accent];
   const needsLoginToEnter =
     !isAuthenticated &&
-    (game.id === "danfo" || game.id === "japa" || game.id === "penalty-clash");
+    (game.id === "danfo" ||
+      game.id === "japa" ||
+      game.id === "penalty-clash" ||
+      game.id === "boxing");
 
   return (
     <article className="trc-product-card flex flex-col overflow-hidden rounded-3xl">

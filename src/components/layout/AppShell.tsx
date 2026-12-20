@@ -270,7 +270,7 @@ export function AppShell({
                     Play &amp; Experience
                   </p>
                   <ul className="mt-3 space-y-2">
-                    <li><Link href="/games" className="hover:text-white transition">Games Hub (9 Titles)</Link></li>
+                    <li><Link href="/games" className="hover:text-white transition">Games Hub (10 Titles)</Link></li>
                     <li><Link href="/quizzes" className="hover:text-white transition">Quiz &amp; 18-Field Practice</Link></li>
                     <li><Link href="/chase" className="hover:text-white transition">CHASE Trivia Pursuit</Link></li>
                     <li><Link href="/connections" className="hover:text-white transition">Connections (18+)</Link></li>

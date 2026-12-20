@@ -33,9 +33,9 @@ export const TRC_PRIMARY_DESTINATIONS: readonly ProductDestination[] = [
     shortLabel: "Games",
     href: "/games",
     accent: "electric",
-    tagline: "9 Playable TRC Originals & Tabletop Classics",
+    tagline: "11 Playable TRC Originals & Tabletop Classics",
     summary:
-      "Play Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Danfo, and JAPA.",
+      "Play TRC Quiz Arena, Ludo 3D, Lagos Property Tycoon, WHOT Arena, Scrabble, Checkers, Drop Zone, Penalty Clash, TRC Boxing Championship, TRC Danfo, and JAPA.",
     matchPrefixes: [
       "/games",
       "/danfo",
@@ -195,8 +195,10 @@ export type GameVisualKey =
   | "checkers"
   | "drop-zone"
   | "penalty-clash"
+  | "boxing"
   | "danfo"
-  | "japa";
+  | "japa"
+  | "trc-quiz-arena";
 
 export interface TrcGameCatalogItem {
   id: GameVisualKey;
@@ -419,6 +421,33 @@ export const TRC_GAMES_CATALOG: readonly TrcGameCatalogItem[] = [
     assetImage: "/gift-engine/gifts/top-corner-football.webp",
   },
   {
+    id: "boxing",
+    title: "TRC Boxing Championship",
+    subtitle: "3D Ring Combat & Career",
+    href: "/games/boxing",
+    category: "arcade-sport",
+    categoryLabel: "3D Sports",
+    accent: "gold",
+    players: "Solo Career, CPU & Brackets",
+    modes: [
+      "CPU Championship Bouts",
+      "3 Saved Boxers",
+      "Gym Training & Techniques",
+      "Equalised & Open Brackets",
+      "TRC Boxing Shop",
+    ],
+    description:
+      "Realistic 3D championship boxing inside a competition TRC ring featuring custom male & female fighters, Orthodox and Southpaw stances, 5 fighting styles, gym progression, and permanent fight records.",
+    accessLabel: "TRC Account Required",
+    guestPlayable: false,
+    requiresSignIn: true,
+    platformNotes: ["Desktop & Mobile WebGL 2", "Low / Medium / High quality tiers"],
+    economyNote:
+      "Free career & CPU bouts; live TRC Coin shop purchasing remains strictly feature-gated until verified.",
+    featured: true,
+    ctaLabel: "Enter The Ring",
+  },
+  {
     id: "danfo",
     title: "TRC Danfo",
     subtitle: "Lagos Transport Career Sim",
@@ -477,6 +506,39 @@ export const TRC_GAMES_CATALOG: readonly TrcGameCatalogItem[] = [
     economyNote: "Strictly isolated world economy — zero connection to TRC Coins.",
     featured: true,
     ctaLabel: "Open JAPA (18+ Desktop)",
+  },
+  {
+    id: "trc-quiz-arena",
+    title: "TRC Quiz Arena",
+    subtitle: "3-Mode Trivia Stage & Multiplayer Tournaments",
+    href: "/games/trc-quiz-arena",
+    secondaryHref: "/games/trc-quiz-arena/tournaments",
+    secondaryLabel: "Tournament Hub",
+    category: "board-card",
+    categoryLabel: "Game Show & Tournaments",
+    accent: "gold",
+    players: "Solo vs AI or Up to 60 in Tournaments",
+    modes: [
+      "Speed Challenge (Simultaneous Race · No Skip)",
+      "Risk & Reward (Answer or Skip)",
+      "Elada Match — Ladder Match (12-Rung Briefcase Climb)",
+      "Multiplayer Elimination Tournaments (1v1, 3P, 4P & 6P)",
+    ],
+    description:
+      "Choose your competitive style: answer fastest in Speed Challenge, take calculated risks in Risk & Reward, or climb the 12-rung tower in Elada Match — Ladder Match across 22,000+ verified global & Nigerian questions.",
+    accessLabel: "Guest Quick Play · TRC Sign-In for History & Tournaments",
+    guestPlayable: true,
+    requiresSignIn: false,
+    platformNotes: [
+      "3D WebGL Game-Show Stage with automatic architectural fallback",
+      "Unified universal speed scoring (+200 max / −150 wrong) across all 3 formats",
+      "Works on mobile touch & desktop keyboard",
+    ],
+    economyNote:
+      "Solo & guest play are free mock-only rounds; free multiplayer tournaments run live while paid coin entries stay compliance-disabled.",
+    featured: true,
+    ctaLabel: "PLAY NOW",
+    assetImage: "/games/trc-quiz-arena/images/ara_host_chidi_1797640181089.jpg",
   },
 ] as const;
 

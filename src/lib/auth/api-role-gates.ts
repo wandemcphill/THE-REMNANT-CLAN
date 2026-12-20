@@ -219,6 +219,48 @@ export const SENSITIVE_API_ROLE_MATRIX = [
     privilege: "clan_admin" as const,
   },
   {
+    id: "quiz-arena.admin.read",
+    method: "GET",
+    path: "/api/admin/quiz-arena",
+    privilege: "clan_staff" as const,
+  },
+  {
+    id: "quiz-arena.admin.write",
+    method: "POST",
+    path: "/api/admin/quiz-arena",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.read",
+    method: "GET",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.settings",
+    method: "PUT",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.catalog",
+    method: "PATCH",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.admin.actions",
+    method: "POST",
+    path: "/api/admin/boxing",
+    privilege: "clan_admin" as const,
+  },
+  {
+    id: "boxing.championship.admin",
+    method: "PUT",
+    path: "/api/boxing/championship",
+    privilege: "clan_admin" as const,
+  },
+  {
     id: "admin.asset-health.read",
     method: "GET",
     path: "/api/admin/asset-health",

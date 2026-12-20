@@ -22,7 +22,7 @@ describe("TRC product-first catalog integrity", () => {
     ]);
   });
 
-  it("lists all 9 genuine operational non-quiz games and never advertises a fabricated Jackpot game", () => {
+  it("lists all 11 genuine operational games and never advertises a fabricated Jackpot game", () => {
     const ids = TRC_GAMES_CATALOG.map((g) => g.id);
     expect(ids).toEqual([
       "ludo",
@@ -32,8 +32,10 @@ describe("TRC product-first catalog integrity", () => {
       "checkers",
       "drop-zone",
       "penalty-clash",
+      "boxing",
       "danfo",
       "japa",
+      "trc-quiz-arena",
     ]);
 
     const serialized = JSON.stringify({
