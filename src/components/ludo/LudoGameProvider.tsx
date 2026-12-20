@@ -16,7 +16,7 @@ interface LudoSessionContextValue {
   status: SessionStatus;
   /** True once the Godot iframe completed the HOST_INIT handshake. */
   gameReady: boolean;
-  /** False until the player's owned themes have been loaded (the frame is mounted after this). */
+  /** False until the optional theme lookup has settled or reached its boot timeout. */
   bootReady: boolean;
   settings: LudoClientSettings;
   updateSettings: (patch: Partial<LudoClientSettings>) => void;
@@ -77,7 +77,7 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
 
     void (async () => {
       // Theme catalogue is optional for boot: never let an unavailable API keep the Godot iframe
-      // from mounting. The game has local starter themes and can hydrate server-owned themes later.
+      // from mounting. The game can start immediately with its bundled starter themes.
       let themeTimeout: ReturnType<typeof window.setTimeout> | undefined;
       const themeTimeoutResult: Awaited<ReturnType<LudoApi["themes"]>> = await Promise.race([
         api.themes(),
