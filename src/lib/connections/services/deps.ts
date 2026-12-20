@@ -33,12 +33,30 @@ export interface ImageProcessor {
 }
 
 export interface DiditSession { sessionId: string; url: string }
+export interface DiditDecision {
+  sessionId: string;
+  status: string;
+  vendorData: string | null;
+  decisionReason?: string | null;
+}
 export interface DiditProvider {
   configured(): boolean;
   createSession(input: { userId: string; callbackUrl: string }): Promise<DiditSession>;
+  getDecision?(sessionId: string): Promise<DiditDecision | null>;
 }
 
-export interface ChallengeGame { gameType: string; label: string; modes: Array<{ id: string; label: string; maxPlayers: number }> }
+export interface ChallengeGame {
+  gameType: string;
+  category?: "games" | "quizzes";
+  groupLabel?: string;
+  label: string;
+  description?: string;
+  mainHubRoute?: string;
+  accent?: string;
+  assetImage?: string;
+  entryType?: "free";
+  modes: Array<{ id: string; label: string; maxPlayers: number }>;
+}
 export interface ChallengeGateway {
   games(): ChallengeGame[];
   create(input: { creatorId: string; targetUserId: string; gameType: string; mode: string; message: string; expiresHours: number }): Promise<{ id: string; token: string; path: string }>;

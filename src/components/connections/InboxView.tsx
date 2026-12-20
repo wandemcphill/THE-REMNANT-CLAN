@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Gamepad2 } from "lucide-react";
 import { del, errMsg, get, post, rows, PILLAR_LABEL, type MediaView, type Pillar } from "./api";
 import { ChatPanel } from "./ChatPanel";
-import { btnDanger, btnQuiet, Chip, MediaTile, Notice } from "./ui";
+import { btnDanger, btnPrimary, btnQuiet, Chip, MediaTile, Notice } from "./ui";
 
 interface MatchItem { matchId: string; pillar: string; createdAt: number; other: { userId: string; displayName: string; age: number; verified: boolean; cover: MediaView | null } }
 
@@ -12,6 +13,7 @@ export function InboxView({ activeMatchId }: { activeMatchId?: string }) {
   const [list, setList] = useState<MatchItem[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [playOpen, setPlayOpen] = useState(false);
   const load = useCallback(() => get<{ data?: MatchItem[]; items?: MatchItem[] }>("matches").then((r) => setList(rows(r))).catch((e) => setErr(errMsg(e))), []);
   useEffect(() => { void load(); }, [load]);
   const active = list?.find((m) => m.matchId === activeMatchId);
@@ -55,6 +57,10 @@ export function InboxView({ activeMatchId }: { activeMatchId?: string }) {
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold">{active.other.displayName}</h2>
               <div className="flex flex-wrap gap-2">
+                <button type="button" className={`${btnPrimary} inline-flex items-center gap-1.5`} onClick={() => setPlayOpen(true)}>
+                  <Gamepad2 className="h-4 w-4" />
+                  <span>Play</span>
+                </button>
                 <Link href="/connections/inbox" className={`${btnQuiet} lg:hidden`}>Back</Link>
                 <button className={btnQuiet} onClick={() => reveal(true)}>Reveal my photos</button>
                 <button className={btnQuiet} onClick={() => reveal(false)}>Hide again</button>
@@ -62,7 +68,12 @@ export function InboxView({ activeMatchId }: { activeMatchId?: string }) {
               </div>
             </div>
             {info ? <div className="mb-2"><Notice kind="success">{info}</Notice></div> : null}
-            <ChatPanel matchId={active.matchId} otherName={active.other.displayName} />
+            <ChatPanel
+              matchId={active.matchId}
+              otherName={active.other.displayName}
+              playOpenExternal={playOpen}
+              onPlayOpenExternalChange={setPlayOpen}
+            />
           </>
         ) : activeMatchId && list ? <Notice kind="warning">This connection is no longer active.</Notice>
           : <div className="hidden rounded-2xl border border-dashed border-[var(--trc-border-strong)] p-8 text-center text-sm text-[var(--trc-ink-muted)] lg:block">Pick a connection to start chatting.</div>}

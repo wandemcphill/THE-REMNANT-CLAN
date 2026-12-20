@@ -202,7 +202,7 @@ describe("In-chat quiz / game challenges", () => {
 
   it("proposes from the chat, creates the platform challenge, posts a card and notifies the other member", async () => {
     const { a, b, matchId } = await pair();
-    expect((await w.ok(a, "GET", "challenge-games")).games[0].gameType).toBe("quiz_arena");
+    expect((await w.ok(a, "GET", "challenge-games")).games.some((g: { gameType: string }) => g.gameType === "quiz_arena")).toBe(true);
     const r = await propose(a, matchId);
     expect(r.status).toBe(200);
     expect(w.challengeLog).toHaveLength(1);

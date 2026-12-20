@@ -36,47 +36,57 @@ services:
         sync: false
       - key: TRC_FINANCE_WORKER_SECRET
         sync: false
+      # TRC Coin wholesale payment providers — server-only secrets (set in Render Dashboard).
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: KORAPAY_SECRET_KEY
+        sync: false
+      - key: KORAPAY_WEBHOOK_SECRET
+        sync: false
+      # Live Arena persistence (requires TRC_ARENA_RNG_SALT + Supabase Arena schema).
       - key: TRC_ARENA_DB_ENABLED
-        value: "0"
+        value: "1"
       - key: TRC_ARENA_REHEARSAL_MODE
         value: "0"
-      # Lagos Property Tycoon. Real-value (TRC Coin escrow/prize) modes stay OFF until finance sign-off.
+      # Lagos Property Tycoon. Public/free gameplay enabled; real-value (TRC Coin escrow/prize) stays owner-controlled.
       - key: TRC_PROPERTY_TYCOON_ENABLED
-        value: "0"
+        value: "1"
       - key: TRC_PROPERTY_TYCOON_REAL_VALUE
         value: "0"
       - key: TRC_PROPERTY_TYCOON_SESSION_SECRET
         generateValue: true
-      # Ludo 3D. Off until the owner flips it; paid features (fees, theme purchases) additionally need REAL_VALUE=1 after finance sign-off.
+      # Ludo 3D (Classic 1-die & Naija 2-dice). Public/free gameplay enabled; real-value fees/themes stay owner-controlled.
       # Turn timers and disconnect forfeits are driven by .github/workflows/trc-ludo-sweep.yml (POST /api/ludo/process-due).
       - key: TRC_LUDO_ENABLED
-        value: "0"
+        value: "1"
       - key: TRC_LUDO_REAL_VALUE
         value: "0"
       - key: TRC_LUDO_SESSION_SECRET
         generateValue: true
-      # TRC WHOT ARENA. Off until the owner flips it. TRC_ARENA_DB_ENABLED=1 is needed for persistent (Supabase) tables.
-      # Paid tables additionally need TRC_WHOT_REAL_VALUE=1 after finance/legal sign-off AND DB settings paid_enabled=true
-      # AND a staff-recorded age + jurisdiction clearance per player. Commission is a fixed 10% in code.
+      # TRC WHOT ARENA. Public/free gameplay enabled; paid tables need TRC_WHOT_REAL_VALUE=1 + DB paid_enabled=true + player clearance.
       # Turn timers, forfeits, queue expiry and refund/payout retries run via .github/workflows/trc-whot-sweep.yml (POST /api/whot/process-due).
       - key: TRC_WHOT_ENABLED
-        value: "0"
+        value: "1"
       - key: TRC_WHOT_REAL_VALUE
         value: "0"
       - key: TRC_WHOT_SESSION_SECRET
         generateValue: true
-      # TRC Board Games (Scrabble & Checkers, see docs/engineering/BOARD_GAMES.md). Ships OFF.
+      # TRC Board Games (Scrabble & Checkers/Draughts). Free play enabled; real-value wagers stay owner-controlled.
       - key: TRC_BOARD_GAMES_ENABLED
-        value: "0"
+        value: "1"
       - key: TRC_BOARD_GAMES_REAL_VALUE
         value: "0"
-      # TRC Connections (Love, Friends, Requests, Nikah, Introductions, Blueprint). Off until the owner flips it.
+      # TRC Connections (Love, Friends, Requests, Nikah, Introductions, Blueprint). Public discovery & member experience enabled.
       # Paid products (TRC Coin) additionally need TRC_CONNECTIONS_PURCHASES=1 after finance sign-off.
       # Blueprint Watch jobs and digests run via .github/workflows/trc-connections-sweep.yml (POST /api/connections/process-due).
       - key: TRC_CONNECTIONS_ENABLED
-        value: "0"
+        value: "1"
       - key: TRC_CONNECTIONS_PURCHASES
         value: "0"
+      - key: TRC_CONNECTIONS_MEDIA_BUCKET
+        value: "connections-private"
+      - key: DIDIT_BASE_URL
+        value: "https://verification.didit.me"
       - key: DIDIT_API_KEY
         sync: false
       - key: DIDIT_WEBHOOK_SECRET

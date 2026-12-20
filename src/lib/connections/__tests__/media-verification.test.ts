@@ -238,4 +238,22 @@ describe("Verification (Didit + manual fallback)", () => {
     expect(w.store.all("verifications")[0]).toMatchObject({ reviewerId: staff.id });
     expect(w.store.all("audit").some((x) => x.action.startsWith("verification_"))).toBe(true);
   });
+
+  it("callback refresh without a valid provider decision never approves the account", async () => {
+    const a = await w.member(1);
+    await sessionOf(a);
+    const refreshed = await w.ok(a, "POST", "verification/refresh");
+    expect(refreshed).toMatchObject({ status: "pending", verified: false });
+    expect((await w.ok(a, "GET", "me")).verified).toBe(false);
+  });
+
+  it("deduplicates webhooks sharing the same provider event_id", async () => {
+    const a = await w.member(1);
+    const sid = await sessionOf(a);
+    const raw1 = JSON.stringify({ event_id: "evt_123", session_id: sid, status: "Approved", vendor_data: a, created_at: 1 });
+    const raw2 = JSON.stringify({ event_id: "evt_123", session_id: sid, status: "Approved", vendor_data: a, created_at: 2 });
+    expect((await handleDiditWebhook(w.deps, raw1, signed(raw1), SECRET)).body).toMatchObject({ ok: true, status: "verified" });
+    expect((await handleDiditWebhook(w.deps, raw2, signed(raw2), SECRET)).body).toMatchObject({ ok: true, duplicate: true });
+    expect(w.store.all("webhookEvents")).toHaveLength(1);
+  });
 });

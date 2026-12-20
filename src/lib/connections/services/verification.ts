@@ -56,7 +56,7 @@ export function mapDiditStatus(s: string): VerificationStatus {
     case "approved": return "verified";
     case "declined": return "rejected";
     case "in review": case "in_review": return "manual_review";
-    case "expired": case "abandoned": return "expired";
+    case "expired": case "abandoned": case "cancelled": case "canceled": return "expired";
     case "failed": return "failed";
     default: return "pending";
   }
@@ -108,8 +108,16 @@ export async function handleDiditWebhook(deps: Deps, rawBody: string, headers: W
   const sessionId = typeof p.session_id === "string" ? p.session_id : null;
   const rawStatus = typeof p.status === "string" ? p.status : "";
   if (!sessionId || !rawStatus) return { status: 400, body: { ok: false, error: "malformed" } };
-  // Idempotency + replay ledger: the same delivery (identical body) is processed exactly once.
-  const eventId = `didit:${sessionId}:${rawStatus.toLowerCase()}:${createHash("sha256").update(rawBody).digest("hex").slice(0, 24)}`;
+  // Idempotency + replay ledger: prefer provider event_id when present, otherwise deterministic body hash.
+  const providerEventKey =
+    typeof p.event_id === "string" && p.event_id.trim()
+      ? p.event_id.trim()
+      : typeof p.webhook_id === "string" && p.webhook_id.trim()
+        ? p.webhook_id.trim()
+        : null;
+  const eventId = providerEventKey
+    ? `didit:${providerEventKey}`
+    : `didit:${sessionId}:${rawStatus.toLowerCase()}:${createHash("sha256").update(rawBody).digest("hex").slice(0, 24)}`;
   try {
     await deps.store.insert("webhookEvents", { eventId, provider: "didit", sessionId, receivedAt: deps.now(), outcome: "received" });
   } catch (e) {
@@ -122,14 +130,77 @@ export async function handleDiditWebhook(deps: Deps, rawBody: string, headers: W
     await deps.store.update("webhookEvents", { eventId }, { outcome: "unknown_session" });
     return { status: 202, body: { ok: true, ignored: true } };
   }
-  const next = mapDiditStatus(rawStatus);
+  let effectiveRawStatus = rawStatus;
+  let decisionReason: string | null = null;
+  if (deps.didit?.getDecision) {
+    try {
+      const authDecision = await deps.didit.getDecision(sessionId);
+      if (authDecision) {
+        if (authDecision.vendorData && authDecision.vendorData !== rec.userId) {
+          await deps.store.update("webhookEvents", { eventId }, { outcome: "vendor_mismatch" });
+          return { status: 202, body: { ok: true, ignored: true } };
+        }
+        effectiveRawStatus = authDecision.status;
+        decisionReason = authDecision.decisionReason ?? null;
+      }
+    } catch {
+      // Signed webhook already verified via HMAC; proceed with signed payload if decision lookup is transiently unreachable.
+    }
+  }
+  const next = mapDiditStatus(effectiveRawStatus);
   if (TERMINAL.has(rec.status) && rec.status !== next) {
     await deps.store.update("webhookEvents", { eventId }, { outcome: "ignored_terminal" });
     return { status: 200, body: { ok: true, ignored: "terminal" } };
   }
-  const changed = next !== rec.status && (await applyStatus(deps, rec, next, { providerEventId: eventId }));
+  const changed =
+    next !== rec.status &&
+    (await applyStatus(deps, rec, next, {
+      providerEventId: eventId,
+      ...(decisionReason ? { decisionReason: text(decisionReason, 300) } : {}),
+    }));
   await deps.store.update("webhookEvents", { eventId }, { outcome: changed ? `applied_${next}` : "no_change" });
   return { status: 200, body: { ok: true, status: next } };
+}
+
+/**
+ * Callback-safe authoritative refresh: queries Didit's V3 decision endpoint server-side.
+ * A browser redirect alone can never mark an account verified.
+ */
+export async function refreshVerificationStatus(deps: Deps, userId: string) {
+  await requireViewer(deps, userId);
+  const rows = await deps.store.select("verifications", { userId }, { order: ["createdAt", "desc"], limit: 10 });
+  const latest = rows[0] ?? null;
+  if (!latest) return { status: null, verified: false, provider: null, decisionReason: null };
+  if (latest.status === "verified" && (latest.expiresAt == null || latest.expiresAt > deps.now())) {
+    return { status: "verified", verified: true, provider: latest.provider, decisionReason: latest.decisionReason };
+  }
+  if (latest.provider === "didit" && latest.providerSessionId && deps.didit?.getDecision && !TERMINAL.has(latest.status)) {
+    try {
+      const authDecision = await deps.didit.getDecision(latest.providerSessionId);
+      if (authDecision && (!authDecision.vendorData || authDecision.vendorData === userId)) {
+        const next = mapDiditStatus(authDecision.status);
+        if (next !== latest.status && (!TERMINAL.has(latest.status) || latest.status === next)) {
+          await applyStatus(deps, latest, next, {
+            ...(authDecision.decisionReason ? { decisionReason: text(authDecision.decisionReason, 300) } : {}),
+          });
+          return {
+            status: next,
+            verified: next === "verified",
+            provider: latest.provider,
+            decisionReason: authDecision.decisionReason ?? latest.decisionReason,
+          };
+        }
+      }
+    } catch {
+      // Return current persisted status without mutating on transient errors
+    }
+  }
+  return {
+    status: latest.status,
+    verified: latest.status === "verified",
+    provider: latest.provider,
+    decisionReason: latest.decisionReason,
+  };
 }
 
 // ------------------------------------------------------------------ manual review fallback

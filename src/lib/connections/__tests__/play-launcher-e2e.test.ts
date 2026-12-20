@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { makeWorld, type World } from "../testing/harness";
+import { getConnectionsActivityCatalog } from "../activity-registry";
+
+let w: World;
+beforeEach(async () => {
+  w = await makeWorld();
+});
+
+describe("Connections Chat Play Launcher (two-account E2E)", () => {
+  it("lists the full unified TRC Games and Quizzes catalogue in Connections chat", async () => {
+    const a = await w.member(1);
+    const catalog = getConnectionsActivityCatalog();
+    const byType = new Map(catalog.map((g) => [g.gameType, g]));
+
+    for (const required of [
+      "scrabble",
+      "checkers",
+      "whot",
+      "ludo",
+      "property_tycoon",
+      "boxing",
+      "penalty_clash",
+      "drop_zone",
+      "chase",
+      "quiz_arena",
+      "quiz_show",
+      "trc_quiz_arena:mixed",
+      "trc_quiz_arena:countries",
+      "trc_quiz_arena:bible-quiz",
+      "quiz_pack:bible_quiz",
+      "quiz_pack:naija_culture",
+    ]) {
+      expect(byType.has(required), `Expected ${required} in Connections Play`).toBe(true);
+    }
+
+    const res = await w.ok(a, "GET", "challenge-games");
+    expect(Array.isArray(res.games)).toBe(true);
+    expect((res.games as unknown[]).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("supports two-account invite, decline, cancel, and accept flow without minting coin", async () => {
+    const a = await w.member(1);
+    const b = await w.member(2);
+    const matchId = await w.store.ensureMatch(a, b, "love", "love_like", null);
+
+    // 1. Propose and decline
+    const p1 = await w.ok(a, "POST", `matches/${matchId}/challenges`, {
+      gameType: "chase",
+      mode: "chase_2p",
+      message: "Let's play CHASE",
+    });
+    expect(p1.status).toBe("proposed");
+
+    const d1 = await w.ok(b, "POST", `matches/${matchId}/challenges/${p1.id}/decline`);
+    expect(d1.status).toBe("declined");
+
+    // 2. Propose and cancel by sender
+    const p2 = await w.ok(a, "POST", `matches/${matchId}/challenges`, {
+      gameType: "quiz_arena",
+      mode: "duel_1v1",
+    });
+    const c2 = await w.ok(a, "POST", `matches/${matchId}/challenges/${p2.id}/cancel`);
+    expect(c2.status).toBe("cancelled");
+
+    // 3. Propose and accept by recipient -> returns shared acceptPath & lobbyPath
+    const p3 = await w.ok(a, "POST", `matches/${matchId}/challenges`, {
+      gameType: "penalty_clash",
+      mode: "penalty_1v1",
+    });
+    // Prevent duplicate open challenge while one is active
+    const dup = await w.api(b, "POST", `matches/${matchId}/challenges`, {
+      gameType: "drop_zone",
+      mode: "drop_zone_1v1",
+    });
+    expect(dup.status).toBe(409);
+
+    const acc = await w.ok(b, "POST", `matches/${matchId}/challenges/${p3.id}/accept`);
+    expect(acc.status).toBe("accepted");
+    expect(acc.acceptPath).toMatch(/^\/api\/challenges\/.+\/accept$/);
+  });
+});

@@ -17,6 +17,10 @@ import {
 import { dropZonePlayEnabled } from "@/lib/games/coin-pusher/rules";
 import { getPenaltyClashService } from "@/lib/penalty-clash/runtime";
 import { createClient } from "@/lib/supabase/server";
+import {
+  launchConnectionsActivitySession,
+  resolveChallengeRedirect,
+} from "@/lib/connections/activity-adapters";
 
 export const runtime = "nodejs";
 
@@ -131,9 +135,15 @@ export async function POST(
       joinedCount: participantsBefore.length,
       maxPlayers: challenge.max_players,
       matchId: challenge.arena_match_id,
-      redirectTo: challenge.arena_match_id
-        ? `/arena/${challenge.arena_match_id}`
-        : buildChallengePath(cleanToken),
+      redirectTo:
+        challenge.status === "started" || challenge.status === "completed"
+          ? resolveChallengeRedirect({
+              gameType: challenge.game_type,
+              mode: challenge.mode,
+              arenaMatchId: challenge.arena_match_id,
+              token: cleanToken,
+            })
+          : buildChallengePath(cleanToken),
     });
   }
 
@@ -165,13 +175,18 @@ export async function POST(
     );
   }
 
-  // If this acceptance fills the final seat, verify Arena service + salt BEFORE adding participant
+  const usesLegacyArenaEngine =
+    challenge.game_type === "chase" ||
+    challenge.game_type === "quiz_arena" ||
+    challenge.game_type === "drop_zone";
+
+  // If this acceptance fills the final seat, verify Arena service + salt ONLY for Arena-backed games
   const willFillLobby = participantsBefore.length + 1 >= challenge.max_players;
   const rngSalt =
     (process.env.TRC_ARENA_RNG_SALT ?? "").trim() ||
     (process.env.NODE_ENV !== "production" ? "trc-local-challenge-rng-salt" : "");
 
-  if (willFillLobby) {
+  if (willFillLobby && usesLegacyArenaEngine) {
     if (!rngSalt) {
       return NextResponse.json(
         { error: "Arena RNG configuration is missing", storageConfigured: false },
@@ -235,9 +250,12 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId: latest?.arena_match_id ?? null,
-        redirectTo: latest?.arena_match_id
-          ? `/arena/${latest.arena_match_id}`
-          : buildChallengePath(cleanToken),
+        redirectTo: resolveChallengeRedirect({
+          gameType: challenge.game_type,
+          mode: challenge.mode,
+          arenaMatchId: latest?.arena_match_id ?? null,
+          token: cleanToken,
+        }),
       });
     }
 
@@ -255,6 +273,48 @@ export async function POST(
           maxPlayers: challenge.max_players,
           matchId: null,
           redirectTo: "/battles",
+        });
+      }
+
+      // Unified Connections Play activity adapters (Scrabble, Checkers, WHOT, Ludo, Tycoon, Boxing, Quiz Arena, Quiz Packs, Quiz Show)
+      const launched = await launchConnectionsActivitySession({
+        gameType: challenge.game_type,
+        mode: challenge.mode,
+        challengerId: challenge.creator_user_id,
+        recipientId: user.id,
+        token: cleanToken,
+      });
+
+      if (launched) {
+        await svc
+          .from("trc_challenges")
+          .update({ status: "started", arena_match_id: launched.arenaMatchId })
+          .eq("id", challenge.id);
+
+        await Promise.all(
+          participantIds
+            .filter((pid) => pid !== user.id)
+            .map((pid) =>
+              svc.rpc("trc_notify", {
+                p_recipient: pid,
+                p_actor: user.id,
+                p_kind: "challenge_invite",
+                p_title: "Activity match ready!",
+                p_body: "Your Connections game/quiz invite was accepted. Jump in now.",
+                p_context_type: "challenge_session",
+                p_context_id: launched.arenaMatchId ?? challenge.id,
+                p_payload: { url: launched.redirectTo, matchId: launched.arenaMatchId },
+              }),
+            ),
+        );
+
+        return NextResponse.json({
+          ok: true,
+          status: "started",
+          joinedCount: participantIds.length,
+          maxPlayers: challenge.max_players,
+          matchId: launched.arenaMatchId,
+          redirectTo: launched.redirectTo,
         });
       }
 
