@@ -280,8 +280,8 @@ export async function launchConnectionsActivitySession(input: {
         throw new Error("The shared quiz could not prepare the same question set for both players.");
       }
 
-      const startedAt = new Date();
-      const expiresAt = new Date(startedAt.getTime() + questionCount * 25_000 + 5 * 60_000);
+      // Give both invited players time to enter and explicitly ready up before the shared clock starts.
+      const readyDeadline = new Date(Date.now() + 15 * 60_000);
       const { error: insertError } = await db.from("trc_connections_quiz_duels").insert({
         challenge_id: challenge.id,
         challenge_token: token,
@@ -290,9 +290,9 @@ export async function launchConnectionsActivitySession(input: {
         question_ids: questions.map((q) => q.id),
         question_count: questionCount,
         question_seconds: 25,
-        started_at: startedAt.toISOString(),
-        expires_at: expiresAt.toISOString(),
-        status: "active",
+        started_at: null,
+        expires_at: readyDeadline.toISOString(),
+        status: "waiting",
       });
       if (insertError && insertError.code !== "23505") throw new Error(insertError.message);
     }
