@@ -610,7 +610,7 @@ function nextQuestionAfterBothMissed(
       computerIntent: null,
     };
   }
-  const nextIndex = (lastAnswererIndex + 1) % state.seats.length;
+  const nextIndex = (starterIndex + 1) % state.seats.length;
   const nextSeat = state.seats[nextIndex];
   const nextTurn = state.turnNumber + 1;
   return {
