@@ -75,6 +75,14 @@ export const ADMIN_OPS_ITEMS: readonly OpsNavItem[] = [
     adminOnly: true,
   },
   {
+    href: "/admin/readiness",
+    label: "Launch Readiness",
+    icon: LayoutDashboard,
+    group: "live_community",
+    exact: true,
+    ownerOnly: true,
+  },
+  {
     href: "/admin/audience",
     label: "Audience & Diaspora",
     icon: Users,

@@ -278,14 +278,85 @@ function Contact({ whatsapp, run, busy }: Sub & { whatsapp?: { set: boolean; mas
   );
 }
 
+const VERIFICATION_STATUS_META: Record<
+  string,
+  { label: string; tone: "ok" | "info" | "warn" | "plain"; help: string }
+> = {
+  not_started: {
+    label: "Not started",
+    tone: "plain",
+    help: "Verify with ID and a quick selfie to earn your verified badge.",
+  },
+  pending: {
+    label: "Verification in progress",
+    tone: "info",
+    help: "Your verification session is open. Complete the check or refresh after returning.",
+  },
+  manual_review: {
+    label: "Manual review required",
+    tone: "warn",
+    help: "Our safety team is reviewing your verification request.",
+  },
+  verified: {
+    label: "Verified",
+    tone: "ok",
+    help: "Your identity badge is active on Connections.",
+  },
+  rejected: {
+    label: "Declined",
+    tone: "warn",
+    help: "Verification was declined. You may start a new check or request a manual review.",
+  },
+  failed: {
+    label: "Declined",
+    tone: "warn",
+    help: "Verification could not be completed. You may try again or request a manual review.",
+  },
+  expired: {
+    label: "Verification expired",
+    tone: "plain",
+    help: "Your previous verification session expired. Start a fresh check to continue.",
+  },
+};
+
 function Verification({ status, verified, run, busy }: Sub & { status: string | null; verified: boolean }) {
   const [note, setNote] = useState("");
+  const [callbackChecked, setCallbackChecked] = useState(false);
+
+  useEffect(() => {
+    if (callbackChecked || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verification") === "callback") {
+      setCallbackChecked(true);
+      void run(() => post("verification/refresh"), "Checked verification status.");
+    }
+  }, [callbackChecked, run]);
+
+  const key = verified ? "verified" : status && VERIFICATION_STATUS_META[status] ? status : "not_started";
+  const meta = VERIFICATION_STATUS_META[key];
+
   return (
     <Section title="Identity verification" hint="Verified members earn an identity badge. Face blur and silhouette privacy modes are available to all Connections members.">
-      <p className="text-sm">Status: <Chip tone={verified ? "ok" : "plain"}>{verified ? "Verified" : status ?? "Not started"}</Chip></p>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span>Status:</span>
+        <Chip tone={meta.tone}>{meta.label}</Chip>
+        {!verified && status === "pending" ? (
+          <button
+            type="button"
+            className={btnQuiet}
+            disabled={busy}
+            onClick={() => run(() => post("verification/refresh"), "Checked verification status.")}
+          >
+            Refresh status
+          </button>
+        ) : null}
+      </div>
+      <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">{meta.help}</p>
       {!verified ? (
         <div className="mt-3 space-y-3">
-          <button className={btnPrimary} disabled={busy} onClick={() => run(async () => { const r = await post<{ url?: string }>("verification/start"); if (r.url) window.location.assign(r.url); }, "Redirecting to verification…")}>Verify with ID and a quick selfie</button>
+          <button className={btnPrimary} disabled={busy} onClick={() => run(async () => { const r = await post<{ url?: string }>("verification/start"); if (r.url) window.location.assign(r.url); }, "Redirecting to verification…")}>
+            {status === "rejected" || status === "failed" || status === "expired" ? "Try verification again" : "Verify with ID and a quick selfie"}
+          </button>
           <details className="text-sm"><summary className="cursor-pointer text-[var(--trc-ink-muted)]">Can’t use that? Ask for a manual review</summary>
             <div className="mt-2 space-y-2"><textarea className="trc-field w-full rounded-xl p-2 text-sm" rows={2} maxLength={400} placeholder="Tell our team why you need a manual review" value={note} onChange={(e) => setNote(e.target.value)} />
               <button className={btnQuiet} disabled={busy || note.trim().length < 5} onClick={() => run(() => post("verification/manual", { note }), "Request sent. Our team will review it.")}>Request manual review</button></div></details>

@@ -7,7 +7,9 @@ import sharp from "sharp";
 import { resolveNextRequestArenaAuth } from "@/lib/arena/http-handlers";
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { buildChallengePath, CHALLENGE_GAME_CONFIG, generateChallengeToken } from "@/lib/challenges/challenge-service";
+import { buildChallengePath, generateChallengeToken } from "@/lib/challenges/challenge-service";
+import { findConnectionsActivity, getConnectionsActivityCatalog } from "./activity-registry";
+import { resolveChallengeRedirect } from "./activity-adapters";
 import { createClient } from "@/lib/supabase/server";
 import { resolveSendableSticker } from "@/lib/stickers/sticker-access";
 import {
@@ -97,13 +99,13 @@ const images: ImageProcessor = {
   },
 };
 
-// ---------------------------------------------------------------- Didit
+// ---------------------------------------------------------------- Didit V3
 const didit: DiditProvider = {
   configured: diditConfigured,
   async createSession({ userId, callbackUrl }) {
     const c = diditConfig();
     if (!diditConfigured()) throw new ConnectionsUnavailableError("Identity verification is not configured");
-    const res = await fetch(`${c.baseUrl}/v2/session/`, {
+    const res = await fetch(`${c.baseUrl}/v3/session/`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": c.apiKey },
       body: JSON.stringify({ workflow_id: c.workflowId, vendor_data: userId, callback: callbackUrl }),
@@ -114,15 +116,53 @@ const didit: DiditProvider = {
     if (!j.session_id || !j.url) throw new Error("didit returned an unexpected response");
     return { sessionId: j.session_id, url: j.url };
   },
+  async getDecision(sessionId) {
+    const c = diditConfig();
+    if (!c.apiKey) return null;
+    const res = await fetch(`${c.baseUrl}/v3/session/${encodeURIComponent(sessionId)}/decision/`, {
+      method: "GET",
+      headers: { "x-api-key": c.apiKey },
+      signal: AbortSignal.timeout(2_500),
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`didit decision failed (${res.status})`);
+    const j = (await res.json()) as {
+      session_id?: string;
+      status?: string;
+      vendor_data?: string | null;
+      decision?: { status?: string; reason?: string | null } | null;
+    };
+    const status = typeof j.status === "string" ? j.status : (typeof j.decision?.status === "string" ? j.decision.status : "");
+    if (!status) return null;
+    return {
+      sessionId: typeof j.session_id === "string" ? j.session_id : sessionId,
+      status,
+      vendorData: typeof j.vendor_data === "string" ? j.vendor_data : null,
+      decisionReason: typeof j.decision?.reason === "string" ? j.decision.reason : null,
+    };
+  },
 };
 
 // ---------------------------------------------------------------- platform challenges (existing trc_challenges)
 const challenges: ChallengeGateway = {
-  games: () => Object.entries(CHALLENGE_GAME_CONFIG).map(([gameType, g]) => ({ gameType, label: g.label, modes: g.modes })),
+  games: () =>
+    getConnectionsActivityCatalog().map((a) => ({
+      gameType: a.gameType,
+      category: a.category,
+      groupLabel: a.groupLabel,
+      label: a.label,
+      description: a.description,
+      mainHubRoute: a.mainHubRoute,
+      accent: a.accent,
+      assetImage: a.assetImage,
+      entryType: a.entryType,
+      modes: [...a.modes],
+    })),
   async create({ creatorId, targetUserId, gameType, mode, message, expiresHours }) {
     const db = createServiceRoleClient();
     if (!db) throw new ConnectionsUnavailableError("Challenges are unavailable");
-    const modeCfg = CHALLENGE_GAME_CONFIG[gameType]?.modes.find((m) => m.id === mode);
+    const activity = findConnectionsActivity(gameType);
+    const modeCfg = activity?.modes.find((m) => m.id === mode);
     if (!modeCfg) throw new Error("unsupported challenge");
     const token = generateChallengeToken();
     const { data, error } = await db.from("trc_challenges").insert({
@@ -146,10 +186,13 @@ const challenges: ChallengeGateway = {
   async state(id) {
     const db = createServiceRoleClient();
     if (!db) return null;
-    const { data } = await db.from("trc_challenges").select("status, game_type, arena_match_id").eq("id", id).maybeSingle();
+    const { data } = await db.from("trc_challenges").select("status, game_type, mode, token, arena_match_id, activity_redirect_to").eq("id", id).maybeSingle();
     if (!data) return null;
-    const row = data as { status: string; game_type: string; arena_match_id: string | null };
-    const redirectTo = row.arena_match_id ? (row.game_type === "penalty_clash" ? `/penalty-clash/matches/${row.arena_match_id}` : `/arena/${row.arena_match_id}`) : null;
+    const row = data as { status: string; game_type: string; mode: string; token: string; arena_match_id: string | null; activity_redirect_to: string | null };
+    const redirectTo =
+      row.status === "started" || row.status === "completed"
+        ? row.activity_redirect_to || resolveChallengeRedirect({ gameType: row.game_type, mode: row.mode, arenaMatchId: row.arena_match_id, token: row.token })
+        : null;
     return { status: row.status, arenaMatchId: row.arena_match_id, redirectTo };
   },
 };

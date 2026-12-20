@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getConnectionsDeps, ensureSeeded } from "@/lib/connections/runtime";
+import { getConnectionsDeps } from "@/lib/connections/runtime";
 import { handleDiditWebhook } from "@/lib/connections/services/verification";
 import { diditConfig } from "@/lib/connections/settings";
 
@@ -19,7 +19,6 @@ export async function POST(request: Request) {
   let deps;
   try {
     deps = getConnectionsDeps({ admin: true });
-    await ensureSeeded(deps);
   } catch {
     return NextResponse.json({ ok: false, error: "unavailable" }, { status: 503 });
   }
@@ -27,8 +26,10 @@ export async function POST(request: Request) {
     const r = await handleDiditWebhook(deps, raw, {
       signatureV2: request.headers.get("x-signature-v2"),
       signature: request.headers.get("x-signature"),
+      signatureV2Previous: request.headers.get("x-signature-v2-previous"),
+      signaturePrevious: request.headers.get("x-signature-previous"),
       timestamp: request.headers.get("x-timestamp"),
-    }, secret);
+    }, secret, diditConfig().previousWebhookSecret);
     if (r.status === 200 && typeof r.body.status === "string") {
       try {
         const parsed = JSON.parse(raw) as { session_id?: string };
@@ -38,9 +39,11 @@ export async function POST(request: Request) {
           const mapped =
             r.body.status === "verified"
               ? "VERIFIED"
-              : r.body.status === "rejected" || r.body.status === "failed"
+              : r.body.status === "rejected" || r.body.status === "failed" || r.body.status === "expired"
                 ? "REJECTED"
-                : null;
+                : r.body.status === "pending" || r.body.status === "manual_review"
+                  ? "PENDING"
+                  : null;
           if (db && mapped) {
             const nowIso = new Date().toISOString();
             await db

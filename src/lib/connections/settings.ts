@@ -8,6 +8,7 @@ export const connectionsPurchasesEnv = () => process.env.TRC_CONNECTIONS_PURCHAS
 export const diditConfig = () => ({
   apiKey: process.env.DIDIT_API_KEY?.trim() || "",
   webhookSecret: process.env.DIDIT_WEBHOOK_SECRET?.trim() || "",
+  previousWebhookSecret: process.env.DIDIT_WEBHOOK_SECRET_PREVIOUS?.trim() || "",
   workflowId: process.env.DIDIT_WORKFLOW_ID?.trim() || "",
   baseUrl: (process.env.DIDIT_BASE_URL?.trim() || "https://verification.didit.me").replace(/\/+$/, ""),
 });

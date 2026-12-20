@@ -5,29 +5,47 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Gamepad2, MessageCircle, Send, Smile } from "lucide-react";
 import { TrcEmojiStickerPicker, type CatalogSticker } from "@/components/stickers/TrcEmojiStickerPicker";
 import { errMsg, get, post, type Json } from "./api";
-import { btnPrimary, btnQuiet, Chip, Notice, Select } from "./ui";
+import { PlayLauncherModal, type LauncherActivity } from "./PlayLauncherModal";
+import { btnPrimary, btnQuiet, Chip, Notice } from "./ui";
 
 interface Msg { id: string; mine: boolean; kind: string; body: string; createdAt: number; sticker: { id: string; assetUrl: string | null } | null; card: { chatChallengeId: string; gameLabel: string; modeLabel: string } | null }
 interface Sugg { openers: Array<{ id: string; text: string }>; replies: Array<{ id: string; text: string }>; questions: Array<{ id: string; text: string }> }
 interface Wa { mine: { enabled: boolean; hasNumber: boolean; requestedByThem: boolean }; theirs: { enabled: boolean; requestedByMe: boolean; link: string | null } }
-interface Ch { id: string; status: string; mine: boolean; message: string; gameLabel: string; modeLabel: string; token: string | null; redirectTo: string | null; canRespond: boolean; canCancel: boolean }
-interface Game { gameType: string; label: string; modes: Array<{ id: string; label: string }> }
+interface Ch { id: string; status: string; mine: boolean; message: string; gameLabel: string; modeLabel: string; token: string | null; redirectTo: string | null; canRespond: boolean; canCancel: boolean; canStart: boolean }
 
-/** Chat for ONE active match. Text, emoji and TRC stickers only: there is deliberately no photo or video attach control. */
-export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: string }) {
+/** Chat for ONE active match. Text, emoji, stickers, and unified Play invitations. */
+export function ChatPanel({
+  matchId,
+  otherName,
+  playOpenExternal,
+  onPlayOpenExternalChange,
+}: {
+  matchId: string;
+  otherName: string;
+  playOpenExternal?: boolean;
+  onPlayOpenExternalChange?: (open: boolean) => void;
+}) {
   const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [sugg, setSugg] = useState<Sugg | null>(null);
   const [wa, setWa] = useState<Wa | null>(null);
   const [challenges, setChallenges] = useState<Ch[]>([]);
-  const [games, setGames] = useState<Game[]>([]);
+  const [games, setGames] = useState<LauncherActivity[]>([]);
   const [picker, setPicker] = useState(false);
-  const [panel, setPanel] = useState<null | "game" | "wa">(null);
-  const [gameSel, setGameSel] = useState({ gameType: "", mode: "" });
+  const [panel, setPanel] = useState<null | "wa">(null);
+  const [playOpenLocal, setPlayOpenLocal] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const playOpen = playOpenExternal ?? playOpenLocal;
+  const setPlayOpen = useCallback(
+    (open: boolean) => {
+      setPlayOpenLocal(open);
+      onPlayOpenExternalChange?.(open);
+    },
+    [onPlayOpenExternalChange],
+  );
 
   const loadMsgs = useCallback(async () => {
     try { const r = await get<{ messages: Msg[] }>(`matches/${matchId}/messages`); setMsgs(r.messages); } catch (e) { setErr(errMsg(e)); }
@@ -38,7 +56,7 @@ export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: 
     if (c.status === "fulfilled") setChallenges(c.value.data ?? c.value.items ?? []);
   }, [matchId]);
 
-  useEffect(() => { void loadMsgs(); void loadAux(); get<Sugg>(`matches/${matchId}/suggestions`).then(setSugg).catch(() => undefined); get<{ games: Game[] }>("challenge-games").then((r) => setGames(r.games)).catch(() => undefined); }, [matchId, loadMsgs, loadAux]);
+  useEffect(() => { void loadMsgs(); void loadAux(); get<Sugg>(`matches/${matchId}/suggestions`).then(setSugg).catch(() => undefined); get<{ games: LauncherActivity[] }>("challenge-games").then((r) => setGames(r.games)).catch(() => undefined); }, [matchId, loadMsgs, loadAux]);
   useEffect(() => { const t = setInterval(() => { void loadMsgs(); void loadAux(); }, 8000); return () => clearInterval(t); }, [loadMsgs, loadAux]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
 
@@ -66,7 +84,32 @@ export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: 
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
 
-  const game = games.find((g) => g.gameType === gameSel.gameType);
+  async function resumeAccepted(c: Ch) {
+    if (!c.token) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const path = "/api/challenges/" + encodeURIComponent(c.token) + "/accept";
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      const result = (await res.json().catch(() => ({}))) as { redirectTo?: string; error?: string };
+      if (!res.ok) throw new Error(result.error ?? "Could not start the accepted game");
+      if (result.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
+      throw new Error("The challenge is accepted but the room is not ready yet. Try again shortly.");
+    } catch (e) {
+      setErr(errMsg(e));
+      await loadAux();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const chips = sugg ? [...sugg.replies, ...(msgs.length === 0 ? sugg.openers : []), ...sugg.questions].slice(0, 8) : [];
   const live = challenges.filter((c) => ["proposed", "accepted"].includes(c.status));
 
@@ -98,6 +141,7 @@ export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: 
                 {c.canRespond ? <><button className={btnPrimary} disabled={busy} onClick={() => respond(c, "accept")}>Accept and play</button><button className={btnQuiet} disabled={busy} onClick={() => respond(c, "decline")}>Decline</button></> : null}
                 {c.canCancel ? <button className={btnQuiet} disabled={busy} onClick={() => respond(c, "cancel")}>Withdraw</button> : null}
                 {c.status === "accepted" && c.redirectTo ? <button className={btnPrimary} onClick={() => router.push(c.redirectTo!)}>Join game</button> : null}
+                {c.canStart && c.token ? <button className={btnPrimary} disabled={busy} onClick={() => void resumeAccepted(c)}>Start game</button> : null}
               </span>
             </div>
           ))}
@@ -112,19 +156,19 @@ export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: 
 
       {err ? <div className="px-3 pb-2"><Notice kind="error">{err}</Notice></div> : null}
 
-      {panel === "game" ? (
-        <div className="space-y-2 border-t border-[var(--trc-border)] p-3">
-          <p className="text-sm font-medium">Challenge {otherName} to a game</p>
-          {games.length === 0 ? <p className="text-sm text-[var(--trc-ink-muted)]">Games are not available right now.</p> : (
-            <div className="grid gap-2 sm:grid-cols-3">
-              <Select value={gameSel.gameType} onChange={(v) => setGameSel({ gameType: v, mode: games.find((g) => g.gameType === v)?.modes[0]?.id ?? "" })} placeholder="Choose a game" options={games.map((g) => ({ value: g.gameType, label: g.label }))} />
-              <Select value={gameSel.mode} onChange={(v) => setGameSel({ ...gameSel, mode: v })} options={(game?.modes ?? []).map((m) => ({ value: m.id, label: m.label }))} placeholder="Mode" />
-              <button className={btnPrimary} disabled={busy || !gameSel.gameType || !gameSel.mode} onClick={() => act(async () => { await post(`matches/${matchId}/challenges`, gameSel); setPanel(null); })}>Send challenge</button>
-            </div>
-          )}
-          <p className="text-xs text-[var(--trc-ink-muted)]">Free to play. {otherName} chooses whether to accept, then you both go straight into the game on TRC.</p>
-        </div>
-      ) : null}
+      <PlayLauncherModal
+        open={playOpen}
+        otherName={otherName}
+        activities={games}
+        busy={busy}
+        onClose={() => setPlayOpen(false)}
+        onInvite={async (sel) => {
+          await act(async () => {
+            await post(`matches/${matchId}/challenges`, sel);
+            setPlayOpen(false);
+          });
+        }}
+      />
 
       {panel === "wa" && wa ? (
         <div className="space-y-2 border-t border-[var(--trc-border)] p-3 text-sm">
@@ -144,7 +188,7 @@ export function ChatPanel({ matchId, otherName }: { matchId: string; otherName: 
 
       <form className="flex items-end gap-1.5 border-t border-[var(--trc-border)] p-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ body: text.trim() }); }}>
         <button type="button" className={btnQuiet} aria-label="Emoji and stickers" aria-pressed={picker} onClick={() => setPicker((v) => !v)}><Smile className="h-5 w-5" /></button>
-        <button type="button" className={btnQuiet} aria-label="Challenge to a game" aria-pressed={panel === "game"} onClick={() => setPanel(panel === "game" ? null : "game")}><Gamepad2 className="h-5 w-5" /></button>
+        <button type="button" className={`${btnQuiet} inline-flex items-center gap-1`} aria-label="Play games and quizzes" aria-pressed={playOpen} onClick={() => setPlayOpen(!playOpen)}><Gamepad2 className="h-4 w-4" /><span className="hidden sm:inline text-xs font-bold">Play</span></button>
         <button type="button" className={btnQuiet} aria-label="WhatsApp options" aria-pressed={panel === "wa"} onClick={() => setPanel(panel === "wa" ? null : "wa")}><MessageCircle className="h-5 w-5" /></button>
         <textarea className="trc-field min-h-10 flex-1 resize-none rounded-xl px-3 py-2 text-sm" rows={1} maxLength={2000} placeholder="Write a message" aria-label="Message" value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim()) void send({ body: text.trim() }); } }} />

@@ -164,7 +164,8 @@ add("POST", "photo-access", async (c, _p, r) => {
 add("DELETE", "photo-access/:id", (c, p) => media.revokePhotoAccess(c.deps, c.userId, p.id));
 
 // ---------------------------------------------------------------- verification
-add("POST", "verification/start", (c) => verification.startVerification(c.deps, c.userId, `${c.origin}/api/webhooks/didit`));
+add("POST", "verification/start", (c) => verification.startVerification(c.deps, c.userId, `${c.origin}/connections/profile?verification=callback`));
+add("POST", "verification/refresh", (c) => verification.refreshVerificationStatus(c.deps, c.userId));
 add("POST", "verification/manual", (c, _p, r) => verification.requestManualReview(c.deps, c.userId, str(r.body.note), typeof r.body.evidenceRef === "string" ? r.body.evidenceRef : null));
 
 // ---------------------------------------------------------------- products and purchases

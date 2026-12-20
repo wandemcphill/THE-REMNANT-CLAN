@@ -181,24 +181,40 @@ export async function proposeChallenge(deps: Deps, userId: string, matchId: stri
 async function syncChallenge(deps: Deps, c: ChatChallengeRow): Promise<ChatChallengeRow & { redirectTo: string | null }> {
   let redirectTo: string | null = null;
   if (["proposed", "accepted"].includes(c.status)) {
-    if (c.status === "proposed" && c.expiresAt < deps.now()) {
-      const [u] = await deps.store.update("chatChallenges", { id: c.id, status: "proposed" }, { status: "expired", respondedAt: deps.now() });
-      if (c.challengeId) await deps.challenges?.cancel(c.challengeId).catch(() => undefined);
-      return { ...(u ?? { ...c, status: "expired" as const }), redirectTo };
-    }
     const live = c.challengeId ? await deps.challenges?.state(c.challengeId).catch(() => null) : null;
     if (live) {
       redirectTo = live.redirectTo;
-      const next = live.status === "started" || live.status === "completed" ? "completed" : live.status === "cancelled" ? "cancelled" : live.status === "expired" ? "expired" : null;
+      // Started matches remain joinable from Connections chat; only terminal matches are closed.
+      const next = live.status === "completed"
+        ? "completed"
+        : live.status === "cancelled"
+          ? "cancelled"
+          : live.status === "expired"
+            ? "expired"
+            : null;
       if (next && next !== c.status) {
-        const [u] = await deps.store.update("chatChallenges", { id: c.id }, { status: next, respondedAt: c.respondedAt ?? deps.now() });
+        const [u] = await deps.store.update("chatChallenges", { id: c.id, status: c.status }, {
+          status: next,
+          respondedAt: c.respondedAt ?? deps.now(),
+        });
         return { ...(u ?? c), status: next, redirectTo };
       }
+    }
+
+    // A recipient may accept the chat card but the platform accept endpoint can fail transiently.
+    // Keep the accepted invitation retryable, then expire both records together at the original deadline.
+    const stillWaitingForLaunch = !live || live.status === "open" || live.status === "full";
+    if (stillWaitingForLaunch && c.expiresAt < deps.now()) {
+      if (c.challengeId) await deps.challenges?.cancel(c.challengeId).catch(() => undefined);
+      const [u] = await deps.store.update("chatChallenges", { id: c.id, status: c.status }, {
+        status: "expired",
+        respondedAt: c.respondedAt ?? deps.now(),
+      });
+      return { ...(u ?? { ...c, status: "expired" as const }), status: "expired", redirectTo };
     }
   }
   return { ...c, redirectTo };
 }
-
 export async function listChallenges(deps: Deps, userId: string, matchId: string) {
   const m = await requireActiveMatch(deps, userId, matchId);
   const rows = await deps.store.select("chatChallenges", { matchId: m.id }, { order: ["createdAt", "desc"], limit: 20 });
@@ -211,7 +227,9 @@ export async function listChallenges(deps: Deps, userId: string, matchId: string
       modeLabel: game?.modes.find((x) => x.id === s.mode)?.label ?? s.mode, expiresAt: s.expiresAt, redirectTo: s.redirectTo,
       // The token is only ever handed to the invited player (to call the existing accept endpoint) or the creator (to open the lobby).
       token: ["proposed", "accepted"].includes(s.status) ? s.challengeToken : null,
-      canRespond: s.status === "proposed" && s.challengedUserId === userId, canCancel: s.status === "proposed" && s.challengerUserId === userId,
+      canRespond: s.status === "proposed" && s.challengedUserId === userId,
+      canCancel: s.status === "proposed" && s.challengerUserId === userId,
+      canStart: s.status === "accepted" && s.challengedUserId === userId && !s.redirectTo,
     });
   }
   return out;

@@ -3,6 +3,7 @@
  * Drives the REAL router and services, so a passing suite exercises the same code the API routes call.
  */
 import { createHmac } from "node:crypto";
+import { getConnectionsActivityCatalog } from "../activity-registry";
 import { route, type ApiResult } from "../api/router";
 import type { ChallengeGateway, Deps, DiditProvider, ImageProcessor, MediaStorage, NotifyInput } from "../services/deps";
 import { seedQuestionBank } from "../services/questionnaire";
@@ -67,10 +68,33 @@ export async function makeWorld(): Promise<World> {
     async createSession({ userId }) { didit.sessions += 1; return { sessionId: `sess-${userId.slice(-4)}-${didit.sessions}`, url: `https://verify.test/s/${didit.sessions}` }; },
   };
   const challenges: ChallengeGateway = {
-    games: () => [{ gameType: "quiz_arena", label: "Quiz Arena", modes: [{ id: "duel", label: "1v1 duel", maxPlayers: 2 }] }],
+    games: () =>
+      getConnectionsActivityCatalog().map((g) => ({
+        gameType: g.gameType,
+        category: g.category,
+        groupLabel: g.groupLabel,
+        label: g.label,
+        description: g.description,
+        mainHubRoute: g.mainHubRoute,
+        accent: g.accent,
+        entryType: g.entryType,
+        modes:
+          g.gameType === "quiz_arena"
+            ? [...g.modes, { id: "duel", label: "1v1 duel", maxPlayers: 2 }]
+            : [...g.modes],
+      })),
     async create(input) { const id = `ch-${challengeLog.length + 1}`; challengeLog.push({ id, input, status: "open" }); return { id, token: `tok-${id}`, path: `/challenges/tok-${id}` }; },
     async cancel(id) { const c = challengeLog.find((x) => x.id === id); if (c) c.status = "cancelled"; },
-    async state(id) { const c = challengeLog.find((x) => x.id === id); return c ? { status: c.status, arenaMatchId: c.status === "accepted" ? "arena-1" : null, redirectTo: c.status === "accepted" ? "/arena/arena-1" : null } : null; },
+    async state(id) {
+      const c = challengeLog.find((x) => x.id === id);
+      return c
+        ? {
+            status: c.status,
+            arenaMatchId: c.status === "started" || c.status === "completed" ? "arena-1" : null,
+            redirectTo: c.status === "started" || c.status === "completed" ? "/arena/arena-1" : null,
+          }
+        : null;
+    },
   };
 
   const deps: Deps = {

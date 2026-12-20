@@ -17,6 +17,10 @@ import {
 import { dropZonePlayEnabled } from "@/lib/games/coin-pusher/rules";
 import { getPenaltyClashService } from "@/lib/penalty-clash/runtime";
 import { createClient } from "@/lib/supabase/server";
+import {
+  launchConnectionsActivitySession,
+  resolveChallengeRedirect,
+} from "@/lib/connections/activity-adapters";
 
 export const runtime = "nodejs";
 
@@ -131,9 +135,15 @@ export async function POST(
       joinedCount: participantsBefore.length,
       maxPlayers: challenge.max_players,
       matchId: challenge.arena_match_id,
-      redirectTo: challenge.arena_match_id
-        ? `/arena/${challenge.arena_match_id}`
-        : buildChallengePath(cleanToken),
+      redirectTo:
+        challenge.status === "started" || challenge.status === "completed"
+          ? challenge.activity_redirect_to || resolveChallengeRedirect({
+              gameType: challenge.game_type,
+              mode: challenge.mode,
+              arenaMatchId: challenge.arena_match_id,
+              token: cleanToken,
+            })
+          : buildChallengePath(cleanToken),
     });
   }
 
@@ -165,13 +175,18 @@ export async function POST(
     );
   }
 
-  // If this acceptance fills the final seat, verify Arena service + salt BEFORE adding participant
+  const usesLegacyArenaEngine =
+    challenge.game_type === "chase" ||
+    challenge.game_type === "quiz_arena" ||
+    challenge.game_type === "drop_zone";
+
+  // If this acceptance fills the final seat, verify Arena service + salt ONLY for Arena-backed games
   const willFillLobby = participantsBefore.length + 1 >= challenge.max_players;
   const rngSalt =
     (process.env.TRC_ARENA_RNG_SALT ?? "").trim() ||
     (process.env.NODE_ENV !== "production" ? "trc-local-challenge-rng-salt" : "");
 
-  if (willFillLobby) {
+  if (willFillLobby && usesLegacyArenaEngine) {
     if (!rngSalt) {
       return NextResponse.json(
         { error: "Arena RNG configuration is missing", storageConfigured: false },
@@ -226,7 +241,7 @@ export async function POST(
       // Another concurrent acceptor already filled & started it
       const { data: latest } = await svc
         .from("trc_challenges")
-        .select("status, arena_match_id")
+        .select("status, arena_match_id, activity_redirect_to")
         .eq("id", challenge.id)
         .maybeSingle();
       return NextResponse.json({
@@ -235,9 +250,12 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId: latest?.arena_match_id ?? null,
-        redirectTo: latest?.arena_match_id
-          ? `/arena/${latest.arena_match_id}`
-          : buildChallengePath(cleanToken),
+        redirectTo: latest?.activity_redirect_to || resolveChallengeRedirect({
+          gameType: challenge.game_type,
+          mode: challenge.mode,
+          arenaMatchId: latest?.arena_match_id ?? null,
+          token: cleanToken,
+        }),
       });
     }
 
@@ -246,7 +264,7 @@ export async function POST(
       if (challenge.game_type === "box_battle") {
         await svc
           .from("trc_challenges")
-          .update({ status: "started" })
+          .update({ status: "started", activity_redirect_to: "/battles" })
           .eq("id", challenge.id);
         return NextResponse.json({
           ok: true,
@@ -258,7 +276,48 @@ export async function POST(
         });
       }
 
-      const arenaService = getRuntimeArenaService();
+      // Unified Connections Play activity adapters (Scrabble, Checkers, WHOT, Ludo, Tycoon, Boxing, Quiz Arena, Quiz Packs, Quiz Show)
+      const launched = await launchConnectionsActivitySession({
+        gameType: challenge.game_type,
+        mode: challenge.mode,
+        challengerId: challenge.creator_user_id,
+        recipientId: user.id,
+        token: cleanToken,
+      });
+
+      if (launched) {
+        await svc
+          .from("trc_challenges")
+          .update({ status: "started", arena_match_id: launched.arenaMatchId, activity_redirect_to: launched.redirectTo })
+          .eq("id", challenge.id);
+
+        await Promise.all(
+          participantIds
+            .filter((pid) => pid !== user.id)
+            .map((pid) =>
+              svc.rpc("trc_notify", {
+                p_recipient: pid,
+                p_actor: user.id,
+                p_kind: "challenge_invite",
+                p_title: "Activity match ready!",
+                p_body: "Your Connections game/quiz invite was accepted. Jump in now.",
+                p_context_type: "challenge_session",
+                p_context_id: launched.arenaMatchId ?? challenge.id,
+                p_payload: { url: launched.redirectTo, matchId: launched.arenaMatchId },
+              }),
+            ),
+        );
+
+        return NextResponse.json({
+          ok: true,
+          status: "started",
+          joinedCount: participantIds.length,
+          maxPlayers: challenge.max_players,
+          matchId: launched.arenaMatchId,
+          redirectTo: launched.redirectTo,
+        });
+      }
+
       const nowMs = Date.now();
       let matchId: string;
       let penaltyChallenge = false;
@@ -272,6 +331,7 @@ export async function POST(
         matchId = (await getPenaltyClashService().startHeadToHead({ homeUserId: players[0], awayUserId: players[1] })).matchId;
         penaltyChallenge = true;
       } else if (challenge.game_type === "drop_zone") {
+        const arenaService = getRuntimeArenaService();
         if (!dropZonePlayEnabled()) {
           await svc
             .from("trc_challenges")
@@ -317,6 +377,7 @@ export async function POST(
           initialEvents: createCoinPusherMatchStartEvents(state, nowMs),
         });
       } else {
+        const arenaService = getRuntimeArenaService();
         const isChase = challenge.game_type === "chase" || challenge.mode.startsWith("chase_");
         const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;
         const quizBank = !isChase ? await loadQuizArenaRuntimeBank(svc) : undefined;
@@ -349,9 +410,12 @@ export async function POST(
         });
       }
 
+      const matchRedirectTo = penaltyChallenge
+        ? `/penalty-clash/matches/${matchId}`
+        : `/arena/${matchId}`;
       await svc
         .from("trc_challenges")
-        .update({ status: "started", arena_match_id: matchId })
+        .update({ status: "started", arena_match_id: penaltyChallenge ? null : matchId, activity_redirect_to: matchRedirectTo })
         .eq("id", challenge.id);
 
       // Notify participants other than caller
@@ -365,9 +429,9 @@ export async function POST(
               p_kind: "challenge_invite",
               p_title: "Challenge match ready!",
               p_body: "Your challenge lobby is full and live. Jump into the arena.",
-              p_context_type: "arena_match",
+              p_context_type: penaltyChallenge ? "penalty_clash_match" : "arena_match",
               p_context_id: matchId,
-              p_payload: { url: `/arena/${matchId}`, matchId },
+              p_payload: { url: matchRedirectTo, matchId },
             }),
           ),
       );
@@ -378,7 +442,7 @@ export async function POST(
         joinedCount: participantIds.length,
         maxPlayers: challenge.max_players,
         matchId,
-        redirectTo: penaltyChallenge ? `/penalty-clash/matches/${matchId}` : `/arena/${matchId}`,
+        redirectTo: matchRedirectTo,
       });
     } catch (err) {
       // Revert clean state so another player can join once service recovers
@@ -389,7 +453,7 @@ export async function POST(
         .eq("user_id", user.id);
       await svc
         .from("trc_challenges")
-        .update({ status: "open" })
+        .update({ status: "open", activity_redirect_to: null })
         .eq("id", challenge.id)
         .eq("status", "full");
       return arenaStorageUnavailableResponse(err);
