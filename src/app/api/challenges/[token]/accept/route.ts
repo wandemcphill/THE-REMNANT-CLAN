@@ -318,7 +318,6 @@ export async function POST(
         });
       }
 
-      const arenaService = getRuntimeArenaService();
       const nowMs = Date.now();
       let matchId: string;
       let penaltyChallenge = false;
@@ -332,6 +331,7 @@ export async function POST(
         matchId = (await getPenaltyClashService().startHeadToHead({ homeUserId: players[0], awayUserId: players[1] })).matchId;
         penaltyChallenge = true;
       } else if (challenge.game_type === "drop_zone") {
+        const arenaService = getRuntimeArenaService();
         if (!dropZonePlayEnabled()) {
           await svc
             .from("trc_challenges")
@@ -377,6 +377,7 @@ export async function POST(
           initialEvents: createCoinPusherMatchStartEvents(state, nowMs),
         });
       } else {
+        const arenaService = getRuntimeArenaService();
         const isChase = challenge.game_type === "chase" || challenge.mode.startsWith("chase_");
         const chaseRuntime = isChase ? await loadChaseRuntimeConfigAndBank(svc) : null;
         const quizBank = !isChase ? await loadQuizArenaRuntimeBank(svc) : undefined;
@@ -414,7 +415,7 @@ export async function POST(
         : `/arena/${matchId}`;
       await svc
         .from("trc_challenges")
-        .update({ status: "started", arena_match_id: matchId, activity_redirect_to: matchRedirectTo })
+        .update({ status: "started", arena_match_id: penaltyChallenge ? null : matchId, activity_redirect_to: matchRedirectTo })
         .eq("id", challenge.id);
 
       // Notify participants other than caller
@@ -428,9 +429,9 @@ export async function POST(
               p_kind: "challenge_invite",
               p_title: "Challenge match ready!",
               p_body: "Your challenge lobby is full and live. Jump into the arena.",
-              p_context_type: "arena_match",
+              p_context_type: penaltyChallenge ? "penalty_clash_match" : "arena_match",
               p_context_id: matchId,
-              p_payload: { url: `/arena/${matchId}`, matchId },
+              p_payload: { url: matchRedirectTo, matchId },
             }),
           ),
       );
