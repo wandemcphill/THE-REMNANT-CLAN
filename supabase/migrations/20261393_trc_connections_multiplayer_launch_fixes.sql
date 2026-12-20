@@ -19,6 +19,9 @@ alter table public.trc_challenges
   add column if not exists activity_redirect_to text;
 
 alter table public.trc_challenges
+  drop constraint if exists trc_challenges_activity_redirect_internal_chk;
+
+alter table public.trc_challenges
   add constraint trc_challenges_activity_redirect_internal_chk
   check (
     activity_redirect_to is null
