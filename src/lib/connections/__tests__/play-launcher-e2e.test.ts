@@ -52,14 +52,14 @@ describe("Connections Chat Play Launcher (two-account invitation contract)", () 
     expect(accepted.status).toBe("accepted");
 
     const before = await w.ok(b, "GET", "matches/" + matchId + "/challenges");
-    const beforeRows = before as unknown as Array<Record<string, unknown>>;
+    const beforeRows = before.data as Array<Record<string, unknown>>;
     const row = beforeRows.find((item) => item.id === proposed.id);
     expect(row?.canStart).toBe(true);
     expect(row?.token).toBeTruthy();
 
     w.advance(24 * HOUR + 1);
     const after = await w.ok(b, "GET", "matches/" + matchId + "/challenges");
-    const afterRows = after as unknown as Array<Record<string, unknown>>;
+    const afterRows = after.data as Array<Record<string, unknown>>;
     const expired = afterRows.find((item) => item.id === proposed.id);
     expect(expired?.status).toBe("expired");
     expect(expired?.canStart).toBe(false);
