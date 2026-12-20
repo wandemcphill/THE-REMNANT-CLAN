@@ -62,8 +62,8 @@ const GAME_MODES: Record<string, readonly ConnectionsActivityMode[]> = {
     { id: "international_draughts", label: "10×10 International Draughts", maxPlayers: 2 },
   ],
   whot: [
-    { id: "classic", label: "Classic Nigerian Whot 1v1", maxPlayers: 2 },
-    { id: "rapid", label: "Rapid Whot 1v1", maxPlayers: 2 },
+    { id: "CLASSIC_WHOT_V1", label: "Classic Nigerian Whot 1v1", maxPlayers: 2 },
+    { id: "TRC_LAGOS_BLITZ_V1", label: "Rapid Whot 1v1", maxPlayers: 2 },
   ],
   ludo: [
     { id: "classic_2p", label: "Classic Single-Die 1v1", maxPlayers: 2 },
