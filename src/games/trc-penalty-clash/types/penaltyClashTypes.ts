@@ -259,6 +259,8 @@ export interface PenaltyClashData {
   shooter: PlayerIdentity;
   goalkeeper: PlayerIdentity;
   participantRole: ParticipantRole;
+  /** Deterministic 0..2 broadcast-angle variation, changed on every kick. */
+  cameraVariant?: number;
   localSelectedZone: PenaltyZone | null;
   shooterLocked: boolean;
   goalkeeperLocked: boolean;
