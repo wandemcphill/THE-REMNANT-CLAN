@@ -91,6 +91,12 @@ export class GoalkeeperCharacter {
     if (key === this.appearanceKey) return;
     this.appearanceKey = key;
     this.appearance = next;
+    if (this.fallback) {
+      this.bodyPivot.remove(this.fallback);
+      disposeFallbackFootballer(this.fallback);
+      this.fallback = createFallbackFootballer('goalkeeper', next);
+      this.bodyPivot.add(this.fallback);
+    }
     if (this.rig) {
       applyAppearanceToRig(this.rig, next, 'goalkeeper');
     }
