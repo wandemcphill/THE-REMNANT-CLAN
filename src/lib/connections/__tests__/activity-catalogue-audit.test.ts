@@ -7,6 +7,7 @@ import {
   SOLO_ONLY_ACTIVITIES,
 } from "../activity-registry";
 import { resolveChallengeRedirect } from "../activity-adapters";
+import { CLASSIC_WHOT_PRESET, LAGOS_BLITZ_PRESET, BUILTIN_RULESETS } from "@/lib/games/whot/rulesets/presets";
 
 describe("Connections Chat Play Activity Catalogue Audit", () => {
   const catalog = getConnectionsActivityCatalog();
@@ -59,6 +60,17 @@ describe("Connections Chat Play Activity Catalogue Audit", () => {
     expect(byType.get("chase")?.category).toBe("quizzes");
     expect(byType.get("quiz_arena")?.category).toBe("quizzes");
     expect(byType.get("quiz_show")?.category).toBe("quizzes");
+  });
+
+  it("only exposes WHOT preset ids registered in the authoritative WHOT engine", () => {
+    const whot = byType.get("whot");
+    expect(whot?.modes.map((mode) => mode.id)).toEqual([
+      CLASSIC_WHOT_PRESET.id,
+      LAGOS_BLITZ_PRESET.id,
+    ]);
+    for (const mode of whot?.modes ?? []) {
+      expect(BUILTIN_RULESETS.some((preset) => preset.id === mode.id)).toBe(true);
+    }
   });
 
   it("resolves valid non-404 redirect routes for every activity", () => {
