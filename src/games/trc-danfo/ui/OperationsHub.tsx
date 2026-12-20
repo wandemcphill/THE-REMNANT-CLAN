@@ -44,6 +44,7 @@ import {
   INITIAL_MIXAMO_CHARACTER_MANIFEST,
   UNSUPPORTED_LEGACY_FBX_FILES,
 } from '../game/characters/mixamoManifest';
+import { getAssetHealthForGame } from '@/lib/assets/runtimeAssetHealth';
 import {
   loadMixamoAssetFromUrl,
   type MixamoInspectionReport,
@@ -1325,21 +1326,42 @@ export const OperationsHub: React.FC<OperationsHubProps> = ({
                 </label>
               </div>
 
-              <div className="p-3.5 rounded bg-emerald-950/40 border border-emerald-500/30 space-y-1.5 font-mono-num">
-                <div className="font-bold text-emerald-300">
-                  BUNDLED MIXAMO LIBRARY ACTIVE · 62 Original FBX Files Preserved
-                </div>
-                <div className="text-neutral-200">
-                  Primary Skinned Character: <span className="text-[#f4b806]">{BUNDLED_MIXAMO_SKINNED_CHARACTER_PATH}</span>{' '}
-                  (FBX 7400+, 65 Mixamo bones, 20/20 core bone match, prefix &ldquo;mixamorig&rdquo;)
-                </div>
-                <div className="text-neutral-300">
-                  Active Clips Bound: 16 Mixamo FBX clips (4 retargeted from mixamorig9 → mixamorig) + 3 procedural vehicle IK overlays (steering, gear shift, mirror check).
-                </div>
-                <div className="text-amber-300/90 text-[11px] pt-1">
-                  Preserved Legacy Note: {UNSUPPORTED_LEGACY_FBX_FILES.length} zip-pack copies of Y Bot.fbx use legacy FBX 6100 (unsupported by Three.js FBXLoader); kept untouched in /public/assets/mixamo/packs/.
-                </div>
-              </div>
+              {(() => {
+                const liveHealth = getAssetHealthForGame('trc-danfo');
+                const loadedChars = liveHealth.filter(
+                  (r) => r.assetId.startsWith('character:') && r.status === 'loaded',
+                );
+                const loadedVehicles = liveHealth.filter(
+                  (r) => r.assetId.startsWith('vehicle:') && r.status === 'loaded',
+                );
+                const failedAssets = liveHealth.filter((r) => r.status === 'failed');
+                const mixamoHealth = liveHealth.find((r) => r.assetId === 'mixamo:base_character');
+                return (
+                  <div className="p-3.5 rounded bg-emerald-950/40 border border-emerald-500/30 space-y-1.5 font-mono-num">
+                    <div className="font-bold text-emerald-300">
+                      LIVE RUNTIME ASSET TELEMETRY · {loadedChars.length} Rigged Nigerian Characters Loaded · {loadedVehicles.length} Vehicle GLBs Loaded
+                      {failedAssets.length > 0 ? ` · ${failedAssets.length} Failed` : ''}
+                    </div>
+                    <div className="text-neutral-200">
+                      Primary Street &amp; Driver Characters: Git-tracked PBR Nigerian Ara3D GLBs (`/assets/avatars/glb/*.glb`) with SkeletonUtils cloning &amp; seated clip composition.
+                    </div>
+                    <div className="text-neutral-300">
+                      Mixamo Auxiliary Rig (`{BUNDLED_MIXAMO_SKINNED_CHARACTER_PATH}`):{' '}
+                      <span className={mixamoHealth?.status === 'loaded' ? 'text-emerald-300' : 'text-amber-300'}>
+                        {mixamoHealth ? `${mixamoHealth.status} (${mixamoHealth.animationClips.length} clips)` : 'loading / idle'}
+                      </span>
+                    </div>
+                    {failedAssets.length > 0 && (
+                      <div className="text-rose-300 text-[11px] pt-1">
+                        Failed Assets: {failedAssets.map((f) => `${f.assetId} (${f.errorReason || 'error'})`).join('; ')}
+                      </div>
+                    )}
+                    <div className="text-amber-300/90 text-[11px] pt-1">
+                      Preserved Legacy Note: {UNSUPPORTED_LEGACY_FBX_FILES.length} zip-pack copies of Y Bot.fbx use legacy FBX 6100 (unsupported by Three.js FBXLoader); excluded from runtime shipment.
+                    </div>
+                  </div>
+                );
+              })()}
 
               {mixamoReports.length > 0 && (
                 <div className="space-y-2">

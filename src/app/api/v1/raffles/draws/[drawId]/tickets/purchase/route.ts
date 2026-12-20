@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
+import { getAccountAgeStatus } from "@/lib/age";
 import {
   requireV1User,
   toV1PurchaseResultDto,
@@ -42,8 +44,34 @@ export async function POST(
     );
   }
 
-  const consent = body.consent !== false;
-  const ageOk = body.ageAttested18 !== false;
+  // Reject accounts known to be underage or in DOB conflict under the central TRC age system
+  if (createServiceRoleClient()) {
+    const centralAge = await getAccountAgeStatus(user.id);
+    if (centralAge.requiresReconciliation) {
+      return NextResponse.json(
+        {
+          error:
+            "Raffle ticket purchases are paused while your TRC date-of-birth records undergo staff review.",
+          code: "AGE_CONFLICT_PENDING_REVIEW",
+          isMock: false,
+        },
+        { status: 403 },
+      );
+    }
+    if (centralAge.attested && !centralAge.isAdult) {
+      return NextResponse.json(
+        {
+          error: "Raffle participation is restricted to members aged 18 and above.",
+          code: "UNDERAGE",
+          isMock: false,
+        },
+        { status: 403 },
+      );
+    }
+  }
+
+  const consent = body.consent === true;
+  const ageOk = body.ageAttested18 === true;
   const promo = Math.max(0, Number(body.promotionalAmount ?? 0));
 
   const { data, error: rpcError } = await supabase.rpc("trc_raffle_buy_tickets", {

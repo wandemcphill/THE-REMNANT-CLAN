@@ -960,16 +960,17 @@ export default async function HomePage() {
 
             <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {[
-                { name: "Love", desc: "Intentional relationships" },
-                { name: "Friends", desc: "Shared hobbies & activities" },
-                { name: "Nikah", desc: "Marriage + optional Wali" },
-                { name: "Events", desc: "Hangouts, nights & travel" },
-                { name: "Requests", desc: "Post who you hope to meet" },
-                { name: "Blueprint", desc: "Compatibility alerts" },
+                { name: "Love", href: "/connections/love", desc: "Intentional relationships" },
+                { name: "Friends", href: "/connections/friends", desc: "Shared hobbies & activities" },
+                { name: "Nikah", href: "/connections/nikah", desc: "Marriage + optional Wali" },
+                { name: "Events", href: "/connections/events", desc: "Hangouts, nights & travel" },
+                { name: "Requests", href: "/connections/requests", desc: "Post who you hope to meet" },
+                { name: "Introductions", href: "/connections/introductions", desc: "Mutual friend intros" },
+                { name: "Blueprint", href: "/connections/blueprint", desc: "Compatibility alerts" },
               ].map((mode) => (
                 <Link
                   key={mode.name}
-                  href="/connections"
+                  href={mode.href}
                   className="rounded-2xl border border-white/10 bg-[#0A0F28]/90 p-3.5 hover:border-[#A78BFA]/55 transition"
                 >
                   <p className="font-display text-sm font-bold text-white">

@@ -92,7 +92,7 @@ export function LudoHubClient({ isAuthenticated, initialEnabled, initialTab }: {
         <section className="trc-sheet space-y-2 rounded-2xl p-5 text-sm">
           <p className="font-bold">Sign in to use {current.label}.</p>
           <p className="text-[var(--trc-ink-muted)]">Online play, rooms, tournaments, themes and statistics are tied to your TRC account. You can still play the computer without one.</p>
-          <Link href="/auth?mode=login" className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
+          <Link href={`/auth?mode=login&next=${encodeURIComponent("/ludo")}`} className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
             Sign in
           </Link>
         </section>

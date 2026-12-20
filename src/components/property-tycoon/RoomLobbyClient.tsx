@@ -139,7 +139,7 @@ export function RoomLobbyClient({ roomId, viewerId }: { roomId: string; viewerId
             </>
           ) : null}
           {!viewerId ? (
-            <Link href="/auth?mode=login" className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
+            <Link href={`/auth?mode=login&next=${encodeURIComponent(`/property-tycoon/room/${room.id}`)}`} className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
               Sign in to join
             </Link>
           ) : null}

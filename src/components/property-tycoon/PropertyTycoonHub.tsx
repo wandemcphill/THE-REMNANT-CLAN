@@ -179,7 +179,7 @@ export function PropertyTycoonHub({
           <h2 className="text-base font-bold">Create a room</h2>
           {!isAuthenticated ? (
             <p className="text-sm text-[var(--trc-ink-muted)]">
-              <Link href="/auth?mode=login" className="underline">
+              <Link href={`/auth?mode=login&next=${encodeURIComponent("/property-tycoon")}`} className="underline">
                 Sign in
               </Link>{" "}
               to create or join a room. You can still watch public matches without an account.

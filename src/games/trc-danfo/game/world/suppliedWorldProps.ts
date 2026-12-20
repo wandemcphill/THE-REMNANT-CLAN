@@ -4,13 +4,17 @@
  */
 
 import * as THREE from 'three';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { publicModelUrl } from '../assets/publicAssetUrl';
+import {
+  extractHttpStatusFromError,
+  inspectObject3DAssetMetrics,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
 
 interface PropPlacement {
   url: string;
-  format: 'glb' | 'fbx';
+  format: 'glb';
   x: number;
   z: number;
   yaw: number;
@@ -42,19 +46,20 @@ const SUPPLIED_WORLD_PROPS: readonly PropPlacement[] = [
   { url: publicModelUrl('world/sports/soccer-stadium'), format: 'glb', x: -175, z: -30, yaw: 0.3, targetSizeM: 48 },
   { url: publicModelUrl('world/sports/sports-complex-diorama'), format: 'glb', x: 176, z: 48, yaw: -0.4, targetSizeM: 36 },
   { url: publicModelUrl('world/sports/skateboard-half-pipe'), format: 'glb', x: -158, z: 150, yaw: 0.6, targetSizeM: 14 },
-  { url: publicModelUrl('world/surulere/01_Houses/Bungalow_3Bed/Compound_LivedIn/NG_Bungalow_3Bed_Compound_LivedIn', 'fbx'), format: 'fbx', x: -62, z: -210, yaw: 0.2, targetSizeM: 16 },
-  { url: publicModelUrl('world/surulere/01_Houses/FaceMeIFaceYou/Compound_LivedIn/NG_FaceMeIFaceYou_Compound_LivedIn', 'fbx'), format: 'fbx', x: 62, z: -210, yaw: -0.3, targetSizeM: 18 },
-  { url: publicModelUrl('world/surulere/01_Houses/Duplex/Compound_LivedIn/NG_Duplex_Compound_LivedIn', 'fbx'), format: 'fbx', x: -64, z: 78, yaw: 0.15, targetSizeM: 16 },
-  { url: publicModelUrl('world/surulere/01_Houses/BlockOfFlats_3Storey/Compound_LivedIn/NG_BlockOfFlats_3Storey_Compound_LivedIn', 'fbx'), format: 'fbx', x: 66, z: 78, yaw: -0.2, targetSizeM: 22 },
-  { url: publicModelUrl('world/surulere/03_Furniture_Props/NG_Prop_generator', 'fbx'), format: 'fbx', x: -48, z: -198, yaw: 0.4, targetSizeM: 1.6 },
-  { url: publicModelUrl('world/surulere/03_Furniture_Props/NG_Prop_water_tank', 'fbx'), format: 'fbx', x: 50, z: -198, yaw: 0.2, targetSizeM: 2.2 },
-  { url: publicModelUrl('world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Div_tyre', 'fbx'), format: 'fbx', x: 16, z: -120, yaw: 0, targetSizeM: 5 },
-  { url: publicModelUrl('world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Tree_Palm', 'fbx'), format: 'fbx', x: 12, z: -150, yaw: 0, targetSizeM: 7 },
-  { url: publicModelUrl('world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Shrub', 'fbx'), format: 'fbx', x: -12, z: -110, yaw: 0.4, targetSizeM: 1.6 },
-  { url: publicModelUrl('world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Street_Sign', 'fbx'), format: 'fbx', x: 12, z: -80, yaw: Math.PI, targetSizeM: 2.8 },
-  { url: publicModelUrl('world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Road_OpenDrain', 'fbx'), format: 'fbx', x: -11, z: -40, yaw: 0, targetSizeM: 6 },
-  { url: publicModelUrl('world/surulere/02_Road_Kit/Individual_Pieces/NG_Road_RK_Zebra_Worn_7m', 'fbx'), format: 'fbx', x: 0, z: -96, yaw: 0, targetSizeM: 7 },
-  // Mint CC0 static Lagos crowd fillers (unrigged; Mixamo remains the animated pipeline)
+  // Tracked runtime Surulere GLBs (converted from Surulere Nigerian pack with embedded textures)
+  { url: publicModelUrl('world/surulere-runtime/ng-bungalow-3bed-lived-in'), format: 'glb', x: -62, z: -210, yaw: 0.2, targetSizeM: 16 },
+  { url: publicModelUrl('world/surulere-runtime/ng-face-me-i-face-you-lived-in'), format: 'glb', x: 62, z: -210, yaw: -0.3, targetSizeM: 18 },
+  { url: publicModelUrl('world/surulere-runtime/ng-duplex-lived-in'), format: 'glb', x: -64, z: 78, yaw: 0.15, targetSizeM: 16 },
+  { url: publicModelUrl('world/surulere-runtime/ng-block-of-flats-3storey-lived-in'), format: 'glb', x: 66, z: 78, yaw: -0.2, targetSizeM: 22 },
+  { url: publicModelUrl('world/surulere-runtime/ng-prop-generator'), format: 'glb', x: -48, z: -198, yaw: 0.4, targetSizeM: 1.6 },
+  { url: publicModelUrl('world/surulere-runtime/ng-prop-water-tank'), format: 'glb', x: 50, z: -198, yaw: 0.2, targetSizeM: 2.2 },
+  { url: publicModelUrl('world/surulere-runtime/ng-road-rk-div-tyre'), format: 'glb', x: 16, z: -120, yaw: 0, targetSizeM: 5 },
+  { url: publicModelUrl('world/surulere-runtime/ng-road-rk-tree-palm'), format: 'glb', x: 12, z: -150, yaw: 0, targetSizeM: 7 },
+  { url: publicModelUrl('world/surulere-runtime/ng-road-rk-shrub'), format: 'glb', x: -12, z: -110, yaw: 0.4, targetSizeM: 1.6 },
+  { url: publicModelUrl('world/surulere-runtime/ng-road-rk-street-sign'), format: 'glb', x: 12, z: -80, yaw: Math.PI, targetSizeM: 2.8 },
+  { url: publicModelUrl('world/surulere-runtime/ng-road-rk-road-open-drain'), format: 'glb', x: -11, z: -40, yaw: 0, targetSizeM: 6 },
+  { url: publicModelUrl('world/surulere-runtime/ng-road-rk-zebra-worn-7m'), format: 'glb', x: 0, z: -96, yaw: 0, targetSizeM: 7 },
+  // Mint CC0 static Lagos crowd fillers (unrigged static background figures only; animated street population uses rigged Nigerian Ara3D GLBs)
   { url: publicModelUrl('characters/static/nigerian-man-in-agbada'), format: 'glb', x: -14, z: -198, yaw: 0.4, targetSizeM: 1.78 },
   { url: publicModelUrl('characters/static/nigerian-woman-in-ankara-dress'), format: 'glb', x: 14, z: -198, yaw: -0.5, targetSizeM: 1.72 },
   { url: publicModelUrl('characters/static/realistic-young-black-man'), format: 'glb', x: -18, z: -182, yaw: 2.6, targetSizeM: 1.76 },
@@ -88,15 +93,69 @@ export function mountSuppliedWorldProps(scene: THREE.Scene): { dispose: () => vo
   const roots: THREE.Object3D[] = [];
   let disposed = false;
   const gltfLoader = new GLTFLoader();
-  const fbxManager = new THREE.LoadingManager();
-  fbxManager.setURLModifier((url) => {
-    if (!url.includes('/surulere/01_Houses/') || !url.endsWith('.png') || url.includes('.fbm/')) return url;
-    const match = url.match(/\/([^/]+)\/([^/]+)\/([^/]+\.png)$/);
-    if (!match) return url;
-    const folder = `NG_${match[1]}_${match[2]}.fbm`;
-    return url.replace(`/${match[2]}/${match[3]}`, `/${match[2]}/${folder}/${match[3]}`);
-  });
-  const fbxLoader = new FBXLoader(fbxManager);
+  const glbCache = new Map<string, Promise<THREE.Group | null>>();
+
+  const loadPropTemplate = (url: string): Promise<THREE.Group | null> => {
+    const cached = glbCache.get(url);
+    if (cached) return cached;
+    const p = gltfLoader
+      .loadAsync(url)
+      .then((gltf) => {
+        const metrics = inspectObject3DAssetMetrics(gltf.scene, gltf.animations);
+        if (metrics.isDegenerate) {
+          throw new Error(`Supplied world prop GLB has 0 meshes: ${url}`);
+        }
+        reportAssetHealth({
+          game: 'trc-danfo',
+          scene: 'world_props',
+          assetId: `prop:${url.split('/').pop() ?? url}`,
+          expectedUrl: url,
+          actualUrl: url,
+          status: 'loaded',
+          loaderType: 'GLTFLoader',
+          meshCount: metrics.meshCount,
+          vertexCount: metrics.vertexCount,
+          skinnedMeshCount: metrics.skinnedMeshCount,
+          boneCount: metrics.boneCount,
+          animationClips: metrics.animationClips,
+          materialCount: metrics.materialCount,
+          textureCount: metrics.textureCount,
+          boundingBox: metrics.boundingBox,
+          fallbackUsed: null,
+          errorReason: null,
+          httpStatus: 200,
+          required: false,
+        });
+        return gltf.scene;
+      })
+      .catch((err) => {
+        glbCache.delete(url);
+        reportAssetHealth({
+          game: 'trc-danfo',
+          scene: 'world_props',
+          assetId: `prop:${url.split('/').pop() ?? url}`,
+          expectedUrl: url,
+          actualUrl: null,
+          status: 'failed',
+          loaderType: 'GLTFLoader',
+          meshCount: 0,
+          vertexCount: 0,
+          skinnedMeshCount: 0,
+          boneCount: 0,
+          animationClips: [],
+          materialCount: 0,
+          textureCount: 0,
+          boundingBox: null,
+          fallbackUsed: null,
+          errorReason: err instanceof Error ? err.message : String(err),
+          httpStatus: extractHttpStatusFromError(err),
+          required: false,
+        });
+        return null;
+      });
+    glbCache.set(url, p);
+    return p;
+  };
 
   for (const placement of SUPPLIED_WORLD_PROPS) {
     const root = new THREE.Group();
@@ -106,17 +165,12 @@ export function mountSuppliedWorldProps(scene: THREE.Scene): { dispose: () => vo
     scene.add(root);
     roots.push(root);
 
-    const onLoaded = (object: THREE.Object3D) => {
-      if (disposed) return;
-      fitToGround(object, placement.targetSizeM);
-      root.add(object);
-    };
-
-    if (placement.format === 'glb') {
-      gltfLoader.load(placement.url, (gltf) => onLoaded(gltf.scene), undefined, () => undefined);
-    } else {
-      fbxLoader.load(placement.url, onLoaded, undefined, () => undefined);
-    }
+    void loadPropTemplate(placement.url).then((tpl) => {
+      if (disposed || !tpl) return;
+      const clone = tpl.clone(true);
+      fitToGround(clone, placement.targetSizeM);
+      root.add(clone);
+    });
   }
 
   return {

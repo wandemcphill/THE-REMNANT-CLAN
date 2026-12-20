@@ -16,8 +16,11 @@ const visKey = (p: Pillar) => (p === "love" ? "visLove" : p === "friends" ? "vis
 
 /** Eighteen-plus activation. The date of birth is collected once, stored privately and locked; it is never shown again. */
 export function Onboarding() {
-  const { config, refresh } = useConnections();
-  const [step, setStep] = useState(0);
+  const { config, refresh, me } = useConnections();
+  // Age already confirmed once on TRC (Connections, JAPA or central form): never ask again.
+  const ageKnown = Boolean(me.ageStatus?.attested && me.ageStatus.isAdult);
+  const firstStep = ageKnown ? 1 : 0;
+  const [step, setStep] = useState(firstStep);
   const [dob, setDob] = useState("");
   const [name, setName] = useState("");
   const [gender, setGender] = useState("");
@@ -49,7 +52,7 @@ export function Onboarding() {
     setBusy(true); setErr(null);
     try {
       await post("activate", {
-        dateOfBirth: dob, displayName: name.trim(), gender, enabledPillars: pillars,
+        dateOfBirth: ageKnown ? "" : dob, displayName: name.trim(), gender, enabledPillars: pillars,
         ...Object.fromEntries(pillars.map((p) => [visKey(p), vis[p]])),
         countryCode: country, stateRegion: region, city,
         romanticIntentions: pillars.includes("love") ? intentions : [], romanticInterestedIn: pillars.includes("love") ? interestedIn : [],
@@ -105,7 +108,7 @@ export function Onboarding() {
       </div>
       {err ? <div className="mt-3"><Notice kind="error">{err}</Notice></div> : null}
       <div className="mt-5 flex justify-between gap-2">
-        <button type="button" className={btnQuiet} disabled={step === 0 || busy} onClick={() => setStep((s) => s - 1)}>Back</button>
+        <button type="button" className={btnQuiet} disabled={step <= firstStep || busy} onClick={() => setStep((s) => s - 1)}>Back</button>
         {step < steps.length - 1
           ? <button type="button" className={btnPrimary} disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue</button>
           : <button type="button" className={btnPrimary} disabled={busy} onClick={submit}>{busy ? "Setting up…" : "Finish"}</button>}

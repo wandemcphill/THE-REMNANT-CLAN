@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  extractHttpStatusFromError,
+  inspectObject3DAssetMetrics,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
 
 export interface ModelFitSpec {
   url: string;
@@ -182,11 +187,36 @@ function loadTemplate(url: string): Promise<CachedTemplate> {
     const finish = (root: THREE.Object3D) => {
         prepareImportedMaterials(root);
         root.updateMatrixWorld(true);
+        const metrics = inspectObject3DAssetMetrics(root, []);
+        if (metrics.isDegenerate) {
+          onError(new Error(`JAPA asset loaded with 0 valid meshes: ${url}`));
+          return;
+        }
         const box = new THREE.Box3().setFromObject(root);
-        // Protect against empty/degenerate boxes
         if (!isFinite(box.min.x) || !isFinite(box.max.x)) {
           box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
         }
+        reportAssetHealth({
+          game: 'japa',
+          scene: 'world_assets',
+          assetId: `japa_model:${url.split('/').pop() ?? url}`,
+          expectedUrl: url,
+          actualUrl: url,
+          status: 'loaded',
+          loaderType: url.toLowerCase().endsWith('.fbx') ? 'FBXLoader' : 'GLTFLoader',
+          meshCount: metrics.meshCount,
+          vertexCount: metrics.vertexCount,
+          skinnedMeshCount: metrics.skinnedMeshCount,
+          boneCount: metrics.boneCount,
+          animationClips: metrics.animationClips,
+          materialCount: metrics.materialCount,
+          textureCount: metrics.textureCount,
+          boundingBox: metrics.boundingBox,
+          fallbackUsed: null,
+          errorReason: null,
+          httpStatus: 200,
+          required: true,
+        });
         resolve({
           scene: root as THREE.Group,
           min: box.min.clone(),
@@ -195,6 +225,27 @@ function loadTemplate(url: string): Promise<CachedTemplate> {
     };
     const onError = (err: unknown) => {
       templateCache.delete(url);
+      reportAssetHealth({
+        game: 'japa',
+        scene: 'world_assets',
+        assetId: `japa_model:${url.split('/').pop() ?? url}`,
+        expectedUrl: url,
+        actualUrl: null,
+        status: 'failed',
+        loaderType: url.toLowerCase().endsWith('.fbx') ? 'FBXLoader' : 'GLTFLoader',
+        meshCount: 0,
+        vertexCount: 0,
+        skinnedMeshCount: 0,
+        boneCount: 0,
+        animationClips: [],
+        materialCount: 0,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: null,
+        errorReason: err instanceof Error ? err.message : String(err),
+        httpStatus: extractHttpStatusFromError(err),
+        required: true,
+      });
       reject(err);
     };
     if (url.toLowerCase().endsWith('.fbx')) {

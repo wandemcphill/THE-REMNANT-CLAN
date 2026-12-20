@@ -60,6 +60,17 @@ export function resolveTrafficAraVehicleSpec(input: TrafficVehicleSpecInput): Ar
         driveClip: 'drive_suv',
       };
 
+    case 'veh:lagos_korope_v1':
+      return {
+        vehicle: 'suv',
+        body: 'van',
+        color,
+        accentColor,
+        finish: 'gloss',
+        variant: 'classic',
+        driveClip: 'drive_suv',
+      };
+
     case 'veh:london_doubledecker_v1':
       return {
         vehicle: 'suv',

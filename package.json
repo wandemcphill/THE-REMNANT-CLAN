@@ -19,7 +19,9 @@
     "japa:publish": "node scripts/japa/publish.mjs",
     "japa:pilot": "node scripts/japa/pilot.mjs",
     "japa:register-inherited": "node scripts/japa/register-inherited.mjs",
-    "japa:verify": "node scripts/japa/verify-runtime.mjs"
+    "japa:verify": "node scripts/japa/verify-runtime.mjs",
+    "assets:audit": "node scripts/assets/audit-game-assets.mjs",
+    "assets:verify-browser": "node scripts/assets/verify-browser-assets.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1179.0",

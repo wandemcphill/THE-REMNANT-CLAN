@@ -134,8 +134,8 @@ export class ShooterCharacter {
         if (this.disposed || !this.anim) return;
         this.anim.registerClips(extraClips);
       });
-    } catch {
-      // Handled gracefully
+    } catch (err) {
+      console.error('[PenaltyClash] Shooter character failed to load:', err);
     }
   }
 

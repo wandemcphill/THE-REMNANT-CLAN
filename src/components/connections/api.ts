@@ -71,6 +71,8 @@ export interface Compatibility {
 }
 export interface MeResponse {
   activated: boolean; age?: number;
+  accountRole?: string;
+  ageStatus?: { state: "unattested" | "adult" | "underage" | "conflict_pending_review"; attested: boolean; isAdult: boolean; requiresReconciliation: boolean; ageYears: number | null } | null;
   profile?: Record<string, any>;
   sensitive?: Record<string, any>;
   whatsapp?: { set: boolean; masked: string | null };

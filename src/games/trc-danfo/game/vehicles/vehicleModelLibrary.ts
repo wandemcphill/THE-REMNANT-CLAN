@@ -16,6 +16,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { VehicleClassId } from '../../types';
 import type { VehicleRig } from './vehicleFactory';
 import { publicModelUrl } from '../assets/publicAssetUrl';
+import {
+  extractHttpStatusFromError,
+  inspectObject3DAssetMetrics,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
 
 export type TrafficVehicleKind =
   | 'danfo'
@@ -34,6 +39,9 @@ export interface VehicleGlbSpec {
   label: string;
   url: string;
   targetLengthM: number;
+  /** Optional minimum world width/height so narrow-authored GLBs (e.g. Korope) keep true Lagos vehicle proportions & cabin clearance. */
+  minWidthM?: number;
+  minHeightM?: number;
   yawOffsetRad: number;
   trafficKind: TrafficVehicleKind;
   playerClass?: VehicleClassId;
@@ -54,7 +62,9 @@ export const VEHICLE_GLB_CATALOG: readonly VehicleGlbSpec[] = [
     id: 'korope_bus',
     label: 'Lagos Korope Minibus',
     url: publicModelUrl('vehicles/korope-bus'),
-    targetLengthM: 3.35,
+    targetLengthM: 3.55,
+    minWidthM: 1.48,
+    minHeightM: 1.82,
     yawOffsetRad: 0,
     trafficKind: 'korope',
     playerClass: 'white_korope',
@@ -225,6 +235,7 @@ export function normalizeGlbVehicleModel(
   rawScene: THREE.Object3D,
   targetLengthM: number,
   yawOffsetRad = 0,
+  minBounds?: { minWidthM?: number; minHeightM?: number },
 ): THREE.Group {
   const wrapper = new THREE.Group();
   wrapper.name = 'trc_glb_vehicle_wrapper';
@@ -239,8 +250,18 @@ export function normalizeGlbVehicleModel(
   const initialBox = new THREE.Box3().setFromObject(pivot);
   const initialSize = initialBox.getSize(new THREE.Vector3());
   const rawLength = Math.max(initialSize.z, 0.01);
-  const scale = targetLengthM / rawLength;
-  pivot.scale.setScalar(scale);
+  const scaleZ = targetLengthM / rawLength;
+  const scaledW = initialSize.x * scaleZ;
+  const scaledH = initialSize.y * scaleZ;
+  const scaleX =
+    minBounds?.minWidthM && scaledW > 0.01 && scaledW < minBounds.minWidthM
+      ? minBounds.minWidthM / initialSize.x
+      : scaleZ;
+  const scaleY =
+    minBounds?.minHeightM && scaledH > 0.01 && scaledH < minBounds.minHeightM
+      ? minBounds.minHeightM / initialSize.y
+      : scaleZ;
+  pivot.scale.set(scaleX, scaleY, scaleZ);
   pivot.updateMatrixWorld(true);
 
   const scaledBox = new THREE.Box3().setFromObject(pivot);
@@ -264,18 +285,131 @@ export function normalizeGlbVehicleModel(
   return wrapper;
 }
 
-/** Loads and caches a normalized GLB vehicle template once per model ID. */
+async function loadGltfWithSingleRetry(url: string) {
+  try {
+    return await gltfLoader.loadAsync(url);
+  } catch (firstErr) {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    try {
+      return await gltfLoader.loadAsync(url);
+    } catch {
+      throw firstErr;
+    }
+  }
+}
+
+/** Loads and caches a normalized GLB vehicle template once per model ID (evicting failures so retries succeed). */
 export function loadVehicleGlbTemplate(modelId: string): Promise<THREE.Group | null> {
   const spec = VEHICLE_GLB_BY_ID[modelId];
-  if (!spec) return Promise.resolve(null);
+  if (!spec) {
+    reportAssetHealth({
+      game: 'trc-danfo',
+      scene: 'vehicles',
+      assetId: `vehicle:${modelId}`,
+      expectedUrl: 'unknown',
+      actualUrl: null,
+      status: 'failed',
+      loaderType: 'GLTFLoader',
+      meshCount: 0,
+      vertexCount: 0,
+      skinnedMeshCount: 0,
+      boneCount: 0,
+      animationClips: [],
+      materialCount: 0,
+      textureCount: 0,
+      boundingBox: null,
+      fallbackUsed: null,
+      errorReason: `Unknown vehicle model ID "${modelId}"`,
+      httpStatus: null,
+      required: true,
+    });
+    return Promise.resolve(null);
+  }
 
   const existing = templateCache.get(modelId);
   if (existing) return existing;
 
-  const promise = gltfLoader
-    .loadAsync(spec.url)
-    .then((gltf) => normalizeGlbVehicleModel(gltf.scene, spec.targetLengthM, spec.yawOffsetRad))
-    .catch(() => null);
+  reportAssetHealth({
+    game: 'trc-danfo',
+    scene: 'vehicles',
+    assetId: `vehicle:${spec.id}`,
+    expectedUrl: spec.url,
+    actualUrl: null,
+    status: 'loading',
+    loaderType: 'GLTFLoader',
+    meshCount: 0,
+    vertexCount: 0,
+    skinnedMeshCount: 0,
+    boneCount: 0,
+    animationClips: [],
+    materialCount: 0,
+    textureCount: 0,
+    boundingBox: null,
+    fallbackUsed: null,
+    errorReason: null,
+    httpStatus: null,
+    required: Boolean(spec.playerClass),
+  });
+
+  const promise = loadGltfWithSingleRetry(spec.url)
+    .then((gltf) => {
+      const normalized = normalizeGlbVehicleModel(gltf.scene, spec.targetLengthM, spec.yawOffsetRad, {
+        minWidthM: spec.minWidthM,
+        minHeightM: spec.minHeightM,
+      });
+      const metrics = inspectObject3DAssetMetrics(normalized, gltf.animations);
+      if (metrics.isDegenerate) {
+        throw new Error(`Vehicle GLB "${spec.id}" parsed with 0 valid meshes or degenerate bounds`);
+      }
+      reportAssetHealth({
+        game: 'trc-danfo',
+        scene: 'vehicles',
+        assetId: `vehicle:${spec.id}`,
+        expectedUrl: spec.url,
+        actualUrl: spec.url,
+        status: 'loaded',
+        loaderType: 'GLTFLoader',
+        meshCount: metrics.meshCount,
+        vertexCount: metrics.vertexCount,
+        skinnedMeshCount: metrics.skinnedMeshCount,
+        boneCount: metrics.boneCount,
+        animationClips: metrics.animationClips,
+        materialCount: metrics.materialCount,
+        textureCount: metrics.textureCount,
+        boundingBox: metrics.boundingBox,
+        fallbackUsed: null,
+        errorReason: null,
+        httpStatus: 200,
+        required: Boolean(spec.playerClass),
+      });
+      return normalized;
+    })
+    .catch((err) => {
+      // Never permanently cache a transient failure as null
+      templateCache.delete(modelId);
+      reportAssetHealth({
+        game: 'trc-danfo',
+        scene: 'vehicles',
+        assetId: `vehicle:${spec.id}`,
+        expectedUrl: spec.url,
+        actualUrl: null,
+        status: 'failed',
+        loaderType: 'GLTFLoader',
+        meshCount: 0,
+        vertexCount: 0,
+        skinnedMeshCount: 0,
+        boneCount: 0,
+        animationClips: [],
+        materialCount: 0,
+        textureCount: 0,
+        boundingBox: null,
+        fallbackUsed: 'loading_silhouette_unupgraded',
+        errorReason: err instanceof Error ? err.message : String(err),
+        httpStatus: extractHttpStatusFromError(err),
+        required: Boolean(spec.playerClass),
+      });
+      return null;
+    });
 
   templateCache.set(modelId, promise);
   return promise;

@@ -30,7 +30,12 @@ async function main() {
         for (const mesh of doc.getRoot().listMeshes()) {
           for (const prim of mesh.listPrimitives()) {
             const indices = prim.getIndices();
-            if (indices) tris += Math.floor(indices.getCount() / 3);
+            if (indices) {
+              tris += Math.floor(indices.getCount() / 3);
+            } else {
+              const pos = prim.getAttribute('POSITION');
+              if (pos) tris += Math.floor(pos.getCount() / 3);
+            }
           }
         }
         triangles = tris;

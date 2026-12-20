@@ -45,6 +45,9 @@ describe("forbidden-role API privilege matrix", () => {
       "ajo.worker.process-due",
       "ajo.ops.read",
       "ajo.ops.intervene",
+      "admin.asset-health.read",
+      "admin.age-attestation.read",
+      "admin.age-attestation.resolve",
     ]);
   });
 

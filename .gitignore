@@ -46,8 +46,44 @@ japa/studio-handoff/
 japa/**/raw/
 japa/**/*.zip
 japa/**/*.blend
-# Inherited Danfo heavy packs stay local; ship runtime GLBs only
-public/assets/mixamo/
+# Inherited Danfo heavy packs stay local; ship ONLY actively referenced runtime Mixamo FBXs
+# (excludes raw ZIP archives, unused clips, and legacy FBX 6100 Y Bot files)
+public/assets/mixamo/*
+!public/assets/mixamo/raw/
+public/assets/mixamo/raw/*
+!public/assets/mixamo/raw/Idle Transition (1).fbx
+!public/assets/mixamo/raw/Standing W_Briefcase Idle.fbx
+!public/assets/mixamo/raw/Talking.fbx
+!public/assets/mixamo/raw/Yelling.fbx
+!public/assets/mixamo/raw/Standing Arguing.fbx
+!public/assets/mixamo/raw/Angry Point.fbx
+!public/assets/mixamo/raw/Waving.fbx
+!public/assets/mixamo/raw/Beckoning.fbx
+!public/assets/mixamo/raw/Seated Idle.fbx
+!public/assets/mixamo/raw/Sitting Talking.fbx
+!public/assets/mixamo/raw/Stand To Sit.fbx
+!public/assets/mixamo/raw/Sit To Stand.fbx
+!public/assets/mixamo/raw/Look Around.fbx
+!public/assets/mixamo/raw/Offensive Idle.fbx
+!public/assets/mixamo/raw/Brutal To Happy Walking.fbx
+!public/assets/mixamo/raw/Pick Up Item.fbx
+!public/assets/mixamo/packs/
+public/assets/mixamo/packs/*
+!public/assets/mixamo/packs/locomotion/
+public/assets/mixamo/packs/locomotion/*
+!public/assets/mixamo/packs/locomotion/idle.fbx
+!public/assets/mixamo/packs/locomotion/walking.fbx
+!public/assets/mixamo/packs/locomotion/running.fbx
+!public/assets/mixamo/packs/locomotion/jump.fbx
+!public/assets/mixamo/packs/locomotion/left strafe.fbx
+!public/assets/mixamo/packs/locomotion/right strafe.fbx
+!public/assets/mixamo/packs/gestures/
+public/assets/mixamo/packs/gestures/*
+!public/assets/mixamo/packs/gestures/happy hand gesture.fbx
+!public/assets/mixamo/packs/gestures/weight shift.fbx
+!public/assets/mixamo/packs/gestures/being cocky.fbx
+!public/assets/mixamo/packs/gestures/shaking head no.fbx
+!public/assets/mixamo/packs/gestures/relieved sigh.fbx
 public/assets/aistudio/
 public/assets/world/raw/
 public/assets/world/surulere/

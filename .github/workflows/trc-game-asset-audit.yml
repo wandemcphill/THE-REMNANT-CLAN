@@ -1,0 +1,74 @@
+name: TRC Game Asset & Character Audit
+
+on:
+  pull_request:
+    paths:
+      - 'src/games/**'
+      - 'src/lib/assets/**'
+      - 'src/components/games/**'
+      - 'src/components/danfo/**'
+      - 'src/components/japa/**'
+      - 'public/assets/**'
+      - 'public/japa/**'
+      - 'public/games/**'
+      - 'public/chase/**'
+      - 'public/quiz-show/**'
+      - 'public/broadcast-wheel/**'
+      - 'clients/**'
+      - 'scripts/assets/**'
+      - '.gitignore'
+      - 'src/proxy.ts'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/games/**'
+      - 'src/lib/assets/**'
+      - 'public/assets/**'
+      - 'public/japa/**'
+      - 'public/games/**'
+      - 'scripts/assets/**'
+      - '.gitignore'
+  schedule:
+    # Weekly full asset & character audit every Monday at 04:00 UTC
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: trc-game-asset-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asset-consistency-audit:
+    name: Static, Binary & Rig Asset Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run canonical TRC game asset audit (GLB/FBX/Rig/Godot/Gitignore)
+        run: npm run assets:audit
+
+      - name: Run JAPA runtime catalog verification
+        run: npm run japa:verify
+
+      - name: Run asset, character, and game loader unit tests
+        run: npx vitest run src/lib/assets/ src/games/trc-danfo/tests/core.test.ts src/games/trc-penalty-clash/characters/mixamo-clips.test.ts src/lib/japa/catalog.integration.test.ts
+
+      - name: Upload asset audit report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-game-asset-audit-report
+          path: docs/engineering/reports/latest-asset-audit.json
+          retention-days: 30

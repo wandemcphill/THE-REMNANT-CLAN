@@ -34,19 +34,19 @@ All asset statuses below are reported accurately. Generated binary `.glb` and `.
 
 | Asset Path | Event Trigger | Status |
 |---|---|---|
-| `res://assets/audio/dice_roll.wav` | Turn dice roll | `AVAILABLE_GENERATED` |
-| `res://assets/audio/cash_chime.wav` | Rent / purchase / reward | `AVAILABLE_GENERATED` |
+| `res://assets/audio/ui_confirm.wav` | HUD control confirmation / turn action | `AVAILABLE_GENERATED` |
+| `res://assets/audio/property_purchase.wav` | Rent / property purchase / reward | `AVAILABLE_GENERATED` |
 | `res://assets/audio/danfo_horn.wav` | Kirikiri Danfo transit | `AVAILABLE_GENERATED` |
-| `res://assets/audio/korope_horn.wav` | Ikoyi Korope transit | `AVAILABLE_GENERATED` |
-| `res://assets/audio/police_siren.wav` | Police checkpoint arrival | `AVAILABLE_GENERATED` |
-| `res://assets/audio/traffic_honk.wav` | District gridlock alert | `AVAILABLE_GENERATED` |
-| `res://assets/audio/construction_hammer.wav` | Building tier upgrade | `AVAILABLE_GENERATED` |
-| `res://assets/audio/owambe_drum.wav` | Owambe / Festive events | `AVAILABLE_GENERATED` |
-| `res://assets/audio/prison_gate_clang.wav` | Prison arrival lockup | `AVAILABLE_GENERATED` |
-| `res://assets/audio/ui_click.wav` | HUD control confirmation | `AVAILABLE_GENERATED` |
+| `res://assets/audio/korope_engine.wav` | Ikoyi Korope transit | `AVAILABLE_GENERATED` |
+| `res://assets/audio/police_checkpoint_siren.wav` | Police checkpoint arrival | `AVAILABLE_GENERATED` |
+| `res://assets/audio/traffic_gridlock.wav` | District gridlock alert | `AVAILABLE_GENERATED` |
+| `res://assets/audio/construction_site.wav` | Building tier upgrade | `AVAILABLE_GENERATED` |
+| `res://assets/audio/owambe_celebration.wav` | Owambe / Festive events | `AVAILABLE_GENERATED` |
+| `res://assets/audio/prison_arrival.wav` | Prison arrival lockup | `AVAILABLE_GENERATED` |
+| `res://assets/audio/lagos_street_ambience.wav` | Lagos city street ambience bed | `AVAILABLE_GENERATED` |
 
 ## 3. Ara3DGen Rigged Character Packs — `PENDING_DOWNLOAD`
-See `docs/assets/ARA3DGEN_CHARACTER_MANIFEST.json` for full Nigerian attire, Mixamo rig, and animation specifications across all 13 character packs (`ara3d_tycoon_tunde` through `ara3d_npc_family_owambe_crowd`). All 13 packs are currently `PENDING_DOWNLOAD` from `https://ara3dgen.com/` (CC0 exported assets).
+See `docs/assets/ARA3DGEN_CHARACTER_MANIFEST.json` for full Nigerian attire, Mixamo rig, and animation specifications across all 13 character packs (`ara3d_tycoon_tunde` through `ara3d_npc_family_owambe_crowd`). All 13 packs are currently `PENDING_DOWNLOAD` (absent from `clients/lagos-property-tycoon/assets/characters/`); board tokens currently render as documented procedural `CylinderMesh` pawns until packs are acquired and re-exported with Godot 4.3.
 
 ## 4. Data Catalogues (`.json`) — `AVAILABLE_GENERATED`
 All 16 JSON catalogues are synchronized between `/src/data/` and `/godot_project/data/`.

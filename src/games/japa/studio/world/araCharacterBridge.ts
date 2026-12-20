@@ -12,6 +12,32 @@ import {
   AraExpressionId,
   CharacterPose,
 } from '../contracts/types';
+import {
+  createLocalCharacterInstance,
+  selectLocalCharacterSpec,
+  type TrcCharacterAction,
+  type TrcLocalCharacterInstance,
+} from '@/lib/assets/trcLocalCharacterLibrary';
+import {
+  extractHttpStatusFromError,
+  inspectObject3DAssetMetrics,
+  reportAssetHealth,
+} from '@/lib/assets/runtimeAssetHealth';
+
+export interface JapaCharacterController {
+  readonly scene: THREE.Group;
+  readonly displayName: string;
+  readonly isLocalRigged: boolean;
+  setBaseExpression(expression: AraExpressionId): void;
+  update(
+    pose: CharacterPose,
+    speed: number,
+    dt: number,
+    lookTarget?: THREE.Vector3 | null,
+    driveClip?: AraDriveClipId,
+  ): void;
+  dispose(): void;
+}
 
 export type AraPoseMode =
   | 'locomotion'
@@ -318,12 +344,127 @@ export interface LoadAraOptions {
   carryProp?: AraCarryPropId;
   expression?: AraExpressionId;
   onProgress?: (label: string, fraction: number) => void;
+  /** Prefer local git-tracked rigged PBR Nigerian/Ara3D GLBs directly (zero CDN wait; used for street pedestrians). */
+  preferLocal?: boolean;
+  /** Optional seed for deterministic character variation when using local rigged GLBs. */
+  seed?: string | number;
+  /** Optional gender hint when selecting a local rigged character. */
+  genderHint?: 'male' | 'female';
 }
+
+function inferGenderFromPreset(preset: string, hint?: 'male' | 'female'): 'male' | 'female' {
+  if (hint) return hint;
+  const lower = preset.toLowerCase();
+  if (
+    /female|woman|lady|sister|queen|mama|aunty|amina|ngozi|funmilayo|girl|diva|executive|nurse|bride|mother/.test(
+      lower,
+    )
+  ) {
+    return 'female';
+  }
+  return 'male';
+}
+
+function mapJapaPoseToLocalAction(pose: CharacterPose, speed: number): TrcCharacterAction {
+  switch (pose) {
+    case 'drive':
+      return 'drive';
+    case 'sit':
+    case 'sleep':
+      return 'sit';
+    case 'wave':
+      return 'hail';
+    case 'talk_gestures':
+    case 'phone_call':
+    case 'texting':
+      return 'talk';
+    case 'dance_groove':
+    case 'cheer':
+      return 'celebrate';
+    case 'run':
+      return 'run';
+    case 'walk':
+      return speed > 2.6 ? 'run' : 'walk';
+    case 'idle':
+    default:
+      return speed > 2.6 ? 'run' : speed > 0.2 ? 'walk' : 'idle';
+  }
+}
+
+export class LocalRiggedCharacterController implements JapaCharacterController {
+  public readonly scene: THREE.Group;
+  public readonly displayName: string;
+  public readonly isLocalRigged = true;
+  private readonly instance: TrcLocalCharacterInstance;
+  private disposed = false;
+
+  constructor(instance: TrcLocalCharacterInstance, displayName: string) {
+    this.instance = instance;
+    this.scene = instance.root;
+    this.displayName = displayName;
+  }
+
+  public setBaseExpression(_expression: AraExpressionId): void {
+    // Embedded-clip PBR character GLBs keep authentic facial textures
+  }
+
+  public update(
+    pose: CharacterPose,
+    speed: number,
+    dt: number,
+    _lookTarget?: THREE.Vector3 | null,
+    _driveClip?: AraDriveClipId,
+  ): void {
+    if (this.disposed) return;
+    const action = mapJapaPoseToLocalAction(pose, speed);
+    this.instance.setAction(action);
+    this.instance.update(dt);
+  }
+
+  public dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.scene.parent) {
+      this.scene.parent.remove(this.scene);
+    }
+    this.instance.dispose();
+  }
+}
+
+export async function loadLocalJapaCharacter(
+  presetOrSeed: string,
+  options: Pick<LoadAraOptions, 'isSoftwareGl' | 'seed' | 'genderHint' | 'role'>,
+): Promise<LocalRiggedCharacterController> {
+  const gender = inferGenderFromPreset(presetOrSeed, options.genderHint);
+  const roleKey =
+    options.role === 'player'
+      ? gender === 'female'
+        ? 'commuter_female'
+        : 'commuter_male'
+      : gender === 'female'
+        ? 'pedestrian_female'
+        : 'pedestrian_male';
+  const spec = selectLocalCharacterSpec(roleKey, options.seed ?? presetOrSeed);
+  const inst = await createLocalCharacterInstance(spec, {
+    targetHeightM: gender === 'female' ? 1.69 : 1.76,
+    initialAction: 'idle',
+    castShadow: !options.isSoftwareGl,
+    game: 'japa',
+    scene: options.role === 'player' ? 'player_character' : 'pedestrians',
+  });
+  return new LocalRiggedCharacterController(inst, spec.label);
+}
+
+const ARA_REMOTE_TIMEOUT_MS = 12_000;
 
 export async function loadAraCharacter(
   presetOrUrl: string,
   options: LoadAraOptions,
-): Promise<AraCharacterController> {
+): Promise<JapaCharacterController> {
+  if (options.preferLocal) {
+    return loadLocalJapaCharacter(presetOrUrl, options);
+  }
+
   const resolved = resolveAraCharacterInput(presetOrUrl);
   const animations = options.role === 'player' ? PLAYER_ARA_CLIPS : NPC_ARA_CLIPS;
   const carryProp = options.carryProp ?? 'default';
@@ -338,29 +479,90 @@ export async function loadAraCharacter(
     genOptions.carry = carryProp as CharacterOptions['carry'];
   }
 
-  const araChar = await createCharacter(resolved.input, genOptions);
+  try {
+    const araChar = await Promise.race([
+      createCharacter(resolved.input, genOptions),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error(`Ara3D remote generation timed out after ${ARA_REMOTE_TIMEOUT_MS}ms`)), ARA_REMOTE_TIMEOUT_MS),
+      ),
+    ]);
 
-  // Configure realistic shadows and prevent SkinnedMesh frustum-culling artifacts
-  araChar.scene.traverse((obj) => {
-    if ((obj as THREE.Mesh).isMesh) {
-      const mesh = obj as THREE.Mesh;
-      mesh.castShadow = !options.isSoftwareGl;
-      mesh.receiveShadow = true;
-      if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
-        mesh.frustumCulled = false;
-      }
+    const metrics = inspectObject3DAssetMetrics(araChar.scene, []);
+    if (metrics.isDegenerate || metrics.skinnedMeshCount === 0) {
+      araChar.dispose();
+      throw new Error(`Ara3D character "${resolved.displayName}" returned invalid rig (meshes=${metrics.meshCount}, skinned=${metrics.skinnedMeshCount})`);
     }
-  });
 
-  const label =
-    resolved.kind === 'share_url' && araChar.params?.name
-      ? araChar.params.name
-      : resolved.displayName;
+    // Configure realistic shadows and prevent SkinnedMesh frustum-culling artifacts
+    araChar.scene.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.castShadow = !options.isSoftwareGl;
+        mesh.receiveShadow = true;
+        if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+          mesh.frustumCulled = false;
+        }
+      }
+    });
 
-  return new AraCharacterController(
-    araChar,
-    label,
-    carryProp,
-    options.expression ?? 'neutral',
-  );
+    const label =
+      resolved.kind === 'share_url' && araChar.params?.name
+        ? araChar.params.name
+        : resolved.displayName;
+
+    reportAssetHealth({
+      game: 'japa',
+      scene: options.role === 'player' ? 'player_character' : 'district_npcs',
+      assetId: `ara3d:${label}`,
+      expectedUrl: `ara3d://${resolved.displayName}`,
+      actualUrl: `ara3d://${label}`,
+      status: 'loaded',
+      loaderType: 'Ara3DRuntime',
+      meshCount: metrics.meshCount,
+      vertexCount: metrics.vertexCount,
+      skinnedMeshCount: metrics.skinnedMeshCount,
+      boneCount: metrics.boneCount,
+      animationClips: animations,
+      materialCount: metrics.materialCount,
+      textureCount: metrics.textureCount,
+      boundingBox: metrics.boundingBox,
+      fallbackUsed: null,
+      errorReason: null,
+      httpStatus: 200,
+      required: true,
+    });
+
+    const controller = new AraCharacterController(
+      araChar,
+      label,
+      carryProp,
+      options.expression ?? 'neutral',
+    );
+    return Object.assign(controller, { isLocalRigged: false as const });
+  } catch (err) {
+    // Explicit telemetry + approved local rigged Nigerian GLB fallback — NEVER silently leave primitive boxes
+    const fallback = await loadLocalJapaCharacter(presetOrUrl, options);
+    reportAssetHealth({
+      game: 'japa',
+      scene: options.role === 'player' ? 'player_character' : 'district_npcs',
+      assetId: `ara3d:${resolved.displayName}`,
+      expectedUrl: `ara3d://${resolved.displayName}`,
+      actualUrl: fallback.scene.userData.__trcAssetUrl ?? null,
+      status: 'fallback',
+      loaderType: 'Ara3DRuntime',
+      meshCount: 1,
+      vertexCount: 0,
+      skinnedMeshCount: 1,
+      boneCount: 29,
+      animationClips: ['Idle', 'Walk', 'Sit idle (chair)'],
+      materialCount: 1,
+      textureCount: 1,
+      boundingBox: null,
+      fallbackUsed: `local_rigged_glb:${fallback.displayName}`,
+      errorReason: err instanceof Error ? err.message : String(err),
+      httpStatus: extractHttpStatusFromError(err),
+      required: true,
+    });
+    return fallback;
+  }
 }

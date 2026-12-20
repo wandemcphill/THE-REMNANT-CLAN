@@ -109,6 +109,7 @@ export function createVehicleRig(
 
   const isDoubleDecker = config.assetId === 'veh:london_doubledecker_v1';
   const isDanfo = config.assetId === 'veh:lagos_danfo_v1';
+  const isKorope = config.assetId === 'veh:lagos_korope_v1';
   const isSuv = config.assetId === 'veh:us_suv_v1';
   const isKeke = config.assetId === 'veh:lagos_keke_v1';
   const isMotorcycle = config.assetId === 'veh:dispatch_moto_v1';
@@ -242,6 +243,28 @@ export function createVehicleRig(
       tl.position.set(x, 0.92, -3.36);
       fallbackBody.add(hl, tl);
     });
+  } else if (isKorope) {
+    shadowW = 1.9;
+    shadowL = 3.95;
+    wheelRadius = 0.3;
+    wheelWidth = 0.2;
+    trackX = 0.72;
+    frontZ = 1.18;
+    rearZ = -1.16;
+    driverSeatLocal = new THREE.Vector3(0.38, 0.72, 0.85);
+    exitOffsetLocal = new THREE.Vector3(1.38, 0, 0.45);
+
+    // Compact Lagos Korope minibus silhouette while real korope-bus.glb loads
+    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.92, 3.6), paintMat);
+    lowerBody.position.y = 0.78;
+    lowerBody.castShadow = true;
+    lowerBody.receiveShadow = true;
+    const upperCabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.68, 3.25), paintMat);
+    upperCabin.position.set(0, 1.54, -0.05);
+    upperCabin.castShadow = true;
+    const windowBand = new THREE.Mesh(new THREE.BoxGeometry(1.53, 0.46, 2.95), glassMat);
+    windowBand.position.set(0, 1.52, 0.04);
+    fallbackBody.add(lowerBody, upperCabin, windowBand);
   } else if (isDanfo) {
     shadowW = 2.65;
     shadowL = 6.3;
@@ -477,10 +500,19 @@ export function attachAraVehicleToRig(
   rig.bodyGroup.add(araVehicle.scene);
 }
 
-/** Swaps the block chassis for a textured vehicle mesh. The driver seat stays on the rig. */
+/** Swaps the block chassis for a textured vehicle mesh and aligns seat/exit offsets cleanly. */
 export function attachStaticBodyMesh(rig: VehicleVisualRig, mesh: THREE.Group): void {
   rig.hasAraModel = true;
   rig.fallbackBody.visible = false;
   rig.fallbackWheelsGroup.visible = false;
+  mesh.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(mesh);
+  if (Number.isFinite(box.max.y) && box.max.y > 0.6) {
+    const halfWidth = Math.max(0.65, (box.max.x - box.min.x) * 0.5);
+    rig.exitOffsetLocal.set(halfWidth + 0.62, 0, rig.exitOffsetLocal.z);
+    if (rig.assetId === 'veh:lagos_korope_v1') {
+      rig.driverSeatLocal.set(0.36, Math.min(0.72, box.max.y * 0.38), Math.max(0.55, box.max.z * 0.46));
+    }
+  }
   rig.bodyGroup.add(mesh);
 }

@@ -20,7 +20,7 @@ export default async function LudoTournamentPage({ params }: { params: Promise<{
       {!ludoEnabled() ? (
         <p className="text-sm text-[var(--trc-ink-muted)]">Ludo 3D is not enabled on this server.</p>
       ) : !user ? (
-        <Link href="/auth?mode=login" className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
+        <Link href={`/auth?mode=login&next=${encodeURIComponent(`/ludo/tournament/${decodeURIComponent(tournamentId)}`)}`} className="trc-gold-btn inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold">
           Sign in to view this tournament
         </Link>
       ) : (

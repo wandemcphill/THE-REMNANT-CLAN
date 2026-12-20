@@ -1,20 +1,30 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { JapaGameClient } from '@/components/japa/JapaGameClient';
-import { JapaAgeGate, JapaSuspendedScreen, JapaUnderageScreen } from '@/components/japa/JapaAgeGate';
+import {
+  JapaAgeConflictScreen,
+  JapaAgeGate,
+  JapaSuspendedScreen,
+  JapaUnderageScreen,
+} from '@/components/japa/JapaAgeGate';
+import { PublicGamePreviewPage } from '@/components/games/PublicGamePreviewPage';
+import { createServiceRoleClient } from '@/lib/automation-auth';
+import { getAccountAgeStatus, syncCentralDobToLegacyJapa } from '@/lib/age';
 import { activeSuspensionEnd, ageStatusFor } from '@/lib/japa/server/session';
 import { createClient, getServerAuthUser } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'JAPA | The Remnant Clan',
-  description: 'JAPA — the living human world, hosted inside The Remnant Clan.',
-  // Signed-in members only; nothing here is useful to a search index.
-  robots: { index: false, follow: false },
+  description: 'JAPA — TRC’s 18+ 3D living world across Lagos, London, and Atlanta. Preview features publicly; adult gameplay requires TRC sign-in and one-time 18+ confirmation.',
 };
 
 export default async function JapaPage() {
   const user = await getServerAuthUser();
-  if (!user) redirect('/auth?mode=login&next=/japa');
+  // Publicly explorable game preview for guests without forcing registration or DOB collection
+  if (!user) {
+    return <PublicGamePreviewPage game="japa" returnPath="/japa" />;
+  }
 
   const supabase = await createClient();
   const [{ data: profile }, { data: player }] = await Promise.all([
@@ -22,10 +32,22 @@ export default async function JapaPage() {
     supabase.from('japa_players').select('date_of_birth, suspended_until').eq('trc_user_id', user.id).maybeSingle(),
   ]);
 
-  // JAPA is adult-only: the member's locked, self-declared date of birth decides what they see.
-  const age = ageStatusFor((player?.date_of_birth as string | null | undefined) ?? null);
-  if (!age.attested) return <JapaAgeGate />;
-  if (!age.adult) return <JapaUnderageScreen />;
+  // JAPA gameplay remains strictly 18+, routed through the canonical central TRC age service
+  // so existing Connections or JAPA DOB records are reused automatically without asking twice.
+  if (createServiceRoleClient()) {
+    const central = await getAccountAgeStatus(user.id);
+    if (central.requiresReconciliation) return <JapaAgeConflictScreen />;
+    if (!central.attested) return <JapaAgeGate />;
+    if (!central.isAdult) return <JapaUnderageScreen />;
+    if (!player?.date_of_birth) {
+      await syncCentralDobToLegacyJapa(user.id);
+    }
+  } else {
+    const age = ageStatusFor((player?.date_of_birth as string | null | undefined) ?? null);
+    if (!age.attested) return <JapaAgeGate />;
+    if (!age.adult) return <JapaUnderageScreen />;
+  }
+
   const suspendedUntil = activeSuspensionEnd(player?.suspended_until as string | null | undefined);
   if (suspendedUntil) return <JapaSuspendedScreen until={suspendedUntil} />;
 

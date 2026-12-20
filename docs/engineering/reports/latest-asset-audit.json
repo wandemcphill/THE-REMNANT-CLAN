@@ -1,0 +1,3948 @@
+{
+  "generatedAt": "2026-12-20T08:45:16.508Z",
+  "gamesRegistered": 13,
+  "proceduralGames": [
+    "trc-ludo-3d",
+    "trc-arena-chase",
+    "trc-arena-quiz-show",
+    "drop-zone",
+    "scrabble",
+    "checkers",
+    "trc-raffle-studio",
+    "gift-stage"
+  ],
+  "assetsChecked": 128,
+  "assetsPassed": 128,
+  "assetsFailed": 0,
+  "mandatoryFailures": 0,
+  "pendingDownloadCount": 13,
+  "godotManifests": [
+    {
+      "gameDir": "public/games/trc-ludo-3d",
+      "ok": true,
+      "errors": [],
+      "checked": 8
+    },
+    {
+      "gameDir": "public/games/lagos-property-tycoon",
+      "ok": true,
+      "errors": [],
+      "checked": 8
+    }
+  ],
+  "pendingDownloads": [
+    {
+      "id": "tycoon_ara3d_tycoon_tunde",
+      "displayName": "Property Tycoon Character Pack (ara3d_tycoon_tunde)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/players/ara3d_tycoon_tunde.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_exec_amaka",
+      "displayName": "Property Tycoon Character Pack (ara3d_exec_amaka)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/players/ara3d_exec_amaka.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_tech_chidi",
+      "displayName": "Property Tycoon Character Pack (ara3d_tech_chidi)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/players/ara3d_tech_chidi.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_socialite_folake",
+      "displayName": "Property Tycoon Character Pack (ara3d_socialite_folake)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/players/ara3d_socialite_folake.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_merchant_musa",
+      "displayName": "Property Tycoon Character Pack (ara3d_merchant_musa)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/players/ara3d_merchant_musa.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_architect_zainab",
+      "displayName": "Property Tycoon Character Pack (ara3d_architect_zainab)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/players/ara3d_architect_zainab.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_omo_onile",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_omo_onile)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_omo_onile.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_agbero",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_agbero)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_agbero.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_danfo_conductor",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_danfo_conductor)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_danfo_conductor.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_police_officer",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_police_officer)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_police_officer.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_prison_warden",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_prison_warden)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_prison_warden.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_construction_worker",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_construction_worker)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_construction_worker.glb",
+      "status": "PENDING_DOWNLOAD"
+    },
+    {
+      "id": "tycoon_ara3d_npc_family_owambe_crowd",
+      "displayName": "Property Tycoon Character Pack (ara3d_npc_family_owambe_crowd)",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "repoPath": "clients/lagos-property-tycoon/assets/characters/npcs/ara3d_npc_family_owambe_crowd.glb",
+      "status": "PENDING_DOWNLOAD"
+    }
+  ],
+  "failures": [],
+  "results": [
+    {
+      "id": "veh_korope_bus",
+      "displayName": "Lagos White Korope Minibus",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/korope-bus.glb",
+      "runtimeUrl": "/assets/vehicles/korope-bus.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 15612,
+        "triangles": 19990,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.598,
+          "y": 0.772,
+          "z": 1.898
+        }
+      }
+    },
+    {
+      "id": "veh_lagos_danfo_bus",
+      "displayName": "Yellow Lagos Danfo Bus",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/lagos-danfo-bus.glb",
+      "runtimeUrl": "/assets/vehicles/lagos-danfo-bus.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 20383,
+        "triangles": 19510,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.879,
+          "y": 1.036,
+          "z": 1.896
+        }
+      }
+    },
+    {
+      "id": "veh_keke_napep",
+      "displayName": "Lagos Keke Napep Tricycle",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/keke-napep.glb",
+      "runtimeUrl": "/assets/vehicles/keke-napep.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 17664,
+        "triangles": 19312,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.201,
+          "y": 1.662,
+          "z": 1.903
+        }
+      }
+    },
+    {
+      "id": "veh_city_transit_bus",
+      "displayName": "Lagos City Transit / BRT Bus",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/city-transit-bus.glb",
+      "runtimeUrl": "/assets/vehicles/city-transit-bus.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 16710,
+        "triangles": 19446,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.611,
+          "y": 0.715,
+          "z": 1.894
+        }
+      }
+    },
+    {
+      "id": "veh_indian_tourist_bus",
+      "displayName": "Intercity Charter Bus",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/indian-tourist-bus.glb",
+      "runtimeUrl": "/assets/vehicles/indian-tourist-bus.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 14785,
+        "triangles": 19432,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.638,
+          "y": 0.819,
+          "z": 1.893
+        }
+      }
+    },
+    {
+      "id": "veh_yellow_school_bus",
+      "displayName": "Lagos School Bus",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/yellow-school-bus.glb",
+      "runtimeUrl": "/assets/vehicles/yellow-school-bus.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 21293,
+        "triangles": 19632,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.572,
+          "y": 0.715,
+          "z": 1.896
+        }
+      }
+    },
+    {
+      "id": "veh_green_garbage_truck",
+      "displayName": "LAWMA Green Garbage Truck",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/green-garbage-truck.glb",
+      "runtimeUrl": "/assets/vehicles/green-garbage-truck.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 20167,
+        "triangles": 19212,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.728,
+          "y": 0.985,
+          "z": 1.912
+        }
+      }
+    },
+    {
+      "id": "veh_blue_motocross_bike",
+      "displayName": "Okada / Motocross Bike",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/blue-motocross-bike.glb",
+      "runtimeUrl": "/assets/vehicles/blue-motocross-bike.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 21023,
+        "triangles": 19606,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.836,
+          "y": 1.331,
+          "z": 1.899
+        }
+      }
+    },
+    {
+      "id": "veh_classic_roadster_bicycle",
+      "displayName": "Street Roadster Bicycle",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/classic-roadster-bicycle.glb",
+      "runtimeUrl": "/assets/vehicles/classic-roadster-bicycle.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 19401,
+        "triangles": 19226,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.716,
+          "y": 1.234,
+          "z": 1.906
+        }
+      }
+    },
+    {
+      "id": "veh_champagne_gold_suv",
+      "displayName": "Champagne Gold SUV",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/champagne-gold-suv.glb",
+      "runtimeUrl": "/assets/vehicles/champagne-gold-suv.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 18023,
+        "triangles": 19886,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.874,
+          "y": 0.778,
+          "z": 1.902
+        }
+      }
+    },
+    {
+      "id": "veh_champagne_luxury_sedan",
+      "displayName": "Champagne Luxury Sedan",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/champagne-luxury-sedan.glb",
+      "runtimeUrl": "/assets/vehicles/champagne-luxury-sedan.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 16918,
+        "triangles": 19996,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.791,
+          "y": 0.563,
+          "z": 1.902
+        }
+      }
+    },
+    {
+      "id": "veh_green_sedan_car",
+      "displayName": "Green Lagos Sedan",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/green-sedan-car.glb",
+      "runtimeUrl": "/assets/vehicles/green-sedan-car.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 18433,
+        "triangles": 19856,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.823,
+          "y": 0.608,
+          "z": 1.897
+        }
+      }
+    },
+    {
+      "id": "veh_burgundy_coupe_car",
+      "displayName": "Burgundy Coupe",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/burgundy-coupe-car.glb",
+      "runtimeUrl": "/assets/vehicles/burgundy-coupe-car.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 15837,
+        "triangles": 19850,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.876,
+          "y": 0.554,
+          "z": 1.899
+        }
+      }
+    },
+    {
+      "id": "veh_beige_sedan_car",
+      "displayName": "Beige Lagos Sedan",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/beige-sedan-car.glb",
+      "runtimeUrl": "/assets/vehicles/beige-sedan-car.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 15790,
+        "triangles": 19594,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.846,
+          "y": 0.604,
+          "z": 1.909
+        }
+      }
+    },
+    {
+      "id": "veh_cream_hatchback_car",
+      "displayName": "Cream Lagos Hatchback",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/cream-hatchback-car.glb",
+      "runtimeUrl": "/assets/vehicles/cream-hatchback-car.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 18473,
+        "triangles": 18636,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.894,
+          "y": 0.706,
+          "z": 1.897
+        }
+      }
+    },
+    {
+      "id": "veh_black_sports_car",
+      "displayName": "Black Victoria Island Sports Car",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/black-sports-car.glb",
+      "runtimeUrl": "/assets/vehicles/black-sports-car.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 19403,
+        "triangles": 19556,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.905,
+          "y": 0.539,
+          "z": 1.888
+        }
+      }
+    },
+    {
+      "id": "veh_blue_sports_car",
+      "displayName": "Blue Sports Car",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/blue-sports-car.glb",
+      "runtimeUrl": "/assets/vehicles/blue-sports-car.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 17621,
+        "triangles": 19092,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.144,
+          "y": 0.566,
+          "z": 1.901
+        }
+      }
+    },
+    {
+      "id": "veh_1990s_family_sedan",
+      "displayName": "1990s Family Sedan",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/1990s-family-sedan.glb",
+      "runtimeUrl": "/assets/vehicles/1990s-family-sedan.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 16359,
+        "triangles": 19938,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.804,
+          "y": 0.611,
+          "z": 1.899
+        }
+      }
+    },
+    {
+      "id": "veh_black_city_taxi",
+      "displayName": "Black City Taxi",
+      "category": "vehicle_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/vehicles/black-city-taxi.glb",
+      "runtimeUrl": "/assets/vehicles/black-city-taxi.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 17332,
+        "triangles": 19958,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.817,
+          "y": 0.848,
+          "z": 1.909
+        }
+      }
+    },
+    {
+      "id": "char_yoruba_male_adewale",
+      "displayName": "Adewale (Yoruba Male Rigged Avatar)",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/yoruba_male_adewale.glb",
+      "runtimeUrl": "/assets/avatars/glb/yoruba_male_adewale.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 625821,
+        "triangles": 45794,
+        "materials": 21,
+        "textures": 15,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.198,
+          "y": 1.875,
+          "z": 0.539
+        }
+      }
+    },
+    {
+      "id": "char_yoruba_female_funmilayo",
+      "displayName": "Funmilayo (Yoruba Female Rigged Avatar)",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/yoruba_female_funmilayo.glb",
+      "runtimeUrl": "/assets/avatars/glb/yoruba_female_funmilayo.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 824876,
+        "triangles": 48336,
+        "materials": 29,
+        "textures": 16,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.022,
+          "y": 1.814,
+          "z": 0.443
+        }
+      }
+    },
+    {
+      "id": "char_igbo_male_emeka",
+      "displayName": "Emeka (Igbo Male Rigged Avatar)",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/igbo_male_emeka.glb",
+      "runtimeUrl": "/assets/avatars/glb/igbo_male_emeka.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 516306,
+        "triangles": 42038,
+        "materials": 19,
+        "textures": 15,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.195,
+          "y": 1.879,
+          "z": 0.529
+        }
+      }
+    },
+    {
+      "id": "char_igbo_female_ngozi",
+      "displayName": "Ngozi (Igbo Female Rigged Avatar)",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/igbo_female_ngozi.glb",
+      "runtimeUrl": "/assets/avatars/glb/igbo_female_ngozi.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 937440,
+        "triangles": 51220,
+        "materials": 31,
+        "textures": 20,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.022,
+          "y": 1.814,
+          "z": 0.446
+        }
+      }
+    },
+    {
+      "id": "char_hausa_male_ibrahim",
+      "displayName": "Ibrahim (Hausa Male Rigged Avatar)",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/hausa_male_ibrahim.glb",
+      "runtimeUrl": "/assets/avatars/glb/hausa_male_ibrahim.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 379753,
+        "triangles": 29208,
+        "materials": 19,
+        "textures": 15,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.191,
+          "y": 1.869,
+          "z": 0.517
+        }
+      }
+    },
+    {
+      "id": "char_hausa_female_amina",
+      "displayName": "Amina (Hausa Female Rigged Avatar)",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/hausa_female_amina.glb",
+      "runtimeUrl": "/assets/avatars/glb/hausa_female_amina.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 377234,
+        "triangles": 29060,
+        "materials": 22,
+        "textures": 22,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.021,
+          "y": 1.778,
+          "z": 0.419
+        }
+      }
+    },
+    {
+      "id": "char_modern_male_young",
+      "displayName": "Modern Young Male Rigged Avatar",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/modern_male_young.glb",
+      "runtimeUrl": "/assets/avatars/glb/modern_male_young.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 664356,
+        "triangles": 48842,
+        "materials": 21,
+        "textures": 15,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.215,
+          "y": 1.845,
+          "z": 0.542
+        }
+      }
+    },
+    {
+      "id": "char_modern_male_mature",
+      "displayName": "Modern Mature Male Rigged Avatar",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/modern_male_mature.glb",
+      "runtimeUrl": "/assets/avatars/glb/modern_male_mature.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 379576,
+        "triangles": 31148,
+        "materials": 17,
+        "textures": 14,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.171,
+          "y": 1.835,
+          "z": 0.515
+        }
+      }
+    },
+    {
+      "id": "char_modern_female_young",
+      "displayName": "Modern Young Female Rigged Avatar",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/modern_female_young.glb",
+      "runtimeUrl": "/assets/avatars/glb/modern_female_young.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 564908,
+        "triangles": 48480,
+        "materials": 19,
+        "textures": 14,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.02,
+          "y": 1.728,
+          "z": 0.443
+        }
+      }
+    },
+    {
+      "id": "char_modern_female_mature",
+      "displayName": "Modern Mature Female Rigged Avatar",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-whot-arena",
+        "trc-danfo",
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/avatars/glb/modern_female_mature.glb",
+      "runtimeUrl": "/assets/avatars/glb/modern_female_mature.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 368982,
+        "triangles": 30466,
+        "materials": 18,
+        "textures": 13,
+        "skins": 1,
+        "joints": 29,
+        "clips": [
+          "Idle",
+          "Sit idle (chair)",
+          "Look around",
+          "Talk with gestures",
+          "Laugh",
+          "Cheer",
+          "Clap",
+          "Point",
+          "Cry",
+          "Walk"
+        ],
+        "bounds": {
+          "x": 1.026,
+          "y": 1.721,
+          "z": 0.445
+        }
+      }
+    },
+    {
+      "id": "char_ara_adult_male_01",
+      "displayName": "Ara3D Adult Male (69-Bone Rig)",
+      "category": "character_rigged_3d",
+      "games": [
+        "japa",
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/japa/runtime/global/characters/ara_adult_male_01.glb",
+      "runtimeUrl": "/japa/runtime/global/characters/ara_adult_male_01.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 398160,
+        "triangles": 41104,
+        "materials": 15,
+        "textures": 13,
+        "skins": 1,
+        "joints": 69,
+        "clips": [
+          "Idle",
+          "Walk",
+          "Run"
+        ],
+        "bounds": {
+          "x": 1.284,
+          "y": 1.985,
+          "z": 0.55
+        }
+      }
+    },
+    {
+      "id": "char_ara_adult_female_01",
+      "displayName": "Ara3D Adult Female (70-Bone Rig)",
+      "category": "character_rigged_3d",
+      "games": [
+        "japa",
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/japa/runtime/global/characters/ara_adult_female_01.glb",
+      "runtimeUrl": "/japa/runtime/global/characters/ara_adult_female_01.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 774325,
+        "triangles": 48750,
+        "materials": 25,
+        "textures": 16,
+        "skins": 1,
+        "joints": 70,
+        "clips": [
+          "Idle",
+          "Walk",
+          "Run"
+        ],
+        "bounds": {
+          "x": 1.22,
+          "y": 1.721,
+          "z": 0.614
+        }
+      }
+    },
+    {
+      "id": "char_static_agbada",
+      "displayName": "Static Nigerian Man in Agbada",
+      "category": "character_static_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/characters/static/nigerian-man-in-agbada.glb",
+      "runtimeUrl": "/assets/characters/static/nigerian-man-in-agbada.glb",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 14228,
+        "triangles": 19676,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.949,
+          "y": 1.911,
+          "z": 0.422
+        }
+      }
+    },
+    {
+      "id": "char_static_ankara",
+      "displayName": "Static Nigerian Woman in Ankara Dress",
+      "category": "character_static_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/characters/static/nigerian-woman-in-ankara-dress.glb",
+      "runtimeUrl": "/assets/characters/static/nigerian-woman-in-ankara-dress.glb",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 13065,
+        "triangles": 19858,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.549,
+          "y": 1.907,
+          "z": 0.383
+        }
+      }
+    },
+    {
+      "id": "char_static_young_man",
+      "displayName": "Static Realistic Young Black Man",
+      "category": "character_static_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/characters/static/realistic-young-black-man.glb",
+      "runtimeUrl": "/assets/characters/static/realistic-young-black-man.glb",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 12541,
+        "triangles": 19278,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.627,
+          "y": 1.905,
+          "z": 0.342
+        }
+      }
+    },
+    {
+      "id": "char_static_kente",
+      "displayName": "Static Ghanaian Man in Kente Cloth",
+      "category": "character_static_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/characters/static/ghanaian-man-in-kente-cloth.glb",
+      "runtimeUrl": "/assets/characters/static/ghanaian-man-in-kente-cloth.glb",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 14483,
+        "triangles": 19142,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.815,
+          "y": 1.906,
+          "z": 0.473
+        }
+      }
+    },
+    {
+      "id": "mixamo_base_character",
+      "displayName": "Mixamo 65-Bone Skinned Base Character",
+      "category": "character_rigged_3d",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Idle Transition (1).fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Idle Transition (1).fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 2293200,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": true
+      }
+    },
+    {
+      "id": "mixamo_loco_idle",
+      "displayName": "Mixamo Standing Idle Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/locomotion/idle.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/locomotion/idle.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 787185,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_loco_walking",
+      "displayName": "Mixamo Walking Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/locomotion/walking.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/locomotion/walking.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 376081,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_loco_running",
+      "displayName": "Mixamo Running Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/locomotion/running.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/locomotion/running.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 339009,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_loco_jump",
+      "displayName": "Mixamo Jump Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/locomotion/jump.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/locomotion/jump.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 506833,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_loco_left_strafe",
+      "displayName": "Mixamo Left Strafe Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/locomotion/left strafe.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/locomotion/left strafe.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 336737,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_loco_right_strafe",
+      "displayName": "Mixamo Right Strafe Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/locomotion/right strafe.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/locomotion/right strafe.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 336737,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_offensive_idle",
+      "displayName": "Mixamo Offensive Idle Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Offensive Idle.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Offensive Idle.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 1134816,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_look_around",
+      "displayName": "Mixamo Look Around Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Look Around.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Look Around.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 626224,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_waving",
+      "displayName": "Mixamo Waving Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Waving.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Waving.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 589744,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_beckoning",
+      "displayName": "Mixamo Beckoning Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Beckoning.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Beckoning.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 512000,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_talking",
+      "displayName": "Mixamo Talking Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Talking.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Talking.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 792864,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_yelling",
+      "displayName": "Mixamo Yelling Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Yelling.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Yelling.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 954768,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_standing_arguing",
+      "displayName": "Mixamo Standing Arguing Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Standing Arguing.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Standing Arguing.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 1984368,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_angry_point",
+      "displayName": "Mixamo Angry Point Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Angry Point.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Angry Point.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 537072,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_seated_idle",
+      "displayName": "Mixamo Seated Idle Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Seated Idle.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Seated Idle.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 667088,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_sitting_talking",
+      "displayName": "Mixamo Sitting Talking Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Sitting Talking.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Sitting Talking.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 3858272,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_stand_to_sit",
+      "displayName": "Mixamo Stand To Sit Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Stand To Sit.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Stand To Sit.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 511984,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_sit_to_stand",
+      "displayName": "Mixamo Sit To Stand Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Sit To Stand.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Sit To Stand.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 518176,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_briefcase_idle",
+      "displayName": "Mixamo Standing Idle Alert Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Standing W_Briefcase Idle.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Standing W_Briefcase Idle.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 1234304,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_happy_walk",
+      "displayName": "Mixamo Brutal To Happy Walking Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Brutal To Happy Walking.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Brutal To Happy Walking.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 399664,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_raw_pick_up",
+      "displayName": "Mixamo Pick Up Item Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/raw/Pick Up Item.fbx",
+      "runtimeUrl": "/assets/mixamo/raw/Pick Up Item.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 384256,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_gest_happy_hand",
+      "displayName": "Mixamo Happy Hand Gesture Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/gestures/happy hand gesture.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/gestures/happy hand gesture.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 593777,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_gest_weight_shift",
+      "displayName": "Mixamo Weight Shift Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/gestures/weight shift.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/gestures/weight shift.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 1050737,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_gest_being_cocky",
+      "displayName": "Mixamo Being Cocky Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/gestures/being cocky.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/gestures/being cocky.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 590001,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_gest_shaking_head",
+      "displayName": "Mixamo Shaking Head No Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/gestures/shaking head no.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/gestures/shaking head no.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 465265,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "mixamo_gest_relieved_sigh",
+      "displayName": "Mixamo Relieved Sigh Clip",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/mixamo/packs/gestures/relieved sigh.fbx",
+      "runtimeUrl": "/assets/mixamo/packs/gestures/relieved sigh.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 601345,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_penalty_kick",
+      "displayName": "Penalty Clash Soccer Penalty Kick FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/soccer-penalty-kick.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/soccer-penalty-kick.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 387025,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_keeper_idle",
+      "displayName": "Penalty Clash Goalkeeper Idle FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/keeper-idle.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/keeper-idle.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 671185,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_keeper_dive_left",
+      "displayName": "Penalty Clash Goalkeeper Dive Left FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/keeper-dive-left.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/keeper-dive-left.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 607697,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_keeper_dive_right",
+      "displayName": "Penalty Clash Goalkeeper Dive Right FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/keeper-dive-right.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/keeper-dive-right.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 632321,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_keeper_body_block",
+      "displayName": "Penalty Clash Goalkeeper Body Block FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/keeper-body-block.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/keeper-body-block.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 545393,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_keeper_leap",
+      "displayName": "Penalty Clash Goalkeeper High Leap FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/keeper-leap.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/keeper-leap.fbx",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 541249,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "pc_motion_jog_forward",
+      "displayName": "Penalty Clash Jog Forward FBX",
+      "category": "animation_fbx",
+      "games": [
+        "trc-penalty-clash"
+      ],
+      "format": "fbx",
+      "repoPath": "public/assets/trc-penalty-clash/motions/jog-forward.fbx",
+      "runtimeUrl": "/assets/trc-penalty-clash/motions/jog-forward.fbx",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 358433,
+        "fbxVersion": 7700,
+        "hasMixamorig": true,
+        "hasAnimStack": true,
+        "hasGeometry": false
+      }
+    },
+    {
+      "id": "stadium_soccer_glb",
+      "displayName": "TRC Soccer Stadium Shell GLB",
+      "category": "stadium_3d",
+      "games": [
+        "trc-penalty-clash",
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/sports/soccer-stadium.glb",
+      "runtimeUrl": "/assets/world/sports/soccer-stadium.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 17602,
+        "triangles": 19188,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.87,
+          "y": 0.518,
+          "z": 1.768
+        }
+      }
+    },
+    {
+      "id": "stadium_small_football_glb",
+      "displayName": "Small Football Stadium GLB",
+      "category": "stadium_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/sports/small-football-stadium.glb",
+      "runtimeUrl": "/assets/world/sports/small-football-stadium.glb",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 22558,
+        "triangles": 19628,
+        "materials": 1,
+        "textures": 3,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.896,
+          "y": 0.572,
+          "z": 1.834
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_face_me_i_face_you_unfurnished",
+      "displayName": "Surulere Face-Me-I-Face-You Compound (Unfurnished)",
+      "category": "world_building_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-face-me-i-face-you-unfurnished.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-face-me-i-face-you-unfurnished.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 24,
+        "vertices": 816792,
+        "triangles": 22154,
+        "materials": 31,
+        "textures": 10,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 31.48,
+          "y": 24,
+          "z": 5.349
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_bungalow_3bed_unfurnished",
+      "displayName": "Surulere 3-Bed Bungalow Compound (Unfurnished)",
+      "category": "world_building_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-bungalow-3bed-unfurnished.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-bungalow-3bed-unfurnished.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 23,
+        "vertices": 748230,
+        "triangles": 20347,
+        "materials": 27,
+        "textures": 7,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 19.48,
+          "y": 22.1,
+          "z": 5.593
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_duplex_house_only",
+      "displayName": "Surulere Nigerian Duplex",
+      "category": "world_building_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-duplex-house-only.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-duplex-house-only.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 26,
+        "vertices": 81003,
+        "triangles": 14381,
+        "materials": 21,
+        "textures": 12,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 13.25,
+          "y": 15.556,
+          "z": 9.164
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_block_of_flats_3storey_unfurnished",
+      "displayName": "Surulere 3-Storey Block of Flats (Unfurnished)",
+      "category": "world_building_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-block-of-flats-3storey-unfurnished.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-block-of-flats-3storey-unfurnished.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 38,
+        "vertices": 654936,
+        "triangles": 25786,
+        "materials": 35,
+        "textures": 17,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 22.88,
+          "y": 23.6,
+          "z": 10.962
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_bungalow_3bed_lived_in",
+      "displayName": "Surulere 3-Bed Bungalow Compound (Lived-In)",
+      "category": "world_building_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-bungalow-3bed-lived-in.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-bungalow-3bed-lived-in.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 51,
+        "vertices": 1032720,
+        "triangles": 29007,
+        "materials": 44,
+        "textures": 7,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 19.48,
+          "y": 22.1,
+          "z": 6.934
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_face_me_i_face_you_lived_in",
+      "displayName": "Surulere Face-Me-I-Face-You Compound (Lived-In)",
+      "category": "world_building_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-face-me-i-face-you-lived-in.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-face-me-i-face-you-lived-in.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 42,
+        "vertices": 1033089,
+        "triangles": 27506,
+        "materials": 45,
+        "textures": 10,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 31.48,
+          "y": 24,
+          "z": 6.689
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_duplex_lived_in",
+      "displayName": "Surulere Duplex Compound (Lived-In)",
+      "category": "world_building_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-duplex-lived-in.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-duplex-lived-in.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 58,
+        "vertices": 1064955,
+        "triangles": 31159,
+        "materials": 52,
+        "textures": 12,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 19.48,
+          "y": 26.1,
+          "z": 10.556
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_block_of_flats_3storey_lived_in",
+      "displayName": "Surulere 3-Storey Block of Flats (Lived-In)",
+      "category": "world_building_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-block-of-flats-3storey-lived-in.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-block-of-flats-3storey-lived-in.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 63,
+        "vertices": 904836,
+        "triangles": 33276,
+        "materials": 50,
+        "textures": 17,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 22.88,
+          "y": 23.6,
+          "z": 12.302
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_prop_generator",
+      "displayName": "Lagos Compound Generator Prop",
+      "category": "world_prop_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-prop-generator.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-prop-generator.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 5082,
+        "triangles": 242,
+        "materials": 3,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.7,
+          "y": 0.5,
+          "z": 0.782
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_prop_water_tank",
+      "displayName": "Lagos Overhead Water Tank Prop",
+      "category": "world_prop_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-prop-water-tank.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-prop-water-tank.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 46512,
+        "triangles": 272,
+        "materials": 2,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.24,
+          "y": 1.24,
+          "z": 2.862
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_2lane",
+      "displayName": "Surulere 2-Lane Asphalt Road Piece",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-2lane.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-2lane.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 571050,
+        "triangles": 2350,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 32,
+          "y": 12.6,
+          "z": 0.622
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_2lane_residential",
+      "displayName": "Surulere Residential 2-Lane Road",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-2lane-residential.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-2lane-residential.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 80184,
+        "triangles": 2056,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 32,
+          "y": 9.7,
+          "z": 0.467
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_two_way_faded",
+      "displayName": "Surulere Faded Two-Way Road",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-two-way-faded.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-two-way-faded.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 29232,
+        "triangles": 1624,
+        "materials": 2,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 10,
+          "y": 10,
+          "z": 0.029
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_junction_pad_8m",
+      "displayName": "Surulere 8m Junction Pad",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-junction-pad-8m.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-junction-pad-8m.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 4818,
+        "triangles": 1606,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 8,
+          "y": 8,
+          "z": 0.002
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_corner90_r8",
+      "displayName": "Surulere 90-Degree Road Corner",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-corner90-r8.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-corner90-r8.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 339528,
+        "triangles": 2632,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 14.521,
+          "y": 14.521,
+          "z": 0.622
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_zebra_worn_7m",
+      "displayName": "Surulere Worn 7m Zebra Crossing",
+      "category": "world_road_3d",
+      "games": [
+        "japa",
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-zebra-worn-7m.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-zebra-worn-7m.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 5364,
+        "triangles": 894,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 7,
+          "y": 3,
+          "z": 0.002
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_bus_bay_10m",
+      "displayName": "Surulere 10m Bus Bay",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-bus-bay-10m.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-bus-bay-10m.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 162168,
+        "triangles": 1864,
+        "materials": 5,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 13,
+          "y": 10,
+          "z": 2.602
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_bus_stop_pulloff",
+      "displayName": "Surulere Bus Stop Pull-Off",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-bus-stop-pulloff.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-bus-stop-pulloff.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 492156,
+        "triangles": 3038,
+        "materials": 2,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16,
+          "y": 12.6,
+          "z": 3.152
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_edge_curb_bw",
+      "displayName": "Surulere Black & White Road Curb",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-edge-curb-bw.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-edge-curb-bw.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 348096,
+        "triangles": 2368,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16,
+          "y": 12.6,
+          "z": 0.622
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_edge_open_drain",
+      "displayName": "Surulere Open Road Drain Edge",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-edge-open-drain.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-edge-open-drain.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 154224,
+        "triangles": 2448,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16,
+          "y": 12.8,
+          "z": 0.852
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_road_kerb_bw",
+      "displayName": "Surulere Road Kerb B/W",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-road-kerb-bw.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-road-kerb-bw.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 127650,
+        "triangles": 1850,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 7.6,
+          "y": 10,
+          "z": 0.162
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_road_gutter_covered",
+      "displayName": "Surulere Covered Road Gutter",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-road-gutter-covered.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-road-gutter-covered.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 40224,
+        "triangles": 1676,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 9.42,
+          "y": 10,
+          "z": 0.552
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_bollard_bw",
+      "displayName": "Surulere Black & White Bollard",
+      "category": "world_prop_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-bollard-bw.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-bollard-bw.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 53676,
+        "triangles": 994,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 0.2,
+          "y": 0.201,
+          "z": 0.8
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_div_painted",
+      "displayName": "Surulere Painted Road Divider",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-div-painted.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-div-painted.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 306090,
+        "triangles": 1790,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16,
+          "y": 19.6,
+          "z": 0.622
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_div_tyre",
+      "displayName": "Surulere Tyre Road Divider",
+      "category": "world_prop_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-div-tyre.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-div-tyre.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 1226640,
+        "triangles": 5380,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16,
+          "y": 20,
+          "z": 0.924
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_parking_bay",
+      "displayName": "Surulere Parking Bay",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-parking-bay.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-parking-bay.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 314604,
+        "triangles": 1942,
+        "materials": 2,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16.052,
+          "y": 15.83,
+          "z": 3.152
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_street_sign",
+      "displayName": "Surulere Street Sign",
+      "category": "world_prop_3d",
+      "games": [
+        "japa",
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-street-sign.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-street-sign.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 69048,
+        "triangles": 1644,
+        "materials": 3,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.4,
+          "y": 0.101,
+          "z": 3
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_pothole_decal",
+      "displayName": "Surulere Road Pothole Decal",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-pothole-decal.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-pothole-decal.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 5352,
+        "triangles": 892,
+        "materials": 2,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.117,
+          "y": 0.951,
+          "z": 0.072
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_sand_patch_a",
+      "displayName": "Surulere Roadside Sand Patch",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-sand-patch-a.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-sand-patch-a.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 9708,
+        "triangles": 1618,
+        "materials": 2,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 3.061,
+          "y": 3.277,
+          "z": 0.002
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_shoulder_lane",
+      "displayName": "Surulere Shoulder Lane",
+      "category": "world_road_3d",
+      "games": [
+        "japa"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-shoulder-lane.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-shoulder-lane.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 59592,
+        "triangles": 1528,
+        "materials": 1,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 16,
+          "y": 15.3,
+          "z": 0.482
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_shrub",
+      "displayName": "Surulere Roadside Shrub",
+      "category": "world_prop_3d",
+      "games": [
+        "japa",
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-shrub.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-shrub.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 8892,
+        "triangles": 988,
+        "materials": 3,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1.481,
+          "y": 1.034,
+          "z": 0.87
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_tree_palm",
+      "displayName": "Surulere Lagos Palm Tree",
+      "category": "world_prop_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-tree-palm.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-tree-palm.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 100680,
+        "triangles": 1678,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 3.848,
+          "y": 4.048,
+          "z": 4.921
+        }
+      }
+    },
+    {
+      "id": "surulere_ng_road_rk_road_open_drain",
+      "displayName": "Surulere Open Drain Segment",
+      "category": "world_road_3d",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/world/surulere-runtime/ng-road-rk-road-open-drain.glb",
+      "runtimeUrl": "/assets/world/surulere-runtime/ng-road-rk-road-open-drain.glb",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 17280,
+        "triangles": 960,
+        "materials": 4,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 9.4,
+          "y": 10,
+          "z": 0.542
+        }
+      }
+    },
+    {
+      "id": "anim_ual1_standard_glb",
+      "displayName": "Quaternius Universal Animation Library GLB",
+      "category": "animation_glb",
+      "games": [
+        "trc-danfo"
+      ],
+      "format": "glb",
+      "repoPath": "public/assets/animations/universal/glb/UAL1_Standard.glb",
+      "runtimeUrl": "/assets/animations/universal/glb/UAL1_Standard.glb",
+      "required": false,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 1,
+        "vertices": 8546,
+        "triangles": 13744,
+        "materials": 2,
+        "textures": 0,
+        "skins": 1,
+        "joints": 65,
+        "clips": [
+          "A_TPose",
+          "Crouch_Fwd_Loop",
+          "Crouch_Idle_Loop",
+          "Dance_Loop",
+          "Death01",
+          "Driving_Loop",
+          "Fixing_Kneeling",
+          "Hit_Chest",
+          "Hit_Head",
+          "Idle_Loop",
+          "Idle_Talking_Loop",
+          "Idle_Torch_Loop",
+          "Interact",
+          "Jog_Fwd_Loop",
+          "Jump_Land",
+          "Jump_Loop",
+          "Jump_Start",
+          "PickUp_Table",
+          "Pistol_Aim_Down",
+          "Pistol_Aim_Neutral",
+          "Pistol_Aim_Up",
+          "Pistol_Idle_Loop",
+          "Pistol_Reload",
+          "Pistol_Shoot",
+          "Punch_Cross",
+          "Punch_Jab",
+          "Push_Loop",
+          "Roll",
+          "Sitting_Enter",
+          "Sitting_Exit",
+          "Sitting_Idle_Loop",
+          "Sitting_Talking_Loop",
+          "Spell_Simple_Enter",
+          "Spell_Simple_Exit",
+          "Spell_Simple_Idle_Loop",
+          "Spell_Simple_Shoot",
+          "Sprint_Loop",
+          "Swim_Fwd_Loop",
+          "Swim_Idle_Loop",
+          "Sword_Attack",
+          "Sword_Idle",
+          "Walk_Formal_Loop",
+          "Walk_Loop"
+        ],
+        "bounds": {
+          "x": 1.944,
+          "y": 1.829,
+          "z": 0.37
+        }
+      }
+    },
+    {
+      "id": "chase_backdrop",
+      "displayName": "TRC Chase Arena Stage Backdrop",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-chase"
+      ],
+      "format": "jpg",
+      "repoPath": "public/chase/arena_stage_backdrop_1797295944264.jpg",
+      "runtimeUrl": "/chase/arena_stage_backdrop_1797295944264.jpg",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 654144
+      }
+    },
+    {
+      "id": "chase_host_darius",
+      "displayName": "TRC Chase Host Portrait (Darius)",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-chase"
+      ],
+      "format": "jpg",
+      "repoPath": "public/chase/host_avatar_darius_1797295945317.jpg",
+      "runtimeUrl": "/chase/host_avatar_darius_1797295945317.jpg",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 622122
+      }
+    },
+    {
+      "id": "chase_chaser_vex",
+      "displayName": "TRC Chase Chaser Portrait (Vex)",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-chase"
+      ],
+      "format": "jpg",
+      "repoPath": "public/chase/chaser_avatar_vex_1797295944259.jpg",
+      "runtimeUrl": "/chase/chaser_avatar_vex_1797295944259.jpg",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 685427
+      }
+    },
+    {
+      "id": "chase_contestant_kemi",
+      "displayName": "TRC Chase Contestant Portrait (Kemi)",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-chase"
+      ],
+      "format": "jpg",
+      "repoPath": "public/chase/player_avatar_kemi_1797295943639.jpg",
+      "runtimeUrl": "/chase/player_avatar_kemi_1797295943639.jpg",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 620386
+      }
+    },
+    {
+      "id": "chase_contestant_tobi",
+      "displayName": "TRC Chase Contestant Portrait (Tobi)",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-chase"
+      ],
+      "format": "jpg",
+      "repoPath": "public/chase/contestant_avatar_tobi_1797295945156.jpg",
+      "runtimeUrl": "/chase/contestant_avatar_tobi_1797295945156.jpg",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 760986
+      }
+    },
+    {
+      "id": "quiz_backdrop",
+      "displayName": "Quiz Show Studio Backdrop",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/studio_backdrop.webp",
+      "runtimeUrl": "/quiz-show/studio_backdrop.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 94574
+      }
+    },
+    {
+      "id": "quiz_host",
+      "displayName": "Quiz Show Host Portrait",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/avatars/host.webp",
+      "runtimeUrl": "/quiz-show/avatars/host.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 6140
+      }
+    },
+    {
+      "id": "quiz_contestant_1",
+      "displayName": "Quiz Show Contestant 1 Portrait",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/avatars/contestant_1.webp",
+      "runtimeUrl": "/quiz-show/avatars/contestant_1.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 9320
+      }
+    },
+    {
+      "id": "quiz_contestant_2",
+      "displayName": "Quiz Show Contestant 2 Portrait",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/avatars/contestant_2.webp",
+      "runtimeUrl": "/quiz-show/avatars/contestant_2.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 6178
+      }
+    },
+    {
+      "id": "quiz_contestant_3",
+      "displayName": "Quiz Show Contestant 3 Portrait",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/avatars/contestant_3.webp",
+      "runtimeUrl": "/quiz-show/avatars/contestant_3.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 5630
+      }
+    },
+    {
+      "id": "quiz_contestant_4",
+      "displayName": "Quiz Show Contestant 4 Portrait",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/avatars/contestant_4.webp",
+      "runtimeUrl": "/quiz-show/avatars/contestant_4.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 6482
+      }
+    },
+    {
+      "id": "quiz_contestant_5",
+      "displayName": "Quiz Show Contestant 5 Portrait",
+      "category": "image_2d",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "webp",
+      "repoPath": "public/quiz-show/avatars/contestant_5.webp",
+      "runtimeUrl": "/quiz-show/avatars/contestant_5.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 9180
+      }
+    },
+    {
+      "id": "quiz_theme_mp3",
+      "displayName": "Quiz Show Studio Theme Audio",
+      "category": "audio",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "mp3",
+      "repoPath": "public/quiz-show/studio_theme.mp3",
+      "runtimeUrl": "/quiz-show/studio_theme.mp3",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 466982
+      }
+    },
+    {
+      "id": "quiz_font_chakra_bold",
+      "displayName": "Chakra Petch Bold Font",
+      "category": "font",
+      "games": [
+        "trc-arena-quiz-show"
+      ],
+      "format": "ttf",
+      "repoPath": "public/quiz-show/fonts/ChakraPetch-Bold.ttf",
+      "runtimeUrl": "/quiz-show/fonts/ChakraPetch-Bold.ttf",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 78384
+      }
+    },
+    {
+      "id": "raffle_wheel_stage",
+      "displayName": "Broadcast Wheel Studio Stage WebP",
+      "category": "image_2d",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "webp",
+      "repoPath": "public/broadcast-wheel/studio_stage.webp",
+      "runtimeUrl": "/broadcast-wheel/studio_stage.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 45098
+      }
+    },
+    {
+      "id": "raffle_wheel_crest",
+      "displayName": "Broadcast Wheel TRC Crest WebP",
+      "category": "image_2d",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "webp",
+      "repoPath": "public/broadcast-wheel/trc_crest.webp",
+      "runtimeUrl": "/broadcast-wheel/trc_crest.webp",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 63536
+      }
+    },
+    {
+      "id": "raffle_wheel_theme",
+      "displayName": "Broadcast Wheel Studio Theme MP3",
+      "category": "audio",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "mp3",
+      "repoPath": "public/broadcast-wheel/studio_theme.mp3",
+      "runtimeUrl": "/broadcast-wheel/studio_theme.mp3",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 473894
+      }
+    },
+    {
+      "id": "raffle_godot_host",
+      "displayName": "Raffle Studio 3D Host GLB (Godot Client)",
+      "category": "godot_3d_model",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "glb",
+      "repoPath": "clients/trc-raffle-platform/assets/3d/hosts/trc_host.glb",
+      "runtimeUrl": null,
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 14,
+        "vertices": 2684,
+        "triangles": 1332,
+        "materials": 6,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      }
+    },
+    {
+      "id": "raffle_godot_stage",
+      "displayName": "Raffle Studio 3D Broadcast Stage GLB (Godot Client)",
+      "category": "godot_3d_model",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "glb",
+      "repoPath": "clients/trc-raffle-platform/assets/3d/studio/broadcast_stage.glb",
+      "runtimeUrl": null,
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 74,
+        "vertices": 12480,
+        "triangles": 6504,
+        "materials": 9,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 36,
+          "y": 1.35,
+          "z": 36
+        }
+      }
+    },
+    {
+      "id": "raffle_godot_vip",
+      "displayName": "Raffle Studio 3D VIP Lounge GLB (Godot Client)",
+      "category": "godot_3d_model",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "glb",
+      "repoPath": "clients/trc-raffle-platform/assets/3d/studio/vip_lounge.glb",
+      "runtimeUrl": null,
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 108,
+        "vertices": 14576,
+        "triangles": 7904,
+        "materials": 10,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 5.04,
+          "y": 2.76,
+          "z": 4.04
+        }
+      }
+    },
+    {
+      "id": "raffle_godot_wheel",
+      "displayName": "Raffle Studio 3D Wheel GLB (Godot Client)",
+      "category": "godot_3d_model",
+      "games": [
+        "trc-raffle-studio"
+      ],
+      "format": "glb",
+      "repoPath": "clients/trc-raffle-platform/assets/3d/wheel/trc_raffle_wheel.glb",
+      "runtimeUrl": null,
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "meshes": 59,
+        "vertices": 14304,
+        "triangles": 7228,
+        "materials": 8,
+        "textures": 0,
+        "skins": 0,
+        "joints": 0,
+        "clips": [],
+        "bounds": {
+          "x": 3.59,
+          "y": 3.12,
+          "z": 3.59
+        }
+      }
+    },
+    {
+      "id": "ludo_godot_pck",
+      "displayName": "TRC Ludo 3D Godot Web PCK Bundle",
+      "category": "godot_export",
+      "games": [
+        "trc-ludo-3d"
+      ],
+      "format": "pck",
+      "repoPath": "public/games/trc-ludo-3d/index.pck",
+      "runtimeUrl": "/games/trc-ludo-3d/index.pck",
+      "required": true,
+      "licenseStatus": "LICENSE_VERIFIED",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 1957360
+      }
+    },
+    {
+      "id": "tycoon_godot_pck",
+      "displayName": "Lagos Property Tycoon Godot Web PCK Bundle",
+      "category": "godot_export",
+      "games": [
+        "lagos-property-tycoon"
+      ],
+      "format": "pck",
+      "repoPath": "public/games/lagos-property-tycoon/index.pck",
+      "runtimeUrl": "/games/lagos-property-tycoon/index.pck",
+      "required": true,
+      "licenseStatus": "INTERNAL_ORIGINAL",
+      "exists": true,
+      "gitIgnored": false,
+      "passed": true,
+      "errors": [],
+      "metrics": {
+        "bytes": 602960
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getAssetHealthForGame } from '@/lib/assets/runtimeAssetHealth';
 import {
   sanitizePublicPenaltyData,
   type MatchPhase,
@@ -53,14 +54,17 @@ export const PenaltyClashVisual: React.FC<PenaltyClashVisualExtendedProps> = ({
   const sanitizedData = useMemo(() => sanitizePublicPenaltyData(data), [data]);
   const [phase, setPhase] = useState<MatchPhase>(showTitleScreen ? 'title' : 'selection');
   const [charactersLoaded, setCharactersLoaded] = useState(false);
+  const [characterLoadFailed, setCharacterLoadFailed] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const onTargetSelectRef = useRef(onTargetSelect);
   onTargetSelectRef.current = onTargetSelect;
 
-  // Recreate WebGL scene only when lowData changes (genuine 3D rendering preserved in both modes)
+  // Recreate WebGL scene when lowData or manual reloadNonce changes
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    setCharacterLoadFailed(false);
 
     const engine = new PenaltyClashEngine(
       el,
@@ -75,6 +79,12 @@ export const PenaltyClashVisual: React.FC<PenaltyClashVisualExtendedProps> = ({
         },
         onStatusTick: (snap) => {
           setCharactersLoaded(snap.charactersLoaded);
+          if (!snap.charactersLoaded) {
+            const failed = getAssetHealthForGame('trc-penalty-clash').some(
+              (r) => r.required && r.status === 'failed',
+            );
+            if (failed) setCharacterLoadFailed(true);
+          }
         },
       },
     );
@@ -85,7 +95,7 @@ export const PenaltyClashVisual: React.FC<PenaltyClashVisualExtendedProps> = ({
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lowData]);
+  }, [lowData, reloadNonce]);
 
   // Synchronize incoming authoritative data & title mode into running engine
   useEffect(() => {
@@ -122,10 +132,32 @@ export const PenaltyClashVisual: React.FC<PenaltyClashVisualExtendedProps> = ({
       className="pcg-penalty-clash-root"
       data-phase={phase}
       data-characters-loaded={charactersLoaded ? 'true' : 'false'}
+      data-character-load-failed={characterLoadFailed ? 'true' : 'false'}
       data-low-data={lowData ? 'true' : 'false'}
       data-muted={muted ? 'true' : 'false'}
     >
       <div ref={containerRef} className="pcg-canvas-host" />
+
+      {characterLoadFailed && !charactersLoaded ? (
+        <div
+          role="alert"
+          className="absolute inset-x-4 top-20 z-30 mx-auto max-w-md rounded-2xl border border-amber-400/50 bg-[#0A1024]/95 p-4 text-center text-sm text-white shadow-xl backdrop-blur"
+        >
+          <p className="font-semibold text-amber-200">
+            Stadium player rigs did not finish loading.
+          </p>
+          <p className="mt-1 text-xs text-slate-300">
+            The 3D stadium remains visible, but shooter and goalkeeper assets are currently unavailable.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="mt-3 inline-flex min-h-9 items-center rounded-full bg-amber-400 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
+          >
+            Retry 3D Characters
+          </button>
+        </div>
+      ) : null}
 
       {showTitleScreen ? (
         <TitleScreen roundLabel={sanitizedData.roundLabel} onEnterArena={handleEnter} />

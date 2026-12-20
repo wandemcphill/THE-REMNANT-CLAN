@@ -71,8 +71,8 @@ export class GoalkeeperCharacter {
         if (this.disposed || !this.anim) return;
         this.anim.registerClips(extraClips);
       });
-    } catch {
-      // Handled gracefully
+    } catch (err) {
+      console.error('[PenaltyClash] Goalkeeper character failed to load:', err);
     }
   }
 
