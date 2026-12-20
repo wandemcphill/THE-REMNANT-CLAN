@@ -1,25 +1,68 @@
--- Final replay pass: all historical feature migrations have created their RPCs.
--- Re-apply empty search_path to every client-executable SECURITY DEFINER public RPC
--- that still carries the old public path, converging clean replay with production.
+-- Final replay pass: all historical feature migrations have created these
+-- sponsor, Box host, raffle and trigger helper functions. Converge the clean
+-- replayed database to the production grants and search-path settings.
 do $$
 declare
-  f record;
+  v_sig regprocedure;
 begin
   perform set_config('search_path', 'pg_catalog', true);
 
-  for f in
-    select p.oid::regprocedure as signature
-    from pg_catalog.pg_proc p
-    join pg_catalog.pg_namespace n on n.oid=p.pronamespace
-    where n.nspname='public'
-      and p.prosecdef
-      and p.proconfig @> array['search_path=public']::text[]
-      and (
-        has_function_privilege('anon',p.oid,'EXECUTE')
-        or has_function_privilege('authenticated',p.oid,'EXECUTE')
-      )
-  loop
-    execute format('alter function %s set search_path = %L', f.signature, '');
-  end loop;
+  v_sig := to_regprocedure('private.guard_affiliate_gifter_cap()');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.guard_trc_page_follows()');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.trg_notify_on_box_vote()');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.trg_notify_on_feature()');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.trg_profiles_ensure_platform_follow()');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.trc_box_host_can_manage(uuid)');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('grant execute on function %s to service_role', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.trc_raffle_refresh_provisional_pools(uuid)');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('grant execute on function %s to service_role', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.sponsor_owner_user_id(uuid)');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon, authenticated', v_sig);
+    execute format('grant execute on function %s to service_role', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+
+  v_sig := to_regprocedure('private.is_sponsor_operator(uuid)');
+  if v_sig is not null then
+    execute format('revoke execute on function %s from public, anon', v_sig);
+    execute format('grant execute on function %s to authenticated, service_role', v_sig);
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
 end;
 $$;
