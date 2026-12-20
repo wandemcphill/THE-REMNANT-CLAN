@@ -71,7 +71,6 @@ const manifest = {
   godot: version,
   threads: false,
   renderer: "gl_compatibility",
-  exportedAt: new Date().toISOString(),
   files,
 };
 writeFileSync(join(outDir, "export-manifest.json"), JSON.stringify(manifest, null, 2));
