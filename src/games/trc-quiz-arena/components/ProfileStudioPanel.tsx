@@ -313,7 +313,7 @@ export const ProfileStudioPanel: React.FC<ProfileStudioPanelProps> = ({
                       </div>
                       <div className="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs text-slate-300">
                         <span>
-                          Avatar: <strong className="text-white">{selectedAvatarMeta.name}</strong>
+                          Appearance: <strong className="text-white">Player avatar</strong>
                         </span>
                         <span>
                           Outfit:{' '}
