@@ -35,7 +35,8 @@ export function resolveChallengeRedirect(input: {
   if (gameType === "whot" && arenaMatchId) return `/games/whot-arena/rooms/${arenaMatchId}`;
   if (gameType === "ludo" && arenaMatchId) return `/ludo/room/${arenaMatchId}`;
   if (gameType === "property_tycoon" && arenaMatchId) return `/property-tycoon/room/${arenaMatchId}`;
-  if (gameType === "boxing") return `/games/boxing`;
+  if (gameType === "boxing" && arenaMatchId) return `/boxing/rooms/${encodeURIComponent(arenaMatchId)}`;
+  if (gameType === "boxing") return "/games/boxing";
   if (gameType === "quiz_show" || gameType.startsWith("quiz_pack:")) {
     return `/connections/play/quiz/${encodeURIComponent(token)}`;
   }
