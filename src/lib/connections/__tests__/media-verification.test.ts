@@ -233,7 +233,7 @@ describe("Verification (Didit + manual fallback)", () => {
     expect(w.store.all("verifications")[0].status).toBe("pending");
 
     // Once the new attempt is approved, the account is verified again.
-    const approved = JSON.stringify({ session_id: sid, status: "Approved", vendor_data: a, created_at: nowSec() + 1 });
+    const approved = JSON.stringify({ session_id: sid, status: "Approved", vendor_data: a, event_id: "approved-after-resubmission", created_at: nowSec() + 1 });
     const approvedResult = await handleDiditWebhook(w.deps, approved, signed(approved), SECRET);
     expect(approvedResult.body).toMatchObject({ status: "verified" });
     expect((await w.ok(a, "GET", "me")).verified).toBe(true);
