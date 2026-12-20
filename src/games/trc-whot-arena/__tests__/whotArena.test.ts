@@ -13,6 +13,8 @@ import {
   getCardTheme,
   type CardThemeId,
 } from '@/lib/games/whot/cards/catalogue';
+import { toPlayerView, toSpectatorView } from '@/lib/games/whot/engine/view';
+import { TRC_WHOT_STANDARD_V1 } from '@/lib/games/whot/rulesets/presets';
 import {
   applyPlayerAction,
   createWhotMatch,
@@ -909,4 +911,26 @@ test('Daily Royal Chest, Match Completion Streaks, Achievements, and Avatar Toke
     styleProg.state.achievements.find((a) => a.id === 'ach_style_collector')!.progress,
     2
   );
+});
+
+
+test('player and spectator projections preserve public hand counts without exposing hidden card faces', () => {
+  const full = createWhotMatch({
+    matchId: 'projection-card-counts',
+    seed: 77123,
+    ruleset: TRC_WHOT_STANDARD_V1,
+    seats: [
+      { id: 'player-a', displayName: 'Player A', avatarId: 'yoruba_male_adewale', kind: 'human' },
+      { id: 'player-b', displayName: 'Player B', avatarId: 'yoruba_female_funmilayo', kind: 'computer' },
+    ],
+  });
+  const playerView = toPlayerView(full, 'player-a');
+  const spectatorView = toSpectatorView(full);
+  const hiddenOpponent = playerView.players.find((player) => player.id === 'player-b')!;
+  const spectatorOpponent = spectatorView.players.find((player) => player.id === 'player-b')!;
+
+  assert.equal(hiddenOpponent.hand.length, full.players.find((player) => player.id === 'player-b')!.hand.length);
+  assert.ok(hiddenOpponent.hand.every((card) => card.id.startsWith('hidden_')));
+  assert.equal(spectatorOpponent.hand.length, full.players.find((player) => player.id === 'player-b')!.hand.length);
+  assert.ok(spectatorOpponent.hand.every((card) => card.id.startsWith('hidden_')));
 });
