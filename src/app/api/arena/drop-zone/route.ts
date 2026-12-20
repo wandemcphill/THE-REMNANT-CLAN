@@ -64,7 +64,12 @@ export async function GET() {
     const record = await service.getMatchRecord(match.matchId);
     if (!record || record.engine.gameType !== "drop_zone") continue;
     const state = record.engine.state;
-    if (state.mode !== "public" || state.status === "completed") continue;
+    if (
+      state.mode !== "public" ||
+      state.status === "completed" ||
+      !Array.isArray(state.quizQuestions) ||
+      state.quizQuestions.length === 0
+    ) continue;
     matches.push({
       matchId: match.matchId,
       mode: state.mode,
@@ -136,7 +141,12 @@ export async function POST(request: Request) {
       const record = await service.getMatchRecord(match.matchId);
       if (!record || record.engine.gameType !== "drop_zone") continue;
       const table = record.engine.state;
-      if (table.mode !== "public" || !table.openSeat) continue;
+      if (
+        table.mode !== "public" ||
+        !table.openSeat ||
+        !Array.isArray(table.quizQuestions) ||
+        table.quizQuestions.length === 0
+      ) continue;
       if (table.seats.some((item) => item.playerId === auth.userId)) {
         return NextResponse.json({ ok: true, matchId: match.matchId });
       }
