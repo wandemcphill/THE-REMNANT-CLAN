@@ -54,8 +54,10 @@ export class CameraController {
     revealTime: number;
     playbackRate: number;
     ballPos: THREE.Vector3;
+    cameraVariant?: number;
   }): void {
     const { dt, elapsed, phase, role, reveal, revealTime, playbackRate, ballPos } = params;
+    const variant = ((Math.trunc(params.cameraVariant ?? 0) % 3) + 3) % 3;
     const isPortrait = this.camera.aspect < 0.85;
 
     let chosenPreset: CameraPresetId;
@@ -68,22 +70,37 @@ export class CameraController {
     } else if (phase === 'team_intro') {
       chosenPreset = 'main_broadcast';
     } else if (phase === 'selection') {
-      chosenPreset = role === 'goalkeeper' ? 'goalkeeper_view' : 'behind_shooter';
+      chosenPreset =
+        variant === 2
+          ? 'main_broadcast'
+          : variant === 1
+            ? role === 'goalkeeper' ? 'goalkeeper_closeup' : 'shooter_closeup'
+            : role === 'goalkeeper' ? 'goalkeeper_view' : 'behind_shooter';
     } else if (phase === 'locked_waiting') {
       chosenPreset = 'main_broadcast';
     } else if (phase === 'reveal_approach') {
-      chosenPreset = revealTime < 0.5 ? 'shooter_closeup' : 'behind_shooter';
+      chosenPreset =
+        variant === 2
+          ? 'main_broadcast'
+          : variant === 1
+            ? 'goalkeeper_closeup'
+            : revealTime < 0.5 ? 'shooter_closeup' : 'behind_shooter';
     } else if (phase === 'reveal_flight') {
-      chosenPreset = playbackRate < 0.85 ? 'slow_motion_replay' : 'ball_tracking';
+      chosenPreset =
+        playbackRate < 0.85
+          ? 'slow_motion_replay'
+          : variant === 1 ? 'main_broadcast' : variant === 2 ? 'slow_motion_replay' : 'ball_tracking';
     } else if (phase === 'reveal_impact') {
       if (playbackRate < 0.85) chosenPreset = 'slow_motion_replay';
+      else if (variant === 2) chosenPreset = 'main_broadcast';
+      else if (variant === 1) chosenPreset = reveal?.officialOutcome === 'SAVE' ? 'impact_closeup' : 'save_impact';
       else chosenPreset = reveal?.officialOutcome === 'SAVE' ? 'save_impact' : 'impact_closeup';
     } else {
-      chosenPreset = 'result_presentation';
+      chosenPreset = variant === 1 ? 'main_broadcast' : 'result_presentation';
     }
 
     this.activePreset = chosenPreset;
-    this.computePresetPose(chosenPreset, elapsed, ballPos, reveal, isPortrait);
+    this.computePresetPose(chosenPreset, elapsed, ballPos, reveal, isPortrait, variant);
 
     const damp =
       chosenPreset === 'ball_tracking' || chosenPreset === 'impact_closeup' || chosenPreset === 'save_impact'
@@ -117,6 +134,7 @@ export class CameraController {
     ballPos: THREE.Vector3,
     reveal: AuthorisedRevealPayload | null,
     isPortrait = false,
+    cameraVariant = 0,
   ): void {
     const portraitZBoost = isPortrait ? 4.4 : 0;
     const portraitFovBoost = isPortrait ? 10 : 0;
@@ -132,7 +150,8 @@ export class CameraController {
       }
 
       case 'main_broadcast': {
-        this.desiredPos.set(4.6 + Math.sin(elapsed * 0.35) * 0.35, 3.2, 18.6 + portraitZBoost);
+        const side = cameraVariant === 1 ? -1 : 1;
+        this.desiredPos.set(side * (4.6 + Math.sin(elapsed * 0.35) * 0.35), 3.2, 18.6 + portraitZBoost);
         this.desiredLook.set(0, 1.85, 2.0);
         this.desiredFov = 45 + portraitFovBoost;
         break;
@@ -146,10 +165,10 @@ export class CameraController {
       }
 
       case 'goalkeeper_view': {
-        // Framed slightly behind & above the goalkeeper looking down the 9-zone mouth & shooter
-        this.desiredPos.set(0.0, 2.55, 17.6 + portraitZBoost);
-        this.desiredLook.set(0, 1.5, 0.0);
-        this.desiredFov = 45 + portraitFovBoost;
+        // True keeper POV: behind the goal line looking out toward the penalty spot.
+        this.desiredPos.set(0.0, 2.55, -3.35 - (isPortrait ? 0.4 : 0));
+        this.desiredLook.set(0, 1.45, 9.2);
+        this.desiredFov = 49 + portraitFovBoost;
         break;
       }
 
@@ -208,7 +227,8 @@ export class CameraController {
       case 'result_presentation': {
         const isGoal = reveal?.officialOutcome === 'GOAL';
         const orbit = Math.sin(elapsed * 0.35) * 1.6;
-        this.desiredPos.set(isGoal ? -4.4 + orbit : 4.2 + orbit, 2.85, 11.4 + portraitZBoost * 0.6);
+        const side = cameraVariant === 2 ? 1 : isGoal ? -1 : 1;
+        this.desiredPos.set(side * 4.3 + orbit, 2.85, 11.4 + portraitZBoost * 0.6);
         this.desiredLook.set(0, 1.35, isGoal ? 1.8 : 0.8);
         this.desiredFov = 43 + portraitFovBoost * 0.8;
         break;
