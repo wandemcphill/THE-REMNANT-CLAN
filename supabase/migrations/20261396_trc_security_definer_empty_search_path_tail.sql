@@ -139,4 +139,14 @@ begin
     execute format('alter function %s set search_path = %L', v_sig, '');
   end if;
 end;
-$$;
+$;
+-- Arena queue routines are also internal-only. Their application relations
+-- are explicitly schema-qualified, so they do not require public or pg_temp.
+if to_regprocedure('public.trc_arena_active_queue_match(uuid)') is not null then
+  alter function public.trc_arena_active_queue_match(uuid)
+    set search_path = '';
+end if;
+if to_regprocedure('public.trc_arena_release_queue_assignments_for_match()') is not null then
+  alter function public.trc_arena_release_queue_assignments_for_match()
+    set search_path = '';
+end if;
