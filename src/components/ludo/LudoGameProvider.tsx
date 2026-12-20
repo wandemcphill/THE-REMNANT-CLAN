@@ -176,7 +176,7 @@ export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", childr
     };
     // `mode` is captured through modeKey so a fresh object with the same values does not restart the game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeKey, viewerName, router, epoch]);
+  }, [modeKey, viewerName, viewerPhotoUrl, router, epoch]);
 
   const updateSettings = useCallback((patch: Partial<LudoClientSettings>) => {
     setSettings((prev) => {
