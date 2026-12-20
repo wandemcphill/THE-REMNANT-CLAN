@@ -1236,7 +1236,11 @@ export function projectCoinPusherState(
     quizEnabled: quizEnabled(state),
     quizQuestionCount: state.quizQuestions?.length ?? 0,
     activeQuizPlayerId: state.seats[state.activePlayerIndex]?.playerId ?? null,
-    lastIncorrectAnswererId: attempted[attempted.length - 1] ?? null,
+    lastIncorrectAnswererId:
+      !state.quizAnswerRevealed ||
+      (state.status === "completed" && attempted.length >= state.seats.length)
+        ? attempted[attempted.length - 1] ?? null
+        : null,
   };
   if (mode === "low_data") return { ...projected, replay: null };
   return projected;
