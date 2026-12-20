@@ -34,7 +34,7 @@ export function StaffResetPanel() {
           : {
               tone: "success",
               message:
-                "Request sent. A staff member will approve a code for this username. Clan addresses cannot receive email.",
+                "Request sent. A staff member will approve a code for this username. The code is valid for 15 minutes. Clan addresses cannot receive email.",
             }
       );
     } catch {
@@ -49,10 +49,10 @@ export function StaffResetPanel() {
 
   async function finish(event: React.FormEvent) {
     event.preventDefault();
-    if (!username.trim() || !code.trim() || password.length < 6) {
+    if (!username.trim() || !code.trim() || password.length < 8) {
       setNotice({
         tone: "error",
-        message: "Enter your username, staff code, and a new password (at least 6 characters).",
+        message: "Enter your username, 12-character staff code, and a new password (at least 8 characters).",
       });
       return;
     }
@@ -89,7 +89,7 @@ export function StaffResetPanel() {
     <section className="trc-card mt-6 rounded-2xl p-4" data-password-reset="staff">
       <h2 className="text-base font-extrabold text-[var(--trc-ink)]">Reset a password</h2>
       <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
-        Usernames live on @members.theremnantclan.local, which cannot receive email. A staff member approves a code, then you set a new password here.
+        Usernames live on @members.theremnantclan.local, which cannot receive email. A staff member approves a 12-character code that expires after 15 minutes, then you set a new password here.
       </p>
       <form onSubmit={ask} className="mt-3 flex flex-wrap gap-2">
         <input
@@ -110,18 +110,19 @@ export function StaffResetPanel() {
       <form onSubmit={finish} className="mt-3 space-y-2">
         <input
           required
+          maxLength={12}
           value={code}
           onChange={(event) => setCode(event.target.value)}
-          placeholder="Staff code *"
+          placeholder="12-character staff code *"
           className="trc-field"
         />
         <input
           required
-          minLength={6}
+          minLength={8}
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="New password (min 6 characters) *"
+          placeholder="New password (min 8 characters) *"
           className="trc-field"
         />
         <button
