@@ -201,6 +201,7 @@ export class AnimationController {
         revealTime: 0,
         playbackRate: 1.0,
         ballPos: this.handsPosScratch,
+        cameraVariant: data.cameraVariant ?? 0,
       });
       this.deps.stadium.update(safeDt, this.elapsed);
       this.deps.crowd.update(safeDt, this.elapsed);
@@ -265,6 +266,7 @@ export class AnimationController {
       revealTime: this.replay.getRevealTime(),
       playbackRate: this.replay.getPlaybackRate(),
       ballPos: this.ballPosScratch,
+      cameraVariant: data.cameraVariant ?? 0,
     });
 
     this.deps.stadium.update(safeDt, this.elapsed);
