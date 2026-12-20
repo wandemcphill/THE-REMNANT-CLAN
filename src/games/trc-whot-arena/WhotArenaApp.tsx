@@ -855,7 +855,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
             </Link>
             <span className="font-mono tracking-wide">Click card or market · Space draw · L last card · Esc menu</span>
             <span className="font-mono text-[#9EA4B3]">
-              Deck: {selectedThemeSpec.name} · Avatar: {selectedAvatar.displayName}
+              Deck: {selectedThemeSpec.name} · Player appearance selected
             </span>
           </div>
         </div>
@@ -873,7 +873,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <button type="button" onClick={() => setModal('avatar_studio')} className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#131722] px-3 py-1.5 font-semibold text-[#E7E9EE] hover:border-[#F5C542]/50">
                 <UserCircle2 className="h-4 w-4 text-[#F5C542]" />
-                {selectedAvatar.displayName}
+                Change avatar
               </button>
               <button type="button" onClick={() => setModal('card_gallery')} className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#131722] px-3 py-1.5 font-semibold text-[#E7E9EE] hover:border-[#F5C542]/50">
                 <Palette className="h-4 w-4 text-[#2CEAA3]" />
