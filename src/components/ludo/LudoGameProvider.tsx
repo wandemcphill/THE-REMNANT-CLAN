@@ -43,7 +43,7 @@ const INITIAL_STATUS: SessionStatus = { phase: "connecting", role: null, message
  * postMessage. Offline (vs Computer) play needs no session: the game runs its own local engine and nothing it
  * does can touch a wallet, a ranking or a statistic.
  */
-export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPlayMode; viewerName: string; children: ReactNode }) {
+export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", children }: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl?: string; children: ReactNode }) {
   const router = useRouter();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const hostRef = useRef<LudoBridgeHost | null>(null);
@@ -107,7 +107,7 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
       if (cancelled) return;
       const catalogue = themes.ok ? themes.items : [];
       const initData = () => ({
-        profile: { displayName: viewerName.slice(0, 24) },
+        profile: { displayName: viewerName.slice(0, 24), avatarUrl: viewerPhotoUrl },
         ownedThemeIds: catalogue.filter((t) => t.owned).map((t) => t.id),
         equipped: themes.ok ? themes.equipped : {},
         themes: catalogue.map((t) => ({ id: t.id, name: t.name, kind: t.kind, palette: t.palette })),
@@ -176,7 +176,7 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
     };
     // `mode` is captured through modeKey so a fresh object with the same values does not restart the game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeKey, viewerName, router, epoch]);
+  }, [modeKey, viewerName, viewerPhotoUrl, router, epoch]);
 
   const updateSettings = useCallback((patch: Partial<LudoClientSettings>) => {
     setSettings((prev) => {

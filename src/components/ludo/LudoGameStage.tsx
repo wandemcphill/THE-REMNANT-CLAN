@@ -163,9 +163,9 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
 }
 
 /** Wires the trusted bridge host (and, online, the polling session) to the Godot iframe. */
-export default function LudoGameStage({ mode, viewerName, backHref = "/ludo", backLabel = "Back to Ludo" }: { mode: LudoPlayMode; viewerName: string; backHref?: string; backLabel?: string }) {
+export default function LudoGameStage({ mode, viewerName, viewerPhotoUrl = "", backHref = "/ludo", backLabel = "Back to Ludo" }: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl?: string; backHref?: string; backLabel?: string }) {
   return (
-    <LudoGameProvider mode={mode} viewerName={viewerName}>
+    <LudoGameProvider mode={mode} viewerName={viewerName} viewerPhotoUrl={viewerPhotoUrl}>
       <Stage backHref={backHref} backLabel={backLabel} />
     </LudoGameProvider>
   );

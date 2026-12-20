@@ -128,26 +128,32 @@ export const supabaseLudoStore: LudoStore = {
       id: r.id as string,
       username: (r.username as string) ?? "",
       displayName: (r.display_name as string) || (r.username as string) || "Player",
+      avatarUrl: r.profile_photo_flagged === true ? null : (typeof r.avatar_url === "string" && r.avatar_url.startsWith("https://") ? r.avatar_url : null),
     });
     const uuids = identifiers.filter((i) => UUID.test(i)).map((i) => i.toLowerCase());
     if (uuids.length) {
-      const data = check(await c.from("profiles").select("id, username, display_name").in("id", uuids));
+      const data = check(await c.from("profiles").select("id, username, display_name, avatar_url, profile_photo_flagged").in("id", uuids));
       for (const r of (data ?? []) as Row[]) found.set(r.id as string, toUser(r));
     }
     for (const ident of identifiers) {
       if (UUID.test(ident) || !SAFE_IDENT.test(ident)) continue;
       const escaped = ident.replace(/[\\%_]/g, "\\$&");
-      const data = check(await c.from("profiles").select("id, username, display_name").ilike("username", escaped).limit(1));
+      const data = check(await c.from("profiles").select("id, username, display_name, avatar_url, profile_photo_flagged").ilike("username", escaped).limit(1));
       const r = ((data ?? []) as Row[])[0];
       if (r) found.set(r.id as string, toUser(r));
     }
     return [...found.values()];
   },
   async getUser(id) {
-    const data = check(await client().from("profiles").select("id, username, display_name").eq("id", id).maybeSingle());
+    const data = check(await client().from("profiles").select("id, username, display_name, avatar_url, profile_photo_flagged").eq("id", id).maybeSingle());
     const r = data as Row | null;
     return r
-      ? { id: r.id as string, username: (r.username as string) ?? "", displayName: (r.display_name as string) || (r.username as string) || "Player" }
+      ? {
+          id: r.id as string,
+          username: (r.username as string) ?? "",
+          displayName: (r.display_name as string) || (r.username as string) || "Player",
+          avatarUrl: r.profile_photo_flagged === true ? null : (typeof r.avatar_url === "string" && r.avatar_url.startsWith("https://") ? r.avatar_url : null),
+        }
       : null;
   },
   async getSuspension(userId) {

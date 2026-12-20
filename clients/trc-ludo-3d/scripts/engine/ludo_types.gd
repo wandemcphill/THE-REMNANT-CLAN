@@ -147,13 +147,15 @@ class PlayerConfig extends RefCounted:
 	var is_ai: bool = false
 	var ai_difficulty: int = Difficulty.NORMAL
 	var avatar_index: int = 0
+	var profile_photo_url: String = ""
 
-	func _init(p_color: int = 0, p_name: String = "Player", p_is_ai: bool = false, p_diff: int = Difficulty.NORMAL, p_avatar: int = 0) -> void:
+	func _init(p_color: int = 0, p_name: String = "Player", p_is_ai: bool = false, p_diff: int = Difficulty.NORMAL, p_avatar: int = 0, p_profile_photo_url: String = "") -> void:
 		color = p_color
 		name = p_name
 		is_ai = p_is_ai
 		ai_difficulty = p_diff
 		avatar_index = p_avatar
+		profile_photo_url = p_profile_photo_url
 
 	func to_dict() -> Dictionary:
 		return {

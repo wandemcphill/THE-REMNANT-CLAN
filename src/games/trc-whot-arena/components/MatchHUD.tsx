@@ -299,8 +299,15 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
             </span>
             <span>
               Turn:{' '}
-              <strong className={isLocalTurn ? 'text-[#2CEAA3]' : 'text-[#F5C542]'}>
-                {isLocalTurn ? 'Your Turn' : activePlayerPub?.displayName ?? '—'}
+              <strong
+                className={`rounded-md px-2.5 py-1 text-sm font-black uppercase tracking-wide ${
+                  isLocalTurn
+                    ? 'border border-[#2CEAA3]/70 bg-[#12352C] text-[#2CEAA3]'
+                    : 'border border-[#F5C542]/70 bg-[#2A2110] text-[#F5C542]'
+                }`}
+                aria-live="polite"
+              >
+                {isLocalTurn ? 'YOUR TURN' : activePlayerPub ? `${activePlayerPub.displayName}'S TURN` : 'WAITING'}
               </strong>
             </span>
           </div>
@@ -402,7 +409,7 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
       {/* OPPONENT PUBLIC READOUTS + ANNOUNCER BANNER */}
       <div className="my-auto flex flex-col items-center gap-2 pointer-events-none">
         {/* Opponent strip top-center */}
-        <div className="fixed top-16 left-1/2 z-20 hidden -translate-x-1/2 flex-wrap justify-center gap-2 lg:flex">
+        <div className="fixed top-16 left-1/2 z-20 flex max-w-[96vw] -translate-x-1/2 flex-wrap justify-center gap-1.5">
           {pub.players
             .filter((p) => isSpectator || p.id !== localPlayerId)
             .map((p) => {
@@ -421,8 +428,8 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
                     style={{ backgroundColor: av.visualPalette.accentHex }}
                   />
                   <span className="max-w-[115px] truncate font-semibold">{p.displayName}</span>
-                  <span className="font-mono font-bold tabular-nums text-[#F5C542]">
-                    {p.cardCount}
+                  <span className="rounded-md bg-black/35 px-1.5 py-0.5 font-mono font-extrabold tabular-nums text-[#F5C542]">
+                    {p.cardCount} {p.cardCount === 1 ? "CARD" : "CARDS"}
                   </span>
                   {p.announcedLastCard && (
                     <span className="font-mono text-[10px] font-bold text-[#FF4D2E]">LAST!</span>

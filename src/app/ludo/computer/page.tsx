@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageFrame } from "@/components/layout/PageChrome";
 import LudoGameStage from "@/components/ludo/LudoGameStage";
 import type { Difficulty, RulesetId } from "@/lib/games/ludo/types";
-import { viewerDisplayName } from "@/lib/ludo/viewer";
+import { viewerDisplayName, viewerProfilePhotoUrl } from "@/lib/ludo/viewer";
 import { getServerAuthUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function LudoComputerPage({ searchParams }: { searchParams:
   const user = await getServerAuthUser();
   return (
     <PageFrame width="wide">
-      <LudoGameStage mode={{ kind: "offline", rulesetId: ruleset, playerCount: players, difficulty }} viewerName={viewerDisplayName(user)} backLabel="Back to Ludo" />
+      <LudoGameStage mode={{ kind: "offline", rulesetId: ruleset, playerCount: players, difficulty }} viewerName={viewerDisplayName(user)} viewerPhotoUrl={await viewerProfilePhotoUrl(user)} backLabel="Back to Ludo" />
     </PageFrame>
   );
 }

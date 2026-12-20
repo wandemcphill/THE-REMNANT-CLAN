@@ -240,9 +240,13 @@ export class WhotLoungeScene3D {
   private marketGroup = new THREE.Group();
   private discardGroup = new THREE.Group();
   private handGroup = new THREE.Group();
+  private opponentHandsGroup = new THREE.Group();
   private animLayerGroup = new THREE.Group();
   private avatars: Map<string, ArticulatedAvatarInstance> = new Map();
+  private avatarPlaceholders = new Map<string, THREE.Group>();
   private chairMeshes: THREE.Object3D[] = [];
+  private seatSlots = new Map<string, SeatLayoutSlot>();
+  private handBadgeResources: Array<{ texture: THREE.CanvasTexture; material: THREE.SpriteMaterial }> = [];
   private flyingCards: FlyingCardAnim[] = [];
 
   // Physical 3D Advertising TVs (2 coordinated opposing screens visible from all 6 seats & spectators)
@@ -267,7 +271,6 @@ export class WhotLoungeScene3D {
   private desiredCamPos = new THREE.Vector3(0, 4.1, 6.2);
   private desiredCamLook = new THREE.Vector3(0, 0.9, 0);
   private currentCamLook = new THREE.Vector3(0, 0.9, 0);
-  private shakeTrauma = 0;
   private elapsedTotal = 0;
 
   // Synced state signature
@@ -354,6 +357,7 @@ export class WhotLoungeScene3D {
     this.scene.add(this.marketGroup);
     this.scene.add(this.discardGroup);
     this.scene.add(this.handGroup);
+    this.scene.add(this.opponentHandsGroup);
     this.scene.add(this.animLayerGroup);
 
     this.buildIdleTitleShowcase();
@@ -691,6 +695,41 @@ export class WhotLoungeScene3D {
   private localLookUserId: string | null = null;
   private localLook: Partial<AvatarCustomisationState> | undefined;
 
+  private createAvatarPlaceholder(avatarId: string, slot: SeatLayoutSlot): THREE.Group {
+    const spec = getAvatarById(avatarId);
+    const root = new THREE.Group();
+    root.position.set(slot.x, 0, slot.z);
+    root.rotation.y = slot.angleRad;
+    const bodyMaterial = new THREE.MeshStandardMaterial({
+      color: spec.visualPalette.primaryGarmentHex,
+      roughness: 0.78,
+      metalness: 0.02,
+    });
+    const skinMaterial = new THREE.MeshStandardMaterial({
+      color: spec.visualPalette.skinHex,
+      roughness: 0.82,
+      metalness: 0,
+    });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.56, 4, 8), bodyMaterial);
+    body.position.set(0, 0.88, 0.54);
+    body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skinMaterial);
+    head.position.set(0, 1.48, 0.54);
+    head.castShadow = true;
+    root.add(body, head);
+    return root;
+  }
+
+  private disposeAvatarPlaceholder(root: THREE.Group): void {
+    root.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => material.dispose());
+    });
+  }
+
   private rebuildSeats(players: readonly { id: string; avatarId: string }[], localSeatIndex: number): void {
     const gen = ++this.seatBuildGeneration;
 
@@ -700,17 +739,29 @@ export class WhotLoungeScene3D {
       a.dispose();
     });
     this.avatars.clear();
+    this.avatarPlaceholders.forEach((placeholder) => {
+      this.seatsGroup.remove(placeholder);
+      this.disposeAvatarPlaceholder(placeholder);
+    });
+    this.avatarPlaceholders.clear();
     this.chairMeshes.forEach((c) => this.seatsGroup.remove(c));
     this.chairMeshes = [];
+    this.seatSlots.clear();
 
     const layout = computeDynamicSeatLayout(players.length);
+    preloadNigerianAvatars(players.map((player) => getAvatarById(player.avatarId)));
     players.forEach((p, idx) => {
       // Shift layout so localSeatIndex is always at slot 0 (+Z)
       const relativeSlot = (idx - localSeatIndex + players.length) % players.length;
       const slot = layout[relativeSlot];
+      this.seatSlots.set(p.id, slot);
       const chair = this.buildLoungeChair(slot.x, slot.z, slot.angleRad);
       this.seatsGroup.add(chair);
       this.chairMeshes.push(chair);
+
+      const placeholder = this.createAvatarPlaceholder(p.avatarId, slot);
+      this.seatsGroup.add(placeholder);
+      this.avatarPlaceholders.set(p.id, placeholder);
 
       const spec = getAvatarById(p.avatarId);
       const custom = p.id === this.localLookUserId ? this.localLook : undefined;
@@ -728,6 +779,12 @@ export class WhotLoungeScene3D {
           }
           this.seatsGroup.add(avatar.root);
           this.avatars.set(p.id, avatar);
+          const placeholder = this.avatarPlaceholders.get(p.id);
+          if (placeholder) {
+            this.seatsGroup.remove(placeholder);
+            this.disposeAvatarPlaceholder(placeholder);
+            this.avatarPlaceholders.delete(p.id);
+          }
           this.updateLocalSeatVisibility();
         })
         .catch(() => {
@@ -788,9 +845,74 @@ export class WhotLoungeScene3D {
     });
   }
 
-  private spawnCardFlightAnimation(card: WhotCard, fromX: number, fromZ: number): void {
+  private createHandCountBadge(count: number): THREE.Sprite {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'rgba(9, 12, 18, 0.96)';
+    ctx.strokeStyle = '#F5C542';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, 120, 56, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 36px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(count), 64, 33);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+    this.handBadgeResources.push({ texture, material });
+    const badge = new THREE.Sprite(material);
+    badge.scale.set(0.30, 0.15, 1);
+    badge.position.set(0, 0.23, 0.10);
+    return badge;
+  }
+
+  /**
+   * Opponent hands are rendered exclusively as card backs. Online player and spectator
+   * projections contain opaque placeholder cards, so hand.length is a safe public count.
+   */
+  private renderOpponentHands(state: WhotMatchState, localSeatIdx: number): void {
+    this.opponentHandsGroup.clear();
+    for (const resource of this.handBadgeResources) {
+      resource.material.dispose();
+      resource.texture.dispose();
+    }
+    this.handBadgeResources = [];
+    if (this.cameraPreset === 'title_orbit') return;
+
+    const layout = computeDynamicSeatLayout(state.players.length);
+    state.players.forEach((player, idx) => {
+      if (!this.isSpectatorMode && idx === localSeatIdx) return;
+      const relativeSlot = (idx - localSeatIdx + state.players.length) % state.players.length;
+      const slot = layout[relativeSlot];
+      const handCount = player.hand.length;
+      const seatHand = new THREE.Group();
+      seatHand.position.set(slot.x * 0.58, 0.95, slot.z * 0.58);
+      seatHand.rotation.y = slot.angleRad;
+
+      const visibleCards = Math.min(handCount, 6);
+      for (let i = 0; i < visibleCards; i++) {
+        const back = this.cardFactory.createCardMesh(null, this.currentCardTheme, { faceDown: true });
+        back.rotation.x = -Math.PI / 2;
+        back.position.set((i - (visibleCards - 1) / 2) * 0.15, 0.012 + i * 0.003, 0);
+        back.scale.setScalar(0.30);
+        seatHand.add(back);
+      }
+      seatHand.add(this.createHandCountBadge(handCount));
+      this.opponentHandsGroup.add(seatHand);
+    });
+  }
+
+  private spawnCardFlightAnimation(card: WhotCard, playerId?: string): void {
     const mesh = this.cardFactory.createCardMesh(card, this.currentCardTheme);
-    const startPos = new THREE.Vector3(fromX, 1.38, fromZ);
+    const slot = playerId ? this.seatSlots.get(playerId) : undefined;
+    const startPos = new THREE.Vector3(slot ? slot.x * 0.58 : 0, 1.32, slot ? slot.z * 0.58 : 1.4);
     const endPos = new THREE.Vector3(0.36, 1.0, 0);
     mesh.position.copy(startPos);
     this.animLayerGroup.add(mesh);
@@ -798,10 +920,10 @@ export class WhotLoungeScene3D {
       mesh,
       startPos,
       endPos,
-      startRot: new THREE.Euler(-0.35, 0, 0),
-      endRot: new THREE.Euler(-Math.PI / 2, 0, (Math.random() - 0.5) * 0.3),
+      startRot: new THREE.Euler(-0.35, 0, slot?.angleRad ?? 0),
+      endRot: new THREE.Euler(-Math.PI / 2, 0, 0),
       elapsed: 0,
-      duration: 0.34,
+      duration: 0.80,
     });
   }
 
@@ -883,6 +1005,7 @@ export class WhotLoungeScene3D {
         this.isSpectatorMode ? [] : localPlayer?.hand ?? [],
         this.currentLegalCardIds
       );
+      this.renderOpponentHands(this.currentMatchState, localSeatIdx);
     }
   }
 
@@ -900,11 +1023,11 @@ export class WhotLoungeScene3D {
       if (localAvatar) {
         localAvatar.root.visible = !hideNearSeat;
       }
+      const localPlaceholder = localId ? this.avatarPlaceholders.get(localId) : undefined;
+      if (localPlaceholder) {
+        localPlaceholder.visible = !hideNearSeat;
+      }
     }
-  }
-
-  triggerImpactShake(trauma = 0.25): void {
-    this.shakeTrauma = Math.min(0.65, this.shakeTrauma + trauma);
   }
 
   /** The signed-in (or practice) player's Ara look: skin, cloth and height from the studio. */
@@ -995,11 +1118,9 @@ export class WhotLoungeScene3D {
           ? p.id === state.roundWinnerId
             ? 'victory'
             : 'disappointed'
-          : idx === state.activePlayerIndex
-            ? 'thinking'
-            : 'seated_idle';
-      const holdingReaction = performance.now() < (this.reactionHold.get(p.id) ?? 0) && (targetAnim === 'thinking' || targetAnim === 'seated_idle');
-      if (!holdingReaction) {
+          : 'seated_idle';
+      const holdingReaction = performance.now() < (this.reactionHold.get(p.id) ?? 0) && targetAnim === 'seated_idle';
+      if (!holdingReaction && this.desiredAvatarStates.get(p.id) !== targetAnim) {
         this.desiredAvatarStates.set(p.id, targetAnim);
         const av = this.avatars.get(p.id);
         if (av) av.setAnimationState(targetAnim);
@@ -1009,10 +1130,8 @@ export class WhotLoungeScene3D {
     // Spawn smooth 3D flight arc when a new card lands on discard
     const topDiscard = state.discardPile[state.discardPile.length - 1];
     if (topDiscard && topDiscard.id !== this.lastSyncedDiscardTopId && this.lastSyncedDiscardTopId !== '') {
-      this.spawnCardFlightAnimation(topDiscard, 0, 1.4);
-      if ([1, 2, 5, 8, 14, 20].includes(topDiscard.number)) {
-        this.triggerImpactShake(0.24);
-      }
+      const lastCardPlay = [...state.events].reverse().find((event) => event.type === 'CardPlayed');
+      this.spawnCardFlightAnimation(topDiscard, lastCardPlay?.actorId ?? this.localPlayerId ?? undefined);
     }
     this.lastSyncedDiscardTopId = topDiscard?.id ?? '';
 
@@ -1026,6 +1145,7 @@ export class WhotLoungeScene3D {
       spectatorMode ? [] : localPlayer?.hand ?? [],
       this.currentLegalCardIds
     );
+    this.renderOpponentHands(state, localSeatIdx);
 
     // Refresh TV ticker with active shape
     if (this.lastCampaign) {
@@ -1172,13 +1292,6 @@ export class WhotLoungeScene3D {
     this.camera.position.lerp(this.desiredCamPos, camAlpha);
     this.currentCamLook.lerp(this.desiredCamLook, camAlpha);
 
-    // Decaying trauma camera shake on special cards
-    if (this.shakeTrauma > 0.001) {
-      const mag = this.shakeTrauma * this.shakeTrauma * 0.16;
-      this.camera.position.x += (Math.sin(this.elapsedTotal * 47) * mag);
-      this.camera.position.y += (Math.cos(this.elapsedTotal * 53) * mag);
-      this.shakeTrauma = Math.max(0, this.shakeTrauma - dt * 1.4);
-    }
     this.camera.lookAt(this.currentCamLook);
 
     // 2. Smooth hover lift on local player's 3D cards
@@ -1224,6 +1337,15 @@ export class WhotLoungeScene3D {
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDownBound);
     this.avatars.forEach((a) => a.dispose());
     this.avatars.clear();
+    this.avatarPlaceholders.forEach((placeholder) => this.disposeAvatarPlaceholder(placeholder));
+    this.avatarPlaceholders.clear();
+    this.seatSlots.clear();
+    this.opponentHandsGroup.clear();
+    for (const resource of this.handBadgeResources) {
+      resource.material.dispose();
+      resource.texture.dispose();
+    }
+    this.handBadgeResources = [];
     this.cardFactory.dispose();
     this.tableFeltTex?.dispose();
     this.adCanvasTex.dispose();

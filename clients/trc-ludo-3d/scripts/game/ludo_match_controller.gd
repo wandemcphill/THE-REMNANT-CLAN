@@ -55,6 +55,7 @@ var _pause_overlay: Control
 var _winner_overlay: Control
 var _resign_btn: Button
 var _restart_btn: Button
+var _profile_photo_requests: Array[HTTPRequest] = []
 
 
 func _ready() -> void:
@@ -291,17 +292,15 @@ func _try_select_human_token(color: int, token_idx: int) -> void:
 	if cur_p == null or cur_p.color != color:
 		return
 
+	# The selected die is an explicit player choice. Never silently spend another die.
 	var legal: Array[LudoTypes.LegalMove] = engine.get_legal_moves()
-	# First check if this token is legal for the currently selected die
 	for mv in legal:
 		if mv.token_index == token_idx and mv.die_index == _selected_die_idx:
 			_execute_move(mv.token_index, mv.die_index)
 			return
-	# Otherwise, if it's legal for another remaining die, apply that die automatically
-	for mv in legal:
-		if mv.token_index == token_idx:
-			_execute_move(mv.token_index, mv.die_index)
-			return
+
+	_update_hud_state("That token cannot use the selected die. Choose another die or token.")
+	_refresh_token_highlights()
 
 
 # ----------------------------- actions -----------------------------
@@ -411,11 +410,11 @@ func _play_events(events: Array) -> Dictionary:
 				var path: Array[Vector3] = LudoBoardCoords.get_step_world_path(col, tidx, from_p, to_p)
 				if bool(ev.get("is_release", false)):
 					AudioManager.play_sfx("token_release")
-					await tok_node.animate_hop_to(path[0], 0.30 / speed, 1.0)
+					await tok_node.animate_hop_to(path[0], 0.42 / speed, 0.85)
 				else:
 					for pt in path:
 						AudioManager.play_sfx("token_hop", 0.08)
-						await tok_node.animate_hop_to(pt, 0.14 / speed, 0.45)
+						await tok_node.animate_hop_to(pt, 0.20 / speed, 0.38)
 				_relayout_all_tokens()
 			"TOKEN_CAPTURED":
 				AudioManager.play_sfx("token_capture")
@@ -513,7 +512,7 @@ func _check_ai_turn() -> void:
 	if cur_p == null or not cur_p.is_ai:
 		return
 
-	var think_time: float = 0.42 / GameState.get_anim_speed()
+	var think_time: float = 2.0 / GameState.get_anim_speed()
 	await get_tree().create_timer(think_time).timeout
 	if not is_inside_tree() or _is_animating or engine.phase == LudoTypes.TurnPhase.GAME_OVER:
 		return
@@ -891,6 +890,29 @@ func _build_hud() -> void:
 	dock_inner.add_child(_roll_button)
 
 
+func _request_profile_photo(url: String, photo_rect: TextureRect, fallback: Label) -> void:
+	if url == "" or not (url.begins_with("https://") or url.begins_with("http://")):
+		return
+	var request := HTTPRequest.new()
+	request.timeout = 8.0
+	add_child(request)
+	_profile_photo_requests.append(request)
+	request.request_completed.connect(func(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray):
+		if result == HTTPRequest.RESULT_SUCCESS and response_code == 200 and is_instance_valid(photo_rect):
+			var photo := Image.new()
+			if photo.load_from_buffer(body) == OK:
+				photo_rect.texture = ImageTexture.create_from_image(photo)
+				fallback.visible = false
+		if is_instance_valid(request):
+			_profile_photo_requests.erase(request)
+			request.queue_free()
+	)
+	var err := request.request(url)
+	if err != OK:
+		_profile_photo_requests.erase(request)
+		request.queue_free()
+
+
 func _rebuild_player_cards() -> void:
 	var left_cards: VBoxContainer = _hud_root.find_child("LeftCards", true, false)
 	var right_cards: VBoxContainer = _hud_root.find_child("RightCards", true, false)
@@ -912,14 +934,30 @@ func _rebuild_player_cards() -> void:
 		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(hbox)
 
-		# Avatar portrait
-		var av := TextureRect.new()
-		av.texture = GameState.get_avatar_texture(p.avatar_index)
-		av.custom_minimum_size = Vector2(44, 44)
-		av.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		av.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_child(av)
+		# Real TRC profile photo with an initials fallback for missing or failed images.
+		var photo_box := Control.new()
+		photo_box.custom_minimum_size = Vector2(44, 44)
+		photo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var photo_rect := TextureRect.new()
+		photo_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		photo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		photo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		photo_box.add_child(photo_rect)
+		var identity := Label.new()
+		var display_name := p.name.strip_edges()
+		identity.text = display_name.left(1).to_upper() if display_name != "" else "?"
+		identity.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		identity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		identity.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		identity.add_theme_font_override("font", UIThemeHelper.get_bold_font())
+		identity.add_theme_font_size_override("font_size", 20)
+		identity.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+		identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		photo_box.add_child(identity)
+		hbox.add_child(photo_box)
+		if not p.is_ai:
+			_request_profile_photo(p.profile_photo_url, photo_rect, identity)
 
 		var vbox := VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -935,8 +973,10 @@ func _rebuild_player_cards() -> void:
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(name_lbl)
 
+		var is_viewer_seat: bool = p.color == (_my_color if _online else engine.players[0].color)
+		var role_tag: String = "YOU" if is_viewer_seat and not p.is_ai else ("CPU" if p.is_ai else "OPPONENT")
 		var sub_lbl := Label.new()
-		sub_lbl.text = "%s • 0/4 Home" % LudoTypes.COLOR_NAMES[p.color]
+		sub_lbl.text = "%s • 0/4 Home • %s" % [LudoTypes.COLOR_NAMES[p.color], role_tag]
 		sub_lbl.add_theme_font_size_override("font_size", 12)
 		sub_lbl.add_theme_color_override("font_color", p_col.lightened(0.25))
 		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -952,6 +992,7 @@ func _rebuild_player_cards() -> void:
 			"panel": card,
 			"sub_lbl": sub_lbl,
 			"color": p_col,
+			"role_tag": role_tag,
 		}
 
 
@@ -960,13 +1001,14 @@ func _update_hud_state(status_msg: String = "") -> void:
 		return
 	_ruleset_label.text = engine.ruleset.display_name.to_upper()
 	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
+	var human_turn: bool = _is_human_turn()
 	if cur_p != null and engine.phase != LudoTypes.TurnPhase.GAME_OVER:
-		var you: String = " - YOU" if (_online and cur_p.color == _my_color) else ""
-		_turn_banner_label.text = "%s's Turn (%s)%s" % [cur_p.name, LudoTypes.COLOR_NAMES[cur_p.color], you]
+		if human_turn:
+			_turn_banner_label.text = "YOUR TURN — %s" % cur_p.name
+		else:
+			_turn_banner_label.text = "%s'S TURN (%s)" % [cur_p.name, LudoTypes.COLOR_NAMES[cur_p.color]]
 	if _timer_label != null and (not _online or engine.phase == LudoTypes.TurnPhase.GAME_OVER):
 		_timer_label.text = ""
-
-	var human_turn: bool = _is_human_turn()
 	if status_msg != "":
 		_status_label.text = status_msg
 	elif cur_p != null:
@@ -979,7 +1021,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 		elif engine.phase == LudoTypes.TurnPhase.WAITING_ROLL:
 			_status_label.text = "Your turn — roll the dice!"
 		elif engine.phase == LudoTypes.TurnPhase.SELECT_MOVE:
-			_status_label.text = "Select a glowing token to move."
+			_status_label.text = "Choose a die, then choose the token you want to move."
 
 	# Update player cards active border, home counts and connection state
 	for col in _player_cards.keys():
@@ -994,7 +1036,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 			tag = " • Left"
 		elif _online and not bool(flags.get("is_ai", false)) and not bool(flags.get("connected", true)):
 			tag = " • Offline"
-		sub_lbl.text = "%s • %d/4 Home%s" % [LudoTypes.COLOR_NAMES[col], finished, tag]
+		sub_lbl.text = "%s • %d/4 Home • %s%s" % [LudoTypes.COLOR_NAMES[col], finished, str(info.get("role_tag", "OPPONENT")), tag]
 		var is_active: bool = (cur_p != null and cur_p.color == col and engine.phase != LudoTypes.TurnPhase.GAME_OVER)
 		if is_active:
 			card.add_theme_stylebox_override("panel", UIThemeHelper.make_panel_style(Color(0.16, 0.19, 0.26, 0.96), UIThemeHelper.ACCENT_GOLD, 12, 10, 8, 3))
@@ -1023,7 +1065,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 					has_move_for_die = true
 					break
 			var chip := Button.new()
-			chip.text = "Die: %d" % dval
+			chip.text = "DIE %d  ·  %d" % [di + 1, dval]
 			chip.focus_mode = Control.FOCUS_NONE
 			chip.disabled = not has_move_for_die or not human_turn
 			chip.custom_minimum_size = Vector2(78, 42)

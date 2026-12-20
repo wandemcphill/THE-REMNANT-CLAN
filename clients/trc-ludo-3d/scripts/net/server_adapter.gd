@@ -85,11 +85,13 @@ static func load_snapshot(engine: LudoEngine, snap: Dictionary) -> bool:
 		return false
 
 	var seat_names := {}
+	var seat_photos := {}
 	var seat_connected := {}
 	if typeof(snap.get("players")) == TYPE_ARRAY:
 		for sp in snap["players"]:
 			if typeof(sp) == TYPE_DICTIONARY:
 				seat_names[int(sp.get("color", -1))] = str(sp.get("displayName", ""))
+				seat_photos[int(sp.get("color", -1))] = str(sp.get("profilePhotoUrl", ""))
 				seat_connected[int(sp.get("color", -1))] = bool(sp.get("connected", true))
 
 	engine.match_id = str(state.get("matchId", snap.get("matchId", "")))
@@ -107,7 +109,8 @@ static func load_snapshot(engine: LudoEngine, snap: Dictionary) -> bool:
 			nm,
 			bool(p.get("isAi", false)),
 			int(DIFFICULTIES.get(str(p.get("aiDifficulty", "normal")), 1)),
-			idx % 2
+			idx % 2,
+			str(seat_photos.get(color, ""))
 		)
 		plist.append(cfg)
 		idx += 1

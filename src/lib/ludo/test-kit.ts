@@ -60,7 +60,7 @@ export interface Ctx {
   coin: FakeCoin;
   ledger: LudoLedgerDeps | null;
   clock: { t: number };
-  users: Array<{ id: string; username: string; displayName: string }>;
+  users: Array<{ id: string; username: string; displayName: string; avatarUrl: string | null }>;
   tokens: Map<string, string>;
 }
 
@@ -83,6 +83,7 @@ export function setup(opts: { paid?: boolean; userCount?: number } = {}): Ctx {
     id: `00000000-0000-4000-8000-${hex(i + 1)}`,
     username: `player${i + 1}`,
     displayName: `Player ${i + 1}`,
+    avatarUrl: `https://images.example.test/profiles/${i + 1}.jpg`,
   }));
   for (const u of users) {
     store.addUser(u);

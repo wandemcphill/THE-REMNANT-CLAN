@@ -61,6 +61,8 @@ export interface MatchPlayerRecord {
   color: number;
   userId: string | null;
   displayName: string;
+  /** Canonical TRC profile photo URL; null for AI or moderated/missing photos. */
+  profilePhotoUrl: string | null;
   isAi: boolean;
   aiDifficulty: Difficulty | null;
   sessionTokenHash: string | null;
@@ -300,6 +302,8 @@ export interface DirectoryUser {
   id: string;
   username: string;
   displayName: string;
+  /** Moderation-safe profile photo URL. Null when absent or flagged. */
+  avatarUrl: string | null;
 }
 
 export interface Suspension {
