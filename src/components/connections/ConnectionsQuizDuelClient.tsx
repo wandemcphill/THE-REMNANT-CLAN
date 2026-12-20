@@ -42,7 +42,7 @@ export function ConnectionsQuizDuelClient({ token }: { token: string }) {
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch(\`/api/connections/quiz-duels/\${encodeURIComponent(token)}\`, {
+      const response = await fetch(`/api/connections/quiz-duels/${encodeURIComponent(token)}`, {
         cache: "no-store",
         headers: { Accept: "application/json" },
       });
@@ -82,7 +82,7 @@ export function ConnectionsQuizDuelClient({ token }: { token: string }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(\`/api/connections/quiz-duels/\${encodeURIComponent(token)}\`, {
+      const response = await fetch(`/api/connections/quiz-duels/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ questionId: data.currentQuestion.id, selectedIndex: selected }),
@@ -142,7 +142,7 @@ export function ConnectionsQuizDuelClient({ token }: { token: string }) {
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Question {Math.min(data.currentIndex + 1, data.totalQuestions)} of {data.totalQuestions}</p>
             <p className={secondsLeft <= 5 ? "text-xl font-black tabular-nums text-rose-300" : "text-xl font-black tabular-nums text-amber-300"}>{secondsLeft}s</p>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: \`\${(data.currentIndex / data.totalQuestions) * 100}%\` }} /></div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: `${(data.currentIndex / data.totalQuestions) * 100}%` }} /></div>
           <p className="mt-3 text-xs text-slate-400">{data.currentQuestion.subcategory} · {data.currentQuestion.difficulty}</p>
           <h2 className="mt-4 text-xl font-bold leading-relaxed sm:text-2xl">{data.currentQuestion.prompt}</h2>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
