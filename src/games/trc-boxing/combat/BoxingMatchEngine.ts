@@ -153,6 +153,8 @@ export class BoxingMatchEngine {
   private bannerText = "RING WALK & TOUCH GLOVES";
   private lastCallout = "";
   private activeStrike: ActiveStrike | null = null;
+  private bufferedPlayerAction: AttackActionKey | null = null;
+  private bufferedPlayerActionExpiresAt = 0;
   private roundHistory: MatchRoundStats[] = [];
   private timelineEvents: MatchTimelineEvent[] = [];
   private nextEventId = 1;
@@ -197,7 +199,7 @@ export class BoxingMatchEngine {
         victoryAnimId: params.setup.fighter.equippedCosmetics.victoryAnimId,
       },
       attrs: playerAttrs,
-      pos: new THREE.Vector3(-0.75, params.ringSurfaceY, 0.85),
+      pos: new THREE.Vector3(-0.5, params.ringSurfaceY, 0.5),
       yaw: 0,
       hp: 100,
       stamina: 100,
@@ -227,7 +229,7 @@ export class BoxingMatchEngine {
         equippedTechniques: FIGHTING_STYLE_INFO[params.setup.opponent.fightingStyle].starterTechniqueIds,
       },
       attrs: cpuAttrs,
-      pos: new THREE.Vector3(0.75, params.ringSurfaceY, -0.85),
+      pos: new THREE.Vector3(0.5, params.ringSurfaceY, -0.5),
       yaw: Math.PI,
       hp: 100,
       stamina: 100,
@@ -313,11 +315,15 @@ export class BoxingMatchEngine {
   triggerPlayerAction(action: AttackActionKey): void {
     if (this.phase === "intro") {
       this.startRoundOne();
-      return;
     }
     if (this.phase !== "fighting") return;
-    if (this.simTime < this.player.busyUntil) return;
-
+    if (this.simTime < this.player.busyUntil) {
+      // Keep one short-lived input rather than silently dropping taps during punch recovery.
+      this.bufferedPlayerAction = action;
+      this.bufferedPlayerActionExpiresAt = this.simTime + 0.85;
+      this.lastCallout = "INPUT QUEUED";
+      return;
+    }
     this.executeCombatCommand(this.player, this.cpu, action);
   }
 
@@ -968,7 +974,7 @@ export class BoxingMatchEngine {
           sim.hp = Math.min(100, sim.hp + 16 * rec);
           sim.stamina = Math.min(100, sim.stamina + 38 * rec);
           sim.guard = 100;
-          sim.pos.set(sim.side === "player" ? -0.75 : 0.75, this.ringSurfaceY, sim.side === "player" ? 0.85 : -0.85);
+          sim.pos.set(sim.side === "player" ? -0.5 : 0.5, this.ringSurfaceY, sim.side === "player" ? 0.5 : -0.5);
         }
         this.phase = "fighting";
         this.bannerText = `ROUND ${this.round} — BOX!`;
@@ -1001,6 +1007,16 @@ export class BoxingMatchEngine {
 
       if (this.activeStrike && !this.activeStrike.resolved && this.simTime >= this.activeStrike.impactAtSec) {
         this.resolveActiveStrike();
+      }
+
+      if (this.bufferedPlayerAction && this.simTime >= this.player.busyUntil) {
+        const queuedAction = this.bufferedPlayerAction;
+        const isFresh = this.simTime <= this.bufferedPlayerActionExpiresAt;
+        this.bufferedPlayerAction = null;
+        if (isFresh) {
+          this.lastCallout = "";
+          this.executeCombatCommand(this.player, this.cpu, queuedAction);
+        }
       }
 
       if (this.phase === "fighting") {
