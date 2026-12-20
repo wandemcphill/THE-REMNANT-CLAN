@@ -60,7 +60,7 @@ export interface Ctx {
   coin: FakeCoin;
   ledger: LudoLedgerDeps | null;
   clock: { t: number };
-  users: Array<{ id: string; username: string; displayName: string }>;
+  users: Array<{ id: string; username: string; displayName: string; avatarUrl: string | null }>;
   tokens: Map<string, string>;
 }
 
