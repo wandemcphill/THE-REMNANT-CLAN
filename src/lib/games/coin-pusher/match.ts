@@ -576,7 +576,7 @@ function deterministicComputerAnswer(state: CoinPusherMatchState, playerId: stri
 
 function questionEvent(
   state: CoinPusherMatchState,
-  type: string,
+  type: ArenaEventEnvelope["type"],
   seq: number,
   atMs: number,
   payload: Record<string, unknown>,
