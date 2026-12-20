@@ -564,7 +564,7 @@ export const TRC_QUIZ_EXPERIENCES: readonly QuizExperienceItem[] = [
     id: "drop-zone",
     section: "competitive",
     title: "Drop Zone Quiz",
-    href: "/arena/drop-zone",
+    href: "/quizzes/drop-zone",
     badge: "Question → Coin Push",
     accent: "gold",
     accessLabel: "Public Lobby & Spectate · Sign-In to Play",
