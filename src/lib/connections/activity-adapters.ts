@@ -181,7 +181,7 @@ export async function launchConnectionsActivitySession(input: {
     return {
       // Boxing rooms live in trc_bx_rooms, not trc_arena_matches.
       arenaMatchId: null,
-      redirectTo: `/games/boxing?room=${encodeURIComponent(room.id)}`,
+      redirectTo: `/boxing/rooms/${encodeURIComponent(room.id)}`,
     };
   }
 
