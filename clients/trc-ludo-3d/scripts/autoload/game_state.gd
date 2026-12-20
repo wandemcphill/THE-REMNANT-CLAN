@@ -21,8 +21,8 @@ var selected_avatar: int = 0 # 0 = avatar_1.png, 1 = avatar_2.png
 var selected_theme_id: String = "classic"
 var owned_themes: Array[String] = ["classic", "wooden", "african_heritage"]
 var sound_enabled: bool = true
-var anim_speed_index: int = 1 # 0 = Normal (1.0x), 1 = Fast (1.4x), 2 = Turbo (2.2x)
-var anim_speed_multipliers: Array[float] = [1.0, 1.45, 2.2]
+var anim_speed_index: int = 1 # 0 = Slow (0.8x), 1 = Normal (1.0x), 2 = Fast (1.25x)
+var anim_speed_multipliers: Array[float] = [0.8, 1.0, 1.25]
 ## Quality tier chosen by the host ("LOW_MOBILE" / "MEDIUM" / "HIGH"). Standalone picks from the platform.
 var quality_tier: String = "MEDIUM"
 
@@ -78,9 +78,9 @@ func get_anim_speed() -> float:
 
 func get_anim_speed_label() -> String:
 	match anim_speed_index:
-		0: return "1.0x"
-		1: return "1.5x"
-		_: return "2.2x"
+		0: return "SLOW 0.8x"
+		1: return "NORMAL 1.0x"
+		_: return "FAST 1.25x"
 
 
 func cycle_anim_speed() -> void:
