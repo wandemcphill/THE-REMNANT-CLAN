@@ -970,6 +970,9 @@ export function applyCoinPusherAction(
   }
 
   if (action.type === "join") {
+    if (!quizEnabled(state)) {
+      throw new Error("This older Drop Zone room has no quiz deck. Start a new Drop Zone Quiz match.");
+    }
     if (!state.openSeat || state.status !== "waiting") throw new Error("This Drop Zone table is not open");
     assertHumanSeatOrNew(state, action.playerId);
     if (state.seats.some((seat) => seat.playerId === action.playerId)) {
