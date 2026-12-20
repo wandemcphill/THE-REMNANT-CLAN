@@ -300,10 +300,12 @@ describe("Phase 12 board-games acceptance coverage", () => {
     const rowMatch = await store.match(matchId);
     if (!rowMatch) return;
     const rawState = rowMatch.state as ScrabbleGameState;
-    rawState.players[1].rack[0].letter = "X";
-    rawState.players[1].rack[0].points = 8;
-    rawState.players[1].rack[1].letter = "Q";
-    rawState.players[1].rack[1].points = 10;
+    const bluffTiles = rawState.players[1].rack.filter((tile) => !tile.isBlank).slice(0, 2);
+    expect(bluffTiles).toHaveLength(2);
+    bluffTiles[0].letter = "X";
+    bluffTiles[0].points = 8;
+    bluffTiles[1].letter = "Q";
+    bluffTiles[1].points = 10;
     await store.commitMatch(rowMatch.id, rowMatch.version, rowMatch, null);
 
     const bluffPlay = await service.act(P2, matchId, {
@@ -311,8 +313,8 @@ describe("Phase 12 board-games acceptance coverage", () => {
       clientActionId: "p2-bluff",
       kind: "play",
       placements: [
-        { row: 7, col: 7, tileId: rawState.players[1].rack[0].id },
-        { row: 7, col: 8, tileId: rawState.players[1].rack[1].id },
+        { row: 7, col: 7, tileId: bluffTiles[0].id },
+        { row: 7, col: 8, tileId: bluffTiles[1].id },
       ],
     });
     expect(bluffPlay.ok).toBe(true);
