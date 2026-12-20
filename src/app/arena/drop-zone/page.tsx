@@ -3,8 +3,8 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { getServerAuthUser } from "@/lib/supabase/server";
 
 export const metadata = {
-  title: "Drop Zone | TRC Arena",
-  description: "Play the TRC Arena coin pusher against friends or the computer, or watch a live match.",
+  title: "Drop Zone Quiz | The Remnant Clan",
+  description: "Answer questions to earn coin pushes, pass missed questions to your opponent, and collect the most coins in TRC Drop Zone Quiz.",
 };
 
 export default async function DropZonePage() {
