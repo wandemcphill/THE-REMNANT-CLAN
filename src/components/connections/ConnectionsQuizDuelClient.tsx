@@ -9,10 +9,11 @@ type DuelPlayer = {
   answered: number;
   score: number;
   isViewer: boolean;
+  ready: boolean;
 };
 type DuelPayload = {
   ok: boolean;
-  status: "active" | "completed" | "expired";
+  status: "waiting" | "active" | "completed" | "expired";
   title: string;
   totalQuestions: number;
   questionSeconds: number;
@@ -77,6 +78,26 @@ export function ConnectionsQuizDuelClient({ token }: { token: string }) {
     ? Math.max(0, Math.ceil((Date.parse(data.questionDeadlineAt) - now) / 1000))
     : 0;
 
+  const readyUp = async () => {
+    if (busy || data?.status !== "waiting" || me?.ready) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/connections/quiz-duels/${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ready" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Your readiness could not be recorded.");
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Your readiness could not be recorded.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async () => {
     if (!data?.currentQuestion || selected === null || busy || data.answeredCurrent || secondsLeft <= 0) return;
     setBusy(true);
@@ -124,7 +145,27 @@ export function ConnectionsQuizDuelClient({ token }: { token: string }) {
         ))}
       </section>
 
-      {data?.status === "completed" ? (
+      {data?.status === "waiting" ? (
+        <section className="rounded-3xl border border-amber-400/30 bg-slate-950 p-8 text-center text-white">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Private room · Ready check</p>
+          <h2 className="mt-2 text-2xl font-black">Both players must be ready</h2>
+          <p className="mt-3 text-sm text-slate-300">The shared 25-second question clock starts only after both players confirm. Your 15-minute room reservation is active.</p>
+          <div className="mt-5 grid grid-cols-2 gap-3 text-left">
+            {[me, opponent].map((player, index) => (
+              <div key={player?.userId ?? index} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                <p className="truncate text-sm font-semibold">{player?.name ?? (index === 0 ? "You" : "Opponent")}</p>
+                <p className={player?.ready ? "mt-1 text-sm font-bold text-emerald-300" : "mt-1 text-sm text-amber-200"}>
+                  {player?.ready ? "Ready" : "Not ready"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <button type="button" disabled={busy || me?.ready === true} onClick={() => void readyUp()}
+            className="mt-6 rounded-full bg-amber-400 px-7 py-3 text-sm font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
+            {busy ? "Recording…" : me?.ready ? "You're ready — waiting for your opponent" : "I'm ready"}
+          </button>
+        </section>
+      ) : data?.status === "completed" ? (
         <section className="rounded-3xl border border-emerald-400/30 bg-slate-950 p-8 text-center text-white">
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-300">Challenge complete</p>
           <h2 className="mt-2 text-3xl font-black">{data.winnerUserId ? (data.winnerUserId === me?.userId ? "You won!" : "Your opponent won") : "It’s a draw"}</h2>
