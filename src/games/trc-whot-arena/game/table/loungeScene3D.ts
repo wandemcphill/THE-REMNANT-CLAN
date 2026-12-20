@@ -1119,7 +1119,7 @@ export class WhotLoungeScene3D {
             ? 'victory'
             : 'disappointed'
           : 'seated_idle';
-      const holdingReaction = performance.now() < (this.reactionHold.get(p.id) ?? 0) && (targetAnim === 'thinking' || targetAnim === 'seated_idle');
+      const holdingReaction = performance.now() < (this.reactionHold.get(p.id) ?? 0) && targetAnim === 'seated_idle';
       if (!holdingReaction && this.desiredAvatarStates.get(p.id) !== targetAnim) {
         this.desiredAvatarStates.set(p.id, targetAnim);
         const av = this.avatars.get(p.id);
