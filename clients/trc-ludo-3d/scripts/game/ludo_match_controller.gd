@@ -55,6 +55,7 @@ var _pause_overlay: Control
 var _winner_overlay: Control
 var _resign_btn: Button
 var _restart_btn: Button
+var _profile_photo_requests: Array[HTTPRequest] = []
 
 
 func _ready() -> void:
@@ -889,6 +890,29 @@ func _build_hud() -> void:
 	dock_inner.add_child(_roll_button)
 
 
+func _request_profile_photo(url: String, photo_rect: TextureRect, fallback: Label) -> void:
+	if url == "" or not (url.begins_with("https://") or url.begins_with("http://")):
+		return
+	var request := HTTPRequest.new()
+	request.timeout = 8.0
+	add_child(request)
+	_profile_photo_requests.append(request)
+	request.request_completed.connect(func(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray):
+		if result == HTTPRequest.RESULT_SUCCESS and response_code == 200 and is_instance_valid(photo_rect):
+			var photo := Image.new()
+			if photo.load_from_buffer(body) == OK:
+				photo_rect.texture = ImageTexture.create_from_image(photo)
+				fallback.visible = false
+		if is_instance_valid(request):
+			_profile_photo_requests.erase(request)
+			request.queue_free()
+	)
+	var err := request.request(url)
+	if err != OK:
+		_profile_photo_requests.erase(request)
+		request.queue_free()
+
+
 func _rebuild_player_cards() -> void:
 	var left_cards: VBoxContainer = _hud_root.find_child("LeftCards", true, false)
 	var right_cards: VBoxContainer = _hud_root.find_child("RightCards", true, false)
@@ -910,19 +934,30 @@ func _rebuild_player_cards() -> void:
 		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(hbox)
 
-		# Never substitute generic character artwork for a TRC member.
-		# Use the actual TRC display name and an initials fallback when no profile photo is supplied.
+		# Real TRC profile photo with an initials fallback for missing or failed images.
+		var photo_box := Control.new()
+		photo_box.custom_minimum_size = Vector2(44, 44)
+		photo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var photo_rect := TextureRect.new()
+		photo_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		photo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		photo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		photo_box.add_child(photo_rect)
 		var identity := Label.new()
 		var display_name := p.name.strip_edges()
 		identity.text = display_name.left(1).to_upper() if display_name != "" else "?"
-		identity.custom_minimum_size = Vector2(44, 44)
+		identity.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		identity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		identity.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		identity.add_theme_font_override("font", UIThemeHelper.get_bold_font())
 		identity.add_theme_font_size_override("font_size", 20)
 		identity.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 		identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_child(identity)
+		photo_box.add_child(identity)
+		hbox.add_child(photo_box)
+		if not p.is_ai:
+			_request_profile_photo(p.profile_photo_url, photo_rect, identity)
 
 		var vbox := VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
