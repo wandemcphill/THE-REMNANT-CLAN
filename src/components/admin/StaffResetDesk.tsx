@@ -48,7 +48,9 @@ export function StaffResetDesk({
           row.username === username ? { ...row, status: "approved" } : row
         )
       );
-      setNote(`Code ready for @${username}. Read it to them. It is not emailed.`);
+      setNote(
+        `Code ready for @${username}. Read it to them. It expires after 15 minutes and is not emailed.`
+      );
       router.refresh();
     } catch {
       setNote("Network error approving reset code.");
@@ -73,7 +75,7 @@ export function StaffResetDesk({
       <PageHeader
         eyebrow="Admin"
         title="Password reset desk"
-        description="These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card. Ordinary moderators can help members and traders; staff and owner resets need Mumcy Imisi or a Chief Moderator."
+        description="These accounts use @members.theremnantclan.local and cannot receive email. Approve a code, then the member sets a new password on the sign-in card. Codes expire after 15 minutes. Ordinary moderators can help members and traders; staff and owner resets need Mumcy Imisi or a Chief Moderator."
       />
       {note ? <StatusBanner tone={feedbackTone(note)} message={note} /> : null}
       <div className="trc-card rounded-3xl p-5 sm:p-6 space-y-4">
