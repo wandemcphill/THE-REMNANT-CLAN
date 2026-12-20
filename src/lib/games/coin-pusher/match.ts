@@ -505,9 +505,14 @@ function finishMatch(state: CoinPusherMatchState, atMs: number, seq: number, del
   nextState: CoinPusherMatchState;
   events: ArenaEventEnvelope[];
 } {
-  const ranked = Object.entries(state.scores).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  // Drop Zone Quiz is won by the player who physically collects the most coins.
+  // The legacy coin-pusher mode retains its existing points-based winner rule.
+  const winningMetric = quizEnabled(state) ? state.coinsCollectedByPlayer : state.scores;
+  const ranked = Object.entries(winningMetric).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const winnerId =
-    ranked.length > 0 && ranked[0][1] > 0 && (ranked.length === 1 || ranked[0][1] !== ranked[1][1])
+    ranked.length > 0 &&
+    ranked[0][1] > 0 &&
+    (ranked.length === 1 || ranked[0][1] !== ranked[1][1])
       ? ranked[0][0]
       : null;
   const nextState: CoinPusherMatchState = {
@@ -533,7 +538,13 @@ function finishMatch(state: CoinPusherMatchState, atMs: number, seq: number, del
         broadcastDelayMs: delay,
         visibility: "public",
         idempotencyKey: `${state.matchId}:complete`,
-        payload: { winnerId, scores: state.scores, boardVersion: state.board.boardVersion },
+        payload: {
+          winnerId,
+          scores: state.scores,
+          coinsCollectedByPlayer: state.coinsCollectedByPlayer,
+          winnerMetric: quizEnabled(state) ? "coins_collected" : "points",
+          boardVersion: state.board.boardVersion,
+        },
         ...(winnerId ? { visualHints: { confettiBurst: true, soundCue: "victory", bannerText: "Drop Zone winner" } } : {}),
       }),
     ],
