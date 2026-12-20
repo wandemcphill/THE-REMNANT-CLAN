@@ -140,7 +140,25 @@ begin
   end if;
 end;
 $;
+
 -- Arena queue routines are also internal-only. Their application relations
+-- are explicitly schema-qualified, so they do not require public or pg_temp.
+do $
+declare
+  v_sig regprocedure;
+begin
+  perform set_config('search_path', 'pg_catalog', true);
+  v_sig := to_regprocedure('public.trc_arena_active_queue_match(uuid)');
+  if v_sig is not null then
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+  v_sig := to_regprocedure('public.trc_arena_release_queue_assignments_for_match()');
+  if v_sig is not null then
+    execute format('alter function %s set search_path = %L', v_sig, '');
+  end if;
+end;
+$;
+ Their application relations
 -- are explicitly schema-qualified, so they do not require public or pg_temp.
 if to_regprocedure('public.trc_arena_active_queue_match(uuid)') is not null then
   alter function public.trc_arena_active_queue_match(uuid)
