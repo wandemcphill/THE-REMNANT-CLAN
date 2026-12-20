@@ -130,23 +130,21 @@ export async function handleDiditWebhook(deps: Deps, rawBody: string, headers: W
     await deps.store.update("webhookEvents", { eventId }, { outcome: "unknown_session" });
     return { status: 202, body: { ok: true, ignored: true } };
   }
-  let effectiveRawStatus = rawStatus;
-  let decisionReason: string | null = null;
-  if (deps.didit?.getDecision) {
-    try {
-      const authDecision = await deps.didit.getDecision(sessionId);
-      if (authDecision) {
-        if (authDecision.vendorData && authDecision.vendorData !== rec.userId) {
-          await deps.store.update("webhookEvents", { eventId }, { outcome: "vendor_mismatch" });
-          return { status: 202, body: { ok: true, ignored: true } };
-        }
-        effectiveRawStatus = authDecision.status;
-        decisionReason = authDecision.decisionReason ?? null;
-      }
-    } catch {
-      // Signed webhook already verified via HMAC; proceed with signed payload if decision lookup is transiently unreachable.
-    }
-  }
+  // X-Signature-V2 authenticates the complete canonical JSON, including the decision object.
+  // Do not make a network request to Didit from the webhook path: delivery must acknowledge quickly.
+  const decision = p.decision && typeof p.decision === "object"
+    ? (p.decision as Record<string, unknown>)
+    : null;
+  const effectiveRawStatus =
+    typeof p.status === "string"
+      ? p.status
+      : typeof decision?.status === "string"
+        ? decision.status
+        : rawStatus;
+  const decisionReason =
+    typeof decision?.reason === "string"
+      ? decision.reason
+      : null;
   const next = mapDiditStatus(effectiveRawStatus);
   if (TERMINAL.has(rec.status) && rec.status !== next) {
     await deps.store.update("webhookEvents", { eventId }, { outcome: "ignored_terminal" });
