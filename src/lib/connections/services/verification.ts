@@ -141,8 +141,8 @@ export async function handleDiditWebhook(
         ? p.webhook_id.trim()
         : null;
   const eventId = providerEventKey
-    ? \`didit:\${providerEventKey}\`
-    : \`didit:\${sessionId}:\${rawStatus.toLowerCase()}:\${createHash("sha256").update(rawBody).digest("hex").slice(0, 24)}\`;
+    ? `didit:${providerEventKey}`
+    : `didit:${sessionId}:${rawStatus.toLowerCase()}:${createHash("sha256").update(rawBody).digest("hex").slice(0, 24)}`;
 
   const rec = await deps.store.one("verifications", { providerSessionId: sessionId });
   if (!rec || (typeof p.vendor_data === "string" && p.vendor_data !== rec.userId)) {
@@ -205,7 +205,7 @@ export async function handleDiditWebhook(
       ...(next === "pending" ? { decisionReason: null } : {}),
       ...(decisionReason ? { decisionReason: text(decisionReason, 300) } : {}),
     }));
-  await deps.store.update("webhookEvents", { eventId }, { outcome: changed ? \`applied_\${next}\` : "no_change" });
+  await deps.store.update("webhookEvents", { eventId }, { outcome: changed ? `applied_${next}` : "no_change" });
   return { status: 200, body: { ok: true, status: next } };
 }
 /**
