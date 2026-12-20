@@ -140,6 +140,11 @@ export interface CoinPusherMatchState {
   quizAttemptedPlayerIds?: string[];
   quizAnswerRevealed?: boolean;
   quizQuestionOpenedAtMs?: number;
+  /** Present only on browser-safe projected snapshots. */
+  quizEnabled?: boolean;
+  quizQuestionCount?: number;
+  activeQuizPlayerId?: string | null;
+  lastIncorrectAnswererId?: string | null;
 }
 
 export type ProjectedCoinPusherMatchState = Omit<
