@@ -44,12 +44,11 @@ export function QuizDiscoveryBanner({
             </div>
 
             <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              Live Quizzes, Solo Practice, CHASE &amp; 1v1 Trivia Arena
+              Choose Your TRC Quiz Experience
             </h1>
             <p className="max-w-2xl text-sm text-[#C9D6EE] leading-relaxed">
-              Jump straight into free server-graded practice across 18 subjects without
-              registering, play host-led LIVE companion rounds below, or enter ranked CHASE
-              and Naija Quiz Arena matchmaking.
+              Every format has its own place: competitive quiz games, hosted quiz shows, live companion
+              rounds, and solo practice. Pick the experience you want to play.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -106,36 +105,62 @@ export function QuizDiscoveryBanner({
         </div>
       </div>
 
-      {/* Format Directory Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {TRC_QUIZ_EXPERIENCES.map((exp) => {
-          const style = ACCENT_STYLES[exp.accent];
-          return (
-            <Link
-              key={exp.id}
-              href={exp.href}
-              className="group rounded-2xl border border-white/10 bg-[var(--trc-surface)] p-4 hover:border-white/25 transition flex flex-col justify-between gap-3"
-            >
-              <div className="space-y-1.5">
-                <span
-                  className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-black uppercase ${style.badge}`}
-                >
-                  {exp.badge}
-                </span>
-                <h2 className="font-display text-sm font-black text-white group-hover:text-[#99BDFF] transition">
-                  {exp.title}
-                </h2>
-                <p className="text-xs text-[var(--trc-ink-muted)] line-clamp-2">
-                  {exp.description}
-                </p>
+      {/* Distinct quiz categories — each experience stays independently discoverable. */}
+      {([
+        {
+          id: "competitive",
+          title: "Competitive Quiz Games",
+          description: "Answer questions, compete against other members, and climb the rankings.",
+        },
+        {
+          id: "shows",
+          title: "Quiz Shows & Live Experiences",
+          description: "Join hosted studio formats and live audience quiz sessions.",
+        },
+        {
+          id: "practice",
+          title: "Solo Practice & Learning",
+          description: "Build knowledge across the TRC question library at your own pace.",
+        },
+      ] as const).map((section) => {
+        const items = TRC_QUIZ_EXPERIENCES.filter((experience) => experience.section === section.id);
+        if (items.length === 0) return null;
+        return (
+          <section key={section.id} aria-labelledby={`quiz-section-${section.id}`} className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <h2 id={`quiz-section-${section.id}`} className="font-display text-xl font-black text-white">{section.title}</h2>
+                <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">{section.description}</p>
               </div>
-              <span className={`inline-flex items-center gap-1 text-xs font-extrabold ${style.text}`}>
-                {exp.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+              <span className="text-[11px] font-bold text-slate-400">{items.length} {items.length === 1 ? "experience" : "experiences"}</span>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((exp) => {
+                const style = ACCENT_STYLES[exp.accent];
+                return (
+                  <Link
+                    key={exp.id}
+                    href={exp.href}
+                    className="group min-h-[190px] rounded-2xl border border-white/10 bg-[var(--trc-surface)] p-5 hover:border-white/25 transition flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-2">
+                      <span className={`inline-block rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${style.badge}`}>{exp.badge}</span>
+                      <h3 className="font-display text-base font-black text-white group-hover:text-[#99BDFF] transition">{exp.title}</h3>
+                      <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">{exp.description}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-[10px] text-slate-400">{exp.accessLabel}</p>
+                      <span className={`inline-flex items-center gap-1 text-xs font-extrabold ${style.text}`}>
+                        {exp.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
     </section>
   );
 }
