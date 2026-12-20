@@ -78,7 +78,7 @@ describe("Connections Chat Play Launcher (two-account invitation contract)", () 
     expect(row?.canStart).toBe(true);
     expect(row?.token).toBeTruthy();
 
-    w.advance(24 * HOUR + 1);
+    w.advance(24 * 60 * 60 * 1000 + 1);
     const after = await w.ok(b, "GET", "matches/" + matchId + "/challenges");
     const afterRows = after.data as Array<Record<string, unknown>>;
     const expired = afterRows.find((item) => item.id === proposed.id);
