@@ -271,6 +271,19 @@ export type ArenaCommandAction =
     }
   | {
       gameType: "drop_zone";
+      type: "submit_answer";
+      playerId: string;
+      questionId: string;
+      selectedIndex: number;
+    }
+  | {
+      /** Internal maintenance action only; not present in the public HTTP allowlist. */
+      gameType: "drop_zone";
+      type: "answer_computer" | "timeout_answer";
+      playerId: string;
+    }
+  | {
+      gameType: "drop_zone";
       type: "ack_simulation";
       playerId: string;
       simulationId: string;
