@@ -29,6 +29,14 @@ describe("drop zone HTTP drops", () => {
           explanation: "Mars is commonly called the Red Planet.",
           subject: "Science",
         },
+        {
+          questionId: "dz-http-question-2",
+          prompt: "What is the capital of Ghana?",
+          options: ["Kumasi", "Tamale", "Accra", "Cape Coast"],
+          correctIndex: 2,
+          explanation: "Accra is the capital of Ghana.",
+          subject: "Geography",
+        },
       ],
       seats: [
         {
