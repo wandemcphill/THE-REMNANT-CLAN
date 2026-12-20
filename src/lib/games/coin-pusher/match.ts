@@ -684,6 +684,7 @@ function resolveQuizAnswer(
       phaseStartedAtMs: ctx.occurredAtMs,
       quizAttemptedPlayerIds: nextAttempted,
       quizAnswerRevealed: false,
+      quizQuestionOpenedAtMs: ctx.occurredAtMs,
       computerIntent: null,
     };
     return {
@@ -699,7 +700,7 @@ function resolveQuizAnswer(
 
   const advanced = nextQuestionAfterBothMissed(state, state.activePlayerIndex, ctx.occurredAtMs);
   if (advanced.status === "completed") {
-    const done = finishMatch(advanced, ctx.occurredAtMs, ctx.seqStart, ctx.delay);
+    const done = finishMatch(advanced, ctx.occurredAtMs, ctx.seqStart + 1, ctx.delay);
     return {
       nextState: done.nextState,
       events: [
