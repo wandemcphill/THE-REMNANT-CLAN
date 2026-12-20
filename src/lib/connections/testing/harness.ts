@@ -85,7 +85,16 @@ export async function makeWorld(): Promise<World> {
       })),
     async create(input) { const id = `ch-${challengeLog.length + 1}`; challengeLog.push({ id, input, status: "open" }); return { id, token: `tok-${id}`, path: `/challenges/tok-${id}` }; },
     async cancel(id) { const c = challengeLog.find((x) => x.id === id); if (c) c.status = "cancelled"; },
-    async state(id) { const c = challengeLog.find((x) => x.id === id); return c ? { status: c.status, arenaMatchId: c.status === "accepted" ? "arena-1" : null, redirectTo: c.status === "accepted" ? "/arena/arena-1" : null } : null; },
+    async state(id) {
+      const c = challengeLog.find((x) => x.id === id);
+      return c
+        ? {
+            status: c.status,
+            arenaMatchId: c.status === "started" || c.status === "completed" ? "arena-1" : null,
+            redirectTo: c.status === "started" || c.status === "completed" ? "/arena/arena-1" : null,
+          }
+        : null;
+    },
   };
 
   const deps: Deps = {
