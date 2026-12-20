@@ -9,6 +9,7 @@ import type { CompetitiveMode, QuizCategoryId } from "@/games/trc-quiz-arena/typ
 import { ALL_QUIZ_PACK_IDS, isValidQuizPackId } from "@/lib/quiz-packs/catalog";
 import { drawPackQuestions } from "@/lib/quiz-packs/service";
 import type { QuizPackId } from "@/lib/quiz-packs/types";
+import { CLASSIC_WHOT_PRESET, LAGOS_BLITZ_PRESET } from "@/lib/games/whot/rulesets/presets";
 
 export interface LaunchedChatSession {
   /** ID only when the launched session is actually backed by public.trc_arena_matches; native room IDs stay in their own engine tables. */
@@ -94,7 +95,7 @@ export async function launchConnectionsActivitySession(input: {
       kind: "casual",
       title: "Connections WHOT 1v1",
       visibility: "private",
-      rulesetId: mode === "rapid" ? "rapid" : "classic",
+      rulesetId: mode === LAGOS_BLITZ_PRESET.id ? LAGOS_BLITZ_PRESET.id : CLASSIC_WHOT_PRESET.id,
       maxPlayers: 2,
       stake: 0,
       spectatorsAllowed: false,
