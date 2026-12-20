@@ -141,6 +141,62 @@ describe("Drop Zone quiz-gated coin turns", { timeout: 30_000 }, () => {
     expect(acked.nextState.quizAnswerRevealed).toBe(false);
   });
 
+  it("declares the winner by total coins collected, not weighted point value", () => {
+    const start = makeMatch();
+    const state: CoinPusherMatchState = {
+      ...start,
+      rules: { ...start.rules, rounds: 1 },
+      // Ada has fewer points but physically collected more coins.
+      scores: { [ada.playerId]: 20, [ben.playerId]: 900 },
+      coinsCollectedByPlayer: { [ada.playerId]: 7, [ben.playerId]: 4 },
+    };
+
+    const adaMisses = act(
+      state,
+      {
+        type: "submit_answer",
+        playerId: ada.playerId,
+        questionId: questions[0].questionId,
+        selectedIndex: 0,
+      },
+      "ada-count-miss-q1",
+    );
+    const benMisses = act(
+      adaMisses.nextState,
+      {
+        type: "submit_answer",
+        playerId: ben.playerId,
+        questionId: questions[0].questionId,
+        selectedIndex: 0,
+      },
+      "ben-count-miss-q1",
+    );
+    const benMissesAgain = act(
+      benMisses.nextState,
+      {
+        type: "submit_answer",
+        playerId: ben.playerId,
+        questionId: questions[1].questionId,
+        selectedIndex: 0,
+      },
+      "ben-count-miss-q2",
+    );
+    const adaMissesAgain = act(
+      benMissesAgain.nextState,
+      {
+        type: "submit_answer",
+        playerId: ada.playerId,
+        questionId: questions[1].questionId,
+        selectedIndex: 0,
+      },
+      "ada-count-miss-q2",
+    );
+
+    expect(adaMissesAgain.nextState.status).toBe("completed");
+    expect(adaMissesAgain.nextState.winnerId).toBe(ada.playerId);
+    expect(adaMissesAgain.events.some((event) => event.type === "winner.confirmed")).toBe(true);
+  });
+
   it("moves to the next question and alternates the starter after both players miss", () => {
     const start = makeMatch();
     const adaMisses = act(
