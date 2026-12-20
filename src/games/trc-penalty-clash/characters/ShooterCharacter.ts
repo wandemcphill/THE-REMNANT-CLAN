@@ -155,6 +155,12 @@ export class ShooterCharacter {
     this.appearanceKey = key;
     this.appearance = next;
     this.recomputeApproachGeometry();
+    if (this.fallback) {
+      this.group.remove(this.fallback);
+      disposeFallbackFootballer(this.fallback);
+      this.fallback = createFallbackFootballer('shooter', next);
+      this.group.add(this.fallback);
+    }
     if (this.rig) {
       applyAppearanceToRig(this.rig, next, 'shooter');
     }
