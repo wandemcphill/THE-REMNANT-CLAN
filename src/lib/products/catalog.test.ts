@@ -39,9 +39,9 @@ describe("TRC product-first catalog integrity", () => {
     expect(TRC_QUIZ_EXPERIENCES.map((experience) => experience.id)).toEqual([
       "practice-studio",
       "live-companion",
+      "trc-quiz-arena",
       "chase",
       "quiz-arena",
-      "trc-quiz-arena",
       "drop-zone",
     ]);
     expect(TRC_QUIZ_EXPERIENCES.find((experience) => experience.id === "drop-zone")?.href)
