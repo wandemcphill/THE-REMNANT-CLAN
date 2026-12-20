@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getConnectionsDeps, ensureSeeded } from "@/lib/connections/runtime";
+import { getConnectionsDeps } from "@/lib/connections/runtime";
 import { handleDiditWebhook } from "@/lib/connections/services/verification";
 import { diditConfig } from "@/lib/connections/settings";
 
@@ -19,7 +19,6 @@ export async function POST(request: Request) {
   let deps;
   try {
     deps = getConnectionsDeps({ admin: true });
-    await ensureSeeded(deps);
   } catch {
     return NextResponse.json({ ok: false, error: "unavailable" }, { status: 503 });
   }
