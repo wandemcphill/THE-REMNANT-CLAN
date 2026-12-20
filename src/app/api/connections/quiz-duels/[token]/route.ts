@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type RouteContext = { params: Promise<{ token: string }> };
+type DuelStatus = "waiting" | "active" | "completed" | "expired";
 
 async function getViewerId(): Promise<string | null> {
   const supabase = await createClient();
@@ -35,13 +36,18 @@ async function loadAuthorizedDuel(token: string, userId: string) {
     .order("joined_at", { ascending: true });
   if (participantsError) return { error: "Unable to verify challenge participants.", status: 503 as const };
   const participantIds = (participants ?? []).map((participant) => String(participant.user_id));
-  if (!participantIds.includes(userId) || participantIds.length !== 2) {
+  if (
+    !participantIds.includes(userId) ||
+    participantIds.length !== 2 ||
+    !participantIds.includes(String(challenge.creator_user_id)) ||
+    !participantIds.includes(String(challenge.target_user_id))
+  ) {
     return { error: "Only the two invited participants can enter this quiz.", status: 403 as const };
   }
 
   const { data: duel, error: duelError } = await db
     .from("trc_connections_quiz_duels")
-    .select("id, challenge_id, challenge_token, game_type, pack_id, question_ids, question_count, question_seconds, status, started_at, expires_at")
+    .select("id, challenge_id, challenge_token, game_type, pack_id, question_ids, question_count, question_seconds, status, challenger_ready_at, recipient_ready_at, started_at, expires_at")
     .eq("challenge_id", challenge.id)
     .maybeSingle();
   if (duelError) return { error: "Unable to load the shared quiz session.", status: 503 as const };
@@ -50,7 +56,7 @@ async function loadAuthorizedDuel(token: string, userId: string) {
   if (challenge.status !== "started" && challenge.status !== "completed") {
     return { error: "Both participants must accept before the quiz begins.", status: 409 as const };
   }
-  return { db, participants: participantIds, duel };
+  return { db, challenge, participants: participantIds, duel };
 }
 
 function titleForDuel(gameType: string, packId: string): string {
@@ -68,12 +74,21 @@ export async function GET(_request: Request, context: RouteContext) {
 
   const loaded = await loadAuthorizedDuel(cleanToken, userId);
   if ("error" in loaded) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
-  const { db, participants, duel } = loaded;
+  const { db, challenge, participants, duel } = loaded;
   const now = Date.now();
-  const startMs = Date.parse(duel.started_at);
-  const endMs = startMs + Number(duel.question_count) * Number(duel.question_seconds) * 1000;
-  let status = duel.status as "active" | "completed" | "expired";
-  if (status === "active" && now >= endMs) {
+  const startMs = duel.started_at ? Date.parse(duel.started_at) : null;
+  const endMs = startMs == null
+    ? null
+    : startMs + Number(duel.question_count) * Number(duel.question_seconds) * 1000;
+  let status = duel.status as DuelStatus;
+
+  if (status === "waiting" && now >= Date.parse(duel.expires_at)) {
+    status = "expired";
+    await db.from("trc_connections_quiz_duels")
+      .update({ status })
+      .eq("id", duel.id)
+      .eq("status", "waiting");
+  } else if (status === "active" && endMs != null && now >= endMs) {
     status = "completed";
     await db.from("trc_connections_quiz_duels")
       .update({ status, completed_at: new Date(now).toISOString() })
@@ -94,13 +109,19 @@ export async function GET(_request: Request, context: RouteContext) {
   if (answersError) return NextResponse.json({ error: "Unable to load quiz scores." }, { status: 503 });
 
   const answerRows = answers ?? [];
-  const currentIndex = getSynchronizedDuelQuestionIndex(
-    duel.started_at,
-    Number(duel.question_seconds),
-    Number(duel.question_count),
-    now,
-  );
-  const currentQuestionId = currentIndex < duel.question_ids.length ? duel.question_ids[currentIndex] : null;
+  const currentIndex =
+    status === "active" && duel.started_at
+      ? getSynchronizedDuelQuestionIndex(
+          duel.started_at,
+          Number(duel.question_seconds),
+          Number(duel.question_count),
+          now,
+        )
+      : 0;
+  const currentQuestionId =
+    status === "active" && currentIndex < duel.question_ids.length
+      ? duel.question_ids[currentIndex]
+      : null;
   const currentQuestion = currentQuestionId ? getPackQuestionById(currentQuestionId) : null;
   if (currentQuestionId && !currentQuestion) {
     return NextResponse.json({ error: "A question in this shared pack is unavailable." }, { status: 503 });
@@ -116,18 +137,22 @@ export async function GET(_request: Request, context: RouteContext) {
   ]));
   const players = participants.map((id) => {
     const ownAnswers = answerRows.filter((answer) => answer.user_id === id);
+    const isChallenger = id === String(challenge.creator_user_id);
+    const readyAt = isChallenger ? duel.challenger_ready_at : duel.recipient_ready_at;
     return {
       userId: id,
       name: names.get(id) ?? "TRC Player",
       answered: ownAnswers.length,
       score: ownAnswers.reduce((sum, answer) => sum + Number(answer.points_awarded ?? 0), 0),
       isViewer: id === userId,
+      ready: Boolean(readyAt),
     };
   });
   const myCurrentAnswer = answerRows.find((answer) => answer.user_id === userId && answer.question_id === currentQuestionId);
-  const questionDeadlineAt = currentQuestionId
-    ? new Date(startMs + (currentIndex + 1) * Number(duel.question_seconds) * 1000).toISOString()
-    : null;
+  const questionDeadlineAt =
+    currentQuestionId && startMs != null
+      ? new Date(startMs + (currentIndex + 1) * Number(duel.question_seconds) * 1000).toISOString()
+      : null;
 
   return NextResponse.json({
     ok: true,
@@ -163,16 +188,81 @@ export async function POST(request: Request, context: RouteContext) {
   if (!userId) return NextResponse.json({ error: "Sign in to answer this quiz." }, { status: 401 });
 
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  const action = typeof body?.action === "string" ? body.action : "answer";
+  const loaded = await loadAuthorizedDuel(cleanToken, userId);
+  if ("error" in loaded) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
+  const { db, challenge, duel } = loaded;
+
+  if (action === "ready") {
+    if (duel.status !== "waiting") {
+      return NextResponse.json({ ok: true, status: duel.status });
+    }
+    if (Date.now() >= Date.parse(duel.expires_at)) {
+      await db.from("trc_connections_quiz_duels")
+        .update({ status: "expired" })
+        .eq("id", duel.id)
+        .eq("status", "waiting");
+      return NextResponse.json({ error: "The readiness window has expired. Create a new challenge.", status: "expired" }, { status: 409 });
+    }
+
+    const readyColumn = userId === String(challenge.creator_user_id)
+      ? "challenger_ready_at"
+      : "recipient_ready_at";
+    const readyAt = new Date().toISOString();
+    await db.from("trc_connections_quiz_duels")
+      .update({ [readyColumn]: readyAt })
+      .eq("id", duel.id)
+      .eq("status", "waiting")
+      .is(readyColumn, null);
+
+    const { data: latest, error: latestError } = await db
+      .from("trc_connections_quiz_duels")
+      .select("status, challenger_ready_at, recipient_ready_at, question_count, question_seconds")
+      .eq("id", duel.id)
+      .maybeSingle();
+    if (latestError || !latest) {
+      return NextResponse.json({ error: "Unable to confirm readiness." }, { status: 503 });
+    }
+
+    if (latest.status === "waiting" && latest.challenger_ready_at && latest.recipient_ready_at) {
+      const startedAt = new Date();
+      const expiresAt = new Date(
+        startedAt.getTime() + Number(latest.question_count) * Number(latest.question_seconds) * 1000 + 5 * 60_000,
+      );
+      await db.from("trc_connections_quiz_duels")
+        .update({
+          status: "active",
+          started_at: startedAt.toISOString(),
+          expires_at: expiresAt.toISOString(),
+        })
+        .eq("id", duel.id)
+        .eq("status", "waiting");
+    }
+
+    const { data: after } = await db
+      .from("trc_connections_quiz_duels")
+      .select("status, challenger_ready_at, recipient_ready_at")
+      .eq("id", duel.id)
+      .maybeSingle();
+    return NextResponse.json({
+      ok: true,
+      status: after?.status ?? latest.status,
+      ready: true,
+      bothReady: Boolean(after?.challenger_ready_at && after?.recipient_ready_at),
+    });
+  }
+
+  if (action !== "answer") {
+    return NextResponse.json({ error: "Unsupported quiz action." }, { status: 400 });
+  }
   const questionId = typeof body?.questionId === "string" ? body.questionId : "";
   const selectedIndex = Number(body?.selectedIndex);
   if (!questionId || !Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex > 3) {
     return NextResponse.json({ error: "Choose one of the four answer options." }, { status: 400 });
   }
-
-  const loaded = await loadAuthorizedDuel(cleanToken, userId);
-  if ("error" in loaded) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
-  const { db, duel } = loaded;
-  if (duel.status !== "active") return NextResponse.json({ error: "This quiz is no longer accepting answers." }, { status: 409 });
+  if (duel.status !== "active" || !duel.started_at) {
+    return NextResponse.json({ error: "Both players must be ready before the quiz starts." }, { status: 409 });
+  }
 
   const now = Date.now();
   const currentIndex = getSynchronizedDuelQuestionIndex(
