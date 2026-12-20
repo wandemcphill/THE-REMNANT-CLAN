@@ -20,6 +20,7 @@ export class MixamoAnimationController {
   private readonly actions = new Map<MixamoClipKey, THREE.AnimationAction>();
   private currentKey: MixamoClipKey | null = null;
   private currentAction: THREE.AnimationAction | null = null;
+  private readonly warnedMissingClips = new Set<MixamoClipKey>();
 
   constructor(modelRoot: THREE.Object3D, initialClips: Partial<Record<MixamoClipKey, THREE.AnimationClip>>) {
     this.mixer = new THREE.AnimationMixer(modelRoot);
@@ -49,14 +50,16 @@ export class MixamoAnimationController {
     key: MixamoClipKey,
     options?: { fadeDuration?: number; timeScale?: number; forceRestart?: boolean },
   ): void {
-    const resolvedKey: MixamoClipKey = this.actions.has(key)
-      ? key
-      : this.actions.has('idle')
-        ? 'idle'
-        : (Array.from(this.actions.keys())[0] ?? key);
-
+    // Never disguise a missing kick/dive/idle motion by silently playing the idle clip.
+    const resolvedKey = key;
     const nextAction = this.actions.get(resolvedKey);
-    if (!nextAction) return;
+    if (!nextAction) {
+      if (!this.warnedMissingClips.has(key)) {
+        this.warnedMissingClips.add(key);
+        console.error(`[PenaltyClash] Mixamo motion "${key}" is missing from the loaded animation pack.`);
+      }
+      return;
+    }
 
     const fade = options?.fadeDuration ?? 0.24;
     const timeScale = options?.timeScale ?? 1;

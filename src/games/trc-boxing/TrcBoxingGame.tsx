@@ -195,7 +195,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             castShadow: effectivePreset.shadows,
             loadEntranceRobe: false,
           }),
-          clips.preloadCore(),
+          Promise.all([clips.preloadCore(), clips.ensureShowcaseLoaded()]),
         ]);
 
         if (disposed || !scene || !renderer) {
@@ -699,6 +699,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(0, -1)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
+              onPointerCancel={() => setMoveDir(0, 0)}
               className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               FWD
@@ -710,6 +711,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(-1, 0)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
+              onPointerCancel={() => setMoveDir(0, 0)}
               className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               L
@@ -720,6 +722,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(0, 1)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
+              onPointerCancel={() => setMoveDir(0, 0)}
               className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               BCK
@@ -730,6 +733,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setMoveDir(1, 0)}
               onPointerUp={() => setMoveDir(0, 0)}
               onPointerLeave={() => setMoveDir(0, 0)}
+              onPointerCancel={() => setMoveDir(0, 0)}
               className="h-10 w-10 rounded-lg bg-slate-800 text-xs font-bold active:bg-amber-500 active:text-slate-950"
             >
               R
@@ -742,6 +746,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
               onPointerDown={() => setGuard(true)}
               onPointerUp={() => setGuard(false)}
               onPointerLeave={() => setGuard(false)}
+              onPointerCancel={() => setGuard(false)}
               data-testid="control-guard"
               className="rounded-xl border border-sky-500/40 bg-sky-950/60 px-3 py-2 text-xs font-black text-sky-300 active:bg-sky-500 active:text-slate-950"
             >
