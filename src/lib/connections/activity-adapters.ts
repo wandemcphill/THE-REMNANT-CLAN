@@ -174,7 +174,7 @@ export async function launchConnectionsActivitySession(input: {
     return {
       // Boxing rooms live in trc_bx_rooms, not trc_arena_matches.
       arenaMatchId: null,
-      redirectTo: \`/games/boxing?room=\${encodeURIComponent(room.id)}\`,
+      redirectTo: `/games/boxing?room=${encodeURIComponent(room.id)}`,
     };
   }
 
@@ -274,7 +274,7 @@ export async function launchConnectionsActivitySession(input: {
         packIds,
         count: questionCount,
         difficulty: "mixed",
-        seed: \`trc-connections-quiz-duel:\${token}\`,
+        seed: `trc-connections-quiz-duel:${token}`,
       });
       if (questions.length !== questionCount) {
         throw new Error("The shared quiz could not prepare the same question set for both players.");
@@ -299,7 +299,7 @@ export async function launchConnectionsActivitySession(input: {
 
     return {
       arenaMatchId: null,
-      redirectTo: \`/connections/play/quiz/\${encodeURIComponent(token)}\`,
+      redirectTo: `/connections/play/quiz/${encodeURIComponent(token)}`,
     };
   }
 
