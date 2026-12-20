@@ -178,12 +178,12 @@ describe("Connections activity adapters", () => {
     ).rejects.toThrow("Both corners filled.");
   });
 
-  it("never routes native Boxing rooms through the Arena foreign-key match route", () => {
+  it("uses the Boxing hub as a safe fallback when no native room redirect was persisted", () => {
     expect(resolveChallengeRedirect({
       gameType: "boxing",
       mode: "pvp_duel",
-      arenaMatchId: "boxing-room-id",
+      arenaMatchId: null,
       token: base.token,
-    })).toBe("/boxing/rooms/boxing-room-id");
+    })).toBe("/games/boxing");
   });
 });
