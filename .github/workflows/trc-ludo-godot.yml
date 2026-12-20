@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: trc-ludo-godot-${{ github.ref }}
@@ -73,10 +73,37 @@ jobs:
           GODOT_BIN: godot
         run: node scripts/ludo/export-godot-web.mjs
 
-      - name: Verify committed browser entry points exist
+      - name: Verify generated browser export
         run: |
           test -s public/games/trc-ludo-3d/index.html
           test -s public/games/trc-ludo-3d/index.js
           test -s public/games/trc-ludo-3d/index.wasm
           test -s public/games/trc-ludo-3d/index.pck
           node -e "const m=require('./public/games/trc-ludo-3d/export-manifest.json'); for (const n of ['index.html','index.js','index.wasm','index.pck']) if (!m.files.some(f=>f.name===n && f.bytes>0)) throw new Error('Missing export manifest entry: '+n)"
+
+      - name: Commit regenerated Ludo Web files to the PR branch
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          export_dir="$RUNNER_TEMP/trc-ludo-web-export"
+          mkdir -p "$export_dir"
+          cp -a public/games/trc-ludo-3d/. "$export_dir/"
+
+          git fetch origin "$PR_BRANCH"
+          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
+          rm -rf public/games/trc-ludo-3d
+          mkdir -p public/games/trc-ludo-3d
+          cp -a "$export_dir/." public/games/trc-ludo-3d/
+          git add public/games/trc-ludo-3d
+
+          if git diff --cached --quiet; then
+            echo "The committed Ludo Web export is already current."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(ludo): refresh Godot 4.3 Web export [skip ci]"
+          git push origin "HEAD:$PR_BRANCH"
