@@ -79,8 +79,15 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
       // Theme catalogue is optional for boot: never let an unavailable API keep the Godot iframe
       // from mounting. The game can start immediately with its bundled starter themes.
       let themeTimeout: ReturnType<typeof window.setTimeout> | undefined;
+      const themeFallback: Awaited<ReturnType<LudoApi["themes"]>> = {
+        ok: false,
+        status: 0,
+        code: "THEME_CATALOGUE_UNAVAILABLE",
+        error: "Theme catalogue unavailable; starting with bundled themes.",
+      };
+      const themeLookup = api.themes().catch(() => themeFallback);
       const themeTimeoutResult: Awaited<ReturnType<LudoApi["themes"]>> = await Promise.race([
-        api.themes(),
+        themeLookup,
         new Promise<Awaited<ReturnType<LudoApi["themes"]>>>((resolve) => {
           themeTimeout = window.setTimeout(
             () =>
@@ -88,7 +95,7 @@ export function LudoGameProvider({ mode, viewerName, children }: { mode: LudoPla
                 ok: false,
                 status: 0,
                 code: "THEME_CATALOGUE_TIMEOUT",
-                error: "Theme catalogue timed out; starting with available default themes.",
+                error: "Theme catalogue timed out; starting with bundled themes.",
               }),
             7_000,
           );
