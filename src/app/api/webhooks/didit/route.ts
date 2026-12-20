@@ -39,9 +39,11 @@ export async function POST(request: Request) {
           const mapped =
             r.body.status === "verified"
               ? "VERIFIED"
-              : r.body.status === "rejected" || r.body.status === "failed"
+              : r.body.status === "rejected" || r.body.status === "failed" || r.body.status === "expired"
                 ? "REJECTED"
-                : null;
+                : r.body.status === "pending" || r.body.status === "manual_review"
+                  ? "PENDING"
+                  : null;
           if (db && mapped) {
             const nowIso = new Date().toISOString();
             await db
