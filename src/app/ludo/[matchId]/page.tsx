@@ -44,7 +44,7 @@ export default async function LudoMatchPage({ params }: { params: Promise<{ matc
 
   return (
     <PageFrame width="wide">
-      <LudoGameStage mode={{ kind: "online", matchId: decodeURIComponent(matchId) }} viewerName={viewerDisplayName(user)} viewerPhotoUrl={viewerProfilePhotoUrl(user)} />
+      <LudoGameStage mode={{ kind: "online", matchId: decodeURIComponent(matchId) }} viewerName={viewerDisplayName(user)} viewerPhotoUrl={await viewerProfilePhotoUrl(user)} />
     </PageFrame>
   );
 }
