@@ -121,8 +121,14 @@ export async function launchConnectionsActivitySession(input: {
       aiFill: false,
     });
     if (!created.ok) throw new Error(created.message);
-    await rt.rooms.invite(challengerId, created.view.room.id, [recipientId]);
-    await rt.rooms.respond(recipientId, created.view.room.id, true);
+    const invited = await rt.rooms.invite(challengerId, created.view.room.id, [recipientId]);
+    if (!invited.ok || !invited.invited.includes(recipientId)) {
+      throw new Error(invited.ok ? "The Ludo invite was not issued to the invited player." : invited.message);
+    }
+    const accepted = await rt.rooms.respond(recipientId, created.view.room.id, true);
+    if (!accepted.ok || !accepted.view) {
+      throw new Error(accepted.ok ? "The invited player did not receive a Ludo seat." : accepted.message);
+    }
     return {
       arenaMatchId: null,
       redirectTo: `/ludo/room/${created.view.room.id}`,
@@ -141,7 +147,8 @@ export async function launchConnectionsActivitySession(input: {
       entryTrc: 0,
     });
     if (!created.ok) throw new Error(created.message);
-    await svc.joinRoom(recipientId, { roomId: created.room.id, code: created.room.code ?? undefined });
+    const joined = await svc.joinRoom(recipientId, { roomId: created.room.id, code: created.room.code ?? undefined });
+    if (!joined.ok) throw new Error(joined.message);
     return {
       arenaMatchId: null,
       redirectTo: `/property-tycoon/room/${created.room.id}`,
@@ -221,11 +228,12 @@ export async function launchConnectionsActivitySession(input: {
     });
     if (!created.ok) throw new Error(created.error);
     const t = created.tournament;
-    await rt.tournaments.joinTournament({
+    const joined = await rt.tournaments.joinTournament({
       tournamentIdOrSlug: t.id,
       userId: recipientId,
       roomCode: created.revealedOneTimeRoomCode ?? undefined,
     });
+    if (!joined.ok) throw new Error(joined.error);
     return {
       arenaMatchId: null,
       redirectTo: `/games/trc-quiz-arena/tournaments/${encodeURIComponent(t.inviteSlug)}`,
