@@ -243,6 +243,7 @@ export class WhotLoungeScene3D {
   private opponentHandsGroup = new THREE.Group();
   private animLayerGroup = new THREE.Group();
   private avatars: Map<string, ArticulatedAvatarInstance> = new Map();
+  private avatarPlaceholders = new Map<string, THREE.Group>();
   private chairMeshes: THREE.Object3D[] = [];
   private seatSlots = new Map<string, SeatLayoutSlot>();
   private handBadgeResources: Array<{ texture: THREE.CanvasTexture; material: THREE.SpriteMaterial }> = [];
@@ -694,6 +695,41 @@ export class WhotLoungeScene3D {
   private localLookUserId: string | null = null;
   private localLook: Partial<AvatarCustomisationState> | undefined;
 
+  private createAvatarPlaceholder(avatarId: string, slot: SeatLayoutSlot): THREE.Group {
+    const spec = getAvatarById(avatarId);
+    const root = new THREE.Group();
+    root.position.set(slot.x, 0, slot.z);
+    root.rotation.y = slot.angleRad;
+    const bodyMaterial = new THREE.MeshStandardMaterial({
+      color: spec.visualPalette.primaryGarmentHex,
+      roughness: 0.78,
+      metalness: 0.02,
+    });
+    const skinMaterial = new THREE.MeshStandardMaterial({
+      color: spec.visualPalette.skinHex,
+      roughness: 0.82,
+      metalness: 0,
+    });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.56, 4, 8), bodyMaterial);
+    body.position.set(0, 0.88, 0.54);
+    body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skinMaterial);
+    head.position.set(0, 1.48, 0.54);
+    head.castShadow = true;
+    root.add(body, head);
+    return root;
+  }
+
+  private disposeAvatarPlaceholder(root: THREE.Group): void {
+    root.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => material.dispose());
+    });
+  }
+
   private rebuildSeats(players: readonly { id: string; avatarId: string }[], localSeatIndex: number): void {
     const gen = ++this.seatBuildGeneration;
 
@@ -703,6 +739,11 @@ export class WhotLoungeScene3D {
       a.dispose();
     });
     this.avatars.clear();
+    this.avatarPlaceholders.forEach((placeholder) => {
+      this.seatsGroup.remove(placeholder);
+      this.disposeAvatarPlaceholder(placeholder);
+    });
+    this.avatarPlaceholders.clear();
     this.chairMeshes.forEach((c) => this.seatsGroup.remove(c));
     this.chairMeshes = [];
     this.seatSlots.clear();
@@ -717,6 +758,10 @@ export class WhotLoungeScene3D {
       const chair = this.buildLoungeChair(slot.x, slot.z, slot.angleRad);
       this.seatsGroup.add(chair);
       this.chairMeshes.push(chair);
+
+      const placeholder = this.createAvatarPlaceholder(p.avatarId, slot);
+      this.seatsGroup.add(placeholder);
+      this.avatarPlaceholders.set(p.id, placeholder);
 
       const spec = getAvatarById(p.avatarId);
       const custom = p.id === this.localLookUserId ? this.localLook : undefined;
@@ -734,6 +779,12 @@ export class WhotLoungeScene3D {
           }
           this.seatsGroup.add(avatar.root);
           this.avatars.set(p.id, avatar);
+          const placeholder = this.avatarPlaceholders.get(p.id);
+          if (placeholder) {
+            this.seatsGroup.remove(placeholder);
+            this.disposeAvatarPlaceholder(placeholder);
+            this.avatarPlaceholders.delete(p.id);
+          }
           this.updateLocalSeatVisibility();
         })
         .catch(() => {
@@ -1281,6 +1332,8 @@ export class WhotLoungeScene3D {
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDownBound);
     this.avatars.forEach((a) => a.dispose());
     this.avatars.clear();
+    this.avatarPlaceholders.forEach((placeholder) => this.disposeAvatarPlaceholder(placeholder));
+    this.avatarPlaceholders.clear();
     this.seatSlots.clear();
     this.opponentHandsGroup.clear();
     for (const resource of this.handBadgeResources) {
