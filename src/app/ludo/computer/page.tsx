@@ -19,7 +19,7 @@ export default async function LudoComputerPage({ searchParams }: { searchParams:
   const user = await getServerAuthUser();
   return (
     <PageFrame width="wide">
-      <LudoGameStage mode={{ kind: "offline", rulesetId: ruleset, playerCount: players, difficulty }} viewerName={viewerDisplayName(user)} viewerPhotoUrl={viewerProfilePhotoUrl(user)} backLabel="Back to Ludo" />
+      <LudoGameStage mode={{ kind: "offline", rulesetId: ruleset, playerCount: players, difficulty }} viewerName={viewerDisplayName(user)} viewerPhotoUrl={await viewerProfilePhotoUrl(user)} backLabel="Back to Ludo" />
     </PageFrame>
   );
 }
