@@ -14,7 +14,6 @@ import {
   type CardThemeId,
 } from '@/lib/games/whot/cards/catalogue';
 import { toPlayerView, toSpectatorView } from '@/lib/games/whot/engine/view';
-import { TRC_WHOT_STANDARD_V1 } from '@/lib/games/whot/rulesets/presets';
 import {
   applyPlayerAction,
   createWhotMatch,
