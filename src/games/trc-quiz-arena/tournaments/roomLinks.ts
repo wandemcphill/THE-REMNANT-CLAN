@@ -71,7 +71,7 @@ export function parseTournamentLocation(
 
   // Canonical route: /quizzes/trc-quiz-arena/tournaments/{publicSlug}
   const canonicalMatch = cleanPath.match(
-    /^\/games\/trc-quiz-arena\/tournaments\/([^/]+)$/i
+    /^\/(?:quizzes|games)\/trc-quiz-arena\/tournaments\/([^/]+)$/i
   );
   if (canonicalMatch?.[1]) {
     return {
