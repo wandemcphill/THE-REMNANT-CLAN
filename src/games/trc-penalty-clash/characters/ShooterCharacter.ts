@@ -167,8 +167,9 @@ export class ShooterCharacter {
   }
 
   /** True while either the production rig or its visible humanoid fallback is on the pitch. */
+  /** True only after the production Mixamo rig has loaded; fallback geometry is not a successful rig load. */
   public isLoaded(): boolean {
-    return this.rig !== null || this.fallback !== null;
+    return this.rig !== null;
   }
 
   public getHandsWorldMidpoint(target: THREE.Vector3): THREE.Vector3 {
