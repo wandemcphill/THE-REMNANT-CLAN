@@ -48,6 +48,21 @@ func _test_offline() -> void:
 	_assert(scene._world_ready and not scene._online, "offline match boots in computer mode")
 	_assert(scene._token_nodes.size() == 8, "two players spawn eight tokens")
 	_assert(scene._dice_nodes.size() == 2, "naija spawns two dice")
+	_assert(is_equal_approx(GameState.anim_speed_multipliers[1], 1.0), "normal animation speed is the default preset")
+
+	var die_engine := LudoEngine.new()
+	die_engine.setup_match(GameState.build_players_from_pending_config(), LudoTypes.RulesetConfig.from_id(LudoTypes.RulesetId.NAIJA), 0, "die-choice-regression")
+	die_engine.current_player_idx = 0
+	die_engine.phase = LudoTypes.TurnPhase.SELECT_MOVE
+	die_engine.remaining_dice = [5, 3]
+	var test_tokens: Array = die_engine.get_player_tokens(LudoTypes.PlayerColor.RED)
+	test_tokens[0].progress = LudoTypes.HOME_FINISH_PROGRESS - 3
+	scene.engine = die_engine
+	scene._selected_die_idx = 0
+	scene._try_select_human_token(LudoTypes.PlayerColor.RED, 0)
+	_assert(test_tokens[0].progress == LudoTypes.HOME_FINISH_PROGRESS - 3, "selected die 5 does not silently substitute die 3")
+	_assert(die_engine.remaining_dice == [5, 3], "both dice remain untouched after an invalid selected-die choice")
+
 	scene._trigger_roll()
 	var waited: int = 0
 	while scene._is_animating and waited < 600:
