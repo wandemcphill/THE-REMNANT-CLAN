@@ -996,7 +996,11 @@ export function ArenaMatchRoomClient({
                     </div>
                   ) : (
                     <>
-                      {snapshot.dropZoneState.phase === "awaiting_opponent_answer" &&
+                      {snapshot.dropZoneState.lastIncorrectAnswererId === viewerUserId ? (
+                        <p className="mt-3 rounded-lg bg-rose-400/10 px-3 py-2 text-xs font-bold text-rose-100">
+                          Your answer was incorrect. The same question has passed to your opponent.
+                        </p>
+                      ) : snapshot.dropZoneState.phase === "awaiting_opponent_answer" &&
                       snapshot.dropZoneState.activeQuizPlayerId === viewerUserId ? (
                         <p className="mt-3 rounded-lg bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-100">
                           Your opponent missed it. The same question is now yours to answer.
