@@ -291,17 +291,15 @@ func _try_select_human_token(color: int, token_idx: int) -> void:
 	if cur_p == null or cur_p.color != color:
 		return
 
+	# The selected die is an explicit player choice. Never silently spend another die.
 	var legal: Array[LudoTypes.LegalMove] = engine.get_legal_moves()
-	# First check if this token is legal for the currently selected die
 	for mv in legal:
 		if mv.token_index == token_idx and mv.die_index == _selected_die_idx:
 			_execute_move(mv.token_index, mv.die_index)
 			return
-	# Otherwise, if it's legal for another remaining die, apply that die automatically
-	for mv in legal:
-		if mv.token_index == token_idx:
-			_execute_move(mv.token_index, mv.die_index)
-			return
+
+	_update_hud_state("That token cannot use the selected die. Choose another die or token.")
+	_refresh_token_highlights()
 
 
 # ----------------------------- actions -----------------------------
@@ -411,11 +409,11 @@ func _play_events(events: Array) -> Dictionary:
 				var path: Array[Vector3] = LudoBoardCoords.get_step_world_path(col, tidx, from_p, to_p)
 				if bool(ev.get("is_release", false)):
 					AudioManager.play_sfx("token_release")
-					await tok_node.animate_hop_to(path[0], 0.30 / speed, 1.0)
+					await tok_node.animate_hop_to(path[0], 0.42 / speed, 0.85)
 				else:
 					for pt in path:
 						AudioManager.play_sfx("token_hop", 0.08)
-						await tok_node.animate_hop_to(pt, 0.14 / speed, 0.45)
+						await tok_node.animate_hop_to(pt, 0.20 / speed, 0.38)
 				_relayout_all_tokens()
 			"TOKEN_CAPTURED":
 				AudioManager.play_sfx("token_capture")
@@ -513,7 +511,7 @@ func _check_ai_turn() -> void:
 	if cur_p == null or not cur_p.is_ai:
 		return
 
-	var think_time: float = 0.42 / GameState.get_anim_speed()
+	var think_time: float = 2.0 / GameState.get_anim_speed()
 	await get_tree().create_timer(think_time).timeout
 	if not is_inside_tree() or _is_animating or engine.phase == LudoTypes.TurnPhase.GAME_OVER:
 		return
@@ -912,14 +910,19 @@ func _rebuild_player_cards() -> void:
 		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(hbox)
 
-		# Avatar portrait
-		var av := TextureRect.new()
-		av.texture = GameState.get_avatar_texture(p.avatar_index)
-		av.custom_minimum_size = Vector2(44, 44)
-		av.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		av.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_child(av)
+		# Never substitute generic character artwork for a TRC member.
+		# Use the actual TRC display name and an initials fallback when no profile photo is supplied.
+		var identity := Label.new()
+		var display_name := p.name.strip_edges()
+		identity.text = display_name.left(1).to_upper() if display_name != "" else "?"
+		identity.custom_minimum_size = Vector2(44, 44)
+		identity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		identity.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		identity.add_theme_font_override("font", UIThemeHelper.get_bold_font())
+		identity.add_theme_font_size_override("font_size", 20)
+		identity.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+		identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(identity)
 
 		var vbox := VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -962,7 +965,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 	var cur_p: LudoTypes.PlayerConfig = engine.get_current_player()
 	if cur_p != null and engine.phase != LudoTypes.TurnPhase.GAME_OVER:
 		var you: String = " - YOU" if (_online and cur_p.color == _my_color) else ""
-		_turn_banner_label.text = "%s's Turn (%s)%s" % [cur_p.name, LudoTypes.COLOR_NAMES[cur_p.color], you]
+		_turn_banner_label.text = "%s%s — %s'S TURN" % ["YOUR TURN" if human_turn else cur_p.name, you, LudoTypes.COLOR_NAMES[cur_p.color]]
 	if _timer_label != null and (not _online or engine.phase == LudoTypes.TurnPhase.GAME_OVER):
 		_timer_label.text = ""
 
@@ -979,7 +982,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 		elif engine.phase == LudoTypes.TurnPhase.WAITING_ROLL:
 			_status_label.text = "Your turn — roll the dice!"
 		elif engine.phase == LudoTypes.TurnPhase.SELECT_MOVE:
-			_status_label.text = "Select a glowing token to move."
+			_status_label.text = "Choose a die, then choose the token you want to move."
 
 	# Update player cards active border, home counts and connection state
 	for col in _player_cards.keys():
@@ -1023,7 +1026,7 @@ func _update_hud_state(status_msg: String = "") -> void:
 					has_move_for_die = true
 					break
 			var chip := Button.new()
-			chip.text = "Die: %d" % dval
+			chip.text = "DIE %d  ·  %d" % [di + 1, dval]
 			chip.focus_mode = Control.FOCUS_NONE
 			chip.disabled = not has_move_for_die or not human_turn
 			chip.custom_minimum_size = Vector2(78, 42)
