@@ -112,7 +112,20 @@ export function getConnectionsActivityCatalog(): readonly ConnectionsActivityIte
     });
   }
 
-  // 2. Live multiplayer Quiz shows (CHASE, Naija Quiz Arena, Quiz Show Studio)
+  // 2. Competitive quiz game: Drop Zone.
+  items.push({
+    gameType: "drop_zone",
+    category: "quizzes",
+    groupLabel: "Competitive Quiz Game",
+    label: "Drop Zone Quiz",
+    description: "Answer questions to earn a coin push; a miss passes the same question to your opponent.",
+    mainHubRoute: "/quizzes/drop-zone",
+    accent: "gold",
+    entryType: "free",
+    modes: [{ id: "drop_zone_1v1", label: "Tipping Point Quiz 1v1", maxPlayers: 2 }],
+  });
+
+  // 3. Live multiplayer Quiz shows (CHASE, Naija Quiz Arena, Quiz Show Studio)
   items.push(
     {
       gameType: "chase",
@@ -149,7 +162,7 @@ export function getConnectionsActivityCatalog(): readonly ConnectionsActivityIte
     },
   );
 
-  // 3. All 14 TRC Quiz Arena categories (22,000+ question bank)
+  // 4. All 14 TRC Quiz Arena categories (22,000+ question bank)
   for (const cat of QUIZ_CATEGORIES) {
     items.push({
       gameType: `trc_quiz_arena:${cat.id}`,
@@ -157,7 +170,7 @@ export function getConnectionsActivityCatalog(): readonly ConnectionsActivityIte
       groupLabel: "TRC Quiz Arena (22k+ Bank)",
       label: `Quiz Arena · ${cat.shortLabel}`,
       description: cat.description,
-      mainHubRoute: "/games/trc-quiz-arena",
+      mainHubRoute: "/quizzes/trc-quiz-arena",
       accent: "electric",
       entryType: "free",
       modes: [
@@ -168,7 +181,7 @@ export function getConnectionsActivityCatalog(): readonly ConnectionsActivityIte
     });
   }
 
-  // 4. All 18 standalone TRC Quiz Packs as shared 2-player challenges
+  // 5. All 18 standalone TRC Quiz Packs as shared 2-player challenges
   for (const pack of QUIZ_PACK_CATALOG) {
     items.push({
       gameType: `quiz_pack:${pack.id}`,
