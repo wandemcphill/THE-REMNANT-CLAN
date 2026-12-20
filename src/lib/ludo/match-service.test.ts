@@ -47,6 +47,8 @@ describe("server authority", () => {
     const { m, a } = await twoPlayerMatch(ctx);
     const live = await ctx.matches.snapshot(m.id, a.id);
     expect(live.ok && JSON.stringify(live.snapshot)).not.toContain((await ctx.store.getMatch(m.id))!.diceSeed);
+    expect(live.ok && live.snapshot.players.find((player) => player.userId === a.id)?.profilePhotoUrl).toBe("https://images.example.test/profiles/1.jpg");
+    expect(live.ok && live.snapshot.players.find((player) => player.isAi)?.profilePhotoUrl).toBeNull();
     await playToEnd(ctx, m.id);
     const done = await ctx.matches.snapshot(m.id, a.id);
     expect(done.ok && done.snapshot.result?.diceSeed).toBe((await ctx.store.getMatch(m.id))!.diceSeed);
