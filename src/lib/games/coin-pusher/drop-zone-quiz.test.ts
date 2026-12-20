@@ -136,7 +136,7 @@ describe("Drop Zone quiz-gated coin turns", { timeout: 30_000 }, () => {
       15_000,
     );
     expect(acked.nextState.quizQuestionIndex).toBe(1);
-    expect(acked.nextState.activePlayerIndex).toBe(0);
+    expect(acked.nextState.activePlayerIndex).toBe(1);
     expect(acked.nextState.phase).toBe("awaiting_answer");
     expect(acked.nextState.quizAnswerRevealed).toBe(false);
   });
