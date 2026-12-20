@@ -772,24 +772,24 @@ function advanceAfterResolvedDrop(state: CoinPusherMatchState, atMs: number): Co
     : (state.activePlayerIndex + 1) % state.seats.length;
   const nextTurn = state.turnNumber + 1;
   const nextQuestionIndex = (state.quizQuestionIndex ?? -1) + 1;
-  const quizDeckExhausted = quizEnabled && nextQuestionIndex >= (state.quizQuestions?.length ?? 0);
+  const quizDeckExhausted = quizMode && nextQuestionIndex >= (state.quizQuestions?.length ?? 0);
   const moved: CoinPusherMatchState = {
     ...state,
     turnsCompletedByPlayer,
     activePlayerIndex: nextIndex,
     turnNumber: nextTurn,
     turnId: `${state.matchId}:turn:${nextTurn}`,
-    dropsRemaining: quizEnabled ? 1 : state.rules.dropsPerTurn,
+    dropsRemaining: quizMode ? 1 : state.rules.dropsPerTurn,
     dropsUsedThisTurn: 0,
     turnPoints: 0,
     collectedThisTurn: [],
-    phase: quizEnabled
+    phase: quizMode
       ? state.seats[nextIndex]?.isComputer ? "computer_answering" : "awaiting_answer"
       : state.seats[nextIndex]?.isComputer ? "computer_aiming" : "awaiting_drop",
     phaseStartedAtMs: atMs,
     replay: null,
     computerIntent: null,
-    ...(quizEnabled
+    ...(quizMode
       ? {
           quizQuestionIndex: nextQuestionIndex,
           quizQuestionStarterIndex: nextIndex,
