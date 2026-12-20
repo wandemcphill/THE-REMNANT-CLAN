@@ -1115,7 +1115,7 @@ export class ArenaServerService {
       const marker =
         action.type === "ack_simulation"
           ? action.simulationId
-          : `${current.engine.state.turnId}:${current.engine.state.dropsUsedThisTurn}`;
+          : `${current.engine.state.turnId}:${current.engine.state.quizQuestionIndex ?? -1}:${current.engine.state.activePlayerIndex}:${current.engine.state.dropsUsedThisTurn}`;
       const clientActionId = `dz-stall:${current.matchId}:${action.type}:${marker}`;
       if (current.processedActions[clientActionId]) return current;
       try {
