@@ -40,10 +40,12 @@ export function TraderReviewClient({
   traders,
   documents,
   loadError,
+  canVerifyIdentity = false,
 }: {
   traders: TrcTraderProfile[];
   documents: TraderDocumentRow[];
   loadError: string | null;
+  canVerifyIdentity?: boolean;
 }) {
   const router = useRouter();
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -87,6 +89,46 @@ export function TraderReviewClient({
     acc[doc.trader_profile_id] = list;
     return acc;
   }, {});
+
+  async function decidePlatformIdentity(
+    trader: TrcTraderProfile,
+    decision: "verified" | "rejected"
+  ) {
+    const reason = (reasons[trader.id] || "").trim();
+    if (!reason) {
+      setMsg("A reason is required for a platform identity decision.");
+      return;
+    }
+    setBusy(trader.id);
+    setMsg(null);
+    try {
+      const response = await fetch("/api/admin/identity-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: trader.user_id,
+          decision,
+          reason,
+          sourceContext: "trader",
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) {
+        setMsg(payload.error || "Could not update platform identity status.");
+        return;
+      }
+      setMsg(
+        decision === "verified"
+          ? "Identity verified across Connections, Ajo and Trader. The Trader application still needs a separate finance approval."
+          : "Platform identity verification rejected and recorded. The member cannot be approved as a Trader until a later identity review succeeds."
+      );
+      router.refresh();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Network error recording identity decision.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function review(profileId: string, decision: Decision) {
     const reason = (reasons[profileId] || "").trim();
@@ -188,6 +230,36 @@ export function TraderReviewClient({
               {trader.rejection_reason ? (
                 <p className="mt-2 text-sm text-rose-200">Reason: {trader.rejection_reason}</p>
               ) : null}
+              <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 space-y-2">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-200">Shared TRC identity</p>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Identity verification applies across Connections, Ajo and Trader. Verifying identity does not approve the trader application or unlock the trader desk by itself.
+                  </p>
+                </div>
+                {canVerifyIdentity ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy === trader.id}
+                      onClick={() => void decidePlatformIdentity(trader, "verified")}
+                      className="trc-gold-btn rounded-xl px-3 text-xs disabled:opacity-50"
+                    >
+                      Verify identity across TRC
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy === trader.id}
+                      onClick={() => void decidePlatformIdentity(trader, "rejected")}
+                      className="trc-btn-quiet rounded-xl px-3 text-xs disabled:opacity-50"
+                    >
+                      Reject identity
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-zinc-500">Only the Clan Admin or Founder can make a manual platform identity decision.</p>
+                )}
+              </div>
               <div className="mt-3">
                 <p className="trc-eyebrow">Private KYC documents</p>
                 {docs.length === 0 ? (
