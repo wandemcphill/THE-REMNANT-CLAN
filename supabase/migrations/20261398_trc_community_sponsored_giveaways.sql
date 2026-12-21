@@ -397,3 +397,76 @@ end;
 $$;
 revoke all on function public.trc_sponsored_giveaway_admin_review(uuid,boolean) from public,anon;
 grant execute on function public.trc_sponsored_giveaway_admin_review(uuid,boolean) to authenticated;
+
+
+create or replace function public.trc_sponsored_giveaway_set_draw_at(p_giveaway_id uuid,p_draw_at timestamptz)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare v_uid uuid := auth.uid();
+begin
+ if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
+ if p_draw_at is not null and p_draw_at < now() then raise exception 'Draw time must be in the future'; end if;
+ update public.trc_sponsored_giveaways set draw_at=p_draw_at,updated_at=now()
+ where id=p_giveaway_id and status in ('open','drawing');
+ if not found then raise exception 'Giveaway is not open for scheduling'; end if;
+ return jsonb_build_object('giveaway_id',p_giveaway_id,'draw_at',p_draw_at);
+end;
+$$;
+
+create or replace function public.trc_sponsored_giveaway_draw_next(p_giveaway_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+ v_uid uuid := auth.uid();
+ v_giveaway public.trc_sponsored_giveaways%rowtype;
+ v_user uuid;
+ v_rank integer;
+ v_txn jsonb;
+ v_txn_id uuid;
+begin
+ if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
+ select * into v_giveaway from public.trc_sponsored_giveaways where id=p_giveaway_id for update;
+ if not found then raise exception 'Sponsored giveaway not found'; end if;
+ select count(*)::int into v_rank from public.trc_sponsored_giveaway_winners where giveaway_id=p_giveaway_id;
+ if v_giveaway.status='completed' or v_rank >= v_giveaway.winner_count then
+   return jsonb_build_object('completed',true,'winners_selected',v_rank,'replayed',true);
+ end if;
+ if v_giveaway.status not in ('open','drawing') then raise exception 'Giveaway is not ready for winner selection'; end if;
+ if v_giveaway.draw_at is not null and now() < v_giveaway.draw_at then
+   raise exception 'Winner generation is scheduled for %',v_giveaway.draw_at;
+ end if;
+ select e.user_id into v_user
+ from public.trc_sponsored_giveaway_entries e
+ where e.giveaway_id=p_giveaway_id
+   and not exists (select 1 from public.trc_sponsored_giveaway_winners w where w.giveaway_id=p_giveaway_id and w.user_id=e.user_id)
+ order by random()
+ limit 1;
+ if v_user is null then raise exception 'No eligible non-winning entries remain'; end if;
+ v_rank := v_rank + 1;
+ perform public.trc_coin_ensure_member_classifications(v_user);
+ perform set_config('trc.finance_rpc','1',true);
+ v_txn := public.trc_coin_post_transaction(jsonb_build_object(
+   'reference','community-giveaway-prize:'||p_giveaway_id::text||':'||v_rank::text,
+   'idempotency_key','community-giveaway-prize:'||p_giveaway_id::text||':'||v_rank::text,
+   'reason','sponsored_giveaway_prize',
+   'source_tag','community_sponsored_giveaway',
+   'actor_user_id',v_uid,
+   'counterparty_user_id',v_user,
+   'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'winner_number',v_rank,'sponsor_name',v_giveaway.sponsor_name),
+   'postings',jsonb_build_array(
+     jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',-v_giveaway.prize_per_winner,'reason','sponsored_giveaway_prize_paid'),
+     jsonb_build_object('account_code','user:'||v_user::text||':trc_coin:withdrawable_prize','amount',v_giveaway.prize_per_winner,'reason','sponsored_giveaway_withdrawable_prize')
+   )
+ ));
+ v_txn_id := (v_txn->>'transaction_id')::uuid;
+ insert into public.trc_sponsored_giveaway_winners(giveaway_id,user_id,winner_number,prize_amount,ledger_transaction_id,selected_by)
+ values (p_giveaway_id,v_user,v_rank,v_giveaway.prize_per_winner,v_txn_id,v_uid);
+ update public.trc_sponsored_giveaways
+ set status=case when v_rank >= winner_count then 'completed' else 'drawing' end,
+     updated_at=now()
+ where id=p_giveaway_id;
+ return jsonb_build_object('completed',v_rank >= v_giveaway.winner_count,'winner_number',v_rank,'winner_user_id',v_user,'prize_amount',v_giveaway.prize_per_winner,'winners_selected',v_rank,'replayed',false);
+end;
+$$;
+revoke all on function public.trc_sponsored_giveaway_set_draw_at(uuid,timestamptz) from public,anon;
+grant execute on function public.trc_sponsored_giveaway_set_draw_at(uuid,timestamptz) to authenticated;
