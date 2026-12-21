@@ -127,9 +127,11 @@ export function MemberOrdersClient({
   const [ratingCommentByOrder, setRatingCommentByOrder] = useState<Record<string, string>>({});
   const [signedViewerUrl, setSignedViewerUrl] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(0);
+  const [siteOrigin, setSiteOrigin] = useState("");
 
   useEffect(() => {
     setNowMs(Date.now());
+    setSiteOrigin(window.location.origin);
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
