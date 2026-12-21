@@ -21,6 +21,7 @@ import {
   computeCareerStage,
   computeLevelFromXp,
   computeOverallRating,
+  getFighterStarterTechniqueIds,
 } from "./rules";
 import type { BoxingStore, PurchaseResult } from "./store";
 import type {
@@ -278,7 +279,8 @@ export class MemoryBoxingStore implements BoxingStore {
     this.assertCosmeticOwnership(userId, appearance);
 
     const now = new Date().toISOString();
-    const starters = FIGHTING_STYLE_INFO[input.fightingStyle].starterTechniqueIds;
+    const styleStarters = FIGHTING_STYLE_INFO[input.fightingStyle].starterTechniqueIds;
+    const starters = getFighterStarterTechniqueIds(input.fightingStyle);
     const attributes = buildStartingAttributes(input.fightingStyle, input.bodyType);
     const id = crypto.randomUUID();
 
@@ -295,7 +297,7 @@ export class MemoryBoxingStore implements BoxingStore {
       stance: input.stance,
       appearance,
       attributes,
-      equippedTechniques: [starters[0], starters[1]],
+      equippedTechniques: [styleStarters[0], styleStarters[1]],
       ownedTechniques: starters.map((techniqueId) => ({
         techniqueId,
         masteryLevel: 1,
