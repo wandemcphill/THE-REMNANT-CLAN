@@ -542,11 +542,11 @@ export class BoxingMatchEngine {
                       ? "attack_hook_right"
                       : tech.clipKey.includes("hook_right")
                         ? "attack_hook_right"
-                        : tech.clipKey.includes("hook")
+                          : tech.clipKey.includes("hook")
                           ? "attack_hook_left"
-                      : tech.clipKey.includes("cross")
-                        ? "attack_cross"
-                        : "attack_jab");
+                          : tech.clipKey.includes("cross")
+                            ? "attack_cross"
+                            : "attack_jab");
       baseDamage = 9.5 * tech.damageMultiplier;
       staminaDamage = tech.category === "combo" ? 9 : 6;
       reach = 1.62;
@@ -593,14 +593,14 @@ export class BoxingMatchEngine {
       attackState = "attack_body_left";
       baseCost = 11;
       baseDamage = 8.4;
-      staminaDamage = 7.2;
+      staminaDamage = 14.5;
       reach = 1.44;
       isBody = true;
     } else if (action === "body_hook_right") {
       attackState = "attack_body_right";
       baseCost = 11.5;
       baseDamage = 8.8;
-      staminaDamage = 7.5;
+      staminaDamage = 14.5;
       reach = 1.44;
       isBody = true;
     }
@@ -1304,8 +1304,8 @@ export class BoxingMatchEngine {
       for (const sim of [this.player, this.cpu]) {
         const capScalar = 0.75 + (sim.attrs.staminaCapacity / 100) * 0.5;
         const playerIsHoldingGuard =
-        sim.side === "player" && (this.guardHeld || sim.guardZones.length > 0);
-      const recRate = (playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
+          sim.side === "player" && (this.guardHeld || sim.guardZones.length > 0);
+        const recRate = (playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
         if (this.simTime > sim.busyUntil) {
           sim.stamina = Math.min(100, sim.stamina + recRate * clampedDt);
           const armPerf = computeArmPerformance({
