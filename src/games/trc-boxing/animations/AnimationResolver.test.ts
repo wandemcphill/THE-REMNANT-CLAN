@@ -96,6 +96,31 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(CLIP_CATALOGUE.get_up.mixamoClipName).toBe("trc-boxing-mixamo/getting_up_from_back");
   });
 
+  it("uses the resolved Mixamo clip duration and playback rate for contact timing", () => {
+    const profile = { fightingStyle: "out_boxer" as const, stance: "orthodox" as const, equippedTechniques: [] as string[] };
+    const legacyTiming = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_jab",
+      outcome: "clean_hit",
+      attackerHandSpeed: 70,
+    });
+    const mixamoTiming = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_jab",
+      outcome: "clean_hit",
+      attackerHandSpeed: 70,
+      attackerClipDurationSec: 1.2,
+      attackerClipIsMixamo: true,
+    });
+
+    expect(mixamoTiming.attackerCue.descriptor.mixamoImpactFraction).toBe(0.47);
+    expect(mixamoTiming.impactDelayMs).toBeGreaterThan(legacyTiming.impactDelayMs);
+    expect(mixamoTiming.impactDelayMs).toBeGreaterThan(300);
+    expect(mixamoTiming.impactDelayMs).toBeLessThan(500);
+  });
+
   it("validates that all registered boxing clips exist in the selected animation pack", () => {
     const core = Object.values(CLIP_CATALOGUE)
       .filter((entry) => entry.pack === "core")
