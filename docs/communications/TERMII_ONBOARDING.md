@@ -13,7 +13,7 @@ Request a new alphanumeric Sender ID with these values:
 | Sender ID | `TRC` |
 | Country | Nigeria |
 | Company | The exact registered company/legal name on this Termii account |
-| Use case | `TRC uses this sender ID for member identity-verification codes, phone OTPs, account-security notices and transactional service notifications. It is not used for unsolicited promotional messages.` |
+| Use case (sample message) | `TRC: Your verification code is 123456. Do not share this code with anyone.` |
 
 `TRC` is three characters, which meets Termii's documented 3–11 character range for an alphanumeric sender ID. The company field is required and must match the legal business name associated with the account; do not substitute a guessed name.
 
