@@ -805,7 +805,7 @@ export function TraderOrdersClient({
                   <button
                     type="button"
                     disabled={busy === order.id}
-                    onClick={() => void openDispute(order.id)
+                    onClick={() => void openDispute(order.id)}
                     className="trc-btn-quiet w-full sm:w-auto disabled:opacity-50 cursor-pointer"
                   >
                     Open dispute
