@@ -64,7 +64,7 @@ function readGlbJson(buffer, name) {
     const chunkEnd = chunkStart + chunkLength;
     if (chunkEnd > buffer.byteLength) throw new Error(`${name}: GLB chunk exceeds file length`);
     if (chunkType === 0x4e4f534a) {
-      const source = buffer.toString("utf8", chunkStart, chunkEnd).replace(/\\0+$/g, "").trim();
+      const source = buffer.toString("utf8", chunkStart, chunkEnd).replace(/\0+$/g, "").trim();
       return JSON.parse(source);
     }
     offset = chunkEnd;
