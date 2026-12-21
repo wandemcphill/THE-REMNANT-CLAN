@@ -187,7 +187,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             {g.description ? <p className="text-xs text-zinc-400">{g.description}</p> : null}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Prize pool</div><div className="text-sm font-black text-amber-200">{format(g.prize_pool)} TRC</div><div className="text-[10px] text-zinc-500">₦{format(g.prize_pool)}</div></div>
-              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Winners</div><div className="text-sm font-black text-white">{g.winner_count}</div><div className="text-[10px] text-zinc-500">{format(g.prize_per_winner)} TRC each</div></div>
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Max winners</div><div className="text-sm font-black text-white">{g.winner_count}</div><div className="text-[10px] text-zinc-500">{format(g.prize_per_winner)} TRC each</div></div>
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Entries</div><div className="text-sm font-black text-white">{count}</div><div className="text-[10px] text-zinc-500">Unique TRC IDs</div></div>
             </div>
             {admin && g.status==="pending_review" ? <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={()=>review(g.id,true)} className="trc-gold-btn min-h-10 rounded-lg px-4 text-xs">Approve and open</button><button disabled={busy} onClick={()=>review(g.id,false)} className="trc-btn-quiet min-h-10 rounded-lg px-4 text-xs">Reject and refund</button></div> : null}
