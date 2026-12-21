@@ -1,6 +1,26 @@
 -- Ensure OBA's invitation-created profile is promoted only after the account exists.
 -- Fund the ordinary admin wallet from treasury first, then transfer exactly 50,000 to OBA.
 -- All postings remain balanced; the prior cash-backed seed reserve is returned to treasury.
+
+-- Keep the OBA campaign available as a draft even when the initial migration runs
+-- before treasury inventory is funded. The actual TRC Coin funding is performed later
+-- through the audited admin-wallet transfer below.
+insert into public.trc_sponsored_giveaways(
+  slug,title,description,sponsor_name,sponsor_url,sponsor_message,follow_required,
+  is_anonymous,sponsor_image_url,prize_pool,winner_count,prize_per_winner,
+  funding_source,funding_reference,funding_transaction_id,status
+) values (
+  'oba-nimlan-50000-trc-sponsored-giveaway',
+  'OBA NIMLAN 50,000 TRC Coin Sponsored Giveaway',
+  'Free entry. Five winners receive 10,000 TRC Coin each. One entry per TRC ID. Winners receive withdrawable prize TRC Coin.',
+  'OBA NIMLAN',
+  'https://www.tiktok.com/@obasuri678?_r=1&_t=ZS-9CPndnkWQFA',
+  'OBA NIMLAN would appreciate your support. Following her TikTok account is optional and does not affect entry, winner selection or prize payment.',
+  false,true,null,50000,5,10000,
+  'platform_cash','HOST-RECEIVED-OBA-NIMLAN-50000-NGN',null,'draft'
+)
+on conflict (slug) do nothing;
+
 create or replace function public.trc_sponsored_giveaway_transfer_admin_to_sponsor(
  p_giveaway_id uuid,p_sponsor_email text
 )
@@ -35,18 +55,23 @@ begin
  perform public.trc_coin_ensure_member_classifications(v_uid);
  perform public.trc_coin_ensure_member_classifications(v_sponsor);
  perform set_config('trc.finance_rpc','1',true);
- v_release := public.trc_coin_post_transaction(jsonb_build_object(
-   'reference','oba-cash-seed-release:'||p_giveaway_id::text,
-   'idempotency_key','oba-cash-seed-release:'||p_giveaway_id::text,
-   'reason','sponsored_giveaway_seed_funding_reclassification',
-   'source_tag','community_sponsored_giveaway',
-   'actor_user_id',v_uid,
-   'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'note','Return the earlier platform-cash seed reserve before OBA funds the campaign from her member wallet.'),
-   'postings',jsonb_build_array(
-     jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',-v_g.prize_pool,'reason','release_original_platform_cash_seed'),
-     jsonb_build_object('account_code','platform:trc_coin:treasury','amount',v_g.prize_pool,'reason','return_original_platform_cash_seed_to_treasury')
-   )
- ));
+ -- Older installations may already have reserved the cash-backed seed in the
+ -- sponsored pool. Reverse that reserve only when this campaign has its seed ledger
+ -- transaction; a draft placeholder has no reserve to release.
+ if v_g.funding_transaction_id is not null then
+   v_release := public.trc_coin_post_transaction(jsonb_build_object(
+     'reference','oba-cash-seed-release:'||p_giveaway_id::text,
+     'idempotency_key','oba-cash-seed-release:'||p_giveaway_id::text,
+     'reason','sponsored_giveaway_seed_funding_reclassification',
+     'source_tag','community_sponsored_giveaway',
+     'actor_user_id',v_uid,
+     'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'note','Return the earlier platform-cash seed reserve before OBA funds the campaign from her member wallet.'),
+     'postings',jsonb_build_array(
+       jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',-v_g.prize_pool,'reason','release_original_platform_cash_seed'),
+       jsonb_build_object('account_code','platform:trc_coin:treasury','amount',v_g.prize_pool,'reason','return_original_platform_cash_seed_to_treasury')
+     )
+   ));
+ end if;
  v_admin_credit := public.trc_coin_post_transaction(jsonb_build_object(
    'reference','oba-admin-wallet-seed:'||p_giveaway_id::text,
    'idempotency_key','oba-admin-wallet-seed:'||p_giveaway_id::text,
