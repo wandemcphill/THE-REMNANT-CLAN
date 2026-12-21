@@ -40,7 +40,7 @@ export default async function TraderOrdersPage() {
     <div>
       <PageHeader
         title="Orders"
-        description="Confirm TRC release after receiving fiat, deliver TikTok Coins after verifying buyer proof, or submit fiat payout proofs on customer sell orders."
+        description="Message customers on WhatsApp, confirm TRC Coin payment after sending or receiving fiat, and resolve disputes with evidence when needed. TikTok Coin delivery keeps its separate proof flow."
       />
       <TraderOrdersClient
         orders={(data || []) as TraderP2pOrder[]}
