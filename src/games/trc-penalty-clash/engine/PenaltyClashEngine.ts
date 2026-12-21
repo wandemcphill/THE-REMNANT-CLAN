@@ -34,7 +34,7 @@ export class PenaltyClashEngine {
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNdc = new THREE.Vector2();
-  private readonly resizeObserver: ResizeObserver;
+  private readonly resizeObserver: ResizeObserver | null;
 
   private currentData: PenaltyClashData;
   private rafId: number | null = null;
@@ -82,12 +82,19 @@ export class PenaltyClashEngine {
     dom.addEventListener('pointerleave', this.handlePointerLeave);
     dom.addEventListener('webglcontextlost', this.handleContextLost);
 
-    this.resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      this.built.resize(entry.contentRect.width, entry.contentRect.height);
-    });
-    this.resizeObserver.observe(container);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        this.built.resize(entry.contentRect.width, entry.contentRect.height);
+      });
+      this.resizeObserver.observe(container);
+    } else {
+      // Older embedded/mobile browsers can still keep the field responsive via window resize.
+      this.resizeObserver = null;
+      window.addEventListener('resize', this.handleWindowResize);
+      this.handleWindowResize();
+    }
 
     this.lastTimestamp = performance.now();
     document.addEventListener('visibilitychange', this.handleVisibility);
@@ -161,6 +168,14 @@ export class PenaltyClashEngine {
     console.error('[PenaltyClash] 3D scene stopped:', safeError);
     this.callbacks.onFatalError?.(safeError);
   }
+
+  private readonly handleWindowResize = (): void => {
+    if (this.disposed || this.failed) return;
+    this.built.resize(
+      this.container.clientWidth || window.innerWidth,
+      this.container.clientHeight || window.innerHeight,
+    );
+  };
 
   /** A hidden tab renders nothing: stop the loop (and its software-GL timers) and resume cleanly when visible. */
   private readonly handleVisibility = (): void => {
@@ -268,7 +283,8 @@ export class PenaltyClashEngine {
     dom.removeEventListener('pointerleave', this.handlePointerLeave);
     dom.removeEventListener('webglcontextlost', this.handleContextLost);
 
-    this.resizeObserver.disconnect();
+    if (this.resizeObserver) this.resizeObserver.disconnect();
+    else window.removeEventListener('resize', this.handleWindowResize);
     this.audio.dispose();
     this.built.dispose();
   }
