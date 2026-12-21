@@ -194,6 +194,18 @@ export function WalletClient({
             >
               Daily claim
             </Link>
+            <Link
+              href="/marketplace/buy?asset=trc_coin"
+              className="inline-flex min-h-11 items-center rounded-xl bg-emerald-400 px-4 text-xs font-black text-[#07111F] hover:brightness-105"
+            >
+              DEPOSIT / BUY
+            </Link>
+            <Link
+              href="/marketplace/sell?asset=trc_coin"
+              className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-amber-300/10 px-4 text-xs font-black text-amber-200 hover:bg-amber-300/20"
+            >
+              WITHDRAW / SELL
+            </Link>
           </div>
         }
       />
