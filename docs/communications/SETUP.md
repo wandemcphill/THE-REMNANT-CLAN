@@ -120,6 +120,13 @@ select vault.create_secret('<TRC_COMM_WORKER_SECRET>', 'trc_comm_worker_secret')
 - [ ] End-to-end `pg_cron` → `pg_net` → `/api/communications/worker` with Vault secret.
 - [ ] Hub overview shows live failure rows after a real provider reject.
 
+## Notification sounds
+
+- The app plays a short, locally generated chime for new member-facing inbox notifications and incoming direct messages while the app is open in the foreground. Members can mute it or test it under `/notifications`.
+- Sponsor/advertising and digest notifications are kept silent by the in-app sound listener.
+- Background Web Push asks the operating system to use its normal notification sound (`silent: false`). Browsers and the installed PWA do not expose a portable option for choosing an arbitrary custom sound file.
+- A custom sound for Android push while the app is backgrounded or closed requires a native Firebase Cloud Messaging setup and an Android notification channel configured with the sound. The Capacitor project does not currently have that FCM project configuration. Capacitor notification channels and their sound behaviour are documented in the [Capacitor Push Notifications guide](https://capacitorjs.com/docs/v8/apis/push-notifications).
+
 ## What the code does without provider accounts
 
 - Category and channel consent defaults to off. Legacy `member_audience_crm.opt_in_*` values do not authorise a send. Preference changes go through `trc_comm_set_preference` and write `trc_comm_consent_events`.
