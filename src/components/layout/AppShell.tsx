@@ -52,6 +52,8 @@ import type { ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { defaultOpsHrefForRole } from "@/components/admin/ops-nav-config";
 import { createClient } from "@/lib/supabase/client";
+import { NotificationSoundListener } from "@/components/notifications/NotificationSoundListener";
+import { playNotificationSound } from "@/lib/notifications/sound";
 
 const DRAWER_ICONS: Record<ProductDestination["id"], typeof Gamepad2> = {
   games: Gamepad2,
@@ -146,6 +148,9 @@ export function AppShell({
           const row = payload.new as { sender_id?: string };
           if (row.sender_id && row.sender_id !== currentUser.id) {
             setUnreadDmCount((prev) => prev + 1);
+            if (document.visibilityState === "visible") {
+              void playNotificationSound();
+            }
           }
         }
       )
@@ -187,6 +192,7 @@ export function AppShell({
   return (
     <div className="min-h-screen flex flex-col bg-[var(--trc-bg)] text-[var(--trc-ink)]">
       <ReferralTracker />
+      <NotificationSoundListener userId={currentUser?.id ?? null} />
 
       <TopAdvertiserBar
         currentUser={currentUser}

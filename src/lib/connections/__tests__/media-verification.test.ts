@@ -1,8 +1,16 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { moderateMedia, uploadPhoto, uploadVideo } from "../services/media";
-import { canonicalJson, handleDiditWebhook, verifyDiditSignature, VERIFICATION_VALID_DAYS } from "../services/verification";
-import { DAY, JPEG, makeWorld, MP4, type World } from "../testing/harness";
+import {
+  canonicalJson,
+  getPlatformIdentityStatus,
+  handleDiditWebhook,
+  recordPlatformIdentityDecision,
+  startVerification,
+  verifyDiditSignature,
+  VERIFICATION_VALID_DAYS,
+} from "../services/verification";
+import { DAY, JPEG, makeWorld, MP4, uid, type World } from "../testing/harness";
 
 let w: World;
 beforeEach(async () => { w = await makeWorld(); });
@@ -266,6 +274,109 @@ describe("Verification (Didit + manual fallback)", () => {
     };
     expect(verifyDiditSignature(raw, headers, SECRET, w.clock.t, previousSecret)).toEqual({ ok: true });
     expect(verifyDiditSignature(raw, headers, SECRET, w.clock.t)).toMatchObject({ ok: false, reason: "bad_signature" });
+  });
+
+  it("shares one pending Didit session across Trader and Ajo without requiring a Connections profile", async () => {
+    const userId = uid(91);
+    w.store.seedAccount(userId, "shared-identity-member");
+
+    const trader = await startVerification(
+      w.deps,
+      userId,
+      "https://trc.test/traders/apply?verification=complete",
+      "trader",
+    );
+    const ajo = await startVerification(
+      w.deps,
+      userId,
+      "https://trc.test/ajo?verification=complete",
+      "ajo",
+    );
+
+    expect(trader.sessionId).toBe(ajo.sessionId);
+    expect(ajo.reused).toBe(true);
+    expect(w.didit.sessions).toBe(1);
+    expect(w.store.all("verifications")).toHaveLength(1);
+    expect(w.store.all("verifications")[0]).toMatchObject({
+      provider: "didit",
+      sourceContext: "trader",
+      providerSessionUrl: trader.url,
+      status: "pending",
+    });
+  });
+
+  it("uses one platform identity status and lets a later audited admin decision supersede an earlier one", async () => {
+    const userId = uid(92);
+    w.store.seedAccount(userId, "manual-identity-member");
+
+    await recordPlatformIdentityDecision(
+      w.deps,
+      staff,
+      userId,
+      "verified",
+      "Original identity document and live face match reviewed by TRC admin.",
+      "ajo",
+    );
+    expect(await getPlatformIdentityStatus(w.deps, userId)).toMatchObject({
+      verified: true,
+      status: "verified",
+      provider: "manual",
+      sourceContext: "ajo",
+    });
+
+    // Simulate a later decision with a distinct persisted creation timestamp.
+    w.advance(1);
+    await recordPlatformIdentityDecision(
+      w.deps,
+      staff,
+      userId,
+      "rejected",
+      "Identity details did not match the supporting evidence.",
+      "trader",
+    );
+    expect(await getPlatformIdentityStatus(w.deps, userId)).toMatchObject({
+      verified: false,
+      status: "rejected",
+      provider: "manual",
+      sourceContext: "trader",
+    });
+    expect(w.store.all("audit").filter((r) => r.action.startsWith("platform_identity_"))).toHaveLength(2);
+  });
+
+  it("reports an expired shared identity as expired rather than verified", async () => {
+    const userId = uid(94);
+    w.store.seedAccount(userId, "expired-identity-member");
+
+    await recordPlatformIdentityDecision(
+      w.deps,
+      staff,
+      userId,
+      "verified",
+      "Identity document and liveness evidence reviewed by TRC admin.",
+      "connections",
+    );
+    expect(await getPlatformIdentityStatus(w.deps, userId)).toMatchObject({
+      status: "verified",
+      verified: true,
+    });
+
+    w.advance((VERIFICATION_VALID_DAYS + 1) * DAY);
+    expect(await getPlatformIdentityStatus(w.deps, userId)).toMatchObject({
+      status: "expired",
+      verified: false,
+    });
+  });
+
+  it("requires an independent admin reason and prevents self-verification", async () => {
+    const userId = uid(93);
+    w.store.seedAccount(userId, "self-review-member");
+    await expect(
+      recordPlatformIdentityDecision(w.deps, staff, userId, "verified", "", "connections"),
+    ).rejects.toMatchObject({ code: "reason_required" });
+    await expect(
+      recordPlatformIdentityDecision(w.deps, { id: userId, role: "clan_admin" }, userId, "verified", "self", "connections"),
+    ).rejects.toMatchObject({ code: "self_verification_forbidden" });
+    expect(w.store.all("verifications")).toHaveLength(0);
   });
 
   it("verification expires after a year", async () => {

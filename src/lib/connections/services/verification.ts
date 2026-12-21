@@ -6,7 +6,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { fail } from "../settings";
 import { StoreConflictError } from "../store";
-import type { VerificationRow, VerificationStatus } from "../types";
+import type { VerificationRow, VerificationStatus, VerificationSourceContext } from "../types";
 import { DAY_MS, type Deps } from "./deps";
 import { requireViewer } from "./facts";
 import { enqueueProfileEvent } from "./jobs";
@@ -82,22 +82,160 @@ export function mapDiditStatus(s: string): VerificationStatus {
 
 const TERMINAL = new Set<VerificationStatus>(["verified", "rejected", "failed", "expired"]);
 
-export async function startVerification(deps: Deps, userId: string, callbackUrl: string) {
-  await requireViewer(deps, userId);
+export async function startVerification(
+  deps: Deps,
+  userId: string,
+  callbackUrl: string,
+  sourceContext: VerificationSourceContext = "connections",
+) {
+  // Connections users must have an active Connections profile. Ajo and Trader
+  // reuse the same platform identity proof without requiring a Connections
+  // profile to be created first.
+  if (sourceContext === "connections") {
+    await requireViewer(deps, userId);
+  } else if (!(await deps.store.one("accounts", { id: userId }))) {
+    return fail(404, "account_not_found", "Your TRC account could not be found.");
+  }
+
   const now = deps.now();
-  const rows = await deps.store.select("verifications", { userId });
-  if (rows.some((r) => r.status === "verified" && (r.expiresAt == null || r.expiresAt > now))) return fail(409, "already_verified", "You are already verified");
+  const rows = await deps.store.select("verifications", { userId }, {
+    order: ["createdAt", "desc"],
+    limit: 10,
+  });
+  const latest = rows[0] ?? null;
+  if (latest?.status === "verified" && (latest.expiresAt == null || latest.expiresAt > now)) {
+    return fail(409, "already_verified", "Your TRC identity is already verified across the platform.");
+  }
+  if (latest?.status === "manual_review") {
+    return fail(409, "manual_review_pending", "Your identity is already with the TRC admin review team.");
+  }
+  // A still-live pending session is reused when the member enters another TRC
+  // product. This prevents duplicate Didit checks and repeated document capture.
+  if (
+    latest?.provider === "didit" &&
+    latest.status === "pending" &&
+    latest.providerSessionId &&
+    latest.providerSessionUrl &&
+    now - latest.createdAt < DAY_MS
+  ) {
+    return { url: latest.providerSessionUrl, sessionId: latest.providerSessionId, reused: true };
+  }
+
   if (!deps.didit || !deps.didit.configured()) {
-    return fail(503, "verification_unavailable", "Automated verification is not available yet. You can request a manual review instead.");
+    return fail(503, "verification_unavailable", "Automated identity verification is not available yet. You can request an admin review instead.");
   }
   await enforceRate(deps, userId, "verification_start", 5, DAY_MS);
-  const s = await deps.didit.createSession({ userId, callbackUrl });
+  const session = await deps.didit.createSession({ userId, callbackUrl });
   await deps.store.insert("verifications", {
-    userId, provider: "didit", step: "identity_liveness", status: "pending", providerSessionId: s.sessionId, providerEventId: null,
-    verifiedAt: null, expiresAt: null, reviewerId: null, decisionReason: null, evidenceRef: null, createdAt: now, updatedAt: now,
+    userId,
+    provider: "didit",
+    step: "identity_liveness",
+    status: "pending",
+    providerSessionId: session.sessionId,
+    providerSessionUrl: session.url,
+    providerEventId: null,
+    sourceContext,
+    verifiedAt: null,
+    expiresAt: null,
+    reviewerId: null,
+    decisionReason: null,
+    evidenceRef: null,
+    createdAt: now,
+    updatedAt: now,
   });
-  await audit(deps, { id: userId }, "verification_started", "verification", s.sessionId, { provider: "didit" });
-  return { url: s.url };
+  await audit(deps, { id: userId }, "platform_identity_verification_started", "verification", session.sessionId, {
+    provider: "didit",
+    sourceContext,
+  });
+  return { url: session.url, sessionId: session.sessionId, reused: false };
+}
+
+/** Current account-level identity decision shared by Connections, Ajo and Trader. */
+export async function getPlatformIdentityStatus(deps: Deps, userId: string) {
+  const rows = await deps.store.select("verifications", { userId }, {
+    order: ["createdAt", "desc"],
+    limit: 1,
+  });
+  const latest = rows[0] ?? null;
+  if (!latest) {
+    return { status: null, verified: false, provider: null, sourceContext: null, verifiedAt: null, expiresAt: null, decisionReason: null };
+  }
+  const expired =
+    latest.status === "verified" &&
+    latest.expiresAt != null &&
+    latest.expiresAt <= deps.now();
+  const verified = latest.status === "verified" && !expired;
+  return {
+    status: expired ? "expired" : latest.status,
+    verified,
+    provider: latest.provider,
+    sourceContext: latest.sourceContext ?? "connections",
+    verifiedAt: latest.verifiedAt,
+    expiresAt: latest.expiresAt,
+    decisionReason: latest.decisionReason,
+  };
+}
+
+/** Admin fallback writes the same account-level record regardless of which TRC desk initiated it. */
+export async function recordPlatformIdentityDecision(
+  deps: Deps,
+  actor: { id: string; role: string },
+  targetUserId: string,
+  decision: "verified" | "rejected",
+  reason: string,
+  sourceContext: VerificationSourceContext,
+  evidenceRef?: string | null,
+) {
+  const target = needUuid(targetUserId, "targetUserId");
+  if (target === actor.id) return fail(403, "self_verification_forbidden", "Administrators cannot verify their own identity.");
+  const note = text(reason, 300);
+  if (!note) return fail(400, "reason_required", "A reason is required for an admin identity decision.");
+  if (!(await deps.store.one("accounts", { id: target }))) {
+    return fail(404, "account_not_found", "The target TRC account was not found.");
+  }
+
+  const now = deps.now();
+  const row = await deps.store.insert("verifications", {
+    userId: target,
+    provider: "manual",
+    step: "identity_liveness",
+    status: decision,
+    providerSessionId: null,
+    providerSessionUrl: null,
+    providerEventId: null,
+    sourceContext,
+    verifiedAt: decision === "verified" ? now : null,
+    expiresAt: decision === "verified" ? now + VERIFICATION_VALID_DAYS * DAY_MS : null,
+    reviewerId: actor.id,
+    decisionReason: note,
+    evidenceRef: evidenceRef ? text(evidenceRef, 120) || null : null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await audit(deps, actor, `platform_identity_${decision}`, "verification", row.id, {
+    sourceContext,
+    reason: note,
+    evidenceRef: row.evidenceRef,
+  });
+  await deps.notifier.notify({
+    recipientId: target,
+    kind: "connections",
+    title: decision === "verified" ? "Your TRC identity is verified" : "Your TRC identity review was declined",
+    body: decision === "verified"
+      ? "Your identity verification is now recognised across Connections, Ajo and Trader."
+      : "TRC Operations could not approve your identity verification. Please contact support or submit updated evidence.",
+    url: sourceContext === "ajo" ? "/ajo" : sourceContext === "trader" ? "/traders/apply" : "/connections/profile",
+    contextType: "platform_identity_verification",
+    contextId: row.id,
+  });
+  return {
+    id: row.id,
+    status: row.status,
+    verified: decision === "verified",
+    sourceContext,
+    verifiedAt: row.verifiedAt,
+    expiresAt: row.expiresAt,
+  };
 }
 
 async function applyStatus(deps: Deps, rec: VerificationRow, status: VerificationStatus, patch: Partial<VerificationRow>) {

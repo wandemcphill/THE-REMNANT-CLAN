@@ -91,9 +91,14 @@ export async function POST(request: Request) {
       }
       case "ATTEST_VERIFICATION": {
         requireAjoAdminForIntervention(actor);
+        const reason = String(body.reason || "").trim();
+        if (!reason) {
+          throw new AjoDomainError("VERIFICATION_REASON_REQUIRED", "A review reason is required.", 400);
+        }
         const verification = await service.verificationAdapter.submitOpsAttestation({
           targetUserId: String(body.targetUserId || ""),
           actorOpsUserId: actor.userId,
+          actorOpsRole: actor.clanRole,
           status: body.status === "REJECTED" ? "REJECTED" : "VERIFIED",
           source:
             body.source === "BVN_NIN_ATTESTED"
@@ -101,6 +106,7 @@ export async function POST(request: Request) {
               : body.source === "TRC_ADMIN"
                 ? "TRC_ADMIN"
                 : "AJO_LIVENESS",
+          reason,
           opaqueVaultRef:
             typeof body.opaqueVaultRef === "string" ? body.opaqueVaultRef : undefined,
         });
