@@ -170,7 +170,7 @@ export async function buildBoxerRig(params: {
 
   const [baseGltf, glovesGltf] = await Promise.all([
     loadBoxingGlb(baseUrl),
-    loadGlbCached("/assets/boxing/cosmetics/gloves_pack.glb"),
+    loadBoxingGlb("/assets/boxing/cosmetics/gloves_pack.glb"),
   ]);
 
   const clonedModel = SkeletonUtils.clone(baseGltf.scene);
@@ -323,7 +323,7 @@ export async function buildBoxerRig(params: {
       : HAIR_ASSET_PATHS[params.appearance.hairId];
   if (hairUrl && headBone) {
     try {
-      const hairGltf = await loadGlbCached(hairUrl);
+      const hairGltf = await loadBoxingGlb(hairUrl);
       const hairClone = hairGltf.scene.clone();
       hairClone.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -352,7 +352,7 @@ export async function buildBoxerRig(params: {
   let robeGroup: THREE.Object3D | null = null;
   if (params.loadEntranceRobe && params.appearance.entranceOutfit === "royal_robe" && primarySkeleton) {
     try {
-      const robeGltf = await loadGlbCached("/assets/boxing/cosmetics/entrance_robe.glb");
+      const robeGltf = await loadBoxingGlb("/assets/boxing/cosmetics/entrance_robe.glb");
       const robeClone = SkeletonUtils.clone(robeGltf.scene);
       robeClone.traverse((o) => {
         const sm = o as THREE.SkinnedMesh;
