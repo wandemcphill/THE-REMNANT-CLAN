@@ -149,6 +149,35 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(mixamoTiming.impactDelayMs).toBeLessThan(500);
   });
 
+  it("plays body reactions for aimed ribs/body combinations and uppercuts", () => {
+    const profile = { fightingStyle: "slugger" as const, stance: "orthodox" as const, equippedTechniques: [] as string[] };
+    const combo = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_combo_body_long",
+      outcome: "heavy_hit",
+      attackerTargetIsBody: true,
+    });
+    const uppercut = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_uppercut_right",
+      outcome: "clean_hit",
+      attackerTargetIsBody: true,
+    });
+    const head = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_uppercut_right",
+      outcome: "heavy_hit",
+      attackerTargetIsBody: false,
+    });
+
+    expect(combo.receiverCue.descriptor.clipName).toBe("m2m_hit_chest");
+    expect(uppercut.receiverCue.descriptor.clipName).toBe("m2m_hit_chest");
+    expect(head.receiverCue.descriptor.clipName).toBe("m2m_hit_knockback");
+  });
+
   it("validates that all registered boxing clips exist in the selected animation pack", () => {
     const core = Object.values(CLIP_CATALOGUE)
       .filter((entry) => entry.pack === "core")
