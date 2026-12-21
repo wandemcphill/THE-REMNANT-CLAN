@@ -1,3 +1,4 @@
+import { BOXING_MIXAMO_SKILLS } from "./mixamo-skill-catalog";
 import type {
   AttributeGroupKey,
   BoxerBodyType,
@@ -230,6 +231,8 @@ export interface TechniqueDefinition {
   damageMultiplier: number;
   speedMultiplier: number;
   shopItemId?: string;
+  /** Exact retargeted clip ID from the supplied Mixamo archive. */
+  mixamoClipName?: string;
 }
 
 export const TECHNIQUE_CATALOG: Record<string, TechniqueDefinition> = {
@@ -441,6 +444,70 @@ export const TECHNIQUE_CATALOG: Record<string, TechniqueDefinition> = {
     shopItemId: "tech_liver_rip_combo",
   },
 };
+
+/**
+ * Premium move/defence/footwork actions are unlocked on an individual fighter.
+ * These entries are generated from the exact categorized 97-file archive;
+ * reactions, knockdowns, recoveries, idles and walk cycles remain system clips.
+ */
+const MIXAMO_SKILL_ACTIONS: Record<string, {
+  category: TechniqueDefinition["category"];
+  clipKey: string;
+  staminaCost: number;
+  damageMultiplier: number;
+  speedMultiplier: number;
+}> = {
+  "4_punch_combo": { category: "combo", clipKey: "attack_combo", staminaCost: 22, damageMultiplier: 1.48, speedMultiplier: 0.92 },
+  "8_combo_punch": { category: "combo", clipKey: "attack_combo", staminaCost: 30, damageMultiplier: 1.7, speedMultiplier: 0.78 },
+  "body_jab_cross_long": { category: "combo", clipKey: "attack_combo", staminaCost: 25, damageMultiplier: 1.42, speedMultiplier: 0.88 },
+  "body_jab_cross_medium": { category: "combo", clipKey: "attack_combo", staminaCost: 20, damageMultiplier: 1.28, speedMultiplier: 0.95 },
+  "body_jab_cross_short": { category: "combo", clipKey: "attack_combo", staminaCost: 17, damageMultiplier: 1.16, speedMultiplier: 1.04 },
+  "high_left_block": { category: "defense", clipKey: "blocking_high_left", staminaCost: 6, damageMultiplier: 1, speedMultiplier: 1.05 },
+  "high_left_pivot": { category: "footwork", clipKey: "pivot_left", staminaCost: 7, damageMultiplier: 1, speedMultiplier: 1.12 },
+  "high_right_block": { category: "defense", clipKey: "blocking_high_right", staminaCost: 6, damageMultiplier: 1, speedMultiplier: 1.05 },
+  "high_right_pivot": { category: "footwork", clipKey: "pivot_right", staminaCost: 7, damageMultiplier: 1, speedMultiplier: 1.12 },
+  "hook_to_body": { category: "punch", clipKey: "attack_body_left", staminaCost: 14, damageMultiplier: 1.23, speedMultiplier: 0.98 },
+  "jab_cross_long": { category: "combo", clipKey: "attack_combo", staminaCost: 24, damageMultiplier: 1.42, speedMultiplier: 0.9 },
+  "long_body_lead_jab": { category: "punch", clipKey: "attack_body_left", staminaCost: 10, damageMultiplier: 1.12, speedMultiplier: 1.1 },
+  "long_hook_punch_to_body": { category: "punch", clipKey: "attack_body_right", staminaCost: 17, damageMultiplier: 1.36, speedMultiplier: 0.88 },
+  "long_hook_punch_to_the_head": { category: "punch", clipKey: "attack_hook_right", staminaCost: 18, damageMultiplier: 1.4, speedMultiplier: 0.86 },
+  "long_left_side_step": { category: "footwork", clipKey: "strafing_left", staminaCost: 5, damageMultiplier: 1, speedMultiplier: 1.15 },
+  "long_right_side_step": { category: "footwork", clipKey: "strafing_right", staminaCost: 5, damageMultiplier: 1, speedMultiplier: 1.15 },
+  "low_left_block": { category: "defense", clipKey: "blocking_low_left", staminaCost: 6, damageMultiplier: 1, speedMultiplier: 1.05 },
+  "low_left_pivot": { category: "footwork", clipKey: "pivot_left", staminaCost: 7, damageMultiplier: 1, speedMultiplier: 1.12 },
+  "low_right_block": { category: "defense", clipKey: "blocking_low_right", staminaCost: 6, damageMultiplier: 1, speedMultiplier: 1.05 },
+  "low_right_pivot": { category: "footwork", clipKey: "pivot_right", staminaCost: 7, damageMultiplier: 1, speedMultiplier: 1.12 },
+  "medium_jab_cross_to_the_head": { category: "combo", clipKey: "attack_combo", staminaCost: 20, damageMultiplier: 1.28, speedMultiplier: 0.96 },
+  "medium_left_side_step": { category: "footwork", clipKey: "strafing_left", staminaCost: 4, damageMultiplier: 1, speedMultiplier: 1.08 },
+  "medium_right_side_step": { category: "footwork", clipKey: "strafing_right", staminaCost: 4, damageMultiplier: 1, speedMultiplier: 1.08 },
+  "mid_body_jab": { category: "punch", clipKey: "attack_body_left", staminaCost: 8, damageMultiplier: 1.08, speedMultiplier: 1.12 },
+  "mid_hook_punch_to_the_body": { category: "punch", clipKey: "attack_body_left", staminaCost: 13, damageMultiplier: 1.2, speedMultiplier: 1 },
+  "mid_hook_punch_to_the_head": { category: "punch", clipKey: "attack_hook_left", staminaCost: 14, damageMultiplier: 1.23, speedMultiplier: 0.98 },
+  "short_hook_punch_to_body": { category: "punch", clipKey: "attack_body_left", staminaCost: 11, damageMultiplier: 1.15, speedMultiplier: 1.04 },
+  "short_jab_cross": { category: "combo", clipKey: "attack_combo", staminaCost: 16, damageMultiplier: 1.16, speedMultiplier: 1.08 },
+  "uppercut_to_the_body": { category: "punch", clipKey: "attack_uppercut_right", staminaCost: 16, damageMultiplier: 1.3, speedMultiplier: 0.95 },
+  "zombie_punching": { category: "combo", clipKey: "attack_combo", staminaCost: 18, damageMultiplier: 1.22, speedMultiplier: 0.88 },
+};
+
+for (const skill of BOXING_MIXAMO_SKILLS) {
+  if (skill.tier !== "good" && skill.tier !== "exquisite") continue;
+  const action = MIXAMO_SKILL_ACTIONS[skill.animationId];
+  if (!action) throw new Error("Missing combat action mapping for premium Mixamo skill " + skill.animationId);
+  const id = "tech_" + skill.animationId;
+  TECHNIQUE_CATALOG[id] = {
+    id,
+    name: skill.name,
+    category: action.category,
+    description: skill.name + " — " + skill.impact.replaceAll("_", " ") + " Mixamo technique.",
+    preferredStyles: ["out_boxer", "slugger", "swarmer", "counter_puncher", "boxer_puncher"],
+    clipKey: action.clipKey,
+    staminaCost: action.staminaCost,
+    damageMultiplier: action.damageMultiplier,
+    speedMultiplier: action.speedMultiplier,
+    shopItemId: id,
+    mixamoClipName: "trc-boxing-mixamo/" + skill.animationId,
+  };
+}
 
 /**
  * Universal boxing basics are granted to every new fighter, independent of
