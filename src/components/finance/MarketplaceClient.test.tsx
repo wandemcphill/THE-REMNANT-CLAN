@@ -148,7 +148,7 @@ describe("MarketplaceClient", () => {
     });
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open your orders" })
+      screen.getByRole("link", { name: "Open order & contact vendor" })
     ).toBeInTheDocument();
   });
 
