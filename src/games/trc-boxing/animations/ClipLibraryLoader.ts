@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { CLIP_CATALOGUE, mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import { CLIP_CATALOGUE, MIXAMO_PACK_ID, mixamoMappedClipNames, mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import { loadBoxingGlb } from "../characters/BoxingGlbCache";
 
 export function missingCatalogueClipNames(
   availableClipNames: readonly string[],
@@ -44,6 +45,18 @@ export class BoxingClipLibrary {
     if (missing.length > 0) {
       throw new Error(`Boxing core animation pack is missing required clips: ${missing.join(", ")}`);
     }
+
+    // The generated Ara male GLB doubles as the Mixamo clip container. It is
+    // shared with FighterRigBuilder, so the mesh/texture is fetched and decoded once.
+    const mixamoGltf = await loadBoxingGlb("/assets/boxing/characters/boxer_male_ara.glb");
+    const mixamoClips = mixamoGltf.animations.filter((clip) => clip.name.startsWith(`${MIXAMO_PACK_ID}/`));
+    if (mixamoClips.length > 0) {
+      for (const clip of mixamoClips) this.baseClips.set(clip.name, clip);
+      const missingMixamo = mixamoMappedClipNames().filter((name) => !this.baseClips.has(name));
+      if (missingMixamo.length > 0) {
+        throw new Error(`Ara Mixamo boxing import is incomplete; missing mapped clips: ${missingMixamo.join(", ")}`);
+      }
+    }
   }
 
   async ensureShowcaseLoaded(): Promise<void> {
@@ -65,8 +78,10 @@ export class BoxingClipLibrary {
     return this.showcaseLoading;
   }
 
-  getClip(clipName: string, mirrorForSouthpaw: boolean): THREE.AnimationClip | null {
-    const base = this.baseClips.get(clipName);
+  getClip(clipName: string, mirrorForSouthpaw: boolean, preferredClipName?: string): THREE.AnimationClip | null {
+    const base =
+      (preferredClipName ? this.baseClips.get(preferredClipName) : undefined) ??
+      this.baseClips.get(clipName);
     if (!base) return null;
     if (!mirrorForSouthpaw) return base;
 
