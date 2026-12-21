@@ -37,6 +37,9 @@ export function TraderSettlementEditor({
       ? initialSettlement.wallet_tag
       : ""
   );
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    typeof initialSettlement.whatsapp_number === "string" ? initialSettlement.whatsapp_number : ""
+  );
   const [tiktokHandle, setTiktokHandle] = useState(
     typeof initialSettlement.tiktok_handle === "string"
       ? initialSettlement.tiktok_handle
@@ -82,6 +85,7 @@ export function TraderSettlementEditor({
           account_name: accountName.trim() || null,
           wallet_tag: walletTag.trim() || null,
           tiktok_handle: tiktokHandle.trim() || null,
+          whatsapp_number: whatsappNumber.trim() || null,
           city: city.trim() || null,
           instructions: instructions.trim() || null,
         },
@@ -93,7 +97,7 @@ export function TraderSettlementEditor({
       }
       setNotice({
         tone: "success",
-        message: "Settlement details and TikTok delivery handle updated.",
+        message: "Settlement details, WhatsApp contact and TikTok delivery handle updated.",
       });
       router.refresh();
     } catch (err) {
@@ -143,6 +147,10 @@ export function TraderSettlementEditor({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+          WhatsApp Number (international format) *
+          <input className="mt-1 trc-field min-h-11" type="tel" inputMode="tel" autoComplete="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+2348012345678" />
+        </label>
         <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
           TikTok @Handle (for TikTok Coin orders)
           <input
@@ -210,6 +218,8 @@ export function TraderSettlementEditor({
           placeholder="Optional payment memo or transfer verification instructions"
         />
       </label>
+
+      <p className="text-[11px] text-[var(--trc-ink-muted)]">Your WhatsApp number is shared only with the counterparty after an order is opened. It is not shown on your public trader card.</p>
 
       <button
         type="submit"
