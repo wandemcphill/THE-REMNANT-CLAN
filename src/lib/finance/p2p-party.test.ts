@@ -118,6 +118,8 @@ describe("offer payment method", () => {
   it("normalizes WhatsApp phones and generates a prefilled chat URL", () => {
     expect(normalizeWhatsAppNumber("+234 801-234-5678")).toBe("2348012345678");
     expect(normalizeWhatsAppNumber("08012345678")).toBe("2348012345678");
+    expect(normalizeWhatsAppNumber("2348012345678")).toBe("2348012345678");
+    expect(normalizeWhatsAppNumber("8012345678")).toBe("");
     expect(normalizeWhatsAppNumber("00971812345678")).toBe("971812345678");
     expect(normalizeWhatsAppNumber("123")).toBe("");
     expect(whatsappChatUrl("+2348012345678", "Hello trader")).toBe(
