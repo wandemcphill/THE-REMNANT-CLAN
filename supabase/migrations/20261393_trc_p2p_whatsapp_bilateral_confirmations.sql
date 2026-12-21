@@ -361,7 +361,7 @@ returns public.trc_p2p_orders
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := (select auth.uid());
   v_order public.trc_p2p_orders;
@@ -419,7 +419,7 @@ begin
 
   return v_order;
 end;
-$;
+$$;
 
 
 create or replace function public.trc_p2p_confirm_release(p_order_id uuid)
@@ -427,7 +427,7 @@ returns public.trc_p2p_orders
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := (select auth.uid());
   v_order public.trc_p2p_orders;
@@ -540,7 +540,7 @@ begin
 
   return v_order;
 end;
-$;
+$$;
 
 
 -- One party confirms the fiat action; escrow is released only after the other party confirms too.
