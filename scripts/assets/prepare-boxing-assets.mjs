@@ -3,7 +3,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { NodeIO } from "@gltf-transform/core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC = path.join(ROOT, "public");
@@ -51,13 +50,30 @@ const assets = [
   },
 ];
 
-function validateGlb(buffer, name) {
+function readGlbJson(buffer, name) {
   if (buffer.byteLength < 32) throw new Error(`${name}: file is unexpectedly small`);
   if (buffer.toString("ascii", 0, 4) !== "glTF") throw new Error(`${name}: invalid GLB magic`);
   if (buffer.readUInt32LE(4) !== 2) throw new Error(`${name}: expected glTF binary version 2`);
   if (buffer.readUInt32LE(8) !== buffer.byteLength) throw new Error(`${name}: GLB header length mismatch`);
-  const jsonLength = buffer.readUInt32LE(12);
-  const json = JSON.parse(buffer.toString("utf8", 20, 20 + jsonLength).trim());
+
+  let offset = 12;
+  while (offset + 8 <= buffer.byteLength) {
+    const chunkLength = buffer.readUInt32LE(offset);
+    const chunkType = buffer.readUInt32LE(offset + 4);
+    const chunkStart = offset + 8;
+    const chunkEnd = chunkStart + chunkLength;
+    if (chunkEnd > buffer.byteLength) throw new Error(`${name}: GLB chunk exceeds file length`);
+    if (chunkType === 0x4e4f534a) {
+      const source = buffer.toString("utf8", chunkStart, chunkEnd).replace(/\\0+$/g, "").trim();
+      return JSON.parse(source);
+    }
+    offset = chunkEnd;
+  }
+  throw new Error(`${name}: GLB JSON chunk is missing`);
+}
+
+function validateGlb(buffer, name) {
+  const json = readGlbJson(buffer, name);
   if (!Array.isArray(json.meshes) || json.meshes.length === 0) throw new Error(`${name}: no mesh found`);
 }
 
@@ -103,18 +119,31 @@ async function ensureAsset(asset) {
 
 async function validateBoxingFighter(required) {
   const model = path.join(PUBLIC, "assets/boxing/characters/boxer_male_ara.glb");
+  let buffer;
   try {
-    await fs.access(model);
-  } catch {
-    if (required) throw new Error("The approved TRC MMA fighter GLB is missing. Run npm run boxing:mixamo-import using the committed source archives.");
-    console.warn("[boxing-assets] The combined 104-clip MMA fighter is not present yet; skipping local predev validation.");
-    return;
+    buffer = await fs.readFile(model);
+  } catch (error) {
+    if (error?.code === "ENOENT" && !required) {
+      console.warn("[boxing-assets] The combined 104-clip MMA fighter is not present yet; skipping local predev validation.");
+      return;
+    }
+    if (error?.code === "ENOENT") {
+      throw new Error("The approved TRC MMA fighter GLB is missing. Run npm run boxing:mixamo-import using the committed source archives.");
+    }
+    throw error;
   }
 
-  const doc = await new NodeIO().read(model);
-  const gltf = doc.getRoot();
-  const skins = gltf.listSkins();
-  const joints = new Set(skins.flatMap((skin) => skin.listJoints().map((joint) => joint.getName())));
+  // Parse the GLB's standard JSON chunk directly. Runtime prebuilds run in
+  // production installs where devDependencies (including gltf-transform) are
+  // intentionally omitted, so this validation must use only Node built-ins.
+  const gltf = readGlbJson(buffer, path.basename(model));
+  const nodes = Array.isArray(gltf.nodes) ? gltf.nodes : [];
+  const skins = Array.isArray(gltf.skins) ? gltf.skins : [];
+  const joints = new Set(
+    skins.flatMap((skin) => (Array.isArray(skin.joints) ? skin.joints : [])
+      .map((nodeIndex) => nodes[nodeIndex]?.name)
+      .filter(Boolean)),
+  );
   const expectedBones = [
     "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
     "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
@@ -126,12 +155,13 @@ async function validateBoxingFighter(required) {
   }
 
   const prefix = "trc-boxing-mixamo/";
-  const clips = gltf.listAnimations().filter((animation) => animation.getName().startsWith(prefix));
+  const animations = Array.isArray(gltf.animations) ? gltf.animations : [];
+  const clips = animations.filter((animation) => typeof animation.name === "string" && animation.name.startsWith(prefix));
   if (clips.length !== 104) {
     throw new Error("Expected exactly 104 Mixamo clips (97 boxing + 7 celebrations), found " + clips.length + ".");
   }
-  const ids = clips.map((animation) => animation.getName().slice(prefix.length));
-  const byId = new Map(clips.map((animation) => [animation.getName().slice(prefix.length), animation]));
+  const ids = clips.map((animation) => animation.name.slice(prefix.length));
+  const byId = new Map(clips.map((animation) => [animation.name.slice(prefix.length), animation]));
   if (new Set(ids).size !== 104) throw new Error("The Mixamo animation pack contains duplicate clip IDs.");
 
   const checks = [
@@ -145,7 +175,11 @@ async function validateBoxingFighter(required) {
     for (const id of clipIds) {
       const clip = byId.get(id);
       if (!clip) throw new Error("The approved MMA fighter is missing its " + label + " clip " + id + ".");
-      const targets = new Set(clip.listChannels().map((channel) => channel.getTargetNode()?.getName()).filter(Boolean));
+      const targets = new Set(
+        (Array.isArray(clip.channels) ? clip.channels : [])
+          .map((channel) => nodes[channel.target?.node]?.name)
+          .filter(Boolean),
+      );
       if (!expectedTargets.some((bone) => targets.has(bone))) {
         throw new Error("The " + label + " clip " + id + " has no expected skeletal channels.");
       }
