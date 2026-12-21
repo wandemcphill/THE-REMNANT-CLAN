@@ -488,7 +488,12 @@ declare
  v_txn jsonb;
  v_txn_id uuid;
 begin
- if not exists (select 1 from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway') then
+ if not exists (select 1 from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway')
+    and coalesce((
+      select p.balance from public.trc_coin_accounts a
+      left join public.trc_coin_balance_projections p on p.account_id=a.id
+      where a.code='platform:trc_coin:treasury'
+    ),0) >= 50000 then
    perform set_config('trc.finance_rpc','1',true);
    v_txn := public.trc_coin_post_transaction(jsonb_build_object(
      'reference','community-giveaway-cash:oba-nimlan-50000-trc-sponsored-giveaway',
@@ -520,6 +525,8 @@ begin
      50000,5,10000,
      'platform_cash','HOST-RECEIVED-OBA-NIMLAN-50000-NGN',v_txn_id,'open'
    );
+ elsif not exists (select 1 from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway') then
+   raise notice 'OBA NIMLAN giveaway seed deferred: platform treasury has less than 50,000 TRC Coin; fund the treasury before opening the campaign.';
  end if;
 end;
-$$;
+$;
