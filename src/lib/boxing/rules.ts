@@ -442,6 +442,29 @@ export const TECHNIQUE_CATALOG: Record<string, TechniqueDefinition> = {
   },
 };
 
+/**
+ * Universal boxing basics are granted to every new fighter, independent of
+ * their style. Style-specific starters are added on top of this foundation.
+ */
+export const UNIVERSAL_STARTER_TECHNIQUE_IDS = [
+  "tech_snap_jab",
+  "tech_long_cross",
+  "tech_tight_hook",
+  "tech_body_rip",
+  "tech_high_guard",
+  "tech_parry_guard",
+  "tech_peek_a_boo_bob",
+  "tech_tight_uppercut",
+  "tech_slip_counter",
+] as const;
+
+export function getFighterStarterTechniqueIds(style: FightingStyle): string[] {
+  return [...new Set([
+    ...UNIVERSAL_STARTER_TECHNIQUE_IDS,
+    ...FIGHTING_STYLE_INFO[style].starterTechniqueIds,
+  ])];
+}
+
 export function clampAttribute(val: number): number {
   return Math.max(MIN_ATTRIBUTE_VALUE, Math.min(MAX_ATTRIBUTE_VALUE, Math.round(val)));
 }
