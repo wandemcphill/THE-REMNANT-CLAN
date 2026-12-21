@@ -355,6 +355,9 @@ try {
   const disputeEvidence = (
     await admin.query("select status,evidence_json from public.trc_p2p_disputes where order_id=$1", [disputeOrder.id])
   ).rows[0];
+  const disputedOrderStatus = (
+    await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
+  ).rows[0].status;
   const orderStatusAfterDispute = (
     await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
   ).rows[0].status;
