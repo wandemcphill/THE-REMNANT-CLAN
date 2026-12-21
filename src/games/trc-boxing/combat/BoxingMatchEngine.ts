@@ -30,6 +30,7 @@ import {
   findBestTargetTechniqueIndex,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
+  resolveDirectionalGuardZone,
   type UpperBodyZone,
 } from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
@@ -464,19 +465,7 @@ export class BoxingMatchEngine {
         ) as CombatStateName;
         const cue = resolveFighterClip(actor.profile, defState, actor.attrs.handSpeed);
         if (preferredMixamoClipName) cue.descriptor = { ...cue.descriptor, mixamoClipName: preferredMixamoClipName };
-        const zone = tech.clipKey.includes("high")
-          ? tech.clipKey.endsWith("_left")
-            ? "face_left"
-            : tech.clipKey.endsWith("_right")
-              ? "face_right"
-              : requestedZone.startsWith("face") ? requestedZone : "face_left"
-          : tech.clipKey.endsWith("_left")
-            ? "ribs_left"
-            : tech.clipKey.endsWith("_right")
-              ? "ribs_right"
-              : requestedZone.startsWith("ribs") || requestedZone === "solar_plexus"
-                ? requestedZone
-                : "ribs_left";
+        const zone = resolveDirectionalGuardZone(tech.clipKey, requestedZone);
         actor.skillGuardZone = zone;
         actor.skillGuardUntil = this.simTime + 0.48;
         this.playCue(actor, cue, true);
