@@ -20,7 +20,8 @@
   "modifiers": {
     "armslegs/upperarm-shoulder-muscle": 0.75,
     "armslegs/upperarm-shoulder-muscle:decr|incr": 0.75,
-    "neck/neck-trans:down|up": 0
+    "neck/neck-trans:down|up": 0,
+    "neck/neck-scale-horiz": 0.5
   },
   "skin": "auto",
   "skinTint": "#ffffff",
