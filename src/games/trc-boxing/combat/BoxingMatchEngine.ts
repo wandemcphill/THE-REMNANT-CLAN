@@ -26,6 +26,13 @@ import type {
   BoxingMatchResultSubmission,
 } from "../integration/TrcBoxingBridge";
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
+import {
+  findBestTargetTechniqueIndex,
+  isBodyTargetZone,
+  isUpperBodyZoneGuarded,
+  type UpperBodyZone,
+} from "./TargetingAssist";
+export type { UpperBodyZone } from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
 import {
   applyPunchFatigue,
@@ -49,8 +56,6 @@ export type AttackActionKey =
   | "technique_0"
   | "technique_1"
   | "technique_2";
-
-export type UpperBodyZone = "face_left" | "face_right" | "ribs_left" | "ribs_right" | "solar_plexus";
 
 export interface HudSnapshot {
   playerTargetZone: UpperBodyZone;
@@ -359,37 +364,17 @@ export class BoxingMatchEngine {
     this.playerMovementAssist = enabled;
   }
 
-  private zoneIsBody(zone: UpperBodyZone): boolean {
-    return zone === "ribs_left" || zone === "ribs_right" || zone === "solar_plexus";
-  }
-
   private chooseTargetedAttack(zone: UpperBodyZone): AttackActionKey {
-    const bodyTarget = this.zoneIsBody(zone);
-    const candidates = this.player.profile.equippedTechniques
-      .map((id, index) => ({ id, index, skill: TECHNIQUE_CATALOG[id] }))
-      .filter(({ skill }) => {
-        if (!skill || (skill.category !== "punch" && skill.category !== "combo")) return false;
-        const clip = (skill.mixamoClipName ?? "").toLowerCase();
-        const isBodySkill = /body|rib|liver|stomach/.test(clip) ||
-          /body|rib|liver|stomach/.test(skill.id) ||
-          skill.clipKey.includes("body");
-        return bodyTarget ? isBodySkill : !isBodySkill;
-      })
-      .filter(({ skill }) => skill && this.player.stamina >= skill.staminaCost * 0.72)
-      .map(({ index, skill }) => {
-        const powerFit = 0.7 + (this.player.attrs.power / 100) * 0.55;
-        const comboFit = skill!.category === "combo"
-          ? 0.72 + (this.player.attrs.combinationFlow / 100) * 0.56
-          : 1;
-        const staminaFit = Math.max(0.35, this.player.stamina / 100);
-        return {
-          index,
-          score: skill!.damageMultiplier * powerFit * comboFit * staminaFit * skill!.speedMultiplier,
-        };
-      })
-      .sort((a, b) => b.score - a.score);
-    if (candidates.length) return `technique_${candidates[0].index}` as AttackActionKey;
-    return bodyTarget ? "body_hook_left" : "jab";
+    const bestSlot = findBestTargetTechniqueIndex({
+      equippedTechniqueIds: this.player.profile.equippedTechniques,
+      techniques: TECHNIQUE_CATALOG,
+      targetZone: zone,
+      power: this.player.attrs.power,
+      combinationFlow: this.player.attrs.combinationFlow,
+      stamina: this.player.stamina,
+    });
+    if (bestSlot !== null) return `technique_${bestSlot}` as AttackActionKey;
+    return isBodyTargetZone(zone) ? "body_hook_left" : "jab";
   }
 
   private updatePlayerAutoAttack(): void {
@@ -447,7 +432,7 @@ export class BoxingMatchEngine {
     let baseDamage = 6.5;
     let staminaDamage = 4;
     let reach = 1.48;
-    let isBody = this.zoneIsBody(requestedZone);
+    let isBody = isBodyTargetZone(requestedZone);
     let preferredMixamoClipName: string | undefined;
 
     if (action.startsWith("technique_")) {
@@ -723,14 +708,14 @@ export class BoxingMatchEngine {
       return;
     }
 
-    const heldRegionalGuard =
-      defender.side === "player"
-        ? defender.guardZones.includes(s.targetZone) ||
-          (this.guardHeld && defender.guard > 12 && s.targetZone.startsWith("face"))
-        : this.simTime < defender.aiGuardUntil && defender.guardZones.includes(s.targetZone);
-    const skillTimedGuard =
-      this.simTime < defender.skillGuardUntil && defender.skillGuardZone === s.targetZone;
-    const defenderIsGuarding = heldRegionalGuard || skillTimedGuard;
+    const defenderIsGuarding = isUpperBodyZoneGuarded({
+      targetZone: s.targetZone,
+      heldGuardZones: defender.guardZones,
+      faceGuardHeld: defender.side === "player" && this.guardHeld && defender.guard > 12,
+      cpuGuardActive: defender.side !== "cpu" || this.simTime < defender.aiGuardUntil,
+      skillGuardZone: defender.skillGuardZone,
+      skillGuardActive: this.simTime < defender.skillGuardUntil,
+    });
 
     const chinRes = 0.72 + ((100 - defender.attrs.chinResistance) / 100) * 0.45;
     const bodyRes = 0.72 + ((100 - defender.attrs.bodyDurability) / 100) * 0.45;
