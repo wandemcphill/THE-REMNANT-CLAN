@@ -40,7 +40,8 @@ try{
   giveaway=made.rows[0].r.giveaway_id;
  }
  const reserve=(await admin.query("select balance from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id=p.account_id where a.code='platform:trc_coin:sponsored_giveaway_pool'")).rows[0].balance;
- pass("cash-backed seed funds 50,000 TRC Coin pool",Number(reserve)>=50000,JSON.stringify(made.rows[0].r));
+ const campaign=(await admin.query("select prize_pool,winner_count,prize_per_winner,funding_source from public.trc_sponsored_giveaways where id=$1",[giveaway])).rows[0];
+ pass("cash-backed seed funds 50,000 TRC Coin pool",Number(reserve)>=50000 && Number(campaign.prize_pool)===50000 && Number(campaign.winner_count)===5 && Number(campaign.prize_per_winner)===10000 && campaign.funding_source==="platform_cash",JSON.stringify(campaign));
  const first=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
  for(const id of entrants.slice(1)) await auth(id,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));
  const replay=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
