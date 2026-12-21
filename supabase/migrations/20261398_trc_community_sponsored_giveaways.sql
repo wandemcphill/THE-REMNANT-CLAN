@@ -305,3 +305,73 @@ end;
 $$;
 revoke all on function public.trc_sponsored_giveaway_admin_update(uuid,text,text) from public,anon;
 grant execute on function public.trc_sponsored_giveaway_admin_update(uuid,text,text) to authenticated;
+
+
+-- Member-funded campaigns are held for platform review before entries open.
+alter table public.trc_sponsored_giveaways drop constraint if exists trc_sponsored_giveaways_status_check;
+alter table public.trc_sponsored_giveaways add constraint trc_sponsored_giveaways_status_check
+ check (status in ('draft','pending_review','open','paused','drawing','completed','cancelled'));
+drop policy if exists trc_sponsored_giveaways_public_read on public.trc_sponsored_giveaways;
+create policy trc_sponsored_giveaways_public_read on public.trc_sponsored_giveaways
+ for select to anon, authenticated
+ using (status in ('open','paused','drawing','completed') or sponsor_user_id=auth.uid() or (select private.is_admin()));
+
+create or replace function public.trc_sponsored_giveaway_create(p_payload jsonb)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+ v_uid uuid := auth.uid();
+ v_title text := nullif(trim(p_payload->>'title'),'');
+ v_slug text := lower(regexp_replace(coalesce(nullif(trim(p_payload->>'slug'),''), gen_random_uuid()::text), '[^a-z0-9-]+','-','g'));
+ v_sponsor text := nullif(trim(p_payload->>'sponsor_name'),'');
+ v_pool numeric(24,4) := round((p_payload->>'prize_pool')::numeric,4);
+ v_winners integer := (p_payload->>'winner_count')::integer;
+ v_each numeric(24,4);
+ v_txn jsonb;
+ v_txn_id uuid;
+ v_id uuid;
+begin
+ if v_uid is null then raise exception 'Sign in required'; end if;
+ if v_title is null or v_sponsor is null then raise exception 'Title and sponsor name are required'; end if;
+ if v_pool is null or v_pool < 20000 then raise exception 'Minimum sponsorship is 20,000 TRC Coin'; end if;
+ if v_winners is null or v_winners < 1 or v_winners > 100 then raise exception 'Winner count must be between 1 and 100'; end if;
+ if mod(v_pool * 10000, v_winners) <> 0 then raise exception 'Prize pool must divide evenly across the selected winners'; end if;
+ v_each := v_pool / v_winners;
+ perform public.trc_coin_ensure_member_classifications(v_uid);
+ perform set_config('trc.finance_rpc','1',true);
+ v_txn := public.trc_coin_post_transaction(jsonb_build_object(
+   'reference','community-giveaway-fund:'||v_slug,
+   'idempotency_key','community-giveaway-fund:'||v_slug,
+   'reason','sponsored_giveaway_funding',
+   'source_tag','community_sponsored_giveaway',
+   'actor_user_id',v_uid,
+   'metadata',jsonb_build_object('sponsor_name',v_sponsor,'slug',v_slug),
+   'postings',jsonb_build_array(
+     jsonb_build_object('account_code','user:'||v_uid::text||':trc_coin','amount',-v_pool,'reason','community_giveaway_sponsorship'),
+     jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',v_pool,'reason','community_giveaway_reserve')
+   )
+ ));
+ v_txn_id := (v_txn->>'transaction_id')::uuid;
+ insert into public.trc_sponsored_giveaways(slug,title,description,sponsor_name,sponsor_user_id,sponsor_image_url,prize_pool,winner_count,prize_per_winner,funding_source,funding_transaction_id,created_by,status)
+ values (v_slug,v_title,coalesce(p_payload->>'description',''),v_sponsor,v_uid,nullif(p_payload->>'sponsor_image_url',''),v_pool,v_winners,v_each,'member_wallet',v_txn_id,v_uid,'pending_review')
+ returning id into v_id;
+ return jsonb_build_object('giveaway_id',v_id,'slug',v_slug,'prize_pool',v_pool,'winner_count',v_winners,'prize_per_winner',v_each,'status','pending_review');
+end;
+$$;
+
+create or replace function public.trc_sponsored_giveaway_admin_review(p_giveaway_id uuid,p_approve boolean)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare v_uid uuid := auth.uid(); v_status text;
+begin
+ if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
+ update public.trc_sponsored_giveaways
+ set status=case when p_approve then 'open' else 'cancelled' end,updated_at=now()
+ where id=p_giveaway_id and status='pending_review'
+ returning status into v_status;
+ if not found then raise exception 'Giveaway is not awaiting review'; end if;
+ return jsonb_build_object('giveaway_id',p_giveaway_id,'status',v_status);
+end;
+$$;
+revoke all on function public.trc_sponsored_giveaway_admin_review(uuid,boolean) from public,anon;
+grant execute on function public.trc_sponsored_giveaway_admin_review(uuid,boolean) to authenticated;
