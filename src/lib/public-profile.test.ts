@@ -117,7 +117,7 @@ describe("public profile column classification", () => {
     const m1 = sql20261249.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
     const m2 = sql20261293.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
     const m3 = sql20261401.match(
-      /grant select \(([\s\S]*?)\) on (?:table )?public\.profiles to anon(?:,\s*authenticated)?;/i,
+      /grant select \(([^)]*)\) on (?:table )?public\.profiles to anon(?:,\s*authenticated)?;/i,
     );
     expect(m1).not.toBeNull();
     expect(m2).not.toBeNull();
