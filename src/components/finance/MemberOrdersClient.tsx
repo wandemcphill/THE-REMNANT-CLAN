@@ -860,8 +860,15 @@ export function MemberOrdersClient({
                 )
               ) : null}
 
-              {customerCanDispute(order.status) ? (
+              {canOpenDispute ? (
                 <div className="max-w-lg space-y-2 border-t border-[var(--trc-border)] pt-3">
+                  <p className="text-[11px] text-[var(--trc-ink-muted)]">Only attach receipts or screenshots when opening a dispute. Normal TRC Coin trades do not require proof uploads.</p>
+                  <label className="trc-btn-quiet inline-flex items-center gap-1.5 px-3 text-xs cursor-pointer">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{uploadingFor === order.id ? "Uploading…" : uploadedProofByOrder[order.id] ? "Evidence attached ✓" : "Attach evidence for admin"}</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" disabled={uploadingFor === order.id}
+                      onChange={(e) => { const file=e.target.files?.[0]; e.target.value=""; if(file) void uploadProofFile(order.id,"dispute",file); }} />
+                  </label>
                   <label className="block text-xs text-[var(--trc-ink-muted)]">
                     Dispute reason (if payment or coin delivery stalls)
                     <input
@@ -875,6 +882,12 @@ export function MemberOrdersClient({
                       }
                     />
                   </label>
+                  <label className="block text-xs text-[var(--trc-ink-muted)]">
+                    Evidence note (optional)
+                    <textarea className={fieldClass} rows={2} value={proofs[order.id] || ""}
+                      onChange={(e)=>setProofs(prev=>({...prev,[order.id]:e.target.value}))}
+                      placeholder="Add a short explanation for the admin reviewer." />
+                  </label>
                   <button
                     type="button"
                     disabled={busy === order.id}
@@ -884,6 +897,8 @@ export function MemberOrdersClient({
                     Open dispute
                   </button>
                 </div>
+              ) : order.status === "payment_confirming" && disputeWaitMs > 0 ? (
+                <p className="text-[11px] text-[var(--trc-ink-muted)]">Dispute access opens after the five-minute confirmation grace period. Remaining: {Math.ceil(disputeWaitMs / 1000)} seconds.</p>
               ) : null}
 
               {order.status === "disputed" ? (
