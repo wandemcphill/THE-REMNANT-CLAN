@@ -4,9 +4,9 @@
   "private": true,
   "description": "The Remnant Clan (TRC) — Official Digital Headquarters for Mumcy Imisi's Community",
   "scripts": {
-    "predev": "node scripts/assets/generate-boxing-fighter.mjs",
-    "prebuild": "node scripts/assets/generate-boxing-fighter.mjs",
-    "pretest": "node scripts/assets/generate-boxing-fighter.mjs",
+    "predev": "node scripts/assets/prepare-boxing-assets.mjs",
+    "prebuild": "node scripts/assets/prepare-boxing-assets.mjs",
+    "pretest": "node scripts/assets/prepare-boxing-assets.mjs",
     "dev": "next dev --webpack",
     "dev:turbo": "next dev --turbopack",
     "dev:local": "node scripts/dev-local.mjs",
@@ -23,6 +23,7 @@
     "japa:pilot": "node scripts/japa/pilot.mjs",
     "japa:register-inherited": "node scripts/japa/register-inherited.mjs",
     "japa:verify": "node scripts/japa/verify-runtime.mjs",
+    "boxing:mixamo-import": "node scripts/assets/prepare-boxing-assets.mjs --force-mixamo",
     "assets:audit": "node scripts/assets/audit-game-assets.mjs",
     "assets:verify-browser": "node scripts/assets/verify-browser-assets.mjs"
   },
