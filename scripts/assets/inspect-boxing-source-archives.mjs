@@ -10,9 +10,9 @@ for (const file of [boxingZip, celebrationsZip, rigZip]) {
   if (!file || !fs.existsSync(file)) throw new Error(`Missing source archive: ${file ?? "(argument not supplied)"}`);
 }
 const io = new NodeIO();
-function describeGlb(name, bytes) {
+async function describeGlb(name, bytes) {
   try {
-    const doc = io.readBinary(new Uint8Array(bytes));
+    const doc = await io.readBinary(new Uint8Array(bytes));
     const root = doc.getRoot();
     const skins = root.listSkins().map((skin) => ({
       name: skin.getName(),
@@ -32,7 +32,7 @@ function describeGlb(name, bytes) {
     return { name, bytes: bytes.length, parseError: error instanceof Error ? error.message : String(error) };
   }
 }
-function inspectZip(file, label) {
+async function inspectZip(file, label) {
   const entries = unzipSync(new Uint8Array(fs.readFileSync(file)));
   const names = Object.keys(entries).filter((name) => entries[name]?.length > 0);
   const fbxs = names.filter((name) => /\.fbx$/i.test(name));
@@ -46,18 +46,18 @@ function inspectZip(file, label) {
     fbxFiles: fbxs.map((name) => path.basename(name)),
     glbCount: glbs.length,
     gltfCount: gltf.length,
-    models: glbs.map((name) => describeGlb(name, entries[name])),
+    models: await Promise.all(glbs.map((name) => describeGlb(name, entries[name]))),
     gltfFiles: gltf,
     otherTopLevel: names.filter((name) => !/\.(fbx|glb|gltf)$/i.test(name)).slice(0, 40),
   };
 }
 const report = {
   generatedAt: new Date().toISOString(),
-  archives: [
+  archives: await Promise.all([
     inspectZip(boxingZip, "boxing-skills"),
     inspectZip(celebrationsZip, "celebrations"),
     inspectZip(rigZip, "fighter-rig-package"),
-  ],
+  ]),
 };
 const output = path.join(process.cwd(), "boxing-source-report.json");
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
