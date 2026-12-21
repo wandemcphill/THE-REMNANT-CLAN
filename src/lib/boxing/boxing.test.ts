@@ -7,11 +7,73 @@ import {
   EQUALISED_ATTRIBUTES,
   MAX_ATTRIBUTE_VALUE,
   calculateUpgradeCost,
+  getFighterStarterTechniqueIds,
+  TECHNIQUE_CATALOG,
+  UNIVERSAL_STARTER_TECHNIQUE_IDS,
 } from "./rules";
+import { DEFAULT_BOXING_CATALOG } from "./catalog";
+import { BOXING_MIXAMO_SKILLS, BOXING_SKILL_COUNTS } from "./mixamo-skill-catalog";
 import { createMemoryBoxingService } from "./service";
 import { validateCreateFighterInput, validateRecordMatchInput } from "./validation";
 
 describe("TRC Boxing Championship — persistence, ownership, training, shop & assets", () => {
+  it("classifies all 97 Mixamo clips and prices only good/exquisite player skills", () => {
+    expect(BOXING_SKILL_COUNTS.total).toBe(97);
+    expect(BOXING_MIXAMO_SKILLS).toHaveLength(97);
+    expect(new Set(BOXING_MIXAMO_SKILLS.map((skill) => skill.sourceFile)).size).toBe(97);
+    expect(new Set(BOXING_MIXAMO_SKILLS.map((skill) => skill.animationId)).size).toBe(97);
+    expect(BOXING_SKILL_COUNTS.good + BOXING_SKILL_COUNTS.exquisite).toBe(30);
+    expect(BOXING_MIXAMO_SKILLS.filter((skill) => skill.tier === "system").every((skill) => skill.priceTrc === 0)).toBe(true);
+
+    const premium = BOXING_MIXAMO_SKILLS.filter((skill) => skill.tier === "good" || skill.tier === "exquisite");
+    expect(premium.every((skill) => skill.priceTrc >= 1000 && skill.priceTrc <= 5000)).toBe(true);
+    for (const skill of premium) {
+      const id = `tech_${skill.animationId}`;
+      expect(TECHNIQUE_CATALOG[id]?.mixamoClipName).toBe(`trc-boxing-mixamo/${skill.animationId}`);
+      const shopItem = DEFAULT_BOXING_CATALOG.find((item) => item.id === id);
+      expect(shopItem?.priceTrc).toBe(skill.priceTrc);
+    }
+
+    const celebrations = DEFAULT_BOXING_CATALOG.filter(
+      (item) => item.category === "animation" && item.subType === "victory_dance",
+    );
+    for (const id of [
+      "anim_victory_fist_pump",
+      "anim_celebration_groove",
+      "anim_celebration_backflip",
+      "anim_celebration_bboy_hip_hop_move",
+      "anim_celebration_house_dancing",
+      "anim_celebration_moonwalk",
+      "anim_celebration_robot_hip_hop_dance",
+      "anim_celebration_silly_dancing",
+      "anim_celebration_tai_chi_dance",
+    ]) {
+      expect(DEFAULT_BOXING_CATALOG.find((item) => item.id === id)?.priceTrc).toBe(500);
+    }
+    expect(celebrations.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it("grants every new fighter the common basic boxing kit plus their style starters", async () => {
+    const { service } = createMemoryBoxingService();
+    const parsed = validateCreateFighterInput({
+      name: "Basic Skills Boxer",
+      gender: "male",
+      bodyType: "welter_athletic",
+      heightCm: 178,
+      fightingStyle: "out_boxer",
+      stance: "orthodox",
+    });
+    if (!parsed.ok) throw new Error(parsed.error);
+    const fighter = await service.createFighter("starter-skill-member", parsed.data);
+    const owned = new Set(fighter.ownedTechniques.map((skill) => skill.techniqueId));
+    for (const skillId of UNIVERSAL_STARTER_TECHNIQUE_IDS) {
+      expect(owned.has(skillId)).toBe(true);
+    }
+    for (const skillId of getFighterStarterTechniqueIds("out_boxer")) {
+      expect(owned.has(skillId)).toBe(true);
+    }
+    expect(fighter.equippedTechniques.length).toBeLessThanOrEqual(fighter.maxTechniqueSlots);
+  });
   it("enforces max 3 saved fighters per member, CRUD, and slot reuse on delete", async () => {
     const { service } = createMemoryBoxingService();
     const userA = "user-alpha";
