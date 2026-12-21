@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { CLIP_CATALOGUE, mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import {
+  CLIP_CATALOGUE,
+  MIXAMO_PACK_ID,
+  mixamoMappedClipNames,
+  mirrorClipForSouthpaw,
+} from "./AnimationCatalogue";
 import { missingCatalogueClipNames } from "./ClipLibraryLoader";
 import {
   ALL_SUPPORTED_MOVES,
@@ -48,6 +53,47 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(blockedExchange.receiverCue.descriptor.clipName).toBe("bx_rope_a_dope");
 
     expect(ALL_SUPPORTED_MOVES.length).toBeGreaterThanOrEqual(35);
+  });
+
+  it("maps punches, defence, hit reactions, knockdowns and recovery to real Mixamo pack IDs", () => {
+    expect(MIXAMO_PACK_ID).toBe("trc-boxing-mixamo");
+    const mapped = mixamoMappedClipNames();
+    expect(mapped.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(mapped).size).toBe(mapped.length);
+
+    for (const key of [
+      "jab_fast",
+      "jab_snap",
+      "cross_straight",
+      "cross_power",
+      "hook_left",
+      "hook_right",
+      "uppercut_right",
+      "body_hook_left",
+      "body_hook_right",
+      "punch_combo",
+      "guard_ara",
+      "guard_m2m",
+      "slip_left",
+      "slip_right",
+      "pivot_left",
+      "pivot_right",
+      "hit_head",
+      "hit_left",
+      "hit_right",
+      "hit_body",
+      "hit_knockback",
+      "knockdown",
+      "get_up",
+      "recovery_shakeoff",
+    ]) {
+      expect(CLIP_CATALOGUE[key]?.mixamoClipName, key).toMatch(/^trc-boxing-mixamo\//);
+    }
+
+    expect(CLIP_CATALOGUE.jab_fast.mixamoClipName).toBe("trc-boxing-mixamo/long_head_jab");
+    expect(CLIP_CATALOGUE.guard_ara.mixamoClipName).toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
+    expect(CLIP_CATALOGUE.knockdown.mixamoClipName).toBe("trc-boxing-mixamo/knocked_out_falling_on_back");
+    expect(CLIP_CATALOGUE.get_up.mixamoClipName).toBe("trc-boxing-mixamo/getting_up_from_back");
   });
 
   it("validates that all registered boxing clips exist in the selected animation pack", () => {
