@@ -40,7 +40,8 @@ jobs:
         run: |
           npx ara3d --version
           npx ara3d pack --help
-          npx ara3d export --help\n      - name: Inspect supplied FBX archives and embedded GLB rigs
+          npx ara3d export --help
+      - name: Inspect supplied FBX archives and embedded GLB rigs
         run: |
           node scripts/assets/inspect-boxing-source-archives.mjs \
             "source-assets/BOXING SKILLS.zip" \
