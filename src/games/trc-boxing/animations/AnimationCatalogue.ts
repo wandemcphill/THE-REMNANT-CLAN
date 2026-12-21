@@ -43,6 +43,7 @@ export type CombatMoveType =
   | "victory_dance";
 
 export const MIXAMO_PACK_ID = "trc-boxing-mixamo";
+export const MIXAMO_EXPECTED_CLIP_COUNT = 97;
 const mixamoClip = (id: string) => `${MIXAMO_PACK_ID}/${id}`;
 
 export interface ClipDescriptor {
