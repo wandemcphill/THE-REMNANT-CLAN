@@ -67,7 +67,7 @@ describe("TRC Boxing target-zone combat assist", () => {
   it("filters moves by stamina before scoring power and combination strength", () => {
     const techniques = {
       fast_body: skill("fast_body", "punch", "attack_body_left", 5, 1.1, 1.2),
-      heavy_body_combo: skill("heavy_body_combo", "combo", "attack_combo", 24, 2.2, 0.95),
+      heavy_body_combo: skill("heavy_body_combo", "combo", "attack_combo_body", 24, 2.2, 0.95),
     };
     const equipped = ["fast_body", "heavy_body_combo"];
 
