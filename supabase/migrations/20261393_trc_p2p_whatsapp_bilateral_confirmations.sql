@@ -573,18 +573,18 @@ begin
  if v_uid is null then raise exception 'sign in required'; end if;
  select * into v_order from public.trc_p2p_orders where id=p_order_id for update;
  if not found then raise exception 'order not found'; end if;
+
+ v_fiat_sender := case when v_order.direction='user_buys' then v_order.customer_user_id else v_order.trader_user_id end;
+ v_fiat_receiver := case when v_order.direction='user_buys' then v_order.trader_user_id else v_order.customer_user_id end;
+ if v_uid not in (v_fiat_sender,v_fiat_receiver) then
+   raise exception 'Only the two order participants can confirm payment';
+ end if;
  if v_order.asset_unit<>'trc_coin' then
    raise exception 'Use the existing TikTok Coin delivery confirmation for TikTok Coin orders';
  end if;
  if v_order.status='released' then return v_order; end if;
  if v_order.status not in ('payment_pending','payment_confirming') then
    raise exception 'This order cannot accept payment confirmations in its current state';
- end if;
-
- v_fiat_sender := case when v_order.direction='user_buys' then v_order.customer_user_id else v_order.trader_user_id end;
- v_fiat_receiver := case when v_order.direction='user_buys' then v_order.trader_user_id else v_order.customer_user_id end;
- if v_uid not in (v_fiat_sender,v_fiat_receiver) then
-   raise exception 'Only the two order participants can confirm payment';
  end if;
  if v_order.status='payment_pending'
    and v_order.payment_window_expires_at is not null
