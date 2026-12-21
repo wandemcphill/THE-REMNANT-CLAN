@@ -18,6 +18,7 @@ import { NodeIO } from "@gltf-transform/core";
 
 const root = process.cwd();
 const sourceZip = path.join(root, "scripts/assets/source/boxing/BOXING SKILLS.zip");
+const celebrationsZip = path.join(root, "scripts/assets/source/boxing/CELEBRATIONS.zip");
 const modelPath = path.join(root, "public/assets/boxing/characters/boxer_male_ara.glb");
 const force = process.argv.includes("--force");
 const PACK_ID = "trc-boxing-mixamo";
@@ -83,42 +84,61 @@ const fail = (message) => {
   process.exit(1);
 };
 
-if (!fs.existsSync(sourceZip)) {
-  console.log("[boxing-mixamo] Private source ZIP not present; keeping the existing character/clip assets.");
-  console.log(`[boxing-mixamo] Put the 97-file archive at: ${path.relative(root, sourceZip)}`);
+if (!fs.existsSync(sourceZip) || !fs.existsSync(celebrationsZip)) {
+  console.log("[boxing-mixamo] Private source archives not present; keeping the existing character/clip assets.");
+  console.log(`[boxing-mixamo] Put the boxing archive at: ${path.relative(root, sourceZip)}`);
+  console.log(`[boxing-mixamo] Put the seven-celebration archive at: ${path.relative(root, celebrationsZip)}`);
   process.exit(0);
 }
 if (!fs.existsSync(modelPath)) fail("The Ara male base model is missing. Run the boxing asset preparation step first.");
 
 const existing = await new NodeIO().read(modelPath).catch(() => null);
 const existingMixamo = existing?.getRoot().listAnimations().filter((a) => a.getName().startsWith(`${PACK_ID}/`)) ?? [];
-if (!force && existingMixamo.length >= 97) {
+if (!force && existingMixamo.length >= 104) {
   console.log(`[boxing-mixamo] Existing character already contains ${existingMixamo.length} Mixamo clips; skipping.`);
   process.exit(0);
 }
 
-const zipBytes = new Uint8Array(fs.readFileSync(sourceZip));
-const entries = unzipSync(zipBytes);
-const fbxEntries = Object.entries(entries)
+const unzipFbx = (zipPath) => Object.entries(unzipSync(new Uint8Array(fs.readFileSync(zipPath))))
   .filter(([name, data]) => name.toLowerCase().endsWith(".fbx") && data.length > 0)
   .map(([name, data]) => ({ name: path.basename(name), data }));
+const fbxEntries = unzipFbx(sourceZip);
+const celebrationEntries = unzipFbx(celebrationsZip);
 if (fbxEntries.length !== 97) {
   fail(`Expected all 97 boxing FBX exports, found ${fbxEntries.length}. Check that you used BOXING SKILLS.zip.`);
 }
+if (celebrationEntries.length !== 7) {
+  fail(`Expected all seven celebration FBX exports, found ${celebrationEntries.length}. Check that you used CELEBRATIONS.zip.`);
+}
 const duplicateNames = fbxEntries.map((x) => x.name).filter((name, i, all) => all.indexOf(name) !== i);
-if (duplicateNames.length) fail(`Archive contains duplicate FBX filenames: ${[...new Set(duplicateNames)].join(", ")}`);
+if (duplicateNames.length) fail(`Boxing archive contains duplicate FBX filenames: ${[...new Set(duplicateNames)].join(", ")}`);
+const expectedCelebrationIds = [
+  "celebration_backflip",
+  "celebration_bboy_hip_hop_move",
+  "celebration_house_dancing",
+  "celebration_moonwalk",
+  "celebration_robot_hip_hop_dance",
+  "celebration_silly_dancing",
+  "celebration_tai_chi_dance",
+];
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "trc-boxing-mixamo-"));
 const inputDir = path.join(tempRoot, "fbx");
+const boxingDir = path.join(inputDir, "boxing");
+const celebrationsDir = path.join(inputDir, "celebrations");
 const outputDir = path.join(tempRoot, "retargeted");
-fs.mkdirSync(inputDir, { recursive: true });
+fs.mkdirSync(boxingDir, { recursive: true });
+fs.mkdirSync(celebrationsDir, { recursive: true });
 fs.mkdirSync(outputDir, { recursive: true });
 try {
-  for (const item of fbxEntries) fs.writeFileSync(path.join(inputDir, item.name), item.data);
+  for (const item of fbxEntries) fs.writeFileSync(path.join(boxingDir, item.name), item.data);
+  for (const item of celebrationEntries) {
+    fs.writeFileSync(path.join(celebrationsDir, `Celebration - ${item.name}`), item.data);
+  }
 
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
   const args = [
-    "exec", "--", "ara3d", "retarget", inputDir,
+    "exec", "--", "ara3d", "retarget", boxingDir, celebrationsDir,
     "--model", modelPath,
     "--formats", "glb",
     "--name", "TRC Boxing Mixamo",
@@ -126,7 +146,7 @@ try {
     "--save-pack",
     "--out", outputDir,
   ];
-  console.log("[boxing-mixamo] Retargeting the 97 Mixamo FBX files to the Ara male rig...");
+  console.log("[boxing-mixamo] Retargeting 97 boxing moves and seven celebrations to the Ara male rig...");
   const result = spawnSync(npm, args, {
     cwd: root,
     env: process.env,
@@ -145,13 +165,14 @@ try {
 
   const pack = JSON.parse(fs.readFileSync(packFiles[0], "utf8"));
   if (pack.id !== PACK_ID) throw new Error(`Expected pack id ${PACK_ID}, Ara generated ${pack.id}`);
-  if ((pack.animations ?? []).length !== 97) {
-    throw new Error(`Expected all 97 Mixamo animations in the pack, Ara imported ${(pack.animations ?? []).length}. The import is incomplete; inspect skipped-file reasons before shipping.`);
+  if ((pack.animations ?? []).length !== 104) {
+    throw new Error(`Expected 104 retargeted animations (97 boxing + 7 celebrations), Ara imported ${(pack.animations ?? []).length}. The import is incomplete; inspect skipped-file reasons before shipping.`);
   }
   const packIds = new Set((pack.animations ?? []).map((a) => a.id));
   const missingPackIds = expectedIds.filter((id) => !packIds.has(id));
-  if (missingPackIds.length) {
-    throw new Error(`Ara did not import all action-critical FBX files: ${missingPackIds.join(", ")}`);
+  const missingCelebrationIds = expectedCelebrationIds.filter((id) => !packIds.has(id));
+  if (missingPackIds.length || missingCelebrationIds.length) {
+    throw new Error(`Ara did not import all required clips. Boxing: ${missingPackIds.join(", ") || "OK"}. Celebrations: ${missingCelebrationIds.join(", ") || "OK"}.`);
   }
 
   const outGlb = outputGlbs[0];
@@ -159,14 +180,14 @@ try {
   const rootDoc = doc.getRoot();
   const animations = rootDoc.listAnimations();
   const mixamoAnimations = animations.filter((animation) => animation.getName().startsWith(`${PACK_ID}/`));
-  if (mixamoAnimations.length !== 97) {
-    throw new Error(`Combined GLB must contain all 97 Mixamo clips; found ${mixamoAnimations.length}.`);
+  if (mixamoAnimations.length !== 104) {
+    throw new Error(`Combined GLB must contain all 104 Mixamo clips (97 boxing + 7 celebrations); found ${mixamoAnimations.length}.`);
   }
   const glbIds = new Set(mixamoAnimations.map((animation) => animation.getName().slice(PACK_ID.length + 1)));
   const missingInGlb = [...packIds].filter((id) => !glbIds.has(id));
   if (missingInGlb.length) throw new Error(`Combined GLB lost imported clips: ${missingInGlb.join(", ")}`);
   const byName = new Map(animations.map((animation) => [animation.getName(), animation]));
-  const missingGlb = expectedIds
+  const missingGlb = [...expectedIds, ...expectedCelebrationIds]
     .map((id) => `${PACK_ID}/${id}`)
     .filter((name) => !byName.has(name));
   if (missingGlb.length) throw new Error(`Combined GLB is missing mapped clips: ${missingGlb.join(", ")}`);
@@ -206,8 +227,9 @@ try {
   fs.renameSync(targetPath, modelPath);
 
   console.log("[boxing-mixamo] VALIDATION PASSED");
-  console.log(`[boxing-mixamo] Source FBX files: ${fbxEntries.length} (all unique exports)`);
-  console.log(`[boxing-mixamo] Ara imported clips: ${pack.animations.length}/97`);
+  console.log(`[boxing-mixamo] Boxing source FBX files: ${fbxEntries.length} (all unique exports)`);
+  console.log(`[boxing-mixamo] Celebration source FBX files: ${celebrationEntries.length}`);
+  console.log(`[boxing-mixamo] Ara imported clips: ${pack.animations.length}/104`);
   console.log(`[boxing-mixamo] Combined GLB clips: ${animations.length}`);
   console.log(`[boxing-mixamo] Critical mapped clips verified: ${expectedIds.length}`);
   console.log(`[boxing-mixamo] Punches, blocks/dodges, hit reactions, knockdown and recovery all have rig channels.`);
