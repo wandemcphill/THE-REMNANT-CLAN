@@ -319,7 +319,9 @@ try {
     [disputeOrder.id]
   );
   await admin.query("begin");
+  await admin.query("set local role service_role");
   await admin.query("select set_config('request.jwt.claim.role','service_role',true)");
+  await admin.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ role: "service_role" })]);
   await admin.query("select public.trc_p2p_expire_due_orders(50)");
   await admin.query("commit");
   const statusAfterExpiryWorker = (
