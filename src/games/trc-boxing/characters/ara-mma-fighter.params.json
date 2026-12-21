@@ -1,0 +1,92 @@
+{
+  "name": "The MMA Fighter",
+  "seed": 1,
+  "gender": 1,
+  "age": 0.5,
+  "muscle": 0.95,
+  "weight": 0.82,
+  "height": 0.76,
+  "proportions": 0.82,
+  "attractiveness": 0.5,
+  "makeup": 0,
+  "lipstick": "auto",
+  "eyeMakeup": "soft",
+  "browShave": "none",
+  "african": 0.86,
+  "asian": 0,
+  "caucasian": 0,
+  "breastSize": 0.82,
+  "breastFirmness": 0.79,
+  "modifiers": {
+    "armslegs/upperarm-shoulder-muscle": 0.75,
+    "armslegs/upperarm-shoulder-muscle:decr|incr": 0.75,
+    "neck/neck-trans:down|up": 0
+  },
+  "skin": "auto",
+  "skinTint": "#ffffff",
+  "eyes": "blackbrown",
+  "eyebrows": "eyebrow001",
+  "eyelashes": "eyelashes01",
+  "hair": "cornrows",
+  "hairTint": "#ffffff",
+  "hairColor": "#2a1e16",
+  "facialHair": "stubble",
+  "beardColor": "#241a13",
+  "tattoos": [
+    "sleeve_r"
+  ],
+  "tattooInk": "#1c2128",
+  "earrings": "none",
+  "earringMetal": "gold",
+  "outfit": "none",
+  "top": "none",
+  "jacket": "none",
+  "bottom": "resort_shorts",
+  "underwear": true,
+  "accessories": [],
+  "garmentStyles": {
+    "singlet": {
+      "pattern": "rib",
+      "color": "#202126"
+    },
+    "resort_shorts": {
+      "pattern": "solid",
+      "color": "#202126",
+      "color2": "#c9a227"
+    },
+    "sport_gloves": {
+      "pattern": "nappa",
+      "color": "#1c1d20",
+      "color2": "#35363a"
+    },
+    "sneakers": {
+      "pattern": "workwear",
+      "color": "#212429",
+      "color2": "#d8d9da"
+    }
+  },
+  "shoes": "shoes04",
+  "hat": "none",
+  "outfitTint": "#ffffff",
+  "outfitPattern": "as-made",
+  "detail": "high",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "T",
+  "animations": false,
+  "weapon": "none",
+  "carry": "none",
+  "vehicle": "none",
+  "vehicleStyle": {
+    "color": "#8a5535",
+    "accentColor": "#c7b293",
+    "seatColor": "#292827",
+    "finish": "satin",
+    "variant": "classic"
+  },
+  "expression": "neutral",
+  "faceShapes": true,
+  "speechShapes": true,
+  "teeth": "teeth_base",
+  "tongue": true
+}
