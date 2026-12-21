@@ -33,8 +33,6 @@ const expectedIds = [
   "hook_to_body",
   "long_hook_punch_to_body",
   "uppercut_to_the_body",
-  "hook_to_body",
-  "long_hook_punch_to_body",
   "4_punch_combo",
   "bouncing_fight_idle_with_guard_up",
   "high_center_block",
