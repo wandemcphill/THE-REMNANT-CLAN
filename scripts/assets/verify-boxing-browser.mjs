@@ -34,8 +34,8 @@ const HTML = '<!doctype html>\n' +
 'const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(3,5,6);scene.add(key);const fill=new THREE.DirectionalLight(0xc9dcff,1.1);fill.position.set(-4,2,-3);scene.add(fill);\n' +
 'const camera=new THREE.PerspectiveCamera(32,800/640,0.01,100);const loader=new GLTFLoader();\n' +
 'const gltf=await loader.loadAsync("/assets/boxing/characters/boxer_male_ara.glb");const model=gltf.scene;model.scale.setScalar(0.82);\n' +
-'const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());model.position.y-=bounds.min.y;scene.add(model);\n' +
-'camera.position.set(center.x+0.15,size.y*0.64,size.z*2.8+1.2);camera.lookAt(center.x,Math.max(0.9,size.y*0.47),0);renderer.render(scene,camera);\n' +
+'const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());model.position.y-=bounds.min.y;bounds.setFromObject(model);const sphere=bounds.getBoundingSphere(new THREE.Sphere());scene.add(model);\n' +
+'const fitDistance=sphere.radius/Math.sin(THREE.MathUtils.degToRad(camera.fov*0.5))*1.35;camera.position.set(sphere.center.x+0.08,sphere.center.y+0.08,sphere.center.z+fitDistance);camera.lookAt(sphere.center);renderer.render(scene,camera);\n' +
 'const skinnedMeshes=[];const bones=new Map();model.traverse(object=>{if(object.isSkinnedMesh){skinnedMeshes.push(object);for(const bone of object.skeleton.bones)if(!bones.has(bone.name))bones.set(bone.name,bone);}});\n' +
 'const prefix="trc-boxing-mixamo/";const packClips=gltf.animations.filter(clip=>clip.name.startsWith(prefix));\n' +
 'result.model={url:"/assets/boxing/characters/boxer_male_ara.glb",skinnedMeshes:skinnedMeshes.length,joints:bones.size,heightMeters:Number(size.y.toFixed(3)),clips:packClips.length,totalAnimations:gltf.animations.length};\n' +
