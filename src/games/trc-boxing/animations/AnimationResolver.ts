@@ -220,6 +220,10 @@ export function resolveSynchronizedExchange(params: {
   attackState: CombatStateName;
   outcome: StrikeOutcomeCategory;
   attackerHandSpeed?: number;
+  /** Duration of the resolved clip that will actually play on the attacker rig. */
+  attackerClipDurationSec?: number;
+  /** True when the preferred Mixamo clip was found and will be used. */
+  attackerClipIsMixamo?: boolean;
 }): ExchangeAnimationPair {
   const attackerCue = resolveFighterClip(
     params.attackerProfile,
@@ -252,9 +256,18 @@ export function resolveSynchronizedExchange(params: {
   }
 
   const receiverCue = resolveFighterClip(params.receiverProfile, receiverState, 70);
-  const impactFraction = attackerCue.descriptor.impactFraction ?? 0.45;
-  // Calibrated clip duration impact trigger (ms) accounting for attacker hand-speed scaling
-  const impactDelayMs = Math.round((impactFraction * 780) / attackerCue.handSpeedScalar);
+  const impactFraction =
+    (params.attackerClipIsMixamo ? attackerCue.descriptor.mixamoImpactFraction : undefined) ??
+    attackerCue.descriptor.impactFraction ??
+    0.45;
+  const clipDurationSec = Math.max(0.12, Math.min(6, params.attackerClipDurationSec ?? 0.78));
+  const playbackRate = Math.max(
+    0.1,
+    attackerCue.descriptor.timeScale * attackerCue.handSpeedScalar,
+  );
+  // Contact is scheduled against the selected animation's actual duration and
+  // the exact playback rate applied by BoxingMatchEngine.playCue().
+  const impactDelayMs = Math.round((impactFraction * clipDurationSec * 1000) / playbackRate);
 
   return {
     attackerCue,
