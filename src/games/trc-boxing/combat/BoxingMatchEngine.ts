@@ -407,7 +407,8 @@ export class BoxingMatchEngine {
     action: AttackActionKey,
     requestedZone: UpperBodyZone = actor.targetZone,
   ): void {
-    actor.targetZone = requestedZone;
+    let strikeTargetZone = requestedZone;
+    actor.targetZone = strikeTargetZone;
     // Defensive slips / weaves
     if (action === "slip_left" || action === "slip_right" || action === "bob_weave") {
       if (actor.stamina < 6) return;
@@ -432,7 +433,7 @@ export class BoxingMatchEngine {
     let baseDamage = 6.5;
     let staminaDamage = 4;
     let reach = 1.48;
-    let isBody = isBodyTargetZone(requestedZone);
+    let isBody = isBodyTargetZone(strikeTargetZone);
     let preferredMixamoClipName: string | undefined;
 
     if (action.startsWith("technique_")) {
@@ -565,12 +566,41 @@ export class BoxingMatchEngine {
       isBody = true;
     }
 
-    if (!action.startsWith("technique_") && isBody) {
-      // The target map must match the animation: straight punches become
-      // body hooks when the player deliberately aims below the chest line.
+    if (action.startsWith("technique_")) {
+      const slotIdx = Number(action.split("_")[1] ?? 0);
+      const selectedTechnique = TECHNIQUE_CATALOG[actor.profile.equippedTechniques[slotIdx] ?? ""];
+      const skillTargetsBody = selectedTechnique
+        ? /body|rib|liver|stomach/i.test(
+            `${selectedTechnique.id} ${selectedTechnique.clipKey} ${selectedTechnique.mixamoClipName ?? ""}`,
+          )
+        : false;
+      isBody = skillTargetsBody;
+      if (skillTargetsBody && !isBodyTargetZone(strikeTargetZone)) {
+        strikeTargetZone = "solar_plexus";
+      } else if (!skillTargetsBody && isBodyTargetZone(strikeTargetZone)) {
+        strikeTargetZone = "face_left";
+      }
+    } else if (isBody) {
+      // The target map must match the animation: attacks aimed below the chest
+      // line use a body strike, not a head punch with body-zone damage.
       if (action === "jab" || action === "hook_left") attackState = "attack_body_left";
-      else if (action === "cross" || action === "hook_right") attackState = "attack_body_right";
+      else if (action === "cross" || action === "hook_right" || action === "uppercut_right") {
+        attackState = "attack_body_right";
+      }
     }
+
+    const stateTargetsBody =
+      attackState === "attack_body_left" ||
+      attackState === "attack_body_right" ||
+      attackState === "attack_combo_body_long" ||
+      attackState === "attack_combo_body_medium" ||
+      attackState === "attack_combo_body_short" ||
+      attackState === "attack_body_jab_long";
+    if (stateTargetsBody && !isBodyTargetZone(strikeTargetZone)) {
+      strikeTargetZone = "solar_plexus";
+    }
+    isBody = stateTargetsBody || isBody;
+    actor.targetZone = strikeTargetZone;
 
     const fatigueFactor = actor.stamina < 18 ? 0.68 : 1.0;
     if (actor.stamina < baseCost * 0.6) {
@@ -671,7 +701,7 @@ export class BoxingMatchEngine {
       staminaDamage,
       reach,
       isBody,
-      targetZone: requestedZone,
+      targetZone: strikeTargetZone,
       isCounterBoosted,
     };
   }
