@@ -296,6 +296,8 @@ export const ALL_SUPPORTED_MOVES: readonly CombatMoveType[] = [
   "body_hook_right",
   "combo",
   "guard_high",
+  "block_high",
+  "block_low",
   "slip_left",
   "slip_right",
   "bob_weave",
