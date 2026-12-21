@@ -16,6 +16,17 @@ async function auth(userId,fn){
  try{await c.query("begin");await c.query("set local role authenticated");await c.query("select set_config('request.jwt.claim.sub',$1,true)",[userId]);await c.query("select set_config('request.jwt.claim.role','authenticated',true)");await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:userId,role:"authenticated"})]);const r=await fn(c);await c.query("commit");return r;}
  catch(e){await c.query("rollback").catch(()=>{});throw e;}finally{await c.end();}
 }
+async function postFromTreasury(destCode,amount,reason="test_fixture") {
+ const key=`seed-${randomUUID()}`;
+ const result=await admin.query(`with s as (select set_config('request.jwt.claim.role','service_role',true))
+   select public.trc_coin_post_transaction($1::jsonb) r from s`,[
+   JSON.stringify({idempotency_key:key,reference:`SEED-${key.slice(0,18)}`,reason,source_tag:"test_fixture",postings:[
+     {account_code:"platform:trc_coin:treasury",amount:-amount},
+     {account_code:destCode,amount}
+   ]})
+ ]);
+ return result.rows[0].r;
+}
 async function member(label,age=true,role="member"){
  const id=randomUUID();await admin.query("insert into auth.users(id,email) values($1,$2)",[id,`${label}-${id}@test.invalid`]);
  await admin.query("insert into public.profiles(id,username,display_name,role) values($1,$2,$3,$4)",[id,`${label}_${id.slice(0,8)}`,label,role]);
@@ -54,21 +65,8 @@ try{
  pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
 
  const sponsorId=await member("community_sponsor");
- await auth(sponsorId,c=>c.query("select public.trc_coin_ensure_member_classifications($1)",[sponsorId]));
- await auth(adminId,async c=>{
-   await c.query("select set_config('trc.finance_rpc','1',true)");
-   return c.query("select public.trc_coin_post_transaction($1::jsonb)",[JSON.stringify({
-     reference:`giveaway-test-sponsor-fund:${sponsorId}`,
-     idempotency_key:`giveaway-test-sponsor-fund:${sponsorId}`,
-     reason:"sponsored_giveaway_test_seed",
-     actor_user_id:adminId,
-     counterparty_user_id:sponsorId,
-     postings:[
-       {account_code:"platform:trc_coin:treasury",amount:-20000,reason:"test_sponsor_seed"},
-       {account_code:`user:${sponsorId}:trc_coin`,amount:20000,reason:"test_sponsor_seed"}
-     ]
-   })]);
- });
+ await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)",[sponsorId]);
+ await postFromTreasury(`user:${sponsorId}:trc_coin`,20000,"sponsored_giveaway_test_seed");
  const memberCampaign=await auth(sponsorId,c=>c.query("select public.trc_sponsored_giveaway_create($1::jsonb) r",[
    JSON.stringify({title:"Member-funded test giveaway",sponsor_name:"Community Sponsor",prize_pool:20000,winner_count:2})
  ]));
