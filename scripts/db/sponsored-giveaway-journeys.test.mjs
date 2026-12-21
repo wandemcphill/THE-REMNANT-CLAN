@@ -78,6 +78,17 @@ try{
  const obaFunded=(await admin.query("select status,funding_source,sponsor_user_id,prize_pool from public.trc_sponsored_giveaways where id=$1",[obaCampaign.id])).rows[0];
  pass("admin wallet transfers 50,000 to OBA and OBA funds her own giveaway",obaFunded.status==="open" && obaFunded.funding_source==="member_wallet" && obaFunded.sponsor_user_id===obaId && Number(obaFunded.prize_pool)===50000,JSON.stringify(obaFunded));
 
+ const obaEntrant=await member("oba_tiktok_entry");
+ const obaEntry=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true,$2::text) r",[obaCampaign.id,"@oba_entry_tiktok"]));
+ const obaEntryReplay=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true,$2::text) r",[obaCampaign.id,"@oba_entry_tiktok"]));
+ pass("TikTok-required entry records handle and remains one entry per TRC ID",obaEntry.rows[0].r.already_entered===false && obaEntryReplay.rows[0].r.already_entered===true,JSON.stringify({first:obaEntry.rows[0].r,replay:obaEntryReplay.rows[0].r}));
+ const obaDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[obaCampaign.id,randomUUID()]));
+ const privateWinner=(await admin.query("select sponsor_action_handle from public.trc_sponsored_giveaway_admin_winners where id=$1",[obaDraw.rows[0].r.winner_id])).rows[0];
+ pass("admin-only winner view exposes TikTok handle for manual verification",privateWinner?.sponsor_action_handle==="@oba_entry_tiktok",JSON.stringify(privateWinner));
+ await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,false)",[obaCampaign.id,obaDraw.rows[0].r.winner_id]));
+ const forfeited=(await admin.query("select payout_status from public.trc_sponsored_giveaway_winners where id=$1",[obaDraw.rows[0].r.winner_id])).rows[0];
+ pass("unverified TikTok follow forfeits prize instead of paying it",forfeited.payout_status==="forfeited",JSON.stringify(forfeited));
+
  const sponsorId=await member("community_sponsor");
  await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)",[sponsorId]);
  await postFromTreasury(`user:${sponsorId}:trc_coin`,20000,"sponsored_giveaway_test_seed");
