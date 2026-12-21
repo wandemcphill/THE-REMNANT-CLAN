@@ -217,13 +217,17 @@ begin
    jsonb_build_object('url','/giveaways/'||v_giveaway.slug,'winner_number',v_rank,'prize_amount',v_giveaway.prize_per_winner,'payout_status','pending_verification'),
    'sponsored-giveaway-selected:'||v_winner_id::text
  );
- return jsonb_build_object('completed',v_rank >= v_giveaway.winner_count,'winner_number',v_rank,'winner_user_id',v_user,
-   'winner_trc_id',v_trc_id,'prize_amount',v_giveaway.prize_per_winner,'payout_status','pending_verification','winners_selected',v_rank,'replayed',false);
+ if not v_giveaway.follow_required then
+   perform public.trc_sponsored_giveaway_verify_winner(p_giveaway_id,v_winner_id,true);
+ end if;
+ return jsonb_build_object('completed',v_rank >= v_giveaway.winner_count,'winner_id',v_winner_id,'winner_number',v_rank,'winner_user_id',v_user,
+   'winner_trc_id',v_trc_id,'prize_amount',v_giveaway.prize_per_winner,
+   'payout_status',case when v_giveaway.follow_required then 'pending_verification' else 'paid' end,'winners_selected',v_rank,'replayed',false);
 end;
 $$;
 
 create or replace function public.trc_sponsored_giveaway_verify_winner(
- p_giveaway_id uuid,p_winner_user_id uuid,p_follow_verified boolean
+ p_giveaway_id uuid,p_winner_id uuid,p_follow_verified boolean
 )
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -239,7 +243,7 @@ begin
  select * into v_g from public.trc_sponsored_giveaways where id=p_giveaway_id for update;
  if not found then raise exception 'Sponsored giveaway not found'; end if;
  select * into v_w from public.trc_sponsored_giveaway_winners
- where giveaway_id=p_giveaway_id and user_id=p_winner_user_id for update;
+ where giveaway_id=p_giveaway_id and id=p_winner_id for update;
  if not found then raise exception 'Winner not found'; end if;
  if v_w.payout_status='paid' then return jsonb_build_object('paid',true,'replayed',true,'prize_amount',v_w.prize_amount); end if;
  if v_w.payout_status='forfeited' then raise exception 'Winner prize has already been forfeited'; end if;
@@ -328,7 +332,7 @@ create or replace view public.trc_giveaway_gifter_leaderboard as
    sum(amount_ngn) as total_naira_value,
    count(*)::integer as gifts_count
  from public.trc_giveaway_gifter_contributions
- group by case when is_anonymous then 'anonymous:'||coalesce(sponsor_user_id::text,id::text)
+ group by case when is_anonymous then 'anonymous'
                else 'member:'||coalesce(sponsor_user_id::text,sponsor_name) end
  order by sum(trc_coin_equivalent) desc;
 grant select on public.trc_giveaway_gifter_leaderboard to anon,authenticated;
@@ -364,7 +368,7 @@ create or replace view public.trc_sponsored_giveaway_public as
  from public.trc_sponsored_giveaways
  where status in ('open','paused','drawing','completed');
 create or replace view public.trc_sponsored_giveaway_public_winners as
- select giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status
+ select id,giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status
  from public.trc_sponsored_giveaway_winners;
 
 revoke all on function public.trc_sponsored_giveaway_create(jsonb) from public,anon;
