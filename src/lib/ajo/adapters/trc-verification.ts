@@ -221,6 +221,7 @@ export class TrcIdentityVerificationAdapter
   async submitOpsAttestation(params: {
     targetUserId: string;
     actorOpsUserId: string;
+    actorOpsRole: string;
     status: "VERIFIED" | "REJECTED";
     source: "TRC_ADMIN" | "BVN_NIN_ATTESTED" | "AJO_LIVENESS";
     reason: string;
@@ -253,7 +254,7 @@ export class TrcIdentityVerificationAdapter
     try {
       await recordPlatformIdentityDecision(
         getConnectionsDeps({ admin: true }),
-        { id: params.actorOpsUserId, role: "admin" },
+        { id: params.actorOpsUserId, role: params.actorOpsRole },
         params.targetUserId,
         params.status === "VERIFIED" ? "verified" : "rejected",
         reviewReason,
