@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: trc-boxing-animation-build-\${{ github.ref }}
+  group: trc-boxing-animation-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
