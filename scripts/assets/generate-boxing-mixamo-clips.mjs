@@ -35,6 +35,8 @@ const expectedIds = [
   "long_hook_punch_to_body",
   "4_punch_combo",
   "bouncing_fight_idle_with_guard_up",
+  "high_center_block",
+  "low_center_block",
   "boxing_dodge_advance",
   "boxing_dadge_retreat",
   "walking_advancing_forward",
