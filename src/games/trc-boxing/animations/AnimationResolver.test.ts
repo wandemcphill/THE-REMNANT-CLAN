@@ -35,6 +35,18 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(counter.handSpeedScalar).toBeGreaterThan(1.0);
   });
 
+  it("resolves distinct lead/rear hooks, uppercuts and body hooks for orthodox and southpaw stances", () => {
+    for (const stance of ["orthodox", "southpaw"] as const) {
+      const profile = { fightingStyle: "boxer_puncher" as const, stance, equippedTechniques: [] as string[] };
+      expect(resolveFighterClip(profile, "attack_hook_left").descriptor.clipName).toBe("m2m_melee_hook_rec");
+      expect(resolveFighterClip(profile, "attack_hook_right").descriptor.clipName).toBe("m2m_melee_hook");
+      expect(resolveFighterClip(profile, "attack_uppercut_left").descriptor.clipName).toBe("bx_uppercut_left");
+      expect(resolveFighterClip(profile, "attack_uppercut_right").descriptor.clipName).toBe("bx_uppercut_right");
+      expect(resolveFighterClip(profile, "attack_body_left").descriptor.clipName).toBe("bx_body_hook_left");
+      expect(resolveFighterClip(profile, "attack_body_right").descriptor.clipName).toBe("ara_punch_low");
+    }
+  });
+
   it("pairs attacker strikes with compatible defender reactions", () => {
     const hookExchange = resolveSynchronizedExchange({
       attackerProfile: { fightingStyle: "slugger", stance: "orthodox", equippedTechniques: [] },
