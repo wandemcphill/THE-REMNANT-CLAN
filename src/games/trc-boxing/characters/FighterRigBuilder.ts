@@ -7,6 +7,27 @@ import type {
   FighterAppearance,
 } from "@/lib/boxing/types";
 
+export interface FighterModelAsset {
+  url: string;
+  nominalHeightCm: number;
+  bakedHair: "cornrows" | null;
+}
+
+/** Male fights use the new high-detail Ara export; female fighters retain their existing base. */
+export function resolveFighterModelAsset(gender: BoxerGender): FighterModelAsset {
+  return gender === "female"
+    ? {
+        url: "/assets/boxing/characters/boxer_female_base.glb",
+        nominalHeightCm: 166,
+        bakedHair: null,
+      }
+    : {
+        url: "/assets/boxing/characters/boxer_male_ara.glb",
+        nominalHeightCm: 219,
+        bakedHair: "cornrows",
+      };
+}
+
 export interface LoadedFighterRig {
   root: THREE.Group;
   modelRoot: THREE.Object3D;
@@ -159,10 +180,8 @@ export async function buildBoxerRig(params: {
   castShadow: boolean;
   loadEntranceRobe?: boolean;
 }): Promise<LoadedFighterRig> {
-  const baseUrl =
-    params.gender === "female"
-      ? "/assets/boxing/characters/boxer_female_base.glb"
-      : "/assets/boxing/characters/boxer_male_base.glb";
+  const modelAsset = resolveFighterModelAsset(params.gender);
+  const baseUrl = modelAsset.url;
 
   const [baseGltf, glovesGltf] = await Promise.all([
     loadGlbCached(baseUrl),
@@ -173,9 +192,9 @@ export async function buildBoxerRig(params: {
   const root = new THREE.Group();
   root.add(clonedModel);
 
-  // Height scaling relative to nominal Ara3D T-pose (~186cm male / ~166cm female)
-  const nominalCm = params.gender === "female" ? 166 : 186;
-  const heightRatio = Math.max(0.84, Math.min(1.16, params.heightCm / nominalCm));
+  // The uploaded Ara MMA export measures 219 cm in its T-pose; scale it to the
+  // fighter's actual configured height rather than assuming the older 186 cm base.
+  const heightRatio = Math.max(0.68, Math.min(1.16, params.heightCm / modelAsset.nominalHeightCm));
   clonedModel.scale.setScalar(heightRatio);
 
   // Collect bone pointers & primary skeleton
@@ -205,10 +224,18 @@ export async function buildBoxerRig(params: {
         const mat = m.clone() as THREE.MeshStandardMaterial;
         customMaterialsToDispose.push(mat);
 
-        if (mat.name === "Skin" || mat.name === "Skin details") {
-          const tex = buildCompositeSkinTexture(mat.map, params.appearance);
-          customTexturesToDispose.push(tex);
-          mat.map = tex;
+        if (modelAsset.bakedHair && mat.name === "Braids" && params.appearance.hairId !== modelAsset.bakedHair) {
+          // The Ara male model includes its own cornrows. Hide them only when
+          // the fighter has selected another modular hairstyle.
+          mat.visible = false;
+        } else if (mat.name === "Skin" || mat.name === "Skin details") {
+          if (params.gender === "female") {
+            const tex = buildCompositeSkinTexture(mat.map, params.appearance);
+            customTexturesToDispose.push(tex);
+            mat.map = tex;
+          }
+          // Preserve the Ara male export's original 2K skin texture. Repainting
+          // it onto a 512px canvas removes the facial/body detail we are adopting it for.
           mat.color.set("#ffffff");
           mat.roughness = 0.62;
           mat.metalness = 0.02;
@@ -303,8 +330,12 @@ export async function buildBoxerRig(params: {
     attachedGloves.push(rg);
   }
 
-  // Lazy-load modular hairpiece locked to Head bone local space
-  const hairUrl = HAIR_ASSET_PATHS[params.appearance.hairId];
+  // The new male base already has Ara's cornrows. Other hairstyles replace
+  // that baked hair with the matching modular head-attached asset.
+  const hairUrl =
+    modelAsset.bakedHair === params.appearance.hairId
+      ? undefined
+      : HAIR_ASSET_PATHS[params.appearance.hairId];
   if (hairUrl && headBone) {
     try {
       const hairGltf = await loadGlbCached(hairUrl);
