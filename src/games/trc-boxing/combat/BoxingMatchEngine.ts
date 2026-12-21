@@ -990,6 +990,22 @@ export class BoxingMatchEngine {
       cpu.aiNextThinkAt = this.simTime + reactionInterval * (0.8 + Math.random() * 0.5);
       if (Math.random() < 0.3) cpu.aiStrafeDir = -cpu.aiStrafeDir;
 
+      // The CPU telegraphs its own intended upper-body target. It also reads
+      // the player's held target and sometimes closes the matching guard zone.
+      const aimZones: UpperBodyZone[] =
+        style === "swarmer"
+          ? ["ribs_left", "ribs_right", "solar_plexus", "face_left", "face_right"]
+          : style === "slugger"
+            ? ["face_left", "face_right", "ribs_left", "solar_plexus"]
+            : ["face_left", "face_right", "ribs_left", "ribs_right"];
+      cpu.targetZone = aimZones[Math.floor(Math.random() * aimZones.length)];
+      if (this.playerAutoAttackZone && Math.random() < 0.28 + cpu.attrs.reflexVision / 210) {
+        cpu.guardZones = [this.playerAutoAttackZone];
+        cpu.aiGuardUntil = this.simTime + reactionInterval * 1.2;
+      } else if (this.simTime >= cpu.aiGuardUntil) {
+        cpu.guardZones = [];
+      }
+
       const playerAttacking = this.activeStrike?.attackerSide === "player";
       if (playerAttacking && Math.random() < 0.35 + (cpu.attrs.evasionSlip / 300)) {
         const defMove: AttackActionKey =
