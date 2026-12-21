@@ -34,6 +34,19 @@ export function shouldSoundNotification(kind: unknown): boolean {
   ]).has(value);
 }
 
+/** Prime the browser audio engine after the member's first gesture. */
+export async function unlockNotificationSound(): Promise<void> {
+  if (typeof window === "undefined" || !window.AudioContext) return;
+  try {
+    if (!audioContext || audioContext.state === "closed") {
+      audioContext = new window.AudioContext();
+    }
+    if (audioContext.state === "suspended") await audioContext.resume();
+  } catch {
+    // A browser may keep audio locked until a later gesture.
+  }
+}
+
 /** A short, original two-note chime generated locally; no audio file or remote request is needed. */
 export async function playNotificationSound(force = false): Promise<void> {
   if (typeof window === "undefined" || (!force && !isNotificationSoundEnabled())) return;
