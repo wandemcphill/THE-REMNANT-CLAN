@@ -324,6 +324,8 @@ describe("Verification (Didit + manual fallback)", () => {
       sourceContext: "ajo",
     });
 
+    // Simulate a later decision with a distinct persisted creation timestamp.
+    w.advance(1);
     await recordPlatformIdentityDecision(
       w.deps,
       staff,
