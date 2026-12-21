@@ -54,7 +54,9 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
 
   useEffect(() => {
     let active=true;
-    (createClient() as any).from("trc_trader_offers").select("rate_ngn").eq("side","buy").eq("asset_unit","trc_coin").eq("status","active").then(({data}:any)=>{
+    const client=createClient() as any;
+    if (typeof client?.from !== "function") return ()=>{active=false;};
+    client.from("trc_trader_offers").select("rate_ngn").eq("side","buy").eq("asset_unit","trc_coin").eq("status","active").then(({data}:any)=>{
       if(active) setP2pRates((data||[]).map((row:any)=>Number(row.rate_ngn)).filter((rate:number)=>Number.isFinite(rate)&&rate>0));
     });
     return ()=>{active=false;};
