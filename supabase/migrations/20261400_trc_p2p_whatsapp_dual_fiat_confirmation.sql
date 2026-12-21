@@ -19,11 +19,11 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_number text := regexp_replace(coalesce(p_whatsapp_number,''), '[^0-9]', '', 'g');
+  v_number text := nullif(regexp_replace(coalesce(p_whatsapp_number,''), '[^0-9]', '', 'g'),'');
   v_profile public.trc_trader_profiles;
 begin
   if v_uid is null then raise exception 'sign in required'; end if;
-  if length(v_number) < 10 or length(v_number) > 15 then
+  if v_number is not null and (length(v_number) < 10 or length(v_number) > 15) then
     raise exception 'Enter a WhatsApp number in international format, including country code';
   end if;
   select * into v_profile
@@ -34,8 +34,8 @@ begin
     raise exception 'approved trader profile required';
   end if;
   update public.trc_trader_profiles
-  set contact_json = coalesce(contact_json,'{}'::jsonb)
-        || jsonb_build_object('whatsapp_number',v_number),
+  set contact_json = case when v_number is null then coalesce(contact_json,'{}'::jsonb) - 'whatsapp_number'
+          else coalesce(contact_json,'{}'::jsonb) || jsonb_build_object('whatsapp_number',v_number) end,
       updated_at=now()
   where user_id=v_uid;
   insert into public.trc_coin_audit_events(event_type,actor_user_id,entity_type,entity_id,detail)
@@ -930,3 +930,50 @@ grant execute on function public.trc_p2p_confirm_fiat(uuid,text) to authenticate
 
 -- Existing unpaid orders can still expire normally. A one-sided fiat confirmation
 -- prevents silent expiry and gives both parties five minutes before a dispute can be raised.
+
+
+create or replace function public.trc_p2p_expire_due_orders(p_limit integer default 50)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_limit int := least(greatest(coalesce(p_limit,50),1),200);
+  v_run uuid;
+  r record;
+  v_ok int := 0;
+  v_skip int := 0;
+  v_err text;
+  v_result jsonb;
+begin
+  if private.trc_finance_worker_authorized() is not true then
+    raise exception 'expire worker requires owner or service role';
+  end if;
+  v_run := private.trc_finance_job_run_begin('trc-p2p-expire-due');
+  for r in
+    select id
+    from public.trc_p2p_orders
+    where status in ('created','payment_pending')
+      and payment_window_expires_at is not null
+      and payment_window_expires_at <= now()
+      and (asset_unit <> 'trc_coin' or (fiat_sent_at is null and fiat_received_at is null))
+    order by payment_window_expires_at asc
+    limit v_limit
+    for update skip locked
+  loop
+    begin
+      perform public.trc_p2p_expire_order(r.id);
+      v_ok := v_ok + 1;
+    exception when others then
+      v_skip := v_skip + 1;
+      v_err := SQLERRM;
+    end;
+  end loop;
+  v_result := jsonb_build_object('expired',v_ok,'skipped',v_skip,'last_error',v_err);
+  perform private.trc_finance_job_run_finish(v_run,true,v_result,v_err);
+  return v_result;
+end;
+$$;
+revoke all on function public.trc_p2p_expire_due_orders(integer) from public,anon;
+grant execute on function public.trc_p2p_expire_due_orders(integer) to authenticated,service_role;
