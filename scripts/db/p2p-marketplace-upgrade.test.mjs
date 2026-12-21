@@ -371,6 +371,7 @@ try {
     "trc_coin dispute: blocked before grace, accepted after five minutes, evidence recorded, admin refund resolves",
     firstDisputeConfirmation.status === "payment_confirming" &&
       statusAfterExpiryWorker === "payment_confirming" &&
+      escrowAfterExpiryWorker === 5 &&
       earlyDisputeDenied &&
       openedDispute.status === "open" &&
       orderStatusAfterDispute === "disputed" &&
