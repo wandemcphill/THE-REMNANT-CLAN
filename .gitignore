@@ -104,3 +104,6 @@ clients/lagos-property-tycoon/**/*.import
 # TRC Ludo 3D Godot editor cache
 clients/trc-ludo-3d/.godot/
 clients/trc-ludo-3d/**/*.import
+
+# Rights-restricted Mixamo source exports stay local; only the compiled character+clip GLB is tracked.
+scripts/assets/source/boxing/
