@@ -416,7 +416,7 @@ export function TraderOrdersClient({
       <EmptyState
         eyebrow="Trader desk"
         title="No marketplace orders yet"
-        description="When members open buy or sell orders against your offers, they appear here for proof and release."
+        description="When members open buy or sell orders against your offers, message them on WhatsApp, confirm fiat sent or received inside TRC, and use the dispute desk if confirmations do not match."
         actionLabel="Manage offers"
         actionHref="/trader/offers"
       />
