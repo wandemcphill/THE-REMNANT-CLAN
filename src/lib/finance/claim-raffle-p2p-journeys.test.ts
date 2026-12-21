@@ -6,6 +6,7 @@ import {
 import {
   customerCanDispute,
   customerOrderAction,
+  traderOrderAction,
   exactOfferPaymentMethod,
 } from "@/lib/finance/p2p-party";
 import {
@@ -86,10 +87,15 @@ describe("TQ-10 raffle member listing hygiene", () => {
 });
 
 describe("TQ-10 P2P marketplace party contracts", () => {
-  it("keeps buyer proof vs seller release roles straight on the happy path", () => {
-    expect(customerOrderAction("user_buys", "payment_pending")).toBe("submit_proof");
-    expect(customerOrderAction("user_sells", "proof_submitted")).toBe("confirm_release");
+  it("requires both parties to confirm TRC Coin payments before escrow release", () => {
+    expect(customerOrderAction("user_buys", "payment_pending")).toBe("confirm_payment");
+    expect(customerOrderAction("user_buys", "payment_confirming")).toBe("confirm_payment");
+    expect(customerOrderAction("user_sells", "payment_pending")).toBe("confirm_payment");
+    expect(customerOrderAction("user_sells", "payment_confirming")).toBe("confirm_payment");
+    expect(traderOrderAction("user_buys", "payment_pending")).toBe("confirm_payment");
+    expect(traderOrderAction("user_sells", "payment_confirming")).toBe("confirm_payment");
     expect(customerCanDispute("payment_pending")).toBe(true);
+    expect(customerCanDispute("payment_confirming")).toBe(true);
     expect(customerCanDispute("released")).toBe(false);
   });
 
