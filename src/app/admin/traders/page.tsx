@@ -2,7 +2,7 @@ import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { redirect } from "next/navigation";
 import { AdminSubNav } from "@/components/admin/AdminSubNav";
 import { createClient } from "@/lib/supabase/server";
-import { isClanStaff } from "@/lib/clan-config";
+import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import {
   TraderReviewClient,
   traderReviewRank,
@@ -55,6 +55,7 @@ export default async function AdminTradersPage() {
         traders={traders}
         documents={(documents || []) as TraderDocumentRow[]}
         loadError={profilesError?.message || docsError?.message || null}
+        canVerifyIdentity={isClanAdmin((me as Profile).role)}
       />
     </PageFrame>
   );
