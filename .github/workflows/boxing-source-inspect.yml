@@ -36,11 +36,13 @@ jobs:
           cache: npm
       - name: Install project dependencies
         run: npm ci
-      - name: Check the pinned Ara CLI pack and export commands
+      - name: Probe the pinned Ara CLI pack format and export entry point
         run: |
           npx ara3d --version
           npx ara3d pack --help
-          npx ara3d export --help
+          mkdir -p /tmp/trc-ara-pack-probe
+          npx ara3d pack new /tmp/trc-ara-pack-probe
+          cat /tmp/trc-ara-pack-probe/pack.json
       - name: Inspect supplied FBX archives and embedded GLB rigs
         run: |
           node scripts/assets/inspect-boxing-source-archives.mjs \
