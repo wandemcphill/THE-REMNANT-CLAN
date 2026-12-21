@@ -13,7 +13,7 @@ type SponsoredGiveaway = {
   created_at: string; entries_count: number;
 };
 type Entry = { giveaway_id: string; user_id: string };
-type Winner = { giveaway_id: string; user_id: string; winner_number: number; prize_amount: number; selected_at: string; profile?: { username?: string; display_name?: string } | null };
+type Winner = { giveaway_id: string; user_id: string; winner_number: number; prize_amount: number; selected_at: string; profile?: { seal_serial_code?: string; username?: string; display_name?: string } | null };
 
 export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, winners }: {
   currentUser: Profile | null; giveaways: SponsoredGiveaway[]; entries: Entry[]; winners: Winner[];
@@ -88,7 +88,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   async function review(id:string,approve:boolean) {
     if (!admin) return;
     setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_admin_review",{p_giveaway_id:id,p_approve:approve});
+    const {error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_admin_review",{p_giveaway_id:id,p_approve:approve});
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
     setMessage(approve ? "Sponsored giveaway approved and opened." : "Sponsored giveaway rejected; member funding has been refunded.");
@@ -165,7 +165,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               <button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{let url=g.sponsor_image_url;const file=editFiles[g.id];if(file){const form=new FormData();form.append("file",file);const res=await fetch("/api/giveaways/sponsor-image",{method:"POST",body:form});const body=await res.json();if(!res.ok)throw new Error(body.error||"Image upload failed");url=body.url;}const {error:e}=await (createClient() as any).rpc("trc_sponsored_giveaway_admin_update",{p_giveaway_id:g.id,p_sponsor_name:editNames[g.id]??g.sponsor_name,p_sponsor_image_url:url});if(e)throw e;setMessage("Sponsor details updated.");router.refresh();}catch(err){setError(err instanceof Error?err.message:"Could not update sponsor details.");}finally{setBusy(false);}}} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save sponsor details</button>
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
-            {won.length>0 ? <div className="space-y-1 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}</div> : null}
+            {won.length>0 ? <div className="space-y-1 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.profile?.seal_serial_code ?? w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}</div> : null}
             <div className="text-[10px] text-zinc-500">Share this giveaway: /giveaways/${g.slug}</div>
           </div>
         </article>;
