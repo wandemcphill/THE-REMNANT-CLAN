@@ -81,6 +81,50 @@ try {
   const stagedPath = `${outputPath}.tmp`;
   fs.copyFileSync(generated, stagedPath);
   fs.renameSync(stagedPath, outputPath);
+
+  // Validate the generated binary before Next.js can publish its URL.
+  const { NodeIO } = await import("@gltf-transform/core");
+  const document = await new NodeIO().read(outputPath);
+  const gltfRoot = document.getRoot();
+  const skins = gltfRoot.listSkins();
+  const jointNames = new Set(skins.flatMap((skin) => skin.listJoints().map((joint) => joint.getName())));
+  const requiredBones = [
+    "Hips", "Spine", "Spine1", "Spine2", "Head",
+    "LeftArm", "LeftForeArm", "LeftHand",
+    "RightArm", "RightForeArm", "RightHand",
+  ];
+  const missingBones = requiredBones.filter((name) => !jointNames.has(name));
+  if (skins.length === 0 || jointNames.size < 65 || missingBones.length > 0) {
+    throw new Error(
+      `Generated Ara boxer has an invalid rig: skins=${skins.length}, joints=${jointNames.size}, missing=${missingBones.join(", ")}`,
+    );
+  }
+
+  let triangles = 0;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const mesh of gltfRoot.listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      const position = primitive.getAttribute("POSITION");
+      if (position) {
+        minY = Math.min(minY, position.getMin([0, 0, 0])[1]);
+        maxY = Math.max(maxY, position.getMax([0, 0, 0])[1]);
+      }
+      const indices = primitive.getIndices();
+      if (indices) triangles += Math.floor(indices.getCount() / 3);
+      else if (position) triangles += Math.floor(position.getCount() / 3);
+    }
+  }
+  const height = maxY - minY;
+  if (triangles < 50_000 || height < 2.0 || height > 2.4) {
+    throw new Error(
+      `Generated Ara boxer failed mesh checks: triangles=${triangles}, height=${height.toFixed(3)}m`,
+    );
+  }
+
+  console.log(
+    `[boxing-assets] Validated ${jointNames.size}-bone rig, ${triangles.toLocaleString()} triangles, ${height.toFixed(2)}m source height.`,
+  );
   console.log(
     `[boxing-assets] Wrote ${path.relative(root, outputPath)} (${(bytes / 1024 / 1024).toFixed(1)} MB).`,
   );
