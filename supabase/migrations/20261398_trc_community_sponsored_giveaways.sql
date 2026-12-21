@@ -529,4 +529,4 @@ begin
    raise notice 'OBA NIMLAN giveaway seed deferred: platform treasury has less than 50,000 TRC Coin; fund the treasury before opening the campaign.';
  end if;
 end;
-$;
+$$;
