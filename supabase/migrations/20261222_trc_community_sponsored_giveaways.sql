@@ -252,3 +252,56 @@ grant execute on function public.trc_sponsored_giveaway_create(jsonb) to authent
 grant execute on function public.trc_sponsored_giveaway_create_cash_backed(jsonb) to authenticated;
 grant execute on function public.trc_sponsored_giveaway_enter(uuid) to authenticated;
 grant execute on function public.trc_sponsored_giveaway_draw_next(uuid) to authenticated;
+
+
+-- Public entry totals are denormalised to avoid exposing entrant identities.
+alter table public.trc_sponsored_giveaways
+  add column if not exists entries_count integer not null default 0 check (entries_count >= 0);
+
+create or replace function public.trc_sponsored_giveaway_enter(p_giveaway_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+ v_uid uuid := auth.uid();
+ v_status text;
+ v_entry_id uuid;
+begin
+ if v_uid is null then raise exception 'Sign in to enter'; end if;
+ select status into v_status from public.trc_sponsored_giveaways where id=p_giveaway_id for update;
+ if not found then raise exception 'Sponsored giveaway not found'; end if;
+ if v_status <> 'open' then raise exception 'This sponsored giveaway is not accepting entries'; end if;
+ if not exists (
+   select 1 from public.trc_account_age_attestations a
+   where a.user_id=v_uid and a.status in ('attested','staff_resolved')
+     and a.date_of_birth <= (current_date - interval '18 years')::date
+ ) then raise exception 'You must have a valid 18+ age declaration on your TRC account to enter'; end if;
+ insert into public.trc_sponsored_giveaway_entries(giveaway_id,user_id)
+ values (p_giveaway_id,v_uid)
+ on conflict (giveaway_id,user_id) do nothing
+ returning id into v_entry_id;
+ if v_entry_id is null then
+   return jsonb_build_object('entered',true,'already_entered',true);
+ end if;
+ update public.trc_sponsored_giveaways set entries_count=entries_count+1,updated_at=now() where id=p_giveaway_id;
+ return jsonb_build_object('entered',true,'already_entered',false);
+end;
+$$;
+
+create or replace function public.trc_sponsored_giveaway_admin_update(p_giveaway_id uuid,p_sponsor_name text,p_sponsor_image_url text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+ v_uid uuid := auth.uid();
+begin
+ if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
+ update public.trc_sponsored_giveaways
+ set sponsor_name=coalesce(nullif(trim(p_sponsor_name),''),sponsor_name),
+     sponsor_image_url=nullif(trim(p_sponsor_image_url),''),
+     updated_at=now()
+ where id=p_giveaway_id;
+ if not found then raise exception 'Sponsored giveaway not found'; end if;
+ return jsonb_build_object('updated',true,'giveaway_id',p_giveaway_id);
+end;
+$$;
+revoke all on function public.trc_sponsored_giveaway_admin_update(uuid,text,text) from public,anon;
+grant execute on function public.trc_sponsored_giveaway_admin_update(uuid,text,text) to authenticated;
