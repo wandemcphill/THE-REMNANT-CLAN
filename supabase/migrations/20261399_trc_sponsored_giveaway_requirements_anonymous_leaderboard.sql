@@ -625,3 +625,18 @@ create or replace view public.trc_sponsored_giveaway_admin_winners as
  from public.trc_sponsored_giveaway_winners
  where (select private.is_admin());
 grant select on public.trc_sponsored_giveaway_admin_winners to authenticated;
+
+
+-- Do not expose internal sponsor account UUIDs in the public leaderboard.
+drop view if exists public.trc_giveaway_gifter_leaderboard;
+create view public.trc_giveaway_gifter_leaderboard as
+ select
+   case when bool_or(is_anonymous) then 'Anonymous Gifter' else max(sponsor_name) end as sponsor_name,
+   sum(trc_coin_equivalent) as total_trc_coin,
+   sum(amount_ngn) as total_naira_value,
+   count(*)::integer as gifts_count
+ from public.trc_giveaway_gifter_contributions
+ group by case when is_anonymous then 'anonymous'
+               else 'member:'||coalesce(sponsor_user_id::text,sponsor_name) end
+ order by sum(trc_coin_equivalent) desc;
+grant select on public.trc_giveaway_gifter_leaderboard to anon,authenticated;
