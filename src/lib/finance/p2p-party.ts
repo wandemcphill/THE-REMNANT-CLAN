@@ -140,7 +140,7 @@ export function openedOrderMessage(
 
 /** Convert a user-entered phone number to WhatsApp's international digits-only format. */
 export function normalizeWhatsAppNumber(raw: string | null | undefined): string {
-  let digits = String(raw ?? "").replace(/\\D/g, "");
+  let digits = String(raw ?? "").replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   // Nigerian numbers are frequently entered with a leading zero; convert to country code 234.
   if (digits.startsWith("0")) digits = `234${digits.slice(1)}`;
