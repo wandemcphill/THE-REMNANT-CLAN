@@ -19,9 +19,10 @@ The Connections API is gated by `TRC_CONNECTIONS_ENABLED=1`. Keep that feature g
 4. In **Developers → Webhooks**, add an HTTPS destination:
    - URL: `https://the-remnant-clan.onrender.com/api/webhooks/didit`
    - Webhook version: `v3`
-   - Events: `status.updated` and `data.updated`
-5. Reveal and copy that destination's signing secret. Each destination has its own secret.
-6. Use **Send test event** from Didit to test the webhook before trying a real member session.
+   - Event: `status.updated` (the TRC handler currently processes session status decisions).
+5. If the Didit application restricts callback domains, allow `https://the-remnant-clan.onrender.com`.
+6. Reveal and copy that destination's signing secret. Each destination has its own secret.
+7. Use **Send test event** for `status.updated` to test the webhook before trying a real member session.
 
 ## Render environment variables
 
