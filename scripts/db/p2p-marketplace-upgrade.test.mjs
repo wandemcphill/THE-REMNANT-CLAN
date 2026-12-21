@@ -120,7 +120,7 @@ try {
          (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods, settlement_json)
        values ($1, 'Marketplace Upgrade Trader', $2, 'Nigerian', 'Nigeria', 'approved',
          '["Bank transfer","OPay"]'::jsonb,
-         '{"bank_name":"GTBank","account_number":"0123456789","account_name":"Marketplace Trader","tiktok_handle":"@mp_trader_desk"}'::jsonb)
+         '{"bank_name":"GTBank","account_number":"0123456789","account_name":"Marketplace Trader","tiktok_handle":"@mp_trader_desk","whatsapp_number":"+2348012345678"}'::jsonb)
        returning id`,
       [traderId, `mpt_${traderId.slice(0, 8)}`]
     )
