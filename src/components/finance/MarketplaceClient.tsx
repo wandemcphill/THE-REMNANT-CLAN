@@ -32,6 +32,8 @@ import {
   exactOfferPaymentMethod,
   formatCurrencyAmount,
   formatOrderAssetAmount,
+  normalizeWhatsAppNumber,
+  whatsappChatUrl,
   offerPaymentMethods,
   openedOrderMessage,
   p2pOrderIdempotencyKey,
@@ -140,12 +142,14 @@ export function MarketplaceClient({
   const [payoutBankByOffer, setPayoutBankByOffer] = useState<Record<string, string>>({});
   const [payoutAcctNumByOffer, setPayoutAcctNumByOffer] = useState<Record<string, string>>({});
   const [payoutAcctNameByOffer, setPayoutAcctNameByOffer] = useState<Record<string, string>>({});
+  const [whatsappNumberByOffer, setWhatsappNumberByOffer] = useState<Record<string, string>>({});
   const [inspectedOffer, setInspectedOffer] = useState<MarketplaceOffer | null>(null);
   const [attemptNonces, setAttemptNonces] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [msgTone, setMsgTone] = useState<"success" | "error">("success");
   const [openedOrderId, setOpenedOrderId] = useState<string | null>(null);
+  const [whatsappHref, setWhatsappHref] = useState<string | null>(null);
 
   const trcCount = useMemo(
     () => offers.filter((o) => o.asset_unit === "trc_coin").length,
@@ -304,6 +308,7 @@ export function MarketplaceClient({
   async function placeOrder(offer: MarketplaceOffer) {
     setMsg(null);
     setOpenedOrderId(null);
+    setWhatsappHref(null);
 
     const methods = asMethods(offer.payment_methods);
     const chosenMethod = exactOfferPaymentMethod(methods, methodByOffer[offer.id]);
@@ -327,6 +332,12 @@ export function MarketplaceClient({
     const isTikTok = offer.asset_unit === "tiktok_coin";
     const typedHandle = tiktokHandleByOffer[offer.id] ?? userTiktokHandle ?? "";
     const cleanHandle = normalizeHandle(typedHandle);
+    const whatsappNumber = (whatsappNumberByOffer[offer.id] || "").trim();
+
+    if (!isTikTok && !normalizeWhatsAppNumber(whatsappNumber)) {
+      fail("Enter your WhatsApp number with international country code so the trader can contact you about this order.");
+      return;
+    }
 
     if (isTikTok && !cleanHandle) {
       fail(
@@ -356,6 +367,7 @@ export function MarketplaceClient({
         tradeDetails.sender_tiktok_handle = cleanHandle;
       }
     }
+    if (!isTikTok) tradeDetails.whatsapp_number = whatsappNumber;
     if (mode === "sell") {
       tradeDetails.bank_name = bankName;
       tradeDetails.account_number = acctNumber;
@@ -388,8 +400,24 @@ export function MarketplaceClient({
         fail(error.message);
         return;
       }
-      const row = (data || null) as { id?: string } | null;
+      const row = (data || null) as {
+        id?: string;
+        delivery_details?: {
+          trader_settlement?: { whatsapp_number?: string | null };
+          customer_settlement?: { whatsapp_number?: string | null };
+        };
+      } | null;
       setAttemptNonces((prev) => ({ ...prev, [offer.id]: safeUuid() }));
+      if (!isTikTok && row?.id) {
+        const traderPhone = row.delivery_details?.trader_settlement?.whatsapp_number;
+        const orderUrl = window.location.origin + "/trader/orders#order-" + row.id;
+        const message = "Hello " + trader.label + ", I have opened a TRC Coin P2P order with you for " +
+          formatOrderAssetAmount(numericQty, "trc_coin") + " at " +
+          formatCurrencyAmount(offer.rate_ngn, "NGN") + " per coin. Total: " +
+          formatCurrencyAmount(numericQty * Number(offer.rate_ngn), "NGN") +
+          ". Please open this TRC order to continue: " + orderUrl;
+        setWhatsappHref(whatsappChatUrl(traderPhone, message));
+      }
       ok(openedOrderMessage(mode, chosenMethod, offer.asset_unit), row?.id);
       router.refresh();
     } catch (err) {
@@ -481,13 +509,21 @@ export function MarketplaceClient({
           message={msg}
           action={
             msgTone === "success" ? (
-              <Link
-                href="/marketplace/orders"
-                className="trc-gold-btn inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold"
-                data-order-id={openedOrderId ?? undefined}
-              >
-                Open your orders
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={openedOrderId ? "/marketplace/orders#order-" + openedOrderId : "/marketplace/orders"}
+                  className="trc-gold-btn inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold"
+                  data-order-id={openedOrderId ?? undefined}
+                >
+                  Open your order
+                </Link>
+                {whatsappHref ? (
+                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold text-emerald-200">
+                    Message trader on WhatsApp
+                  </a>
+                ) : null}
+              </div>
             ) : undefined
           }
         />
@@ -889,6 +925,28 @@ export function MarketplaceClient({
                         }
                         placeholder="@yourtiktokhandle"
                       />
+                    </label>
+                  ) : null}
+                  {!isTikTok ? (
+                    <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+                      Your WhatsApp number (include country code) *
+                      <input
+                        className={fieldClass}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={whatsappNumberByOffer[offer.id] || ""}
+                        onChange={(e) =>
+                          setWhatsappNumberByOffer((prev) => ({
+                            ...prev,
+                            [offer.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="+2348012345678"
+                      />
+                      <span className="mt-1 block text-[10px] text-[var(--trc-ink-muted)]">
+                        Shared only with this trader for this order, so both parties can coordinate on WhatsApp.
+                      </span>
                     </label>
                   ) : null}
 
