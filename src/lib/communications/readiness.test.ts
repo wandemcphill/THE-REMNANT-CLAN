@@ -45,6 +45,7 @@ describe("communications provider readiness", () => {
 
   it("recognises Africa's Talking credentials through the shared SMS adapter keys", () => {
     const readiness = readCommsProviderReadiness({
+      TRC_SMS_PROVIDER: "africastalking",
       TRC_SMS_API_KEY: "sms-key",
       TRC_SMS_SENDER_ID: "TRC",
       TRC_AT_USERNAME: "sandbox",
