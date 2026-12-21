@@ -484,16 +484,33 @@ export class BoxingMatchEngine {
       (0.72 + (actor.attrs.power / 100) * 0.56) * fatigueFactor * armPerf.powerMultiplier;
     const finalDamage = baseDamage * powerFactor * (isCounterBoosted ? 1.32 : 1.0);
 
+    const attackerCue = resolveFighterClip(actor.profile, attackState, actor.attrs.handSpeed);
+    const attackerClip = this.clips.getClip(
+      attackerCue.descriptor.clipName,
+      attackerCue.mirrorForSouthpaw,
+      attackerCue.descriptor.mixamoClipName,
+    );
+    const usingMixamoClip =
+      !!attackerCue.descriptor.mixamoClipName &&
+      attackerClip?.name === attackerCue.descriptor.mixamoClipName;
+    const clipDurationSec = attackerClip?.duration ?? 0.78;
     const pairing = resolveSynchronizedExchange({
       attackerProfile: actor.profile,
       receiverProfile: target.profile,
       attackState,
       outcome: "clean_hit",
       attackerHandSpeed: actor.attrs.handSpeed,
+      attackerClipDurationSec: clipDurationSec,
+      attackerClipIsMixamo: usingMixamoClip,
     });
 
-    const impactDelaySec = Math.max(0.14, (pairing.impactDelayMs / 1000) / speedBonus);
-    const recoverDuration = Math.max(0.36, 0.56 / speedBonus);
+    const impactDelaySec = Math.max(0.12, pairing.impactDelayMs / 1000);
+    const effectivePlaybackRate =
+      pairing.attackerCue.descriptor.timeScale * pairing.attackerCue.handSpeedScalar;
+    const recoverDuration = Math.max(
+      0.36,
+      Math.min(1.45, (clipDurationSec * 0.76) / Math.max(0.1, effectivePlaybackRate)),
+    );
 
     actor.busyUntil = this.simTime + recoverDuration;
     actor.lockedAnimUntil = this.simTime + recoverDuration;
@@ -563,7 +580,7 @@ export class BoxingMatchEngine {
     const defenderIsGuarding =
       defender.side === "player"
         ? this.guardHeld && defender.guard > 12
-        : this.simTime < defender.lockedAnimUntil && defender.currentClipName.includes("defend");
+        : this.simTime < defender.lockedAnimUntil && /(?:defend|guard)/i.test(defender.currentClipName);
 
     const chinRes = 0.72 + ((100 - defender.attrs.chinResistance) / 100) * 0.45;
     const bodyRes = 0.72 + ((100 - defender.attrs.bodyDurability) / 100) * 0.45;
