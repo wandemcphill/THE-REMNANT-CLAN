@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
   customerOrderAction,
   formatCurrencyAmount,
   formatOrderAssetAmount,
+  whatsappChatUrl,
   type MarketplaceAssetUnit,
   type P2pDirection,
 } from "@/lib/finance/p2p-party";
@@ -35,6 +36,9 @@ export type MemberP2pOrder = {
   payment_method: string | null;
   status: string;
   payment_window_expires_at: string | null;
+  fiat_sender_confirmed_at?: string | null;
+  fiat_receiver_confirmed_at?: string | null;
+  first_confirmation_at?: string | null;
   proof_json: Record<string, unknown> | null;
   terms_snapshot?: Record<string, unknown> | null;
   delivery_details?: Record<string, unknown> | null;
@@ -122,6 +126,13 @@ export function MemberOrdersClient({
   const [ratingScoreByOrder, setRatingScoreByOrder] = useState<Record<string, number>>({});
   const [ratingCommentByOrder, setRatingCommentByOrder] = useState<Record<string, string>>({});
   const [signedViewerUrl, setSignedViewerUrl] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(0);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   function fail(message: string) {
     setMsgTone("error");
@@ -143,7 +154,7 @@ export function MemberOrdersClient({
     }
   }
 
-  async function uploadProofFile(orderId: string, kind: "fiat" | "coin", file: File) {
+  async function uploadProofFile(orderId: string, kind: "fiat" | "coin" | "dispute", file: File) {
     setUploadingFor(orderId);
     setMsg(null);
     try {
@@ -200,6 +211,25 @@ export function MemberOrdersClient({
       if (!opened) setSignedViewerUrl(json.url);
     } catch {
       fail("Network error loading proof link.");
+    }
+  }
+
+  async function confirmPayment(order: MemberP2pOrder) {
+    setBusy(order.id);
+    setMsg(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_p2p_confirm_payment", { p_order_id: order.id });
+      if (error) { fail(error.message); return; }
+      const result = data as { status?: string } | null;
+      ok(result?.status === "released"
+        ? "Both parties confirmed. Escrow has been released to the coin buyer's TRC wallet."
+        : "Your confirmation is recorded. The coins will be released automatically when the trader confirms their side.");
+      router.refresh();
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not confirm payment.");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -326,10 +356,15 @@ export function MemberOrdersClient({
     setMsg(null);
     try {
       const supabase = createClient();
+      const uploaded = uploadedProofByOrder[orderId];
       const { error } = await supabase.rpc("trc_p2p_open_dispute", {
         p_order_id: orderId,
         p_reason: reason,
-        p_evidence: {},
+        p_evidence: {
+          ...(uploaded ? { evidence_path: uploaded.path, mime_type: uploaded.mimeType } : {}),
+          ...(proofs[orderId]?.trim() ? { note: proofs[orderId].trim() } : {}),
+          submitted_at: new Date().toISOString(),
+        },
       });
       if (error) {
         fail(error.message);
@@ -442,6 +477,7 @@ export function MemberOrdersClient({
           return (
             <li
               key={order.id}
+              id={"order-" + order.id}
               className="trc-sheet space-y-3 rounded-2xl p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
