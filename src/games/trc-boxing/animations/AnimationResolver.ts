@@ -19,6 +19,17 @@ export type CombatStateName =
   | "guarding"
   | "blocking_high"
   | "blocking_low"
+  | "blocking_high_left"
+  | "blocking_high_right"
+  | "blocking_low_left"
+  | "blocking_low_right"
+  | "attack_combo_body_long"
+  | "attack_combo_body_medium"
+  | "attack_combo_body_short"
+  | "attack_combo_head_long"
+  | "attack_combo_head_medium"
+  | "attack_combo_head_short"
+  | "attack_body_jab_long"
   | "slipping_left"
   | "slipping_right"
   | "bobbing"
@@ -132,6 +143,28 @@ export function resolveFighterClip(
       return pick("block_high_center");
     case "blocking_low":
       return pick("block_low_center");
+    case "blocking_high_left":
+      return pick("block_high_left");
+    case "blocking_high_right":
+      return pick("block_high_right");
+    case "blocking_low_left":
+      return pick("block_low_left");
+    case "blocking_low_right":
+      return pick("block_low_right");
+    case "attack_combo_body_long":
+      return pick("combo_body_long");
+    case "attack_combo_body_medium":
+      return pick("combo_body_medium");
+    case "attack_combo_body_short":
+      return pick("combo_body_short");
+    case "attack_combo_head_long":
+      return pick("combo_head_long");
+    case "attack_combo_head_medium":
+      return pick("combo_head_medium");
+    case "attack_combo_head_short":
+      return pick("combo_head_short");
+    case "attack_body_jab_long":
+      return pick("body_jab_long");
     case "rope_a_doping":
       return pick("rope_a_dope");
     case "shoulder_rolling":
@@ -230,12 +263,19 @@ export function resolveSynchronizedExchange(params: {
   attackerClipDurationSec?: number;
   /** True when the preferred Mixamo clip was found and will be used. */
   attackerClipIsMixamo?: boolean;
+  attackerPreferredClipName?: string;
 }): ExchangeAnimationPair {
   const attackerCue = resolveFighterClip(
     params.attackerProfile,
     params.attackState,
     params.attackerHandSpeed ?? 70,
   );
+  if (params.attackerPreferredClipName) {
+    attackerCue.descriptor = {
+      ...attackerCue.descriptor,
+      mixamoClipName: params.attackerPreferredClipName,
+    };
+  }
 
   let receiverState: CombatStateName = "hit_head";
   if (params.outcome === "blocked") {
