@@ -134,6 +134,9 @@ try {
 
   const pack = JSON.parse(fs.readFileSync(packFiles[0], "utf8"));
   if (pack.id !== PACK_ID) throw new Error(`Expected pack id ${PACK_ID}, Ara generated ${pack.id}`);
+  if ((pack.animations ?? []).length !== 97) {
+    throw new Error(`Expected all 97 Mixamo animations in the pack, Ara imported ${(pack.animations ?? []).length}. The import is incomplete; inspect skipped-file reasons before shipping.`);
+  }
   const packIds = new Set((pack.animations ?? []).map((a) => a.id));
   const missingPackIds = expectedIds.filter((id) => !packIds.has(id));
   if (missingPackIds.length) {
@@ -181,8 +184,8 @@ try {
   fs.renameSync(targetPath, modelPath);
 
   console.log("[boxing-mixamo] VALIDATION PASSED");
-  console.log(`[boxing-mixamo] Source FBX files: ${fbxEntries.length}`);
-  console.log(`[boxing-mixamo] Ara imported clips: ${pack.animations.length}`);
+  console.log(`[boxing-mixamo] Source FBX files: ${fbxEntries.length} (all unique exports)`);
+  console.log(`[boxing-mixamo] Ara imported clips: ${pack.animations.length}/97`);
   console.log(`[boxing-mixamo] Combined GLB clips: ${animations.length}`);
   console.log(`[boxing-mixamo] Critical mapped clips verified: ${expectedIds.length}`);
   console.log(`[boxing-mixamo] Punches, blocks/dodges, hit reactions, knockdown and recovery all have rig channels.`);
