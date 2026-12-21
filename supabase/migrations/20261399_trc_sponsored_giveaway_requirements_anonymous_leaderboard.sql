@@ -386,7 +386,7 @@ begin
  ) on conflict (reference) where reference is not null do nothing;
  return new;
 end;
-$;
+$$;
 
 insert into public.trc_giveaway_gifter_contributions(
  sponsor_name,sponsor_user_id,is_anonymous,prize_type,amount_ngn,trc_coin_equivalent,reference,created_by
