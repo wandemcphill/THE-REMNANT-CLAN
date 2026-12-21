@@ -149,6 +149,13 @@ try {
   const doc = await new NodeIO().read(outGlb);
   const rootDoc = doc.getRoot();
   const animations = rootDoc.listAnimations();
+  const mixamoAnimations = animations.filter((animation) => animation.getName().startsWith(`${PACK_ID}/`));
+  if (mixamoAnimations.length !== 97) {
+    throw new Error(`Combined GLB must contain all 97 Mixamo clips; found ${mixamoAnimations.length}.`);
+  }
+  const glbIds = new Set(mixamoAnimations.map((animation) => animation.getName().slice(PACK_ID.length + 1)));
+  const missingInGlb = [...packIds].filter((id) => !glbIds.has(id));
+  if (missingInGlb.length) throw new Error(`Combined GLB lost imported clips: ${missingInGlb.join(", ")}`);
   const byName = new Map(animations.map((animation) => [animation.getName(), animation]));
   const missingGlb = expectedIds
     .map((id) => `${PACK_ID}/${id}`)
