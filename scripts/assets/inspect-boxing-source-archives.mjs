@@ -71,3 +71,5 @@ for (const archive of report.archives) {
 console.log(`[boxing-source] wrote ${output}`);
 
 // Report each companion FBX and support file to the workflow log for rig selection.
+
+// Inspection source remains authoritative for the imported fighter asset.
