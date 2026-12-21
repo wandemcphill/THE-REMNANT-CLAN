@@ -93,7 +93,7 @@ declare
 begin
  if v_uid is null then raise exception 'Sign in required'; end if;
  if v_title is null or v_sponsor is null then raise exception 'Title and sponsor name are required'; end if;
- if v_pool is null or v_pool < 20000 then raise exception 'Minimum sponsorship is 20,000 TRC Coin'; end if;
+ if v_pool is null or v_pool < 20000 or v_pool <> trunc(v_pool) then raise exception 'Minimum sponsorship is 20,000 whole TRC Coin'; end if;
  if v_winners is null or v_winners < 1 or v_winners > 100 then raise exception 'Winner count must be between 1 and 100'; end if;
  if mod(v_pool * 10000, v_winners) <> 0 then raise exception 'Prize pool must divide evenly across the selected winners'; end if;
  v_each := v_pool / v_winners;
@@ -137,7 +137,7 @@ declare
 begin
  if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
  if v_title is null or v_sponsor is null or v_receipt is null then raise exception 'Title, sponsor and cash receipt reference are required'; end if;
- if v_pool is null or v_pool < 20000 then raise exception 'Minimum sponsored prize pool is 20,000 TRC Coin'; end if;
+ if v_pool is null or v_pool < 20000 or v_pool <> trunc(v_pool) then raise exception 'Minimum sponsored prize pool is 20,000 whole TRC Coin'; end if;
  if v_winners is null or v_winners < 1 or v_winners > 100 then raise exception 'Winner count must be between 1 and 100'; end if;
  if mod(v_pool * 10000, v_winners) <> 0 then raise exception 'Prize pool must divide evenly across the selected winners'; end if;
  v_each := v_pool / v_winners;
@@ -214,7 +214,7 @@ begin
  from public.trc_sponsored_giveaway_entries e
  where e.giveaway_id=p_giveaway_id
    and not exists (select 1 from public.trc_sponsored_giveaway_winners w where w.giveaway_id=p_giveaway_id and w.user_id=e.user_id)
- order by random()
+ order by extensions.gen_random_bytes(16)
  limit 1;
  if v_user is null then raise exception 'No eligible non-winning entries remain'; end if;
  v_rank := v_rank + 1;
@@ -477,3 +477,7 @@ end;
 $$;
 revoke all on function public.trc_sponsored_giveaway_set_draw_at(uuid,timestamptz) from public,anon;
 grant execute on function public.trc_sponsored_giveaway_set_draw_at(uuid,timestamptz) to authenticated;
+
+alter table public.trc_sponsored_giveaways
+ add constraint trc_sponsored_giveaway_whole_coin_amounts_chk
+ check (prize_pool=trunc(prize_pool) and prize_per_winner=trunc(prize_per_winner));
