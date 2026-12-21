@@ -402,6 +402,44 @@ describe("communications delivery guards", () => {
     expect(result.error).toMatch(/did not accept/i);
   });
 
+  it("sends Termii SMS through the account-specific HTTPS base URL", async () => {
+    let requestedUrl = "";
+    const result = await sendSms(
+      { to: "+2348012345678", body: "Your TRC code is 123456", channel: "dnd" },
+      {
+        provider: "termii",
+        apiKey: "test-key",
+        senderId: "TRC",
+        baseUrl: "https://account-region.termii.example",
+      },
+      async (url) => {
+        requestedUrl = String(url);
+        return new Response(JSON.stringify({
+          message_id: "termii-message-123",
+          code: "ok",
+          message: "Successfully Sent",
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      },
+    );
+    expect(requestedUrl).toBe("https://account-region.termii.example/api/sms/send");
+    expect(result).toMatchObject({ ok: true, providerMessageId: "termii-message-123" });
+  });
+
+  it("refuses insecure or malformed Termii base URLs before sending", async () => {
+    let called = false;
+    const result = await sendSms(
+      { to: "+2348012345678", body: "hello" },
+      { provider: "termii", apiKey: "test-key", senderId: "TRC", baseUrl: "http://not-secure.example" },
+      async () => {
+        called = true;
+        return new Response("{}", { status: 200 });
+      },
+    );
+    expect(called).toBe(false);
+    expect(result).toMatchObject({ ok: false, permanent: true });
+    expect(result.error).toMatch(/HTTPS origin/i);
+  });
+
   it("refuses to mark an external channel sent when the adapter omits the provider id", async () => {
     const marks: { status: string; providerMessageId?: string | null }[] = [];
     const results = await processClaimedMessages({
