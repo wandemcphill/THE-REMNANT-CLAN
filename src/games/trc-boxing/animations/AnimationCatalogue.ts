@@ -49,6 +49,8 @@ export interface ClipDescriptor {
   clipName: string;
   /** Preferred clip from the imported Mixamo FBX collection, once bundled into the male Ara GLB. */
   mixamoClipName?: string;
+  /** Contact fraction calibrated for the preferred Mixamo take, before playback-speed scaling. */
+  mixamoImpactFraction?: number;
   pack: "core" | "showcase";
   loop: boolean;
   /** Playback rate multiplier tuned for boxing cadence */
@@ -64,21 +66,21 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
   idle_tired: { move: "idle_tired", clipName: "m2m_tired_hunched", pack: "core", loop: true, timeScale: 0.9, fadeSeconds: 0.25 },
   idle_hurt: { move: "idle_tired", clipName: "m2m_idle_hurt", pack: "core", loop: true, timeScale: 0.95, fadeSeconds: 0.25 },
 
-  jab_fast: { move: "jab", clipName: "m2m_fighting_left_jab", mixamoClipName: mixamoClip("long_head_jab"), pack: "core", loop: false, timeScale: 1.45, impactFraction: 0.46, fadeSeconds: 0.08 },
-  jab_snap: { move: "jab", clipName: "m2m_punch_jab", mixamoClipName: mixamoClip("medium_head_jab"), pack: "core", loop: false, timeScale: 1.5, impactFraction: 0.45, fadeSeconds: 0.08 },
-  cross_straight: { move: "cross", clipName: "m2m_fighting_right_jab", mixamoClipName: mixamoClip("short_jab_cross"), pack: "core", loop: false, timeScale: 1.38, impactFraction: 0.4, fadeSeconds: 0.09 },
-  cross_power: { move: "cross", clipName: "ara_punch", mixamoClipName: mixamoClip("jab_cross_long"), pack: "core", loop: false, timeScale: 1.3, impactFraction: 0.42, fadeSeconds: 0.1 },
+  jab_fast: { move: "jab", clipName: "m2m_fighting_left_jab", mixamoClipName: mixamoClip("long_head_jab"), mixamoImpactFraction: 0.47, pack: "core", loop: false, timeScale: 1.45, impactFraction: 0.46, fadeSeconds: 0.08 },
+  jab_snap: { move: "jab", clipName: "m2m_punch_jab", mixamoClipName: mixamoClip("medium_head_jab"), mixamoImpactFraction: 0.46, pack: "core", loop: false, timeScale: 1.5, impactFraction: 0.45, fadeSeconds: 0.08 },
+  cross_straight: { move: "cross", clipName: "m2m_fighting_right_jab", mixamoClipName: mixamoClip("short_jab_cross"), mixamoImpactFraction: 0.68, pack: "core", loop: false, timeScale: 1.38, impactFraction: 0.4, fadeSeconds: 0.09 },
+  cross_power: { move: "cross", clipName: "ara_punch", mixamoClipName: mixamoClip("jab_cross_long"), mixamoImpactFraction: 0.68, pack: "core", loop: false, timeScale: 1.3, impactFraction: 0.42, fadeSeconds: 0.1 },
 
-  hook_left: { move: "hook_left", clipName: "m2m_melee_hook_rec", mixamoClipName: mixamoClip("mid_hook_punch_to_the_head"), pack: "core", loop: false, timeScale: 1.25, impactFraction: 0.44, fadeSeconds: 0.1 },
-  hook_right: { move: "hook_right", clipName: "m2m_melee_hook", mixamoClipName: mixamoClip("long_hook_punch_to_the_head"), pack: "core", loop: false, timeScale: 1.22, impactFraction: 0.48, fadeSeconds: 0.1 },
+  hook_left: { move: "hook_left", clipName: "m2m_melee_hook_rec", mixamoClipName: mixamoClip("mid_hook_punch_to_the_head"), mixamoImpactFraction: 0.52, pack: "core", loop: false, timeScale: 1.25, impactFraction: 0.44, fadeSeconds: 0.1 },
+  hook_right: { move: "hook_right", clipName: "m2m_melee_hook", mixamoClipName: mixamoClip("long_hook_punch_to_the_head"), mixamoImpactFraction: 0.54, pack: "core", loop: false, timeScale: 1.22, impactFraction: 0.48, fadeSeconds: 0.1 },
   overhand: { move: "overhand", clipName: "m2m_overhandthrow", pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.6, fadeSeconds: 0.12 },
 
   uppercut_left: { move: "uppercut_left", clipName: "bx_uppercut_left", pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.48, fadeSeconds: 0.1 },
-  uppercut_right: { move: "uppercut_right", clipName: "bx_uppercut_right", mixamoClipName: mixamoClip("uppercut_to_the_body"), pack: "core", loop: false, timeScale: 1.32, impactFraction: 0.48, fadeSeconds: 0.1 },
+  uppercut_right: { move: "uppercut_right", clipName: "bx_uppercut_right", mixamoClipName: mixamoClip("uppercut_to_the_body"), mixamoImpactFraction: 0.55, pack: "core", loop: false, timeScale: 1.32, impactFraction: 0.48, fadeSeconds: 0.1 },
 
-  body_hook_left: { move: "body_hook_left", clipName: "bx_body_hook_left", mixamoClipName: mixamoClip("hook_to_body"), pack: "core", loop: false, timeScale: 1.28, impactFraction: 0.45, fadeSeconds: 0.1 },
-  body_hook_right: { move: "body_hook_right", clipName: "ara_punch_low", mixamoClipName: mixamoClip("long_hook_punch_to_body"), pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.45, fadeSeconds: 0.1 },
-  punch_combo: { move: "combo", clipName: "ara_punch_combo", mixamoClipName: mixamoClip("4_punch_combo"), pack: "core", loop: false, timeScale: 1.3, impactFraction: 0.52, fadeSeconds: 0.1 },
+  body_hook_left: { move: "body_hook_left", clipName: "bx_body_hook_left", mixamoClipName: mixamoClip("hook_to_body"), mixamoImpactFraction: 0.52, pack: "core", loop: false, timeScale: 1.28, impactFraction: 0.45, fadeSeconds: 0.1 },
+  body_hook_right: { move: "body_hook_right", clipName: "ara_punch_low", mixamoClipName: mixamoClip("long_hook_punch_to_body"), mixamoImpactFraction: 0.54, pack: "core", loop: false, timeScale: 1.35, impactFraction: 0.45, fadeSeconds: 0.1 },
+  punch_combo: { move: "combo", clipName: "ara_punch_combo", mixamoClipName: mixamoClip("4_punch_combo"), mixamoImpactFraction: 0.62, pack: "core", loop: false, timeScale: 1.3, impactFraction: 0.52, fadeSeconds: 0.1 },
 
   guard_ara: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
   guard_m2m: { move: "guard_high", clipName: "m2m_defend", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
