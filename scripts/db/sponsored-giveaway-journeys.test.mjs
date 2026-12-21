@@ -83,7 +83,7 @@ try{
  const obaEntryReplay=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true,$2::text) r",[obaCampaign.id,"@oba_entry_tiktok"]));
  pass("TikTok-required entry records handle and remains one entry per TRC ID",obaEntry.rows[0].r.already_entered===false && obaEntryReplay.rows[0].r.already_entered===true,JSON.stringify({first:obaEntry.rows[0].r,replay:obaEntryReplay.rows[0].r}));
  const obaDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[obaCampaign.id,randomUUID()]));
- const privateWinner=(await admin.query("select sponsor_action_handle from public.trc_sponsored_giveaway_admin_winners where id=$1",[obaDraw.rows[0].r.winner_id])).rows[0];
+ const privateWinner=(await auth(adminId,c=>c.query("select sponsor_action_handle from public.trc_sponsored_giveaway_admin_winners where id=$1",[obaDraw.rows[0].r.winner_id]))).rows[0];
  pass("admin-only winner view exposes TikTok handle for manual verification",privateWinner?.sponsor_action_handle==="@oba_entry_tiktok",JSON.stringify(privateWinner));
  await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,false)",[obaCampaign.id,obaDraw.rows[0].r.winner_id]));
  const forfeited=(await admin.query("select payout_status from public.trc_sponsored_giveaway_winners where id=$1",[obaDraw.rows[0].r.winner_id])).rows[0];
