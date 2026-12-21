@@ -343,6 +343,30 @@ describe("Verification (Didit + manual fallback)", () => {
     expect(w.store.all("audit").filter((r) => r.action.startsWith("platform_identity_"))).toHaveLength(2);
   });
 
+  it("reports an expired shared identity as expired rather than verified", async () => {
+    const userId = uid(94);
+    w.store.seedAccount(userId, "expired-identity-member");
+
+    await recordPlatformIdentityDecision(
+      w.deps,
+      staff,
+      userId,
+      "verified",
+      "Identity document and liveness evidence reviewed by TRC admin.",
+      "connections",
+    );
+    expect(await getPlatformIdentityStatus(w.deps, userId)).toMatchObject({
+      status: "verified",
+      verified: true,
+    });
+
+    w.advance((VERIFICATION_VALID_DAYS + 1) * DAY);
+    expect(await getPlatformIdentityStatus(w.deps, userId)).toMatchObject({
+      status: "expired",
+      verified: false,
+    });
+  });
+
   it("requires an independent admin reason and prevents self-verification", async () => {
     const userId = uid(93);
     w.store.seedAccount(userId, "self-review-member");
