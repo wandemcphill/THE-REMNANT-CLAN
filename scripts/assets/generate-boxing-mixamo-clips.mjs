@@ -18,7 +18,12 @@ import { NodeIO } from "@gltf-transform/core";
 
 const root = process.cwd();
 const sourceZip = path.join(root, "scripts/assets/source/boxing/BOXING SKILLS.zip");
-const celebrationsZip = path.join(root, "scripts/assets/source/boxing/CELEBRATIONS.zip");
+const celebrationsZip = [
+  "CELEBRATIONS.zip",
+  "celebrations.zip",
+  "Celebrations.zip",
+].map((name) => path.join(root, "scripts/assets/source/boxing", name))
+  .find((candidate) => fs.existsSync(candidate)) ?? path.join(root, "scripts/assets/source/boxing/CELEBRATIONS.zip");
 const modelPath = path.join(root, "public/assets/boxing/characters/boxer_male_ara.glb");
 const force = process.argv.includes("--force");
 const PACK_ID = "trc-boxing-mixamo";
