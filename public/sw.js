@@ -110,6 +110,7 @@ self.addEventListener("message", (event) => {
     badge: "/icons/icon-192.png",
     tag: payload.tag || "trc-live-now",
     renotify: true,
+    silent: false,
     data: {
       url: payload.url || "/live",
     },
@@ -133,7 +134,9 @@ self.addEventListener("push", (event) => {
         "Tap to join @mumcyimisiioluwa LIVE on TikTok & TRC Arena!",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      tag: "trc-web-push",
+      tag: data.tag || data.event_type || "trc-web-push",
+      renotify: true,
+      silent: false,
       data: {
         url: data.url || "/live",
       },
