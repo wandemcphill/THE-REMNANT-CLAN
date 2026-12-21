@@ -311,7 +311,7 @@ export default async function ProfilePage({
                       <Gift className="h-3 w-3" /> {gifterTierBadge.label}
                     </span>
                   )}
-                  {profile.top_gifter_rank && (
+                  {!profile.hide_from_leaderboards && profile.top_gifter_rank && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--trc-flame-soft)] border border-[var(--trc-flame)]/35 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--trc-flame)]">
                       <Crown className="h-3 w-3" /> #{profile.top_gifter_rank} Top Gifter
                     </span>
