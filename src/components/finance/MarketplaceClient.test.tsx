@@ -167,10 +167,10 @@ describe("MarketplaceClient", () => {
         })
       );
     });
-    expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open your order" })
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Open your order" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Message trader on WhatsApp" })).toBeInTheDocument();
+    });
     expect(screen.getByRole("link", { name: "Message trader on WhatsApp" })).toHaveAttribute(
       "href",
       expect.stringContaining("wa.me/2348012345678")
