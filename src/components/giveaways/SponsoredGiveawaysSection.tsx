@@ -13,7 +13,7 @@ type SponsoredGiveaway = {
   created_at: string; entries_count: number; draw_at: string | null;
 };
 type Entry = { giveaway_id: string; user_id: string };
-type Winner = { id: string; giveaway_id: string; winner_trc_id: string; winner_number: number; prize_amount: number; selected_at: string; payout_status?: string };
+type Winner = { id: string; giveaway_id: string; winner_trc_id: string; winner_number: number; prize_amount: number; selected_at: string; payout_status?: string; sponsor_action_handle?: string | null };
 type Gifter = { sponsor_name: string; total_trc_coin: number; total_naira_value: number; gifts_count: number };
 
 export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, winners, leaderboard = [] }: {
@@ -29,6 +29,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [anonymous,setAnonymous] = useState(false);
   const [followRequired,setFollowRequired] = useState(false);
   const [followConfirmed,setFollowConfirmed] = useState<Record<string,boolean>>({});
+  const [actionHandles,setActionHandles] = useState<Record<string,string>>({});
   const [coinAmount,setCoinAmount] = useState("1000");
   const [p2pRates,setP2pRates] = useState<number[]>([]);
   const [siteOrigin,setSiteOrigin] = useState("");
@@ -112,10 +113,10 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     finally { setBusy(false); }
   }
 
-  async function enter(id:string,followAck=false) {
+  async function enter(id:string,followAck=false,actionHandle="") {
     if (!currentUser) { router.push(`/auth?mode=login&next=${encodeURIComponent(window.location.pathname)}`); return; }
     setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id,p_follow_acknowledged:followAck});
+    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id,p_follow_acknowledged:followAck,p_action_handle:actionHandle.trim()||null});
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
     setMessage(data?.already_entered ? "This TRC ID is already entered. One entry per account." : "Entry confirmed. Your TRC ID has one entry in this giveaway.");
@@ -289,8 +290,8 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             {g.status==="draft" && currentUser && g.sponsor_user_id===currentUser.id ? <button type="button" disabled={busy} onClick={()=>fundExisting(g.id)} className="trc-gold-btn min-h-11 w-full rounded-lg text-xs sm:w-auto sm:px-6">Fund {format(g.prize_pool)} TRC Coin & publish giveaway</button> : null}
             {g.status==="pending_review" && !admin ? <div className="text-xs text-amber-200">Awaiting TRC admin review. Your sponsorship is reserved.</div> : null}
             {g.status==="open" && !entered.has(g.id) ? <div className="space-y-2">
-              {g.follow_required ? <label className="flex items-start gap-2 rounded-lg border border-amber-400/20 p-3 text-xs text-zinc-200"><input type="checkbox" checked={!!followConfirmed[g.id]} onChange={e=>setFollowConfirmed(v=>({...v,[g.id]:e.target.checked}))} className="mt-0.5"/> I have followed the sponsor account and understand that my prize will not be paid unless the follow requirement is verified.</label> : null}
-              <button disabled={busy || (g.follow_required && !followConfirmed[g.id])} onClick={()=>enter(g.id,!!followConfirmed[g.id])} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Enter free — one entry per TRC ID</button>
+              {g.follow_required ? <div className="space-y-2 rounded-lg border border-amber-400/20 p-3"><label className="block text-xs text-zinc-200">Your TikTok username (so the sponsor can verify your follow)<input value={actionHandles[g.id] ?? (currentUser as any)?.tiktok_handle ?? ""} onChange={e=>setActionHandles(v=>({...v,[g.id]:e.target.value}))} placeholder="@your_tiktok_username" className="trc-field mt-2 w-full"/></label><label className="flex items-start gap-2 text-xs text-zinc-200"><input type="checkbox" checked={!!followConfirmed[g.id]} onChange={e=>setFollowConfirmed(v=>({...v,[g.id]:e.target.checked}))} className="mt-0.5"/> I have followed the sponsor account and understand that my prize will not be paid unless the follow requirement is verified.</label></div> : null}
+              <button disabled={busy || (g.follow_required && (!followConfirmed[g.id] || !String(actionHandles[g.id] ?? (currentUser as any)?.tiktok_handle ?? "").trim()))} onClick={()=>enter(g.id,!!followConfirmed[g.id],actionHandles[g.id] ?? (currentUser as any)?.tiktok_handle ?? "")} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Enter free — one entry per TRC ID</button>
             </div> : g.status==="open" ? <div className="text-xs font-bold text-emerald-300">✓ Your TRC ID is entered</div> : null}
             {admin ? <div className="grid gap-2 rounded-lg border border-white/10 p-3 sm:grid-cols-[1fr_1fr_auto]">
               <input value={editNames[g.id] ?? g.sponsor_name} onChange={e=>setEditNames(v=>({...v,[g.id]:e.target.value}))} aria-label="Sponsor display name" className="trc-field" placeholder="Sponsor name"/>
@@ -305,7 +306,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               {g.draw_at ? <span className="w-full text-[10px] text-zinc-500">Scheduled: {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} (Lagos time)</span> : null}
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and notify</button> : null}
-            {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200"><span>Winner {w.winner_number}: TRC ID {w.winner_trc_id} · {format(w.prize_amount)} TRC Coin</span><span className="text-[10px] uppercase text-amber-200">{w.payout_status==="paid"?"Paid":w.payout_status==="forfeited"?"Forfeited":"Awaiting verification"}</span>{admin && w.payout_status==="pending_verification" ? <span className="flex gap-2"><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,true)} className="trc-gold-btn rounded-md px-3 py-2 text-[10px]">Verify follow & pay</button><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,false)} className="trc-btn-quiet rounded-md px-3 py-2 text-[10px]">Reject claim</button></span> : null}</div>)}<p className="text-[11px] text-zinc-400">Paid Withdrawable Prize TRC Coin can be sold directly through the <a href="/marketplace/sell?asset=trc_coin" className="text-amber-200 underline">P2P marketplace</a> to an approved coin trader.</p></div> : null}
+            {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200"><span>Winner {w.winner_number}: TRC ID {w.winner_trc_id} · {format(w.prize_amount)} TRC Coin</span><span className="text-[10px] uppercase text-amber-200">{w.payout_status==="paid"?"Paid":w.payout_status==="forfeited"?"Forfeited":"Awaiting verification"}</span>{admin && w.sponsor_action_handle ? <span className="text-[10px] text-zinc-300">TikTok: @{w.sponsor_action_handle.replace(/^@/,"")}</span> : null}{admin && w.payout_status==="pending_verification" ? <span className="flex gap-2"><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,true)} className="trc-gold-btn rounded-md px-3 py-2 text-[10px]">Verify follow & pay</button><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,false)} className="trc-btn-quiet rounded-md px-3 py-2 text-[10px]">Reject claim</button></span> : null}</div>)}<p className="text-[11px] text-zinc-400">Paid Withdrawable Prize TRC Coin can be sold directly through the <a href="/marketplace/sell?asset=trc_coin" className="text-amber-200 underline">P2P marketplace</a> to an approved coin trader.</p></div> : null}
             <div className="flex flex-wrap items-center gap-3"><a href={`/giveaways/${g.slug}`} className="break-all text-[11px] text-zinc-400 underline">{siteOrigin ? `${siteOrigin}/giveaways/${g.slug}` : `/giveaways/${g.slug}`}</a><button type="button" onClick={()=>copyGiveawayLink(g.slug)} className="text-[11px] font-bold text-amber-200 underline underline-offset-2">{copiedSlug===g.slug ? "Giveaway link copied" : "Copy direct giveaway link"}</button></div>
           </div>
         </article>;
