@@ -19,7 +19,7 @@ export default async function MarketplaceOrdersPage() {
     supabase
       .from("trc_p2p_orders")
       .select(
-        "id, direction, asset_unit, coin_qty, quoted_rate_ngn, fiat_total, fiat_currency, payment_method, status, payment_window_expires_at, proof_json, terms_snapshot, delivery_details, created_at, trader:profiles!trc_p2p_orders_trader_user_id_fkey(username, display_name)"
+        "id, direction, asset_unit, coin_qty, quoted_rate_ngn, fiat_total, fiat_currency, payment_method, status, payment_window_expires_at, fiat_sender_confirmed_at, fiat_receiver_confirmed_at, first_confirmation_at, proof_json, terms_snapshot, delivery_details, created_at, trader:profiles!trc_p2p_orders_trader_user_id_fkey(username, display_name)"
       )
       .eq("customer_user_id", user.id)
       .order("created_at", { ascending: false })
