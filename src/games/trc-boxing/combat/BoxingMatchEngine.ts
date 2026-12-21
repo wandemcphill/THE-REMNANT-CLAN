@@ -1243,7 +1243,7 @@ export class BoxingMatchEngine {
       playerTargetZone: this.player.targetZone,
       cpuTargetZone: this.cpu.targetZone,
       playerGuardZones: [...this.player.guardZones],
-      cpuGuardZones: [...this.cpu.guardZones],
+      cpuGuardZones: this.simTime < this.cpu.aiGuardUntil ? [...this.cpu.guardZones] : [],
       movementAssist: this.playerMovementAssist,
       round: this.round,
       maxRounds: this.setup.roundsScheduled,
