@@ -27,6 +27,7 @@ import type {
 } from "../integration/TrcBoxingBridge";
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
 import {
+  chooseAlternatingBasicPunch,
   findBestTargetTechniqueIndex,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
@@ -49,8 +50,10 @@ export type AttackActionKey =
   | "cross"
   | "hook_left"
   | "hook_right"
+  | "uppercut_left"
   | "uppercut_right"
   | "body_hook_left"
+  | "body_hook_right"
   | "slip_left"
   | "slip_right"
   | "bob_weave"
@@ -64,6 +67,9 @@ export interface HudSnapshot {
   playerGuardZones: UpperBodyZone[];
   cpuGuardZones: UpperBodyZone[];
   movementAssist: boolean;
+  defenseAssist: boolean;
+  playerAutoGuardZone: UpperBodyZone | null;
+  playerHeadGuard: boolean;
   phase: "intro" | "fighting" | "knockdown" | "round_break" | "finished";
   round: number;
   maxRounds: number;
@@ -187,6 +193,11 @@ export class BoxingMatchEngine {
   playerMovementAssist = true;
   private playerAutoAttackZone: UpperBodyZone | null = null;
   private nextAutoAttackAt = 0;
+  private nextAutoAttackUsesLead = true;
+  playerDefenseAssist = true;
+  private playerAutoGuardForStrike: ActiveStrike | null = null;
+  private playerAutoGuardZone: UpperBodyZone | null = null;
+  private playerAutoGuardUntil = 0;
 
   constructor(params: {
     setup: BoxingBoutSetup;
@@ -365,6 +376,16 @@ export class BoxingMatchEngine {
     this.playerMovementAssist = enabled;
   }
 
+  setDefenseAssist(enabled: boolean): void {
+    this.playerDefenseAssist = enabled;
+  }
+
+  setPlayerBodyGuard(held: boolean): void {
+    this.setPlayerGuardZone("ribs_left", held);
+    this.setPlayerGuardZone("solar_plexus", held);
+    this.setPlayerGuardZone("ribs_right", held);
+  }
+
   private chooseTargetedAttack(zone: UpperBodyZone): AttackActionKey {
     const bestSlot = findBestTargetTechniqueIndex({
       equippedTechniqueIds: this.player.profile.equippedTechniques,
@@ -375,7 +396,9 @@ export class BoxingMatchEngine {
       stamina: this.player.stamina,
     });
     if (bestSlot !== null) return `technique_${bestSlot}` as AttackActionKey;
-    return isBodyTargetZone(zone) ? "body_hook_left" : "jab";
+    const useLeadHand = this.nextAutoAttackUsesLead;
+    this.nextAutoAttackUsesLead = !this.nextAutoAttackUsesLead;
+    return chooseAlternatingBasicPunch(zone, useLeadHand);
   }
 
   private updatePlayerAutoAttack(): void {
@@ -513,13 +536,17 @@ export class BoxingMatchEngine {
                 ? "attack_overhand"
                 : tech.clipKey === "attack_uppercut_right" || tech.clipKey === "uppercut_right"
                   ? "attack_uppercut_right"
-                  : tech.clipKey === "attack_hook_right"
-                    ? "attack_hook_right"
-                    : tech.clipKey.includes("hook")
-                      ? "attack_hook_left"
-                      : tech.clipKey.includes("cross")
-                        ? "attack_cross"
-                        : "attack_jab");
+                  : tech.clipKey === "attack_uppercut_left" || tech.clipKey === "uppercut_left"
+                    ? "attack_uppercut_left"
+                    : tech.clipKey === "attack_hook_right" || tech.clipKey === "hook_right"
+                      ? "attack_hook_right"
+                      : tech.clipKey.includes("hook_right")
+                        ? "attack_hook_right"
+                          : tech.clipKey.includes("hook")
+                          ? "attack_hook_left"
+                          : tech.clipKey.includes("cross")
+                            ? "attack_cross"
+                            : "attack_jab");
       baseDamage = 9.5 * tech.damageMultiplier;
       staminaDamage = tech.category === "combo" ? 9 : 6;
       reach = 1.62;
@@ -550,6 +577,12 @@ export class BoxingMatchEngine {
       baseDamage = 11.8;
       staminaDamage = 7.5;
       reach = 1.44;
+    } else if (action === "uppercut_left") {
+      attackState = "attack_uppercut_left";
+      baseCost = 12;
+      baseDamage = 11.8;
+      staminaDamage = 7.5;
+      reach = 1.38;
     } else if (action === "uppercut_right") {
       attackState = "attack_uppercut_right";
       baseCost = 13;
@@ -560,6 +593,13 @@ export class BoxingMatchEngine {
       attackState = "attack_body_left";
       baseCost = 11;
       baseDamage = 8.4;
+      staminaDamage = 14.5;
+      reach = 1.44;
+      isBody = true;
+    } else if (action === "body_hook_right") {
+      attackState = "attack_body_right";
+      baseCost = 11.5;
+      baseDamage = 8.8;
       staminaDamage = 14.5;
       reach = 1.44;
       isBody = true;
@@ -582,8 +622,9 @@ export class BoxingMatchEngine {
     } else if (isBody) {
       // The target map must match the animation: attacks aimed below the chest
       // line use a body strike, not a head punch with body-zone damage.
-      if (action === "jab" || action === "hook_left") attackState = "attack_body_left";
-      else if (action === "cross" || action === "hook_right" || action === "uppercut_right") {
+      if (action === "jab" || action === "hook_left" || action === "uppercut_left") {
+        attackState = "attack_body_left";
+      } else if (action === "cross" || action === "hook_right" || action === "uppercut_right") {
         attackState = "attack_body_right";
       }
     }
@@ -610,11 +651,13 @@ export class BoxingMatchEngine {
     const strikeArm: StrikeArmRole =
       attackState === "attack_jab" ||
       attackState === "attack_hook_left" ||
+      attackState === "attack_uppercut_left" ||
       attackState === "attack_body_left"
         ? "lead"
         : attackState === "attack_cross" ||
             attackState === "attack_hook_right" ||
             attackState === "attack_uppercut_right" ||
+            attackState === "attack_body_right" ||
             attackState === "attack_overhand"
           ? "rear"
           : "both";
@@ -744,9 +787,15 @@ export class BoxingMatchEngine {
       return;
     }
 
+    const assistedGuardZone =
+      defender.side === "player" && this.simTime <= this.playerAutoGuardUntil
+        ? this.playerAutoGuardZone
+        : null;
     const defenderIsGuarding = isUpperBodyZoneGuarded({
       targetZone: s.targetZone,
-      heldGuardZones: defender.guardZones,
+      heldGuardZones: assistedGuardZone
+        ? [...defender.guardZones, assistedGuardZone]
+        : defender.guardZones,
       faceGuardHeld: defender.side === "player" && this.guardHeld && defender.guard > 12,
       cpuGuardActive: defender.side !== "cpu" || this.simTime < defender.aiGuardUntil,
       skillGuardZone: defender.skillGuardZone,
@@ -1003,6 +1052,32 @@ export class BoxingMatchEngine {
     };
   }
 
+  private updatePlayerDefenseAssist(): void {
+    const incoming = this.activeStrike;
+    if (
+      !this.playerDefenseAssist ||
+      this.phase !== "fighting" ||
+      !incoming ||
+      incoming.resolved ||
+      incoming.attackerSide !== "cpu" ||
+      this.playerAutoGuardForStrike === incoming
+    ) return;
+
+    const timeToImpact = incoming.impactAtSec - this.simTime;
+    const reactionLead = 0.5 - (this.player.attrs.reflexVision / 100) * 0.22;
+    if (timeToImpact > reactionLead || timeToImpact < -0.04) return;
+
+    const manuallyCovered =
+      (this.guardHeld && incoming.targetZone.startsWith("face")) ||
+      this.player.guardZones.includes(incoming.targetZone);
+    if (manuallyCovered || this.player.guard < 12) return;
+
+    this.playerAutoGuardForStrike = incoming;
+    this.playerAutoGuardZone = incoming.targetZone;
+    this.playerAutoGuardUntil = incoming.impactAtSec + 0.06;
+    this.lastCallout = `SMART GUARD — ${incoming.targetZone.replaceAll("_", " ").toUpperCase()}`;
+  }
+
   private updateCpuAi(dt: number): void {
     const cpu = this.cpu;
     const pl = this.player;
@@ -1228,7 +1303,9 @@ export class BoxingMatchEngine {
       // Stamina & guard recovery
       for (const sim of [this.player, this.cpu]) {
         const capScalar = 0.75 + (sim.attrs.staminaCapacity / 100) * 0.5;
-        const recRate = (sim.side === "player" && this.guardHeld ? 3.5 : 10.5) * capScalar;
+        const playerIsHoldingGuard =
+          sim.side === "player" && (this.guardHeld || sim.guardZones.length > 0);
+        const recRate = (playerIsHoldingGuard ? 3.5 : 10.5) * capScalar;
         if (this.simTime > sim.busyUntil) {
           sim.stamina = Math.min(100, sim.stamina + recRate * clampedDt);
           const armPerf = computeArmPerformance({
@@ -1247,6 +1324,7 @@ export class BoxingMatchEngine {
         });
       }
 
+      this.updatePlayerDefenseAssist();
       if (this.activeStrike && !this.activeStrike.resolved && this.simTime >= this.activeStrike.impactAtSec) {
         this.resolveActiveStrike();
       }
@@ -1265,6 +1343,7 @@ export class BoxingMatchEngine {
         this.updatePlayerMovement(clampedDt);
         this.updateCpuAi(clampedDt);
         this.updatePlayerAutoAttack();
+        this.updatePlayerDefenseAssist();
       }
 
       if (this.clockSec <= 0 && this.phase === "fighting") {
@@ -1292,6 +1371,10 @@ export class BoxingMatchEngine {
       playerGuardZones: [...this.player.guardZones],
       cpuGuardZones: this.simTime < this.cpu.aiGuardUntil ? [...this.cpu.guardZones] : [],
       movementAssist: this.playerMovementAssist,
+      defenseAssist: this.playerDefenseAssist,
+      playerAutoGuardZone:
+        this.simTime <= this.playerAutoGuardUntil ? this.playerAutoGuardZone : null,
+      playerHeadGuard: this.guardHeld,
       round: this.round,
       maxRounds: this.setup.roundsScheduled,
       clockSec: this.clockSec,

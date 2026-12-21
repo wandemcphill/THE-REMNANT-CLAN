@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { QualityPreset } from "../engine/QualityManager";
+import { resolveBoxingRingAsset } from "./BoxingRingCatalog";
 import { buildInstancedBoxingCrowd, type CrowdHandle } from "./BoxingCrowdBuilder";
 import { buildBoxingVenueAdSystem } from "./BoxingVenueAdSystem";
 
@@ -102,6 +103,7 @@ function createApronBannerTexture(): THREE.CanvasTexture {
 export async function buildBoxingVenue(
   preset: QualityPreset,
   renderer: THREE.WebGLRenderer,
+  ringId: import("../integration/TrcBoxingBridge").BoxingRingId = "trc_championship",
 ): Promise<BoxingVenueHandle> {
   const group = new THREE.Group();
   group.name = "trc_boxing_venue";
@@ -165,9 +167,10 @@ export async function buildBoxingVenue(
   // The stage supplies the entrance ramp, platform, lights, camera crane,
   // card stand, podium and medical props. Its duplicate ring/crowd blocks
   // are hidden so the dedicated ring and real spectator models are used.
+  const selectedRing = resolveBoxingRingAsset(ringId);
   const [stageGltf, ringGltf] = await Promise.all([
     loader.loadAsync("/assets/boxing/venue/fight-night-stage.glb"),
-    loader.loadAsync("/assets/boxing/venue/boxing-ring-v1-lod0.glb"),
+    loader.loadAsync(selectedRing.url),
   ]);
 
   const stageScene = stageGltf.scene;
@@ -214,9 +217,14 @@ export async function buildBoxingVenue(
   ringScene.updateMatrixWorld(true);
   group.add(ringScene);
 
-  const ringPlatform = ringScene.getObjectByName("ring_platform");
-  const ringBounds = new THREE.Box3().setFromObject(ringPlatform ?? ringScene);
-  if (Number.isFinite(ringBounds.max.y)) ringSurfaceY = ringBounds.max.y;
+  const ringDeck = ringScene.getObjectByName(selectedRing.deckNodeName);
+  const ringBounds = new THREE.Box3().setFromObject(ringDeck ?? ringScene);
+  if (ringDeck && Number.isFinite(ringBounds.max.y)) {
+    ringSurfaceY = ringBounds.max.y;
+  } else {
+    // A missing deck anchor should not lift fighters onto the lighting gantry.
+    ringSurfaceY = 1.05;
+  }
 
   // Apply crisp TRC neutral branding decal atop canvas & apron skirts
   const centerTex = createRingCanvasEmblemTexture();

@@ -7,6 +7,22 @@ export type UpperBodyZone =
   | "ribs_right"
   | "solar_plexus";
 
+export type TargetedBasicPunchAction =
+  | "jab"
+  | "cross"
+  | "body_hook_left"
+  | "body_hook_right";
+
+export function chooseAlternatingBasicPunch(
+  targetZone: UpperBodyZone,
+  useLeadHand: boolean,
+): TargetedBasicPunchAction {
+  if (isBodyTargetZone(targetZone)) {
+    return useLeadHand ? "body_hook_left" : "body_hook_right";
+  }
+  return useLeadHand ? "jab" : "cross";
+}
+
 export interface TargetSkillInput {
   equippedTechniqueIds: readonly string[];
   techniques: Readonly<Record<string, TechniqueDefinition>>;
