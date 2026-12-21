@@ -22,6 +22,17 @@ const celebrationsZip = path.join(root, "scripts/assets/source/boxing/CELEBRATIO
 const modelPath = path.join(root, "public/assets/boxing/characters/boxer_male_ara.glb");
 const force = process.argv.includes("--force");
 const PACK_ID = "trc-boxing-mixamo";
+function araItemId(label) {
+  const clean = path.basename(label).replace(/\\.(fbx|glb|gltf|bvh)$/i, "")
+    .replace(/^mixamo\\.com$/i, "Animation")
+    .replace(/[_]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/\\s*\\((\\d+)\\)\\s*$/, " $1")
+    .replace(/\\s+/g, " ").trim();
+  return clean.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "").slice(0, 48) || "animation";
+}
+
 const expectedIds = [
   "fighting_idle",
   "bouncing_boxing_idle",
@@ -107,6 +118,14 @@ const celebrationEntries = unzipFbx(celebrationsZip);
 if (fbxEntries.length !== 97) {
   fail(`Expected all 97 boxing FBX exports, found ${fbxEntries.length}. Check that you used BOXING SKILLS.zip.`);
 }
+const skillManifest = fs.readFileSync(path.join(root, "src/lib/boxing/mixamo-skill-catalog.ts"), "utf8");
+const manifestFiles = [...skillManifest.matchAll(/\\{file:"([^"]+\\.fbx)"/g)].map((match) => match[1]);
+const sourceFileSet = new Set(fbxEntries.map((item) => item.name));
+const missingSourceFiles = manifestFiles.filter((file) => !sourceFileSet.has(file));
+const unclassifiedSourceFiles = fbxEntries.map((item) => item.name).filter((file) => !manifestFiles.includes(file));
+if (manifestFiles.length !== 97 || missingSourceFiles.length || unclassifiedSourceFiles.length) {
+  fail(`Mixamo source manifest mismatch. Manifest has ${manifestFiles.length}/97 entries. Missing source files: ${missingSourceFiles.join(", ") || "none"}. Unclassified archive files: ${unclassifiedSourceFiles.join(", ") || "none"}.`);
+}
 if (celebrationEntries.length !== 7) {
   fail(`Expected all seven celebration FBX exports, found ${celebrationEntries.length}. Check that you used CELEBRATIONS.zip.`);
 }
@@ -169,10 +188,19 @@ try {
     throw new Error(`Expected 104 retargeted animations (97 boxing + 7 celebrations), Ara imported ${(pack.animations ?? []).length}. The import is incomplete; inspect skipped-file reasons before shipping.`);
   }
   const packIds = new Set((pack.animations ?? []).map((a) => a.id));
+  const expectedAllIds = [
+    ...manifestFiles.map((file) => araItemId(file)),
+    ...celebrationEntries.map((item) => araItemId(`Celebration - ${item.name}`)),
+  ];
+  if (new Set(expectedAllIds).size !== 104) {
+    throw new Error(`Source filenames do not produce 104 unique Ara clip IDs (found ${new Set(expectedAllIds).size}).`);
+  }
+  const missingAllPackIds = expectedAllIds.filter((id) => !packIds.has(id));
+  const extraPackIds = [...packIds].filter((id) => !expectedAllIds.includes(id));
   const missingPackIds = expectedIds.filter((id) => !packIds.has(id));
   const missingCelebrationIds = expectedCelebrationIds.filter((id) => !packIds.has(id));
-  if (missingPackIds.length || missingCelebrationIds.length) {
-    throw new Error(`Ara did not import all required clips. Boxing: ${missingPackIds.join(", ") || "OK"}. Celebrations: ${missingCelebrationIds.join(", ") || "OK"}.`);
+  if (missingAllPackIds.length || extraPackIds.length || missingPackIds.length || missingCelebrationIds.length) {
+    throw new Error(`Ara imported an incorrect animation set. Missing source-derived IDs: ${missingAllPackIds.join(", ") || "none"}. Unexpected IDs: ${extraPackIds.join(", ") || "none"}. Missing mapped boxing IDs: ${missingPackIds.join(", ") || "none"}. Missing celebration IDs: ${missingCelebrationIds.join(", ") || "none"}.`);
   }
 
   const outGlb = outputGlbs[0];
@@ -187,7 +215,7 @@ try {
   const missingInGlb = [...packIds].filter((id) => !glbIds.has(id));
   if (missingInGlb.length) throw new Error(`Combined GLB lost imported clips: ${missingInGlb.join(", ")}`);
   const byName = new Map(animations.map((animation) => [animation.getName(), animation]));
-  const missingGlb = [...expectedIds, ...expectedCelebrationIds]
+  const missingGlb = expectedAllIds
     .map((id) => `${PACK_ID}/${id}`)
     .filter((name) => !byName.has(name));
   if (missingGlb.length) throw new Error(`Combined GLB is missing mapped clips: ${missingGlb.join(", ")}`);
