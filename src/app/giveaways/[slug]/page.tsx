@@ -27,7 +27,8 @@ export default async function SponsoredGiveawayDetailPage({ params }: { params: 
   const { data: winners } = await db.from("trc_sponsored_giveaway_winners").select("giveaway_id,user_id,winner_number,prize_amount,selected_at").eq("giveaway_id", giveaway.id).order("winner_number");
   const winnerIds = [...new Set((winners || []).map((w: any) => w.user_id))];
   const { data: winnerProfiles } = winnerIds.length ? await supabase.from("profiles").select("id,seal_serial_code").in("id", winnerIds) : { data: [] };
-  const winnerProfileMap = new Map((winnerProfiles || []).map((profile) => [profile.id, profile]));
-  const winnersWithProfiles = (winners || []).map((winner: any) => ({ ...winner, profile: winnerProfileMap.get(winner.user_id) ?? null }));
+  const winnerProfileMap = new Map<string, string>();
+  (winnerProfiles || []).forEach((profile) => winnerProfileMap.set(profile.id, profile.seal_serial_code));
+  const winnersWithProfiles = (winners || []).map((winner: any) => ({ ...winner, profile: { seal_serial_code: winnerProfileMap.get(winner.user_id) } }));
   return <PageFrame><SponsoredGiveawaysSection currentUser={currentUser} giveaways={[giveaway]} entries={entries} winners={winnersWithProfiles}/></PageFrame>;
 }
