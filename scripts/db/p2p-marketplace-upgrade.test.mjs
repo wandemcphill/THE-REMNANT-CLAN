@@ -314,6 +314,16 @@ try {
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [disputeOrder.id])
     )
   ).rows[0];
+  await admin.query(
+    "update public.trc_p2p_orders set payment_window_expires_at=now()-interval '1 minute' where id=$1",
+    [disputeOrder.id]
+  );
+  await runAsAuth(ownerId, (c) =>
+    c.query("select public.trc_p2p_expire_due_orders(50)")
+  );
+  const statusAfterExpiryWorker = (
+    await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
+  ).rows[0].status;
   let earlyDisputeDenied = false;
   try {
     await runAsAuth(buyerId, (c) =>
@@ -358,7 +368,7 @@ try {
       disputeEvidence.status === "open" &&
       disputeEvidence.evidence_json?.note === "Bank transfer reference supplied in WhatsApp" &&
       disputeRefund.status === "admin_refunded",
-    `first=${firstDisputeConfirmation.status}, earlyDenied=${earlyDisputeDenied}, dispute=${openedDispute.status}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
+    `first=${firstDisputeConfirmation.status}, afterExpiryWorker=${statusAfterExpiryWorker}, earlyDenied=${earlyDisputeDenied}, dispute=${openedDispute.status}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
   );
 
   // 4. Unpaid order cancel restores TRC escrow and offer capacity immediately
