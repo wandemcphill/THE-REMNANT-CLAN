@@ -49,8 +49,9 @@ export default async function GiveawaysPage() {
 
   const winnerIds = [...new Set((sponsoredWinners || []).map((w: any) => w.user_id))];
   const { data: winnerProfiles } = winnerIds.length ? await supabase.from("profiles").select("id,seal_serial_code").in("id", winnerIds) : { data: [] };
-  const winnerProfileMap = new Map((winnerProfiles || []).map((profile) => [profile.id, profile]));
-  const sponsoredWinnersWithProfiles = (sponsoredWinners || []).map((winner: any) => ({ ...winner, profile: winnerProfileMap.get(winner.user_id) ?? null }));
+  const winnerProfileMap = new Map<string, string>();
+  (winnerProfiles || []).forEach((profile) => winnerProfileMap.set(profile.id, profile.seal_serial_code));
+  const sponsoredWinnersWithProfiles = (sponsoredWinners || []).map((winner: any) => ({ ...winner, profile: { seal_serial_code: winnerProfileMap.get(winner.user_id) } }));
 
   const sponsorAds = selectAdsForPlacement((giveawayAds || []) as AdCampaign[], "giveaway_sponsor", 2) as AdCampaign[];
 
