@@ -465,8 +465,18 @@ export class BoxingMatchEngine {
         const cue = resolveFighterClip(actor.profile, defState, actor.attrs.handSpeed);
         if (preferredMixamoClipName) cue.descriptor = { ...cue.descriptor, mixamoClipName: preferredMixamoClipName };
         const zone = tech.clipKey.includes("high")
-          ? (requestedZone.startsWith("face") ? requestedZone : "face_left")
-          : (requestedZone.startsWith("ribs") || requestedZone === "solar_plexus" ? requestedZone : "ribs_left");
+          ? tech.clipKey.endsWith("_left")
+            ? "face_left"
+            : tech.clipKey.endsWith("_right")
+              ? "face_right"
+              : requestedZone.startsWith("face") ? requestedZone : "face_left"
+          : tech.clipKey.endsWith("_left")
+            ? "ribs_left"
+            : tech.clipKey.endsWith("_right")
+              ? "ribs_right"
+              : requestedZone.startsWith("ribs") || requestedZone === "solar_plexus"
+                ? requestedZone
+                : "ribs_left";
         actor.skillGuardZone = zone;
         actor.skillGuardUntil = this.simTime + 0.48;
         this.playCue(actor, cue, true);
