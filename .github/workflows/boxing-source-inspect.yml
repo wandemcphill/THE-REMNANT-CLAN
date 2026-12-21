@@ -36,7 +36,11 @@ jobs:
           cache: npm
       - name: Install project dependencies
         run: npm ci
-      - name: Check the pinned Ara CLI pack and export commands\n        run: |\n          npx ara3d --version\n          npx ara3d pack --help\n          npx ara3d export --help\n      - name: Inspect supplied FBX archives and embedded GLB rigs
+      - name: Check the pinned Ara CLI pack and export commands
+        run: |
+          npx ara3d --version
+          npx ara3d pack --help
+          npx ara3d export --help\n      - name: Inspect supplied FBX archives and embedded GLB rigs
         run: |
           node scripts/assets/inspect-boxing-source-archives.mjs \
             "source-assets/BOXING SKILLS.zip" \
