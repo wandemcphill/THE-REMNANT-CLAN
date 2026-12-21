@@ -35,6 +35,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [externalValue,setExternalValue] = useState("5000");
   const [externalType,setExternalType] = useState("recharge_card");
   const [externalAnonymous,setExternalAnonymous] = useState(false);
+  const [obaEmail,setObaEmail] = useState("");
   const [pool,setPool] = useState("20000");
   const [winnerCount,setWinnerCount] = useState("1");
   const [imageUrl,setImageUrl] = useState("");
@@ -166,6 +167,19 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     router.refresh();
   }
 
+  async function inviteOba(e:React.FormEvent) {
+    e.preventDefault(); if (!admin) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response=await fetch("/api/admin/giveaways/sponsor-invite",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:obaEmail.trim()})});
+      const data=await response.json();
+      if (!response.ok) throw new Error(data.error||"Could not invite sponsor.");
+      setMessage("OBA NIMLAN's account invitation has been sent. She can set her own password securely from the email.");
+      setObaEmail("");
+    } catch(err) { setError(err instanceof Error?err.message:"Could not invite sponsor."); }
+    finally { setBusy(false); }
+  }
+
   async function recordExternalGift(e:React.FormEvent) {
     e.preventDefault(); if (!admin) return;
     setBusy(true); setError(""); setMessage("");
@@ -292,6 +306,12 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       <p className="text-[11px] text-zinc-400">Recognises TRC Coin prizes and the Naira-equivalent value of recharge-card and other recorded giveaways.</p>
       {leaderboard.slice(0,10).map((g,i)=><div key={`${g.sponsor_name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 p-3 text-xs"><span className="font-bold text-white">#{i+1} {g.sponsor_name} <span className="font-normal text-zinc-500">· {g.gifts_count} gifts</span></span><span className="text-right font-bold text-amber-200">{format(g.total_trc_coin)} TRC <span className="block text-[10px] text-zinc-400">₦{format(g.total_naira_value)}</span></span></div>)}
     </div> : null}
+    {admin ? <form onSubmit={inviteOba} className="grid gap-2 rounded-xl border border-amber-400/20 p-4 sm:grid-cols-[1fr_auto]">
+      <div className="text-xs font-bold text-white sm:col-span-2">Create OBA NIMLAN's normal TRC account</div>
+      <input required type="email" value={obaEmail} onChange={e=>setObaEmail(e.target.value)} placeholder="OBA NIMLAN's email address" className="trc-field"/>
+      <button disabled={busy||!obaEmail.trim()} className="trc-gold-btn min-h-10 rounded-lg px-4 text-xs">Send secure account invitation</button>
+      <p className="text-[11px] text-zinc-400 sm:col-span-2">No password is needed here. The invitation lets her set her own password through TRC's secure sign-up flow.</p>
+    </form> : null}
     {admin ? <form onSubmit={recordExternalGift} className="grid gap-2 rounded-xl border border-white/10 p-4 sm:grid-cols-4">
       <div className="text-xs font-bold text-white sm:col-span-4">Record a non-coin giveaway for the gifter leaderboard</div>
       <input required value={externalSponsor} onChange={e=>setExternalSponsor(e.target.value)} placeholder="Sponsor name" className="trc-field"/>
