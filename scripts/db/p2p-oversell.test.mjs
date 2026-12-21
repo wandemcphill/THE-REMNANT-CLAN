@@ -44,8 +44,8 @@ async function makeUser(label) {
 const trader = await makeUser("trader");
 const profile = (await admin.query(
   `insert into public.trc_trader_profiles
-     (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods)
-   values ($1, 'Test Trader', 'testtrader', 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]')
+     (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods, settlement_json)
+   values ($1, 'Test Trader', 'testtrader', 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]', '{"whatsapp_number":"+2348012345678"}'::jsonb)
    returning id`, [trader]
 )).rows[0];
 // Create the trader-side accounts that the offer's escrow uses, then fund them (local test only).
@@ -77,8 +77,8 @@ async function reserve(uid, qty) {
     await c.query("set local role authenticated");
     await c.query("select set_config('request.jwt.claim.sub', $1, true)", [uid]);
     const r = await c.query(
-      "select public.trc_p2p_create_order($1::uuid, $2::numeric, $3::numeric, $4::text, $5::text) as o",
-      [offer.id, qty, 1000, `p2p-${randomUUID()}`, "bank_transfer"]
+      "select public.trc_p2p_create_order($1::uuid, $2::numeric, $3::numeric, $4::text, $5::text, $6::jsonb) as o",
+      [offer.id, qty, 1000, `p2p-${randomUUID()}`, "bank_transfer", JSON.stringify({ whatsapp_number: "+2348022222222" })]
     );
     await c.query("commit");
     return { ok: true, id: r.rows[0].o.id };
