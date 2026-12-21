@@ -36,6 +36,7 @@ export default async function GiveawaysPage() {
   let myWonPins: RechargePin[] = [];
   let sponsoredEntries: { giveaway_id: string; user_id: string }[] = [];
   let sponsoredCampaigns: any[] = (sponsoredGiveaways || []) as any[];
+  let sponsoredWinnerRows: any[] = (sponsoredWinners || []) as any[];
 
   if (user) {
     const [{ data: me }, { data: myEntries }, { data: pins }, { data: mySponsoredEntries }, { data: privateCampaigns }] = await Promise.all([
@@ -46,6 +47,8 @@ export default async function GiveawaysPage() {
       db.from("trc_sponsored_giveaway_owner").select("*").order("created_at", { ascending: false }),
     ]);
     currentUser = (me as Profile | null) ?? null;
+    const { data: adminWinnerRows } = await db.from("trc_sponsored_giveaway_admin_winners").select("*").order("selected_at", { ascending: false });
+    if (adminWinnerRows?.length) sponsoredWinnerRows = adminWinnerRows;
     myEnteredIds = (myEntries || []).map((e) => e.giveaway_id);
     myWonPins = (pins || []) as RechargePin[];
     sponsoredEntries = mySponsoredEntries || [];
@@ -64,7 +67,7 @@ export default async function GiveawaysPage() {
           currentUser={currentUser}
           giveaways={sponsoredCampaigns}
           entries={sponsoredEntries}
-          winners={(sponsoredWinners || []) as any[]}
+          winners={sponsoredWinnerRows}
           leaderboard={(gifterLeaderboard || []) as any[]}
         />
         <GiveawaysClient
