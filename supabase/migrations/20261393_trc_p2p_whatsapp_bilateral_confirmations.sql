@@ -449,6 +449,9 @@ begin
 
   select * into v_order from public.trc_p2p_orders where id = p_order_id for update;
   if not found then raise exception 'order not found'; end if;
+  if v_uid not in (v_order.customer_user_id, v_order.trader_user_id) then
+    raise exception 'only order participants may confirm completion';
+  end if;
   if v_order.status = 'released' then return v_order; end if;
   if v_order.asset_unit='trc_coin' then
     raise exception 'TRC Coin escrow is released only after both parties confirm payment';
