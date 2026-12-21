@@ -318,9 +318,10 @@ try {
     "update public.trc_p2p_orders set payment_window_expires_at=now()-interval '1 minute' where id=$1",
     [disputeOrder.id]
   );
-  await runAsAuth(ownerId, (c) =>
-    c.query("select public.trc_p2p_expire_due_orders(50)")
-  );
+  await admin.query("begin");
+  await admin.query("select set_config('request.jwt.claim.role','service_role',true)");
+  await admin.query("select public.trc_p2p_expire_due_orders(50)");
+  await admin.query("commit");
   const statusAfterExpiryWorker = (
     await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
   ).rows[0].status;
