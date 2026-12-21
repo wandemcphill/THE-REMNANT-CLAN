@@ -1,4 +1,4 @@
--- 20261221014511: TRC Boxing Mixamo Skills and Victory Celebrations
+-- 20261391000000: TRC Boxing Mixamo Skills and Victory Celebrations
 -- Price good/exquisite 97-pack moves by match impact; reactions remain system-only.
 -- All prices debit only through the existing gated, idempotent trc_bx_purchase_item RPC.
 
