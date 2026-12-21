@@ -55,44 +55,68 @@ export const PenaltyClashVisual: React.FC<PenaltyClashVisualExtendedProps> = ({
   const [phase, setPhase] = useState<MatchPhase>(showTitleScreen ? 'title' : 'selection');
   const [charactersLoaded, setCharactersLoaded] = useState(false);
   const [characterLoadFailed, setCharacterLoadFailed] = useState(false);
+  const [sceneError, setSceneError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const onTargetSelectRef = useRef(onTargetSelect);
   onTargetSelectRef.current = onTargetSelect;
 
-  // Recreate WebGL scene when lowData or manual reloadNonce changes
+  // Recreate the browser-only scene when quality changes or the player retries.
+  // A WebGL failure must not take the entire match UI down with it.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+
+    let active = true;
+    let engine: PenaltyClashEngine | null = null;
     setCharacterLoadFailed(false);
+    setCharactersLoaded(false);
+    setSceneError(null);
 
-    const engine = new PenaltyClashEngine(
-      el,
-      sanitizedData,
-      { lowData, muted, showTitleScreen },
-      {
-        onTargetSelect: (zone: PenaltyZone) => {
-          onTargetSelectRef.current?.(zone);
+    try {
+      engine = new PenaltyClashEngine(
+        el,
+        sanitizedData,
+        { lowData, muted, showTitleScreen },
+        {
+          onTargetSelect: (zone: PenaltyZone) => {
+            if (active) onTargetSelectRef.current?.(zone);
+          },
+          onPhaseChange: (nextPhase) => {
+            if (active) setPhase(nextPhase);
+          },
+          onStatusTick: (snap) => {
+            if (!active) return;
+            setCharactersLoaded(snap.charactersLoaded);
+            if (!snap.charactersLoaded) {
+              const failed = getAssetHealthForGame('trc-penalty-clash').some(
+                (r) => r.required && r.status === 'failed',
+              );
+              if (failed) setCharacterLoadFailed(true);
+            }
+          },
+          onFatalError: (error) => {
+            if (!active) return;
+            setSceneError(error.message.slice(0, 180));
+          },
         },
-        onPhaseChange: (nextPhase) => {
-          setPhase(nextPhase);
-        },
-        onStatusTick: (snap) => {
-          setCharactersLoaded(snap.charactersLoaded);
-          if (!snap.charactersLoaded) {
-            const failed = getAssetHealthForGame('trc-penalty-clash').some(
-              (r) => r.required && r.status === 'failed',
-            );
-            if (failed) setCharacterLoadFailed(true);
-          }
-        },
-      },
-    );
-
-    engineRef.current = engine;
-    return () => {
-      engine.dispose();
+      );
+      engineRef.current = engine;
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : 'The browser could not start the 3D stadium.';
+      console.error('[PenaltyClash] Unable to create the 3D scene:', error);
       engineRef.current = null;
+      if (active) setSceneError(message.slice(0, 180));
+      // Remove any canvas left behind by a partially completed scene build.
+      el.replaceChildren();
+    }
+
+    return () => {
+      active = false;
+      engine?.dispose();
+      if (engineRef.current === engine) engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lowData, reloadNonce]);
@@ -137,6 +161,38 @@ export const PenaltyClashVisual: React.FC<PenaltyClashVisualExtendedProps> = ({
       data-muted={muted ? 'true' : 'false'}
     >
       <div ref={containerRef} className="pcg-canvas-host" />
+
+      {sceneError ? (
+        <div
+          role="alert"
+          data-testid="pc-scene-error"
+          className="absolute inset-x-4 top-20 z-30 mx-auto max-w-lg rounded-2xl border border-rose-400/50 bg-[#0A1024]/95 p-4 text-center text-sm text-white shadow-xl backdrop-blur"
+        >
+          <p className="font-semibold text-rose-200">The 3D stadium stopped.</p>
+          <p className="mt-1 text-xs text-slate-300">
+            Your match and the on-screen nine-zone controls are still available. Retry the stadium or switch to low-data mode.
+          </p>
+          <p className="mt-2 break-words text-[10px] text-slate-400">{sceneError}</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              className="inline-flex min-h-9 items-center rounded-full bg-rose-300 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-rose-200"
+            >
+              Retry 3D Stadium
+            </button>
+            {!lowData && onToggleLowData ? (
+              <button
+                type="button"
+                onClick={onToggleLowData}
+                className="inline-flex min-h-9 items-center rounded-full border border-white/20 px-4 py-1.5 text-xs font-bold text-white hover:bg-white/10"
+              >
+                Switch to Low Data
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {characterLoadFailed && !charactersLoaded ? (
         <div
