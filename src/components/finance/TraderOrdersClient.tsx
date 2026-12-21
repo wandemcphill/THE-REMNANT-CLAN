@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
   formatCurrencyAmount,
   formatOrderAssetAmount,
   traderOrderAction,
+  whatsappChatUrl,
   type MarketplaceAssetUnit,
   type P2pDirection,
 } from "@/lib/finance/p2p-party";
@@ -34,6 +35,9 @@ export type TraderP2pOrder = {
   payment_method: string | null;
   status: string;
   payment_window_expires_at: string | null;
+  fiat_sender_confirmed_at?: string | null;
+  fiat_receiver_confirmed_at?: string | null;
+  first_confirmation_at?: string | null;
   proof_json: Record<string, unknown> | null;
   terms_snapshot?: Record<string, unknown> | null;
   delivery_details?: Record<string, unknown> | null;
@@ -120,6 +124,13 @@ export function TraderOrdersClient({
   const [ratingScoreByOrder, setRatingScoreByOrder] = useState<Record<string, number>>({});
   const [ratingCommentByOrder, setRatingCommentByOrder] = useState<Record<string, string>>({});
   const [signedViewerUrl, setSignedViewerUrl] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(0);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   function fail(message: string) {
     setMsgTone("error");
@@ -141,7 +152,7 @@ export function TraderOrdersClient({
     }
   }
 
-  async function uploadProofFile(orderId: string, kind: "fiat" | "coin", file: File) {
+  async function uploadProofFile(orderId: string, kind: "fiat" | "coin" | "dispute", file: File) {
     setUploadingFor(orderId);
     setMsg(null);
     try {
@@ -218,6 +229,27 @@ export function TraderOrdersClient({
       router.refresh();
     } catch (err) {
       fail(err instanceof Error ? err.message : "Could not release escrow.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function confirmPayment(orderId: string) {
+    setBusy(orderId);
+    setMsg(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_p2p_confirm_payment", {
+        p_order_id: orderId,
+      });
+      if (error) { fail(error.message); return; }
+      const result = data as { status?: string } | null;
+      ok(result?.status === "released"
+        ? "Both parties confirmed. Escrow has been released to the buyer's TRC wallet."
+        : "Your confirmation is recorded. The buyer or seller must confirm the other side before coins are released.");
+      router.refresh();
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not confirm payment.");
     } finally {
       setBusy(null);
     }
@@ -319,10 +351,15 @@ export function TraderOrdersClient({
     setMsg(null);
     try {
       const supabase = createClient();
+      const uploaded = uploadedProofByOrder[orderId];
       const { error } = await supabase.rpc("trc_p2p_open_dispute", {
         p_order_id: orderId,
         p_reason: reason,
-        p_evidence: {},
+        p_evidence: {
+          ...(uploaded ? { evidence_path: uploaded.path, mime_type: uploaded.mimeType } : {}),
+          ...(proofs[orderId]?.trim() ? { note: proofs[orderId].trim() } : {}),
+          submitted_at: new Date().toISOString(),
+        },
       });
       if (error) {
         fail(error.message);
@@ -431,12 +468,32 @@ export function TraderOrdersClient({
           const canRate =
             (order.status === "released" || order.status === "admin_released") &&
             !existingRating;
+          const myConfirmedAt = order.direction === "user_buys"
+            ? order.fiat_receiver_confirmed_at : order.fiat_sender_confirmed_at;
+          const otherConfirmedAt = order.direction === "user_buys"
+            ? order.fiat_sender_confirmed_at : order.fiat_receiver_confirmed_at;
+          const disputeAvailableAt = order.first_confirmation_at
+            ? new Date(order.first_confirmation_at).getTime() + 5 * 60 * 1000
+            : order.payment_window_expires_at
+              ? new Date(order.payment_window_expires_at).getTime()
+              : Number.POSITIVE_INFINITY;
+          const canOpenDispute = assetUnit === "trc_coin"
+            ? ((order.status === "payment_confirming" && Boolean(order.first_confirmation_at) && nowMs >= disputeAvailableAt)
+              || (order.status === "payment_pending" && Boolean(order.payment_window_expires_at) && nowMs >= disputeAvailableAt))
+            : customerCanDispute(order.status);
+          const disputeWaitMs = Math.max(0, disputeAvailableAt - nowMs);
+          const whatsappMessage = "Hello " + customer.label + ", I have opened a TRC Coin P2P order with you for " +
+            formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
+            formatCurrencyAmount(order.quoted_rate_ngn, currency) + " per coin. Total: " +
+            formatCurrencyAmount(order.fiat_total, currency) +
+            ". Please continue with this TRC order: " +
+            (typeof window === "undefined" ? "" : window.location.origin) + "/marketplace/orders#order-" + order.id;
+          const customerWhatsappUrl = assetUnit === "trc_coin"
+            ? whatsappChatUrl(String(customerSettle.whatsapp_number || ""), whatsappMessage)
+            : null;
 
           return (
-            <li
-              key={order.id}
-              className="trc-sheet space-y-3 rounded-2xl p-4 sm:p-5"
-            >
+            <li key={order.id} id={"order-" + order.id} className="trc-sheet space-y-3 rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 font-display font-bold text-[var(--trc-ink)]">
                   <span
@@ -531,6 +588,13 @@ export function TraderOrdersClient({
                 </div>
               ) : null}
 
+              {assetUnit === "trc_coin" && customerWhatsappUrl ? (
+                <a href={customerWhatsappUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold text-emerald-200">
+                  Message customer on WhatsApp
+                </a>
+              ) : null}
+
               {proofSummary ? (
                 <p className="text-xs text-[var(--trc-ink-soft)]">
                   <strong className="text-[var(--trc-ink)]">Fiat proof:</strong>{" "}
@@ -556,6 +620,20 @@ export function TraderOrdersClient({
                     </button>
                   ))}
                 </div>
+              ) : null}
+
+              {assetUnit === "trc_coin" && action === "confirm_payment" ? (
+                myConfirmedAt ? (
+                  <StatusBanner tone="info" message="You have confirmed your side. Waiting for the customer to confirm. Coins remain in escrow until both parties confirm." />
+                ) : (
+                  <div className="space-y-2">
+                    {otherConfirmedAt ? <StatusBanner tone="info" message="The customer has already confirmed their side. Verify the fiat payment before confirming receipt." /> : null}
+                    <button type="button" disabled={busy === order.id} onClick={() => void confirmPayment(order.id)}
+                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-extrabold disabled:opacity-50">
+                      {busy === order.id ? "Confirming…" : order.direction === "user_buys" ? "I have received payment" : "I have made payment"}
+                    </button>
+                  </div>
+                )
               ) : null}
 
               {action === "confirm_release" ? (
@@ -689,8 +767,15 @@ export function TraderOrdersClient({
                 </div>
               ) : null}
 
-              {customerCanDispute(order.status) ? (
+              {canOpenDispute ? (
                 <div className="max-w-lg space-y-2 border-t border-[var(--trc-border)] pt-3">
+                  <p className="text-[11px] text-[var(--trc-ink-muted)]">Evidence is only needed for a dispute. Do not upload payment receipts for normal TRC Coin orders.</p>
+                  <label className="trc-btn-quiet inline-flex items-center gap-1.5 px-3 text-xs cursor-pointer">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{uploadingFor === order.id ? "Uploading…" : uploadedProofByOrder[order.id] ? "Evidence attached ✓" : "Attach evidence for admin"}</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" disabled={uploadingFor === order.id}
+                      onChange={(e) => { const file=e.target.files?.[0]; e.target.value=""; if(file) void uploadProofFile(order.id,"dispute",file); }} />
+                  </label>
                   <label className="block text-xs text-[var(--trc-ink-muted)]">
                     Dispute reason
                     <input
@@ -704,15 +789,23 @@ export function TraderOrdersClient({
                       }
                     />
                   </label>
+                  <label className="block text-xs text-[var(--trc-ink-muted)]">
+                    Evidence note (optional)
+                    <textarea className={fieldClass} rows={2} value={proofs[order.id] || ""}
+                      onChange={(e)=>setProofs(prev=>({...prev,[order.id]:e.target.value}))}
+                      placeholder="Add a short explanation for the admin reviewer." />
+                  </label>
                   <button
                     type="button"
                     disabled={busy === order.id}
-                    onClick={() => void openDispute(order.id)}
+                    onClick={() => void openDispute(order.id)
                     className="trc-btn-quiet w-full sm:w-auto disabled:opacity-50 cursor-pointer"
                   >
                     Open dispute
                   </button>
                 </div>
+              ) : order.status === "payment_confirming" && disputeWaitMs > 0 ? (
+                <p className="text-[11px] text-[var(--trc-ink-muted)]">Dispute access opens after the five-minute confirmation grace period. Remaining: {Math.ceil(disputeWaitMs / 1000)} seconds.</p>
               ) : null}
 
               {order.status === "disputed" ? (
