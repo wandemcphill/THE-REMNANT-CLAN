@@ -16,6 +16,7 @@ export type TraderOrderAction =
   | "submit_proof"
   | "submit_coin_transfer"
   | "confirm_release"
+  | "confirm_payment"
   | "wait_for_customer_proof"
   | "wait_for_customer_release"
   | "wait_for_coin_transfer"
