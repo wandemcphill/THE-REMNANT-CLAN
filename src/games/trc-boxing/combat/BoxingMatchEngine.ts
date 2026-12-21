@@ -32,8 +32,8 @@ import {
   isUpperBodyZoneGuarded,
   type UpperBodyZone,
 } from "./TargetingAssist";
-export type { UpperBodyZone } from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
+export type { UpperBodyZone } from "./TargetingAssist";
 import {
   applyPunchFatigue,
   computeArmPerformance,
