@@ -215,10 +215,10 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
         <label className="flex items-center gap-2"><input type="checkbox" checked={anonymous} onChange={e=>setAnonymous(e.target.checked)}/> Display me as an anonymous sponsor</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={followRequired} onChange={e=>setFollowRequired(e.target.checked)}/> Require entrants to follow/complete the sponsor action</label>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      {!anonymous ? <div className="grid gap-2 sm:grid-cols-2">
         <input value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="Sponsor image URL (optional)" className="trc-field"/>
         <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0]||null)} className="trc-field"/>
-      </div>
+      </div> : <p className="text-[11px] text-zinc-500">Your name and picture will be hidden from the public giveaway.</p> }
       {admin ? <div className="space-y-2 rounded-lg border border-amber-400/20 p-3">
         <label className="flex items-center gap-2 text-xs text-zinc-200"><input type="checkbox" checked={cashBacked} onChange={e=>setCashBacked(e.target.checked)}/> Record externally received cash backing (admin only)</label>
         {cashBacked ? <input required value={receipt} onChange={e=>setReceipt(e.target.value)} placeholder="Cash receipt / reconciliation reference" className="trc-field"/> : null}
@@ -265,12 +265,40 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               <button type="button" disabled={busy} onClick={()=>saveDrawTime(g.id)} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save time</button>
               {g.draw_at ? <span className="w-full text-[10px] text-zinc-500">Scheduled: {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} (Lagos time)</span> : null}
             </div> : null}
-            {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
+            {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and notify</button> : null}
             {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200"><span>Winner {w.winner_number}: TRC ID {w.winner_trc_id} · {format(w.prize_amount)} TRC Coin</span><span className="text-[10px] uppercase text-amber-200">{w.payout_status==="paid"?"Paid":w.payout_status==="forfeited"?"Forfeited":"Awaiting verification"}</span>{admin && w.payout_status==="pending_verification" ? <span className="flex gap-2"><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,true)} className="trc-gold-btn rounded-md px-3 py-2 text-[10px]">Verify follow & pay</button><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,false)} className="trc-btn-quiet rounded-md px-3 py-2 text-[10px]">Reject claim</button></span> : null}</div>)}<p className="text-[11px] text-zinc-400">Paid Withdrawable Prize TRC Coin can be sold directly through the <a href="/marketplace/sell?asset=trc_coin" className="text-amber-200 underline">P2P marketplace</a> to an approved coin trader.</p></div> : null}
             <div className="flex flex-wrap items-center gap-3"><a href={`/giveaways/${g.slug}`} className="break-all text-[11px] text-zinc-400 underline">https://www.playgtex.app/giveaways/{g.slug}</a><button type="button" onClick={()=>copyGiveawayLink(g.slug)} className="text-[11px] font-bold text-amber-200 underline underline-offset-2">{copiedSlug===g.slug ? "Giveaway link copied" : "Copy direct giveaway link"}</button></div>
           </div>
         </article>;
       })}
     </div>
+    <div className="grid gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4 sm:grid-cols-2">
+      <div>
+        <div className="text-sm font-black text-white">Need to add or cash out TRC Coin?</div>
+        <p className="mt-1 text-xs text-zinc-300">Use the P2P marketplace. Traders set their own rates, so the Naira amount depends on the offer you choose.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href="/marketplace/buy?asset=trc_coin" className="trc-gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">DEPOSIT / BUY TRC COIN</a>
+          <a href="/marketplace/sell?asset=trc_coin" className="trc-btn-quiet inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">WITHDRAW / SELL TRC COIN</a>
+        </div>
+      </div>
+      <div>
+        <label className="text-xs font-bold text-white" htmlFor="giveaway-coin-estimate">Estimate Naira from your TRC Coin</label>
+        <input id="giveaway-coin-estimate" type="number" min="0" step="1" value={coinAmount} onChange={e=>setCoinAmount(e.target.value)} className="trc-field mt-2 w-full" placeholder="Enter TRC Coin amount"/>
+        {minRate==null ? <p className="mt-2 text-xs text-zinc-400">No active trader buy offers are available right now. Open the sell marketplace to see current rates.</p> : <p className="mt-2 text-xs text-emerald-200">Current active trader offers estimate: ₦{format(estimatedLow||0)} – ₦{format(estimatedHigh||0)} for {format(coinAmount)} TRC Coin. Rates vary by trader; this is indicative, not a guaranteed payout.</p>}
+      </div>
+    </div>
+    {leaderboard.length>0 ? <div className="space-y-3 border-t border-white/10 pt-4">
+      <h3 className="font-display text-base font-bold text-white">TRC Giveaway Gifters Leaderboard</h3>
+      <p className="text-[11px] text-zinc-400">Recognises TRC Coin prizes and the Naira-equivalent value of recharge-card and other recorded giveaways.</p>
+      {leaderboard.slice(0,10).map((g,i)=><div key={`${g.sponsor_name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 p-3 text-xs"><span className="font-bold text-white">#{i+1} {g.sponsor_name} <span className="font-normal text-zinc-500">· {g.gifts_count} gifts</span></span><span className="text-right font-bold text-amber-200">{format(g.total_trc_coin)} TRC <span className="block text-[10px] text-zinc-400">₦{format(g.total_naira_value)}</span></span></div>)}
+    </div> : null}
+    {admin ? <form onSubmit={recordExternalGift} className="grid gap-2 rounded-xl border border-white/10 p-4 sm:grid-cols-4">
+      <div className="text-xs font-bold text-white sm:col-span-4">Record a non-coin giveaway for the gifter leaderboard</div>
+      <input required value={externalSponsor} onChange={e=>setExternalSponsor(e.target.value)} placeholder="Sponsor name" className="trc-field"/>
+      <input required type="number" min="1" value={externalValue} onChange={e=>setExternalValue(e.target.value)} placeholder="Naira prize value" className="trc-field"/>
+      <select value={externalType} onChange={e=>setExternalType(e.target.value)} className="trc-field"><option value="recharge_card">Recharge card</option><option value="other">Other prize</option></select>
+      <button disabled={busy} className="trc-btn-quiet min-h-10 rounded-lg text-xs">Record giveaway</button>
+      <label className="flex items-center gap-2 text-[11px] text-zinc-300 sm:col-span-4"><input type="checkbox" checked={externalAnonymous} onChange={e=>setExternalAnonymous(e.target.checked)}/> Record this sponsor anonymously</label>
+    </form> : null}
   </section>;
 }
