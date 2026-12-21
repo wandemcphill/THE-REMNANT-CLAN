@@ -68,7 +68,7 @@ export default async function MarketplaceSellPage({
       <PageHeader
         eyebrow="Buy & Sell Coin · P2P Marketplace"
         title="Sell TRC Coin & TikTok Coins"
-        description="Sell Withdrawable Prize TRC or TikTok Coins directly to KYC-verified TRC merchants. Prize TRC locks in escrow until you confirm fiat arrives in your bank."
+        description="Sell Withdrawable Prize TRC to KYC-verified traders. Your coins lock in escrow; message the trader on WhatsApp and confirm inside TRC after fiat is received. Escrow releases only after both sides confirm. TikTok Coin sales keep their separate delivery flow."
         action={
           <div className="flex flex-wrap gap-2">
             {!user ? (
