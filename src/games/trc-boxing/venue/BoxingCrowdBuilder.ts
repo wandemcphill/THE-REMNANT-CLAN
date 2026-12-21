@@ -123,7 +123,6 @@ interface CrowdInstanceBatch {
 
 function softenMaterial(material: THREE.Material): THREE.Material {
   const copy = material.clone();
-  copy.fog = true;
   const standard = copy as THREE.MeshStandardMaterial;
   if (standard.color) {
     standard.color.multiplyScalar(0.82);
