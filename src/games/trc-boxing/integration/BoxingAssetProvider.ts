@@ -46,7 +46,7 @@ export const trcProductionAssetProvider: BoxingAssetProvider = {
       baseModelUrl:
         gender === "female"
           ? "/assets/boxing/characters/boxer_female_base.glb"
-          : "/assets/boxing/characters/boxer_male_base.glb",
+          : "/assets/boxing/characters/boxer_male_ara.glb",
       hairModelUrl:
         appearance.hairId && appearance.hairId !== "none"
           ? HAIR_MODEL_MAP[appearance.hairId] ?? null
