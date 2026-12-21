@@ -1,0 +1,61 @@
+name: Inspect uploaded boxing animation sources
+
+on:
+  push:
+    branches:
+      - feat/boxing-ara-mma-fighter
+    paths:
+      - '.github/workflows/boxing-source-inspect.yml'
+      - 'scripts/assets/inspect-boxing-source-archives.mjs'
+      - 'public/assets/boxing/characters/boxer-rigged.glb'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-boxing-source-inspect-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout boxing integration branch
+        uses: actions/checkout@v4
+      - name: Checkout the uploaded source-archive commit
+        uses: actions/checkout@v4
+        with:
+          ref: db7cbcc29dc6199c22887cf3a06a10a72c33ea36
+          path: source-assets
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Inspect supplied FBX archives and embedded GLB rigs
+        run: |
+          node scripts/assets/inspect-boxing-source-archives.mjs \
+            "source-assets/BOXING SKILLS.zip" \
+            "source-assets/celebrations.zip" \
+            "source-assets/The_MMA_Fighter_rigged_all.zip"
+      - name: Inspect integrated runtime boxer GLB
+        run: |
+          node --input-type=module <<'NODE'
+          import { NodeIO } from '@gltf-transform/core';
+          const doc = await new NodeIO().read('public/assets/boxing/characters/boxer-rigged.glb');
+          const root = doc.getRoot();
+          const skins = root.listSkins().map(s => ({name:s.getName(), joints:s.listJoints().map(j=>j.getName())}));
+          console.log(JSON.stringify({skins, animations:root.listAnimations().map(a=>a.getName()), meshes:root.listMeshes().map(m=>m.getName())}, null, 2));
+          NODE
+      - name: Upload source inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-source-inspection
+          path: boxing-source-report.json
+          if-no-files-found: warn
+          retention-days: 7
