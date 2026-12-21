@@ -43,7 +43,9 @@ export type CombatMoveType =
   | "victory_dance";
 
 export const MIXAMO_PACK_ID = "trc-boxing-mixamo";
-export const MIXAMO_EXPECTED_CLIP_COUNT = 97;
+export const MIXAMO_BOXING_CLIP_COUNT = 97;
+export const MIXAMO_CELEBRATION_CLIP_COUNT = 7;
+export const MIXAMO_EXPECTED_CLIP_COUNT = MIXAMO_BOXING_CLIP_COUNT + MIXAMO_CELEBRATION_CLIP_COUNT;
 const mixamoClip = (id: string) => `${MIXAMO_PACK_ID}/${id}`;
 
 export interface ClipDescriptor {
@@ -128,6 +130,13 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
   celebration_bounce: { move: "victory_dance", clipName: "ara_dance_bounce", pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
   celebration_body_roll: { move: "victory_dance", clipName: "m2m_dance_body_roll", pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
   celebration_siu: { move: "victory", clipName: "ara_siu_celebration", pack: "showcase", loop: false, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_backflip: { move: "victory_dance", clipName: "ara_dance_bounce", mixamoClipName: mixamoClip("celebration_backflip"), pack: "showcase", loop: false, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_bboy_hip_hop_move: { move: "victory_dance", clipName: "ara_dance_groove", mixamoClipName: mixamoClip("celebration_bboy_hip_hop_move"), pack: "showcase", loop: false, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_house_dancing: { move: "victory_dance", clipName: "ara_dance_groove", mixamoClipName: mixamoClip("celebration_house_dancing"), pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_moonwalk: { move: "victory_dance", clipName: "ara_dance_bounce", mixamoClipName: mixamoClip("celebration_moonwalk"), pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_robot_hip_hop_dance: { move: "victory_dance", clipName: "ara_dance_bounce", mixamoClipName: mixamoClip("celebration_robot_hip_hop_dance"), pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_silly_dancing: { move: "victory_dance", clipName: "ara_dance_groove", mixamoClipName: mixamoClip("celebration_silly_dancing"), pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
+  celebration_tai_chi_dance: { move: "victory_dance", clipName: "ara_dance_groove", mixamoClipName: mixamoClip("celebration_tai_chi_dance"), pack: "showcase", loop: true, timeScale: 1.0, fadeSeconds: 0.2 },
 };
 
 /**
