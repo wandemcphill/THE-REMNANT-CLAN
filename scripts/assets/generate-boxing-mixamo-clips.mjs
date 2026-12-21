@@ -149,6 +149,32 @@ async function main() {
 
     const outputs = walk(exportDir).filter((file) => file.toLowerCase().endsWith(".glb"));
     if (outputs.length !== 1) fail("Expected one animated fighter GLB, found " + outputs.length + ".");
+    const exportedDoc = await new NodeIO().read(outputs[0]);
+    const exportedRoot = exportedDoc.getRoot();
+    const exportedAnimations = exportedRoot.listAnimations();
+    if (exportedAnimations.length !== 104) {
+      fail("The exported fighter has " + exportedAnimations.length + " animation tracks; expected 104.");
+    }
+
+    // Ara writes GLB animation names using display labels. Restore the stable
+    // pack IDs used by the TRC runtime before validating and publishing.
+    const unused = new Set(exportedAnimations);
+    for (const entry of pack.animations) {
+      const candidates = [entry.name, entry.name + " (" + pack.name + ")"];
+      const match = [...unused].find((animation) => candidates.includes(animation.getName()));
+      if (!match) {
+        fail("Ara exported no animation matching " + candidates.join(" or ") + ". Found: " +
+          exportedAnimations.map((animation) => animation.getName()).join(" | "));
+      }
+      match.setName(PACK_ID + "/" + entry.id);
+      unused.delete(match);
+    }
+    if (unused.size) {
+      fail("The exported GLB contains unassigned animations: " +
+        [...unused].map((animation) => animation.getName()).join(", ") + ".");
+    }
+    fs.writeFileSync(outputs[0], await new NodeIO().writeBinary(exportedDoc));
+
     const finalDoc = await new NodeIO().read(outputs[0]);
     const finalRoot = finalDoc.getRoot();
     const allAnimations = finalRoot.listAnimations();
@@ -157,7 +183,7 @@ async function main() {
     const absentIds = expectedIds.filter((id) => !actualIds.has(id));
     const unexpectedIds = [...actualIds].filter((id) => !expectedIds.includes(id));
     if (animations.length !== 104 || absentIds.length || unexpectedIds.length) {
-      fail("Final GLB clip inventory is incomplete. Found " + animations.length + "/104; missing " + (absentIds.join(", ") || "none") + "; extra " + (unexpectedIds.join(", ") || "none") + ".");
+      fail("Final GLB clip inventory is incomplete after canonical naming. Found " + animations.length + "/104; missing " + (absentIds.join(", ") || "none") + "; extra " + (unexpectedIds.join(", ") || "none") + ".");
     }
 
     const finalSkins = finalRoot.listSkins();
