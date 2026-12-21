@@ -32,6 +32,18 @@ export const PREMIUM_ROBE_TO_SHOP_ITEM: Record<string, string> = {
   royal_robe: "cos_robe_championship",
 };
 
+export const PREMIUM_VICTORY_ANIMATION_TO_SHOP_ITEM: Record<string, string> = {
+  victory_fist_pump: "anim_victory_fist_pump",
+  celebration_groove: "anim_celebration_groove",
+  celebration_backflip: "anim_celebration_backflip",
+  celebration_bboy_hip_hop_move: "anim_celebration_bboy_hip_hop_move",
+  celebration_house_dancing: "anim_celebration_house_dancing",
+  celebration_moonwalk: "anim_celebration_moonwalk",
+  celebration_robot_hip_hop_dance: "anim_celebration_robot_hip_hop_dance",
+  celebration_silly_dancing: "anim_celebration_silly_dancing",
+  celebration_tai_chi_dance: "anim_celebration_tai_chi_dance",
+};
+
 export const DEFAULT_BOXING_CATALOG: readonly BoxingCatalogItem[] = [
   {
     id: "tech_check_hook",
@@ -312,7 +324,7 @@ export const DEFAULT_BOXING_CATALOG: readonly BoxingCatalogItem[] = [
     subType: "victory_dance",
     name: "Corner Fist-Pump Salute",
     description: "Championship post-fight fist pump celebration.",
-    priceTrc: 6,
+    priceTrc: 500,
     isConsumable: false,
     grantAmount: 1,
     payload: { animationId: "victory_fist_pump" },
