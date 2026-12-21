@@ -43,7 +43,7 @@ export default async function GiveawaysPage() {
       supabase.from("giveaway_entries").select("giveaway_id").eq("user_id", user.id),
       supabase.from("recharge_pins").select("*").eq("winner_user_id", user.id),
       db.from("trc_sponsored_giveaway_entries").select("giveaway_id,user_id").eq("user_id", user.id),
-      db.from("trc_sponsored_giveaways").select("*").order("created_at", { ascending: false }),
+      db.from("trc_sponsored_giveaway_owner").select("*").order("created_at", { ascending: false }),
     ]);
     currentUser = (me as Profile | null) ?? null;
     myEnteredIds = (myEntries || []).map((e) => e.giveaway_id);
