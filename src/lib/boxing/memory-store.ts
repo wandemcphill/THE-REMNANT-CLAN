@@ -5,6 +5,7 @@ import {
   PREMIUM_HAIR_TO_SHOP_ITEM,
   PREMIUM_ROBE_TO_SHOP_ITEM,
   PREMIUM_TATTOO_TO_SHOP_ITEM,
+  PREMIUM_VICTORY_ANIMATION_TO_SHOP_ITEM,
 } from "./catalog";
 import { BoxingDomainError } from "./errors";
 import {
@@ -233,6 +234,22 @@ export class MemoryBoxingStore implements BoxingStore {
     };
   }
 
+  private assertVictoryAnimationOwnership(userId: string, victoryAnimId: string): void {
+    if (victoryAnimId === "cheer_standard") return;
+    const itemId = PREMIUM_VICTORY_ANIMATION_TO_SHOP_ITEM[victoryAnimId];
+    if (!itemId) {
+      throw new BoxingDomainError("INVALID_VICTORY_ANIMATION", "Unknown victory celebration.", 400);
+    }
+    const owned = this.userInventory.get(userId)?.get(itemId);
+    if (!owned || owned.quantity <= 0) {
+      throw new BoxingDomainError(
+        "ANIMATION_NOT_OWNED",
+        "Purchase this victory celebration before equipping it.",
+        403,
+      );
+    }
+  }
+
   private assertCosmeticOwnership(userId: string, appearance: FighterAppearance): void {
     const inv = this.userInventory.get(userId);
     const neededItems = [
@@ -362,6 +379,9 @@ export class MemoryBoxingStore implements BoxingStore {
       f.appearance = merged;
     }
     if (patch.equippedCosmetics) {
+      if (patch.equippedCosmetics.victoryAnimId !== undefined) {
+        this.assertVictoryAnimationOwnership(userId, patch.equippedCosmetics.victoryAnimId);
+      }
       f.equippedCosmetics = { ...f.equippedCosmetics, ...patch.equippedCosmetics };
     }
     f.updatedAt = new Date().toISOString();
