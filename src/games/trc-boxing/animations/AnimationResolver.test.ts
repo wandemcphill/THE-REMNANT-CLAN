@@ -74,6 +74,8 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "punch_combo",
       "guard_ara",
       "guard_m2m",
+      "block_high_center",
+      "block_low_center",
       "slip_left",
       "slip_right",
       "pivot_left",
@@ -92,6 +94,8 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
 
     expect(CLIP_CATALOGUE.jab_fast.mixamoClipName).toBe("trc-boxing-mixamo/long_head_jab");
     expect(CLIP_CATALOGUE.guard_ara.mixamoClipName).toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
+    expect(CLIP_CATALOGUE.block_high_center.mixamoClipName).toBe("trc-boxing-mixamo/high_center_block");
+    expect(CLIP_CATALOGUE.block_low_center.mixamoClipName).toBe("trc-boxing-mixamo/low_center_block");
     expect(CLIP_CATALOGUE.knockdown.mixamoClipName).toBe("trc-boxing-mixamo/knocked_out_falling_on_back");
     expect(CLIP_CATALOGUE.get_up.mixamoClipName).toBe("trc-boxing-mixamo/getting_up_from_back");
   });
