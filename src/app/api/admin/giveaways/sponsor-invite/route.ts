@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   if (!service) return NextResponse.json({ error: "Secure account invitation is unavailable" }, { status: 503 });
 
   const { data, error } = await service.auth.admin.inviteUserByEmail(email, {
-    data: { display_name: "OBA NIMLAN", account_origin: "sponsored_giveaway_sponsor" }
+    data: { name: "OBA NIMLAN", full_name: "OBA NIMLAN", display_name: "OBA NIMLAN", account_origin: "sponsored_giveaway_sponsor" }
   });
   if (error) {
     const message = /already registered|already exists|user already/i.test(error.message)
