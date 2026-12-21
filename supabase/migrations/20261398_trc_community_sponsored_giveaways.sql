@@ -418,6 +418,7 @@ declare
  v_uid uuid := auth.uid();
  v_giveaway public.trc_sponsored_giveaways%rowtype;
  v_user uuid;
+ v_trc_id text;
  v_rank integer;
  v_entry_count integer;
  v_txn jsonb;
@@ -440,8 +441,9 @@ begin
      raise exception 'Need at least % unique TRC ID entries before the first winner can be selected',v_giveaway.winner_count;
    end if;
  end if;
- select e.user_id into v_user
+ select e.user_id,p.seal_serial_code into v_user,v_trc_id
  from public.trc_sponsored_giveaway_entries e
+ join public.profiles p on p.id=e.user_id
  where e.giveaway_id=p_giveaway_id
    and not exists (select 1 from public.trc_sponsored_giveaway_winners w where w.giveaway_id=p_giveaway_id and w.user_id=e.user_id)
  order by random()
@@ -464,8 +466,8 @@ begin
    )
  ));
  v_txn_id := (v_txn->>'transaction_id')::uuid;
- insert into public.trc_sponsored_giveaway_winners(giveaway_id,user_id,winner_number,prize_amount,ledger_transaction_id,selected_by)
- values (p_giveaway_id,v_user,v_rank,v_giveaway.prize_per_winner,v_txn_id,v_uid);
+ insert into public.trc_sponsored_giveaway_winners(giveaway_id,user_id,winner_trc_id,winner_number,prize_amount,ledger_transaction_id,selected_by)
+ values (p_giveaway_id,v_user,v_trc_id,v_rank,v_giveaway.prize_per_winner,v_txn_id,v_uid);
  update public.trc_sponsored_giveaways
  set status=case when v_rank >= winner_count then 'completed' else 'drawing' end,
      updated_at=now()
