@@ -76,7 +76,7 @@ export function TraderSettlementEditor({
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!normalizeWhatsAppNumber(whatsappNumber)) {
-      setNotice({ tone: "error", message: "Enter a valid WhatsApp number with country code before saving. TRC uses it to connect both sides of P2P orders." });
+      setNotice({ tone: "error", message: "Enter a valid WhatsApp number with +country code, 00 prefix, or Nigerian 080… format before saving." });
       return;
     }
     setSaving(true);
@@ -90,7 +90,7 @@ export function TraderSettlementEditor({
           account_name: accountName.trim() || null,
           wallet_tag: walletTag.trim() || null,
           tiktok_handle: tiktokHandle.trim() || null,
-          whatsapp_number: whatsappNumber.trim() || null,
+          whatsapp_number: normalizeWhatsAppNumber(whatsappNumber) || null,
           city: city.trim() || null,
           instructions: instructions.trim() || null,
         },
@@ -153,7 +153,7 @@ export function TraderSettlementEditor({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-          WhatsApp Number (include country code) *
+          WhatsApp Number (+country code, 00 prefix, or Nigerian 080… format) *
           <input className="mt-1 trc-field min-h-11" type="tel" inputMode="tel" autoComplete="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+2348012345678" required />
         </label>
         <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
