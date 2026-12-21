@@ -160,11 +160,13 @@ export async function getPlatformIdentityStatus(deps: Deps, userId: string) {
   if (!latest) {
     return { status: null, verified: false, provider: null, sourceContext: null, verifiedAt: null, expiresAt: null, decisionReason: null };
   }
-  const verified =
+  const expired =
     latest.status === "verified" &&
-    (latest.expiresAt == null || latest.expiresAt > deps.now());
+    latest.expiresAt != null &&
+    latest.expiresAt <= deps.now();
+  const verified = latest.status === "verified" && !expired;
   return {
-    status: verified ? "verified" : latest.status,
+    status: expired ? "expired" : latest.status,
     verified,
     provider: latest.provider,
     sourceContext: latest.sourceContext ?? "connections",
