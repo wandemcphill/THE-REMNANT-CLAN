@@ -12,6 +12,7 @@ import type {
 import { BoxingClipLibrary } from "../animations/ClipLibraryLoader";
 import { resolveFighterClip } from "../animations/AnimationResolver";
 import { buildBoxerRig, type LoadedFighterRig } from "./FighterRigBuilder";
+import { trcProductionAssetProvider } from "../integration/BoxingAssetProvider";
 import { disposeObject3DTree } from "../engine/QualityManager";
 
 interface FighterPreviewCanvasProps {
@@ -69,8 +70,13 @@ export function FighterPreviewCanvas({
     scene.add(podium);
 
     const clips = new BoxingClipLibrary();
+    const fighterAsset = trcProductionAssetProvider.getFighterAsset({
+      gender,
+      appearance,
+    });
     Promise.all([
       buildBoxerRig({
+        baseModelUrl: fighterAsset.baseModelUrl,
         gender,
         heightCm,
         bodyType,

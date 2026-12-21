@@ -13,3 +13,16 @@ All assets below were inspected for exact license compatibility, commercial-use 
 | Derived Signature Boxing Clips (`bx_uppercut_*`, `bx_body_hook_*`, `bx_bob_weave`, `bx_shoulder_roll`, `bx_rope_a_dope`) | Derived from Mesh2Motion CC0 retargeted base clips | TRC Engineering (built in `scripts/boxing/build-boxing-assets.mjs`) | Embedded in `boxing_core_clips.glb` | `CC0 1.0` derivative | **Yes** | None required | Calibrated shoulder/torso/hip kinematic delta curves applied over CC0 combat keyframes. | 2026-12-19 |
 | `gloves_pack.glb` | Original procedural Three.js geometry built in `scripts/boxing/build-boxing-assets.mjs` | TRC Engineering (original asset) | `.glb` (glTF 2.0 + WebP) | TRC Proprietary / Internal Original | **Yes** | N/A | Sculpted padded championship left & right leather gloves with locked thumbs & wrist cuffs (`93,912 B`, 3,096 tris). | 2026-12-19 |
 | `boxing_ring.glb` | Original procedural Three.js geometry built in `scripts/boxing/build-boxing-assets.mjs` | TRC Engineering (original asset) | `.glb` (glTF 2.0 + WebP) | TRC Proprietary / Internal Original | **Yes** | N/A | Regulation 6.1m rope-interior / 7.3m deck ring at 1.05m height with 4 steel posts, corner pads, 16 taut ropes, turnbuckles, dual corner stairs & overhead jumbotron gantry (`104,424 B`, 1,896 tris). | 2026-12-19 |
+
+
+## Arena environment and crowd update (2026-12-21)
+
+| Runtime asset | Source | Licence | Runtime use |
+| :--- | :--- | :--- | :--- |
+| `public/assets/boxing/venue/boxing-ring-v1-lod0.glb` | [Tevy Boxing Ring](https://tevy.dev/models/boxing-ring) | CC0 1.0 | Primary ring deck, four ropes, and corner pads. Loaded with Three.js Meshopt + KTX2 support and included in the canonical asset audit. |
+| `public/assets/boxing/venue/fight-night-stage.glb` | [3DAssets.dev Fight Night Stage](https://3dassets.dev/assets/martial-arts-dojo-and-fight-stages-fight-394bf497-starter-scene) | CC0 | Venue platform, entrance ramp, spotlights, camera crane, ring-card stand, podium, event banner and medical station. Its duplicate ring, audience blocks and static scoreboard are hidden. |
+| `public/assets/boxing/spectators/*.glb` | [3DAssets.dev Low Poly Character Figures](https://3dassets.dev/assets/low-poly-character-figures-town-plaza-cr-4d577d05-starter-scene) | CC0 1.0 | Six seated/standing/waving poses loaded and instanced across five arena tiers. Files are fetched by `scripts/assets/prepare-boxing-assets.mjs` at dev/build time. |
+
+Spectator assets are static low-poly posed figures, not motion-captured crowd actors. The renderer varies pose, scale, facing direction and subtle idle bob; scene fog and subdued rough materials keep distant rows behind the fighters visually. The build script writes a SHA-256 manifest under `public/assets/boxing/spectators/asset-manifest.json`.
+
+The additional root-level `boxer-rigged.glb` upload is stored at `public/assets/boxing/characters/boxer-rigged.glb` and is used as the male base rig. Its 24-joint skeleton is remapped (`Spine01/02`, `neck`) to the current combat clip bone names. Its source/licence was not provided in the upload, so confirm redistribution and commercial-use rights before public release. The uploaded model has one atlas material; the existing modular skin/shorts/hair/robe colour customisers remain on the original female/legacy rig and do not alter this monolithic male texture.

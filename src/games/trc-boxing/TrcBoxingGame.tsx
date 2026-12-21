@@ -166,9 +166,22 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       try {
         setLoading(true);
         setLoadError(null);
+        const playerAssets = trcProductionAssetProvider.getFighterAsset({
+          gender: setup.fighter.gender,
+          appearance: setup.fighter.appearance,
+        });
+        const opponentAssets = trcProductionAssetProvider.getFighterAsset({
+          gender: setup.opponent.gender,
+          appearance: {
+            hairId: setup.opponent.hairId,
+            entranceOutfit: setup.opponent.entranceOutfit,
+          },
+        });
+
         const [loadedVenue, pRig, cRig] = await Promise.all([
-          buildBoxingVenue(effectivePreset),
+          buildBoxingVenue(effectivePreset, renderer!),
           buildBoxerRig({
+            baseModelUrl: playerAssets.baseModelUrl,
             gender: setup.fighter.gender,
             heightCm: setup.fighter.heightCm,
             bodyType: setup.fighter.bodyType,
@@ -177,6 +190,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             loadEntranceRobe: setup.fighter.appearance.entranceOutfit === "royal_robe",
           }),
           buildBoxerRig({
+            baseModelUrl: opponentAssets.baseModelUrl,
             gender: setup.opponent.gender,
             heightCm: setup.opponent.heightCm,
             bodyType: setup.opponent.bodyType,

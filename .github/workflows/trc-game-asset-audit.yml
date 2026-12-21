@@ -56,6 +56,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Download and validate CC0 boxing spectator models and Basis transcoder
+        run: node scripts/assets/prepare-boxing-assets.mjs --required
+
       - name: Run canonical TRC game asset audit (GLB/FBX/Rig/Godot/Gitignore)
         run: npm run assets:audit
 
