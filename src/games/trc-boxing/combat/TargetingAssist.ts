@@ -62,6 +62,23 @@ export function findBestTargetTechniqueIndex(input: TargetSkillInput): number | 
   return candidates[0]?.index ?? null;
 }
 
+/** Map a purchased directional high/low block to the exact zone named by its skill. */
+export function resolveDirectionalGuardZone(
+  clipKey: string,
+  requestedZone: UpperBodyZone,
+): UpperBodyZone {
+  if (clipKey.includes("high")) {
+    if (clipKey.endsWith("_left")) return "face_left";
+    if (clipKey.endsWith("_right")) return "face_right";
+    return requestedZone.startsWith("face") ? requestedZone : "face_left";
+  }
+  if (clipKey.endsWith("_left")) return "ribs_left";
+  if (clipKey.endsWith("_right")) return "ribs_right";
+  return requestedZone.startsWith("ribs") || requestedZone === "solar_plexus"
+    ? requestedZone
+    : "ribs_left";
+}
+
 export interface GuardCoverageInput {
   targetZone: UpperBodyZone;
   heldGuardZones: readonly UpperBodyZone[];
