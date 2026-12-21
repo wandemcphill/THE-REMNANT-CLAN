@@ -284,8 +284,8 @@ try {
   const profile = (
     await admin.query(
       `insert into public.trc_trader_profiles
-         (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods)
-       values ($1, 'TQ10 Trader', $2, 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]')
+         (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods, settlement_json)
+       values ($1, 'TQ10 Trader', $2, 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]', '{"whatsapp_number":"+2348012345678"}'::jsonb)
        returning id`,
       [trader, `tq10t_${trader.slice(0, 8)}`]
     )
@@ -305,8 +305,8 @@ try {
   const orderId = (
     await runAsAuth(buyer, (c) =>
       c.query(
-        "select (public.trc_p2p_create_order($1::uuid, $2::numeric, $3::numeric, $4::text, $5::text)).id as id",
-        [offer.id, 3, 1000, `p2p-tq10-${randomUUID()}`, "bank_transfer"]
+        "select (public.trc_p2p_create_order($1::uuid, $2::numeric, $3::numeric, $4::text, $5::text, $6::jsonb)).id as id",
+        [offer.id, 3, 1000, `p2p-tq10-${randomUUID()}`, "bank_transfer", JSON.stringify({ whatsapp_number: "+2348022222222" })]
       )
     )
   ).rows[0]?.id;
