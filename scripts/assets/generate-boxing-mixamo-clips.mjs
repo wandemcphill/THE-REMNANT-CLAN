@@ -127,7 +127,7 @@ try {
 
   const outputGlbs = walkFiles(outputDir).filter((file) => file.toLowerCase().endsWith(".glb"));
   if (outputGlbs.length !== 1) {
-    throw new Error(`Expected one combined animated GLB, found ${outputGlbs.length}: ${outputGlbs.map(path.basename).join(", ")}`);
+    throw new Error(`Expected one combined animated GLB, found ${outputGlbs.length}: ${outputGlbs.map((file) => path.basename(file)).join(", ")}`);
   }
   const packFiles = walkFiles(outputDir).filter((file) => file.endsWith(".ara-pack.json"));
   if (packFiles.length !== 1) throw new Error(`Expected one Ara animation pack sidecar, found ${packFiles.length}`);
