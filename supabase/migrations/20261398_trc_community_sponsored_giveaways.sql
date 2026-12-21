@@ -481,3 +481,47 @@ grant execute on function public.trc_sponsored_giveaway_set_draw_at(uuid,timesta
 alter table public.trc_sponsored_giveaways
  add constraint trc_sponsored_giveaway_whole_coin_amounts_chk
  check (prize_pool=trunc(prize_pool) and prize_per_winner=trunc(prize_per_winner));
+
+
+-- First cash-backed round: OBA NIMLAN has already paid ₦50,000 to the platform host.
+-- This is an internal cash-receipt reference, not a claim that the sponsor bought TRC Coin.
+do $$
+declare
+ v_txn jsonb;
+ v_txn_id uuid;
+begin
+ if not exists (select 1 from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway') then
+   perform set_config('trc.finance_rpc','1',true);
+   v_txn := public.trc_coin_post_transaction(jsonb_build_object(
+     'reference','community-giveaway-cash:oba-nimlan-50000-trc-sponsored-giveaway',
+     'idempotency_key','community-giveaway-cash:oba-nimlan-50000-trc-sponsored-giveaway',
+     'reason','sponsored_giveaway_external_cash_backing',
+     'source_tag','community_sponsored_giveaway',
+     'external_reference','HOST-RECEIVED-OBA-NIMLAN-50000-NGN',
+     'metadata',jsonb_build_object(
+       'sponsor_name','OBA NIMLAN',
+       'cash_received_ngn',50000,
+       'cash_equivalent_trc_coin',50000,
+       'conversion_rate','1 TRC Coin = 1 NGN',
+       'funding_basis','Platform host has already received ₦50,000 cash from OBA NIMLAN; no TRC Coin purchase or sponsor wallet debit.'
+     ),
+     'postings',jsonb_build_array(
+       jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_cash_backing','amount',-50000,'reason','oba_nimlan_cash_received'),
+       jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',50000,'reason','oba_nimlan_sponsored_prize_reserve')
+     )
+   ));
+   v_txn_id := (v_txn->>'transaction_id')::uuid;
+   insert into public.trc_sponsored_giveaways(
+     slug,title,description,sponsor_name,prize_pool,winner_count,prize_per_winner,
+     funding_source,funding_reference,funding_transaction_id,status
+   ) values (
+     'oba-nimlan-50000-trc-sponsored-giveaway',
+     'OBA NIMLAN 50,000 TRC Coin Sponsored Giveaway',
+     'Free entry. Maximum of five winners, with 10,000 TRC Coin for each winner. One entry per TRC ID. 1 TRC Coin = ₦1. Winners receive withdrawable prize TRC Coin.',
+     'OBA NIMLAN',
+     50000,5,10000,
+     'platform_cash','HOST-RECEIVED-OBA-NIMLAN-50000-NGN',v_txn_id,'open'
+   );
+ end if;
+end;
+$$;
