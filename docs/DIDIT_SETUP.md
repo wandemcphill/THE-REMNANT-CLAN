@@ -2,14 +2,15 @@
 
 ## Current integration scope
 
-TRC already contains a Didit V3 hosted-session integration, a signature-checked webhook, replay protection, and an audited manual-review fallback. The current route is wired to **TRC Connections profile verification**. It does not automatically replace the separate trader KYC upload/review workflow under `/traders/apply` and `/admin/traders`.
+TRC uses one account-level identity verification record shared by **Connections, Ajo / Isusu and Trader**. A member completes Didit once; the same active decision is reused in the other products. A pending Didit session is also reused across products rather than starting a second document/face capture.
 
-A signed-in member starts the flow through:
+A signed-in member starts or resumes the common flow through:
 
-- `POST https://the-remnant-clan.onrender.com/api/connections/verification/start`
-- Didit webhook: `https://the-remnant-clan.onrender.com/api/webhooks/didit`
+- `POST https://the-remnant-clan.onrender.com/api/identity/verification` with `sourceContext` set to `connections`, `ajo` or `trader`.
+- Current shared status: `GET https://the-remnant-clan.onrender.com/api/identity/verification`.
+- Didit webhook: `https://the-remnant-clan.onrender.com/api/webhooks/didit`.
 
-The Connections API is gated by `TRC_CONNECTIONS_ENABLED=1`. Keep that feature gate aligned with the product's launch/compliance decision; do not change it just to make a provider readiness check turn green.
+The shared identity service does not turn on the Connections product or bypass its feature gate. It records identity once; each product continues to enforce its own eligibility, payment and approval rules. In particular, identity verification does **not** automatically approve a trader application or unlock trader finance access.
 
 ## Didit Business Console steps
 
@@ -46,6 +47,16 @@ Do not add the API key or webhook secret to `NEXT_PUBLIC_*`, client code, GitHub
 
 Didit's V3 hosted flow creates a session with `POST /v3/session/`, using `workflow_id` and `vendor_data`, and then sends the decision using the configured webhook. See the [Didit session flow](https://docs.didit.me/getting-started/user-verification-journey) and [webhook setup guide](https://help.didit.me/integration/webhooks-basics).
 
-## Trader KYC is a separate scope
+## Admin fallback across all products
 
-If Didit should also verify trader applicants, that requires an explicit integration into the trader onboarding and trader review decision flow. Do not treat a Connections verified badge as a trader compliance approval. The current trader procedure stores private evidence and requires an owner decision; see `docs/finance/KYC_REVIEW_PROCEDURE.md`.
+If Didit is unavailable, a Clan Admin / Founder can make an audited platform identity decision from the relevant desk:
+
+- Connections: **Admin → Connections → Verification**.
+- Ajo: **Admin → Ajo → Platform Identity · Admin Fallback**.
+- Trader: **Admin → Traders → Shared TRC identity**.
+
+Each fallback writes to the same account-level verification history. The newest decision is authoritative, a written reason is mandatory, and administrators cannot verify themselves. A later admin rejection or an expired/revoked Didit decision must not be hidden by an older successful result.
+
+## Trader application review remains separate
+
+Didit replaces the identity-check step, not the Trader finance decision. Applicants still provide their trading, settlement and contact details. Finance reviewers still review the application and decide whether to approve Trader access. The database now refuses to approve a trader unless the latest platform identity decision is active and verified. Supporting business/settlement documents may still be requested separately; do not treat an individual identity check as proof of business registration or account ownership.
