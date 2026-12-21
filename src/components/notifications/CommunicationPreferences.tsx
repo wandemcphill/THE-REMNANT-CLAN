@@ -32,10 +32,10 @@ const CATEGORIES = [
 
 const CHANNELS = [
   { id: "in_app", label: "In-app" },
+  { id: "email", label: "Email" },
   { id: "push", label: "Push" },
   { id: "whatsapp", label: "WhatsApp" },
   { id: "sms", label: "SMS" },
-  { id: "email", label: "Email" },
 ] as const;
 
 type Pref = { category: string; channel: string; opted_in: boolean };
@@ -235,7 +235,7 @@ export function CommunicationPreferences() {
       </div>
       <p className="text-xs text-zinc-400">
         Nothing here is required to use TRC. Each box is one category on one channel.
-        Sponsor marketing does not follow from competition or LIVE consent.
+        Sponsor marketing does not follow from competition or LIVE consent. Email is TRC's primary external notification channel being configured; delivery starts after the verified sender and email worker are enabled.
       </p>
       <div className="trc-row flex flex-wrap items-center justify-between gap-3">
         <div>
