@@ -181,12 +181,12 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3">
               <label className="text-[11px] text-zinc-400" htmlFor={`draw-time-${g.id}`}>Winner generation time</label>
-              <input id={`draw-time-${g.id}`} type="datetime-local" value={drawTimes[g.id] ?? (g.draw_at ? new Date(g.draw_at).toISOString().slice(0,16) : "")} onChange={e=>setDrawTimes(v=>({...v,[g.id]:e.target.value}))} className="trc-field min-w-0 flex-1"/>
+              <input id={`draw-time-${g.id}`} type="datetime-local" value={drawTimes[g.id] ?? (g.draw_at ? new Date(new Date(g.draw_at).getTime() + 60 * 60 * 1000).toISOString().slice(0,16) : "")} onChange={e=>setDrawTimes(v=>({...v,[g.id]:e.target.value}))} className="trc-field min-w-0 flex-1"/>
               <button type="button" disabled={busy} onClick={()=>saveDrawTime(g.id)} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save time</button>
               {g.draw_at ? <span className="w-full text-[10px] text-zinc-500">Scheduled: {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} (Lagos time)</span> : null}
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
-            {won.length>0 ? <div className="space-y-1 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.profile?.seal_serial_code ?? w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}</div> : null}
+            {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.profile?.seal_serial_code ?? w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}<p className="text-[11px] text-zinc-400">To sell your prize through P2P, first convert Withdrawable Prize to Ordinary TRC Coin at 1:1 in your <a href="/wallet" className="text-amber-200 underline">Wallet</a>, then trade with an approved coin seller.</p></div> : null}
             <div className="text-[10px] text-zinc-500">Share this giveaway: /giveaways/${g.slug}</div>
           </div>
         </article>;
