@@ -10,6 +10,7 @@ import {
   BoxingMatchEngine,
   type AttackActionKey,
   type HudSnapshot,
+  type UpperBodyZone,
 } from "./combat/BoxingMatchEngine";
 import { BoxingSoundEngine } from "./combat/BoxingSoundEngine";
 import { BoxingCameraController } from "./engine/BoxingCameraController";
@@ -49,6 +50,11 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const [fpsDisplay, setFpsDisplay] = useState(60);
   const [hud, setHud] = useState<HudSnapshot>({
     phase: "intro",
+    playerTargetZone: "face_left",
+    cpuTargetZone: "face_right",
+    playerGuardZones: [],
+    cpuGuardZones: [],
+    movementAssist: true,
     round: 1,
     maxRounds: setup.roundsScheduled,
     clockSec: setup.roundDurationSec,
@@ -425,6 +431,23 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     engineRef.current.guardHeld = held;
   }, []);
 
+  const setTargetZone = useCallback((zone: UpperBodyZone) => {
+    engineRef.current?.setPlayerTargetZone(zone);
+  }, []);
+
+  const setAutoAttackZone = useCallback((zone: UpperBodyZone | null) => {
+    engineRef.current?.setPlayerAutoAttackZone(zone);
+  }, []);
+
+  const setRegionalGuard = useCallback((zone: UpperBodyZone, guarding: boolean) => {
+    engineRef.current?.setPlayerGuardZone(zone, guarding);
+  }, []);
+
+  const setMovementAssist = useCallback((enabled: boolean) => {
+    engineRef.current?.setMovementAssist(enabled);
+    setHud((current) => ({ ...current, movementAssist: enabled }));
+  }, []);
+
   const mins = Math.floor(hud.clockSec / 60);
   const secs = String(Math.max(0, Math.floor(hud.clockSec % 60))).padStart(2, "0");
 
@@ -689,6 +712,82 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         className="grid grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2"
         data-testid="boxing-mobile-controls"
       >
+        <div className="col-span-full rounded-xl border border-amber-500/25 bg-slate-950/80 p-2.5" data-testid="boxing-zone-controls">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">Target and defend · hold to repeat</div>
+              <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] font-semibold">
+                <span className="text-amber-200">You aim: {hud.playerTargetZone.replaceAll("_", " ")}</span>
+                <span className="text-rose-300">Opponent aims: {hud.cpuTargetZone.replaceAll("_", " ")}</span>
+                <span className="text-sky-300">Your guard: {hud.playerGuardZones.length ? hud.playerGuardZones.map((z) => z.replaceAll("_", " ")).join(", ") : "open"}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-pressed={hud.movementAssist}
+              onClick={() => setMovementAssist(!hud.movementAssist)}
+              className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-black ${hud.movementAssist ? "border-emerald-500/50 bg-emerald-950 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-300"}`}
+              data-testid="control-movement-assist"
+            >
+              FOOTWORK ASSIST {hud.movementAssist ? "ON" : "OFF"}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-5 gap-1">
+            {([
+              ["face_left", "LEFT FACE"],
+              ["face_right", "RIGHT FACE"],
+              ["ribs_left", "LEFT RIBS"],
+              ["solar_plexus", "CENTER BODY"],
+              ["ribs_right", "RIGHT RIBS"],
+            ] as const).map(([zone, label]) => (
+              <button
+                key={zone}
+                type="button"
+                aria-label={`Hold attack on ${label.toLowerCase()}`}
+                onPointerDown={() => {
+                  setTargetZone(zone);
+                  setAutoAttackZone(zone);
+                }}
+                onPointerUp={() => setAutoAttackZone(null)}
+                onPointerLeave={() => setAutoAttackZone(null)}
+                onPointerCancel={() => setAutoAttackZone(null)}
+                onLostPointerCapture={() => setAutoAttackZone(null)}
+                className={`touch-none rounded-lg border px-1 py-2 text-[9px] font-black ${hud.playerTargetZone === zone ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
+                data-testid={`target-${zone}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-2 grid grid-cols-5 gap-1">
+            {([
+              ["face_left", "GUARD L FACE"],
+              ["face_right", "GUARD R FACE"],
+              ["ribs_left", "GUARD L RIBS"],
+              ["solar_plexus", "GUARD CENTER"],
+              ["ribs_right", "GUARD R RIBS"],
+            ] as const).map(([zone, label]) => (
+              <button
+                key={zone}
+                type="button"
+                aria-label={`Hold guard on ${label.toLowerCase()}`}
+                aria-pressed={hud.playerGuardZones.includes(zone)}
+                onPointerDown={() => setRegionalGuard(zone, true)}
+                onPointerUp={() => setRegionalGuard(zone, false)}
+                onPointerLeave={() => setRegionalGuard(zone, false)}
+                onPointerCancel={() => setRegionalGuard(zone, false)}
+                onLostPointerCapture={() => setRegionalGuard(zone, false)}
+                className={`touch-none rounded-lg border px-1 py-1.5 text-[8px] font-black ${hud.playerGuardZones.includes(zone) ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/30 bg-sky-950/40 text-sky-200"}`}
+                data-testid={`guard-${zone}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[9px] text-slate-500">The computer reads your held target and may cover that zone. Change target or release to stop attacking. Guard is regional, so an open side can still be hit.</p>
+        </div>
         {/* Left: Footwork Pad + Guard / Slip */}
         <div className="flex items-center justify-between gap-2">
           <div className="grid grid-cols-3 gap-1">
