@@ -259,7 +259,7 @@ export class BoxingMatchEngine {
   }
 
   private playCue(sim: FighterSim, cue: ResolvedAnimationCue, forceRestart = true): void {
-    const clip = this.clips.getClip(cue.descriptor.clipName, cue.mirrorForSouthpaw);
+    const clip = this.clips.getClip(cue.descriptor.clipName, cue.mirrorForSouthpaw, cue.descriptor.mixamoClipName);
     if (!clip) return;
     if (!forceRestart && sim.currentClipName === clip.name && sim.currentAction?.isRunning()) {
       return;
