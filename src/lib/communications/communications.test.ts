@@ -373,6 +373,46 @@ describe("communications delivery guards", () => {
     });
   });
 
+  it("sends email through the configured Resend sender and records the provider id", async () => {
+    let requestedUrl = "";
+    let requestInit: RequestInit | undefined;
+    const result = await sendEmail(
+      { to: "member@example.com", subject: "Raffle result", html: "<p>You won</p>" },
+      { apiKey: "re_test", from: "The Remnant Clan <notifications@example.com>" },
+      async (input, init) => {
+        requestedUrl = String(input);
+        requestInit = init;
+        return new Response(JSON.stringify({ id: "re_email_123" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    );
+    expect(requestedUrl).toBe("https://api.resend.com/emails");
+    expect(requestInit?.method).toBe("POST");
+    expect((requestInit?.headers as Record<string, string>).Authorization).toBe("Bearer re_test");
+    expect(JSON.parse(String(requestInit?.body))).toMatchObject({
+      from: "The Remnant Clan <notifications@example.com>",
+      to: ["member@example.com"],
+      subject: "Raffle result",
+    });
+    expect(result.ok).toBe(true);
+    expect(result.providerMessageId).toBe("re_email_123");
+  });
+
+  it("fails closed when the Resend sender address is missing", async () => {
+    const result = await sendEmail(
+      { to: "member@example.com", subject: "Raffle result", html: "<p>You won</p>" },
+      { apiKey: "re_test", from: "" },
+      async () => {
+        throw new Error("fetch must not run without a verified sender");
+      }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.permanent).toBe(true);
+    expect(result.error).toMatch(/verified sender/i);
+  });
+
   it("does not mark Resend email sent without a provider message id", async () => {
     const result = await sendEmail(
       { to: "member@example.com", subject: "Live", html: "<p>hi</p>" },
@@ -400,6 +440,44 @@ describe("communications delivery guards", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/did not accept/i);
+  });
+
+  it("sends Termii SMS through the account-specific HTTPS base URL", async () => {
+    let requestedUrl = "";
+    const result = await sendSms(
+      { to: "+2348012345678", body: "Your TRC code is 123456", channel: "dnd" },
+      {
+        provider: "termii",
+        apiKey: "test-key",
+        senderId: "TRC",
+        baseUrl: "https://account-region.termii.example",
+      },
+      async (url) => {
+        requestedUrl = String(url);
+        return new Response(JSON.stringify({
+          message_id: "termii-message-123",
+          code: "ok",
+          message: "Successfully Sent",
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      },
+    );
+    expect(requestedUrl).toBe("https://account-region.termii.example/api/sms/send");
+    expect(result).toMatchObject({ ok: true, providerMessageId: "termii-message-123" });
+  });
+
+  it("refuses insecure or malformed Termii base URLs before sending", async () => {
+    let called = false;
+    const result = await sendSms(
+      { to: "+2348012345678", body: "hello" },
+      { provider: "termii", apiKey: "test-key", senderId: "TRC", baseUrl: "http://not-secure.example" },
+      async () => {
+        called = true;
+        return new Response("{}", { status: 200 });
+      },
+    );
+    expect(called).toBe(false);
+    expect(result).toMatchObject({ ok: false, permanent: true });
+    expect(result.error).toMatch(/HTTPS origin/i);
   });
 
   it("refuses to mark an external channel sent when the adapter omits the provider id", async () => {

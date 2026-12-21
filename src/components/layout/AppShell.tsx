@@ -26,6 +26,7 @@ import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
 import { CommandPaletteModal } from "@/components/layout/CommandPaletteModal";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { ReferralTracker } from "@/components/referrals/ReferralTracker";
+import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import {
   ThemeSwitcher,
   useTrcWorld,
@@ -52,6 +53,8 @@ import type { ClanSettings, Profile } from "@/types/database";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { defaultOpsHrefForRole } from "@/components/admin/ops-nav-config";
 import { createClient } from "@/lib/supabase/client";
+import { NotificationSoundListener } from "@/components/notifications/NotificationSoundListener";
+import { playNotificationSound } from "@/lib/notifications/sound";
 
 const DRAWER_ICONS: Record<ProductDestination["id"], typeof Gamepad2> = {
   games: Gamepad2,
@@ -146,6 +149,9 @@ export function AppShell({
           const row = payload.new as { sender_id?: string };
           if (row.sender_id && row.sender_id !== currentUser.id) {
             setUnreadDmCount((prev) => prev + 1);
+            if (document.visibilityState === "visible") {
+              void playNotificationSound();
+            }
           }
         }
       )
@@ -187,6 +193,12 @@ export function AppShell({
   return (
     <div className="min-h-screen flex flex-col bg-[var(--trc-bg)] text-[var(--trc-ink)]">
       <ReferralTracker />
+      <NotificationSoundListener userId={currentUser?.id ?? null} />
+
+      <div className="flex w-full items-center justify-between gap-3 border-b border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-4 py-2 text-[11px] sm:px-6">
+        <span className="min-w-0 text-[var(--trc-ink-muted)]">Get the full TRC experience. Install the app on your phone.</span>
+        <InstallAppTrigger compact />
+      </div>
 
       <TopAdvertiserBar
         currentUser={currentUser}

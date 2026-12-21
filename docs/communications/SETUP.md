@@ -6,6 +6,16 @@ Do not apply these migrations to production from this task. Do not commit real s
 
 **Wave 3 / FP-COMMS / TQ-14:** owner go-live checklist is below. Engineering pointers: `docs/engineering/TRC_FEATURE_PARITY.md` (FP-COMMS), `docs/engineering/TRC_RELEASE_GATES.md` (Gate F), `docs/engineering/TRC_TASK_QUEUE.md` (TQ-14). Host placeholders also live in `.github/host-secrets.blueprint.yml` and `.env.example`.
 
+## Current rollout decision: email first
+
+TRC and Fliptrybe are separate brands. Do not use Fliptrybe's approved SMS sender ID for TRC. Resend is the primary external notification channel; keep SMS provider variables empty and communications test mode enabled until the Resend accept → signed webhook test passes.
+
+Raffle settlement already creates an in-app result for every ticket holder. Email results are queued only when the member has a saved email address and explicitly opts in to **Competition and raffle updates → Email** under /notifications. LIVE alerts and sponsor marketing are separate preferences; sponsor marketing must remain separately opted in.
+
+Raffle outcomes are currently wired to the external communications outbox. Wallet, Ajo/Isusu and Trader events must be individually connected before claiming those products send transactional emails.
+
+Phone verification OTP still uses SMS. This email-first rollout does not convert phone OTP to email; phone-number verification remains unavailable until TRC has its own approved SMS route or an email-OTP flow is implemented.
+
 ## Owner go-live checklist (Wave 3 / FP-COMMS)
 
 Complete in order. Leave test mode on until every channel you intend to use has a verified accept → webhook path on allowlisted ids only. Do not flip production audience fanout until the safeguards form, rate card, and daily budget are set.
@@ -32,39 +42,17 @@ Complete in order. Leave test mode on until every channel you intend to use has 
 - [ ] Smoke (allowlist only, test mode on): enqueue one WhatsApp template → worker → row `sent` with provider message id → status webhook advances to `delivered` / `read` or `failed`.
 - [ ] Inbound STOP: send `STOP` from a verified number → WhatsApp channel opt-out only (not SMS).
 
-### C. SMS — Termii **or** Africa's Talking
+### C. SMS — intentionally inactive for this rollout
 
-Pick one primary provider via `TRC_SMS_PROVIDER` (`termii` default, or `africastalking`).
+Do not configure Termii or Africa's Talking for TRC at this stage. Leave all TRC SMS provider keys and sender ID values unset. Fliptrybe's sender ID is not available for TRC because the brands are separate. Phone verification OTP remains SMS-based and will not work until TRC has its own approved SMS route or a separately implemented email-OTP flow.
 
-**Shared host env**
+### D. Primary external channel — Resend + Svix (email)
 
-- [ ] `TRC_SMS_PROVIDER=termii` or `africastalking`
-- [ ] `TRC_SMS_API_KEY`, `TRC_SMS_SENDER_ID` (required for either adapter)
-
-**Termii**
-
-- [ ] `TRC_TERMII_WEBHOOK_SECRET` matches the Termii dashboard webhook secret.
-- [ ] Delivery / inbound webhook URL: `https://<your-app>/api/communications/webhooks/termii`.
-- [ ] Signature header `X-Termii-Signature` is HMAC-SHA512 of the raw body (implemented in `provider-guards.mjs`).
-- [ ] Confirm OTP / non-marketing sends use Termii channel `dnd`; sponsor marketing uses `generic`.
-
-**Africa's Talking**
-
-- [ ] `TRC_AT_USERNAME` set (adapter stays unconfigured without both API key and username).
-- [ ] `TRC_AT_WEBHOOK_SECRET` — path segment secret (AT does not sign callbacks).
-- [ ] Incoming-message and delivery callbacks: `https://<your-app>/api/communications/webhooks/africastalking/<TRC_AT_WEBHOOK_SECRET>`.
-- [ ] Acceptance rule understood: HTTP 201 plus recipient status `100` / `101` / `102` only.
-
-**SMS smoke**
-
-- [ ] Allowlist OTP or transactional SMS → `sent` with provider message id → delivery webhook updates row.
-- [ ] Inbound STOP → SMS channel opt-out only (not WhatsApp).
-
-### D. Resend + Svix (email)
-
-- [ ] Host env: `RESEND_API_KEY`, `TRC_FROM_EMAIL` (verified domain/from in Resend; code falls back to `The Remnant Clan <live@theremnantclan.com>` only if `TRC_FROM_EMAIL` is empty — still configure a verified from for production).
+- [ ] Verify a domain you own/control in Resend (a dedicated transactional subdomain is suitable); wait until it is marked Verified.
+- [ ] Create a send-only Resend API key, restricted to the verified domain where possible.
+- [ ] Host env: `RESEND_API_KEY` and `TRC_FROM_EMAIL`, for example `The Remnant Clan <notifications@your-verified-domain>`. The adapter fails closed when either is missing; there is no default/fallback sender.
 - [ ] Resend webhook endpoint: `https://<your-app>/api/communications/webhooks/resend`.
-- [ ] Copy the Svix signing secret into `RESEND_WEBHOOK_SECRET` (usually `whsec_…`). Headers used: `svix-id`, `svix-timestamp`, `svix-signature`.
+- [ ] Copy the signing secret from the Resend webhook details into `RESEND_WEBHOOK_SECRET` (often prefixed `whsec_…`). Headers used: `svix-id`, `svix-timestamp`, `svix-signature`. Never invent this value or paste it into source control or chat.
 - [ ] Subscribe at least to `email.delivered`, `email.bounced`, `email.complained`.
 - [ ] Smoke: allowlist email → `sent` with Resend id → `email.delivered` marks `delivered`; bounce/complaint marks permanent `failed` (complaint also opts out email).
 
@@ -119,6 +107,13 @@ select vault.create_secret('<TRC_COMM_WORKER_SECRET>', 'trc_comm_worker_secret')
 - [ ] Real browser Web Push endpoint.
 - [ ] End-to-end `pg_cron` → `pg_net` → `/api/communications/worker` with Vault secret.
 - [ ] Hub overview shows live failure rows after a real provider reject.
+
+## Notification sounds
+
+- The app plays a short, locally generated chime for new member-facing inbox notifications and incoming direct messages while the app is open in the foreground. Members can mute it or test it under `/notifications`.
+- Sponsor/advertising and digest notifications are kept silent by the in-app sound listener.
+- Background Web Push asks the operating system to use its normal notification sound (`silent: false`). Browsers and the installed PWA do not expose a portable option for choosing an arbitrary custom sound file.
+- A custom sound for Android push while the app is backgrounded or closed requires a native Firebase Cloud Messaging setup and an Android notification channel configured with the sound. The Capacitor project does not currently have that FCM project configuration. Capacitor notification channels and their sound behaviour are documented in the [Capacitor Push Notifications guide](https://capacitorjs.com/docs/v8/apis/push-notifications).
 
 ## What the code does without provider accounts
 
@@ -175,6 +170,7 @@ META_APP_SECRET=
 TRC_SMS_PROVIDER=termii
 TRC_SMS_API_KEY=
 TRC_SMS_SENDER_ID=
+TRC_TERMII_BASE_URL=
 TRC_AT_USERNAME=
 TRC_AT_WEBHOOK_SECRET=
 TRC_TERMII_WEBHOOK_SECRET=
@@ -193,7 +189,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 `META_GRAPH_API_VERSION` defaults to **`v27.0`** when unset (`DEFAULT_GRAPH_VERSION` in `whatsapp-cloud.ts`). `v21.0` is not the default. An explicit `v25.0` still works if you pin it.
 
-`TRC_SMS_PROVIDER` is `termii` or `africastalking`. Termii sends JSON with `api_key`, `to`, `from`, `sms`, `type`, and `channel`. OTP and non-marketing messages use `dnd`. Sponsor marketing uses `generic`. Africa's Talking is not configured unless both `TRC_SMS_API_KEY` and `TRC_AT_USERNAME` are set. That adapter posts `application/x-www-form-urlencoded` with `username`, `to`, `message`, and `from`, and treats HTTP 201 plus recipient status 100, 101, or 102 as acceptance only.
+`TRC_SMS_PROVIDER` is `termii` or `africastalking`. For Termii, `TRC_TERMII_BASE_URL` must be copied from that account's dashboard and is used for API routing. Termii sends JSON with `api_key`, `to`, `from`, `sms`, `type`, and `channel`. OTP and non-marketing messages use `dnd`. Sponsor marketing uses `generic`. Africa's Talking is not configured unless both `TRC_SMS_API_KEY` and `TRC_AT_USERNAME` are set. That adapter posts `application/x-www-form-urlencoded` with `username`, `to`, `message`, and `from`, and treats HTTP 201 plus recipient status 100, 101, or 102 as acceptance only.
 
 `NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` is the same public key as `WEB_PUSH_VAPID_PUBLIC_KEY`. The private key stays on the server.
 

@@ -64,6 +64,7 @@ const DB_PROFILE_COLUMNS = [
   "gifter_eligible_spend_trc",
   "follower_count",
   "following_count",
+  "hide_from_leaderboards",
   "profile_photo_flagged",
 ];
 
@@ -109,11 +110,19 @@ describe("public profile column classification", () => {
       join(process.cwd(), "supabase", "migrations", "20261293_trc_social_profile_and_privacy.sql"),
       "utf8",
     );
+    const sql20261401 = readFileSync(
+      join(process.cwd(), "supabase", "migrations", "20261401_trc_giveaway_immediate_payouts_and_leaderboard_privacy.sql"),
+      "utf8",
+    );
     const m1 = sql20261249.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
     const m2 = sql20261293.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
+    const m3 = sql20261401.match(
+      /grant select \(([^)]*)\) on (?:table )?public\.profiles to anon(?:,\s*authenticated)?;/i,
+    );
     expect(m1).not.toBeNull();
     expect(m2).not.toBeNull();
-    const granted = [...m1![1].split(","), ...m2![1].split(",")]
+    expect(m3).not.toBeNull();
+    const granted = [...m1![1].split(","), ...m2![1].split(","), ...m3![1].split(",")]
       .map((s) => s.trim())
       .filter(Boolean)
       .sort();

@@ -41,6 +41,10 @@ export async function PATCH(request: Request) {
 
   const update: Record<string, unknown> = {};
 
+  if (typeof body.hide_from_leaderboards === "boolean") {
+    update.hide_from_leaderboards = body.hide_from_leaderboards;
+  }
+
   const displayName = cleanString(body.display_name, 64);
   if (displayName !== undefined && displayName !== null) {
     update.display_name = displayName;
@@ -153,6 +157,7 @@ export async function PATCH(request: Request) {
     delete coreUpdate.profession;
     delete coreUpdate.interests;
     delete coreUpdate.privacy_settings;
+    delete coreUpdate.hide_from_leaderboards;
 
     if (Object.keys(coreUpdate).length > 0) {
       const retry = await supabase

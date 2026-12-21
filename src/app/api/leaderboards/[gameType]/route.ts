@@ -73,7 +73,7 @@ export async function GET(
           .order("rating", { ascending: false })
           .order("season_points", { ascending: false })
           .order("wins", { ascending: false })
-          .limit(limit),
+          .limit(Math.min(limit * 5, 500)),
       ),
       withPublicProfileColumns((cols) =>
         supabase
@@ -100,7 +100,9 @@ export async function GET(
   const combinedRaw = [
     ...((qualRaw ?? []) as Array<Record<string, unknown>>),
     ...((provRaw ?? []) as Array<Record<string, unknown>>),
-  ].slice(0, limit);
+  ]
+    .filter((row) => !Boolean((row.player as { hide_from_leaderboards?: boolean } | null)?.hide_from_leaderboards))
+    .slice(0, limit);
 
   const rows = combinedRaw.map((r, index) => {
     const matchesCompleted = Number(r.matches_completed ?? 0);

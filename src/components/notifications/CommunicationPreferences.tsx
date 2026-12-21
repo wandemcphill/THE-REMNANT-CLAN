@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
+import {
+  isNotificationSoundEnabled,
+  playNotificationSound,
+  setNotificationSoundEnabled,
+} from "@/lib/notifications/sound";
 
 const CATEGORIES = [
   {
@@ -27,10 +32,10 @@ const CATEGORIES = [
 
 const CHANNELS = [
   { id: "in_app", label: "In-app" },
+  { id: "email", label: "Email" },
   { id: "push", label: "Push" },
   { id: "whatsapp", label: "WhatsApp" },
   { id: "sms", label: "SMS" },
-  { id: "email", label: "Email" },
 ] as const;
 
 type Pref = { category: string; channel: string; opted_in: boolean };
@@ -54,6 +59,17 @@ export function CommunicationPreferences() {
     message: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  useEffect(() => {
+    setSoundEnabled(isNotificationSoundEnabled());
+  }, []);
+
+  function changeSoundEnabled(enabled: boolean) {
+    setSoundEnabled(enabled);
+    setNotificationSoundEnabled(enabled);
+    if (enabled) void playNotificationSound(true);
+  }
 
   useEffect(() => {
     const supabase = createClient();
@@ -219,8 +235,34 @@ export function CommunicationPreferences() {
       </div>
       <p className="text-xs text-zinc-400">
         Nothing here is required to use TRC. Each box is one category on one channel.
-        Sponsor marketing does not follow from competition or LIVE consent.
+        Sponsor marketing does not follow from competition or LIVE consent. Email is TRC's primary external notification channel being configured; delivery starts after the verified sender and email worker are enabled.
       </p>
+      <div className="trc-row flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-zinc-100">Notification sound</p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Play a short chime for new messages, gifts, wins and important inbox updates while TRC is open. Promotional notices stay silent.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <label className="inline-flex items-center gap-2 text-xs text-zinc-200">
+            <input
+              type="checkbox"
+              checked={soundEnabled}
+              onChange={(e) => changeSoundEnabled(e.target.checked)}
+              className="accent-amber-400"
+            />
+            {soundEnabled ? "Sound on" : "Muted"}
+          </label>
+          <button
+            type="button"
+            onClick={() => void playNotificationSound(true)}
+            className="trc-btn-quiet rounded-lg px-3 py-2 text-xs"
+          >
+            Test sound
+          </button>
+        </div>
+      </div>
       <div className="space-y-2">
         {CATEGORIES.map((category) => (
           <div key={category.id} className="trc-row">

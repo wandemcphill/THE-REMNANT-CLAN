@@ -35,7 +35,7 @@ export function InstallAppTrigger({ compact = false }: { compact?: boolean }) {
     );
     if (
       isStandaloneDisplayMode(
-        window.matchMedia("(display-mode: standalone)").matches,
+        typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches,
         iosStandalone
       )
     ) {

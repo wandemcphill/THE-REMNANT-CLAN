@@ -13,17 +13,19 @@ export function emailHtml(text: string, url: string | null): string {
 export async function sendEmail(
   input: { to: string; subject: string; html: string },
   env: { apiKey?: string; from?: string } = {
-    apiKey: process.env.RESEND_API_KEY,
-    from: process.env.TRC_FROM_EMAIL,
+    apiKey: process.env.RESEND_API_KEY || process.env.TRC_RESEND_API_KEY,
+    from: process.env.TRC_FROM_EMAIL || process.env.TRC_RESEND_FROM_EMAIL,
   },
   fetchImpl: FetchLike = fetch
 ): Promise<SendResult> {
-  if (!env.apiKey) {
+  const apiKey = env.apiKey?.trim();
+  const from = env.from?.trim();
+  if (!apiKey || !from) {
     return {
       ok: false,
       status: "failed",
       permanent: true,
-      error: "Email provider credentials are not configured",
+      error: "Resend API credentials and a verified sender address are required",
     };
   }
   if (!input.to.includes("@")) {
@@ -32,11 +34,11 @@ export async function sendEmail(
   const response = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.apiKey}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: env.from || "The Remnant Clan <live@theremnantclan.com>",
+      from,
       to: [input.to],
       subject: input.subject,
       html: input.html,
