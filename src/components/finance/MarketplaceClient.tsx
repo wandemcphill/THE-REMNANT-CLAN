@@ -329,6 +329,7 @@ export function MarketplaceClient({
       return;
     }
 
+    const trader = resolveTrader(offer);
     const isTikTok = offer.asset_unit === "tiktok_coin";
     const typedHandle = tiktokHandleByOffer[offer.id] ?? userTiktokHandle ?? "";
     const cleanHandle = normalizeHandle(typedHandle);
