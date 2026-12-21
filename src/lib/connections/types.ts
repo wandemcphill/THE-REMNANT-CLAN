@@ -115,9 +115,12 @@ export interface PhotoPermissionRow {
   mediaIds: string[]; grantedAt: number; revokedAt: number | null;
 }
 export type VerificationStatus = "pending" | "verified" | "failed" | "rejected" | "expired" | "manual_review";
+export type VerificationSourceContext = "connections" | "ajo" | "trader";
 export interface VerificationRow {
   id: string; userId: string; provider: "didit" | "manual"; step: "identity_liveness" | "age"; status: VerificationStatus;
-  providerSessionId: string | null; providerEventId: string | null; verifiedAt: number | null; expiresAt: number | null;
+  providerSessionId: string | null; providerSessionUrl?: string | null; providerEventId: string | null;
+  sourceContext?: VerificationSourceContext;
+  verifiedAt: number | null; expiresAt: number | null;
   reviewerId: string | null; decisionReason: string | null; evidenceRef: string | null; createdAt: number; updatedAt: number;
 }
 export interface WebhookEventRow { eventId: string; provider: string; sessionId: string | null; receivedAt: number; outcome: string }
