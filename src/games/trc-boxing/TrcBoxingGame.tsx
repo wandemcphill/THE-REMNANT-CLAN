@@ -733,32 +733,54 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             </button>
           </div>
 
-          <div className="grid grid-cols-5 gap-1">
-            {([
-              ["face_left", "LEFT FACE"],
-              ["face_right", "RIGHT FACE"],
-              ["ribs_left", "LEFT RIBS"],
-              ["solar_plexus", "CENTER BODY"],
-              ["ribs_right", "RIGHT RIBS"],
-            ] as const).map(([zone, label]) => (
+          <div className="mx-auto max-w-sm" aria-label="Opponent upper-body target map">
+            <div className="grid grid-cols-[1fr_0.72fr_1fr] items-center gap-1">
               <button
-                key={zone}
                 type="button"
-                aria-label={`Hold attack on ${label.toLowerCase()}`}
-                onPointerDown={() => {
-                  setTargetZone(zone);
-                  setAutoAttackZone(zone);
-                }}
+                aria-label="Hold attack on left face"
+                onPointerDown={() => { setTargetZone("face_left"); setAutoAttackZone("face_left"); }}
                 onPointerUp={() => setAutoAttackZone(null)}
                 onPointerLeave={() => setAutoAttackZone(null)}
                 onPointerCancel={() => setAutoAttackZone(null)}
                 onLostPointerCapture={() => setAutoAttackZone(null)}
-                className={`touch-none rounded-lg border px-1 py-2 text-[9px] font-black ${hud.playerTargetZone === zone ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
-                data-testid={`target-${zone}`}
-              >
-                {label}
-              </button>
-            ))}
+                className={`touch-none rounded-tl-2xl rounded-bl-md border px-1 py-2 text-[9px] font-black ${hud.playerTargetZone === "face_left" ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
+                data-testid="target-face_left"
+              >LEFT FACE</button>
+              <div className="mx-auto flex h-9 w-10 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-[8px] font-black text-slate-400">HEAD</div>
+              <button
+                type="button"
+                aria-label="Hold attack on right face"
+                onPointerDown={() => { setTargetZone("face_right"); setAutoAttackZone("face_right"); }}
+                onPointerUp={() => setAutoAttackZone(null)}
+                onPointerLeave={() => setAutoAttackZone(null)}
+                onPointerCancel={() => setAutoAttackZone(null)}
+                onLostPointerCapture={() => setAutoAttackZone(null)}
+                className={`touch-none rounded-tr-2xl rounded-br-md border px-1 py-2 text-[9px] font-black ${hud.playerTargetZone === "face_right" ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
+                data-testid="target-face_right"
+              >RIGHT FACE</button>
+            </div>
+            <div className="mx-auto mt-1 grid max-w-[19rem] grid-cols-[1fr_0.72fr_1fr] gap-1 rounded-b-[2rem] rounded-t-xl border border-rose-500/20 bg-gradient-to-b from-slate-800 to-slate-950 p-2">
+              {([
+                ["ribs_left", "LEFT RIBS"],
+                ["solar_plexus", "CENTER BODY"],
+                ["ribs_right", "RIGHT RIBS"],
+              ] as const).map(([zone, label]) => (
+                <button
+                  key={zone}
+                  type="button"
+                  aria-label={`Hold attack on ${label.toLowerCase()}`}
+                  onPointerDown={() => { setTargetZone(zone); setAutoAttackZone(zone); }}
+                  onPointerUp={() => setAutoAttackZone(null)}
+                  onPointerLeave={() => setAutoAttackZone(null)}
+                  onPointerCancel={() => setAutoAttackZone(null)}
+                  onLostPointerCapture={() => setAutoAttackZone(null)}
+                  className={`touch-none min-w-0 rounded-lg border px-1 py-3 text-[8px] font-black ${hud.playerTargetZone === zone ? "border-amber-400 bg-amber-500 text-slate-950" : "border-rose-500/35 bg-rose-950/50 text-rose-200"}`}
+                  data-testid={`target-${zone}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="mt-2 grid grid-cols-5 gap-1">
