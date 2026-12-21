@@ -214,6 +214,34 @@ begin
   );
   v_customer_whatsapp := nullif(trim(v_details->>'whatsapp_number'), '');
 
+  if v_trader_whatsapp is not null then
+    if v_trader_whatsapp !~ '^(\+|00|0)'
+       and regexp_replace(v_trader_whatsapp,'[^0-9]','','g') not like '234%' then
+      raise exception 'Trader WhatsApp number must include an international country code or a Nigerian local prefix';
+    end if;
+    v_trader_whatsapp := regexp_replace(v_trader_whatsapp,'[^0-9]','','g');
+    if v_trader_whatsapp like '00%' then
+      v_trader_whatsapp := substring(v_trader_whatsapp from 3);
+    elsif v_trader_whatsapp like '0%' then
+      v_trader_whatsapp := '234'||substring(v_trader_whatsapp from 2);
+    end if;
+    v_trader_whatsapp := '+'||v_trader_whatsapp;
+  end if;
+
+  if v_customer_whatsapp is not null then
+    if v_customer_whatsapp !~ '^(\+|00|0)'
+       and regexp_replace(v_customer_whatsapp,'[^0-9]','','g') not like '234%' then
+      raise exception 'Customer WhatsApp number must include an international country code or a Nigerian local prefix';
+    end if;
+    v_customer_whatsapp := regexp_replace(v_customer_whatsapp,'[^0-9]','','g');
+    if v_customer_whatsapp like '00%' then
+      v_customer_whatsapp := substring(v_customer_whatsapp from 3);
+    elsif v_customer_whatsapp like '0%' then
+      v_customer_whatsapp := '234'||substring(v_customer_whatsapp from 2);
+    end if;
+    v_customer_whatsapp := '+'||v_customer_whatsapp;
+  end if;
+
   if v_offer.asset_unit = 'trc_coin'
      and (v_trader_whatsapp is null
        or length(regexp_replace(v_trader_whatsapp,'[^0-9]','','g')) not between 8 and 15) then
