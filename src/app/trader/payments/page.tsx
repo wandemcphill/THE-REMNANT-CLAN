@@ -42,7 +42,7 @@ export default async function TraderPaymentsPage() {
   ] = await Promise.all([
     supabase
       .from("trc_trader_profiles")
-      .select("country_of_operation, payment_methods, settlement_json")
+      .select("country_of_operation, payment_methods, settlement_json, contact_json")
       .eq("user_id", user.id)
       .maybeSingle(),
     listPurchaseOrdersForTrader(user.id),
@@ -68,7 +68,10 @@ export default async function TraderPaymentsPage() {
     "country_of_operation" | "payment_methods" | "settlement_json"
   > | null;
   const methods = asList(trader?.payment_methods);
-  const settlementObj = asRecord(trader?.settlement_json);
+  const settlementObj = {
+    ...asRecord(trader?.settlement_json),
+    whatsapp_number: asRecord((profile as { contact_json?: unknown } | null)?.contact_json).whatsapp_number,
+  };
   const loadError =
     profileError?.message || purchaseOrders.error || p2pError?.message || null;
 
