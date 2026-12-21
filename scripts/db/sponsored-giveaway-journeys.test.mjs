@@ -24,6 +24,8 @@ async function member(label,age=true,role="member"){
 }
 try{
  const adminId=await member("giveaway_admin",true,"mumcy_imisi");
+ const opening=(await admin.query("select 1 from public.trc_coin_opening_inventory where id='trc'")).rowCount;
+ if(!opening) await auth(adminId,c=>c.query("select public.trc_coin_approve_opening_inventory(1000000,'Sponsored giveaway test opening',$1)",[`open-${randomUUID()}`]));
  const eligible=await member("giveaway_eligible");
  const entrants=[eligible,await member("giveaway_eligible_2"),await member("giveaway_eligible_3"),await member("giveaway_eligible_4"),await member("giveaway_eligible_5")];
  const underage=await member("giveaway_underage",false);
