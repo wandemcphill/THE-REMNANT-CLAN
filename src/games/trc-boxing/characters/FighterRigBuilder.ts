@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
+import { loadBoxingGlb } from "./BoxingGlbCache";
 import type {
   BoxerBodyType,
   BoxerGender,
@@ -64,21 +64,6 @@ const HAIR_ASSET_PATHS: Record<string, string> = {
 };
 
 /** Shared browser-session cache so reusable base GLBs & cosmetics decode only once. */
-const glbCache = new Map<string, Promise<GLTF>>();
-const sharedLoader = new GLTFLoader();
-
-function loadGlbCached(url: string): Promise<GLTF> {
-  let pending = glbCache.get(url);
-  if (!pending) {
-    pending = sharedLoader.loadAsync(url).catch((err) => {
-      glbCache.delete(url);
-      throw err;
-    });
-    glbCache.set(url, pending);
-  }
-  return pending;
-}
-
 /**
  * Composites realistic skin melanin undertone + face character detail + inked tattoos onto base Ara3D skin map
  * using an offscreen Canvas2D texture so one single base GLB supports infinite skin + tattoo permutations.
@@ -184,7 +169,7 @@ export async function buildBoxerRig(params: {
   const baseUrl = modelAsset.url;
 
   const [baseGltf, glovesGltf] = await Promise.all([
-    loadGlbCached(baseUrl),
+    loadBoxingGlb(baseUrl),
     loadGlbCached("/assets/boxing/cosmetics/gloves_pack.glb"),
   ]);
 
