@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+/**
+ * Import the maintainer's private Mixamo ZIP and retarget its FBX clips onto
+ * the Ara male boxer. Only the final combined character+animation GLB is put
+ * in public assets; raw Mixamo FBXs and the intermediate .ara-pack are not.
+ *
+ * Source ZIP (keep local; do not commit): 
+ *   scripts/assets/source/boxing/BOXING SKILLS.zip
+ *
+ * Run: npm run boxing:mixamo-import
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { unzipSync } from "fflate";
+import { NodeIO } from "@gltf-transform/core";
+
+const root = process.cwd();
+const sourceZip = path.join(root, "scripts/assets/source/boxing/BOXING SKILLS.zip");
+const modelPath = path.join(root, "public/assets/boxing/characters/boxer_male_ara.glb");
+const force = process.argv.includes("--force");
+const PACK_ID = "trc-boxing-mixamo";
+const expectedIds = [
+  "fighting_idle",
+  "bouncing_boxing_idle",
+  "long_head_jab",
+  "medium_head_jab",
+  "short_jab_cross",
+  "jab_cross_long",
+  "mid_hook_punch_to_the_head",
+  "long_hook_punch_to_the_head",
+  "uppercut_to_the_body",
+  "hook_to_body",
+  "long_hook_punch_to_body",
+  "4_punch_combo",
+  "bouncing_fight_idle_with_guard_up",
+  "boxing_dodge_advance",
+  "boxing_dadge_retreat",
+  "walking_advancing_forward",
+  "walking_backwards",
+  "left_side_step_walk",
+  "long_right_side_step",
+  "high_left_pivot",
+  "high_right_pivot",
+  "medium_hit_to_head_from_straight_punch",
+  "light_hit_to_head_from_left_punch",
+  "light_hit_to_head_from_right_punch",
+  "hit_to_body_by_straight_punch",
+  "getting_rocked_by_a_big_uppercut",
+  "stumble_backwards",
+  "knocked_out_falling_on_back",
+  "getting_up_from_back",
+  "crouch_to_stand",
+  "entring_ring",
+  "quick_formal_bow",
+  "quick_informal_bow",
+  "victory_1",
+  "taunt",
+];
+const walkFiles = (dir) => {
+  const result = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) result.push(...walkFiles(full));
+    else if (entry.isFile()) result.push(full);
+  }
+  return result;
+};
+const fail = (message) => {
+  console.error(`[boxing-mixamo] ERROR: ${message}`);
+  process.exit(1);
+};
+
+if (!fs.existsSync(sourceZip)) {
+  console.log("[boxing-mixamo] Private source ZIP not present; keeping the existing character/clip assets.");
+  console.log(`[boxing-mixamo] Put the 97-file archive at: ${path.relative(root, sourceZip)}`);
+  process.exit(0);
+}
+if (!fs.existsSync(modelPath)) fail("The Ara male base model is missing. Run the boxing asset preparation step first.");
+
+const existing = await new NodeIO().read(modelPath).catch(() => null);
+const existingMixamo = existing?.getRoot().listAnimations().filter((a) => a.getName().startsWith(`${PACK_ID}/`)) ?? [];
+if (!force && existingMixamo.length >= expectedIds.length) {
+  console.log(`[boxing-mixamo] Existing character already contains ${existingMixamo.length} Mixamo clips; skipping.`);
+  process.exit(0);
+}
+
+const zipBytes = new Uint8Array(fs.readFileSync(sourceZip));
+const entries = unzipSync(zipBytes);
+const fbxEntries = Object.entries(entries)
+  .filter(([name, data]) => name.toLowerCase().endsWith(".fbx") && data.length > 0)
+  .map(([name, data]) => ({ name: path.basename(name), data }));
+if (fbxEntries.length !== 97) {
+  fail(`Expected all 97 boxing FBX exports, found ${fbxEntries.length}. Check that you used BOXING SKILLS.zip.`);
+}
+const duplicateNames = fbxEntries.map((x) => x.name).filter((name, i, all) => all.indexOf(name) !== i);
+if (duplicateNames.length) fail(`Archive contains duplicate FBX filenames: ${[...new Set(duplicateNames)].join(", ")}`);
+
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "trc-boxing-mixamo-"));
+const inputDir = path.join(tempRoot, "fbx");
+const outputDir = path.join(tempRoot, "retargeted");
+fs.mkdirSync(inputDir, { recursive: true });
+fs.mkdirSync(outputDir, { recursive: true });
+try {
+  for (const item of fbxEntries) fs.writeFileSync(path.join(inputDir, item.name), item.data);
+
+  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+  const args = [
+    "exec", "--", "ara3d", "retarget", inputDir,
+    "--model", modelPath,
+    "--formats", "glb",
+    "--name", "TRC Boxing Mixamo",
+    "--detail", "high",
+    "--save-pack",
+    "--out", outputDir,
+  ];
+  console.log("[boxing-mixamo] Retargeting the 97 Mixamo FBX files to the Ara male rig...");
+  const result = spawnSync(npm, args, {
+    cwd: root,
+    env: process.env,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Ara retarget exited with code ${result.status ?? "unknown"}`);
+
+  const outputGlbs = walkFiles(outputDir).filter((file) => file.toLowerCase().endsWith(".glb"));
+  if (outputGlbs.length !== 1) {
+    throw new Error(`Expected one combined animated GLB, found ${outputGlbs.length}: ${outputGlbs.map(path.basename).join(", ")}`);
+  }
+  const packFiles = walkFiles(outputDir).filter((file) => file.endsWith(".ara-pack.json"));
+  if (packFiles.length !== 1) throw new Error(`Expected one Ara animation pack sidecar, found ${packFiles.length}`);
+
+  const pack = JSON.parse(fs.readFileSync(packFiles[0], "utf8"));
+  if (pack.id !== PACK_ID) throw new Error(`Expected pack id ${PACK_ID}, Ara generated ${pack.id}`);
+  const packIds = new Set((pack.animations ?? []).map((a) => a.id));
+  const missingPackIds = expectedIds.filter((id) => !packIds.has(id));
+  if (missingPackIds.length) {
+    throw new Error(`Ara did not import all action-critical FBX files: ${missingPackIds.join(", ")}`);
+  }
+
+  const outGlb = outputGlbs[0];
+  const doc = await new NodeIO().read(outGlb);
+  const rootDoc = doc.getRoot();
+  const animations = rootDoc.listAnimations();
+  const byName = new Map(animations.map((animation) => [animation.getName(), animation]));
+  const missingGlb = expectedIds
+    .map((id) => `${PACK_ID}/${id}`)
+    .filter((name) => !byName.has(name));
+  if (missingGlb.length) throw new Error(`Combined GLB is missing mapped clips: ${missingGlb.join(", ")}`);
+
+  const channelTargets = (animation) => new Set(
+    animation.listChannels().map((channel) => channel.getTargetNode()?.getName()).filter(Boolean),
+  );
+  const expectAnyBone = (id, bones, group) => {
+    const animation = byName.get(`${PACK_ID}/${id}`);
+    const targets = channelTargets(animation);
+    if (!bones.some((bone) => targets.has(bone))) {
+      throw new Error(`${group} clip ${id} contains no expected ${bones.join("/")} animation channels.`);
+    }
+  };
+
+  for (const id of ["long_head_jab", "medium_head_jab", "mid_hook_punch_to_the_head", "long_hook_punch_to_the_head", "uppercut_to_the_body", "4_punch_combo"]) {
+    expectAnyBone(id, ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"], "Punch");
+  }
+  for (const id of ["bouncing_fight_idle_with_guard_up", "boxing_dodge_advance", "boxing_dadge_retreat", "high_left_pivot", "high_right_pivot"]) {
+    expectAnyBone(id, ["LeftArm", "RightArm", "Spine", "Spine1", "Hips"], "Defence");
+  }
+  for (const id of ["medium_hit_to_head_from_straight_punch", "light_hit_to_head_from_left_punch", "light_hit_to_head_from_right_punch", "hit_to_body_by_straight_punch", "getting_rocked_by_a_big_uppercut"]) {
+    expectAnyBone(id, ["Head", "Spine", "Spine1", "Hips"], "Hit reaction");
+  }
+  expectAnyBone("knocked_out_falling_on_back", ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Knockdown");
+  expectAnyBone("getting_up_from_back", ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Recovery");
+  expectAnyBone("crouch_to_stand", ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Stand recovery");
+
+  const bytes = fs.statSync(outGlb).size;
+  if (bytes < 1_000_000) throw new Error(`Retargeted GLB is unexpectedly small (${bytes} bytes)`);
+  const targetPath = `${modelPath}.tmp`;
+  fs.copyFileSync(outGlb, targetPath);
+  fs.renameSync(targetPath, modelPath);
+
+  console.log("[boxing-mixamo] VALIDATION PASSED");
+  console.log(`[boxing-mixamo] Source FBX files: ${fbxEntries.length}`);
+  console.log(`[boxing-mixamo] Ara imported clips: ${pack.animations.length}`);
+  console.log(`[boxing-mixamo] Combined GLB clips: ${animations.length}`);
+  console.log(`[boxing-mixamo] Critical mapped clips verified: ${expectedIds.length}`);
+  console.log(`[boxing-mixamo] Punches, blocks/dodges, hit reactions, knockdown and recovery all have rig channels.`);
+  console.log(`[boxing-mixamo] Replaced ${path.relative(root, modelPath)} (${(bytes / 1024 / 1024).toFixed(1)} MB).`);
+} catch (error) {
+  fail(error instanceof Error ? error.message : String(error));
+} finally {
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+}
