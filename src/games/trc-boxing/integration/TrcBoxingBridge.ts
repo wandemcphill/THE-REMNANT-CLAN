@@ -15,6 +15,8 @@ import type {
  * Keeps gameplay state decoupled from TRC platform auth, Supabase persistence,
  * server-authoritative shop transactions, and permanent match history.
  */
+export type BoxingRingId = "trc_championship" | "fight_night";
+
 export interface BoxingBoutSetup {
   fighter: FighterRecord;
   opponent: {
@@ -38,6 +40,8 @@ export interface BoxingBoutSetup {
   roundsScheduled: number;
   roundDurationSec: number;
   qualityTier: "low" | "medium" | "high";
+  /** Selected 3D ring asset; optional for older saved bout setups. */
+  ringId?: BoxingRingId;
 }
 
 export interface BoxingMatchResultSubmission {
