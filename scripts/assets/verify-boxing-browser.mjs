@@ -68,7 +68,7 @@ function mime(file) {
   return ({".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".wasm":"application/wasm",".glb":"model/gltf-binary",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".css":"text/css; charset=utf-8"})[ext] || "application/octet-stream";
 }
 function safeFile(base,relative) {
-  const abs=path.resolve(base,relative.replace(/^/+/,""));
+  const abs=path.resolve(base,relative.split("/").filter(Boolean).join(path.sep));
   return abs===base||abs.startsWith(base+path.sep)?abs:null;
 }
 const server=http.createServer(async(req,res)=>{
