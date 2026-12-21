@@ -10,7 +10,7 @@ import {
   verifyDiditSignature,
   VERIFICATION_VALID_DAYS,
 } from "../services/verification";
-import { DAY, JPEG, makeWorld, MP4, type World } from "../testing/harness";
+import { DAY, JPEG, makeWorld, MP4, uid, type World } from "../testing/harness";
 
 let w: World;
 beforeEach(async () => { w = await makeWorld(); });
