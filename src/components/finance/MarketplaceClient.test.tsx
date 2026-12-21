@@ -118,6 +118,25 @@ describe("MarketplaceClient", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("requires a WhatsApp number before opening a TRC Coin order", async () => {
+    const user = userEvent.setup();
+    render(
+      <MarketplaceClient
+        mode="buy"
+        currentUserId="u-1"
+        offers={[offer]}
+        loadError={null}
+      />
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/payment method for trader one/i),
+      "Bank transfer"
+    );
+    await user.click(screen.getByRole("button", { name: "Buy" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/WhatsApp number/i);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("opens an order after a payment method is chosen", async () => {
     const user = userEvent.setup();
     rpc.mockResolvedValue({ data: { id: "ord-1", delivery_details: { trader_settlement: { whatsapp_number: "+2348012345678" } } }, error: null });
