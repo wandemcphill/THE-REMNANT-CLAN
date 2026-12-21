@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { isClanAdmin } from "@/lib/clan-config";
 import type { Profile } from "@/types/database";
@@ -13,7 +14,7 @@ type SponsoredGiveaway = {
   created_at: string; entries_count: number; draw_at: string | null;
 };
 type Entry = { giveaway_id: string; user_id: string };
-type Winner = { id: string; giveaway_id: string; winner_trc_id: string; winner_number: number; prize_amount: number; selected_at: string; payout_status?: string; sponsor_action_handle?: string | null };
+type Winner = { id: string; giveaway_id: string; winner_trc_id: string; winner_number: number; prize_amount: number; selected_at: string; payout_status?: string; winner_username?: string | null; winner_display_name?: string | null; giveaway_slug?: string | null; giveaway_title?: string | null; sponsor_display_name?: string | null };
 type Gifter = { sponsor_name: string; total_trc_coin: number; total_naira_value: number; gifts_count: number };
 
 export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, winners, leaderboard = [] }: {
@@ -28,8 +29,6 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [sponsorMessage,setSponsorMessage] = useState("");
   const [anonymous,setAnonymous] = useState(false);
   const [followRequired,setFollowRequired] = useState(false);
-  const [followConfirmed,setFollowConfirmed] = useState<Record<string,boolean>>({});
-  const [actionHandles,setActionHandles] = useState<Record<string,string>>({});
   const [coinAmount,setCoinAmount] = useState("1000");
   const [p2pRates,setP2pRates] = useState<number[]>([]);
   const [siteOrigin,setSiteOrigin] = useState("");
@@ -37,7 +36,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [externalValue,setExternalValue] = useState("5000");
   const [externalType,setExternalType] = useState("recharge_card");
   const [externalAnonymous,setExternalAnonymous] = useState(false);
-  const [obaEmail,setObaEmail] = useState("");
+  const [obaEmail,setObaEmail] = useState("Obasuri628@gmail.com");
   const [pool,setPool] = useState("20000");
   const [winnerCount,setWinnerCount] = useState("1");
   const [imageUrl,setImageUrl] = useState("");
@@ -115,10 +114,10 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     finally { setBusy(false); }
   }
 
-  async function enter(id:string,followAck=false,actionHandle="") {
+  async function enter(id:string) {
     if (!currentUser) { router.push(`/auth?mode=login&next=${encodeURIComponent(window.location.pathname)}`); return; }
     setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id,p_follow_acknowledged:followAck,p_action_handle:actionHandle.trim()||null});
+    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id});
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
     setMessage(data?.already_entered ? "This TRC ID is already entered. One entry per account." : "Entry confirmed. Your TRC ID has one entry in this giveaway.");
@@ -161,16 +160,6 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     router.refresh();
   }
 
-  async function verifyWinner(giveawayId:string,winnerId:string,verified:boolean) {
-    if (!admin) return;
-    setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError}=await (createClient() as any).rpc("trc_sponsored_giveaway_verify_winner",{p_giveaway_id:giveawayId,p_winner_id:winnerId,p_follow_verified:verified});
-    setBusy(false);
-    if (rpcError) { setError(rpcError.message); return; }
-    setMessage(verified ? `Follow verified. ${format(data.prize_amount)} TRC Coin has been credited and the winner notified.` : "Follow requirement not verified. Prize forfeited and returned to its funding source; the winner was notified.");
-    router.refresh();
-  }
-
   async function transferOBA() {
     if (!admin || !obaEmail.trim()) return;
     const campaign=giveaways.find(g=>g.slug==="oba-nimlan-50000-trc-sponsored-giveaway");
@@ -201,8 +190,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       const response=await fetch("/api/admin/giveaways/sponsor-invite",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:obaEmail.trim()})});
       const data=await response.json();
       if (!response.ok) throw new Error(data.error||"Could not invite sponsor.");
-      setMessage("OBA NIMLAN's account invitation has been sent. She can set her own password securely from the email.");
-      setObaEmail("");
+      setMessage("OBA NIMLAN's account invitation has been sent. She can set her own password securely from the email. Keep the email in this field for the funding step after she registers.");
     } catch(err) { setError(err instanceof Error?err.message:"Could not invite sponsor."); }
     finally { setBusy(false); }
   }
@@ -223,7 +211,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_draw_next",{p_giveaway_id:id,p_action_id:crypto.randomUUID()});
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
-    setMessage(data?.replayed ? "That draw action was already processed." : data?.payout_status==="paid" ? `Winner ${data.winner_number} selected and credited ${format(data.prize_amount)} withdrawable TRC Coin. A winner notification was sent.` : `Winner ${data.winner_number} selected. The ${format(data.prize_amount)} TRC Coin prize is held pending sponsor-follow verification. A winner notification was sent.`);
+    setMessage(data?.replayed ? "That draw action was already processed." : `Winner ${data.winner_number} selected and credited ${format(data.prize_amount)} TRC Coin immediately. The winner was notified and a public announcement was posted.`);
     router.refresh();
   }
 
@@ -254,7 +242,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       </div>
       <div className="flex flex-wrap gap-4 text-xs text-zinc-300">
         <label className="flex items-center gap-2"><input type="checkbox" checked={anonymous} onChange={e=>setAnonymous(e.target.checked)}/> Display me as an anonymous sponsor</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={followRequired} onChange={e=>setFollowRequired(e.target.checked)}/> Require entrants to follow/complete the sponsor action</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={followRequired} onChange={e=>setFollowRequired(e.target.checked)}/> Ask entrants to follow the sponsor account (optional)</label>
       </div>
       {!anonymous ? <div className="grid gap-2 sm:grid-cols-2">
         <input value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="Sponsor image URL (optional)" className="trc-field"/>
@@ -269,6 +257,15 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       {!currentUser ? <p className="text-[11px] text-zinc-500">Sign in to sponsor a giveaway. Members fund sponsorship from their ordinary TRC Coin balance.</p> : null}
     </form>
 
+    {winners.length>0 ? <section className="space-y-3 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4">
+      <div><h3 className="font-display text-base font-bold text-white">Recent Giveaway Winners</h3><p className="mt-1 text-[11px] text-zinc-400">Public winner announcements. Prizes are credited immediately when selected.</p></div>
+      {winners.slice(0,10).map(w=><div key={w.id} className="rounded-lg border border-white/10 bg-black/15 p-3 text-xs text-zinc-200">
+        {w.winner_username ? <Link href={`/profile/${w.winner_username}`} className="font-bold text-emerald-200 underline underline-offset-2">{w.winner_display_name || w.winner_username}</Link> : <strong>{w.winner_display_name || `TRC ID ${w.winner_trc_id}`}</strong>}
+        {" "}won <strong>{format(w.prize_amount)} TRC Coin (₦{format(w.prize_amount)})</strong> in{" "}
+        <Link href={w.giveaway_slug ? `/giveaways/${w.giveaway_slug}` : "/giveaways"} className="font-bold text-amber-200 underline underline-offset-2">{w.giveaway_title || "a sponsored giveaway"}</Link>
+        {" "}from {w.sponsor_display_name || "Anonymous Sponsor"}.
+      </div>)}
+    </section> : null}
     <div className="space-y-3">
       {giveaways.length===0 ? <p className="text-sm text-zinc-400">No sponsored giveaways are open yet.</p> : giveaways.map(g=>{
         const won = winners.filter(w=>w.giveaway_id===g.id).sort((a,b)=>a.winner_number-b.winner_number);
@@ -281,7 +278,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Sponsored by {g.is_anonymous ? "Anonymous Sponsor" : g.sponsor_name}</span><span className="text-[10px] uppercase text-zinc-400">{g.status}</span></div>
             <h3 className="font-display text-base font-bold text-white">{g.title}</h3>
             {g.description ? <p className="text-xs text-zinc-400">{g.description}</p> : null}
-            {g.sponsor_message ? <div className="rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100"><strong>Entry requirement:</strong> {g.sponsor_message}</div> : null}
+            {g.sponsor_message ? <div className="rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100"><strong>Sponsor request (optional):</strong> {g.sponsor_message}</div> : null}
             {g.sponsor_url ? <a href={g.sponsor_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-amber-400/40 px-3 text-xs font-bold text-amber-200 underline underline-offset-2">Open sponsor link / livestream</a> : null}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Prize pool</div><div className="text-sm font-black text-amber-200">{format(g.prize_pool)} TRC</div><div className="text-[10px] text-zinc-500">₦{format(g.prize_pool)}</div></div>
@@ -292,8 +289,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             {g.status==="draft" && currentUser && g.sponsor_user_id===currentUser.id ? <button type="button" disabled={busy} onClick={()=>fundExisting(g.id)} className="trc-gold-btn min-h-11 w-full rounded-lg text-xs sm:w-auto sm:px-6">Fund {format(g.prize_pool)} TRC Coin & publish giveaway</button> : null}
             {g.status==="pending_review" && !admin ? <div className="text-xs text-amber-200">Awaiting TRC admin review. Your sponsorship is reserved.</div> : null}
             {g.status==="open" && !entered.has(g.id) ? <div className="space-y-2">
-              {g.follow_required ? <div className="space-y-2 rounded-lg border border-amber-400/20 p-3"><label className="block text-xs text-zinc-200">Your TikTok username (so the sponsor can verify your follow)<input value={actionHandles[g.id] ?? (currentUser as any)?.tiktok_handle ?? ""} onChange={e=>setActionHandles(v=>({...v,[g.id]:e.target.value}))} placeholder="@your_tiktok_username" className="trc-field mt-2 w-full"/></label><label className="flex items-start gap-2 text-xs text-zinc-200"><input type="checkbox" checked={!!followConfirmed[g.id]} onChange={e=>setFollowConfirmed(v=>({...v,[g.id]:e.target.checked}))} className="mt-0.5"/> I have followed the sponsor account and understand that my prize will not be paid unless the follow requirement is verified.</label></div> : null}
-              <button disabled={busy || (g.follow_required && (!followConfirmed[g.id] || !String(actionHandles[g.id] ?? (currentUser as any)?.tiktok_handle ?? "").trim()))} onClick={()=>enter(g.id,!!followConfirmed[g.id],actionHandles[g.id] ?? (currentUser as any)?.tiktok_handle ?? "")} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Enter free — one entry per TRC ID</button>
+              <button disabled={busy} onClick={()=>enter(g.id)} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Enter free — one entry per TRC ID</button>
             </div> : g.status==="open" ? <div className="text-xs font-bold text-emerald-300">✓ Your TRC ID is entered</div> : null}
             {admin ? <div className="grid gap-2 rounded-lg border border-white/10 p-3 sm:grid-cols-[1fr_1fr_auto]">
               <input value={editNames[g.id] ?? g.sponsor_name} onChange={e=>setEditNames(v=>({...v,[g.id]:e.target.value}))} aria-label="Sponsor display name" className="trc-field" placeholder="Sponsor name"/>
@@ -308,7 +304,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               {g.draw_at ? <span className="w-full text-[10px] text-zinc-500">Scheduled: {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} (Lagos time)</span> : null}
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and notify</button> : null}
-            {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200"><span>Winner {w.winner_number}: TRC ID {w.winner_trc_id} · {format(w.prize_amount)} TRC Coin</span><span className="text-[10px] uppercase text-amber-200">{w.payout_status==="paid"?"Paid":w.payout_status==="forfeited"?"Forfeited":"Awaiting verification"}</span>{admin && w.sponsor_action_handle ? <span className="text-[10px] text-zinc-300">TikTok: @{w.sponsor_action_handle.replace(/^@/,"")}</span> : null}{admin && w.payout_status==="pending_verification" ? <span className="flex gap-2"><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,true)} className="trc-gold-btn rounded-md px-3 py-2 text-[10px]">Verify follow & pay</button><button type="button" disabled={busy} onClick={()=>verifyWinner(g.id,w.id,false)} className="trc-btn-quiet rounded-md px-3 py-2 text-[10px]">Reject claim</button></span> : null}</div>)}<p className="text-[11px] text-zinc-400">Paid Withdrawable Prize TRC Coin can be sold directly through the <a href="/marketplace/sell?asset=trc_coin" className="text-amber-200 underline">P2P marketplace</a> to an approved coin trader.</p></div> : null}
+            {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners announced — prizes credited immediately</div>{won.map(w=><div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200"><span>Winner {w.winner_number}: {w.winner_username ? <Link href={`/profile/${w.winner_username}`} className="font-bold underline underline-offset-2 hover:text-white">{w.winner_display_name || w.winner_username}</Link> : `TRC ID ${w.winner_trc_id}`} · {format(w.prize_amount)} TRC Coin (₦{format(w.prize_amount)})</span><span className="text-[10px] uppercase text-emerald-300">Credited</span></div>)}<p className="text-[11px] text-zinc-400">Each winner receives their prize immediately in the Withdrawable Prize wallet and a notification. They can sell it through the <a href="/marketplace/sell?asset=trc_coin" className="text-amber-200 underline">P2P marketplace</a>.</p></div> : null}}
             <div className="flex flex-wrap items-center gap-3"><a href={`/giveaways/${g.slug}`} className="break-all text-[11px] text-zinc-400 underline">{siteOrigin ? `${siteOrigin}/giveaways/${g.slug}` : `/giveaways/${g.slug}`}</a><button type="button" onClick={()=>copyGiveawayLink(g.slug)} className="text-[11px] font-bold text-amber-200 underline underline-offset-2">{copiedSlug===g.slug ? "Giveaway link copied" : "Copy direct giveaway link"}</button></div>
           </div>
         </article>;
