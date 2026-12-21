@@ -554,3 +554,55 @@ revoke all on function public.trc_sponsored_giveaway_transfer_admin_to_sponsor(u
 revoke all on function public.trc_sponsored_giveaway_fund_existing(uuid) from public,anon;
 grant execute on function public.trc_sponsored_giveaway_transfer_admin_to_sponsor(uuid,text) to authenticated;
 grant execute on function public.trc_sponsored_giveaway_fund_existing(uuid) to authenticated;
+
+
+-- Expose only the intended public campaign and winner columns through invoker views.
+-- Private campaign rows are available only through a scoped owner/admin view.
+drop policy if exists trc_sponsored_giveaways_owner_admin_read on public.trc_sponsored_giveaways;
+drop policy if exists trc_sponsored_giveaways_public_read on public.trc_sponsored_giveaways;
+create policy trc_sponsored_giveaways_public_read on public.trc_sponsored_giveaways
+ for select to anon,authenticated
+ using (status in ('open','paused','drawing','completed'));
+create policy trc_sponsored_giveaways_owner_admin_read on public.trc_sponsored_giveaways
+ for select to authenticated
+ using (sponsor_user_id=auth.uid() or (select private.is_admin()));
+revoke all on public.trc_sponsored_giveaways from anon,authenticated;
+grant select (
+ id,slug,title,description,sponsor_name,sponsor_image_url,prize_pool,winner_count,
+ prize_per_winner,status,draw_at,entries_count,created_at,sponsor_url,sponsor_message,
+ is_anonymous,follow_required
+) on public.trc_sponsored_giveaways to anon,authenticated;
+
+create or replace view public.trc_sponsored_giveaway_public
+with (security_invoker=true)
+as
+ select id,slug,title,description,
+        case when is_anonymous then 'Anonymous Sponsor' else sponsor_name end as sponsor_name,
+        case when is_anonymous then null else sponsor_image_url end as sponsor_image_url,
+        prize_pool,winner_count,prize_per_winner,status,draw_at,entries_count,created_at,
+        sponsor_url,sponsor_message,is_anonymous,follow_required
+ from public.trc_sponsored_giveaways
+ where status in ('open','paused','drawing','completed');
+grant select on public.trc_sponsored_giveaway_public to anon,authenticated;
+
+create or replace view public.trc_sponsored_giveaway_owner as
+ select *
+ from public.trc_sponsored_giveaways
+ where sponsor_user_id=auth.uid() or (select private.is_admin());
+grant select on public.trc_sponsored_giveaway_owner to authenticated;
+
+drop policy if exists trc_sponsored_winners_admin_read on public.trc_sponsored_giveaway_winners;
+drop policy if exists trc_sponsored_winners_public_read on public.trc_sponsored_giveaway_winners;
+create policy trc_sponsored_winners_public_read on public.trc_sponsored_giveaway_winners
+ for select to anon,authenticated using (true);
+revoke all on public.trc_sponsored_giveaway_winners from anon,authenticated;
+grant select (
+ id,giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status
+) on public.trc_sponsored_giveaway_winners to anon,authenticated;
+
+create or replace view public.trc_sponsored_giveaway_public_winners
+with (security_invoker=true)
+as
+ select giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status,id
+ from public.trc_sponsored_giveaway_winners;
+grant select on public.trc_sponsored_giveaway_public_winners to anon,authenticated;
