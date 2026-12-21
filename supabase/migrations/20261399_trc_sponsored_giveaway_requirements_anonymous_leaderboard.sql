@@ -345,7 +345,6 @@ grant select on public.trc_giveaway_gifter_contributions to authenticated;
 create or replace view public.trc_giveaway_gifter_leaderboard as
  select
    case when bool_or(is_anonymous) then 'Anonymous Gifter' else max(sponsor_name) end as sponsor_name,
-   case when bool_or(is_anonymous) then null else max(sponsor_user_id) end as sponsor_user_id,
    sum(trc_coin_equivalent) as total_trc_coin,
    sum(amount_ngn) as total_naira_value,
    count(*)::integer as gifts_count
