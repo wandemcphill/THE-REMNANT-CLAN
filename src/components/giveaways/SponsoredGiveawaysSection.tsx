@@ -35,11 +35,18 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
+  const [copiedSlug,setCopiedSlug] = useState<string | null>(null);
 
   const entered = useMemo(() => new Set(entries.filter(e=>e.user_id===currentUser?.id).map(e=>e.giveaway_id)),[entries,currentUser?.id]);
 
   const preview = Number(pool) > 0 && Number(winnerCount) > 0 ? Number(pool)/Number(winnerCount) : 0;
   const format = (n:number|string) => new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(Number(n)||0);
+
+  async function copyGiveawayLink(slug:string) {
+    const url = `${window.location.origin}/giveaways/${slug}`;
+    try { await navigator.clipboard.writeText(url); setCopiedSlug(slug); }
+    catch { setError("Could not copy the link. Copy the URL from your browser address bar."); }
+  }
 
   async function uploadSponsorImage(): Promise<string | null> {
     if (!imageFile) return imageUrl.trim() || null;
@@ -124,7 +131,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><div className="trc-eyebrow">Community-funded prize draws</div>
         <h2 className="mt-1 font-display text-xl font-bold text-white">Sponsored TRC Coin Giveaways</h2>
-        <p className="mt-1 max-w-3xl text-xs text-zinc-400">Free entry. One entry per TRC ID. Winners receive withdrawable TRC Coin. 1 TRC Coin = ₦1.</p>
+        <p className="mt-1 max-w-3xl text-xs text-zinc-400">Free entry for members aged 18+. Your TRC account must have a valid age declaration. One entry per TRC ID. Winners receive withdrawable TRC Coin. 1 TRC Coin = ₦1.</p>
       </div>
       <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">Minimum sponsor pool: 20,000 TRC</span>
     </div>
@@ -187,7 +194,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
             {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.profile?.seal_serial_code ?? w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}<p className="text-[11px] text-zinc-400">To sell your prize through P2P, first convert Withdrawable Prize to Ordinary TRC Coin at 1:1 in your <a href="/wallet" className="text-amber-200 underline">Wallet</a>, then trade with an approved coin seller.</p></div> : null}
-            <div className="text-[10px] text-zinc-500">Share this giveaway: /giveaways/${g.slug}</div>
+            <button type="button" onClick={()=>copyGiveawayLink(g.slug)} className="text-[11px] text-amber-200 underline underline-offset-2">{copiedSlug===g.slug ? "TikTok link copied" : "Copy direct giveaway link for TikTok Live"}</button>
           </div>
         </article>;
       })}
