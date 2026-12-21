@@ -14,9 +14,9 @@ import type { IIdentityVerificationAdapter } from "./types";
 
 /**
  * Integrates Ajo identity checks strictly with TRC's existing authorities:
- *  1) `public.profiles.is_verified` (TRC Admin / Passport verification)
- *  2) `public.connections_verification_records` (TRC Connections / Didit v2 live check)
- *  3) `public.ajo_verification_references` (audited manual/vault outcome)
+ *  1) `public.connections_verification_records` (shared TRC Didit V3 / admin identity decision)
+ *  2) `public.profiles.is_verified` (legacy TRC Admin / Passport verification, fallback only)
+ *  3) `public.ajo_verification_references` (legacy audited manual/vault outcome, fallback only)
  *
  * Raw BVN/NIN numbers and biometric payloads are NEVER stored or accepted directly.
  */
