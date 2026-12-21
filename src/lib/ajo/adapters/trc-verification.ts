@@ -86,6 +86,9 @@ export class TrcIdentityVerificationAdapter
       updated_at: string;
       source_context?: string;
     }> | null)?.[0] ?? null;
+
+    // The shared Connections verification ledger is the platform authority.
+    // Ajo's legacy reference is consulted only when no shared record exists.
     const activeConn =
       latestConn?.status === "verified" &&
       (!latestConn.expires_at || Date.parse(latestConn.expires_at) > Date.now())
@@ -97,13 +100,15 @@ export class TrcIdentityVerificationAdapter
         userId,
         verified: true,
         status: "VERIFIED",
-        source: VerificationSource.TRC_DATING,
+        source: activeConn.provider === "manual" ? VerificationSource.TRC_ADMIN : VerificationSource.TRC_DATING,
         verifiedAt: activeConn.verified_at,
         expiresAt: activeConn.expires_at,
         livenessChecked: true,
         voluntaryIdAttested: true,
         reusedFromTrc: true,
-        opaqueProviderRef: `connections_verification:${activeConn.id}`,
+        opaqueProviderRef: activeConn.provider === "didit"
+          ? `didit:${activeConn.id}`
+          : `trc_admin:${activeConn.id}`,
       };
     }
 
@@ -118,6 +123,7 @@ export class TrcIdentityVerificationAdapter
     } | null;
 
     if (
+      !latestConn &&
       ajo &&
       ajo.status === "VERIFIED" &&
       (!ajo.expires_at || Date.parse(ajo.expires_at) > Date.now())
@@ -138,19 +144,37 @@ export class TrcIdentityVerificationAdapter
       };
     }
 
-    const pendingConn = (connRows as Array<{ status: string }> | null)?.some(
-      (r) => r.status === "pending" || r.status === "manual_review"
-    );
+    if (!latestConn && ajo && ajo.status === "PENDING") {
+      return {
+        userId,
+        verified: false,
+        status: "PENDING",
+        source: VerificationSource.NONE,
+        verifiedAt: null,
+        livenessChecked: false,
+        voluntaryIdAttested: Boolean(ajo.bvn_nin_attested),
+        reusedFromTrc: false,
+        opaqueProviderRef: ajo.opaque_provider_ref,
+      };
+    }
+
+    const connectionPending =
+      latestConn?.status === "pending" || latestConn?.status === "manual_review";
+    const connectionRejected =
+      latestConn?.status === "rejected" ||
+      latestConn?.status === "failed" ||
+      latestConn?.status === "expired";
 
     return {
       userId,
       verified: false,
-      status: ajo?.status === "PENDING" || pendingConn ? "PENDING" : "UNVERIFIED",
+      status: connectionPending ? "PENDING" : connectionRejected || ajo?.status === "REJECTED" ? "REJECTED" : "UNVERIFIED",
       source: VerificationSource.NONE,
       verifiedAt: null,
       livenessChecked: false,
       voluntaryIdAttested: Boolean(ajo?.bvn_nin_attested),
       reusedFromTrc: false,
+      opaqueProviderRef: latestConn?.id ?? ajo?.opaque_provider_ref ?? null,
     };
   }
 
