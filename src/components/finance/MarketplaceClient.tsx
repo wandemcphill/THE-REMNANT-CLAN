@@ -332,10 +332,10 @@ export function MarketplaceClient({
     const isTikTok = offer.asset_unit === "tiktok_coin";
     const typedHandle = tiktokHandleByOffer[offer.id] ?? userTiktokHandle ?? "";
     const cleanHandle = normalizeHandle(typedHandle);
-    const whatsappNumber = (whatsappNumberByOffer[offer.id] || "").trim();
+    const whatsappNumber = normalizeWhatsAppNumber(whatsappNumberByOffer[offer.id] || "");
 
     if (!isTikTok && !normalizeWhatsAppNumber(whatsappNumber)) {
-      fail("Enter your WhatsApp number with international country code so the trader can contact you about this order.");
+      fail("Enter your WhatsApp number with +country code, 00 prefix, or Nigerian 080… format so the trader can contact you.");
       return;
     }
 
