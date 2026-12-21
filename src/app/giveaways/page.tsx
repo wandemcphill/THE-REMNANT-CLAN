@@ -25,7 +25,7 @@ export default async function GiveawaysPage() {
     supabase.from("giveaways").select("*").order("status", { ascending: true }).order("ends_at", { ascending: true }),
     supabase.from("giveaway_entries").select("id, giveaway_id, created_at, user:profiles(username, display_name)").eq("is_winner", true).order("created_at", { ascending: false }).limit(9),
     supabase.from("ad_campaigns").select("*").eq("is_active", true).eq("placement", "giveaway_sponsor").order("impressions_count", { ascending: false }).limit(2),
-    db.from("trc_sponsored_giveaway_public").select("*").order("created_at", { ascending: false }),
+    db.from("trc_sponsored_giveaway_public").select("*").order("created_at", { ascending: false }).order("created_at", { ascending: false }),
     db.from("trc_sponsored_giveaway_public_winners").select("*").order("selected_at", { ascending: false }),
   ]);
 
