@@ -602,7 +602,7 @@ export default function TraderApplyPage() {
             </div>
 
             <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-              KYC document (jpeg/png/webp/pdf — submit application first if you do not have a trader profile yet)
+              Supporting KYC document (optional — Didit identity verification is preferred; upload only when supporting documents are requested)
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -615,7 +615,7 @@ export default function TraderApplyPage() {
               />
             </label>
             <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-              Or paste private document reference
+              Or paste private supporting-document reference
               <input
                 className="trc-field mt-1 min-h-11"
                 placeholder="private:document-id"
