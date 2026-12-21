@@ -341,3 +341,29 @@ jobs:
       - name: Remove disposable PostgreSQL container
         if: always()
         run: docker rm -f trc-postgres-replay || true
+  boxing-browser-smoke:
+    name: MMA boxer Chromium render and animation playback
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Chromium and WebGL runtime dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Load, render and play representative MMA fighter clips
+        run: node scripts/assets/verify-boxing-browser.mjs
+      - name: Upload fighter browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trc-boxing-mma-browser-smoke
+          path: artifacts/trc-boxing-mma-browser-smoke.png
+          if-no-files-found: warn
+          retention-days: 7
