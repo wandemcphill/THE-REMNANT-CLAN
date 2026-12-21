@@ -30,13 +30,19 @@ const expectedIds = [
   "jab_cross_long",
   "mid_hook_punch_to_the_head",
   "long_hook_punch_to_the_head",
+  "hook_to_body",
+  "long_hook_punch_to_body",
   "uppercut_to_the_body",
   "hook_to_body",
   "long_hook_punch_to_body",
   "4_punch_combo",
   "bouncing_fight_idle_with_guard_up",
   "high_center_block",
+  "high_left_block",
+  "high_right_block",
   "low_center_block",
+  "low_left_block",
+  "low_right_block",
   "boxing_dodge_advance",
   "boxing_dadge_retreat",
   "walking_advancing_forward",
@@ -45,6 +51,8 @@ const expectedIds = [
   "long_right_side_step",
   "high_left_pivot",
   "high_right_pivot",
+  "low_left_pivot",
+  "low_right_pivot",
   "medium_hit_to_head_from_straight_punch",
   "light_hit_to_head_from_left_punch",
   "light_hit_to_head_from_right_punch",
@@ -52,7 +60,10 @@ const expectedIds = [
   "getting_rocked_by_a_big_uppercut",
   "stumble_backwards",
   "knocked_out_falling_on_back",
+  "knocked_out_falling_on_stomach",
+  "livershot_knockdown",
   "getting_up_from_back",
+  "getting_up_from_stomach",
   "crouch_to_stand",
   "entring_ring",
   "quick_formal_bow",
@@ -173,17 +184,21 @@ try {
     }
   };
 
-  for (const id of ["long_head_jab", "medium_head_jab", "mid_hook_punch_to_the_head", "long_hook_punch_to_the_head", "uppercut_to_the_body", "4_punch_combo"]) {
+  for (const id of ["long_head_jab", "medium_head_jab", "mid_hook_punch_to_the_head", "long_hook_punch_to_the_head", "hook_to_body", "long_hook_punch_to_body", "uppercut_to_the_body", "4_punch_combo"]) {
     expectAnyBone(id, ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"], "Punch");
   }
-  for (const id of ["bouncing_fight_idle_with_guard_up", "high_center_block", "low_center_block", "boxing_dodge_advance", "boxing_dadge_retreat", "high_left_pivot", "high_right_pivot"]) {
+  for (const id of ["bouncing_fight_idle_with_guard_up", "high_center_block", "high_left_block", "high_right_block", "low_center_block", "low_left_block", "low_right_block", "boxing_dodge_advance", "boxing_dadge_retreat", "high_left_pivot", "high_right_pivot", "low_left_pivot", "low_right_pivot"]) {
     expectAnyBone(id, ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "Spine", "Spine1", "Hips"], "Defence");
   }
   for (const id of ["medium_hit_to_head_from_straight_punch", "light_hit_to_head_from_left_punch", "light_hit_to_head_from_right_punch", "hit_to_body_by_straight_punch", "getting_rocked_by_a_big_uppercut"]) {
     expectAnyBone(id, ["Head", "Spine", "Spine1", "Hips"], "Hit reaction");
   }
-  expectAnyBone("knocked_out_falling_on_back", ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Knockdown");
-  expectAnyBone("getting_up_from_back", ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Recovery");
+  for (const id of ["knocked_out_falling_on_back", "knocked_out_falling_on_stomach", "livershot_knockdown"]) {
+    expectAnyBone(id, ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Knockdown");
+  }
+  for (const id of ["getting_up_from_back", "getting_up_from_stomach"]) {
+    expectAnyBone(id, ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Recovery");
+  }
   expectAnyBone("crouch_to_stand", ["Hips", "LeftUpLeg", "RightUpLeg", "Spine"], "Stand recovery");
 
   const bytes = fs.statSync(outGlb).size;
