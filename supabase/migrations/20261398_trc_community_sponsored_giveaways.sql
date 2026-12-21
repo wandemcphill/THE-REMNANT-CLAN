@@ -599,3 +599,19 @@ create or replace view public.trc_sponsored_giveaway_public_winners as
  select giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at
  from public.trc_sponsored_giveaway_winners;
 grant select on public.trc_sponsored_giveaway_public_winners to anon,authenticated;
+
+
+-- Keep funding references and internal sponsor/user IDs private; expose a minimal public campaign view.
+drop policy if exists trc_sponsored_giveaways_public_read on public.trc_sponsored_giveaways;
+drop policy if exists trc_sponsored_giveaways_owner_admin_read on public.trc_sponsored_giveaways;
+create policy trc_sponsored_giveaways_owner_admin_read on public.trc_sponsored_giveaways
+ for select to authenticated
+ using (sponsor_user_id=auth.uid() or (select private.is_admin()));
+revoke all on public.trc_sponsored_giveaways from anon,authenticated;
+grant select on public.trc_sponsored_giveaways to authenticated;
+create or replace view public.trc_sponsored_giveaway_public as
+ select id,slug,title,description,sponsor_name,sponsor_image_url,prize_pool,winner_count,
+        prize_per_winner,status,draw_at,entries_count,created_at
+ from public.trc_sponsored_giveaways
+ where status in ('open','paused','drawing','completed');
+grant select on public.trc_sponsored_giveaway_public to anon,authenticated;
