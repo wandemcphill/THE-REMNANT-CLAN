@@ -40,10 +40,12 @@ Pick one primary provider via `TRC_SMS_PROVIDER` (`termii` default, or `africast
 
 - [ ] `TRC_SMS_PROVIDER=termii` or `africastalking`
 - [ ] `TRC_SMS_API_KEY`, `TRC_SMS_SENDER_ID` (required for either adapter)
+- [ ] If using Termii, `TRC_TERMII_BASE_URL` is the exact account-specific HTTPS Base URL shown under Termii Dashboard → Settings → API token (do not guess the region URL).
 
 **Termii**
 
-- [ ] `TRC_TERMII_WEBHOOK_SECRET` matches the Termii dashboard webhook secret.
+- [ ] Sender ID `TRC` is approved/active in the Termii account and `TRC_SMS_SENDER_ID=TRC`.
+- [ ] `TRC_TERMII_WEBHOOK_SECRET` matches the Termii dashboard webhook signing secret.
 - [ ] Delivery / inbound webhook URL: `https://<your-app>/api/communications/webhooks/termii`.
 - [ ] Signature header `X-Termii-Signature` is HMAC-SHA512 of the raw body (implemented in `provider-guards.mjs`).
 - [ ] Confirm OTP / non-marketing sends use Termii channel `dnd`; sponsor marketing uses `generic`.
@@ -182,6 +184,7 @@ META_APP_SECRET=
 TRC_SMS_PROVIDER=termii
 TRC_SMS_API_KEY=
 TRC_SMS_SENDER_ID=
+TRC_TERMII_BASE_URL=
 TRC_AT_USERNAME=
 TRC_AT_WEBHOOK_SECRET=
 TRC_TERMII_WEBHOOK_SECRET=
@@ -200,7 +203,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 `META_GRAPH_API_VERSION` defaults to **`v27.0`** when unset (`DEFAULT_GRAPH_VERSION` in `whatsapp-cloud.ts`). `v21.0` is not the default. An explicit `v25.0` still works if you pin it.
 
-`TRC_SMS_PROVIDER` is `termii` or `africastalking`. Termii sends JSON with `api_key`, `to`, `from`, `sms`, `type`, and `channel`. OTP and non-marketing messages use `dnd`. Sponsor marketing uses `generic`. Africa's Talking is not configured unless both `TRC_SMS_API_KEY` and `TRC_AT_USERNAME` are set. That adapter posts `application/x-www-form-urlencoded` with `username`, `to`, `message`, and `from`, and treats HTTP 201 plus recipient status 100, 101, or 102 as acceptance only.
+`TRC_SMS_PROVIDER` is `termii` or `africastalking`. For Termii, `TRC_TERMII_BASE_URL` must be copied from that account's dashboard and is used for API routing. Termii sends JSON with `api_key`, `to`, `from`, `sms`, `type`, and `channel`. OTP and non-marketing messages use `dnd`. Sponsor marketing uses `generic`. Africa's Talking is not configured unless both `TRC_SMS_API_KEY` and `TRC_AT_USERNAME` are set. That adapter posts `application/x-www-form-urlencoded` with `username`, `to`, `message`, and `from`, and treats HTTP 201 plus recipient status 100, 101, or 102 as acceptance only.
 
 `NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` is the same public key as `WEB_PUSH_VAPID_PUBLIC_KEY`. The private key stays on the server.
 
