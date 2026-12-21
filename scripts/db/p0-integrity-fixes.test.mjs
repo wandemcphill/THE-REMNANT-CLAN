@@ -140,9 +140,10 @@ try {
   let ordOnlyErr = "";
   try {
     await runAsAuth(sellerId, (c) =>
-      c.query("select public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer')", [
+      c.query("select public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer', $3::jsonb)", [
         buyOffer.id,
         `p2p-ord-fail-${randomUUID()}`,
+        JSON.stringify({ whatsapp_number: "+2348011111111" }),
       ])
     );
   } catch (e) {
@@ -157,9 +158,10 @@ try {
   await postFromTreasury(`user:${sellerId}:trc_coin:withdrawable_prize`, 25, "prize_seed");
   const sellOrder = (
     await runAsAuth(sellerId, (c) =>
-      c.query("select (public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer')).* ", [
+      c.query("select (public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer', $3::jsonb)).* ", [
         buyOffer.id,
         `p2p-prize-ok-${randomUUID()}`,
+        JSON.stringify({ whatsapp_number: "+2348011111111" }),
       ])
     )
   ).rows[0];
