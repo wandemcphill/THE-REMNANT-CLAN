@@ -51,8 +51,8 @@
     },
     "resort_shorts": {
       "pattern": "solid",
-      "color": "#202126",
-      "color2": "#c9a227"
+      "color": "#29292e",
+      "color2": "#cb3439"
     },
     "sport_gloves": {
       "pattern": "nappa",
