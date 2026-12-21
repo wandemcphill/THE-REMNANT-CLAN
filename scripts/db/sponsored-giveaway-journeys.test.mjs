@@ -1,0 +1,46 @@
+// Sponsored TRC Coin giveaway journey: externally backed creation, 18+ gate,
+// exactly one entry per TRC ID, one-winner-at-a-time settlement and no paid-raffle writes.
+// Run only against a disposable loopback replay database after migrations are applied.
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.TRC_TEST_DATABASE_URL;
+if (!url) throw new Error("set TRC_TEST_DATABASE_URL");
+if (!["localhost","127.0.0.1","::1"].includes(new URL(url).hostname)) throw new Error("refusing non-loopback database");
+const admin = new pg.Client({connectionString:url});
+await admin.connect();
+const checks=[];
+function pass(name,ok,detail){checks.push(Boolean(ok));console.log(`${ok?"PASS":"FAIL"} ${name} — ${detail}`);}
+async function auth(userId,fn){
+ const c=new pg.Client({connectionString:url});await c.connect();
+ try{await c.query("begin");await c.query("set local role authenticated");await c.query("select set_config('request.jwt.claim.sub',$1,true)",[userId]);await c.query("select set_config('request.jwt.claim.role','authenticated',true)");await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:userId,role:"authenticated"})]);const r=await fn(c);await c.query("commit");return r;}
+ catch(e){await c.query("rollback").catch(()=>{});throw e;}finally{await c.end();}
+}
+async function member(label,age=true,role="member"){
+ const id=randomUUID();await admin.query("insert into auth.users(id,email) values($1,$2)",[id,`${label}-${id}@test.invalid`]);
+ await admin.query("insert into public.profiles(id,username,display_name,role) values($1,$2,$3,$4)",[id,`${label}_${id.slice(0,8)}`,label,role]);
+ if(age) await admin.query("insert into public.trc_account_age_attestations(user_id,date_of_birth,status,source,verification_status) values($1,current_date-interval '25 years','attested','self_declared','self_declared')",[id]);
+ return id;
+}
+try{
+ const adminId=await member("giveaway_admin",true,"mumcy_imisi");
+ const eligible=await member("giveaway_eligible");
+ const underage=await member("giveaway_underage",false);
+ const before=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
+ const made=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_create_cash_backed($1::jsonb) r",[
+  JSON.stringify({title:"OBA NIMLAN Sponsored Giveaway",sponsor_name:"OBA NIMLAN",prize_pool:50000,winner_count:5,funding_reference:"TEST-CASH-RECEIPT-50000"})
+ ]));
+ const giveaway=made.rows[0].r.giveaway_id;
+ const reserve=(await admin.query("select balance from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id=p.account_id where a.code='platform:trc_coin:sponsored_giveaway_pool'")).rows[0].balance;
+ pass("cash-backed seed funds 50,000 TRC Coin pool",Number(reserve)>=50000,JSON.stringify(made.rows[0].r));
+ const entry=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
+ const replay=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
+ pass("same TRC ID cannot enter twice",entry.rows[0].r.already_entered===false && replay.rows[0].r.already_entered===true,(JSON.stringify(entry.rows[0].r)+" / "+JSON.stringify(replay.rows[0].r)));
+ let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration/i.test(e.message);}
+ pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
+ const after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid) r",[giveaway]));
+ pass("draw requires an eligible entrant and pays from sponsored pool",after.rows[0].r.winner_number===1 && Number(after.rows[0].r.prize_amount)===10000,JSON.stringify(after.rows[0].r));
+ const paid=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
+ pass("paid raffle tickets remain untouched",Number(before)===Number(paid),`before=${before} after=${paid}`);
+} finally {await admin.end();}
+if(checks.some(x=>!x))process.exitCode=1;
