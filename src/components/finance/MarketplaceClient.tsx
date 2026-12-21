@@ -450,8 +450,8 @@ export function MarketplaceClient({
             </h2>
             <p className="text-xs leading-relaxed text-[var(--trc-ink-muted)]">
               {mode === "buy"
-                ? "Compare verified trader rates, completion scores, and payment rails across Nigeria and diaspora regions. TRC Coins lock in platform escrow automatically; TikTok Coin orders use verified @handle delivery & receipt proof."
-                : "Lock your Withdrawable Prize TRC into escrow or open a protected TikTok Coin sell order. Confirm release only after fiat arrives in your bank account."}
+                ? "Compare verified trader rates, completion scores, and payment rails. TRC Coins lock in escrow; open WhatsApp to coordinate, then both parties confirm payment inside TRC. TikTok Coin orders use verified @handle delivery and their separate proof flow."
+                : "Lock your Withdrawable Prize TRC into escrow and message the trader on WhatsApp. Confirm receipt inside TRC; coins release after both sides confirm. TikTok Coin sells use their separate delivery flow."}
             </p>
             {mode === "sell" && userWithdrawablePrize != null ? (
               <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--trc-gold)]/40 bg-[var(--trc-gold-soft)] px-3 py-1.5 text-xs font-bold text-[var(--trc-ink)]">
