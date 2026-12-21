@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { CLIP_CATALOGUE, MIXAMO_EXPECTED_CLIP_COUNT, MIXAMO_PACK_ID, mixamoMappedClipNames, mirrorClipForSouthpaw } from "./AnimationCatalogue";
 import { loadBoxingGlb } from "../characters/BoxingGlbCache";
+import { TECHNIQUE_CATALOG } from "@/lib/boxing/rules";
 
 export function missingCatalogueClipNames(
   availableClipNames: readonly string[],
@@ -57,7 +58,13 @@ export class BoxingClipLibrary {
         );
       }
       for (const clip of mixamoClips) this.baseClips.set(clip.name, clip);
-      const missingMixamo = mixamoMappedClipNames().filter((name) => !this.baseClips.has(name));
+      const requiredMixamo = [
+        ...mixamoMappedClipNames(),
+        ...Object.values(TECHNIQUE_CATALOG)
+          .map((technique) => technique.mixamoClipName)
+          .filter((name): name is string => Boolean(name)),
+      ];
+      const missingMixamo = [...new Set(requiredMixamo)].filter((name) => !this.baseClips.has(name));
       if (missingMixamo.length > 0) {
         throw new Error(`Ara Mixamo boxing import is incomplete; missing mapped clips: ${missingMixamo.join(", ")}`);
       }
