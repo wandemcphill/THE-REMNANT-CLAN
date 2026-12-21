@@ -24,6 +24,6 @@ export default async function SponsoredGiveawayDetailPage({ params }: { params: 
     currentUser = (profile as Profile | null) ?? null;
     entries = ownEntries || [];
   }
-  const { data: winners } = await db.from("trc_sponsored_giveaway_winners").select("giveaway_id,user_id,winner_number,prize_amount,selected_at").eq("giveaway_id", giveaway.id).order("winner_number");
+  const { data: winners } = await db.from("trc_sponsored_giveaway_winners").select("giveaway_id,user_id,winner_number,prize_amount,selected_at,profile:profiles(seal_serial_code,username,display_name)").eq("giveaway_id", giveaway.id).order("winner_number");
   return <PageFrame><SponsoredGiveawaysSection currentUser={currentUser} giveaways={[giveaway]} entries={entries} winners={winners || []}/></PageFrame>;
 }
