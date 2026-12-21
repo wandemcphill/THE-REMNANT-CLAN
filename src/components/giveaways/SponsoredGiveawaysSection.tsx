@@ -132,7 +132,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   async function drawNext(id:string) {
     if (!admin) return;
     setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_draw_next",{p_giveaway_id:id});
+    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_draw_next",{p_giveaway_id:id,p_action_id:crypto.randomUUID()});
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
     setMessage(data?.replayed ? "All available winners have already been selected." : `Winner ${data.winner_number} selected and credited ${format(data.prize_amount)} withdrawable TRC Coin.`);
