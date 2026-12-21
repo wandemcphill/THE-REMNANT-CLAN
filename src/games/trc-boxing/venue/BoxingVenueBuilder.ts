@@ -140,6 +140,7 @@ export async function buildBoxingVenue(
     roughness: 0.85,
   });
   disposableMats.push(riserMat);
+  const riserMeshes: THREE.Mesh[] = [];
   for (let tier = 0; tier < 5; tier++) {
     const inner = 4.6 + tier * 1.25;
     const h = 0.35 + tier * 0.62;
@@ -152,8 +153,10 @@ export async function buildBoxingVenue(
       [-inner - 0.5, h / 2, 0, Math.PI / 2],
     ] as const) {
       const m = new THREE.Mesh(rGeo, riserMat);
-      m.position.set(s[0], s[1] + spectatorGroundY, s[2]);
+      m.name = "boxing_audience_riser";
+      m.position.set(s[0], s[1], s[2]);
       m.rotation.y = s[3];
+      riserMeshes.push(m);
       group.add(m);
     }
   }
@@ -198,6 +201,7 @@ export async function buildBoxingVenue(
     const stageBounds = new THREE.Box3().setFromObject(stageBase);
     if (Number.isFinite(stageBounds.max.y)) spectatorGroundY = stageBounds.max.y;
   }
+  for (const riser of riserMeshes) riser.position.y += spectatorGroundY;
 
   const ringScene = ringGltf.scene;
   ringScene.traverse((object) => {
@@ -263,7 +267,7 @@ export async function buildBoxingVenue(
   const deskGeo = new THREE.BoxGeometry(2.4, 0.85, 0.65);
   const deskMat = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.6 });
   const judgesTable = new THREE.Mesh(deskGeo, deskMat);
-  judgesTable.position.set(0, 0.425, 4.18);
+  judgesTable.position.set(0, spectatorGroundY + 0.425, 4.18);
   group.add(judgesTable);
 
   disposableGeos.push(stoolGeo, deskGeo);

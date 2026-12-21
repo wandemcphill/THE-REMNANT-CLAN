@@ -56,7 +56,7 @@ function validateGlb(buffer, name) {
   if (buffer.readUInt32LE(4) !== 2) throw new Error(`${name}: expected glTF binary version 2`);
   if (buffer.readUInt32LE(8) !== buffer.byteLength) throw new Error(`${name}: GLB header length mismatch`);
   const jsonLength = buffer.readUInt32LE(12);
-  const json = JSON.parse(buffer.toString("utf8", 20, 20 + jsonLength).replace(/\\0+$/g, "").trim());
+  const json = JSON.parse(buffer.toString("utf8", 20, 20 + jsonLength).trim());
   if (!Array.isArray(json.meshes) || json.meshes.length === 0) throw new Error(`${name}: no mesh found`);
 }
 
