@@ -26,6 +26,7 @@ import { TopAdvertiserBar } from "@/components/layout/TopAdvertiserBar";
 import { CommandPaletteModal } from "@/components/layout/CommandPaletteModal";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { ReferralTracker } from "@/components/referrals/ReferralTracker";
+import { InstallAppTrigger } from "@/components/pwa/InstallAppModal";
 import {
   ThemeSwitcher,
   useTrcWorld,
@@ -187,6 +188,11 @@ export function AppShell({
   return (
     <div className="min-h-screen flex flex-col bg-[var(--trc-bg)] text-[var(--trc-ink)]">
       <ReferralTracker />
+
+      <div className="flex w-full items-center justify-between gap-3 border-b border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] px-4 py-2 text-[11px] sm:px-6">
+        <span className="min-w-0 text-[var(--trc-ink-muted)]">Get the full TRC experience. Install the app on your phone.</span>
+        <InstallAppTrigger compact />
+      </div>
 
       <TopAdvertiserBar
         currentUser={currentUser}
