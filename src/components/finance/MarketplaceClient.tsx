@@ -411,11 +411,17 @@ export function MarketplaceClient({
       if (!isTikTok && row?.id) {
         const traderPhone = row.delivery_details?.trader_settlement?.whatsapp_number;
         const orderUrl = window.location.origin + "/trader/orders#order-" + row.id;
-        const message = "Hello " + trader.label + ", I have opened a TRC Coin P2P order with you for " +
-          formatOrderAssetAmount(numericQty, "trc_coin") + " at " +
-          formatCurrencyAmount(offer.rate_ngn, "NGN") + " per coin. Total: " +
-          formatCurrencyAmount(numericQty * Number(offer.rate_ngn), "NGN") +
-          ". Please open this TRC order to continue: " + orderUrl;
+        const message = mode === "buy"
+          ? "Hello " + trader.label + ", I have opened an order to BUY " +
+            formatOrderAssetAmount(numericQty, "trc_coin") + " at " +
+            formatCurrencyAmount(offer.rate_ngn, "NGN") + " per coin. Total to pay: " +
+            formatCurrencyAmount(numericQty * Number(offer.rate_ngn), "NGN") +
+            " by " + chosenMethod + ". I will confirm payment inside TRC. Please open this order to continue: " + orderUrl
+          : "Hello " + trader.label + ", I have opened an order to SELL " +
+            formatOrderAssetAmount(numericQty, "trc_coin") + " at " +
+            formatCurrencyAmount(offer.rate_ngn, "NGN") + " per coin. Total to receive: " +
+            formatCurrencyAmount(numericQty * Number(offer.rate_ngn), "NGN") +
+            ". My payout account is saved in this TRC order. Please make the payment there; I will confirm receipt inside TRC. Open the order: " + orderUrl;
         setWhatsappHref(whatsappChatUrl(traderPhone, message));
       }
       ok(openedOrderMessage(mode, chosenMethod, offer.asset_unit), row?.id);
