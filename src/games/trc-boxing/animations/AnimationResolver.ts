@@ -264,6 +264,8 @@ export function resolveSynchronizedExchange(params: {
   /** True when the preferred Mixamo clip was found and will be used. */
   attackerClipIsMixamo?: boolean;
   attackerPreferredClipName?: string;
+  /** True when the hit is aimed below the chest line, regardless of combo/uppercut clip name. */
+  attackerTargetIsBody?: boolean;
 }): ExchangeAnimationPair {
   const attackerCue = resolveFighterClip(
     params.attackerProfile,
@@ -289,9 +291,17 @@ export function resolveSynchronizedExchange(params: {
           : "slipping_left";
   } else if (params.outcome === "knockdown") {
     receiverState = "knocked_down";
-  } else if (params.outcome === "heavy_hit") {
+  } else if (params.outcome === "heavy_hit" && !params.attackerTargetIsBody) {
     receiverState = "hit_heavy";
-  } else if (params.attackState === "attack_body_left" || params.attackState === "attack_body_right") {
+  } else if (
+    params.attackerTargetIsBody ||
+    params.attackState === "attack_body_left" ||
+    params.attackState === "attack_body_right" ||
+    params.attackState === "attack_combo_body_long" ||
+    params.attackState === "attack_combo_body_medium" ||
+    params.attackState === "attack_combo_body_short" ||
+    params.attackState === "attack_body_jab_long"
+  ) {
     receiverState = "hit_body";
   } else if (params.attackState === "attack_hook_left") {
     receiverState = params.attackerProfile.stance === "southpaw" ? "hit_left" : "hit_right";
