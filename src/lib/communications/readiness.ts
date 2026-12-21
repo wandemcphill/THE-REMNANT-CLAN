@@ -27,6 +27,10 @@ export function readCommsProviderReadiness(
   const vapidPrivate = (env.WEB_PUSH_VAPID_PRIVATE_KEY || env.TRC_VAPID_PRIVATE_KEY || "").trim();
   const vapidSubject = (env.WEB_PUSH_VAPID_SUBJECT || env.TRC_VAPID_SUBJECT || "").trim();
 
+  const smsProvider = (env.TRC_SMS_PROVIDER || "termii").trim().toLowerCase();
+  const smsApiKey = env.TRC_SMS_API_KEY || env.TRC_TERMII_API_KEY || env.TRC_AT_API_KEY;
+  const smsSenderId = env.TRC_SMS_SENDER_ID || env.TRC_TERMII_SENDER_ID;
+
   const webPushServerConfigured = Boolean(
     vapidPublicServer && vapidPrivate && vapidSubject
   );
@@ -44,10 +48,11 @@ export function readCommsProviderReadiness(
       present(env.META_WHATSAPP_TOKEN || env.TRC_WHATSAPP_ACCESS_TOKEN) &&
       present(env.META_WHATSAPP_PHONE_NUMBER_ID || env.TRC_WHATSAPP_PHONE_NUMBER_ID),
     smsTermiiConfigured:
-      present(env.TRC_SMS_API_KEY || env.TRC_TERMII_API_KEY) &&
-      present(env.TRC_SMS_SENDER_ID || env.TRC_TERMII_SENDER_ID),
+      smsProvider === "termii" && present(smsApiKey) && present(smsSenderId),
     smsAfricasTalkingConfigured:
-      present(env.TRC_SMS_API_KEY || env.TRC_AT_API_KEY) &&
+      smsProvider === "africastalking" &&
+      present(smsApiKey) &&
+      present(smsSenderId) &&
       present(env.TRC_AT_USERNAME),
     emailResendConfigured:
       present(env.RESEND_API_KEY || env.TRC_RESEND_API_KEY) &&
