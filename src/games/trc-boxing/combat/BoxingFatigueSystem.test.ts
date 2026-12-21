@@ -92,17 +92,24 @@ describe("BoxingFatigueSystem & Production Asset Provider", () => {
     });
     const venue = trcProductionAssetProvider.getVenueAsset();
 
-    for (const url of [
+    expect(male.baseModelUrl).toBe("/assets/boxing/characters/boxer-rigged.glb");
+    expect(male.hairModelUrl).toBeNull();
+    expect(male.glovesPackUrl).toBeNull();
+    expect(male.entranceRobeUrl).toBeNull();
+
+    const assetUrls = [
       male.baseModelUrl,
-      male.hairModelUrl!,
+      male.hairModelUrl,
       male.glovesPackUrl,
-      male.entranceRobeUrl!,
+      male.entranceRobeUrl,
       male.coreClipsUrl,
       male.showcaseClipsUrl,
       female.baseModelUrl,
-      female.hairModelUrl!,
+      female.hairModelUrl,
       venue.ringGlbUrl,
-    ]) {
+    ].filter((url): url is string => typeof url === "string");
+
+    for (const url of assetUrls) {
       expect(existsSync(path.join(publicDir, url.replace(/^\//, "")))).toBe(true);
     }
   });

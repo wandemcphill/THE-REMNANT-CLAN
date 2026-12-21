@@ -13,6 +13,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
+    "pretest": "node scripts/assets/prepare-boxing-assets.mjs --required",
     "test": "vitest run",
     "test:watch": "vitest",
     "cap:sync": "npx cap sync",
