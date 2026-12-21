@@ -198,11 +198,15 @@ begin
   );
   v_customer_whatsapp := nullif(trim(v_details->>'whatsapp_number'), '');
 
-  if v_offer.asset_unit = 'trc_coin' and v_trader_whatsapp is null then
-    raise exception 'This trader has not added a WhatsApp number yet. Please choose another offer or ask the trader to update their contact details.';
+  if v_offer.asset_unit = 'trc_coin'
+     and (v_trader_whatsapp is null
+       or length(regexp_replace(v_trader_whatsapp,'[^0-9]','','g')) not between 8 and 15) then
+    raise exception 'This trader has not added a valid WhatsApp number yet. Please choose another offer or ask the trader to update their contact details.';
   end if;
-  if v_offer.asset_unit = 'trc_coin' and v_customer_whatsapp is null then
-    raise exception 'Enter your WhatsApp number with country code so the trader can contact you about this order.';
+  if v_offer.asset_unit = 'trc_coin'
+     and (v_customer_whatsapp is null
+       or length(regexp_replace(v_customer_whatsapp,'[^0-9]','','g')) not between 8 and 15) then
+    raise exception 'Enter a valid WhatsApp number with country code so the trader can contact you about this order.';
   end if;
 
   if v_offer.asset_unit = 'trc_coin' then
