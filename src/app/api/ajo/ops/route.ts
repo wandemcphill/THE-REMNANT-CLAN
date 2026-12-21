@@ -98,6 +98,7 @@ export async function POST(request: Request) {
         const verification = await service.verificationAdapter.submitOpsAttestation({
           targetUserId: String(body.targetUserId || ""),
           actorOpsUserId: actor.userId,
+          actorOpsRole: actor.clanRole,
           status: body.status === "REJECTED" ? "REJECTED" : "VERIFIED",
           source:
             body.source === "BVN_NIN_ATTESTED"
