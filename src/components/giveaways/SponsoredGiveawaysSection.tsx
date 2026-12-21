@@ -95,7 +95,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     if (cashBacked && !receipt.trim()) { setError("Enter the platform cash receipt reference."); return; }
     setBusy(true);
     try {
-      const uploadedImage = await uploadSponsorImage();
+      const uploadedImage = anonymous ? null : await uploadSponsorImage();
       const supabase = createClient() as any;
       const rpc = cashBacked ? "trc_sponsored_giveaway_create_cash_backed" : "trc_sponsored_giveaway_create";
       const {data,error:rpcError} = await supabase.rpc(rpc,{p_payload:{
