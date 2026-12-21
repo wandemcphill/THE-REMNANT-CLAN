@@ -134,6 +134,8 @@ interface FighterSim {
   targetZone: UpperBodyZone;
   guardZones: UpperBodyZone[];
   aiGuardUntil: number;
+  skillGuardZone: UpperBodyZone | null;
+  skillGuardUntil: number;
 }
 
 function buildCpuAttributes(style: FightingStyle, rating: number): FighterSubAttributes {
@@ -235,6 +237,8 @@ export class BoxingMatchEngine {
       targetZone: "face_left",
       guardZones: [],
       aiGuardUntil: 0,
+      skillGuardZone: null,
+      skillGuardUntil: 0,
     };
 
     this.cpu = {
@@ -268,6 +272,8 @@ export class BoxingMatchEngine {
       targetZone: "face_right",
       guardZones: [],
       aiGuardUntil: 0,
+      skillGuardZone: null,
+      skillGuardUntil: 0,
     };
 
     this.player.rig.setRobeVisible(true);
@@ -388,8 +394,8 @@ export class BoxingMatchEngine {
 
   private updatePlayerAutoAttack(): void {
     const zone = this.playerAutoAttackZone;
-    if (!zone || this.phase !== "fighting" || this.simTime < this.nextAutoAttackAt ||
-        this.simTime < this.player.busyUntil || this.activeStrike) return;
+    if (!zone || this.phase !== "fighting" || this.guardHeld || this.player.guardZones.length > 0 ||
+        this.simTime < this.nextAutoAttackAt || this.simTime < this.player.busyUntil || this.activeStrike) return;
     this.player.targetZone = zone;
     this.executeCombatCommand(this.player, this.cpu, this.chooseTargetedAttack(zone), zone);
     this.nextAutoAttackAt = this.simTime + 0.12;
@@ -475,7 +481,8 @@ export class BoxingMatchEngine {
         const zone = tech.clipKey.includes("high")
           ? (requestedZone.startsWith("face") ? requestedZone : "face_left")
           : (requestedZone.startsWith("ribs") || requestedZone === "solar_plexus" ? requestedZone : "ribs_left");
-        actor.guardZones = [...new Set([...actor.guardZones, zone])];
+        actor.skillGuardZone = zone;
+        actor.skillGuardUntil = this.simTime + 0.48;
         this.playCue(actor, cue, true);
         return;
       }
@@ -716,9 +723,14 @@ export class BoxingMatchEngine {
       return;
     }
 
-    const defenderIsGuarding = defender.guardZones.includes(s.targetZone) ||
-      (defender.side === "player" && this.guardHeld && defender.guard > 12 && s.targetZone.startsWith("face")) ||
-      (defender.side === "cpu" && this.simTime < defender.aiGuardUntil && defender.guardZones.includes(s.targetZone));
+    const heldRegionalGuard =
+      defender.side === "player"
+        ? defender.guardZones.includes(s.targetZone) ||
+          (this.guardHeld && defender.guard > 12 && s.targetZone.startsWith("face"))
+        : this.simTime < defender.aiGuardUntil && defender.guardZones.includes(s.targetZone);
+    const skillTimedGuard =
+      this.simTime < defender.skillGuardUntil && defender.skillGuardZone === s.targetZone;
+    const defenderIsGuarding = heldRegionalGuard || skillTimedGuard;
 
     const chinRes = 0.72 + ((100 - defender.attrs.chinResistance) / 100) * 0.45;
     const bodyRes = 0.72 + ((100 - defender.attrs.bodyDurability) / 100) * 0.45;
