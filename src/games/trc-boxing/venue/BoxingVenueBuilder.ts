@@ -196,7 +196,7 @@ export async function buildBoxingVenue(
   stageScene.updateMatrixWorld(true);
   group.add(stageScene);
 
-  const stageBase = stageScene.getObjectByName("000-platform-stage/0");
+  const stageBase = stageScene.getObjectByName("000-platform-stage");
   if (stageBase) {
     const stageBounds = new THREE.Box3().setFromObject(stageBase);
     if (Number.isFinite(stageBounds.max.y)) spectatorGroundY = stageBounds.max.y;
