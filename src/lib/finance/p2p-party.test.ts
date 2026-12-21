@@ -9,14 +9,19 @@ import {
   offerPaymentMethods,
   p2pOrderIdempotencyKey,
   traderOrderAction,
+  normalizeWhatsAppNumber,
+  whatsappChatUrl,
 } from "@/lib/finance/p2p-party";
 
 describe("customer marketplace actions", () => {
-  it("lets the buyer submit proof and the seller confirm release", () => {
-    expect(customerOrderAction("user_buys", "payment_pending")).toBe("submit_proof");
-    expect(customerOrderAction("user_buys", "proof_submitted")).toBe("wait_for_trader_release");
-    expect(customerOrderAction("user_sells", "payment_pending")).toBe("wait_for_trader_proof");
-    expect(customerOrderAction("user_sells", "proof_submitted")).toBe("confirm_release");
+  it("requires both TRC Coin counterparties to confirm payment", () => {
+    expect(customerOrderAction("user_buys", "payment_pending")).toBe("confirm_payment");
+    expect(customerOrderAction("user_buys", "payment_confirming")).toBe("confirm_payment");
+    expect(customerOrderAction("user_sells", "payment_pending")).toBe("confirm_payment");
+    expect(customerOrderAction("user_sells", "payment_confirming")).toBe("confirm_payment");
+    expect(customerOrderAction("user_buys", "proof_submitted")).toBe("none");
+    expect(traderOrderAction("user_buys", "payment_pending")).toBe("confirm_payment");
+    expect(traderOrderAction("user_sells", "payment_confirming")).toBe("confirm_payment");
   });
 
   it("does not swap the fiat sender and the fiat receiver", () => {
@@ -32,6 +37,7 @@ describe("customer marketplace actions", () => {
     expect(customerCanDispute("payment_pending")).toBe(true);
     expect(customerCanDispute("proof_submitted")).toBe(true);
     expect(customerCanDispute("asset_transferred")).toBe(true);
+    expect(customerCanDispute("payment_confirming")).toBe(true);
     expect(customerCanDispute("disputed")).toBe(false);
     expect(customerCanDispute("released")).toBe(false);
     expect(customerCanDispute("created")).toBe(false);
@@ -102,9 +108,21 @@ describe("offer payment method", () => {
     expect(k1).not.toBe(k2);
   });
 
-  it("tells a buyer to submit proof and a seller to wait for release", () => {
-    expect(openedOrderMessage("buy", "OPay")).toMatch(/submit proof/i);
-    expect(openedOrderMessage("sell", "OPay")).toMatch(/confirm release/i);
-    expect(openedOrderMessage("sell", "OPay")).not.toMatch(/submit proof/i);
+  it("explains WhatsApp coordination and bilateral confirmation for TRC Coin", () => {
+    expect(openedOrderMessage("buy", "OPay")).toMatch(/locked in escrow/i);
+    expect(openedOrderMessage("buy", "OPay")).toMatch(/WhatsApp/i);
+    expect(openedOrderMessage("buy", "OPay")).toMatch(/both parties confirm/i);
+    expect(openedOrderMessage("sell", "OPay")).toMatch(/both parties confirm/i);
+  });
+
+  it("normalizes WhatsApp phones and generates a prefilled chat URL", () => {
+    expect(normalizeWhatsAppNumber("+234 801-234-5678")).toBe("2348012345678");
+    expect(normalizeWhatsAppNumber("08012345678")).toBe("2348012345678");
+    expect(normalizeWhatsAppNumber("00971812345678")).toBe("971812345678");
+    expect(normalizeWhatsAppNumber("123")).toBe("");
+    expect(whatsappChatUrl("+2348012345678", "Hello trader")).toBe(
+      "https://wa.me/2348012345678?text=Hello%20trader"
+    );
+    expect(whatsappChatUrl("", "Hello")).toBeNull();
   });
 });
