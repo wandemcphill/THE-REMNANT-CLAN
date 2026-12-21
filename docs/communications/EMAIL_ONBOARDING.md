@@ -32,7 +32,7 @@ Compatibility aliases `TRC_RESEND_API_KEY` and `TRC_RESEND_FROM_EMAIL` are accep
 
 Create a Resend webhook pointing to:
 
-`https://the-remnant-clan.onrender.com/api/communications/webhooks/resend`
+`https://the-remnant-clan-6s24.onrender.com/api/communications/webhooks/resend`
 
 Subscribe to `email.delivered`, `email.bounced` and `email.complained`. Copy the signing secret from that webhook's details into Render as `RESEND_WEBHOOK_SECRET`. The TRC endpoint verifies Svix signature headers before changing outbox status. A bounce or complaint is recorded as a failure; a complaint also opts the recipient out of email.
 
