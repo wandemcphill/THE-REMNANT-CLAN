@@ -53,7 +53,7 @@ export class BoxingClipLibrary {
     if (mixamoClips.length > 0) {
       if (mixamoClips.length !== MIXAMO_EXPECTED_CLIP_COUNT) {
         throw new Error(
-          `Ara Mixamo production pack is incomplete: expected ${MIXAMO_EXPECTED_CLIP_COUNT} clips, found ${mixamoClips.length}.`,
+          `Ara Mixamo production pack is incomplete: expected ${MIXAMO_EXPECTED_CLIP_COUNT} clips (97 boxing + 7 celebrations), found ${mixamoClips.length}.`,
         );
       }
       for (const clip of mixamoClips) this.baseClips.set(clip.name, clip);
