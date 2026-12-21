@@ -6,7 +6,10 @@ alter table public.trc_sponsored_giveaways
   add column if not exists follow_required boolean not null default false;
 
 alter table public.trc_sponsored_giveaway_entries
-  add column if not exists sponsor_follow_acknowledged boolean not null default false;
+  add column if not exists sponsor_follow_acknowledged boolean not null default false,
+  add column if not exists sponsor_action_handle text;
+alter table public.trc_sponsored_giveaway_winners
+  add column if not exists sponsor_action_handle text;
 
 alter table public.trc_sponsored_giveaway_winners
   alter column ledger_transaction_id drop not null,
@@ -129,7 +132,10 @@ end;
 $$;
 
 drop function if exists public.trc_sponsored_giveaway_enter(uuid);
-create function public.trc_sponsored_giveaway_enter(p_giveaway_id uuid,p_follow_acknowledged boolean default false)
+drop function if exists public.trc_sponsored_giveaway_enter(uuid,boolean);
+create function public.trc_sponsored_giveaway_enter(
+ p_giveaway_id uuid,p_follow_acknowledged boolean default false,p_action_handle text default null
+)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -137,6 +143,7 @@ declare
  v_status text;
  v_follow_required boolean;
  v_entry_id uuid;
+ v_handle text := nullif(trim(p_action_handle),'');
 begin
  if v_uid is null then raise exception 'Sign in to enter'; end if;
  select status,follow_required into v_status,v_follow_required
@@ -151,8 +158,11 @@ begin
  if v_follow_required and p_follow_acknowledged is not true then
    raise exception 'You must confirm that you have followed the sponsor account before entering';
  end if;
- insert into public.trc_sponsored_giveaway_entries(giveaway_id,user_id,sponsor_follow_acknowledged)
- values (p_giveaway_id,v_uid,v_follow_required and p_follow_acknowledged)
+ if v_follow_required and v_handle is null then
+   raise exception 'Enter your TikTok username so the sponsor can verify your follow';
+ end if;
+ insert into public.trc_sponsored_giveaway_entries(giveaway_id,user_id,sponsor_follow_acknowledged,sponsor_action_handle)
+ values (p_giveaway_id,v_uid,v_follow_required and p_follow_acknowledged,v_handle)
  on conflict (giveaway_id,user_id) do nothing returning id into v_entry_id;
  if v_entry_id is null then return jsonb_build_object('entered',true,'already_entered',true); end if;
  update public.trc_sponsored_giveaways set entries_count=entries_count+1,updated_at=now() where id=p_giveaway_id;
@@ -168,6 +178,7 @@ declare
  v_giveaway public.trc_sponsored_giveaways%rowtype;
  v_user uuid;
  v_trc_id text;
+ v_action_handle text;
  v_rank integer;
  v_existing public.trc_sponsored_giveaway_winners%rowtype;
  v_txn jsonb;
@@ -191,7 +202,7 @@ begin
  end if;
  if v_giveaway.status not in ('open','drawing') then raise exception 'Giveaway is not ready for winner selection'; end if;
  if v_giveaway.draw_at is not null and now() < v_giveaway.draw_at then raise exception 'Winner generation is scheduled for %',v_giveaway.draw_at; end if;
- select e.user_id,p.seal_serial_code into v_user,v_trc_id
+ select e.user_id,p.seal_serial_code,e.sponsor_action_handle into v_user,v_trc_id,v_action_handle
  from public.trc_sponsored_giveaway_entries e join public.profiles p on p.id=e.user_id
  where e.giveaway_id=p_giveaway_id
    and not exists (select 1 from public.trc_sponsored_giveaway_winners w where w.giveaway_id=p_giveaway_id and w.user_id=e.user_id)
@@ -199,9 +210,9 @@ begin
  if v_user is null then raise exception 'No eligible non-winning entries remain'; end if;
  v_rank := v_rank + 1;
  insert into public.trc_sponsored_giveaway_winners(
-   giveaway_id,user_id,winner_trc_id,draw_action_id,winner_number,prize_amount,ledger_transaction_id,selected_by,payout_status
+   giveaway_id,user_id,winner_trc_id,sponsor_action_handle,draw_action_id,winner_number,prize_amount,ledger_transaction_id,selected_by,payout_status
  ) values (
-   p_giveaway_id,v_user,v_trc_id,p_action_id,v_rank,v_giveaway.prize_per_winner,null,v_uid,
+   p_giveaway_id,v_user,v_trc_id,v_action_handle,p_action_id,v_rank,v_giveaway.prize_per_winner,null,v_uid,
    case when v_giveaway.follow_required then 'pending_verification' else 'pending_verification' end
  ) returning id into v_winner_id;
  update public.trc_sponsored_giveaways set status=case when v_rank >= winner_count then 'completed' else 'drawing' end,updated_at=now()
@@ -426,13 +437,13 @@ create or replace view public.trc_sponsored_giveaway_public_winners as
 
 revoke all on function public.trc_sponsored_giveaway_create(jsonb) from public,anon;
 revoke all on function public.trc_sponsored_giveaway_create_cash_backed(jsonb) from public,anon;
-revoke all on function public.trc_sponsored_giveaway_enter(uuid,boolean) from public,anon;
+revoke all on function public.trc_sponsored_giveaway_enter(uuid,boolean,text) from public,anon;
 revoke all on function public.trc_sponsored_giveaway_draw_next(uuid,uuid) from public,anon;
 revoke all on function public.trc_sponsored_giveaway_verify_winner(uuid,uuid,boolean) from public,anon;
 revoke all on function public.trc_giveaway_gifter_record_external(text,numeric,text,text,boolean) from public,anon;
 grant execute on function public.trc_sponsored_giveaway_create(jsonb) to authenticated;
 grant execute on function public.trc_sponsored_giveaway_create_cash_backed(jsonb) to authenticated;
-grant execute on function public.trc_sponsored_giveaway_enter(uuid,boolean) to authenticated;
+grant execute on function public.trc_sponsored_giveaway_enter(uuid,boolean,text) to authenticated;
 grant execute on function public.trc_sponsored_giveaway_draw_next(uuid,uuid) to authenticated;
 grant execute on function public.trc_sponsored_giveaway_verify_winner(uuid,uuid,boolean) to authenticated;
 grant execute on function public.trc_giveaway_gifter_record_external(text,numeric,text,text,boolean) to authenticated;
@@ -606,3 +617,11 @@ as
  select giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status,id
  from public.trc_sponsored_giveaway_winners;
 grant select on public.trc_sponsored_giveaway_public_winners to anon,authenticated;
+
+
+create or replace view public.trc_sponsored_giveaway_admin_winners as
+ select id,giveaway_id,user_id,winner_trc_id,sponsor_action_handle,winner_number,
+        prize_amount,selected_at,payout_status
+ from public.trc_sponsored_giveaway_winners
+ where (select private.is_admin());
+grant select on public.trc_sponsored_giveaway_admin_winners to authenticated;
