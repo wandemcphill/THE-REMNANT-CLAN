@@ -46,6 +46,9 @@ try{
  for(let i=0;i<5;i++) after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid) r",[giveaway]));
  const settled=(await admin.query("select count(*)::int winners,coalesce(sum(prize_amount),0) total from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0];
  pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
+ await admin.query("select set_config('request.jwt.claim.role','service_role',false)");
+ const reconciliation=(await admin.query("select public.trc_coin_reconcile_supply() r")).rows[0].r;
+ pass("cash-backed campaign and payouts preserve total TRC Coin supply",reconciliation.balanced===true,JSON.stringify(reconciliation));
  const paid=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
  pass("paid raffle tickets remain untouched",Number(before)===Number(paid),`before=${before} after=${paid}`);
 } finally {await admin.end();}
