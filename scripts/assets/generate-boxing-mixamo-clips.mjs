@@ -81,7 +81,7 @@ if (!fs.existsSync(modelPath)) fail("The Ara male base model is missing. Run the
 
 const existing = await new NodeIO().read(modelPath).catch(() => null);
 const existingMixamo = existing?.getRoot().listAnimations().filter((a) => a.getName().startsWith(`${PACK_ID}/`)) ?? [];
-if (!force && existingMixamo.length >= expectedIds.length) {
+if (!force && existingMixamo.length >= 97) {
   console.log(`[boxing-mixamo] Existing character already contains ${existingMixamo.length} Mixamo clips; skipping.`);
   process.exit(0);
 }
