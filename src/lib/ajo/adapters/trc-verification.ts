@@ -217,6 +217,7 @@ export class TrcIdentityVerificationAdapter
     actorOpsUserId: string;
     status: "VERIFIED" | "REJECTED";
     source: "TRC_ADMIN" | "BVN_NIN_ATTESTED" | "AJO_LIVENESS";
+    reason: string;
     opaqueVaultRef?: string;
   }): Promise<UserVerificationReference> {
     if (params.targetUserId === params.actorOpsUserId) {
@@ -235,6 +236,10 @@ export class TrcIdentityVerificationAdapter
       AJO_LIVENESS: VerificationSource.AJO_LIVENESS,
     } as const;
 
+    const reviewReason = params.reason.trim().slice(0, 300);
+    if (!reviewReason) {
+      throw new AjoDomainError("VERIFICATION_REASON_REQUIRED", "A review reason is required.", 400);
+    }
     const opaqueRef =
       params.opaqueVaultRef?.trim().slice(0, 120) ||
       `ops:${params.actorOpsUserId.slice(0, 8)}:${Date.now()}`;
@@ -245,7 +250,7 @@ export class TrcIdentityVerificationAdapter
         { id: params.actorOpsUserId, role: "admin" },
         params.targetUserId,
         params.status === "VERIFIED" ? "verified" : "rejected",
-        `Ajo admin verification decision: ${params.source}`,
+        reviewReason,
         "ajo",
         opaqueRef,
       );
@@ -277,8 +282,8 @@ export class TrcIdentityVerificationAdapter
       action: `VERIFICATION_${params.status}`,
       target_type: "USER",
       target_id: params.targetUserId,
-      reason: `Staff verification decision (${params.source})`,
-      metadata: { opaqueProviderRef: opaqueRef },
+      reason: reviewReason,
+      metadata: { opaqueProviderRef: opaqueRef, source: params.source },
     });
 
     return this.getVerificationStatus(params.targetUserId);
