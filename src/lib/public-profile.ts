@@ -47,6 +47,7 @@ export const EXPANSION_PUBLIC_PROFILE_FIELDS = [
   "gifter_tier",
   "follower_count",
   "following_count",
+  "hide_from_leaderboards",
 ] as const;
 
 export const PUBLIC_PROFILE_FIELDS = [

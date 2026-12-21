@@ -34,6 +34,10 @@ export type TraderP2pOrder = {
   payment_method: string | null;
   status: string;
   payment_window_expires_at: string | null;
+  fiat_sent_at?: string | null;
+  fiat_received_at?: string | null;
+  first_fiat_confirmation_at?: string | null;
+  dispute_available_at?: string | null;
   proof_json: Record<string, unknown> | null;
   terms_snapshot?: Record<string, unknown> | null;
   delivery_details?: Record<string, unknown> | null;
@@ -221,6 +225,25 @@ export function TraderOrdersClient({
     } finally {
       setBusy(null);
     }
+  }
+
+  async function confirmFiat(order: TraderP2pOrder, confirmation: "sent" | "received") {
+    setBusy(order.id);
+    setMsg(null);
+    try {
+      const supabase=createClient();
+      const {data,error}=await supabase.rpc("trc_p2p_confirm_fiat",{
+        p_order_id:order.id,p_confirmation:confirmation,
+      });
+      if(error){fail(error.message);return;}
+      const result=data as {released?:boolean};
+      ok(result?.released
+        ? "Both parties confirmed the Naira payment. Escrow has been released and both sides were notified."
+        : "Your confirmation is saved. The locked coins will be released when the customer confirms their side.");
+      router.refresh();
+    } catch(err) {
+      fail(err instanceof Error?err.message:"Could not record the payment confirmation.");
+    } finally { setBusy(null); }
   }
 
   async function submitProof(order: TraderP2pOrder) {
@@ -424,6 +447,18 @@ export function TraderOrdersClient({
             delivery.customer_settlement ?? snap.customer_settlement
           );
           const coinTransfer = asObj(order.proof_json?.coin_transfer);
+          const isTrcOrder = assetUnit === "trc_coin";
+          const traderSendsFiat = order.direction === "user_sells";
+          const nextFiatConfirmation: "sent" | "received" = traderSendsFiat ? "sent" : "received";
+          const ownFiatConfirmationDone = traderSendsFiat ? Boolean(order.fiat_sent_at) : Boolean(order.fiat_received_at);
+          const bothFiatConfirmed = Boolean(order.fiat_sent_at && order.fiat_received_at);
+          const disputeAvailable = Boolean(
+            order.first_fiat_confirmation_at &&
+            order.dispute_available_at &&
+            new Date(order.dispute_available_at).getTime() <= Date.now()
+          );
+          const canDisputeThisOrder = customerCanDispute(order.status) &&
+            (!isTrcOrder || (order.status !== "payment_pending" || disputeAvailable) && (order.first_fiat_confirmation_at ? disputeAvailable : order.status !== "payment_pending"));
           const windowPast =
             Boolean(order.payment_window_expires_at) &&
             new Date(order.payment_window_expires_at!).getTime() <= Date.now();
@@ -558,7 +593,33 @@ export function TraderOrdersClient({
                 </div>
               ) : null}
 
-              {action === "confirm_release" ? (
+              {isTrcOrder && order.status === "payment_pending" ? (
+                <div className="space-y-3 rounded-xl border border-[var(--trc-gold)]/25 bg-[var(--trc-gold-soft)]/40 p-3">
+                  <div>
+                    <p className="text-xs font-black text-[var(--trc-ink)]">Naira payment confirmation</p>
+                    <p className="mt-1 text-[11px] text-[var(--trc-ink-muted)]">The person sending Naira marks payment sent. The person receiving Naira checks their bank account and confirms receipt. TRC releases the escrowed TRC Coin only after both confirmations are recorded.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    <span className={order.fiat_sent_at ? "rounded-full bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-300" : "rounded-full border border-[var(--trc-border)] px-2.5 py-1 text-[var(--trc-ink-muted)]"}>{order.fiat_sent_at ? "✓ Payment sent confirmed" : "○ Waiting for payment sent confirmation"}</span>
+                    <span className={order.fiat_received_at ? "rounded-full bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-300" : "rounded-full border border-[var(--trc-border)] px-2.5 py-1 text-[var(--trc-ink-muted)]"}>{order.fiat_received_at ? "✓ Payment received confirmed" : "○ Waiting for payment received confirmation"}</span>
+                  </div>
+                  {!ownFiatConfirmationDone ? (
+                    <button type="button" disabled={busy===order.id}
+                      onClick={()=>void confirmFiat(order,nextFiatConfirmation)}
+                      className="trc-gold-btn inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto">
+                      {busy===order.id ? "Saving confirmation…" : traderSendsFiat ? "I have made payment" : "I have received payment"}
+                    </button>
+                  ) : (
+                    <StatusBanner tone="success" message={traderSendsFiat ? "You confirmed that the transfer was sent. The customer must confirm receipt before the escrow is released." : "You confirmed that the Naira payment has arrived. The customer must confirm payment sent before escrow is released."}/>
+                  )}
+                  {!bothFiatConfirmed && order.first_fiat_confirmation_at && !disputeAvailable ? (
+                    <p className="text-[11px] text-[var(--trc-ink-muted)]">The five-minute grace period runs from the first confirmation. A dispute can be opened after {stamp(order.dispute_available_at)} if the other party has not confirmed.</p>
+                  ) : null}
+                  {bothFiatConfirmed ? <p className="text-xs font-bold text-emerald-300">Both sides confirmed. Escrow has been released.</p> : null}
+                </div>
+              ) : null}
+
+              {!isTrcOrder && action === "confirm_release" ? (
                 confirmReleaseId === order.id ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
@@ -589,7 +650,7 @@ export function TraderOrdersClient({
                 )
               ) : null}
 
-              {action === "submit_proof" || action === "submit_coin_transfer" ? (
+              {!isTrcOrder && (action === "submit_proof" || action === "submit_coin_transfer") ? (
                 <div className="max-w-lg space-y-2.5 pt-1">
                   <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
                     {action === "submit_coin_transfer"
@@ -657,26 +718,26 @@ export function TraderOrdersClient({
                 </div>
               ) : null}
 
-              {action === "wait_for_customer_release" ? (
+              {!isTrcOrder && action === "wait_for_customer_release" ? (
                 <StatusBanner
                   tone="info"
                   message="Waiting for the customer to confirm receipt and complete the trade."
                 />
               ) : null}
-              {action === "wait_for_customer_proof" ? (
+              {!isTrcOrder && action === "wait_for_customer_proof" ? (
                 <StatusBanner
                   tone="info"
                   message="Waiting for the customer to submit fiat payment proof."
                 />
               ) : null}
-              {action === "wait_for_coin_transfer" ? (
+              {!isTrcOrder && action === "wait_for_coin_transfer" ? (
                 <StatusBanner
                   tone="info"
                   message="Waiting for the customer to send TikTok Coins to your @handle and upload proof."
                 />
               ) : null}
 
-              {order.status === "payment_pending" && windowPast ? (
+              {order.status === "payment_pending" && windowPast && (!isTrcOrder || (!order.fiat_sent_at && !order.fiat_received_at)) ? (
                 <div>
                   <button
                     type="button"
@@ -689,7 +750,7 @@ export function TraderOrdersClient({
                 </div>
               ) : null}
 
-              {customerCanDispute(order.status) ? (
+              {canDisputeThisOrder ? (
                 <div className="max-w-lg space-y-2 border-t border-[var(--trc-border)] pt-3">
                   <label className="block text-xs text-[var(--trc-ink-muted)]">
                     Dispute reason

@@ -1,5 +1,5 @@
 // End-to-end Postgres verification for migration 20261305:
-//   - TRC Coin user_buys create -> proof -> confirm_release credits buyer wallet atomically
+//   - TRC Coin user_buys create -> bilateral fiat confirmations -> escrow releases atomically
 //   - TRC Coin user_sells create -> cancel returns locked withdrawable_prize & capacity immediately
 //   - TikTok Coin user_buys full 4-step bilateral flow + rating_avg recomputation
 //   - TikTok Coin user_sells full flow + dispute -> admin_resolve refund restores capacity
@@ -192,21 +192,51 @@ try {
   ).rows[0];
 
   const traderEscrowAfterLock = await getBalance(`trader:${traderId}:trc_coin:escrow`);
-  await runAsAuth(buyerId, (c) =>
-    c.query("select * from public.trc_p2p_submit_proof($1::uuid, $2::jsonb)", [
-      trcOrder.id,
-      JSON.stringify({ note: "NIP-REF-1001" }),
-    ])
-  );
-  const releasedTrc = (
-    await runAsAuth(traderId, (c) =>
-      c.query("select * from public.trc_p2p_confirm_release($1::uuid)", [trcOrder.id])
+  const sentOnly = (
+    await runAsAuth(buyerId, (c) =>
+      c.query("select public.trc_p2p_confirm_fiat($1::uuid,'sent') as r", [trcOrder.id])
     )
+  ).rows[0].r;
+  const buyerWalletBeforeReceived = await getBalance(`user:${buyerId}:trc_coin`);
+  pass(
+    "trc_coin: first confirmation records payment sent but keeps escrow locked",
+    sentOnly.released === false &&
+      sentOnly.fiat_sent_at != null &&
+      sentOnly.fiat_received_at == null &&
+      buyerWalletBeforeReceived === 0,
+    JSON.stringify({released:sentOnly.released, buyerWallet:buyerWalletBeforeReceived})
+  );
+  let disputeGraceRejected = false;
+  try {
+    await runAsAuth(buyerId,(c)=>c.query(
+      "select public.trc_p2p_open_dispute($1::uuid,'Test dispute too early','{}'::jsonb)",
+      [trcOrder.id]
+    ));
+  } catch(e) {
+    disputeGraceRejected = /5-minute payment confirmation grace period/i.test(e.message||"");
+  }
+  pass("trc_coin: dispute cannot open inside the five-minute confirmation grace period",disputeGraceRejected,String(disputeGraceRejected));
+
+  // Backdate only this disposable test's first-confirmation timestamps to emulate the
+  // grace period elapsing, then complete the other party acknowledgement.
+  await admin.query(
+    "update public.trc_p2p_orders set first_fiat_confirmation_at=now()-interval '6 minutes', dispute_available_at=now()-interval '1 minute' where id=$1",
+    [trcOrder.id]
+  );
+  const receivedComplete = (
+    await runAsAuth(traderId,(c)=>c.query(
+      "select public.trc_p2p_confirm_fiat($1::uuid,'received') as r",
+      [trcOrder.id]
+    ))
+  ).rows[0].r;
+  const releasedTrc = (
+    await admin.query("select * from public.trc_p2p_orders where id=$1",[trcOrder.id])
   ).rows[0];
   const buyerOrdinaryAfter = await getBalance(`user:${buyerId}:trc_coin`);
   pass(
-    "trc_coin: buyer order locks escrow and release credits Ordinary wallet",
+    "trc_coin: second party confirmation releases escrow and credits buyer Ordinary wallet",
     traderEscrowAfterLock >= 15 &&
+      receivedComplete.released === true &&
       releasedTrc.status === "released" &&
       buyerOrdinaryAfter === 15 &&
       releasedTrc.terms_snapshot?.trader_settlement?.account_number === "0123456789",

@@ -83,6 +83,7 @@ export interface Profile {
   follower_count?: number;
   following_count?: number;
   profile_photo_flagged?: boolean;
+  hide_from_leaderboards?: boolean;
   created_at: string;
 }
 

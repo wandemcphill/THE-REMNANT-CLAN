@@ -37,6 +37,9 @@ export function TraderSettlementEditor({
       ? initialSettlement.wallet_tag
       : ""
   );
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    typeof initialSettlement.whatsapp_number === "string" ? initialSettlement.whatsapp_number : ""
+  );
   const [tiktokHandle, setTiktokHandle] = useState(
     typeof initialSettlement.tiktok_handle === "string"
       ? initialSettlement.tiktok_handle
@@ -91,9 +94,16 @@ export function TraderSettlementEditor({
         setNotice({ tone: "error", message: error.message });
         return;
       }
+      const { error: whatsappError } = await supabase.rpc("trc_update_trader_whatsapp", {
+        p_whatsapp_number: whatsappNumber.trim() || null,
+      });
+      if (whatsappError) {
+        setNotice({ tone: "error", message: whatsappError.message });
+        return;
+      }
       setNotice({
         tone: "success",
-        message: "Settlement details and TikTok delivery handle updated.",
+        message: "Settlement details, WhatsApp contact and TikTok delivery handle updated.",
       });
       router.refresh();
     } catch (err) {
@@ -139,6 +149,14 @@ export function TraderSettlementEditor({
             onChange={(e) => setAccountName(e.target.value)}
             placeholder="Registered account name"
           />
+        </label>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+          WhatsApp Number (include country code)
+          <input className="mt-1 trc-field min-h-11" value={whatsappNumber} onChange={(e)=>setWhatsappNumber(e.target.value)} placeholder="2348012345678"/>
+          <span className="mt-1 block text-[10px] text-[var(--trc-ink-muted)]">Shown to a customer only after they open a protected order with you. It opens a pre-filled trade message in WhatsApp.</span>
         </label>
       </div>
 
@@ -216,7 +234,7 @@ export function TraderSettlementEditor({
         disabled={saving}
         className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer disabled:opacity-50"
       >
-        {saving ? "Saving…" : "Save settlement & TikTok handle"}
+        {saving ? "Saving…" : "Save settlement, WhatsApp & TikTok details"}
       </button>
     </form>
   );

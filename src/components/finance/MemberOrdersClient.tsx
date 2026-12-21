@@ -35,6 +35,10 @@ export type MemberP2pOrder = {
   payment_method: string | null;
   status: string;
   payment_window_expires_at: string | null;
+  fiat_sent_at?: string | null;
+  fiat_received_at?: string | null;
+  first_fiat_confirmation_at?: string | null;
+  dispute_available_at?: string | null;
   proof_json: Record<string, unknown> | null;
   terms_snapshot?: Record<string, unknown> | null;
   delivery_details?: Record<string, unknown> | null;
@@ -224,6 +228,31 @@ export function MemberOrdersClient({
       router.refresh();
     } catch (err) {
       fail(err instanceof Error ? err.message : "Could not release escrow.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function confirmFiat(order: MemberP2pOrder, confirmation: "sent" | "received") {
+    setBusy(order.id);
+    setMsg(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("trc_p2p_confirm_fiat", {
+        p_order_id: order.id,
+        p_confirmation: confirmation,
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      const result = data as { released?: boolean };
+      ok(result?.released
+        ? "Both parties confirmed the Naira payment. TRC Coin escrow has been released to the receiving wallet and both parties were notified."
+        : "Your confirmation is recorded. The locked TRC Coin will be released automatically when the other party confirms.");
+      router.refresh();
+    } catch (err) {
+      fail(err instanceof Error ? err.message : "Could not record your payment confirmation.");
     } finally {
       setBusy(null);
     }
@@ -434,6 +463,25 @@ export function MemberOrdersClient({
             delivery.customer_settlement ?? snap.customer_settlement
           );
           const coinTransfer = asObj(order.proof_json?.coin_transfer);
+          const isTrcOrder = assetUnit === "trc_coin";
+          const memberSendsFiat = order.direction === "user_buys";
+          const nextFiatConfirmation: "sent" | "received" = memberSendsFiat ? "sent" : "received";
+          const ownFiatConfirmationDone = memberSendsFiat ? Boolean(order.fiat_sent_at) : Boolean(order.fiat_received_at);
+          const bothFiatConfirmed = Boolean(order.fiat_sent_at && order.fiat_received_at);
+          const disputeAvailable = Boolean(
+            order.first_fiat_confirmation_at &&
+            order.dispute_available_at &&
+            new Date(order.dispute_available_at).getTime() <= Date.now()
+          );
+          const canDisputeThisOrder = customerCanDispute(order.status) &&
+            (!isTrcOrder || (order.status !== "payment_pending" || disputeAvailable) && (order.first_fiat_confirmation_at ? disputeAvailable : order.status !== "payment_pending"));
+          const whatsappNumber = String(traderSettle.whatsapp_number || "").replace(/[^0-9]/g, "");
+          const whatsappMessage = order.direction === "user_buys"
+            ? `Hello ${trader.label}, I have opened a TRC Coin purchase order on The Remnant Clan. Amount: ${formatOrderAssetAmount(order.coin_qty, assetUnit)}. Rate: ${formatCurrencyAmount(order.quoted_rate_ngn, currency)} per coin. Total: ${formatCurrencyAmount(order.fiat_total, currency)}. Payment method: ${order.payment_method || "as shown in TRC"}. I will make the transfer and mark “I have made payment” in TRC. Please confirm “I have received payment” in the TRC order once the funds arrive. Order reference: ${order.id.slice(0,8).toUpperCase()}.`
+            : `Hello ${trader.label}, I have opened a TRC Coin sell order with you on The Remnant Clan. Amount: ${formatOrderAssetAmount(order.coin_qty, assetUnit)}. Rate: ${formatCurrencyAmount(order.quoted_rate_ngn, currency)} per coin. Total to pay: ${formatCurrencyAmount(order.fiat_total, currency)}. My bank payout details are displayed in the TRC order. Please make the transfer and mark “I have made payment” in TRC; I will confirm “I have received payment” once the funds arrive. Order reference: ${order.id.slice(0,8).toUpperCase()}.`;
+          const traderWhatsappUrl = whatsappNumber
+            ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`
+            : null;
           const existingRating = existingRatings[order.id];
           const canRate =
             (order.status === "released" || order.status === "admin_released") &&
@@ -442,6 +490,7 @@ export function MemberOrdersClient({
           return (
             <li
               key={order.id}
+              id={`p2p-order-${order.id}`}
               className="trc-sheet space-y-3 rounded-2xl p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -483,6 +532,18 @@ export function MemberOrdersClient({
                 {order.payment_method || "Payment method unset"} · Window{" "}
                 {stamp(order.payment_window_expires_at)} · Opened {stamp(order.created_at)}
               </p>
+              {isTrcOrder ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {traderWhatsappUrl ? (
+                    <a href={traderWhatsappUrl} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#25D366] px-4 text-xs font-black text-[#062B16] hover:brightness-105">
+                      Message {trader.label} on WhatsApp
+                    </a>
+                  ) : (
+                    <span className="text-[11px] text-[var(--trc-ink-muted)]">This vendor has not added a WhatsApp contact yet. Use the order details in TRC.</span>
+                  )}
+                </div>
+              ) : null}
 
               {/* Settlement / Handle Instructions */}
               {Object.keys(traderSettle).length > 0 ||
@@ -623,8 +684,34 @@ export function MemberOrdersClient({
                 </div>
               ) : null}
 
+              {isTrcOrder && order.status === "payment_pending" ? (
+                <div className="space-y-3 rounded-xl border border-[var(--trc-gold)]/25 bg-[var(--trc-gold-soft)]/40 p-3">
+                  <div>
+                    <p className="text-xs font-black text-[var(--trc-ink)]">Naira payment confirmation</p>
+                    <p className="mt-1 text-[11px] text-[var(--trc-ink-muted)]">Once the bank transfer is complete, the sender taps “I have made payment”. The recipient checks their account and taps “I have received payment”. TRC releases the locked coins only after both confirmations.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    <span className={order.fiat_sent_at ? "rounded-full bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-300" : "rounded-full border border-[var(--trc-border)] px-2.5 py-1 text-[var(--trc-ink-muted)]"}>{order.fiat_sent_at ? "✓ Payment sent confirmed" : "○ Waiting for payment sent confirmation"}</span>
+                    <span className={order.fiat_received_at ? "rounded-full bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-300" : "rounded-full border border-[var(--trc-border)] px-2.5 py-1 text-[var(--trc-ink-muted)]"}>{order.fiat_received_at ? "✓ Payment received confirmed" : "○ Waiting for payment received confirmation"}</span>
+                  </div>
+                  {!ownFiatConfirmationDone ? (
+                    <button type="button" disabled={busy===order.id}
+                      onClick={()=>void confirmFiat(order,nextFiatConfirmation)}
+                      className="trc-gold-btn inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm sm:w-auto">
+                      {busy===order.id ? "Saving confirmation…" : memberSendsFiat ? "I have made payment" : "I have received payment"}
+                    </button>
+                  ) : (
+                    <StatusBanner tone="success" message={memberSendsFiat ? "You confirmed that the transfer was sent. The vendor must confirm receipt before the coins are released." : "You confirmed that the Naira payment has arrived. The vendor must confirm that payment was sent before the coins are released."} />
+                  )}
+                  {!bothFiatConfirmed && order.first_fiat_confirmation_at && !disputeAvailable ? (
+                    <p className="text-[11px] text-[var(--trc-ink-muted)]">A five-minute grace period starts from the first confirmation. Dispute access opens at {stamp(order.dispute_available_at)} if the other side has not confirmed.</p>
+                  ) : null}
+                  {bothFiatConfirmed ? <p className="text-xs font-bold text-emerald-300">Both sides confirmed. Escrow has been released.</p> : null}
+                </div>
+              ) : null}
+
               {/* Actions */}
-              {action === "confirm_release" ? (
+              {!isTrcOrder && action === "confirm_release" ? (
                 confirmReleaseId === order.id ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
@@ -661,7 +748,7 @@ export function MemberOrdersClient({
                 )
               ) : null}
 
-              {action === "submit_proof" || action === "submit_coin_transfer" ? (
+              {!isTrcOrder && (action === "submit_proof" || action === "submit_coin_transfer") ? (
                 <div className="max-w-lg space-y-2.5 pt-1">
                   <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
                     {action === "submit_coin_transfer"
@@ -729,26 +816,26 @@ export function MemberOrdersClient({
                 </div>
               ) : null}
 
-              {action === "wait_for_trader_release" ? (
+              {!isTrcOrder && action === "wait_for_trader_release" ? (
                 <StatusBanner
                   tone="info"
                   message="Waiting for trader confirmation to release TRC Coins into your wallet."
                 />
               ) : null}
-              {action === "wait_for_coin_transfer" ? (
+              {!isTrcOrder && action === "wait_for_coin_transfer" ? (
                 <StatusBanner
                   tone="info"
                   message="Waiting for trader to verify your fiat payment and deliver TikTok Coins to your @handle."
                 />
               ) : null}
-              {action === "wait_for_trader_proof" ? (
+              {!isTrcOrder && action === "wait_for_trader_proof" ? (
                 <StatusBanner
                   tone="info"
                   message="Waiting for the trader to send your fiat payment and submit proof."
                 />
               ) : null}
 
-              {customerCanCancel(order.status) ? (
+              {customerCanCancel(order.status) && (!isTrcOrder || (!order.fiat_sent_at && !order.fiat_received_at)) ? (
                 confirmCancelId === order.id ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
@@ -780,7 +867,7 @@ export function MemberOrdersClient({
                 )
               ) : null}
 
-              {customerCanDispute(order.status) ? (
+              {canDisputeThisOrder ? (
                 <div className="max-w-lg space-y-2 border-t border-[var(--trc-border)] pt-3">
                   <label className="block text-xs text-[var(--trc-ink-muted)]">
                     Dispute reason (if payment or coin delivery stalls)

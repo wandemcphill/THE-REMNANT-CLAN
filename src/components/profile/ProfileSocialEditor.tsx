@@ -91,6 +91,9 @@ export function ProfileSocialEditor({
   const [privacy, setPrivacy] = useState<ProfilePrivacySettings>(() =>
     normalizePrivacySettings(profile.privacy_settings),
   );
+  const [hideFromLeaderboards,setHideFromLeaderboards] = useState(
+    Boolean((profile as Profile & { hide_from_leaderboards?: boolean }).hide_from_leaderboards),
+  );
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{
     tone: "success" | "error";
@@ -170,6 +173,7 @@ export function ProfileSocialEditor({
           profession: profession.trim() || null,
           interests,
           privacy_settings: privacy,
+          hide_from_leaderboards: hideFromLeaderboards,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -182,7 +186,8 @@ export function ProfileSocialEditor({
         profession: profession.trim() || null,
         interests,
         privacy_settings: privacy,
-      });
+        hide_from_leaderboards: hideFromLeaderboards,
+      } as Partial<Profile>);
       setStatus({
         tone: "success",
         message: "Social identity & privacy settings saved.",
@@ -358,6 +363,10 @@ export function ProfileSocialEditor({
               </label>
             ))}
           </div>
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface-2)]/50 p-3 text-xs">
+            <input type="checkbox" checked={hideFromLeaderboards} onChange={(e)=>setHideFromLeaderboards(e.target.checked)} className="mt-0.5 h-4 w-4 rounded accent-[var(--trc-blue)]"/>
+            <span><span className="block font-semibold">Hide me from all public leaderboards</span><span className="block text-[11px] opacity-70">Your profile will not appear in competitive or gifter rankings, even when your score or gifts would place you at the top. You can turn this back on any time.</span></span>
+          </label>
         </div>
 
         <div className="flex justify-end">

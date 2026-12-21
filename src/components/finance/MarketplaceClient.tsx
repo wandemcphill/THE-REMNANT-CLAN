@@ -482,11 +482,11 @@ export function MarketplaceClient({
           action={
             msgTone === "success" ? (
               <Link
-                href="/marketplace/orders"
+                href={openedOrderId ? `/marketplace/orders#p2p-order-${openedOrderId}` : "/marketplace/orders"}
                 className="trc-gold-btn inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-bold"
                 data-order-id={openedOrderId ?? undefined}
               >
-                Open your orders
+                Open order & contact vendor
               </Link>
             ) : undefined
           }
