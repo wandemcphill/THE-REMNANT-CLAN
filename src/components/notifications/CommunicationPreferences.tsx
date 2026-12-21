@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
+import {
+  isNotificationSoundEnabled,
+  playNotificationSound,
+  setNotificationSoundEnabled,
+} from "@/lib/notifications/sound";
 
 const CATEGORIES = [
   {
@@ -54,6 +59,17 @@ export function CommunicationPreferences() {
     message: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  useEffect(() => {
+    setSoundEnabled(isNotificationSoundEnabled());
+  }, []);
+
+  function changeSoundEnabled(enabled: boolean) {
+    setSoundEnabled(enabled);
+    setNotificationSoundEnabled(enabled);
+    if (enabled) void playNotificationSound(true);
+  }
 
   useEffect(() => {
     const supabase = createClient();
@@ -221,6 +237,32 @@ export function CommunicationPreferences() {
         Nothing here is required to use TRC. Each box is one category on one channel.
         Sponsor marketing does not follow from competition or LIVE consent.
       </p>
+      <div className="trc-row flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-zinc-100">Notification sound</p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Play a short chime for new messages, gifts, wins and important inbox updates while TRC is open. Promotional notices stay silent.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <label className="inline-flex items-center gap-2 text-xs text-zinc-200">
+            <input
+              type="checkbox"
+              checked={soundEnabled}
+              onChange={(e) => changeSoundEnabled(e.target.checked)}
+              className="accent-amber-400"
+            />
+            {soundEnabled ? "Sound on" : "Muted"}
+          </label>
+          <button
+            type="button"
+            onClick={() => void playNotificationSound(true)}
+            className="trc-btn-quiet rounded-lg px-3 py-2 text-xs"
+          >
+            Test sound
+          </button>
+        </div>
+      </div>
       <div className="space-y-2">
         {CATEGORIES.map((category) => (
           <div key={category.id} className="trc-row">
