@@ -52,6 +52,34 @@ try{
  for(let i=0;i<5;i++) after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid) r",[giveaway]));
  const settled=(await admin.query("select count(*)::int winners,coalesce(sum(prize_amount),0) total from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0];
  pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
+
+ const sponsorId=await member("community_sponsor");
+ await auth(sponsorId,c=>c.query("select public.trc_coin_ensure_member_classifications($1)",[sponsorId]));
+ await auth(adminId,async c=>{
+   await c.query("select set_config('trc.finance_rpc','1',true)");
+   return c.query("select public.trc_coin_post_transaction($1::jsonb)",[JSON.stringify({
+     reference:`giveaway-test-sponsor-fund:${sponsorId}`,
+     idempotency_key:`giveaway-test-sponsor-fund:${sponsorId}`,
+     reason:"sponsored_giveaway_test_seed",
+     actor_user_id:adminId,
+     counterparty_user_id:sponsorId,
+     postings:[
+       {account_code:"platform:trc_coin:treasury",amount:-20000,reason:"test_sponsor_seed"},
+       {account_code:`user:${sponsorId}:trc_coin`,amount:20000,reason:"test_sponsor_seed"}
+     ]
+   })]);
+ });
+ const memberCampaign=await auth(sponsorId,c=>c.query("select public.trc_sponsored_giveaway_create($1::jsonb) r",[
+   JSON.stringify({title:"Member-funded test giveaway",sponsor_name:"Community Sponsor",prize_pool:20000,winner_count:2})
+ ]));
+ const memberGiveawayId=memberCampaign.rows[0].r.giveaway_id;
+ const pending=(await admin.query("select status,funding_source,prize_pool from public.trc_sponsored_giveaways where id=$1",[memberGiveawayId])).rows[0];
+ pass("member sponsorship reserves 20,000 TRC Coin pending admin review",pending.status==="pending_review" && pending.funding_source==="member_wallet" && Number(pending.prize_pool)===20000,JSON.stringify(pending));
+ await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_admin_review($1::uuid,false)",[memberGiveawayId]));
+ const refunded=(await admin.query("select coalesce(p.balance,0) balance from public.trc_coin_accounts a left join public.trc_coin_balance_projections p on p.account_id=a.id where a.code=$1",[`user:${sponsorId}:trc_coin`])).rows[0];
+ const rejected=(await admin.query("select status from public.trc_sponsored_giveaways where id=$1",[memberGiveawayId])).rows[0];
+ pass("admin rejection refunds the member's full sponsorship",rejected.status==="cancelled" && Number(refunded.balance)===20000,JSON.stringify({status:rejected.status,balance:refunded.balance}));
+
  await admin.query("select set_config('request.jwt.claim.role','service_role',false)");
  const reconciliation=(await admin.query("select public.trc_coin_reconcile_supply() r")).rows[0].r;
  pass("cash-backed campaign and payouts preserve total TRC Coin supply",reconciliation.balanced===true,JSON.stringify(reconciliation));
