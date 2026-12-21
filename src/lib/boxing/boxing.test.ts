@@ -140,7 +140,7 @@ describe("TRC Boxing Championship — persistence, ownership, training, shop & a
   it("enforces technique ownership, 2->3 slot limits, and preserves owned techniques across style switches", async () => {
     const { service, store } = createMemoryBoxingService();
     const uid = "member-tech";
-    store.seedTestWalletBalance(uid, 100);
+    store.seedTestWalletBalance(uid, 10_000);
     await service.updateSettings("admin-1", {
       enabled: true,
       pricesEnabled: true,
