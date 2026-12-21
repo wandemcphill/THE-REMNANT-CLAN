@@ -169,8 +169,8 @@ try {
   for (const id of ["long_head_jab", "medium_head_jab", "mid_hook_punch_to_the_head", "long_hook_punch_to_the_head", "uppercut_to_the_body", "4_punch_combo"]) {
     expectAnyBone(id, ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"], "Punch");
   }
-  for (const id of ["bouncing_fight_idle_with_guard_up", "boxing_dodge_advance", "boxing_dadge_retreat", "high_left_pivot", "high_right_pivot"]) {
-    expectAnyBone(id, ["LeftArm", "RightArm", "Spine", "Spine1", "Hips"], "Defence");
+  for (const id of ["bouncing_fight_idle_with_guard_up", "high_center_block", "low_center_block", "boxing_dodge_advance", "boxing_dadge_retreat", "high_left_pivot", "high_right_pivot"]) {
+    expectAnyBone(id, ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "Spine", "Spine1", "Hips"], "Defence");
   }
   for (const id of ["medium_hit_to_head_from_straight_punch", "light_hit_to_head_from_left_punch", "light_hit_to_head_from_right_punch", "hit_to_body_by_straight_punch", "getting_rocked_by_a_big_uppercut"]) {
     expectAnyBone(id, ["Head", "Spine", "Spine1", "Hips"], "Hit reaction");
