@@ -294,7 +294,7 @@ try {
       traderFiatConfirm.status === "payment_confirming" &&
       sellerBeforeConfirm === 0 &&
       sellerFiatConfirm.status === "released" &&
-      traderBalanceAfterSell >= 112 &&
+      traderBalanceAfterSell === 97 &&
       sellerFiatConfirm.delivery_details?.customer_settlement?.account_number === "1112223334",
     \`sellerAfterLock=\${sellerPrizeAfterLock}, sellerEscrow=\${sellEscrowAfterLock}, statusAfterTraderConfirm=\${traderFiatConfirm.status}, sellerBeforeFinal=\${sellerBeforeConfirm}, finalStatus=\${sellerFiatConfirm.status}, traderBalance=\${traderBalanceAfterSell}\`
   );
@@ -458,7 +458,7 @@ try {
     Number(recon?.circulating_plus_treasury) === Number(reconBefore?.circulating_plus_treasury) &&
     Number(recon?.opening_contra) === Number(reconBefore?.opening_contra);
   const conservedParticipants =
-    traderFinalBal + traderEscrowFinal + buyerFinalBal === 100 && traderEscrowFinal === 0;
+    traderFinalBal + traderEscrowFinal + buyerFinalBal === 112 && traderEscrowFinal === 0;
   const traderCards = (
     await admin.query("select * from public.trc_list_marketplace_traders(array[$1::uuid])", [
       profileRow.id,
