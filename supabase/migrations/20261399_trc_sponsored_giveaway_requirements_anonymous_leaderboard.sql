@@ -370,6 +370,21 @@ begin
 end;
 $;
 
+insert into public.trc_giveaway_gifter_contributions(
+ sponsor_name,sponsor_user_id,is_anonymous,prize_type,amount_ngn,trc_coin_equivalent,reference,created_by
+)
+select coalesce(p.display_name,p.username,'TRC member'),g.created_by,false,'recharge_card',
+       nullif(regexp_replace(coalesce(rp.denomination,''),'[^0-9.]','','g'),'')::numeric(24,2),
+       nullif(regexp_replace(coalesce(rp.denomination,''),'[^0-9.]','','g'),'')::numeric(24,2),
+       'recharge-pin:'||rp.id::text,g.created_by
+from public.recharge_pins rp
+join public.giveaways g on g.id=rp.giveaway_id
+left join public.profiles p on p.id=g.created_by
+where rp.winner_user_id is not null
+  and nullif(regexp_replace(coalesce(rp.denomination,''),'[^0-9.]','','g'),'') is not null
+  and nullif(regexp_replace(coalesce(rp.denomination,''),'[^0-9.]','','g'),'')::numeric>0
+on conflict (reference) where reference is not null do nothing;
+
 drop trigger if exists trg_trc_giveaway_gifter_recharge_pin on public.recharge_pins;
 create trigger trg_trc_giveaway_gifter_recharge_pin
  after update of winner_user_id on public.recharge_pins
