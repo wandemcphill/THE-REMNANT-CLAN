@@ -6,6 +6,16 @@ Do not apply these migrations to production from this task. Do not commit real s
 
 **Wave 3 / FP-COMMS / TQ-14:** owner go-live checklist is below. Engineering pointers: `docs/engineering/TRC_FEATURE_PARITY.md` (FP-COMMS), `docs/engineering/TRC_RELEASE_GATES.md` (Gate F), `docs/engineering/TRC_TASK_QUEUE.md` (TQ-14). Host placeholders also live in `.github/host-secrets.blueprint.yml` and `.env.example`.
 
+## Current rollout decision: email first
+
+TRC and Fliptrybe are separate brands. Do not use Fliptrybe's approved SMS sender ID for TRC. Resend is the primary external notification channel; keep SMS provider variables empty and communications test mode enabled until the Resend accept → signed webhook test passes.
+
+Raffle settlement already creates an in-app result for every ticket holder. Email results are queued only when the member has a saved email address and explicitly opts in to **Competition and raffle updates → Email** under /notifications. LIVE alerts and sponsor marketing are separate preferences; sponsor marketing must remain separately opted in.
+
+Raffle outcomes are currently wired to the external communications outbox. Wallet, Ajo/Isusu and Trader events must be individually connected before claiming those products send transactional emails.
+
+Phone verification OTP still uses SMS. This email-first rollout does not convert phone OTP to email; phone-number verification remains unavailable until TRC has its own approved SMS route or an email-OTP flow is implemented.
+
 ## Owner go-live checklist (Wave 3 / FP-COMMS)
 
 Complete in order. Leave test mode on until every channel you intend to use has a verified accept → webhook path on allowlisted ids only. Do not flip production audience fanout until the safeguards form, rate card, and daily budget are set.
