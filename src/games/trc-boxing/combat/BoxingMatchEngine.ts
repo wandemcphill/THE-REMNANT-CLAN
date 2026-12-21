@@ -812,6 +812,7 @@ export class BoxingMatchEngine {
         receiverProfile: defender.profile,
         attackState: s.attackState,
         outcome: outcomeCategory,
+        attackerTargetIsBody: s.isBody,
       });
       defender.busyUntil = this.simTime + 0.34;
       defender.lockedAnimUntil = this.simTime + 0.36;
