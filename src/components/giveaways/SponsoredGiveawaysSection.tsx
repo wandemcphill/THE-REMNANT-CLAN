@@ -10,7 +10,7 @@ type SponsoredGiveaway = {
   id: string; slug: string; title: string; description: string; sponsor_name: string;
   sponsor_user_id: string | null; sponsor_image_url: string | null; prize_pool: number;
   winner_count: number; prize_per_winner: number; status: string; funding_source: string;
-  created_at: string;
+  created_at: string; entries_count: number;
 };
 type Entry = { giveaway_id: string; user_id: string };
 type Winner = { giveaway_id: string; user_id: string; winner_number: number; prize_amount: number; selected_at: string; profile?: { username?: string; display_name?: string } | null };
@@ -154,7 +154,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
             {won.length>0 ? <div className="space-y-1 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}</div> : null}
-            <div className="text-[10px] text-zinc-500">Share this giveaway: {typeof window!=="undefined" ? window.location.origin : ""}/giveaways/{g.slug}</div>
+            <div className="text-[10px] text-zinc-500">Share this giveaway: {typeof window!=="undefined" ? window.location.origin : ""}/giveaways/${g.slug}</div>
           </div>
         </article>;
       })}
