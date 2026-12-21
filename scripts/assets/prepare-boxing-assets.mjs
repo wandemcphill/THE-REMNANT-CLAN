@@ -102,10 +102,33 @@ async function ensureAsset(asset) {
     }
   }
 
-  const response = await fetch(asset.url, { signal: AbortSignal.timeout(45000) });
-  if (!response.ok) throw new Error(`${asset.file}: download returned HTTP ${response.status}`);
-  const downloaded = Buffer.from(await response.arrayBuffer());
-  validateGlb(downloaded, asset.file);
+  let downloaded = null;
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(asset.url, { signal: AbortSignal.timeout(60_000) });
+      if (!response.ok) {
+        throw new Error(`${asset.file}: download returned HTTP ${response.status}`);
+      }
+      const candidate = Buffer.from(await response.arrayBuffer());
+      validateGlb(candidate, asset.file);
+      downloaded = candidate;
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 3) break;
+      const delayMs = attempt * 1500;
+      console.warn(
+        `[boxing-assets] retry ${attempt}/3 for ${asset.file} after ${error instanceof Error ? error.message : String(error)}; waiting ${delayMs}ms`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  if (!downloaded) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error(`${asset.file}: download failed after three attempts`);
+  }
   await fs.mkdir(SPECTATOR_DIR, { recursive: true });
   await fs.writeFile(target, downloaded);
   return {
