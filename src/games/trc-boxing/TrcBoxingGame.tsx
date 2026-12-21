@@ -55,6 +55,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     playerGuardZones: [],
     cpuGuardZones: [],
     movementAssist: true,
+    defenseAssist: true,
+    playerAutoGuardZone: null,
+    playerHeadGuard: false,
     round: 1,
     maxRounds: setup.roundsScheduled,
     clockSec: setup.roundDurationSec,
@@ -173,7 +176,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         setLoading(true);
         setLoadError(null);
         const [loadedVenue, pRig, cRig] = await Promise.all([
-          buildBoxingVenue(effectivePreset, renderer!),
+          buildBoxingVenue(effectivePreset, renderer!, setup.ringId ?? "trc_championship"),
           buildBoxerRig({
             gender: setup.fighter.gender,
             heightCm: setup.fighter.heightCm,
@@ -376,6 +379,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       eng.moveInputX = mx;
       eng.moveInputZ = mz;
       eng.guardHeld = downKeys.has("Space");
+      eng.setPlayerBodyGuard(downKeys.has("KeyC"));
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -388,8 +392,11 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         KeyJ: "jab",
         KeyK: "cross",
         KeyL: "hook_left",
+        KeyP: "hook_right",
+        KeyY: "uppercut_left",
         KeyU: "uppercut_right",
         KeyB: "body_hook_left",
+        KeyN: "body_hook_right",
         KeyQ: "slip_left",
         KeyE: "slip_right",
         ShiftLeft: "bob_weave",
@@ -397,8 +404,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         Digit2: "technique_1",
         Digit3: "technique_2",
       };
+      if (e.code === "Space" || e.code === "KeyC" || map[e.code]) e.preventDefault();
       if (map[e.code]) {
-        e.preventDefault();
         eng.triggerPlayerAction(map[e.code]);
       }
     };
@@ -445,7 +452,16 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
   const setMovementAssist = useCallback((enabled: boolean) => {
     engineRef.current?.setMovementAssist(enabled);
-    setHud((current) => ({ ...current, movementAssist: enabled }));
+    engineRef.current?.setDefenseAssist(enabled);
+    setHud((current) => ({
+      ...current,
+      movementAssist: enabled,
+      defenseAssist: enabled,
+    }));
+  }, []);
+
+  const setBodyGuard = useCallback((held: boolean) => {
+    engineRef.current?.setPlayerBodyGuard(held);
   }, []);
 
   const mins = Math.floor(hud.clockSec / 60);
@@ -725,12 +741,12 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             </div>
             <button
               type="button"
-              aria-pressed={hud.movementAssist}
-              onClick={() => setMovementAssist(!hud.movementAssist)}
-              className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-black ${hud.movementAssist ? "border-emerald-500/50 bg-emerald-950 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-300"}`}
+              aria-pressed={hud.movementAssist && hud.defenseAssist}
+              onClick={() => setMovementAssist(!(hud.movementAssist && hud.defenseAssist))}
+              className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-black ${hud.movementAssist && hud.defenseAssist ? "border-emerald-500/50 bg-emerald-950 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-300"}`}
               data-testid="control-movement-assist"
             >
-              FOOTWORK ASSIST {hud.movementAssist ? "ON" : "OFF"}
+              SMART ASSIST {hud.movementAssist && hud.defenseAssist ? "ON" : "OFF"}
             </button>
           </div>
 
@@ -784,32 +800,63 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             </div>
           </div>
 
-          <div className="mt-2 grid grid-cols-5 gap-1">
-            {([
-              ["face_left", "GUARD L FACE"],
-              ["face_right", "GUARD R FACE"],
-              ["ribs_left", "GUARD L RIBS"],
-              ["solar_plexus", "GUARD CENTER"],
-              ["ribs_right", "GUARD R RIBS"],
-            ] as const).map(([zone, label]) => (
-              <button
-                key={zone}
-                type="button"
-                aria-label={`Hold guard on ${label.toLowerCase()}`}
-                aria-pressed={hud.playerGuardZones.includes(zone)}
-                onPointerDown={() => setRegionalGuard(zone, true)}
-                onPointerUp={() => setRegionalGuard(zone, false)}
-                onPointerLeave={() => setRegionalGuard(zone, false)}
-                onPointerCancel={() => setRegionalGuard(zone, false)}
-                onLostPointerCapture={() => setRegionalGuard(zone, false)}
-                className={`touch-none rounded-lg border px-1 py-1.5 text-[8px] font-black ${hud.playerGuardZones.includes(zone) ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/30 bg-sky-950/40 text-sky-200"}`}
-                data-testid={`guard-${zone}`}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={hud.playerHeadGuard}
+              onPointerDown={() => setGuard(true)}
+              onPointerUp={() => setGuard(false)}
+              onPointerLeave={() => setGuard(false)}
+              onPointerCancel={() => setGuard(false)}
+              onLostPointerCapture={() => setGuard(false)}
+              className={`touch-none min-h-12 rounded-xl border px-3 py-2 text-xs font-black ${hud.playerHeadGuard ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/40 bg-sky-950/70 text-sky-200"}`}
+              data-testid="control-head-guard"
+            >
+              HEAD GUARD · SPACE
+            </button>
+            <button
+              type="button"
+              aria-pressed={hud.playerGuardZones.some((zone) => zone.startsWith("ribs") || zone === "solar_plexus")}
+              onPointerDown={() => setBodyGuard(true)}
+              onPointerUp={() => setBodyGuard(false)}
+              onPointerLeave={() => setBodyGuard(false)}
+              onPointerCancel={() => setBodyGuard(false)}
+              onLostPointerCapture={() => setBodyGuard(false)}
+              className={`touch-none min-h-12 rounded-xl border px-3 py-2 text-xs font-black ${hud.playerGuardZones.some((zone) => zone.startsWith("ribs") || zone === "solar_plexus") ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/40 bg-sky-950/70 text-sky-200"}`}
+              data-testid="control-body-guard"
+            >
+              BODY GUARD · C
+            </button>
           </div>
-          <p className="mt-1.5 text-[9px] text-slate-500">The computer reads your held target and may cover that zone. Change target or release to stop attacking. Guard is regional, so an open side can still be hit.</p>
+          <details className="mt-2 rounded-lg border border-sky-500/20 bg-slate-900/70 p-2">
+            <summary className="cursor-pointer text-[10px] font-bold text-sky-300">Precise guard targeting</summary>
+            <div className="mt-2 grid grid-cols-5 gap-1">
+              {([
+                ["face_left", "L FACE"],
+                ["face_right", "R FACE"],
+                ["ribs_left", "L RIBS"],
+                ["solar_plexus", "CENTRE"],
+                ["ribs_right", "R RIBS"],
+              ] as const).map(([zone, label]) => (
+                <button
+                  key={zone}
+                  type="button"
+                  aria-label={`Hold guard on ${label.toLowerCase()}`}
+                  aria-pressed={hud.playerGuardZones.includes(zone) || (zone.startsWith("face") && hud.playerHeadGuard)}
+                  onPointerDown={() => setRegionalGuard(zone, true)}
+                  onPointerUp={() => setRegionalGuard(zone, false)}
+                  onPointerLeave={() => setRegionalGuard(zone, false)}
+                  onPointerCancel={() => setRegionalGuard(zone, false)}
+                  onLostPointerCapture={() => setRegionalGuard(zone, false)}
+                  className={`touch-none rounded-lg border px-1 py-2 text-[8px] font-black ${hud.playerGuardZones.includes(zone) ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/30 bg-sky-950/40 text-sky-200"}`}
+                  data-testid={`guard-${zone}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </details>
+          <p className="mt-1.5 text-[9px] text-slate-500">Smart Assist manages spacing and automatically covers an incoming strike when your guard meter allows it. Manual footwork and guards take priority.</p>
         </div>
         {/* Left: Footwork Pad + Guard / Slip */}
         <div className="flex items-center justify-between gap-2">
@@ -863,17 +910,9 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onPointerDown={() => setGuard(true)}
-              onPointerUp={() => setGuard(false)}
-              onPointerLeave={() => setGuard(false)}
-              onPointerCancel={() => setGuard(false)}
-              data-testid="control-guard"
-              className="rounded-xl border border-sky-500/40 bg-sky-950/60 px-3 py-2 text-xs font-black text-sky-300 active:bg-sky-500 active:text-slate-950"
-            >
-              HOLD GUARD [Space]
-            </button>
+            <div className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-center text-[9px] font-bold text-slate-400">
+              SPACE = HEAD GUARD · C = BODY GUARD
+            </div>
             <div className="flex gap-1">
               <button
                 type="button"
@@ -902,14 +941,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
         {/* Right: Punches + Equipped Specialized Techniques */}
         <div className="flex flex-col gap-1.5">
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-4 gap-1.5">
             {(
               [
-                ["jab", "JAB (J)"],
-                ["cross", "CROSS (K)"],
-                ["hook_left", "HOOK (L)"],
-                ["uppercut_right", "UPPER (U)"],
-                ["body_hook_left", "BODY (B)"],
+                ["jab", "LEAD JAB · J"],
+                ["cross", "REAR STRAIGHT · K"],
+                ["hook_left", "LEAD HOOK · L"],
+                ["hook_right", "REAR HOOK · P"],
+                ["uppercut_left", "LEAD UPPERCUT · Y"],
+                ["uppercut_right", "REAR UPPERCUT · U"],
+                ["body_hook_left", "LEAD BODY · B"],
+                ["body_hook_right", "REAR BODY · N"],
               ] as const
             ).map(([act, label]) => (
               <button
@@ -917,7 +959,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                 type="button"
                 onClick={() => triggerAction(act)}
                 data-testid={`control-${act}`}
-                className="rounded-xl bg-gradient-to-b from-red-600 to-red-800 px-1.5 py-2.5 text-[10px] font-black text-white shadow active:scale-95"
+                className="min-h-12 rounded-xl bg-gradient-to-b from-red-600 to-red-800 px-1 py-2 text-[9px] font-black leading-tight text-white shadow active:scale-95"
               >
                 {label}
               </button>
