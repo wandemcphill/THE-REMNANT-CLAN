@@ -25,6 +25,7 @@ async function member(label,age=true,role="member"){
 try{
  const adminId=await member("giveaway_admin",true,"mumcy_imisi");
  const eligible=await member("giveaway_eligible");
+ const entrants=[eligible,await member("giveaway_eligible_2"),await member("giveaway_eligible_3"),await member("giveaway_eligible_4"),await member("giveaway_eligible_5")];
  const underage=await member("giveaway_underage",false);
  const before=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
  const made=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_create_cash_backed($1::jsonb) r",[
@@ -33,13 +34,16 @@ try{
  const giveaway=made.rows[0].r.giveaway_id;
  const reserve=(await admin.query("select balance from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id=p.account_id where a.code='platform:trc_coin:sponsored_giveaway_pool'")).rows[0].balance;
  pass("cash-backed seed funds 50,000 TRC Coin pool",Number(reserve)>=50000,JSON.stringify(made.rows[0].r));
- const entry=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
+ const first=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
+ for(const id of entrants.slice(1)) await auth(id,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));
  const replay=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
- pass("same TRC ID cannot enter twice",entry.rows[0].r.already_entered===false && replay.rows[0].r.already_entered===true,(JSON.stringify(entry.rows[0].r)+" / "+JSON.stringify(replay.rows[0].r)));
+ pass("same TRC ID cannot enter twice",first.rows[0].r.already_entered===false && replay.rows[0].r.already_entered===true,(JSON.stringify(first.rows[0].r)+" / "+JSON.stringify(replay.rows[0].r)));
  let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration/i.test(e.message);}
  pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
- const after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid) r",[giveaway]));
- pass("draw requires an eligible entrant and pays from sponsored pool",after.rows[0].r.winner_number===1 && Number(after.rows[0].r.prize_amount)===10000,JSON.stringify(after.rows[0].r));
+ let after;
+ for(let i=0;i<5;i++) after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid) r",[giveaway]));
+ const settled=(await admin.query("select count(*)::int winners,coalesce(sum(prize_amount),0) total from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0];
+ pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
  const paid=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
  pass("paid raffle tickets remain untouched",Number(before)===Number(paid),`before=${before} after=${paid}`);
 } finally {await admin.end();}
