@@ -373,6 +373,46 @@ describe("communications delivery guards", () => {
     });
   });
 
+  it("sends email through the configured Resend sender and records the provider id", async () => {
+    let requestedUrl = "";
+    let requestInit: RequestInit | undefined;
+    const result = await sendEmail(
+      { to: "member@example.com", subject: "Raffle result", html: "<p>You won</p>" },
+      { apiKey: "re_test", from: "The Remnant Clan <notifications@example.com>" },
+      async (input, init) => {
+        requestedUrl = String(input);
+        requestInit = init;
+        return new Response(JSON.stringify({ id: "re_email_123" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    );
+    expect(requestedUrl).toBe("https://api.resend.com/emails");
+    expect(requestInit?.method).toBe("POST");
+    expect((requestInit?.headers as Record<string, string>).Authorization).toBe("Bearer re_test");
+    expect(JSON.parse(String(requestInit?.body))).toMatchObject({
+      from: "The Remnant Clan <notifications@example.com>",
+      to: ["member@example.com"],
+      subject: "Raffle result",
+    });
+    expect(result.ok).toBe(true);
+    expect(result.providerMessageId).toBe("re_email_123");
+  });
+
+  it("fails closed when the Resend sender address is missing", async () => {
+    const result = await sendEmail(
+      { to: "member@example.com", subject: "Raffle result", html: "<p>You won</p>" },
+      { apiKey: "re_test", from: "" },
+      async () => {
+        throw new Error("fetch must not run without a verified sender");
+      }
+    );
+    expect(result.ok).toBe(false);
+    expect(result.permanent).toBe(true);
+    expect(result.error).toMatch(/verified sender/i);
+  });
+
   it("does not mark Resend email sent without a provider message id", async () => {
     const result = await sendEmail(
       { to: "member@example.com", subject: "Live", html: "<p>hi</p>" },
