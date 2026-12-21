@@ -59,6 +59,14 @@ export default function TraderApplyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [msgTone, setMsgTone] = useState<"success" | "error" | "info">("info");
+  const [identityVerification, setIdentityVerification] = useState<{
+    status: string | null;
+    verified: boolean;
+    provider?: string | null;
+    sourceContext?: string | null;
+    decisionReason?: string | null;
+  } | null>(null);
+  const [identityBusy, setIdentityBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +82,7 @@ export default function TraderApplyPage() {
           return;
         }
         setSignedIn(true);
+        await loadIdentityStatus();
         const [{ data: profile }, { data: existing }] = await Promise.all([
           supabase
             .from("profiles")
@@ -134,6 +143,42 @@ export default function TraderApplyPage() {
       cancelled = true;
     };
   }, []);
+
+  async function loadIdentityStatus() {
+    try {
+      const response = await fetch("/api/identity/verification", { cache: "no-store" });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok && payload.verification) {
+        setIdentityVerification(payload.verification);
+      }
+    } catch {
+      // The application form remains available even when the status check is temporarily offline.
+    }
+  }
+
+  async function startIdentityVerification() {
+    setIdentityBusy(true);
+    setMsg(null);
+    try {
+      const response = await fetch("/api/identity/verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceContext: "trader" }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.url) {
+        setMsgTone("error");
+        setMsg(payload.error || "Could not start identity verification.");
+        return;
+      }
+      window.location.assign(String(payload.url));
+    } catch {
+      setMsgTone("error");
+      setMsg("Network error starting identity verification.");
+    } finally {
+      setIdentityBusy(false);
+    }
+  }
 
   function toggleMethod(methodId: string) {
     setPaymentMethods((prev) =>
@@ -234,7 +279,7 @@ export default function TraderApplyPage() {
       <PageHeader
         eyebrow="Trader desk"
         title="Become a TRC Coin trader"
-        description="Identity review is manual. Only approved traders can buy wholesale from treasury or publish marketplace offers."
+        description="Verify your identity once through Didit for Connections, Ajo and Trader. Trader applications still receive a separate finance review before desk access."
       />
       {checkingAuth ? (
         <LoadingSkeleton rows={5} />
@@ -254,6 +299,58 @@ export default function TraderApplyPage() {
         />
       ) : (
         <div className="space-y-4">
+          <section className="trc-card space-y-3 rounded-3xl p-5 sm:p-6">
+            <div>
+              <p className="trc-eyebrow">One TRC identity · three products</p>
+              <h2 className="mt-1 font-display text-lg font-bold text-zinc-50">Platform identity verification</h2>
+              <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
+                Complete Didit once. The same verified identity is recognised by Connections, Ajo and Trader. If Didit cannot complete your check, a Clan Admin can review it manually.
+              </p>
+            </div>
+            {identityVerification?.verified ? (
+              <StatusBanner
+                tone="success"
+                title="TRC identity verified"
+                message="Your identity check is active across Connections, Ajo and Trader. Your Trader application still needs separate finance approval."
+              />
+            ) : (
+              <StatusBanner
+                tone={identityVerification?.status === "rejected" || identityVerification?.status === "failed" ? "error" : "info"}
+                title={
+                  identityVerification?.status === "pending" || identityVerification?.status === "manual_review"
+                    ? "Identity verification in progress"
+                    : identityVerification?.status === "rejected" || identityVerification?.status === "failed"
+                      ? "Identity verification needs attention"
+                      : "Identity verification required for trader approval"
+                }
+                message={
+                  identityVerification?.decisionReason ||
+                  "Start or continue the secure Didit identity check. You can still submit your trader application while the check is pending, but finance cannot approve the trader desk until identity is verified."
+                }
+              />
+            )}
+            <div className="flex flex-wrap gap-2">
+              {!identityVerification?.verified ? (
+                <button
+                  type="button"
+                  disabled={identityBusy}
+                  onClick={() => void startIdentityVerification()}
+                  className="trc-gold-btn rounded-xl px-4 text-xs disabled:opacity-50"
+                >
+                  {identityBusy ? "Opening Didit…" : identityVerification?.status === "pending" ? "Continue Didit verification" : "Verify with Didit"}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={identityBusy}
+                onClick={() => void loadIdentityStatus()}
+                className="trc-btn-quiet rounded-xl px-4 text-xs disabled:opacity-50"
+              >
+                Refresh identity status
+              </button>
+            </div>
+          </section>
+
           {existingStatus ? (
             <StatusBanner
               tone={
@@ -293,7 +390,7 @@ export default function TraderApplyPage() {
             className="trc-card space-y-4 rounded-3xl p-5 sm:p-6"
           >
             <p className="text-sm text-[var(--trc-ink-soft)]">
-              Complete legal identity, operating country, settlement details, and KYC. Staff review before desk access.
+              Complete your legal name, operating details and settlement information. Didit is the preferred identity check; private document upload is available as supporting evidence or for a requested manual review. Staff still approve each Trader application separately.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
