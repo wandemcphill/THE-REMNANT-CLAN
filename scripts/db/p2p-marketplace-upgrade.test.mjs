@@ -327,6 +327,7 @@ try {
   const statusAfterExpiryWorker = (
     await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
   ).rows[0].status;
+  const escrowAfterExpiryWorker = await getBalance("trader:" + traderId + ":trc_coin:escrow");
   let earlyDisputeDenied = false;
   try {
     await runAsAuth(buyerId, (c) =>
@@ -376,7 +377,7 @@ try {
       disputeEvidence.status === "open" &&
       disputeEvidence.evidence_json?.note === "Bank transfer reference supplied in WhatsApp" &&
       disputeRefund.status === "admin_refunded",
-    `first=${firstDisputeConfirmation.status}, afterExpiryWorker=${statusAfterExpiryWorker}, earlyDenied=${earlyDisputeDenied}, disputeRecord=${openedDispute.status}, orderStatus=${orderStatusAfterDispute}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
+    `first=${firstDisputeConfirmation.status}, afterExpiryWorker=${statusAfterExpiryWorker}, escrowAfterExpiryWorker=${escrowAfterExpiryWorker}, earlyDenied=${earlyDisputeDenied}, disputeRecord=${openedDispute.status}, orderStatus=${orderStatusAfterDispute}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
   );
 
   // 4. Unpaid order cancel restores TRC escrow and offer capacity immediately
