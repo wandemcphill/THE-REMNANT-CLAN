@@ -119,7 +119,7 @@ try {
     await admin.query(
       `insert into public.trc_trader_profiles
          (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods, contact_json, settlement_json)
-       values ($1, 'Secret Legal Name', $2, 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]', '{"phone":"+234000000"}', '{"acct":"12345"}')
+       values ($1, 'Secret Legal Name', $2, 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]', '{"phone":"+234000000"}', '{"acct":"12345","whatsapp_number":"+2348012345678"}')
        returning id`,
       [traderId, `trader_${traderId.slice(0, 8)}`]
     )
