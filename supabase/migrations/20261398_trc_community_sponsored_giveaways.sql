@@ -576,3 +576,24 @@ end;
 $$;
 revoke all on function public.trc_sponsored_giveaway_admin_cancel(uuid,text) from public,anon;
 grant execute on function public.trc_sponsored_giveaway_admin_cancel(uuid,text) to authenticated;
+
+
+-- Public winner view exposes only the TRC ID, not the internal auth/profile UUID.
+alter table public.trc_sponsored_giveaway_winners
+ add column if not exists winner_trc_id text;
+update public.trc_sponsored_giveaway_winners w
+set winner_trc_id=p.seal_serial_code
+from public.profiles p
+where p.id=w.user_id and w.winner_trc_id is null;
+alter table public.trc_sponsored_giveaway_winners
+ alter column winner_trc_id set not null;
+drop policy if exists trc_sponsored_winners_public_read on public.trc_sponsored_giveaway_winners;
+drop policy if exists trc_sponsored_winners_admin_read on public.trc_sponsored_giveaway_winners;
+create policy trc_sponsored_winners_admin_read on public.trc_sponsored_giveaway_winners
+ for select to authenticated using ((select private.is_admin()));
+revoke all on public.trc_sponsored_giveaway_winners from anon,authenticated;
+grant select on public.trc_sponsored_giveaway_winners to authenticated;
+create or replace view public.trc_sponsored_giveaway_public_winners as
+ select giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at
+ from public.trc_sponsored_giveaway_winners;
+grant select on public.trc_sponsored_giveaway_public_winners to anon,authenticated;
