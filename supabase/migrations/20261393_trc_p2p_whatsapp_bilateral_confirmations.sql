@@ -20,6 +20,22 @@ create index if not exists trc_p2p_orders_payment_confirming_idx
   on public.trc_p2p_orders(first_confirmation_at)
   where status='payment_confirming';
 
+-- Migrate in-flight TRC Coin orders that already submitted fiat proof.
+-- The fiat sender's previous proof submission counts as their first in-TRC confirmation;
+-- the counterparty still has to confirm receipt before escrow can release.
+update public.trc_p2p_orders
+set fiat_sender_confirmed_at = coalesce(updated_at, created_at, now()),
+    fiat_sender_confirmed_by = case
+      when direction='user_buys' then customer_user_id
+      else trader_user_id
+    end,
+    first_confirmation_at = coalesce(updated_at, created_at, now()),
+    status = 'payment_confirming',
+    updated_at = now()
+where asset_unit='trc_coin'
+  and status='proof_submitted'
+  and fiat_sender_confirmed_at is null;
+
 -- Preserve the existing settlement fields and store a dedicated WhatsApp contact.
 create or replace function public.trc_update_trader_settlement(
  p_settlement jsonb,
