@@ -68,12 +68,15 @@ try{
 
  const obaId=await member("oba_nimlan");
  await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)",[adminId]);
- await postFromTreasury(`user:${adminId}:trc_coin`,50000,"sponsored_giveaway_admin_wallet_test_seed");
  const obaCampaign=(await admin.query("select id,status,funding_source from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway'")).rows[0];
  pass("OBA seed is held as a draft for member-wallet funding",Boolean(obaCampaign) && obaCampaign.status==="draft" && obaCampaign.funding_source==="platform_cash",JSON.stringify(obaCampaign));
  await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_transfer_admin_to_sponsor($1::uuid,$2::text)",[obaCampaign.id,`oba_nimlan-${obaId}@test.invalid`]));
  await auth(obaId,c=>c.query("select public.trc_sponsored_giveaway_fund_existing($1::uuid)",[obaCampaign.id]));
  const obaFunded=(await admin.query("select status,funding_source,sponsor_user_id,prize_pool from public.trc_sponsored_giveaways where id=$1",[obaCampaign.id])).rows[0];
+ const obaProfile=(await admin.query("select role,is_verified,hide_from_leaderboards from public.profiles where id=$1",[obaId])).rows[0];
+ const obaPrivacy=(await admin.query("select is_anonymous,sponsor_image_url from public.trc_sponsored_giveaways where id=$1",[obaCampaign.id])).rows[0];
+ pass("OBA account is promoted to verified gifter and hidden from leaderboards",obaProfile.role==="gifter" && obaProfile.is_verified===true && obaProfile.hide_from_leaderboards===true,JSON.stringify(obaProfile));
+ pass("OBA sponsor display is anonymous",obaPrivacy.is_anonymous===true && obaPrivacy.sponsor_image_url===null,JSON.stringify(obaPrivacy));
  pass("admin wallet transfers 50,000 to OBA and OBA funds her own giveaway",obaFunded.status==="open" && obaFunded.funding_source==="member_wallet" && obaFunded.sponsor_user_id===obaId && Number(obaFunded.prize_pool)===50000,JSON.stringify(obaFunded));
 
  const obaEntrant=await member("oba_tiktok_entry");
