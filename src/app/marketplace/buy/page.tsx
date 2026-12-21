@@ -61,7 +61,7 @@ export default async function MarketplaceBuyPage({
       <PageHeader
         eyebrow="Buy & Sell Coin · P2P Marketplace"
         title="Buy TRC Coin & TikTok Coins"
-        description="Trade safely with KYC-approved TRC merchants. TRC Coin purchases lock into platform ledger escrow before fiat release; TikTok Coin purchases lock inventory with bilateral handle & delivery proof protection."
+        description="Compare KYC-approved traders, open a locked TRC Coin order, then message the trader on WhatsApp. Both parties confirm the fiat payment inside TRC before escrow releases. TikTok Coin purchases keep their separate delivery flow."
         action={
           <div className="flex flex-wrap gap-2">
             {!user ? (
@@ -102,7 +102,7 @@ export default async function MarketplaceBuyPage({
         <div>
           <p className="font-extrabold text-[#6BA0FF]">3. Track &amp; Dispute Protection</p>
           <p className="mt-0.5 text-[11px] text-[var(--trc-ink-muted)]">
-            Upload payment proofs, verify delivery, and track settlements on /marketplace/orders.
+            Confirm both sides of a TRC Coin payment inside TRC. Receipts are requested only if you open a dispute.
           </p>
         </div>
       </section>
