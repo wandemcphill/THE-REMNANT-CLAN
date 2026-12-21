@@ -589,10 +589,23 @@ export class BoxingMatchEngine {
     let outcomeCategory: StrikeOutcomeCategory = "clean_hit";
     let appliedDamage = s.damageBase * resMult;
 
-    if (defenderIsGuarding && s.attackState !== "attack_body_left") {
+    if (defenderIsGuarding) {
       outcomeCategory = "blocked";
       appliedDamage *= 0.24;
       defender.guard = Math.max(0, defender.guard - s.damageBase * 1.45);
+      const blockState: CombatStateName = s.isBody ? "blocking_low" : "blocking_high";
+      const blockCue = resolveFighterClip(defender.profile, blockState, defender.attrs.handSpeed);
+      const blockClip = this.clips.getClip(
+        blockCue.descriptor.clipName,
+        blockCue.mirrorForSouthpaw,
+        blockCue.descriptor.mixamoClipName,
+      );
+      const blockDuration = blockClip?.duration ?? 0.42;
+      const blockRate = Math.max(0.1, blockCue.descriptor.timeScale * blockCue.handSpeedScalar);
+      const blockLock = Math.max(0.22, Math.min(0.72, blockDuration * 0.72 / blockRate));
+      defender.busyUntil = this.simTime + blockLock;
+      defender.lockedAnimUntil = this.simTime + blockLock;
+      this.playCue(defender, blockCue, true);
       this.sound.playImpact("blocked");
       this.excitement = Math.min(1, this.excitement + 0.12);
     } else {
@@ -646,13 +659,13 @@ export class BoxingMatchEngine {
       }
     }
 
-    const pair = resolveSynchronizedExchange({
-      attackerProfile: attacker.profile,
-      receiverProfile: defender.profile,
-      attackState: s.attackState,
-      outcome: outcomeCategory,
-    });
     if (outcomeCategory !== "blocked") {
+      const pair = resolveSynchronizedExchange({
+        attackerProfile: attacker.profile,
+        receiverProfile: defender.profile,
+        attackState: s.attackState,
+        outcome: outcomeCategory,
+      });
       defender.busyUntil = this.simTime + 0.34;
       defender.lockedAnimUntil = this.simTime + 0.36;
       this.playCue(defender, pair.receiverCue, true);
