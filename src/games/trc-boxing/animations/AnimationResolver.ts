@@ -17,6 +17,8 @@ export type CombatStateName =
   | "pivoting_right"
   | "retreating"
   | "guarding"
+  | "blocking_high"
+  | "blocking_low"
   | "slipping_left"
   | "slipping_right"
   | "bobbing"
@@ -126,6 +128,10 @@ export function resolveFighterClip(
     case "guarding":
       if (equippedSet.has("tech_rope_a_dope")) return pick("rope_a_dope");
       return pick(profile.fightingStyle === "counter_puncher" ? "guard_ara" : "guard_m2m");
+    case "blocking_high":
+      return pick("block_high_center");
+    case "blocking_low":
+      return pick("block_low_center");
     case "rope_a_doping":
       return pick("rope_a_dope");
     case "shoulder_rolling":
