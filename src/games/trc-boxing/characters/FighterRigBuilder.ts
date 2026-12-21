@@ -1,11 +1,33 @@
 import * as THREE from "three";
-import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
+import { loadBoxingGlb } from "./BoxingGlbCache";
 import type {
   BoxerBodyType,
   BoxerGender,
   FighterAppearance,
 } from "@/lib/boxing/types";
+
+export interface FighterModelAsset {
+  url: string;
+  nominalHeightCm: number;
+  bakedHair: "cornrows" | null;
+}
+
+/** Male fights use the new high-detail Ara export; female fighters retain their existing base. */
+export function resolveFighterModelAsset(gender: BoxerGender, overrideUrl?: string): FighterModelAsset {
+  const asset = gender === "female"
+    ? {
+        url: "/assets/boxing/characters/boxer_female_base.glb",
+        nominalHeightCm: 166,
+        bakedHair: null as "cornrows" | null,
+      }
+    : {
+        url: "/assets/boxing/characters/boxer_male_ara.glb",
+        nominalHeightCm: 219,
+        bakedHair: "cornrows" as "cornrows" | null,
+      };
+  return overrideUrl ? { ...asset, url: overrideUrl } : asset;
+}
 
 export interface LoadedFighterRig {
   root: THREE.Group;
@@ -43,21 +65,6 @@ const HAIR_ASSET_PATHS: Record<string, string> = {
 };
 
 /** Shared browser-session cache so reusable base GLBs & cosmetics decode only once. */
-const glbCache = new Map<string, Promise<GLTF>>();
-const sharedLoader = new GLTFLoader();
-
-function loadGlbCached(url: string): Promise<GLTF> {
-  let pending = glbCache.get(url);
-  if (!pending) {
-    pending = sharedLoader.loadAsync(url).catch((err) => {
-      glbCache.delete(url);
-      throw err;
-    });
-    glbCache.set(url, pending);
-  }
-  return pending;
-}
-
 /**
  * Composites realistic skin melanin undertone + face character detail + inked tattoos onto base Ara3D skin map
  * using an offscreen Canvas2D texture so one single base GLB supports infinite skin + tattoo permutations.
@@ -160,39 +167,21 @@ export async function buildBoxerRig(params: {
   loadEntranceRobe?: boolean;
   baseModelUrl?: string;
 }): Promise<LoadedFighterRig> {
-  const baseUrl =
-    params.baseModelUrl ??
-    (params.gender === "female"
-      ? "/assets/boxing/characters/boxer_female_base.glb"
-      : "/assets/boxing/characters/boxer_male_base.glb");
-  const uploadedMixamoRig = baseUrl.endsWith("/boxer-rigged.glb");
+  const modelAsset = resolveFighterModelAsset(params.gender, params.baseModelUrl);
+  const baseUrl = modelAsset.url;
 
   const [baseGltf, glovesGltf] = await Promise.all([
-    loadGlbCached(baseUrl),
-    uploadedMixamoRig ? Promise.resolve(null) : loadGlbCached("/assets/boxing/cosmetics/gloves_pack.glb"),
+    loadBoxingGlb(baseUrl),
+    loadBoxingGlb("/assets/boxing/cosmetics/gloves_pack.glb"),
   ]);
 
   const clonedModel = SkeletonUtils.clone(baseGltf.scene);
-  if (uploadedMixamoRig) {
-    // The user-supplied boxer uses Mixamo-style aliases for three torso bones.
-    // Rename the scene bones before AnimationMixer binds the existing combat clips.
-    const aliases: Record<string, string> = {
-      Spine01: "Spine1",
-      Spine02: "Spine2",
-      neck: "Neck",
-      head_end: "HeadTop_End",
-    };
-    clonedModel.traverse((object) => {
-      const replacement = aliases[object.name];
-      if (replacement) object.name = replacement;
-    });
-  }
   const root = new THREE.Group();
   root.add(clonedModel);
 
-  // Height scaling relative to nominal Ara3D T-pose (~186cm male / ~166cm female)
-  const nominalCm = params.gender === "female" ? 166 : 186;
-  const heightRatio = Math.max(0.84, Math.min(1.16, params.heightCm / nominalCm));
+  // The uploaded Ara MMA export measures 219 cm in its T-pose; scale it to the
+  // fighter's actual configured height rather than assuming the older 186 cm base.
+  const heightRatio = Math.max(0.68, Math.min(1.16, params.heightCm / modelAsset.nominalHeightCm));
   clonedModel.scale.setScalar(heightRatio);
 
   // Collect bone pointers & primary skeleton
@@ -222,10 +211,18 @@ export async function buildBoxerRig(params: {
         const mat = m.clone() as THREE.MeshStandardMaterial;
         customMaterialsToDispose.push(mat);
 
-        if (mat.name === "Skin" || mat.name === "Skin details") {
-          const tex = buildCompositeSkinTexture(mat.map, params.appearance);
-          customTexturesToDispose.push(tex);
-          mat.map = tex;
+        if (modelAsset.bakedHair && mat.name === "Braids" && params.appearance.hairId !== modelAsset.bakedHair) {
+          // The Ara male model includes its own cornrows. Hide them only when
+          // the fighter has selected another modular hairstyle.
+          mat.visible = false;
+        } else if (mat.name === "Skin" || mat.name === "Skin details") {
+          if (params.gender === "female") {
+            const tex = buildCompositeSkinTexture(mat.map, params.appearance);
+            customTexturesToDispose.push(tex);
+            mat.map = tex;
+          }
+          // Preserve the Ara male export's original 2K skin texture. Repainting
+          // it onto a 512px canvas removes the facial/body detail we are adopting it for.
           mat.color.set("#ffffff");
           mat.roughness = 0.62;
           mat.metalness = 0.02;
@@ -266,6 +263,13 @@ export async function buildBoxerRig(params: {
     }
   });
 
+  // Subtly widen the male neck to match the shoulders. Keep vertical scale and
+  // head placement unchanged so idle, guard and punch animations do not stretch it.
+  if (params.gender === "male") {
+    const neck = clonedModel.getObjectByName("Neck") as THREE.Bone | null;
+    if (neck?.isBone) neck.scale.set(neck.scale.x * 1.1, neck.scale.y, neck.scale.z * 1.1);
+  }
+
   // Apply non-uniform body-type proportions via rest bone scales (preserves rig animation compatibility)
   const bp = BODY_PROPORTION_SCALES[params.bodyType];
   if (hipsBone) {
@@ -285,8 +289,8 @@ export async function buildBoxerRig(params: {
 
   // Attach sculpted 3D leather boxing gloves to LeftHand & RightHand bones
   const attachedGloves: THREE.Object3D[] = [];
-  const leftGloveSrc = glovesGltf?.scene.getObjectByName("glove_left_node") ?? null;
-  const rightGloveSrc = glovesGltf?.scene.getObjectByName("glove_right_node") ?? null;
+  const leftGloveSrc = glovesGltf.scene.getObjectByName("glove_left_node");
+  const rightGloveSrc = glovesGltf.scene.getObjectByName("glove_right_node");
 
   const recolorGlove = (clone: THREE.Object3D) => {
     clone.traverse((c) => {
@@ -320,11 +324,15 @@ export async function buildBoxerRig(params: {
     attachedGloves.push(rg);
   }
 
-  // Lazy-load modular hairpiece locked to Head bone local space
-  const hairUrl = HAIR_ASSET_PATHS[params.appearance.hairId];
-  if (!uploadedMixamoRig && hairUrl && headBone) {
+  // The new male base already has Ara's cornrows. Other hairstyles replace
+  // that baked hair with the matching modular head-attached asset.
+  const hairUrl =
+    modelAsset.bakedHair === params.appearance.hairId
+      ? undefined
+      : HAIR_ASSET_PATHS[params.appearance.hairId];
+  if (hairUrl && headBone) {
     try {
-      const hairGltf = await loadGlbCached(hairUrl);
+      const hairGltf = await loadBoxingGlb(hairUrl);
       const hairClone = hairGltf.scene.clone();
       hairClone.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -351,9 +359,9 @@ export async function buildBoxerRig(params: {
 
   // Optional championship walkout robe rebound directly to active fighter's Skeleton
   let robeGroup: THREE.Object3D | null = null;
-  if (!uploadedMixamoRig && params.loadEntranceRobe && params.appearance.entranceOutfit === "royal_robe" && primarySkeleton) {
+  if (params.loadEntranceRobe && params.appearance.entranceOutfit === "royal_robe" && primarySkeleton) {
     try {
-      const robeGltf = await loadGlbCached("/assets/boxing/cosmetics/entrance_robe.glb");
+      const robeGltf = await loadBoxingGlb("/assets/boxing/cosmetics/entrance_robe.glb");
       const robeClone = SkeletonUtils.clone(robeGltf.scene);
       robeClone.traverse((o) => {
         const sm = o as THREE.SkinnedMesh;

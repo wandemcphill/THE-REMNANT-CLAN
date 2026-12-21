@@ -25,7 +25,8 @@
     "japa:register-inherited": "node scripts/japa/register-inherited.mjs",
     "japa:verify": "node scripts/japa/verify-runtime.mjs",
     "assets:audit": "node scripts/assets/audit-game-assets.mjs",
-    "assets:verify-browser": "node scripts/assets/verify-browser-assets.mjs"
+    "assets:verify-browser": "node scripts/assets/verify-browser-assets.mjs",
+    "boxing:mixamo-import": "node scripts/assets/generate-boxing-mixamo-clips.mjs --source-root ."
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1179.0",
@@ -51,7 +52,8 @@
     "three": "^0.187.0",
     "web-push": "^3.6.7",
     "@tailwindcss/postcss": "4.3.5",
-    "@types/web-push": "^3.6.4"
+    "@types/web-push": "^3.6.4",
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

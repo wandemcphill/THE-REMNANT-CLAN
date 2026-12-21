@@ -1,0 +1,343 @@
+name: TRC Boxing Branch Validation
+
+on:
+  push:
+    branches:
+      - feat/boxing-ara-mma-fighter
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".cursor/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trc-pr-validation-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  app-validation:
+    name: Clean install, tests, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: TypeScript validation
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run lint
+
+      - name: Production build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+        run: npm run build
+
+  disposable-postgres-validation:
+    name: Disposable PostgreSQL media integrity harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start disposable PostgreSQL 16 on runner loopback
+        run: |
+          docker run --detach --rm --name trc-postgres --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres pg_isready -U trc -d postgres
+          docker exec trc-postgres createdb -U trc trc_media_test
+
+      - name: Apply media guard to disposable database
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_media_test
+        run: node scripts/finance/_local-apply-media-tiktok.mjs
+
+      - name: Run media integrity harness
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_media_test
+        run: node scripts/finance/media-tiktok-integrity-db.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres || true
+
+  disposable-postgres-campaign-validation:
+    name: Disposable PostgreSQL campaign integrity harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start disposable PostgreSQL 16 on runner loopback
+        run: |
+          docker run --detach --rm --name trc-postgres --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres pg_isready -U trc -d postgres
+          docker exec trc-postgres createdb -U trc trc_campaign_test
+
+      - name: Apply campaign guard to disposable database
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_campaign_test
+        run: node scripts/finance/_local-apply-campaign.mjs
+
+      - name: Run campaign integrity harness
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_campaign_test
+        run: node scripts/finance/campaign-integrity-db.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres || true
+
+  disposable-postgres-communications-validation:
+    name: Disposable PostgreSQL communications harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start disposable PostgreSQL 16 on runner loopback
+        run: |
+          docker run --detach --rm --name trc-postgres-comm --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres-comm pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres-comm pg_isready -U trc -d postgres
+          docker exec trc-postgres-comm createdb -U trc trc_comm_test
+
+      - name: Apply communications migrations twice
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_comm_test
+        run: node scripts/communications/_local-apply.mjs
+
+      - name: Run communications integrity harness
+        env:
+          TRC_HARNESS_ENV: local
+          TRC_LOCAL_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_comm_test
+        run: node scripts/communications/communications-integrity-db.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres-comm || true
+
+  fresh-database-replay:
+    name: Fresh database replay (baseline + all migrations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Start disposable PostgreSQL 16 on runner loopback
+        run: |
+          docker run --detach --rm --name trc-postgres-replay --network host \
+            --env POSTGRES_USER=trc \
+            --env POSTGRES_PASSWORD=trc \
+            --env POSTGRES_DB=postgres \
+            postgres:16
+          for attempt in {1..45}; do
+            if docker exec trc-postgres-replay pg_isready -U trc -d postgres; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec trc-postgres-replay pg_isready -U trc -d postgres
+          docker exec trc-postgres-replay createdb -U trc trc_replay
+
+      - name: Build a fresh database from the baseline and every migration
+        env:
+          TRC_REPLAY_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/replay-migrations.mjs
+
+      - name: Clone clean replayed databases for Phase 0 and Expansion Draft harnesses
+        run: |
+          docker exec trc-postgres-replay createdb -U trc -T trc_replay trc_p0
+          docker exec trc-postgres-replay createdb -U trc -T trc_replay trc_exp
+
+      - name: Verify Phase 0 P0/P1 integrity and tail hardening (20261270 & 20261271)
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_p0
+        run: |
+          node scripts/db/p0-integrity-fixes.test.mjs
+          node scripts/db/phase0-tail.test.mjs
+
+      - name: Verify auth role / password-reset hardening (20261282)
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_p0
+        run: node scripts/db/auth-role-hardening.test.mjs
+
+      - name: Validate isolated Expansion SQL draft and RLS invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_exp
+        run: node scripts/db/validate-expansion-draft.mjs
+
+      - name: Validate Arena atomic persistence and Realtime invalidation RPC draft
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_exp
+        run: node scripts/db/arena-atomic-realtime.test.mjs
+
+      - name: Validate Arena queue claim is all-or-nothing
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_exp
+        run: node scripts/db/arena-queue-claim.test.mjs
+
+      - name: Assert incomplete raffle seed orphans stay cancelled
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/raffle-orphan-seeds.test.mjs
+
+      - name: Concurrent raffle purchase races on the replayed database
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/raffle-concurrency.test.mjs
+
+      - name: Concurrent P2P offer oversell race on the replayed database
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/p2p-oversell.test.mjs
+      - name: Deterministic raffle freeze versus purchase lock races
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/raffle-freeze-race.test.mjs
+
+      - name: Claim + raffle entry + P2P happy/denial journeys
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: |
+          node scripts/db/claim-raffle-p2p-journeys.test.mjs
+          node scripts/db/p2p-marketplace-upgrade.test.mjs
+
+      - name: Raffle settle → prize wallet + convert journey
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/raffle-settle-prize.test.mjs
+
+      - name: Arena reserve → prize wallet + win notify journey
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/arena-settle-prize.test.mjs
+
+      - name: Giveaway recharge PIN + lucky-draw enter/draw/denial journeys
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/giveaway-journeys.test.mjs
+
+      - name: Treasury owner + delegated permission matrix
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/treasury-permission-matrix.test.mjs
+
+      - name: TRC Connections 18+, privacy, match, DM gate, ledger and job-queue invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: |
+          node scripts/db/connections-migration.test.mjs
+          node scripts/db/central-age-and-public-discovery.test.mjs
+
+      - name: TRC Ajo / Isusu schema, atomic escrow, shuffle parity, fee & RLS invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/ajo-migration.test.mjs
+
+      - name: TRC Board Games (Scrabble & Checkers) schema, RPCs, escrow, and privacy invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/board-games-migration.test.mjs
+
+      - name: TRC Quiz Arena schema, atomic slots, CAS match commit, exposures & RLS invariants
+        env:
+          TRC_TEST_DATABASE_URL: postgresql://trc:trc@127.0.0.1:5432/trc_replay
+        run: node scripts/db/quiz-arena-migration.test.mjs
+
+      - name: Remove disposable PostgreSQL container
+        if: always()
+        run: docker rm -f trc-postgres-replay || true

@@ -26,7 +26,15 @@ import type {
   BoxingMatchResultSubmission,
 } from "../integration/TrcBoxingBridge";
 import type { MatchTimelineEvent } from "@/lib/boxing/ecosystem-types";
+import {
+  findBestTargetTechniqueIndex,
+  isBodyTargetZone,
+  isUpperBodyZoneGuarded,
+  resolveDirectionalGuardZone,
+  type UpperBodyZone,
+} from "./TargetingAssist";
 import type { BoxingSoundEngine } from "./BoxingSoundEngine";
+export type { UpperBodyZone } from "./TargetingAssist";
 import {
   applyPunchFatigue,
   computeArmPerformance,
@@ -51,6 +59,11 @@ export type AttackActionKey =
   | "technique_2";
 
 export interface HudSnapshot {
+  playerTargetZone: UpperBodyZone;
+  cpuTargetZone: UpperBodyZone;
+  playerGuardZones: UpperBodyZone[];
+  cpuGuardZones: UpperBodyZone[];
+  movementAssist: boolean;
   phase: "intro" | "fighting" | "knockdown" | "round_break" | "finished";
   round: number;
   maxRounds: number;
@@ -96,6 +109,7 @@ interface ActiveStrike {
   staminaDamage: number;
   reach: number;
   isBody: boolean;
+  targetZone: UpperBodyZone;
   isCounterBoosted: boolean;
 }
 
@@ -123,6 +137,11 @@ interface FighterSim {
   roundKdsScored: number;
   aiNextThinkAt: number;
   aiStrafeDir: number;
+  targetZone: UpperBodyZone;
+  guardZones: UpperBodyZone[];
+  aiGuardUntil: number;
+  skillGuardZone: UpperBodyZone | null;
+  skillGuardUntil: number;
 }
 
 function buildCpuAttributes(style: FightingStyle, rating: number): FighterSubAttributes {
@@ -165,6 +184,9 @@ export class BoxingMatchEngine {
   moveInputX = 0;
   moveInputZ = 0;
   guardHeld = false;
+  playerMovementAssist = true;
+  private playerAutoAttackZone: UpperBodyZone | null = null;
+  private nextAutoAttackAt = 0;
 
   constructor(params: {
     setup: BoxingBoutSetup;
@@ -218,6 +240,11 @@ export class BoxingMatchEngine {
       roundKdsScored: 0,
       aiNextThinkAt: 0,
       aiStrafeDir: 1,
+      targetZone: "face_left",
+      guardZones: [],
+      aiGuardUntil: 0,
+      skillGuardZone: null,
+      skillGuardUntil: 0,
     };
 
     this.cpu = {
@@ -248,6 +275,11 @@ export class BoxingMatchEngine {
       roundKdsScored: 0,
       aiNextThinkAt: 0.6,
       aiStrafeDir: -1,
+      targetZone: "face_right",
+      guardZones: [],
+      aiGuardUntil: 0,
+      skillGuardZone: null,
+      skillGuardUntil: 0,
     };
 
     this.player.rig.setRobeVisible(true);
@@ -259,7 +291,7 @@ export class BoxingMatchEngine {
   }
 
   private playCue(sim: FighterSim, cue: ResolvedAnimationCue, forceRestart = true): void {
-    const clip = this.clips.getClip(cue.descriptor.clipName, cue.mirrorForSouthpaw);
+    const clip = this.clips.getClip(cue.descriptor.clipName, cue.mirrorForSouthpaw, cue.descriptor.mixamoClipName);
     if (!clip) return;
     if (!forceRestart && sim.currentClipName === clip.name && sim.currentAction?.isRunning()) {
       return;
@@ -312,7 +344,50 @@ export class BoxingMatchEngine {
     this.playCue(this.cpu, resolveFighterClip(this.cpu.profile, "idle"), true);
   }
 
-  triggerPlayerAction(action: AttackActionKey): void {
+  setPlayerTargetZone(zone: UpperBodyZone): void {
+    this.player.targetZone = zone;
+  }
+
+  setPlayerAutoAttackZone(zone: UpperBodyZone | null): void {
+    this.playerAutoAttackZone = zone;
+    this.nextAutoAttackAt = this.simTime;
+    if (zone) this.player.targetZone = zone;
+  }
+
+  setPlayerGuardZone(zone: UpperBodyZone, guarding: boolean): void {
+    const zones = new Set(this.player.guardZones);
+    if (guarding) zones.add(zone);
+    else zones.delete(zone);
+    this.player.guardZones = [...zones];
+  }
+
+  setMovementAssist(enabled: boolean): void {
+    this.playerMovementAssist = enabled;
+  }
+
+  private chooseTargetedAttack(zone: UpperBodyZone): AttackActionKey {
+    const bestSlot = findBestTargetTechniqueIndex({
+      equippedTechniqueIds: this.player.profile.equippedTechniques,
+      techniques: TECHNIQUE_CATALOG,
+      targetZone: zone,
+      power: this.player.attrs.power,
+      combinationFlow: this.player.attrs.combinationFlow,
+      stamina: this.player.stamina,
+    });
+    if (bestSlot !== null) return `technique_${bestSlot}` as AttackActionKey;
+    return isBodyTargetZone(zone) ? "body_hook_left" : "jab";
+  }
+
+  private updatePlayerAutoAttack(): void {
+    const zone = this.playerAutoAttackZone;
+    if (!zone || this.phase !== "fighting" || this.guardHeld || this.player.guardZones.length > 0 ||
+        this.simTime < this.nextAutoAttackAt || this.simTime < this.player.busyUntil || this.activeStrike) return;
+    this.player.targetZone = zone;
+    this.executeCombatCommand(this.player, this.cpu, this.chooseTargetedAttack(zone), zone);
+    this.nextAutoAttackAt = this.simTime + 0.12;
+  }
+
+  triggerPlayerAction(action: AttackActionKey, targetZone?: UpperBodyZone): void {
     if (this.phase === "intro") {
       this.startRoundOne();
     }
@@ -324,14 +399,17 @@ export class BoxingMatchEngine {
       this.lastCallout = "INPUT QUEUED";
       return;
     }
-    this.executeCombatCommand(this.player, this.cpu, action);
+    this.executeCombatCommand(this.player, this.cpu, action, targetZone);
   }
 
   private executeCombatCommand(
     actor: FighterSim,
     target: FighterSim,
     action: AttackActionKey,
+    requestedZone: UpperBodyZone = actor.targetZone,
   ): void {
+    let strikeTargetZone = requestedZone;
+    actor.targetZone = strikeTargetZone;
     // Defensive slips / weaves
     if (action === "slip_left" || action === "slip_right" || action === "bob_weave") {
       if (actor.stamina < 6) return;
@@ -356,7 +434,8 @@ export class BoxingMatchEngine {
     let baseDamage = 6.5;
     let staminaDamage = 4;
     let reach = 1.48;
-    let isBody = false;
+    let isBody = isBodyTargetZone(strikeTargetZone);
+    let preferredMixamoClipName: string | undefined;
 
     if (action.startsWith("technique_")) {
       const slotIdx = Number(action.split("_")[1] ?? 0);
@@ -364,6 +443,8 @@ export class BoxingMatchEngine {
       const tech = techId ? TECHNIQUE_CATALOG[techId] : undefined;
       if (!tech) return;
       baseCost = tech.staminaCost;
+      preferredMixamoClipName = tech.mixamoClipName;
+
       if (tech.category === "defense") {
         if (actor.stamina < baseCost) return;
         actor.stamina -= baseCost;
@@ -371,35 +452,80 @@ export class BoxingMatchEngine {
         actor.invulnerableUntil = this.simTime + 0.44;
         actor.counterWindowUntil = this.simTime + 1.25;
         actor.lockedAnimUntil = this.simTime + 0.48;
-        const defState: CombatStateName =
-          tech.clipKey === "shoulder_roll"
-            ? "shoulder_rolling"
-            : tech.clipKey === "rope_a_dope"
-              ? "rope_a_doping"
-              : tech.clipKey === "bob_weave"
-                ? "bobbing"
-                : "slipping_left";
-        this.playCue(actor, resolveFighterClip(actor.profile, defState, actor.attrs.handSpeed), true);
+        const defState = (
+          tech.clipKey.startsWith("blocking_")
+            ? tech.clipKey
+            : tech.clipKey === "shoulder_roll"
+              ? "shoulder_rolling"
+              : tech.clipKey === "rope_a_dope"
+                ? "rope_a_doping"
+                : tech.clipKey === "bob_weave"
+                  ? "bobbing"
+                  : "slipping_left"
+        ) as CombatStateName;
+        const cue = resolveFighterClip(actor.profile, defState, actor.attrs.handSpeed);
+        if (preferredMixamoClipName) cue.descriptor = { ...cue.descriptor, mixamoClipName: preferredMixamoClipName };
+        const zone = resolveDirectionalGuardZone(tech.clipKey, requestedZone);
+        actor.skillGuardZone = zone;
+        actor.skillGuardUntil = this.simTime + 0.48;
+        this.playCue(actor, cue, true);
         return;
       }
-      attackState =
-        tech.clipKey === "punch_combo"
+
+      if (tech.category === "footwork") {
+        if (actor.stamina < baseCost) return;
+        actor.stamina -= baseCost;
+        const moveState: CombatStateName =
+          tech.clipKey === "pivot_left" ? "pivoting_left" :
+          tech.clipKey === "pivot_right" ? "pivoting_right" :
+          tech.clipKey === "strafing_left" ? "strafing_left" : "strafing_right";
+        const cue = resolveFighterClip(actor.profile, moveState, actor.attrs.handSpeed);
+        if (preferredMixamoClipName) cue.descriptor = { ...cue.descriptor, mixamoClipName: preferredMixamoClipName };
+        actor.busyUntil = this.simTime + 0.38;
+        actor.lockedAnimUntil = this.simTime + 0.38;
+        const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), actor.yaw);
+        actor.pos.addScaledVector(side, moveState.includes("left") ? -0.2 : 0.2);
+        this.clampToRing(actor.pos);
+        this.playCue(actor, cue, true);
+        return;
+      }
+
+      const mixamoId = preferredMixamoClipName?.split("/").pop() ?? "";
+      const premiumComboStates: Record<string, CombatStateName> = {
+        "4_punch_combo": "attack_combo",
+        "8_combo_punch": "attack_combo",
+        "body_jab_cross_long": "attack_combo_body_long",
+        "body_jab_cross_medium": "attack_combo_body_medium",
+        "body_jab_cross_short": "attack_combo_body_short",
+        "jab_cross_long": "attack_combo_head_long",
+        "medium_jab_cross_to_the_head": "attack_combo_head_medium",
+        "short_jab_cross": "attack_combo_head_short",
+        "long_body_lead_jab": "attack_body_jab_long",
+      };
+      attackState = premiumComboStates[mixamoId] ??
+        (tech.clipKey === "attack_combo" || tech.clipKey === "punch_combo"
           ? "attack_combo"
-          : tech.clipKey === "body_hook_left"
+          : tech.clipKey === "attack_body_left" || tech.clipKey === "body_hook_left"
             ? "attack_body_left"
-            : tech.clipKey === "overhand"
-              ? "attack_overhand"
-              : tech.clipKey === "uppercut_right"
-                ? "attack_uppercut_right"
-                : tech.clipKey.startsWith("hook")
-                  ? "attack_hook_left"
-                  : tech.clipKey.startsWith("cross")
-                    ? "attack_cross"
-                    : "attack_jab";
+            : tech.clipKey === "attack_body_right" || tech.clipKey === "body_hook_right"
+              ? "attack_body_right"
+              : tech.clipKey === "attack_overhand" || tech.clipKey === "overhand"
+                ? "attack_overhand"
+                : tech.clipKey === "attack_uppercut_right" || tech.clipKey === "uppercut_right"
+                  ? "attack_uppercut_right"
+                  : tech.clipKey === "attack_hook_right"
+                    ? "attack_hook_right"
+                    : tech.clipKey.includes("hook")
+                      ? "attack_hook_left"
+                      : tech.clipKey.includes("cross")
+                        ? "attack_cross"
+                        : "attack_jab");
       baseDamage = 9.5 * tech.damageMultiplier;
       staminaDamage = tech.category === "combo" ? 9 : 6;
       reach = 1.62;
-      isBody = attackState === "attack_body_left";
+      isBody = isBody || attackState === "attack_body_left" || attackState === "attack_body_right" ||
+        attackState === "attack_combo_body_long" || attackState === "attack_combo_body_medium" ||
+        attackState === "attack_combo_body_short" || attackState === "attack_body_jab_long";
     } else if (action === "jab") {
       attackState = "attack_jab";
       baseCost = 6;
@@ -438,6 +564,42 @@ export class BoxingMatchEngine {
       reach = 1.44;
       isBody = true;
     }
+
+    if (action.startsWith("technique_")) {
+      const slotIdx = Number(action.split("_")[1] ?? 0);
+      const selectedTechnique = TECHNIQUE_CATALOG[actor.profile.equippedTechniques[slotIdx] ?? ""];
+      const skillTargetsBody = selectedTechnique
+        ? /body|rib|liver|stomach/i.test(
+            `${selectedTechnique.id} ${selectedTechnique.clipKey} ${selectedTechnique.mixamoClipName ?? ""}`,
+          )
+        : false;
+      isBody = skillTargetsBody;
+      if (skillTargetsBody && !isBodyTargetZone(strikeTargetZone)) {
+        strikeTargetZone = "solar_plexus";
+      } else if (!skillTargetsBody && isBodyTargetZone(strikeTargetZone)) {
+        strikeTargetZone = "face_left";
+      }
+    } else if (isBody) {
+      // The target map must match the animation: attacks aimed below the chest
+      // line use a body strike, not a head punch with body-zone damage.
+      if (action === "jab" || action === "hook_left") attackState = "attack_body_left";
+      else if (action === "cross" || action === "hook_right" || action === "uppercut_right") {
+        attackState = "attack_body_right";
+      }
+    }
+
+    const stateTargetsBody =
+      attackState === "attack_body_left" ||
+      attackState === "attack_body_right" ||
+      attackState === "attack_combo_body_long" ||
+      attackState === "attack_combo_body_medium" ||
+      attackState === "attack_combo_body_short" ||
+      attackState === "attack_body_jab_long";
+    if (stateTargetsBody && !isBodyTargetZone(strikeTargetZone)) {
+      strikeTargetZone = "solar_plexus";
+    }
+    isBody = stateTargetsBody || isBody;
+    actor.targetZone = strikeTargetZone;
 
     const fatigueFactor = actor.stamina < 18 ? 0.68 : 1.0;
     if (actor.stamina < baseCost * 0.6) {
@@ -484,16 +646,37 @@ export class BoxingMatchEngine {
       (0.72 + (actor.attrs.power / 100) * 0.56) * fatigueFactor * armPerf.powerMultiplier;
     const finalDamage = baseDamage * powerFactor * (isCounterBoosted ? 1.32 : 1.0);
 
+    const attackerCue = resolveFighterClip(actor.profile, attackState, actor.attrs.handSpeed);
+    if (preferredMixamoClipName) {
+      attackerCue.descriptor = { ...attackerCue.descriptor, mixamoClipName: preferredMixamoClipName };
+    }
+    const attackerClip = this.clips.getClip(
+      attackerCue.descriptor.clipName,
+      attackerCue.mirrorForSouthpaw,
+      attackerCue.descriptor.mixamoClipName,
+    );
+    const usingMixamoClip =
+      !!attackerCue.descriptor.mixamoClipName &&
+      attackerClip?.name === attackerCue.descriptor.mixamoClipName;
+    const clipDurationSec = attackerClip?.duration ?? 0.78;
     const pairing = resolveSynchronizedExchange({
       attackerProfile: actor.profile,
       receiverProfile: target.profile,
       attackState,
       outcome: "clean_hit",
       attackerHandSpeed: actor.attrs.handSpeed,
+      attackerClipDurationSec: clipDurationSec,
+      attackerClipIsMixamo: usingMixamoClip,
+      attackerPreferredClipName: preferredMixamoClipName,
     });
 
-    const impactDelaySec = Math.max(0.14, (pairing.impactDelayMs / 1000) / speedBonus);
-    const recoverDuration = Math.max(0.36, 0.56 / speedBonus);
+    const impactDelaySec = Math.max(0.12, pairing.impactDelayMs / 1000);
+    const effectivePlaybackRate =
+      pairing.attackerCue.descriptor.timeScale * pairing.attackerCue.handSpeedScalar;
+    const recoverDuration = Math.max(
+      0.36,
+      Math.min(1.45, (clipDurationSec * 0.76) / Math.max(0.1, effectivePlaybackRate)),
+    );
 
     actor.busyUntil = this.simTime + recoverDuration;
     actor.lockedAnimUntil = this.simTime + recoverDuration;
@@ -517,6 +700,7 @@ export class BoxingMatchEngine {
       staminaDamage,
       reach,
       isBody,
+      targetZone: strikeTargetZone,
       isCounterBoosted,
     };
   }
@@ -560,10 +744,14 @@ export class BoxingMatchEngine {
       return;
     }
 
-    const defenderIsGuarding =
-      defender.side === "player"
-        ? this.guardHeld && defender.guard > 12
-        : this.simTime < defender.lockedAnimUntil && defender.currentClipName.includes("defend");
+    const defenderIsGuarding = isUpperBodyZoneGuarded({
+      targetZone: s.targetZone,
+      heldGuardZones: defender.guardZones,
+      faceGuardHeld: defender.side === "player" && this.guardHeld && defender.guard > 12,
+      cpuGuardActive: defender.side !== "cpu" || this.simTime < defender.aiGuardUntil,
+      skillGuardZone: defender.skillGuardZone,
+      skillGuardActive: this.simTime < defender.skillGuardUntil,
+    });
 
     const chinRes = 0.72 + ((100 - defender.attrs.chinResistance) / 100) * 0.45;
     const bodyRes = 0.72 + ((100 - defender.attrs.bodyDurability) / 100) * 0.45;
@@ -572,10 +760,28 @@ export class BoxingMatchEngine {
     let outcomeCategory: StrikeOutcomeCategory = "clean_hit";
     let appliedDamage = s.damageBase * resMult;
 
-    if (defenderIsGuarding && s.attackState !== "attack_body_left") {
+    if (defenderIsGuarding) {
       outcomeCategory = "blocked";
       appliedDamage *= 0.24;
       defender.guard = Math.max(0, defender.guard - s.damageBase * 1.45);
+      const blockState: CombatStateName =
+        s.targetZone === "face_left" ? "blocking_high_left" :
+        s.targetZone === "face_right" ? "blocking_high_right" :
+        s.targetZone === "ribs_left" ? "blocking_low_left" :
+        s.targetZone === "ribs_right" ? "blocking_low_right" :
+        s.isBody ? "blocking_low" : "blocking_high";
+      const blockCue = resolveFighterClip(defender.profile, blockState, defender.attrs.handSpeed);
+      const blockClip = this.clips.getClip(
+        blockCue.descriptor.clipName,
+        blockCue.mirrorForSouthpaw,
+        blockCue.descriptor.mixamoClipName,
+      );
+      const blockDuration = blockClip?.duration ?? 0.42;
+      const blockRate = Math.max(0.1, blockCue.descriptor.timeScale * blockCue.handSpeedScalar);
+      const blockLock = Math.max(0.22, Math.min(0.72, blockDuration * 0.72 / blockRate));
+      defender.busyUntil = this.simTime + blockLock;
+      defender.lockedAnimUntil = this.simTime + blockLock;
+      this.playCue(defender, blockCue, true);
       this.sound.playImpact("blocked");
       this.excitement = Math.min(1, this.excitement + 0.12);
     } else {
@@ -629,13 +835,14 @@ export class BoxingMatchEngine {
       }
     }
 
-    const pair = resolveSynchronizedExchange({
-      attackerProfile: attacker.profile,
-      receiverProfile: defender.profile,
-      attackState: s.attackState,
-      outcome: outcomeCategory,
-    });
     if (outcomeCategory !== "blocked") {
+      const pair = resolveSynchronizedExchange({
+        attackerProfile: attacker.profile,
+        receiverProfile: defender.profile,
+        attackState: s.attackState,
+        outcome: outcomeCategory,
+        attackerTargetIsBody: s.isBody,
+      });
       defender.busyUntil = this.simTime + 0.34;
       defender.lockedAnimUntil = this.simTime + 0.36;
       this.playCue(defender, pair.receiverCue, true);
@@ -817,6 +1024,22 @@ export class BoxingMatchEngine {
       cpu.aiNextThinkAt = this.simTime + reactionInterval * (0.8 + Math.random() * 0.5);
       if (Math.random() < 0.3) cpu.aiStrafeDir = -cpu.aiStrafeDir;
 
+      // The CPU telegraphs its own intended upper-body target. It also reads
+      // the player's held target and sometimes closes the matching guard zone.
+      const aimZones: UpperBodyZone[] =
+        style === "swarmer"
+          ? ["ribs_left", "ribs_right", "solar_plexus", "face_left", "face_right"]
+          : style === "slugger"
+            ? ["face_left", "face_right", "ribs_left", "solar_plexus"]
+            : ["face_left", "face_right", "ribs_left", "ribs_right"];
+      cpu.targetZone = aimZones[Math.floor(Math.random() * aimZones.length)];
+      if (this.playerAutoAttackZone && Math.random() < 0.28 + cpu.attrs.reflexVision / 210) {
+        cpu.guardZones = [this.playerAutoAttackZone];
+        cpu.aiGuardUntil = this.simTime + reactionInterval * 1.2;
+      } else if (this.simTime >= cpu.aiGuardUntil) {
+        cpu.guardZones = [];
+      }
+
       const playerAttacking = this.activeStrike?.attackerSide === "player";
       if (playerAttacking && Math.random() < 0.35 + (cpu.attrs.evasionSlip / 300)) {
         const defMove: AttackActionKey =
@@ -873,6 +1096,7 @@ export class BoxingMatchEngine {
 
     const mag = Math.hypot(this.moveInputX, this.moveInputZ);
     const speed = (1.75 + (p.attrs.footwork / 100) * 0.95) * (this.guardHeld ? 0.62 : 1.0);
+    let assistedMoveState: CombatStateName | null = null;
 
     const toCpu = new THREE.Vector3().subVectors(c.pos, p.pos).setY(0);
     const fwd = toCpu.lengthSq() > 1e-4 ? toCpu.normalize() : new THREE.Vector3(0, 0, -1);
@@ -883,6 +1107,22 @@ export class BoxingMatchEngine {
       const nz = THREE.MathUtils.clamp(this.moveInputZ, -1, 1);
       p.pos.addScaledVector(fwd, -nz * speed * dt);
       p.pos.addScaledVector(right, nx * speed * dt);
+    } else if (this.playerMovementAssist && !this.guardHeld) {
+      // Assist handles distance and light circling; manual footwork always overrides it.
+      const style = p.profile.fightingStyle;
+      const preferred = style === "out_boxer" ? 1.52 : style === "swarmer" ? 1.08 : style === "slugger" ? 1.24 : 1.32;
+      const autoSpeed = speed * 0.42;
+      const distance = p.pos.distanceTo(c.pos);
+      if (distance > preferred + 0.16) {
+        p.pos.addScaledVector(fwd, autoSpeed * dt);
+        assistedMoveState = "moving_forward";
+      } else if (distance < preferred - 0.2) {
+        p.pos.addScaledVector(fwd, -autoSpeed * 0.8 * dt);
+        assistedMoveState = "moving_back";
+      } else {
+        p.pos.addScaledVector(right, p.aiStrafeDir * autoSpeed * 0.16 * dt);
+        assistedMoveState = p.aiStrafeDir > 0 ? "strafing_right" : "strafing_left";
+      }
     }
 
     // Resolve body-to-body spacing so fighters never overlap inside same hitbox
@@ -901,15 +1141,17 @@ export class BoxingMatchEngine {
     if (this.simTime >= p.lockedAnimUntil) {
       if (this.guardHeld && p.guard > 12) {
         this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false);
-      } else if (mag > 0.12) {
+      } else if (mag > 0.12 || assistedMoveState) {
         const st: CombatStateName =
-          Math.abs(this.moveInputZ) >= Math.abs(this.moveInputX)
-            ? this.moveInputZ < 0
-              ? "moving_forward"
-              : "moving_back"
-            : this.moveInputX > 0
-              ? "strafing_right"
-              : "strafing_left";
+          mag > 0.12
+            ? Math.abs(this.moveInputZ) >= Math.abs(this.moveInputX)
+              ? this.moveInputZ < 0
+                ? "moving_forward"
+                : "moving_back"
+              : this.moveInputX > 0
+                ? "strafing_right"
+                : "strafing_left"
+            : assistedMoveState!;
         this.playCue(p, resolveFighterClip(p.profile, st, p.attrs.handSpeed), false);
       } else {
         this.playCue(
@@ -1022,6 +1264,7 @@ export class BoxingMatchEngine {
       if (this.phase === "fighting") {
         this.updatePlayerMovement(clampedDt);
         this.updateCpuAi(clampedDt);
+        this.updatePlayerAutoAttack();
       }
 
       if (this.clockSec <= 0 && this.phase === "fighting") {
@@ -1044,6 +1287,11 @@ export class BoxingMatchEngine {
   getHudSnapshot(): HudSnapshot {
     return {
       phase: this.phase,
+      playerTargetZone: this.player.targetZone,
+      cpuTargetZone: this.cpu.targetZone,
+      playerGuardZones: [...this.player.guardZones],
+      cpuGuardZones: this.simTime < this.cpu.aiGuardUntil ? [...this.cpu.guardZones] : [],
+      movementAssist: this.playerMovementAssist,
       round: this.round,
       maxRounds: this.setup.roundsScheduled,
       clockSec: this.clockSec,

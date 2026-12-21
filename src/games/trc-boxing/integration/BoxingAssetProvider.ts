@@ -46,17 +46,15 @@ export const trcProductionAssetProvider: BoxingAssetProvider = {
       baseModelUrl:
         gender === "female"
           ? "/assets/boxing/characters/boxer_female_base.glb"
-          : "/assets/boxing/characters/boxer-rigged.glb",
-      // The uploaded male GLB is a single atlas-textured Mixamo-compatible rig.
-      // Skip legacy modular attachments until this model’s attachment points are verified.
+          : "/assets/boxing/characters/boxer_male_ara.glb",
       hairModelUrl:
-        gender === "female" && appearance.hairId && appearance.hairId !== "none"
+        appearance.hairId && appearance.hairId !== "none" &&
+        !(gender === "male" && appearance.hairId === "cornrows")
           ? HAIR_MODEL_MAP[appearance.hairId] ?? null
           : null,
-      glovesPackUrl:
-        gender === "female" ? "/assets/boxing/cosmetics/gloves_pack.glb" : null,
+      glovesPackUrl: "/assets/boxing/cosmetics/gloves_pack.glb",
       entranceRobeUrl:
-        gender === "female" && appearance.entranceOutfit === "royal_robe"
+        appearance.entranceOutfit === "royal_robe"
           ? "/assets/boxing/cosmetics/entrance_robe.glb"
           : null,
       coreClipsUrl: "/assets/boxing/animations/boxing_core_clips.glb",

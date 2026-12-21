@@ -1,6 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { CLIP_CATALOGUE, mirrorClipForSouthpaw } from "./AnimationCatalogue";
+import {
+  CLIP_CATALOGUE,
+  MIXAMO_EXPECTED_CLIP_COUNT,
+  MIXAMO_PACK_ID,
+  mixamoMappedClipNames,
+  mirrorClipForSouthpaw,
+} from "./AnimationCatalogue";
 import { missingCatalogueClipNames } from "./ClipLibraryLoader";
 import {
   ALL_SUPPORTED_MOVES,
@@ -50,6 +56,128 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     expect(ALL_SUPPORTED_MOVES.length).toBeGreaterThanOrEqual(35);
   });
 
+  it("maps punches, defence, hit reactions, knockdowns and recovery to real Mixamo pack IDs", () => {
+    expect(MIXAMO_PACK_ID).toBe("trc-boxing-mixamo");
+    expect(MIXAMO_EXPECTED_CLIP_COUNT).toBe(104);
+    const mapped = mixamoMappedClipNames();
+    expect(mapped.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(mapped).size).toBe(mapped.length);
+
+    for (const key of [
+      "jab_fast",
+      "jab_snap",
+      "hook_left",
+      "hook_right",
+      "uppercut_right",
+      "body_hook_left",
+      "body_hook_right",
+      "punch_combo",
+      "guard_ara",
+      "guard_m2m",
+      "block_high_center",
+      "block_low_center",
+      "block_high_left",
+      "block_high_right",
+      "block_low_left",
+      "block_low_right",
+      "combo_body_long",
+      "combo_body_medium",
+      "combo_body_short",
+      "combo_head_long",
+      "combo_head_medium",
+      "combo_head_short",
+      "body_jab_long",
+      "celebration_backflip",
+      "celebration_bboy_hip_hop_move",
+      "celebration_house_dancing",
+      "celebration_moonwalk",
+      "celebration_robot_hip_hop_dance",
+      "celebration_silly_dancing",
+      "celebration_tai_chi_dance",
+      "pivot_left",
+      "pivot_right",
+      "hit_head",
+      "hit_left",
+      "hit_right",
+      "hit_body",
+      "hit_knockback",
+      "knockdown",
+      "get_up",
+      "recovery_shakeoff",
+    ]) {
+      expect(CLIP_CATALOGUE[key]?.mixamoClipName, key).toMatch(/^trc-boxing-mixamo\//);
+    }
+
+    // The supplied pack has Jab-Cross combinations rather than a clean standalone
+    // cross, and advance/retreat dodges rather than left/right slips. Keep the
+    // existing dedicated controls for those actions instead of showing a mismatch.
+    expect(CLIP_CATALOGUE.cross_straight.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.cross_power.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.slip_left.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.slip_right.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.retreat_dodge.mixamoClipName).toBe("trc-boxing-mixamo/boxing_dadge_retreat");
+    expect(CLIP_CATALOGUE.jab_fast.mixamoClipName).toBe("trc-boxing-mixamo/long_head_jab");
+    expect(CLIP_CATALOGUE.guard_ara.mixamoClipName).toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
+    expect(CLIP_CATALOGUE.block_high_center.mixamoClipName).toBe("trc-boxing-mixamo/high_center_block");
+    expect(CLIP_CATALOGUE.block_low_center.mixamoClipName).toBe("trc-boxing-mixamo/low_center_block");
+    expect(CLIP_CATALOGUE.knockdown.mixamoClipName).toBe("trc-boxing-mixamo/knocked_out_falling_on_back");
+    expect(CLIP_CATALOGUE.get_up.mixamoClipName).toBe("trc-boxing-mixamo/getting_up_from_back");
+  });
+
+  it("uses the resolved Mixamo clip duration and playback rate for contact timing", () => {
+    const profile = { fightingStyle: "out_boxer" as const, stance: "orthodox" as const, equippedTechniques: [] as string[] };
+    const legacyTiming = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_jab",
+      outcome: "clean_hit",
+      attackerHandSpeed: 70,
+    });
+    const mixamoTiming = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_jab",
+      outcome: "clean_hit",
+      attackerHandSpeed: 70,
+      attackerClipDurationSec: 1.2,
+      attackerClipIsMixamo: true,
+    });
+
+    expect(mixamoTiming.attackerCue.descriptor.mixamoImpactFraction).toBe(0.47);
+    expect(mixamoTiming.impactDelayMs).toBeGreaterThan(legacyTiming.impactDelayMs);
+    expect(mixamoTiming.impactDelayMs).toBeGreaterThan(300);
+    expect(mixamoTiming.impactDelayMs).toBeLessThan(500);
+  });
+
+  it("plays body reactions for aimed ribs/body combinations and uppercuts", () => {
+    const profile = { fightingStyle: "slugger" as const, stance: "orthodox" as const, equippedTechniques: [] as string[] };
+    const combo = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_combo_body_long",
+      outcome: "heavy_hit",
+      attackerTargetIsBody: true,
+    });
+    const uppercut = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_uppercut_right",
+      outcome: "clean_hit",
+      attackerTargetIsBody: true,
+    });
+    const head = resolveSynchronizedExchange({
+      attackerProfile: profile,
+      receiverProfile: profile,
+      attackState: "attack_uppercut_right",
+      outcome: "heavy_hit",
+      attackerTargetIsBody: false,
+    });
+
+    expect(combo.receiverCue.descriptor.clipName).toBe("m2m_hit_chest");
+    expect(uppercut.receiverCue.descriptor.clipName).toBe("m2m_hit_chest");
+    expect(head.receiverCue.descriptor.clipName).toBe("m2m_hit_knockback");
+  });
+
   it("validates that all registered boxing clips exist in the selected animation pack", () => {
     const core = Object.values(CLIP_CATALOGUE)
       .filter((entry) => entry.pack === "core")
@@ -96,6 +224,19 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "pivoting_right",
       "retreating",
       "guarding",
+      "blocking_high",
+      "blocking_low",
+      "blocking_high_left",
+      "blocking_high_right",
+      "blocking_low_left",
+      "blocking_low_right",
+      "attack_combo_body_long",
+      "attack_combo_body_medium",
+      "attack_combo_body_short",
+      "attack_combo_head_long",
+      "attack_combo_head_medium",
+      "attack_combo_head_short",
+      "attack_body_jab_long",
       "slipping_left",
       "slipping_right",
       "bobbing",
