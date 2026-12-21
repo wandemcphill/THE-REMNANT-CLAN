@@ -125,9 +125,11 @@ export function TraderOrdersClient({
   const [ratingCommentByOrder, setRatingCommentByOrder] = useState<Record<string, string>>({});
   const [signedViewerUrl, setSignedViewerUrl] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(0);
+  const [siteOrigin, setSiteOrigin] = useState("");
 
   useEffect(() => {
     setNowMs(Date.now());
+    setSiteOrigin(window.location.origin);
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
@@ -482,7 +484,7 @@ export function TraderOrdersClient({
               || (order.status === "payment_pending" && Boolean(order.payment_window_expires_at) && nowMs >= disputeAvailableAt))
             : customerCanDispute(order.status);
           const disputeWaitMs = Math.max(0, disputeAvailableAt - nowMs);
-          const orderUrl = (typeof window === "undefined" ? "" : window.location.origin) + "/marketplace/orders#order-" + order.id;
+          const orderUrl = siteOrigin + "/marketplace/orders#order-" + order.id;
           const whatsappMessage = order.direction === "user_buys"
             ? "Hello " + customer.label + ", I have received your order to BUY " +
               formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
