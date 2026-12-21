@@ -720,6 +720,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
                 <span className="text-amber-200">You aim: {hud.playerTargetZone.replaceAll("_", " ")}</span>
                 <span className="text-rose-300">Opponent aims: {hud.cpuTargetZone.replaceAll("_", " ")}</span>
                 <span className="text-sky-300">Your guard: {hud.playerGuardZones.length ? hud.playerGuardZones.map((z) => z.replaceAll("_", " ")).join(", ") : "open"}</span>
+                <span className="text-cyan-300">Opponent guard: {hud.cpuGuardZones.length ? hud.cpuGuardZones.map((z) => z.replaceAll("_", " ")).join(", ") : "open"}</span>
               </div>
             </div>
             <button
