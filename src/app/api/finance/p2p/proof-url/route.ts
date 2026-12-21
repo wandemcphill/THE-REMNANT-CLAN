@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 const BUCKET = "trc-trader-kyc";
 const TTL_SECONDS = 120;
 const SAFE_P2P_PATH =
-  /^p2p\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:fiat|coin)-[0-9a-f-]+\.(?:webp|pdf)$/i;
+  /^p2p\/([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:fiat|coin|dispute)-[0-9a-f-]+\.(?:webp|pdf)$/i;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
