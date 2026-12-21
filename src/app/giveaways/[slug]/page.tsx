@@ -26,6 +26,9 @@ export default async function SponsoredGiveawayDetailPage({ params }: { params: 
     currentUser = (profile as Profile | null) ?? null;
     entries = ownEntries || [];
   }
-  const { data: winners } = await db.from("trc_sponsored_giveaway_public_winners").select("*").eq("giveaway_id", giveaway.id).order("winner_number");
-  return <PageFrame><SponsoredGiveawaysSection currentUser={currentUser} giveaways={[giveaway]} entries={entries} winners={winners || []}/></PageFrame>;
+  const [{ data: winners }, { data: leaderboard }] = await Promise.all([
+    db.from("trc_sponsored_giveaway_public_winners").select("*").eq("giveaway_id", giveaway.id).order("winner_number"),
+    db.from("trc_giveaway_gifter_leaderboard").select("*").limit(20),
+  ]);
+  return <PageFrame><SponsoredGiveawaysSection currentUser={currentUser} giveaways={[giveaway]} entries={entries} winners={winners || []} leaderboard={leaderboard || []}/></PageFrame>;
 }
