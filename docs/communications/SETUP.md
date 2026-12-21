@@ -42,41 +42,17 @@ Complete in order. Leave test mode on until every channel you intend to use has 
 - [ ] Smoke (allowlist only, test mode on): enqueue one WhatsApp template → worker → row `sent` with provider message id → status webhook advances to `delivered` / `read` or `failed`.
 - [ ] Inbound STOP: send `STOP` from a verified number → WhatsApp channel opt-out only (not SMS).
 
-### C. SMS — Termii **or** Africa's Talking
+### C. SMS — intentionally inactive for this rollout
 
-Pick one primary provider via `TRC_SMS_PROVIDER` (`termii` default, or `africastalking`).
+Do not configure Termii or Africa's Talking for TRC at this stage. Leave all TRC SMS provider keys and sender ID values unset. Fliptrybe's sender ID is not available for TRC because the brands are separate. Phone verification OTP remains SMS-based and will not work until TRC has its own approved SMS route or a separately implemented email-OTP flow.
 
-**Shared host env**
+### D. Primary external channel — Resend + Svix (email)
 
-- [ ] `TRC_SMS_PROVIDER=termii` or `africastalking`
-- [ ] `TRC_SMS_API_KEY`, `TRC_SMS_SENDER_ID` (required for either adapter)
-- [ ] If using Termii, `TRC_TERMII_BASE_URL` is the exact account-specific HTTPS Base URL shown under Termii Dashboard → Settings → API token (do not guess the region URL).
-
-**Termii**
-
-- [ ] Sender ID `TRC` is approved/active in the Termii account and `TRC_SMS_SENDER_ID=TRC`.
-- [ ] `TRC_TERMII_WEBHOOK_SECRET` matches the Termii dashboard webhook signing secret.
-- [ ] Delivery / inbound webhook URL: `https://<your-app>/api/communications/webhooks/termii`.
-- [ ] Signature header `X-Termii-Signature` is HMAC-SHA512 of the raw body (implemented in `provider-guards.mjs`).
-- [ ] Confirm OTP / non-marketing sends use Termii channel `dnd`; sponsor marketing uses `generic`.
-
-**Africa's Talking**
-
-- [ ] `TRC_AT_USERNAME` set (adapter stays unconfigured without both API key and username).
-- [ ] `TRC_AT_WEBHOOK_SECRET` — path segment secret (AT does not sign callbacks).
-- [ ] Incoming-message and delivery callbacks: `https://<your-app>/api/communications/webhooks/africastalking/<TRC_AT_WEBHOOK_SECRET>`.
-- [ ] Acceptance rule understood: HTTP 201 plus recipient status `100` / `101` / `102` only.
-
-**SMS smoke**
-
-- [ ] Allowlist OTP or transactional SMS → `sent` with provider message id → delivery webhook updates row.
-- [ ] Inbound STOP → SMS channel opt-out only (not WhatsApp).
-
-### D. Resend + Svix (email)
-
-- [ ] Host env: `RESEND_API_KEY`, `TRC_FROM_EMAIL` (verified domain/from in Resend; code falls back to `The Remnant Clan <live@theremnantclan.com>` only if `TRC_FROM_EMAIL` is empty — still configure a verified from for production).
+- [ ] Verify a domain you own/control in Resend (a dedicated transactional subdomain is suitable); wait until it is marked Verified.
+- [ ] Create a send-only Resend API key, restricted to the verified domain where possible.
+- [ ] Host env: `RESEND_API_KEY` and `TRC_FROM_EMAIL`, for example `The Remnant Clan <notifications@your-verified-domain>`. The adapter fails closed when either is missing; there is no default/fallback sender.
 - [ ] Resend webhook endpoint: `https://<your-app>/api/communications/webhooks/resend`.
-- [ ] Copy the Svix signing secret into `RESEND_WEBHOOK_SECRET` (usually `whsec_…`). Headers used: `svix-id`, `svix-timestamp`, `svix-signature`.
+- [ ] Copy the signing secret from the Resend webhook details into `RESEND_WEBHOOK_SECRET` (often prefixed `whsec_…`). Headers used: `svix-id`, `svix-timestamp`, `svix-signature`. Never invent this value or paste it into source control or chat.
 - [ ] Subscribe at least to `email.delivered`, `email.bounced`, `email.complained`.
 - [ ] Smoke: allowlist email → `sent` with Resend id → `email.delivered` marks `delivered`; bounce/complaint marks permanent `failed` (complaint also opts out email).
 
