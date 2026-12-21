@@ -167,6 +167,29 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     router.refresh();
   }
 
+  async function transferOBA() {
+    if (!admin || !obaEmail.trim()) return;
+    const campaign=giveaways.find(g=>g.slug==="oba-nimlan-50000-trc-sponsored-giveaway");
+    if (!campaign) { setError("The OBA NIMLAN campaign is not available to prepare yet."); return; }
+    if (!window.confirm("Transfer 50,000 TRC Coin from your admin wallet to OBA NIMLAN, then prepare her giveaway for funding from her own wallet?")) return;
+    setBusy(true); setError(""); setMessage("");
+    const {data,error:rpcError}=await (createClient() as any).rpc("trc_sponsored_giveaway_transfer_admin_to_sponsor",{p_giveaway_id:campaign.id,p_sponsor_email:obaEmail.trim()});
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    setMessage("50,000 TRC Coin transferred from the admin wallet to OBA NIMLAN. Her giveaway is now waiting for her to fund it from her own TRC wallet.");
+    router.refresh();
+  }
+
+  async function fundExisting(id:string) {
+    if (!currentUser) return;
+    setBusy(true); setError(""); setMessage("");
+    const {data,error:rpcError}=await (createClient() as any).rpc("trc_sponsored_giveaway_fund_existing",{p_giveaway_id:id});
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    setMessage("Your 50,000 TRC Coin sponsorship has been transferred into the giveaway reserve. The giveaway is now live.");
+    router.refresh();
+  }
+
   async function inviteOba(e:React.FormEvent) {
     e.preventDefault(); if (!admin) return;
     setBusy(true); setError(""); setMessage("");
@@ -262,6 +285,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Entries</div><div className="text-sm font-black text-white">{count}</div><div className="text-[10px] text-zinc-500">Unique TRC IDs</div></div>
             </div>
             {admin && g.status==="pending_review" ? <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={()=>review(g.id,true)} className="trc-gold-btn min-h-10 rounded-lg px-4 text-xs">Approve and open</button><button disabled={busy} onClick={()=>review(g.id,false)} className="trc-btn-quiet min-h-10 rounded-lg px-4 text-xs">Reject and refund</button></div> : null}
+            {g.status==="draft" && currentUser && g.sponsor_user_id===currentUser.id ? <button type="button" disabled={busy} onClick={()=>fundExisting(g.id)} className="trc-gold-btn min-h-11 w-full rounded-lg text-xs sm:w-auto sm:px-6">Fund {format(g.prize_pool)} TRC Coin & publish giveaway</button> : null}
             {g.status==="pending_review" && !admin ? <div className="text-xs text-amber-200">Awaiting TRC admin review. Your sponsorship is reserved.</div> : null}
             {g.status==="open" && !entered.has(g.id) ? <div className="space-y-2">
               {g.follow_required ? <label className="flex items-start gap-2 rounded-lg border border-amber-400/20 p-3 text-xs text-zinc-200"><input type="checkbox" checked={!!followConfirmed[g.id]} onChange={e=>setFollowConfirmed(v=>({...v,[g.id]:e.target.checked}))} className="mt-0.5"/> I have followed the sponsor account and understand that my prize will not be paid unless the follow requirement is verified.</label> : null}
@@ -312,6 +336,11 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       <button disabled={busy||!obaEmail.trim()} className="trc-gold-btn min-h-10 rounded-lg px-4 text-xs">Send secure account invitation</button>
       <p className="text-[11px] text-zinc-400 sm:col-span-2">No password is needed here. The invitation lets her set her own password through TRC's secure sign-up flow.</p>
     </form> : null}
+    {admin && giveaways.some(g=>g.slug==="oba-nimlan-50000-trc-sponsored-giveaway" && g.funding_source==="platform_cash" && g.status==="draft") ? <div className="rounded-xl border border-amber-400/20 p-4">
+      <div className="text-xs font-bold text-white">Transfer OBA's first sponsorship from the admin wallet</div>
+      <p className="mt-1 text-[11px] text-zinc-400">After OBA accepts her invitation and her TRC account is created, enter the same email and transfer 50,000 TRC Coin to her ordinary wallet. She then funds and publishes the giveaway herself.</p>
+      <button type="button" disabled={busy||!obaEmail.trim()} onClick={transferOBA} className="trc-gold-btn mt-3 min-h-10 rounded-lg px-4 text-xs">Transfer 50,000 TRC Coin to OBA</button>
+    </div> : null}
     {admin ? <form onSubmit={recordExternalGift} className="grid gap-2 rounded-xl border border-white/10 p-4 sm:grid-cols-4">
       <div className="text-xs font-bold text-white sm:col-span-4">Record a non-coin giveaway for the gifter leaderboard</div>
       <input required value={externalSponsor} onChange={e=>setExternalSponsor(e.target.value)} placeholder="Sponsor name" className="trc-field"/>
