@@ -22,6 +22,7 @@ export interface EngineCallbacks {
   onTargetSelect?: (zone: PenaltyZone) => void;
   onPhaseChange?: (phase: MatchPhase) => void;
   onStatusTick?: (snapshot: EngineSnapshot) => void;
+  onFatalError?: (error: Error) => void;
 }
 
 export class PenaltyClashEngine {
@@ -40,6 +41,7 @@ export class PenaltyClashEngine {
   private timerId: number | null = null;
   private lastTimestamp = 0;
   private paused = false;
+  private failed = false;
   private lastStatusEmit = 0;
   private disposed = false;
 
@@ -78,6 +80,7 @@ export class PenaltyClashEngine {
     dom.addEventListener('pointermove', this.handlePointerMove);
     dom.addEventListener('pointerdown', this.handlePointerDown);
     dom.addEventListener('pointerleave', this.handlePointerLeave);
+    dom.addEventListener('webglcontextlost', this.handleContextLost);
 
     this.resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -142,6 +145,23 @@ export class PenaltyClashEngine {
     this.built.renderer.domElement.style.cursor = 'default';
   };
 
+  private readonly handleContextLost = (event: Event): void => {
+    event.preventDefault();
+    this.fail(new Error('The stadium graphics context was lost. Retry the 3D scene to continue.'));
+  };
+
+  private fail(error: unknown): void {
+    if (this.disposed || this.failed) return;
+    this.failed = true;
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    if (this.timerId !== null) clearTimeout(this.timerId);
+    this.rafId = null;
+    this.timerId = null;
+    const safeError = error instanceof Error ? error : new Error('The 3D stadium stopped unexpectedly.');
+    console.error('[PenaltyClash] 3D scene stopped:', safeError);
+    this.callbacks.onFatalError?.(safeError);
+  }
+
   /** A hidden tab renders nothing: stop the loop (and its software-GL timers) and resume cleanly when visible. */
   private readonly handleVisibility = (): void => {
     if (this.disposed) return;
@@ -160,61 +180,80 @@ export class PenaltyClashEngine {
   };
 
   private scheduleNextFrame(): void {
-    if (this.disposed || this.paused) return;
-    if (this.built.isSoftwareGl) {
-      // Software-GL friendly pacing so main thread stays responsive for clicks and headless inspection
-      this.afterSoftwareDraw(() => {
-        if (this.disposed || this.paused) return;
-        this.timerId = window.setTimeout(() => {
-          this.rafId = requestAnimationFrame(this.tick);
-        }, 72);
-      });
-    } else {
-      this.rafId = requestAnimationFrame(this.tick);
+    if (this.disposed || this.paused || this.failed) return;
+    try {
+      if (this.built.isSoftwareGl) {
+        // Software-GL friendly pacing so main thread stays responsive for clicks and headless inspection.
+        this.afterSoftwareDraw(() => {
+          if (this.disposed || this.paused || this.failed) return;
+          this.timerId = window.setTimeout(() => {
+            if (!this.disposed && !this.paused && !this.failed) {
+              this.rafId = requestAnimationFrame(this.tick);
+            }
+          }, 72);
+        });
+      } else {
+        this.rafId = requestAnimationFrame(this.tick);
+      }
+    } catch (error) {
+      this.fail(error);
     }
   }
 
   private afterSoftwareDraw(cb: () => void): void {
-    const gl = this.built.renderer.getContext() as WebGL2RenderingContext;
-    if (typeof gl.fenceSync === 'function') {
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (sync) {
-        gl.flush();
-        const poll = () => {
-          if (this.disposed) {
-            gl.deleteSync(sync);
-            return;
-          }
-          const status = gl.clientWaitSync(sync, 0, 0);
-          if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) {
-            gl.deleteSync(sync);
-            cb();
-          } else {
-            window.setTimeout(poll, 16);
-          }
-        };
-        window.setTimeout(poll, 8);
-        return;
+    try {
+      const gl = this.built.renderer.getContext() as WebGL2RenderingContext;
+      if (typeof gl.fenceSync === 'function') {
+        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (sync) {
+          gl.flush();
+          const poll = () => {
+            if (this.disposed || this.failed) {
+              try { gl.deleteSync(sync); } catch { /* context may already be lost */ }
+              return;
+            }
+            try {
+              const status = gl.clientWaitSync(sync, 0, 0);
+              if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) {
+                gl.deleteSync(sync);
+                cb();
+              } else {
+                window.setTimeout(poll, 16);
+              }
+            } catch (error) {
+              try { gl.deleteSync(sync); } catch { /* context may already be lost */ }
+              this.fail(error);
+            }
+          };
+          window.setTimeout(poll, 8);
+          return;
+        }
       }
+      cb();
+    } catch (error) {
+      this.fail(error);
     }
-    cb();
   }
 
   private readonly tick = (now: number): void => {
-    if (this.disposed) return;
-    const maxStep = this.built.isSoftwareGl ? 0.25 : 0.05;
-    const dt = Math.min(maxStep, Math.max(0.001, (now - this.lastTimestamp) / 1000));
-    this.lastTimestamp = now;
+    if (this.disposed || this.failed) return;
+    try {
+      const maxStep = this.built.isSoftwareGl ? 0.25 : 0.05;
+      const dt = Math.min(maxStep, Math.max(0.001, (now - this.lastTimestamp) / 1000));
+      this.lastTimestamp = now;
 
-    const snapshot = this.animator.update(dt, this.currentData);
-    this.built.renderFrame();
+      const snapshot = this.animator.update(dt, this.currentData);
+      this.built.renderFrame();
 
-    if (now - this.lastStatusEmit >= 200) {
-      this.lastStatusEmit = now;
-      this.callbacks.onStatusTick?.(snapshot);
+      if (now - this.lastStatusEmit >= 200) {
+        this.lastStatusEmit = now;
+        this.callbacks.onStatusTick?.(snapshot);
+      }
+
+      this.scheduleNextFrame();
+    } catch (error) {
+      this.fail(error);
     }
-
-    this.scheduleNextFrame();
   };
 
   public dispose(): void {
@@ -227,6 +266,7 @@ export class PenaltyClashEngine {
     dom.removeEventListener('pointermove', this.handlePointerMove);
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     dom.removeEventListener('pointerleave', this.handlePointerLeave);
+    dom.removeEventListener('webglcontextlost', this.handleContextLost);
 
     this.resizeObserver.disconnect();
     this.audio.dispose();
