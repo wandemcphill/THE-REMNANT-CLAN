@@ -1059,6 +1059,7 @@ export class BoxingMatchEngine {
 
     const mag = Math.hypot(this.moveInputX, this.moveInputZ);
     const speed = (1.75 + (p.attrs.footwork / 100) * 0.95) * (this.guardHeld ? 0.62 : 1.0);
+    let assistedMoveState: CombatStateName | null = null;
 
     const toCpu = new THREE.Vector3().subVectors(c.pos, p.pos).setY(0);
     const fwd = toCpu.lengthSq() > 1e-4 ? toCpu.normalize() : new THREE.Vector3(0, 0, -1);
@@ -1075,9 +1076,16 @@ export class BoxingMatchEngine {
       const preferred = style === "out_boxer" ? 1.52 : style === "swarmer" ? 1.08 : style === "slugger" ? 1.24 : 1.32;
       const autoSpeed = speed * 0.42;
       const distance = p.pos.distanceTo(c.pos);
-      if (distance > preferred + 0.16) p.pos.addScaledVector(fwd, autoSpeed * dt);
-      else if (distance < preferred - 0.2) p.pos.addScaledVector(fwd, -autoSpeed * 0.8 * dt);
-      else p.pos.addScaledVector(right, p.aiStrafeDir * autoSpeed * 0.16 * dt);
+      if (distance > preferred + 0.16) {
+        p.pos.addScaledVector(fwd, autoSpeed * dt);
+        assistedMoveState = "moving_forward";
+      } else if (distance < preferred - 0.2) {
+        p.pos.addScaledVector(fwd, -autoSpeed * 0.8 * dt);
+        assistedMoveState = "moving_back";
+      } else {
+        p.pos.addScaledVector(right, p.aiStrafeDir * autoSpeed * 0.16 * dt);
+        assistedMoveState = p.aiStrafeDir > 0 ? "strafing_right" : "strafing_left";
+      }
     }
 
     // Resolve body-to-body spacing so fighters never overlap inside same hitbox
@@ -1096,15 +1104,17 @@ export class BoxingMatchEngine {
     if (this.simTime >= p.lockedAnimUntil) {
       if (this.guardHeld && p.guard > 12) {
         this.playCue(p, resolveFighterClip(p.profile, "guarding", p.attrs.handSpeed), false);
-      } else if (mag > 0.12) {
+      } else if (mag > 0.12 || assistedMoveState) {
         const st: CombatStateName =
-          Math.abs(this.moveInputZ) >= Math.abs(this.moveInputX)
-            ? this.moveInputZ < 0
-              ? "moving_forward"
-              : "moving_back"
-            : this.moveInputX > 0
-              ? "strafing_right"
-              : "strafing_left";
+          mag > 0.12
+            ? Math.abs(this.moveInputZ) >= Math.abs(this.moveInputX)
+              ? this.moveInputZ < 0
+                ? "moving_forward"
+                : "moving_back"
+              : this.moveInputX > 0
+                ? "strafing_right"
+                : "strafing_left"
+            : assistedMoveState!;
         this.playCue(p, resolveFighterClip(p.profile, st, p.attrs.handSpeed), false);
       } else {
         this.playCue(
