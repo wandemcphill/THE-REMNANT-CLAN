@@ -60,7 +60,7 @@ unlocks priced at 500 TRC each. A member can equip an owned victory animation
 to each fighter. Both the Memory and Supabase stores validate the celebration
 inventory before allowing an equip change.
 
-Migration `20261392_trc_boxing_skills_and_celebrations.sql` seeds the shop
+Migration `20261221014511_trc_boxing_skills_and_celebrations.sql` seeds the shop
 catalogue and updates the existing premium-move/celebration prices. Purchases
 continue through the existing server-authoritative, idempotent shop RPC.
 The normal shop feature gates remain in place; this migration does not turn on
