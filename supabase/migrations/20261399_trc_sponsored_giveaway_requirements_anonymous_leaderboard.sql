@@ -368,7 +368,7 @@ create or replace view public.trc_sponsored_giveaway_public as
  from public.trc_sponsored_giveaways
  where status in ('open','paused','drawing','completed');
 create or replace view public.trc_sponsored_giveaway_public_winners as
- select id,giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status
+ select giveaway_id,winner_trc_id,winner_number,prize_amount,selected_at,payout_status,id
  from public.trc_sponsored_giveaway_winners;
 
 revoke all on function public.trc_sponsored_giveaway_create(jsonb) from public,anon;
