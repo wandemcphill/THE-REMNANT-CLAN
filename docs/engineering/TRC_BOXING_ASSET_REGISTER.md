@@ -19,7 +19,7 @@ All assets below were inspected for exact license compatibility, commercial-use 
 
 | Runtime asset | Source | Licence | Runtime use |
 | :--- | :--- | :--- | :--- |
-| `public/assets/boxing/venue/boxing-ring-v1-lod0.glb` | [Tevy Boxing Ring](https://tevy.dev/models/boxing-ring) | CC0 1.0 | Primary ring deck, four ropes, and corner pads. Loaded with Three.js Meshopt + KTX2 support. |
+| `public/assets/boxing/venue/boxing-ring-v1-lod0.glb` | [Tevy Boxing Ring](https://tevy.dev/models/boxing-ring) | CC0 1.0 | Primary ring deck, four ropes, and corner pads. Loaded with Three.js Meshopt + KTX2 support and included in the canonical asset audit. |
 | `public/assets/boxing/venue/fight-night-stage.glb` | [3DAssets.dev Fight Night Stage](https://3dassets.dev/assets/martial-arts-dojo-and-fight-stages-fight-394bf497-starter-scene) | CC0 | Venue platform, entrance ramp, spotlights, camera crane, ring-card stand, podium, event banner and medical station. Its duplicate ring, audience blocks and static scoreboard are hidden. |
 | `public/assets/boxing/spectators/*.glb` | [3DAssets.dev Low Poly Character Figures](https://3dassets.dev/assets/low-poly-character-figures-town-plaza-cr-4d577d05-starter-scene) | CC0 1.0 | Six seated/standing/waving poses loaded and instanced across five arena tiers. Files are fetched by `scripts/assets/prepare-boxing-assets.mjs` at dev/build time. |
 

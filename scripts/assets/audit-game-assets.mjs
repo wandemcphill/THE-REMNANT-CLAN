@@ -19,6 +19,8 @@ import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 
 const ROOT = process.cwd();
 const REPORT_DIR = path.join(ROOT, 'docs', 'engineering', 'reports');
@@ -227,7 +229,10 @@ async function main() {
   const registry = loadCanonicalRegistry();
   const games = registry.TRC_GAME_INVENTORY || [];
   const assets = registry.TRC_GAME_ASSET_REGISTER || [];
-  const io = new NodeIO();
+  await MeshoptDecoder.ready;
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
   const results = [];
   const failures = [];

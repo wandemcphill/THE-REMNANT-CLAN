@@ -850,6 +850,23 @@ export const TRC_GAME_ASSET_REGISTER: readonly TrcAssetEntry[] = [
   })),
 
   {
+    id: 'boxing_ring_tevy_cc0',
+    displayName: 'Tevy Boxing Ring — LOD0',
+    category: 'stadium_3d',
+    games: ['trc-boxing'],
+    format: 'glb',
+    repoPath: 'public/assets/boxing/venue/boxing-ring-v1-lod0.glb',
+    runtimeUrl: '/assets/boxing/venue/boxing-ring-v1-lod0.glb',
+    expectedConsumer: 'src/games/trc-boxing/venue/BoxingVenueBuilder.ts',
+    licenseSource: 'Tevy Boxing Ring v1 — CC0 1.0',
+    licenseStatus: 'LICENSE_VERIFIED',
+    textureMaterialSpec: 'Meshopt-compressed GLB with KTX2/Basis PBR textures; LOD0',
+    required: true,
+    fallbackPolicy: 'Mandatory primary boxing ring; fail the asset audit if missing or invalid',
+    auditStatus: 'TRACKED',
+    lastVerifiedAt: '2026-12-21',
+  },
+  {
     id: 'boxing_fight_night_stage',
     displayName: 'TRC Boxing Fight Night Stage',
     category: 'stadium_3d',
