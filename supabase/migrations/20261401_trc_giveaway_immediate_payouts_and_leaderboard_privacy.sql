@@ -6,6 +6,14 @@ alter table public.profiles
 comment on column public.profiles.hide_from_leaderboards
   is 'When true, omit this member from public competitive and gifter leaderboard tables.';
 
+alter table public.trc_sponsored_giveaway_winners
+  add column if not exists winner_username text,
+  add column if not exists winner_display_name text;
+update public.trc_sponsored_giveaway_winners w
+set winner_username=p.username,winner_display_name=p.display_name
+from public.profiles p where p.id=w.user_id;
+grant select (winner_username,winner_display_name) on public.trc_sponsored_giveaway_winners to anon,authenticated;
+
 -- Public profile presentation only needs this switch to be queryable by leaderboard APIs.
 grant select (hide_from_leaderboards) on public.profiles to anon, authenticated;
 
@@ -131,11 +139,11 @@ begin
 
  v_rank := v_rank + 1;
  insert into public.trc_sponsored_giveaway_winners(
-   giveaway_id,user_id,winner_trc_id,draw_action_id,winner_number,
-   prize_amount,ledger_transaction_id,selected_by,payout_status
+   giveaway_id,user_id,winner_trc_id,winner_username,winner_display_name,
+   draw_action_id,winner_number,prize_amount,ledger_transaction_id,selected_by,payout_status
  ) values (
-   p_giveaway_id,v_user,v_trc_id,p_action_id,v_rank,
-   v_giveaway.prize_per_winner,null,v_uid,'pending_verification'
+   p_giveaway_id,v_user,v_trc_id,v_username,v_display_name,
+   p_action_id,v_rank,v_giveaway.prize_per_winner,null,v_uid,'pending_verification'
  ) returning id into v_winner_id;
 
  perform public.trc_coin_ensure_member_classifications(v_user);
@@ -230,12 +238,10 @@ with (security_invoker=true)
 as
  select
    w.id,w.giveaway_id,w.winner_trc_id,w.winner_number,w.prize_amount,
-   w.selected_at,w.payout_status,p.username as winner_username,
-   p.display_name as winner_display_name,g.slug as giveaway_slug,
-   g.title as giveaway_title,
+   w.selected_at,w.payout_status,w.winner_username,w.winner_display_name,
+   g.slug as giveaway_slug,g.title as giveaway_title,
    case when g.is_anonymous then 'Anonymous Sponsor' else g.sponsor_name end as sponsor_display_name
  from public.trc_sponsored_giveaway_winners w
- join public.profiles p on p.id=w.user_id
  join public.trc_sponsored_giveaways g on g.id=w.giveaway_id
  where w.payout_status='paid'
    and g.status in ('drawing','completed');
