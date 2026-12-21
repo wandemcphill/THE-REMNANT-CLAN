@@ -337,6 +337,44 @@ create or replace view public.trc_giveaway_gifter_leaderboard as
  order by sum(trc_coin_equivalent) desc;
 grant select on public.trc_giveaway_gifter_leaderboard to anon,authenticated;
 
+create unique index if not exists trc_giveaway_gifter_external_reference_uidx
+ on public.trc_giveaway_gifter_contributions(reference) where reference is not null;
+
+-- Existing recharge-card giveaway winners are automatically counted at the PIN's face value.
+create or replace function private.trg_trc_giveaway_gifter_recharge_pin()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+declare
+ v_sponsor uuid;
+ v_name text;
+ v_value numeric(24,2);
+begin
+ if new.winner_user_id is null or new.winner_user_id is not distinct from old.winner_user_id then
+   return new;
+ end if;
+ select g.created_by,coalesce(p.display_name,p.username,'TRC member')
+ into v_sponsor,v_name
+ from public.giveaways g
+ left join public.profiles p on p.id=g.created_by
+ where g.id=new.giveaway_id;
+ v_value := nullif(regexp_replace(coalesce(new.denomination,''),'[^0-9.]','','g'),'')::numeric(24,2);
+ if v_value is null or v_value<=0 then return new; end if;
+ insert into public.trc_giveaway_gifter_contributions(
+   sponsor_name,sponsor_user_id,is_anonymous,prize_type,amount_ngn,trc_coin_equivalent,
+   reference,created_by
+ ) values (
+   coalesce(v_name,'TRC member'),v_sponsor,false,'recharge_card',v_value,v_value,
+   'recharge-pin:'||new.id::text,v_sponsor
+ ) on conflict (reference) where reference is not null do nothing;
+ return new;
+end;
+$;
+
+drop trigger if exists trg_trc_giveaway_gifter_recharge_pin on public.recharge_pins;
+create trigger trg_trc_giveaway_gifter_recharge_pin
+ after update of winner_user_id on public.recharge_pins
+ for each row execute function private.trg_trc_giveaway_gifter_recharge_pin();
+
 create or replace function public.trc_giveaway_gifter_record_external(
  p_sponsor_name text,p_amount_ngn numeric,p_prize_type text,p_reference text default null,p_is_anonymous boolean default false
 )
