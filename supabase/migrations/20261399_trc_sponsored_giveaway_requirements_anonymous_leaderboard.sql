@@ -349,14 +349,14 @@ declare
  v_name text;
  v_value numeric(24,2);
 begin
- if new.winner_user_id is null or new.winner_user_id is not distinct from old.winner_user_id then
+ if new.winner_user_id is null or new.revealed_at is null or new.winner_user_id is not distinct from old.winner_user_id then
    return new;
  end if;
  select g.created_by,coalesce(p.display_name,p.username,'TRC member')
  into v_sponsor,v_name
  from public.giveaways g
  left join public.profiles p on p.id=g.created_by
- where g.id=new.giveaway_id;
+ where g.id=new.giveaway_id and g.giveaway_type='recharge_card';
  v_value := nullif(regexp_replace(coalesce(new.denomination,''),'[^0-9.]','','g'),'')::numeric(24,2);
  if v_value is null or v_value<=0 then return new; end if;
  insert into public.trc_giveaway_gifter_contributions(
@@ -380,7 +380,7 @@ select coalesce(p.display_name,p.username,'TRC member'),g.created_by,false,'rech
 from public.recharge_pins rp
 join public.giveaways g on g.id=rp.giveaway_id
 left join public.profiles p on p.id=g.created_by
-where rp.winner_user_id is not null
+where rp.winner_user_id is not null and rp.revealed_at is not null and g.giveaway_type='recharge_card'
   and nullif(regexp_replace(coalesce(rp.denomination,''),'[^0-9.]','','g'),'') is not null
   and nullif(regexp_replace(coalesce(rp.denomination,''),'[^0-9.]','','g'),'')::numeric>0
 on conflict (reference) where reference is not null do nothing;
