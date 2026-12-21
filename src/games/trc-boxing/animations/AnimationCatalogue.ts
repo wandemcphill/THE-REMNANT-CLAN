@@ -14,6 +14,8 @@ export type CombatMoveType =
   | "body_hook_right"
   | "combo"
   | "guard_high"
+  | "block_high"
+  | "block_low"
   | "slip_left"
   | "slip_right"
   | "bob_weave"
@@ -84,6 +86,8 @@ export const CLIP_CATALOGUE: Record<string, ClipDescriptor> = {
 
   guard_ara: { move: "guard_high", clipName: "ara_block", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
   guard_m2m: { move: "guard_high", clipName: "m2m_defend", mixamoClipName: mixamoClip("bouncing_fight_idle_with_guard_up"), pack: "core", loop: true, timeScale: 1.0, fadeSeconds: 0.1 },
+  block_high_center: { move: "block_high", clipName: "ara_block", mixamoClipName: mixamoClip("high_center_block"), pack: "core", loop: false, timeScale: 1.0, fadeSeconds: 0.04 },
+  block_low_center: { move: "block_low", clipName: "ara_block", mixamoClipName: mixamoClip("low_center_block"), pack: "core", loop: false, timeScale: 1.0, fadeSeconds: 0.04 },
   slip_left: { move: "slip_left", clipName: "m2m_dodge_left", mixamoClipName: mixamoClip("boxing_dodge_advance"), pack: "core", loop: false, timeScale: 1.4, fadeSeconds: 0.08 },
   slip_right: { move: "slip_right", clipName: "m2m_dodge_right", mixamoClipName: mixamoClip("boxing_dadge_retreat"), pack: "core", loop: false, timeScale: 1.4, fadeSeconds: 0.08 },
   bob_weave: { move: "bob_weave", clipName: "bx_bob_weave", pack: "core", loop: false, timeScale: 1.25, fadeSeconds: 0.1 },
