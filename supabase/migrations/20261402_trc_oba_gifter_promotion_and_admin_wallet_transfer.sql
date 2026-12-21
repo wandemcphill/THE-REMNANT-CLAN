@@ -35,18 +35,6 @@ begin
  perform public.trc_coin_ensure_member_classifications(v_uid);
  perform public.trc_coin_ensure_member_classifications(v_sponsor);
  perform set_config('trc.finance_rpc','1',true);
- v_transfer := public.trc_coin_post_transaction(jsonb_build_object(
-   'reference','oba-admin-to-sponsor:'||p_giveaway_id::text,
-   'idempotency_key','oba-admin-to-sponsor:'||p_giveaway_id::text,
-   'reason','sponsored_giveaway_admin_sponsor_transfer',
-   'source_tag','community_sponsored_giveaway',
-   'actor_user_id',v_uid,'counterparty_user_id',v_sponsor,
-   'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'sponsor_email',lower(trim(p_sponsor_email)),'sponsor_name','OBA NIMLAN'),
-   'postings',jsonb_build_array(
-     jsonb_build_object('account_code','user:'||v_uid::text||':trc_coin','amount',-v_g.prize_pool,'reason','admin_funds_oba_nimlan_sponsor_wallet'),
-     jsonb_build_object('account_code','user:'||v_sponsor::text||':trc_coin','amount',v_g.prize_pool,'reason','oba_nimlan_sponsor_wallet_credit')
-   )
- ));
  v_release := public.trc_coin_post_transaction(jsonb_build_object(
    'reference','oba-cash-seed-release:'||p_giveaway_id::text,
    'idempotency_key','oba-cash-seed-release:'||p_giveaway_id::text,
@@ -65,10 +53,22 @@ begin
    'reason','sponsored_giveaway_admin_wallet_funding',
    'source_tag','community_sponsored_giveaway',
    'actor_user_id',v_uid,
-   'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'purpose','fund OBA's member wallet through the admin wallet as instructed'),
+   'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'purpose','fund OBA member wallet through the admin wallet as instructed'),
    'postings',jsonb_build_array(
      jsonb_build_object('account_code','platform:trc_coin:treasury','amount',-v_g.prize_pool,'reason','seed_admin_wallet_for_oba_transfer'),
      jsonb_build_object('account_code','user:'||v_uid::text||':trc_coin','amount',v_g.prize_pool,'reason','credit_admin_ordinary_wallet_for_oba_transfer')
+   )
+ ));
+ v_transfer := public.trc_coin_post_transaction(jsonb_build_object(
+   'reference','oba-admin-to-sponsor:'||p_giveaway_id::text,
+   'idempotency_key','oba-admin-to-sponsor:'||p_giveaway_id::text,
+   'reason','sponsored_giveaway_admin_sponsor_transfer',
+   'source_tag','community_sponsored_giveaway',
+   'actor_user_id',v_uid,'counterparty_user_id',v_sponsor,
+   'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'sponsor_email',lower(trim(p_sponsor_email)),'sponsor_name','OBA NIMLAN'),
+   'postings',jsonb_build_array(
+     jsonb_build_object('account_code','user:'||v_uid::text||':trc_coin','amount',-v_g.prize_pool,'reason','admin_funds_oba_nimlan_sponsor_wallet'),
+     jsonb_build_object('account_code','user:'||v_sponsor::text||':trc_coin','amount',v_g.prize_pool,'reason','oba_nimlan_sponsor_wallet_credit')
    )
  ));
  update public.profiles
