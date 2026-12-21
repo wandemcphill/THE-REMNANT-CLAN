@@ -303,8 +303,8 @@ try {
   const cancelOrder = (
     await runAsAuth(buyerId, (c) =>
       c.query(
-        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5)",
-        [trcSellOffer.id, 10, 10, `trc-cxl-${randomUUID()}`, "OPay"]
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [trcSellOffer.id, 10, 10, `trc-cxl-${randomUUID()}`, "OPay", JSON.stringify({ whatsapp_number: "+2348022222222" })]
       )
     )
   ).rows[0];
