@@ -75,6 +75,8 @@ export function WalletClient({
 }: Props) {
   const router = useRouter();
   const [convertAmount, setConvertAmount] = useState("");
+  const [cashEstimateAmount,setCashEstimateAmount]=useState("1000");
+  const [sellRates,setSellRates]=useState<number[]>([]);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertNotice, setConvertNotice] = useState<string | null>(null);
   const [giftHistory, setGiftHistory] = useState<
@@ -93,6 +95,14 @@ export function WalletClient({
     }>
   >([]);
   const [giftHistoryLoaded, setGiftHistoryLoaded] = useState(false);
+
+  useEffect(() => {
+    let active=true;
+    (createClient() as any).from("trc_trader_offers").select("rate_ngn").eq("side","buy").eq("asset","trc_coin").eq("status","active").then(({data}:any)=>{
+      if(active) setSellRates((data||[]).map((row:any)=>Number(row.rate_ngn)).filter((rate:number)=>Number.isFinite(rate)&&rate>0));
+    });
+    return ()=>{active=false;};
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,6 +127,12 @@ export function WalletClient({
   const convertStorageKey = `trc:prize-convert:${currentUser.id}`;
   const classifications = summary?.classifications;
   const purchaseReturn = wholesalePurchaseReturnNotice(purchaseReturnRef, purchaseOrders);
+
+  const currentSellRates=[...sellRates].sort((a,b)=>a-b);
+  const estimateMin=currentSellRates[0] ?? null;
+  const estimateMax=currentSellRates[currentSellRates.length-1] ?? null;
+  const estimatedCashLow=estimateMin==null?null:Number(cashEstimateAmount||0)*estimateMin;
+  const estimatedCashHigh=estimateMax==null?null:Number(cashEstimateAmount||0)*estimateMax;
 
   function convertPrize() {
     if (convertingRef.current) return;
@@ -217,6 +233,21 @@ export function WalletClient({
           message={purchaseReturn.message}
         />
       ) : null}
+
+      <section className="trc-sheet rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <h2 className="text-sm font-black text-white">P2P cash-out estimator</h2>
+            <p className="mt-1 text-xs text-zinc-300">Enter the TRC Coin amount you want to sell. This estimate uses active verified trader buy rates; the exact Naira amount depends on the trader and offer you accept.</p>
+            <input type="number" min="0" step="1" value={cashEstimateAmount} onChange={e=>setCashEstimateAmount(e.target.value)} className="trc-field mt-2 w-full sm:max-w-xs" aria-label="TRC Coin amount to estimate"/>
+            {estimateMin==null ? <p className="mt-2 text-xs text-zinc-400">No active TRC Coin buy offers are available right now.</p> : <p className="mt-2 text-sm font-bold text-emerald-200">Estimated proceeds: ₦{new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(estimatedCashLow||0)} – ₦{new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(estimatedCashHigh||0)}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/marketplace/buy?asset=trc_coin" className="trc-gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">DEPOSIT / BUY</Link>
+            <Link href="/marketplace/sell?asset=trc_coin" className="trc-btn-quiet inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">WITHDRAW / SELL</Link>
+          </div>
+        </div>
+      </section>
 
       <section className="trc-sheet trc-texture-vault trc-fade-in rounded-2xl p-5 sm:p-6">
         {summaryError || !summary ? (
