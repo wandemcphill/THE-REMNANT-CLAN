@@ -59,7 +59,13 @@ export class TrcIdentityVerificationAdapter
           .maybeSingle(),
       ]);
 
-    if ((profile as { is_verified?: boolean } | null)?.is_verified) {
+    // A shared platform identity decision, when present, takes precedence over
+    // legacy profile badges. This allows a later rejection or expiry to revoke
+    // an older profile-level verification flag.
+    if (
+      !connRows?.length &&
+      (profile as { is_verified?: boolean } | null)?.is_verified
+    ) {
       return {
         userId,
         verified: true,
