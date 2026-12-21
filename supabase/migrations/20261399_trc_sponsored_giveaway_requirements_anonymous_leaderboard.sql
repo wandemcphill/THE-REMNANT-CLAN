@@ -30,7 +30,9 @@ alter table public.trc_notifications drop constraint if exists trc_notifications
 alter table public.trc_notifications add constraint trc_notifications_kind_check check (kind in (
   'gift_received','comment','like','vote','follow','entry_featured','campaign_reward',
   'competition_status','live_alert','raffle_result','arena_result','sponsor_message',
-  'communication','sponsored_giveaway_result'
+  'communication','milestone','dm_request','dm_accepted','sticker_pack_gift',
+  'challenge_invite','level_up','gifter_tier_up','box_game_winner','p2p_trade',
+  'connections','ajo','sponsored_giveaway_result'
 ));
 
 create or replace function public.trc_sponsored_giveaway_create(p_payload jsonb)
