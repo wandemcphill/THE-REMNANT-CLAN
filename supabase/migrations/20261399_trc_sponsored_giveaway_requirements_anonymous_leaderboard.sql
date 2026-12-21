@@ -1,4 +1,11 @@
 -- Sponsored giveaway requirements, winner verification, anonymous sponsorship and gifter leaderboard.
+
+-- Member-funded campaigns wait for admin approval before opening.
+alter table public.trc_sponsored_giveaways
+  drop constraint if exists trc_sponsored_giveaways_status_check;
+alter table public.trc_sponsored_giveaways
+  add constraint trc_sponsored_giveaways_status_check
+  check (status in ('draft','pending_review','open','paused','drawing','completed','cancelled'));
 alter table public.trc_sponsored_giveaways
   add column if not exists sponsor_url text,
   add column if not exists sponsor_message text not null default '',
