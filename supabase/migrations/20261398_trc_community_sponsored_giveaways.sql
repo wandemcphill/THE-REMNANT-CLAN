@@ -420,7 +420,6 @@ declare
  v_user uuid;
  v_trc_id text;
  v_rank integer;
- v_entry_count integer;
  v_txn jsonb;
  v_txn_id uuid;
 begin
@@ -434,12 +433,6 @@ begin
  if v_giveaway.status not in ('open','drawing') then raise exception 'Giveaway is not ready for winner selection'; end if;
  if v_giveaway.draw_at is not null and now() < v_giveaway.draw_at then
    raise exception 'Winner generation is scheduled for %',v_giveaway.draw_at;
- end if;
- if v_rank = 0 then
-   select count(*)::int into v_entry_count from public.trc_sponsored_giveaway_entries where giveaway_id=p_giveaway_id;
-   if v_entry_count < v_giveaway.winner_count then
-     raise exception 'Need at least % unique TRC ID entries before the first winner can be selected',v_giveaway.winner_count;
-   end if;
  end if;
  select e.user_id,p.seal_serial_code into v_user,v_trc_id
  from public.trc_sponsored_giveaway_entries e
