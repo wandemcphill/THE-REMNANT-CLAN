@@ -22,7 +22,7 @@ are attached to the hand bones.
 Keep both source ZIPs private and out of Git:
 
 - `scripts/assets/source/boxing/BOXING SKILLS.zip` — 97 source FBX clips.
-- `scripts/assets/source/boxing/CELEBRATIONS.zip` — seven post-fight celebration FBXs.
+- `scripts/assets/source/boxing/CELEBRATIONS.zip` (or the original lowercase `celebrations.zip`) — seven post-fight celebration FBXs.
 
 The import command is:
 
