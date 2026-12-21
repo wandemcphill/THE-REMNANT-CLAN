@@ -7,6 +7,8 @@ export type SmsEnv = {
   apiKey?: string;
   senderId?: string;
   username?: string;
+  /** Account-specific HTTPS API base URL shown in the Termii dashboard. */
+  baseUrl?: string;
 };
 
 const ACCEPTED_AT = new Set([100, 101, 102]);
@@ -27,6 +29,7 @@ export async function sendSms(
     apiKey: process.env.TRC_SMS_API_KEY,
     senderId: process.env.TRC_SMS_SENDER_ID,
     username: process.env.TRC_AT_USERNAME,
+    baseUrl: process.env.TRC_TERMII_BASE_URL,
   },
   fetchImpl: FetchLike = fetch
 ): Promise<SendResult> {
@@ -53,7 +56,13 @@ async function sendTermii(
   env: SmsEnv,
   fetchImpl: FetchLike
 ): Promise<SendResult> {
-  const response = await fetchImpl("https://api.ng.termii.com/api/sms/send", {
+  const baseUrl = (env.baseUrl || "https://api.ng.termii.com").trim().replace(/\\/+$/, "");
+  // Termii provisions an account-specific base URL. Never permit an insecure
+  // or malformed host to be used for a request carrying the API key.
+  if (!/^https:\\/\\/[a-z0-9.-]+(?::\\d+)?$/i.test(baseUrl)) {
+    return { ok: false, status: "failed", permanent: true, error: "Termii base URL must be a valid HTTPS origin" };
+  }
+  const response = await fetchImpl(`${baseUrl}/api/sms/send`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
