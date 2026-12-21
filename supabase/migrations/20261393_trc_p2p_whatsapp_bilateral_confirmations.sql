@@ -356,6 +356,193 @@ $$;
 
 
 
+create or replace function public.trc_p2p_submit_proof(p_order_id uuid, p_proof jsonb)
+returns public.trc_p2p_orders
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_uid uuid := (select auth.uid());
+  v_order public.trc_p2p_orders;
+  v_sender uuid;
+  v_receiver uuid;
+  v_proof jsonb := coalesce(p_proof, '{}'::jsonb);
+  v_merged_proof jsonb;
+begin
+  if v_uid is null then raise exception 'sign in required'; end if;
+
+  select * into v_order from public.trc_p2p_orders where id = p_order_id for update;
+  if not found then raise exception 'order not found'; end if;
+
+  if v_order.asset_unit='trc_coin' then
+    raise exception 'TRC Coin orders use bilateral payment confirmation; proof uploads are only for disputes';
+  end if;
+  v_sender := case when v_order.direction = 'user_buys' then v_order.customer_user_id else v_order.trader_user_id end;
+  v_receiver := case when v_order.direction = 'user_buys' then v_order.trader_user_id else v_order.customer_user_id end;
+  if v_uid <> v_sender then raise exception 'only the fiat sender may submit proof'; end if;
+
+  if v_order.asset_unit = 'trc_coin' then
+    if v_order.status <> 'payment_pending' then
+      raise exception 'invalid status for proof submission';
+    end if;
+  elsif v_order.asset_unit = 'tiktok_coin' then
+    if v_order.direction = 'user_buys' and v_order.status <> 'payment_pending' then
+      raise exception 'fiat proof is only allowed while order is payment_pending';
+    elsif v_order.direction = 'user_sells' and v_order.status <> 'asset_transferred' then
+      raise exception 'seller must submit TikTok Coin transfer proof before trader submits fiat proof';
+    end if;
+  else
+    raise exception 'unsupported order asset';
+  end if;
+
+  v_merged_proof := coalesce(v_order.proof_json, '{}'::jsonb)
+    || v_proof
+    || jsonb_build_object('fiat_payment', v_proof);
+
+  update public.trc_p2p_orders
+  set status = 'proof_submitted',
+      proof_json = v_merged_proof,
+      updated_at = now()
+  where id = p_order_id
+  returning * into v_order;
+
+  perform private.trc_p2p_notify_party(
+    v_receiver,
+    v_uid,
+    'Fiat payment proof submitted',
+    'Counterparty submitted fiat payment proof. Review and proceed on your orders desk.',
+    v_order.id,
+    case when v_receiver = v_order.trader_user_id then '/trader/orders' else '/marketplace/orders' end,
+    'p2p-proof:' || v_order.id::text
+  );
+
+  return v_order;
+end;
+$;
+
+
+create or replace function public.trc_p2p_confirm_release(p_order_id uuid)
+returns public.trc_p2p_orders
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_uid uuid := (select auth.uid());
+  v_order public.trc_p2p_orders;
+  v_receiver uuid;
+  v_dest_code text;
+  v_accounts jsonb;
+  v_result jsonb;
+  v_release_txn_id uuid := null;
+  v_total_done numeric;
+  v_total_terminal numeric;
+  v_avg_mins numeric(10, 2);
+  v_other_party uuid;
+begin
+  if v_uid is null then raise exception 'sign in required'; end if;
+
+  select * into v_order from public.trc_p2p_orders where id = p_order_id for update;
+  if not found then raise exception 'order not found'; end if;
+  if v_order.status = 'released' then return v_order; end if;
+  if v_order.asset_unit='trc_coin' then
+    raise exception 'TRC Coin escrow is released only after both parties confirm payment';
+  end if;
+
+  if v_order.asset_unit = 'trc_coin' then
+    if v_order.status <> 'proof_submitted' then
+      raise exception 'proof required before release';
+    end if;
+
+    v_receiver := case when v_order.direction = 'user_buys' then v_order.customer_user_id else v_order.trader_user_id end;
+    if v_uid <> (case when v_order.direction = 'user_buys' then v_order.trader_user_id else v_order.customer_user_id end) then
+      raise exception 'only the fiat receiver may confirm release';
+    end if;
+
+    if v_order.direction = 'user_buys' then
+      v_accounts := public.trc_coin_ensure_user_accounts(v_receiver, false);
+    else
+      v_accounts := public.trc_coin_ensure_user_accounts(v_receiver, true);
+    end if;
+    v_dest_code := v_accounts->>'wallet_code';
+
+    perform set_config('trc.finance_rpc', '1', true);
+    v_result := public.trc_coin_post_transaction(jsonb_build_object(
+      'idempotency_key', v_order.idempotency_key || ':release',
+      'reference', 'P2P-REL-' || substr(v_order.idempotency_key, 1, 20),
+      'reason', 'trade_settlement',
+      'source_tag', 'coin_trader_escrow_release',
+      'actor_user_id', v_uid,
+      'counterparty_user_id', v_receiver,
+      'postings', jsonb_build_array(
+        jsonb_build_object('account_code', v_order.escrow_account_code, 'amount', -v_order.coin_qty),
+        jsonb_build_object('account_code', v_dest_code, 'amount', v_order.coin_qty)
+      )
+    ));
+    v_release_txn_id := (v_result->>'transaction_id')::uuid;
+  elsif v_order.asset_unit = 'tiktok_coin' then
+    if v_order.direction = 'user_buys' then
+      if v_uid <> v_order.customer_user_id then
+        raise exception 'only the buyer may confirm TikTok Coins received';
+      end if;
+      if v_order.status <> 'asset_transferred' then
+        raise exception 'trader must mark TikTok Coins sent before buyer confirms completion';
+      end if;
+    else
+      if v_uid <> v_order.customer_user_id then
+        raise exception 'only the seller may confirm fiat payment received';
+      end if;
+      if v_order.status <> 'proof_submitted' then
+        raise exception 'fiat proof required before seller confirms completion';
+      end if;
+    end if;
+  else
+    raise exception 'unsupported order asset';
+  end if;
+
+  update public.trc_p2p_orders
+  set status = 'released',
+      release_txn_id = coalesce(v_release_txn_id, release_txn_id),
+      updated_at = now()
+  where id = p_order_id
+  returning * into v_order;
+
+  select
+    count(*) filter (where status in ('released', 'admin_released')),
+    count(*) filter (where status in ('released', 'admin_released', 'cancelled', 'expired', 'admin_refunded')),
+    round(avg(extract(epoch from (updated_at - created_at)) / 60.0) filter (where status in ('released', 'admin_released'))::numeric, 2)
+  into v_total_done, v_total_terminal, v_avg_mins
+  from public.trc_p2p_orders
+  where offer_id = v_order.offer_id;
+
+  update public.trc_trader_offers
+  set completed_orders = coalesce(v_total_done::int, completed_orders + 1),
+      completion_percent = case
+        when coalesce(v_total_terminal, 0) > 0
+          then round((v_total_done * 100.0 / v_total_terminal)::numeric, 2)
+        else 100
+      end,
+      avg_completion_minutes = coalesce(v_avg_mins, avg_completion_minutes),
+      updated_at = now()
+  where id = v_order.offer_id;
+
+  v_other_party := case when v_uid = v_order.trader_user_id then v_order.customer_user_id else v_order.trader_user_id end;
+  perform private.trc_p2p_notify_party(
+    v_other_party,
+    v_uid,
+    'Order completed and released',
+    'Coins have been released and the marketplace trade is now complete. You can rate your counterparty.',
+    v_order.id,
+    case when v_other_party = v_order.trader_user_id then '/trader/orders' else '/marketplace/orders' end,
+    'p2p-released:' || v_order.id::text
+  );
+
+  return v_order;
+end;
+$;
+
+
 -- One party confirms the fiat action; escrow is released only after the other party confirms too.
 create or replace function public.trc_p2p_confirm_payment(p_order_id uuid)
 returns public.trc_p2p_orders
