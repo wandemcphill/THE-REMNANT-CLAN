@@ -93,6 +93,18 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     router.refresh();
   }
 
+  async function cancelGiveaway(id:string) {
+    if (!admin) return;
+    const reason=window.prompt("Why is this sponsored giveaway being cancelled?");
+    if (!reason?.trim()) return;
+    setBusy(true); setError(""); setMessage("");
+    const {data,error:rpcError}=await (createClient() as any).rpc("trc_sponsored_giveaway_admin_cancel",{p_giveaway_id:id,p_reason:reason.trim()});
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    setMessage(`Giveaway cancelled. ${format(data.refunded_amount)} unused TRC Coin returned to the funding source.`);
+    router.refresh();
+  }
+
   async function review(id:string,approve:boolean) {
     if (!admin) return;
     setBusy(true); setError(""); setMessage("");
@@ -186,6 +198,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)setEditFiles(v=>({...v,[g.id]:file}));}} className="trc-field"/>
               <button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{let url=g.sponsor_image_url;const file=editFiles[g.id];if(file){const form=new FormData();form.append("file",file);const res=await fetch("/api/giveaways/sponsor-image",{method:"POST",body:form});const body=await res.json();if(!res.ok)throw new Error(body.error||"Image upload failed");url=body.url;}const {error:e}=await (createClient() as any).rpc("trc_sponsored_giveaway_admin_update",{p_giveaway_id:g.id,p_sponsor_name:editNames[g.id]??g.sponsor_name,p_sponsor_image_url:url});if(e)throw e;setMessage("Sponsor details updated.");router.refresh();}catch(err){setError(err instanceof Error?err.message:"Could not update sponsor details.");}finally{setBusy(false);}}} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save sponsor details</button>
             </div> : null}
+            {admin && ["open","drawing","paused"].includes(g.status) ? <button type="button" disabled={busy} onClick={()=>cancelGiveaway(g.id)} className="trc-btn-quiet min-h-9 rounded-lg px-3 text-[11px] text-rose-200">Cancel & return unused pool</button> : null}
             {admin && ["open","drawing"].includes(g.status) ? <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3">
               <label className="text-[11px] text-zinc-400" htmlFor={`draw-time-${g.id}`}>Winner generation time</label>
               <input id={`draw-time-${g.id}`} type="datetime-local" value={drawTimes[g.id] ?? (g.draw_at ? new Date(new Date(g.draw_at).getTime() + 60 * 60 * 1000).toISOString().slice(0,16) : "")} onChange={e=>setDrawTimes(v=>({...v,[g.id]:e.target.value}))} className="trc-field min-w-0 flex-1"/>
