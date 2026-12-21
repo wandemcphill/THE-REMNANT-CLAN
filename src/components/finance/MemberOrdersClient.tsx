@@ -473,6 +473,29 @@ export function MemberOrdersClient({
           const canRate =
             (order.status === "released" || order.status === "admin_released") &&
             !existingRating;
+          const myConfirmedAt = order.direction === "user_buys"
+            ? order.fiat_sender_confirmed_at : order.fiat_receiver_confirmed_at;
+          const otherConfirmedAt = order.direction === "user_buys"
+            ? order.fiat_receiver_confirmed_at : order.fiat_sender_confirmed_at;
+          const disputeAvailableAt = order.first_confirmation_at
+            ? new Date(order.first_confirmation_at).getTime() + 5 * 60 * 1000
+            : order.payment_window_expires_at
+              ? new Date(order.payment_window_expires_at).getTime()
+              : Number.POSITIVE_INFINITY;
+          const canOpenDispute = assetUnit === "trc_coin"
+            ? ((order.status === "payment_confirming" && Boolean(order.first_confirmation_at) && nowMs >= disputeAvailableAt)
+              || (order.status === "payment_pending" && Boolean(order.payment_window_expires_at) && nowMs >= disputeAvailableAt))
+            : customerCanDispute(order.status);
+          const disputeWaitMs = Math.max(0, disputeAvailableAt - nowMs);
+          const whatsappMessage = "Hello " + trader.label + ", I have opened a TRC Coin P2P order with you for " +
+            formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
+            formatCurrencyAmount(order.quoted_rate_ngn, currency) + " per coin. Total: " +
+            formatCurrencyAmount(order.fiat_total, currency) +
+            ". Please continue with this TRC order: " +
+            (typeof window === "undefined" ? "" : window.location.origin) + "/trader/orders#order-" + order.id;
+          const traderWhatsappUrl = assetUnit === "trc_coin"
+            ? whatsappChatUrl(String(traderSettle.whatsapp_number || ""), whatsappMessage)
+            : null;
 
           return (
             <li
@@ -632,6 +655,13 @@ export function MemberOrdersClient({
                 </div>
               ) : null}
 
+              {assetUnit === "trc_coin" && traderWhatsappUrl ? (
+                <a href={traderWhatsappUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold text-emerald-200">
+                  Message trader on WhatsApp
+                </a>
+              ) : null}
+
               {proofSummary ? (
                 <p className="text-xs text-[var(--trc-ink-soft)]">
                   <strong className="text-[var(--trc-ink)]">Fiat proof:</strong>{" "}
@@ -660,6 +690,20 @@ export function MemberOrdersClient({
               ) : null}
 
               {/* Actions */}
+              {assetUnit === "trc_coin" && action === "confirm_payment" ? (
+                myConfirmedAt ? (
+                  <StatusBanner tone="info" message="You have confirmed your side. Waiting for the trader to confirm. Coins stay locked in escrow until both sides confirm." />
+                ) : (
+                  <div className="space-y-2">
+                    {otherConfirmedAt ? <StatusBanner tone="info" message="The trader has confirmed their side. Verify the payment before confirming your own side." /> : null}
+                    <button type="button" disabled={busy === order.id} onClick={() => void confirmPayment(order)}
+                      className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-extrabold disabled:opacity-50">
+                      {busy === order.id ? "Confirming…" : order.direction === "user_buys" ? "I have made payment" : "I have received payment"}
+                    </button>
+                  </div>
+                )
+              ) : null}
+
               {action === "confirm_release" ? (
                 confirmReleaseId === order.id ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
