@@ -173,7 +173,6 @@ export function ProfileSocialEditor({
           profession: profession.trim() || null,
           interests,
           privacy_settings: privacy,
-        hide_from_leaderboards: hideFromLeaderboards,
           hide_from_leaderboards: hideFromLeaderboards,
         }),
       });
@@ -187,7 +186,8 @@ export function ProfileSocialEditor({
         profession: profession.trim() || null,
         interests,
         privacy_settings: privacy,
-      });
+        hide_from_leaderboards: hideFromLeaderboards,
+      } as Partial<Profile>);
       setStatus({
         tone: "success",
         message: "Social identity & privacy settings saved.",
