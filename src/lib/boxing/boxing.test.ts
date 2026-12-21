@@ -319,6 +319,47 @@ describe("TRC Boxing Championship — persistence, ownership, training, shop & a
     expect(store.getTestWalletBalance(uid)).toBe(12);
   });
 
+  it("requires purchased celebration ownership before a fighter can equip it", async () => {
+    const { service, store } = createMemoryBoxingService();
+    const uid = "celebration-owner";
+    store.seedTestWalletBalance(uid, 1000);
+    await service.updateSettings("admin-1", {
+      enabled: true,
+      pricesEnabled: true,
+      shopLivePurchasingEnabled: true,
+    });
+    const parsed = validateCreateFighterInput({
+      name: "Victory Dancer",
+      gender: "male",
+      bodyType: "welter_athletic",
+      heightCm: 178,
+      fightingStyle: "out_boxer",
+      stance: "orthodox",
+    });
+    if (!parsed.ok) throw new Error(parsed.error);
+    const fighter = await service.createFighter(uid, parsed.data);
+
+    await expect(
+      service.updateFighterProfile(uid, fighter.id, {
+        equippedCosmetics: { victoryAnimId: "celebration_backflip" },
+      }),
+    ).rejects.toMatchObject({ code: "ANIMATION_NOT_OWNED" });
+
+    const purchase = await service.purchaseCatalogItem({
+      userId: uid,
+      itemId: "anim_celebration_backflip",
+      idempotencyKey: "celebration_buy_001",
+      fighterId: fighter.id,
+    });
+    expect(purchase.priceTrc).toBe(500);
+    expect(purchase.remainingTrc).toBe(500);
+
+    const equipped = await service.updateFighterProfile(uid, fighter.id, {
+      equippedCosmetics: { victoryAnimId: "celebration_backflip" },
+    });
+    expect(equipped.equippedCosmetics.victoryAnimId).toBe("celebration_backflip");
+  });
+
   it("locks Equalised Championship tournament snapshots and records permanent public fight history", async () => {
     const { service } = createMemoryBoxingService();
     const uid = "tourney-boxer";
