@@ -530,3 +530,49 @@ begin
  end if;
 end;
 $$;
+
+
+create or replace function public.trc_sponsored_giveaway_admin_cancel(p_giveaway_id uuid,p_reason text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+ v_uid uuid := auth.uid();
+ v_giveaway public.trc_sponsored_giveaways%rowtype;
+ v_winners integer;
+ v_paid numeric(24,4);
+ v_remaining numeric(24,4);
+ v_destination text;
+ v_txn jsonb;
+begin
+ if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
+ if nullif(trim(p_reason),'') is null then raise exception 'Cancellation reason required'; end if;
+ select * into v_giveaway from public.trc_sponsored_giveaways where id=p_giveaway_id for update;
+ if not found or v_giveaway.status not in ('open','drawing','paused') then raise exception 'Giveaway cannot be cancelled from its current status'; end if;
+ select count(*)::int,coalesce(sum(prize_amount),0) into v_winners,v_paid
+ from public.trc_sponsored_giveaway_winners where giveaway_id=p_giveaway_id;
+ v_remaining := greatest(v_giveaway.prize_pool-v_paid,0);
+ if v_remaining>0 then
+   v_destination := case when v_giveaway.funding_source='member_wallet'
+     then 'user:'||v_giveaway.sponsor_user_id::text||':trc_coin'
+     else 'platform:trc_coin:treasury' end;
+   perform set_config('trc.finance_rpc','1',true);
+   v_txn := public.trc_coin_post_transaction(jsonb_build_object(
+     'reference','community-giveaway-cancel-refund:'||p_giveaway_id::text,
+     'idempotency_key','community-giveaway-cancel-refund:'||p_giveaway_id::text,
+     'reason','sponsored_giveaway_cancel_refund',
+     'source_tag','community_sponsored_giveaway',
+     'actor_user_id',v_uid,
+     'counterparty_user_id',v_giveaway.sponsor_user_id,
+     'metadata',jsonb_build_object('giveaway_id',p_giveaway_id,'reason',trim(p_reason),'winners_already_paid',v_winners),
+     'postings',jsonb_build_array(
+       jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',-v_remaining,'reason','cancelled_giveaway_reserve_return'),
+       jsonb_build_object('account_code',v_destination,'amount',v_remaining,'reason','cancelled_giveaway_refund')
+     )
+   ));
+ end if;
+ update public.trc_sponsored_giveaways set status='cancelled',updated_at=now() where id=p_giveaway_id;
+ return jsonb_build_object('giveaway_id',p_giveaway_id,'status','cancelled','winners_paid',v_winners,'refunded_amount',v_remaining);
+end;
+$$;
+revoke all on function public.trc_sponsored_giveaway_admin_cancel(uuid,text) from public,anon;
+grant execute on function public.trc_sponsored_giveaway_admin_cancel(uuid,text) to authenticated;
