@@ -62,6 +62,7 @@ export interface IIdentityVerificationAdapter {
   submitOpsAttestation(params: {
     targetUserId: string;
     actorOpsUserId: string;
+    actorOpsRole: string;
     status: "VERIFIED" | "REJECTED";
     source: "TRC_ADMIN" | "BVN_NIN_ATTESTED" | "AJO_LIVENESS";
     opaqueVaultRef?: string;
