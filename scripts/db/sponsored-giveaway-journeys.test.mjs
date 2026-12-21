@@ -62,8 +62,7 @@ try{
  pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
  const firstActionId=randomUUID();
  const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
- await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner( const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
-::uuid,$2::uuid,true)",[giveaway,firstDraw.rows[0].r.winner_id]));
+ await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,true)",[giveaway,firstDraw.rows[0].r.winner_id]));
  const replayDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
  pass("repeated admin draw request replays the same winner, not a second draw",replayDraw.rows[0].r.replayed===true && replayDraw.rows[0].r.winner_number===firstDraw.rows[0].r.winner_number,JSON.stringify(replayDraw.rows[0].r));
  let after=firstDraw;
