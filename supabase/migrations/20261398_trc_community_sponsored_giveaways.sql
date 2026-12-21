@@ -411,7 +411,19 @@ begin
 end;
 $$;
 
-create or replace function public.trc_sponsored_giveaway_draw_next(p_giveaway_id uuid)
+
+alter table public.trc_sponsored_giveaway_winners
+ add column if not exists draw_action_id uuid;
+update public.trc_sponsored_giveaway_winners
+ set draw_action_id=gen_random_uuid()
+ where draw_action_id is null;
+alter table public.trc_sponsored_giveaway_winners
+ alter column draw_action_id set not null;
+create unique index if not exists trc_sponsored_giveaway_winners_action_id_uidx
+ on public.trc_sponsored_giveaway_winners(draw_action_id);
+
+drop function if exists public.trc_sponsored_giveaway_draw_next(uuid);
+create function public.trc_sponsored_giveaway_draw_next(p_giveaway_id uuid,p_action_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -422,10 +434,19 @@ declare
  v_rank integer;
  v_txn jsonb;
  v_txn_id uuid;
+ v_existing public.trc_sponsored_giveaway_winners%rowtype;
 begin
  if v_uid is null or not (select private.is_admin()) then raise exception 'Admin access required'; end if;
  select * into v_giveaway from public.trc_sponsored_giveaways where id=p_giveaway_id for update;
  if not found then raise exception 'Sponsored giveaway not found'; end if;
+ if p_action_id is null then raise exception 'Draw action id required'; end if;
+ select * into v_existing from public.trc_sponsored_giveaway_winners
+ where giveaway_id=p_giveaway_id and draw_action_id=p_action_id;
+ if found then
+   return jsonb_build_object('completed',v_giveaway.status='completed','winner_number',v_existing.winner_number,
+     'winner_trc_id',v_existing.winner_trc_id,'prize_amount',v_existing.prize_amount,'winners_selected',
+     (select count(*)::int from public.trc_sponsored_giveaway_winners where giveaway_id=p_giveaway_id),'replayed',true);
+ end if;
  select count(*)::int into v_rank from public.trc_sponsored_giveaway_winners where giveaway_id=p_giveaway_id;
  if v_giveaway.status='completed' or v_rank >= v_giveaway.winner_count then
    return jsonb_build_object('completed',true,'winners_selected',v_rank,'replayed',true);
@@ -459,8 +480,8 @@ begin
    )
  ));
  v_txn_id := (v_txn->>'transaction_id')::uuid;
- insert into public.trc_sponsored_giveaway_winners(giveaway_id,user_id,winner_trc_id,winner_number,prize_amount,ledger_transaction_id,selected_by)
- values (p_giveaway_id,v_user,v_trc_id,v_rank,v_giveaway.prize_per_winner,v_txn_id,v_uid);
+ insert into public.trc_sponsored_giveaway_winners(giveaway_id,user_id,winner_trc_id,draw_action_id,winner_number,prize_amount,ledger_transaction_id,selected_by)
+ values (p_giveaway_id,v_user,v_trc_id,p_action_id,v_rank,v_giveaway.prize_per_winner,v_txn_id,v_uid);
  update public.trc_sponsored_giveaways
  set status=case when v_rank >= winner_count then 'completed' else 'drawing' end,
      updated_at=now()
@@ -608,3 +629,6 @@ create or replace view public.trc_sponsored_giveaway_public as
  from public.trc_sponsored_giveaways
  where status in ('open','paused','drawing','completed');
 grant select on public.trc_sponsored_giveaway_public to anon,authenticated;
+
+revoke all on function public.trc_sponsored_giveaway_draw_next(uuid,uuid) from public,anon;
+grant execute on function public.trc_sponsored_giveaway_draw_next(uuid,uuid) to authenticated;
