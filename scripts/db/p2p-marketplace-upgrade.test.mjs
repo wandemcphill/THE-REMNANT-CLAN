@@ -299,7 +299,69 @@ try {
     \`sellerAfterLock=\${sellerPrizeAfterLock}, sellerEscrow=\${sellEscrowAfterLock}, statusAfterTraderConfirm=\${traderFiatConfirm.status}, sellerBeforeFinal=\${sellerBeforeConfirm}, finalStatus=\${sellerFiatConfirm.status}, traderBalance=\${traderBalanceAfterSell}\`
   );
 
-  // 3. Unpaid order cancel restores TRC escrow and offer capacity immediately
+  // 3. TRC Coin dispute is blocked until the five-minute one-sided confirmation grace period.
+  const disputeOrder = (
+    await runAsAuth(buyerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [trcSellOffer.id, 5, 10, `trc-dispute-${randomUUID()}`, "Bank transfer",
+          JSON.stringify({ whatsapp_number: "+2348022222222" })]
+      )
+    )
+  ).rows[0];
+  const firstDisputeConfirmation = (
+    await runAsAuth(buyerId, (c) =>
+      c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [disputeOrder.id])
+    )
+  ).rows[0];
+  let earlyDisputeDenied = false;
+  try {
+    await runAsAuth(buyerId, (c) =>
+      c.query("select * from public.trc_p2p_open_dispute($1::uuid, $2, $3::jsonb)", [
+        disputeOrder.id,
+        "Payment was not received",
+        JSON.stringify({ note: "Bank transfer reference supplied in WhatsApp" }),
+      ])
+    );
+  } catch (e) {
+    earlyDisputeDenied = /five minutes/i.test(e.message || "");
+  }
+  await admin.query(
+    "update public.trc_p2p_orders set first_confirmation_at=now()-interval '6 minutes' where id=$1",
+    [disputeOrder.id]
+  );
+  const openedDispute = (
+    await runAsAuth(buyerId, (c) =>
+      c.query("select * from public.trc_p2p_open_dispute($1::uuid, $2, $3::jsonb)", [
+        disputeOrder.id,
+        "Payment was not received",
+        JSON.stringify({ note: "Bank transfer reference supplied in WhatsApp" }),
+      ])
+    )
+  ).rows[0];
+  const disputeEvidence = (
+    await admin.query("select status,evidence_json from public.trc_p2p_disputes where order_id=$1", [disputeOrder.id])
+  ).rows[0];
+  const disputeRefund = (
+    await runAsAuth(ownerId, (c) =>
+      c.query("select * from public.trc_p2p_admin_resolve($1::uuid,'refund',$2::text)", [
+        disputeOrder.id,
+        "Payment could not be verified",
+      ])
+    )
+  ).rows[0];
+  pass(
+    "trc_coin dispute: blocked before grace, accepted after five minutes, evidence recorded, admin refund resolves",
+    firstDisputeConfirmation.status === "payment_confirming" &&
+      earlyDisputeDenied &&
+      openedDispute.status === "disputed" &&
+      disputeEvidence.status === "open" &&
+      disputeEvidence.evidence_json?.note === "Bank transfer reference supplied in WhatsApp" &&
+      disputeRefund.status === "admin_refunded",
+    `first=${firstDisputeConfirmation.status}, earlyDenied=${earlyDisputeDenied}, dispute=${openedDispute.status}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
+  );
+
+  // 4. Unpaid order cancel restores TRC escrow and offer capacity immediately
   const cancelOrder = (
     await runAsAuth(buyerId, (c) =>
       c.query(
@@ -329,7 +391,7 @@ try {
     `status=${cancelledOrder.status}, available_qty=${offerQtyAfterCancel}`
   );
 
-  // 4. TikTok Coin BUY: create -> fiat proof -> trader marks coins sent -> buyer confirms release -> rating
+  // 5. TikTok Coin BUY: create -> fiat proof -> trader marks coins sent -> buyer confirms release -> rating
   let missingHandleRejected = false;
   try {
     await runAsAuth(buyerId, (c) =>
@@ -400,7 +462,7 @@ try {
     `missingHandleRejected=${missingHandleRejected}, status=${ttReleased.status}, rating=${offerRowAfterTt.rating_avg}`
   );
 
-  // 5. TikTok Coin SELL + dispute -> admin refund restores buy_capacity
+  // 6. TikTok Coin SELL + dispute -> admin refund restores buy_capacity
   const sellerId = await makeUser("mp_seller");
   const ttSellOrder = (
     await runAsAuth(sellerId, (c) =>
