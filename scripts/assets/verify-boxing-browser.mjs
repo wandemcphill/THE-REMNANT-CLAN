@@ -49,7 +49,7 @@ const HTML = '<!doctype html>\n' +
 'const clip=clipById.get(sample.id);if(!clip)throw new Error("Missing browser playback sample: "+sample.id);\n' +
 'const trackNames=clip.tracks.map(track=>track.name);const targeted=sample.bones.filter(bone=>trackNames.some(name=>name.startsWith(bone+".")));\n' +
 'if(targeted.length===0)throw new Error(sample.id+" has no browser-bindable channels for "+sample.kind);\n' +
-'const rest=new Map();for(const [name,bone] of bones)rest.set(name,{position:bone.position.clone(),quaternion:bone.quaternion.clone(),scale:bone.scale.clone()});\n' +
+'const rest=bindPose;\n' +
 'mixer.stopAllAction();for(const [name,bone] of bones){const state=rest.get(name);bone.position.copy(state.position);bone.quaternion.copy(state.quaternion);bone.scale.copy(state.scale);}mixer.setTime(0);\n' +
 'const action=mixer.clipAction(clip);action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play();\n' +
 'let animatedBone=null;for(const fraction of [0.15,0.28,0.42,0.58,0.74,0.88]){mixer.setTime(Math.max(0.01,clip.duration*fraction));for(const name of targeted){const bone=bones.get(name);const state=rest.get(name);if(bone.quaternion.angleTo(state.quaternion)>0.004||bone.position.distanceTo(state.position)>0.004||bone.scale.distanceTo(state.scale)>0.004){animatedBone=name;break;}}if(animatedBone)break;}\n' +
