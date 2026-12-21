@@ -8,10 +8,12 @@ export default async function SponsoredGiveawayDetailPage({ params }: { params: 
   const { slug } = await params;
   const supabase = await createClient();
   const db = supabase as any;
-  const [{ data: { user } }, { data: giveaway }] = await Promise.all([
-    supabase.auth.getUser(),
-    db.from("trc_sponsored_giveaways").select("*").eq("slug", slug).maybeSingle(),
-  ]);
+  const { data: { user } } = await supabase.auth.getUser();
+  let { data: giveaway } = await db.from("trc_sponsored_giveaway_public").select("*").eq("slug", slug).maybeSingle();
+  if (!giveaway && user) {
+    const privateResult = await db.from("trc_sponsored_giveaways").select("*").eq("slug", slug).maybeSingle();
+    giveaway = privateResult.data;
+  }
   if (!giveaway) notFound();
 
   let currentUser: Profile | null = null;
