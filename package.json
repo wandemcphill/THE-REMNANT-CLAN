@@ -6,6 +6,7 @@
   "scripts": {
     "predev": "node scripts/assets/generate-boxing-fighter.mjs",
     "prebuild": "node scripts/assets/generate-boxing-fighter.mjs",
+    "pretest": "node scripts/assets/generate-boxing-fighter.mjs",
     "dev": "next dev --webpack",
     "dev:turbo": "next dev --turbopack",
     "dev:local": "node scripts/dev-local.mjs",
