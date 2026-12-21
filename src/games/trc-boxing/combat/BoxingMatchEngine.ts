@@ -565,6 +565,13 @@ export class BoxingMatchEngine {
       isBody = true;
     }
 
+    if (!action.startsWith("technique_") && isBody) {
+      // The target map must match the animation: straight punches become
+      // body hooks when the player deliberately aims below the chest line.
+      if (action === "jab" || action === "hook_left") attackState = "attack_body_left";
+      else if (action === "cross" || action === "hook_right") attackState = "attack_body_right";
+    }
+
     const fatigueFactor = actor.stamina < 18 ? 0.68 : 1.0;
     if (actor.stamina < baseCost * 0.6) {
       this.lastCallout = actor.side === "player" ? "Low Stamina — Catch your breath!" : "";
