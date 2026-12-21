@@ -225,8 +225,21 @@ export default async function HomePage() {
       ? tiktokStats.avatarUrl
       : null);
 
-  const featuredGames = FEATURED_GAME_IDS.map(
-    (id) => TRC_GAMES_CATALOG.find((g) => g.id === id)!
+  // Defensive filtering protects public SSR from malformed/partially deployed
+  // catalogue rows. Never dereference .accent before validating the row.
+  const featuredGames = FEATURED_GAME_IDS
+    .map((id) => TRC_GAMES_CATALOG.find((game) => game?.id === id))
+    .filter((game): game is NonNullable<typeof game> =>
+      Boolean(game && ACCENT_STYLES[game.accent])
+    );
+  const publicGames = TRC_GAMES_CATALOG.filter(
+    (game) => Boolean(game && ACCENT_STYLES[game.accent])
+  );
+  const primaryDestinations = TRC_PRIMARY_DESTINATIONS.filter(
+    (dest) => Boolean(dest && ACCENT_STYLES[dest.accent])
+  );
+  const quizExperiences = TRC_QUIZ_EXPERIENCES.filter(
+    (item) => Boolean(item && ACCENT_STYLES[item.accent])
   );
   const affiliates = (affiliatesRows || []) as Pick<
     AffiliateCommunity,
@@ -433,7 +446,7 @@ export default async function HomePage() {
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-              {TRC_PRIMARY_DESTINATIONS.map((dest) => {
+              {primaryDestinations.map((dest) => {
                 const style = ACCENT_STYLES[dest.accent];
                 return (
                   <Link
@@ -583,7 +596,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {TRC_GAMES_CATALOG.map((game) => {
+            {publicGames.map((game) => {
               const style = ACCENT_STYLES[game.accent];
               return (
                 <Link
@@ -865,7 +878,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {TRC_QUIZ_EXPERIENCES.map((item) => {
+            {quizExperiences.map((item) => {
               const style = ACCENT_STYLES[item.accent];
               return (
                 <Link
