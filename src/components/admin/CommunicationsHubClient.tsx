@@ -211,7 +211,7 @@ export function CommunicationsHubClient({
   const [allowlist, setAllowlist] = useState(
     Array.isArray(initial.test_allowlist) ? initial.test_allowlist.join(", ") : ""
   );
-  const [rateChannel, setRateChannel] = useState("sms");
+  const [rateChannel, setRateChannel] = useState("email");
   const [rateCategory, setRateCategory] = useState("competition_raffle");
   const [rateCost, setRateCost] = useState("");
 
