@@ -361,7 +361,7 @@ create unique index if not exists trc_giveaway_gifter_external_reference_uidx
 -- Existing recharge-card giveaway winners are automatically counted at the PIN's face value.
 create or replace function private.trg_trc_giveaway_gifter_recharge_pin()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
  v_sponsor uuid;
  v_name text;
