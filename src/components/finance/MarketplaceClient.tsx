@@ -367,7 +367,7 @@ export function MarketplaceClient({
         tradeDetails.sender_tiktok_handle = cleanHandle;
       }
     }
-    if (!isTikTok) tradeDetails.whatsapp_number = whatsappNumber;
+    if (!isTikTok) tradeDetails.whatsapp_number = "+" + whatsappNumber;
     if (mode === "sell") {
       tradeDetails.bank_name = bankName;
       tradeDetails.account_number = acctNumber;
