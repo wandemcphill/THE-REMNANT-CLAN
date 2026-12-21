@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TechniqueDefinition } from "@/lib/boxing/rules";
 import {
+  chooseAlternatingBasicPunch,
   findBestTargetTechniqueIndex,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
@@ -30,6 +31,13 @@ function skill(
 }
 
 describe("TRC Boxing target-zone combat assist", () => {
+  it("alternates lead/rear hands for held head and body target attacks", () => {
+    expect(chooseAlternatingBasicPunch("face_left", true)).toBe("jab");
+    expect(chooseAlternatingBasicPunch("face_right", false)).toBe("cross");
+    expect(chooseAlternatingBasicPunch("ribs_left", true)).toBe("body_hook_left");
+    expect(chooseAlternatingBasicPunch("solar_plexus", false)).toBe("body_hook_right");
+  });
+
   it("recognises only ribs and solar plexus as body targets", () => {
     expect(isBodyTargetZone("face_left")).toBe(false);
     expect(isBodyTargetZone("face_right")).toBe(false);
