@@ -35,6 +35,7 @@ import { SKIN_TONES } from "@/lib/boxing/validation";
 import type { QualityTier } from "@/games/trc-boxing/engine/QualityManager";
 import type {
   BoxingBoutSetup,
+  BoxingRingId,
   BoxingMatchResultSubmission,
   TrcBoxingPlatformBridge,
 } from "@/games/trc-boxing/integration/TrcBoxingBridge";
@@ -188,6 +189,7 @@ export function BoxingChampionshipHub() {
   const [selectedChallengerId, setSelectedChallengerId] = useState<string>(CPU_CHALLENGERS[0].id);
   const [boutFormat, setBoutFormat] = useState<CompetitionFormat>("amateur");
   const [qualityTier, setQualityTier] = useState<QualityTier>("medium");
+  const [selectedRingId, setSelectedRingId] = useState<BoxingRingId>("trc_championship");
 
   // Create Fighter Form State
   const [showCreator, setShowCreator] = useState(false);
@@ -551,6 +553,7 @@ export function BoxingChampionshipHub() {
       roundsScheduled: challenger.rounds,
       roundDurationSec: 90,
       qualityTier,
+      ringId: selectedRingId,
     });
   }
 
@@ -798,7 +801,7 @@ export function BoxingChampionshipHub() {
           <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-950 p-4 lg:col-span-7">
             <h2 className="text-base font-black text-white">Select Championship Bout & Opponent</h2>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-400">
                   Competition Format
@@ -828,6 +831,20 @@ export function BoxingChampionshipHub() {
                   <option value="low">Low (Entry Mobile / 1x DPR / Lightest Crowd)</option>
                   <option value="medium">Medium (Balanced Mobile / 512p Shadows)</option>
                   <option value="high">High (60 FPS Capable / Full Crowd & Rim Lights)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400">
+                  Championship Ring
+                </label>
+                <select
+                  value={selectedRingId}
+                  onChange={(e) => setSelectedRingId(e.target.value as BoxingRingId)}
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                  data-testid="boxing-ring-selector"
+                >
+                  <option value="trc_championship">TRC Championship Ring — custom 4-rope ring, corner stairs and gantry</option>
+                  <option value="fight_night">Fight Night Ring — Tevy CC0 ring deck and pads</option>
                 </select>
               </div>
             </div>
