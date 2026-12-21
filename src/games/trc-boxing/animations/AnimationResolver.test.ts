@@ -64,8 +64,6 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
     for (const key of [
       "jab_fast",
       "jab_snap",
-      "cross_straight",
-      "cross_power",
       "hook_left",
       "hook_right",
       "uppercut_right",
@@ -76,8 +74,6 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       "guard_m2m",
       "block_high_center",
       "block_low_center",
-      "slip_left",
-      "slip_right",
       "pivot_left",
       "pivot_right",
       "hit_head",
@@ -92,6 +88,14 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
       expect(CLIP_CATALOGUE[key]?.mixamoClipName, key).toMatch(/^trc-boxing-mixamo\//);
     }
 
+    // The supplied pack has Jab-Cross combinations rather than a clean standalone
+    // cross, and advance/retreat dodges rather than left/right slips. Keep the
+    // existing dedicated controls for those actions instead of showing a mismatch.
+    expect(CLIP_CATALOGUE.cross_straight.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.cross_power.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.slip_left.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.slip_right.mixamoClipName).toBeUndefined();
+    expect(CLIP_CATALOGUE.retreat_dodge.mixamoClipName).toBe("trc-boxing-mixamo/boxing_dadge_retreat");
     expect(CLIP_CATALOGUE.jab_fast.mixamoClipName).toBe("trc-boxing-mixamo/long_head_jab");
     expect(CLIP_CATALOGUE.guard_ara.mixamoClipName).toBe("trc-boxing-mixamo/bouncing_fight_idle_with_guard_up");
     expect(CLIP_CATALOGUE.block_high_center.mixamoClipName).toBe("trc-boxing-mixamo/high_center_block");
