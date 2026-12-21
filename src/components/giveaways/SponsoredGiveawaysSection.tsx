@@ -10,7 +10,7 @@ type SponsoredGiveaway = {
   id: string; slug: string; title: string; description: string; sponsor_name: string;
   sponsor_user_id: string | null; sponsor_image_url: string | null; prize_pool: number;
   winner_count: number; prize_per_winner: number; status: string; funding_source: string;
-  created_at: string; entries_count: number;
+  created_at: string; entries_count: number; draw_at: string | null;
 };
 type Entry = { giveaway_id: string; user_id: string };
 type Winner = { giveaway_id: string; user_id: string; winner_number: number; prize_amount: number; selected_at: string; profile?: { seal_serial_code?: string; username?: string; display_name?: string } | null };
@@ -31,6 +31,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [receipt,setReceipt] = useState("");
   const [editNames,setEditNames] = useState<Record<string,string>>({});
   const [editFiles,setEditFiles] = useState<Record<string,File>>({});
+  const [drawTimes,setDrawTimes] = useState<Record<string,string>>({});
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
@@ -92,6 +93,20 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
     setMessage(approve ? "Sponsored giveaway approved and opened." : "Sponsored giveaway rejected; member funding has been refunded.");
+    router.refresh();
+  }
+
+  async function saveDrawTime(id:string) {
+    if (!admin) return;
+    const value=drawTimes[id];
+    if (!value) { setError("Choose a winner generation date and time."); return; }
+    const date=new Date(value);
+    if (Number.isNaN(date.getTime()) || date.getTime()<=Date.now()) { setError("Choose a future date and time."); return; }
+    setBusy(true); setError(""); setMessage("");
+    const {error:rpcError}=await (createClient() as any).rpc("trc_sponsored_giveaway_set_draw_at",{p_giveaway_id:id,p_draw_at:date.toISOString()});
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    setMessage("Winner generation time saved. Admins can manually select each winner from that time onward.");
     router.refresh();
   }
 
@@ -163,6 +178,12 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               <input value={editNames[g.id] ?? g.sponsor_name} onChange={e=>setEditNames(v=>({...v,[g.id]:e.target.value}))} aria-label="Sponsor display name" className="trc-field" placeholder="Sponsor name"/>
               <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)setEditFiles(v=>({...v,[g.id]:file}));}} className="trc-field"/>
               <button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{let url=g.sponsor_image_url;const file=editFiles[g.id];if(file){const form=new FormData();form.append("file",file);const res=await fetch("/api/giveaways/sponsor-image",{method:"POST",body:form});const body=await res.json();if(!res.ok)throw new Error(body.error||"Image upload failed");url=body.url;}const {error:e}=await (createClient() as any).rpc("trc_sponsored_giveaway_admin_update",{p_giveaway_id:g.id,p_sponsor_name:editNames[g.id]??g.sponsor_name,p_sponsor_image_url:url});if(e)throw e;setMessage("Sponsor details updated.");router.refresh();}catch(err){setError(err instanceof Error?err.message:"Could not update sponsor details.");}finally{setBusy(false);}}} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save sponsor details</button>
+            </div> : null}
+            {admin && ["open","drawing"].includes(g.status) ? <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3">
+              <label className="text-[11px] text-zinc-400" htmlFor={`draw-time-${g.id}`}>Winner generation time</label>
+              <input id={`draw-time-${g.id}`} type="datetime-local" value={drawTimes[g.id] ?? (g.draw_at ? new Date(g.draw_at).toISOString().slice(0,16) : "")} onChange={e=>setDrawTimes(v=>({...v,[g.id]:e.target.value}))} className="trc-field min-w-0 flex-1"/>
+              <button type="button" disabled={busy} onClick={()=>saveDrawTime(g.id)} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save time</button>
+              {g.draw_at ? <span className="w-full text-[10px] text-zinc-500">Scheduled: {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} (Lagos time)</span> : null}
             </div> : null}
             {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
             {won.length>0 ? <div className="space-y-1 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.profile?.seal_serial_code ?? w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}</div> : null}
