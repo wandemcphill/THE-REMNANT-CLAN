@@ -41,15 +41,10 @@ try{
  const entrants=[eligible,await member("giveaway_eligible_2"),await member("giveaway_eligible_3"),await member("giveaway_eligible_4"),await member("giveaway_eligible_5")];
  const underage=await member("giveaway_underage",false);
  const before=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
- const existingCampaign=await admin.query("select id from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway'");
- let giveaway;
- if(existingCampaign.rowCount) giveaway=existingCampaign.rows[0].id;
- else {
-  const made=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_create_cash_backed($1::jsonb) r",[
-   JSON.stringify({title:"Sponsored Giveaway Test",sponsor_name:"TRC Test Sponsor",prize_pool:50000,winner_count:5,funding_reference:"TEST-CASH-RECEIPT-50000"})
-  ]));
-  giveaway=made.rows[0].r.giveaway_id;
- }
+ const made=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_create_cash_backed($1::jsonb) r",[
+  JSON.stringify({title:"Sponsored Giveaway Test",sponsor_name:"TRC Test Sponsor",prize_pool:50000,winner_count:5,funding_reference:"TEST-CASH-RECEIPT-50000"})
+ ]));
+ const giveaway=made.rows[0].r.giveaway_id;
  const reserve=(await admin.query("select balance from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id=p.account_id where a.code='platform:trc_coin:sponsored_giveaway_pool'")).rows[0].balance;
  const supplyBefore=(await admin.query("select public.trc_coin_reconcile_supply() r")).rows[0].r;
  const campaign=(await admin.query("select prize_pool,winner_count,prize_per_winner,funding_source from public.trc_sponsored_giveaways where id=$1",[giveaway])).rows[0];
