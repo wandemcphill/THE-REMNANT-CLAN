@@ -251,8 +251,14 @@ export function DisputeDeskClient({
             const assetUnit = order?.asset_unit || "trc_coin";
             const currency = (order?.fiat_currency || "NGN").toUpperCase();
             const proofSummary = formatProofSummary(order?.proof_json);
+            const disputeEvidenceSummary = formatProofSummary(dispute.evidence_json);
             const coinTransfer = asObj(order?.proof_json?.coin_transfer);
-            const attachments = disputeProofPaths(order?.proof_json);
+            const attachments = [
+              ...disputeProofPaths(order?.proof_json),
+              ...(typeof dispute.evidence_json?.evidence_path === "string"
+                ? [{ label: "View Dispute Evidence", path: dispute.evidence_json.evidence_path }]
+                : []),
+            ];
             return (
               <li key={dispute.id} className="trc-sheet rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -278,6 +284,11 @@ export function DisputeDeskClient({
                 {proofSummary ? (
                   <p className="text-xs text-[var(--trc-ink-soft)]">
                     <strong className="text-[var(--trc-ink)]">Fiat proof:</strong> {proofSummary}
+                  </p>
+                ) : null}
+                {disputeEvidenceSummary ? (
+                  <p className="text-xs text-[var(--trc-ink-soft)]">
+                    <strong className="text-[var(--trc-ink)]">Dispute evidence / note:</strong> {disputeEvidenceSummary}
                   </p>
                 ) : null}
                 {typeof coinTransfer.note === "string" ? (
