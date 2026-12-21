@@ -1,5 +1,6 @@
 import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 import {
   TraderOrdersClient,
   type TraderP2pOrder,
@@ -10,7 +11,7 @@ export default async function TraderOrdersPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) redirect("/auth?mode=login&next=/trader/orders");
 
   const [{ data, error }, { data: myRatings }] = await Promise.all([
     supabase
@@ -40,7 +41,7 @@ export default async function TraderOrdersPage() {
     <div>
       <PageHeader
         title="Orders"
-        description="Message customers on WhatsApp, confirm TRC Coin payment after sending or receiving fiat, and resolve disputes with evidence when needed. TikTok Coin delivery keeps its separate proof flow."
+        description="Message customers on WhatsApp, mark fiat sent or received, and release escrow only after both sides confirm inside TRC. Add receipts only when opening a dispute. TikTok Coin delivery keeps its separate proof flow."
       />
       <TraderOrdersClient
         orders={(data || []) as TraderP2pOrder[]}
