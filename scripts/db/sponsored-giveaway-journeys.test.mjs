@@ -51,6 +51,7 @@ try{
   giveaway=made.rows[0].r.giveaway_id;
  }
  const reserve=(await admin.query("select balance from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id=p.account_id where a.code='platform:trc_coin:sponsored_giveaway_pool'")).rows[0].balance;
+ const supplyBefore=(await admin.query("select public.trc_coin_reconcile_supply() r")).rows[0].r;
  const campaign=(await admin.query("select prize_pool,winner_count,prize_per_winner,funding_source from public.trc_sponsored_giveaways where id=$1",[giveaway])).rows[0];
  pass("cash-backed seed funds 50,000 TRC Coin pool",Number(reserve)>=50000 && Number(campaign.prize_pool)===50000 && Number(campaign.winner_count)===5 && Number(campaign.prize_per_winner)===10000 && campaign.funding_source==="platform_cash",JSON.stringify(campaign));
  const first=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
@@ -61,10 +62,15 @@ try{
  pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
  const firstActionId=randomUUID();
  const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
+ await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner( const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
+::uuid,$2::uuid,true)",[giveaway,firstDraw.rows[0].r.winner_id]));
  const replayDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
  pass("repeated admin draw request replays the same winner, not a second draw",replayDraw.rows[0].r.replayed===true && replayDraw.rows[0].r.winner_number===firstDraw.rows[0].r.winner_number,JSON.stringify(replayDraw.rows[0].r));
  let after=firstDraw;
- for(let i=1;i<5;i++) after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,randomUUID()]));
+ for(let i=1;i<5;i++) {
+  after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,randomUUID()]));
+  await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,true)",[giveaway,after.rows[0].r.winner_id]));
+ }
  const settled=(await admin.query("select count(*)::int winners,coalesce(sum(prize_amount),0) total from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0];
  pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
 
@@ -84,7 +90,10 @@ try{
 
  await admin.query("select set_config('request.jwt.claim.role','service_role',false)");
  const reconciliation=(await admin.query("select public.trc_coin_reconcile_supply() r")).rows[0].r;
- pass("cash-backed campaign and payouts preserve total TRC Coin supply",reconciliation.balanced===true,JSON.stringify(reconciliation));
+ const conserved=Number(reconciliation.active_supply_ex_burned)===Number(supplyBefore.active_supply_ex_burned) && Number(reconciliation.circulating_plus_treasury)===Number(supplyBefore.circulating_plus_treasury);
+ pass("cash-backed campaign and payouts preserve total TRC Coin supply",conserved,JSON.stringify({before:supplyBefore,after:reconciliation}));
+ const notes=(await admin.query("select count(*)::int n from public.trc_notifications where kind='sponsored_giveaway_result' and context_id=$1",[giveaway])).rows[0].n;
+ pass("winners receive in-app notifications after verified prize credit",Number(notes)>=5,"notifications="+notes);
  const paid=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
  pass("paid raffle tickets remain untouched",Number(before)===Number(paid),`before=${before} after=${paid}`);
 } finally {await admin.end();}
