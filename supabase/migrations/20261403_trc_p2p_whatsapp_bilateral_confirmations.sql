@@ -1,4 +1,6 @@
 -- P2P WhatsApp handoff, seller/buyer contact snapshots, and dual payment confirmation.
+-- Sequenced after the existing giveaway and legacy P2P migrations so this current
+-- bilateral-confirmation RPC and order-state contract is replayed last on clean installs.
 alter table public.trc_p2p_orders
   add column if not exists fiat_sender_confirmed_at timestamptz,
   add column if not exists fiat_sender_confirmed_by uuid references public.profiles(id) on delete set null,
