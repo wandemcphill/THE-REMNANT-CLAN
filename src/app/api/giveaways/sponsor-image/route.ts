@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
-import { isClanAdmin } from "@/lib/clan-config";
 
 export const runtime = "nodejs";
 
