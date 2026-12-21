@@ -57,13 +57,11 @@ try{
  pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
  const firstActionId=randomUUID();
  const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
- await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,true)",[giveaway,firstDraw.rows[0].r.winner_id]));
  const replayDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
  pass("repeated admin draw request replays the same winner, not a second draw",replayDraw.rows[0].r.replayed===true && replayDraw.rows[0].r.winner_number===firstDraw.rows[0].r.winner_number,JSON.stringify(replayDraw.rows[0].r));
  let after=firstDraw;
  for(let i=1;i<5;i++) {
   after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,randomUUID()]));
-  await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,true)",[giveaway,after.rows[0].r.winner_id]));
  }
  const settled=(await admin.query("select count(*)::int winners,coalesce(sum(prize_amount),0) total from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0];
  pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
@@ -79,15 +77,13 @@ try{
  pass("admin wallet transfers 50,000 to OBA and OBA funds her own giveaway",obaFunded.status==="open" && obaFunded.funding_source==="member_wallet" && obaFunded.sponsor_user_id===obaId && Number(obaFunded.prize_pool)===50000,JSON.stringify(obaFunded));
 
  const obaEntrant=await member("oba_tiktok_entry");
- const obaEntry=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true,$2::text) r",[obaCampaign.id,"@oba_entry_tiktok"]));
- const obaEntryReplay=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true,$2::text) r",[obaCampaign.id,"@oba_entry_tiktok"]));
- pass("TikTok-required entry records handle and remains one entry per TRC ID",obaEntry.rows[0].r.already_entered===false && obaEntryReplay.rows[0].r.already_entered===true,JSON.stringify({first:obaEntry.rows[0].r,replay:obaEntryReplay.rows[0].r}));
+ const obaEntry=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,false,null) r",[obaCampaign.id]));
+ const obaEntryReplay=await auth(obaEntrant,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,false,null) r",[obaCampaign.id]));
+ pass("optional sponsor follow request does not gate free entry or duplicate TRC IDs",obaEntry.rows[0].r.already_entered===false && obaEntryReplay.rows[0].r.already_entered===true,JSON.stringify({first:obaEntry.rows[0].r,replay:obaEntryReplay.rows[0].r}));
  const obaDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[obaCampaign.id,randomUUID()]));
- const privateWinner=(await auth(adminId,c=>c.query("select sponsor_action_handle from public.trc_sponsored_giveaway_admin_winners where id=$1",[obaDraw.rows[0].r.winner_id]))).rows[0];
- pass("admin-only winner view exposes TikTok handle for manual verification",privateWinner?.sponsor_action_handle==="@oba_entry_tiktok",JSON.stringify(privateWinner));
- await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_verify_winner($1::uuid,$2::uuid,false)",[obaCampaign.id,obaDraw.rows[0].r.winner_id]));
- const forfeited=(await admin.query("select payout_status from public.trc_sponsored_giveaway_winners where id=$1",[obaDraw.rows[0].r.winner_id])).rows[0];
- pass("unverified TikTok follow forfeits prize instead of paying it",forfeited.payout_status==="forfeited",JSON.stringify(forfeited));
+ const obaWinner=(await admin.query("select payout_status,ledger_transaction_id from public.trc_sponsored_giveaway_winners where id=$1",[obaDraw.rows[0].r.winner_id])).rows[0];
+ const obaPrize=(await admin.query("select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id=bp.account_id where a.code=$1",[`user:${obaEntrant}:trc_coin:withdrawable_prize`])).rows[0]?.balance;
+ pass("OBA giveaway winner is credited immediately without follow verification",obaDraw.rows[0].r.payout_status==="paid" && obaWinner.payout_status==="paid" && Boolean(obaWinner.ledger_transaction_id) && Number(obaPrize)===10000,JSON.stringify({draw:obaDraw.rows[0].r.payout_status,winner:obaWinner,prize:obaPrize}));
 
  const sponsorId=await member("community_sponsor");
  await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)",[sponsorId]);
@@ -108,7 +104,7 @@ try{
  const conserved=Number(reconciliation.active_supply_ex_burned)===Number(supplyBefore.active_supply_ex_burned) && Number(reconciliation.circulating_plus_treasury)===Number(supplyBefore.circulating_plus_treasury);
  pass("cash-backed campaign and payouts preserve total TRC Coin supply",conserved,JSON.stringify({before:supplyBefore,after:reconciliation}));
  const notes=(await admin.query("select count(*)::int n from public.trc_notifications where kind='sponsored_giveaway_result' and context_id=$1",[giveaway])).rows[0].n;
- pass("winners receive in-app notifications after verified prize credit",Number(notes)>=5,"notifications="+notes);
+ pass("winners receive in-app notifications after immediate prize credit",Number(notes)>=5,"notifications="+notes);
  const paid=(await admin.query("select count(*)::int n from public.trc_raffle_tickets")).rows[0].n;
  pass("paid raffle tickets remain untouched",Number(before)===Number(paid),`before=${before} after=${paid}`);
 } finally {await admin.end();}
