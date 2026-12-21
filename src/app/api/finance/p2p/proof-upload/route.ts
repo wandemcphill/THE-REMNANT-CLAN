@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       {
         error:
           parsedMultipart.reason === "too_large"
-            ? "The receipt upload exceeds the 10 MB limit."
+            ? "The evidence upload exceeds the 10 MB limit."
             : "A valid multipart receipt file is required.",
       },
       { status: parsedMultipart.reason === "too_large" ? 413 : 400 }
@@ -50,6 +50,9 @@ export async function POST(request: Request) {
   if (!orderId) {
     return NextResponse.json({ error: "orderId required" }, { status: 400 });
   }
+  if (!["fiat", "coin", "dispute"].includes(kind)) {
+    return NextResponse.json({ error: "Invalid P2P evidence type." }, { status: 400 });
+  }
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "file required" }, { status: 400 });
   }
@@ -61,14 +64,14 @@ export async function POST(request: Request) {
   }
   if (file.size <= 0 || file.size > MAX_BYTES) {
     return NextResponse.json(
-      { error: "Receipt must be 10 MB or smaller" },
+      { error: "Evidence file must be 10 MB or smaller" },
       { status: 400 }
     );
   }
 
   const { data: order } = await supabase
     .from("trc_p2p_orders")
-    .select("id, trader_user_id, customer_user_id, status")
+    .select("id, trader_user_id, customer_user_id, asset_unit, status, payment_window_expires_at, first_confirmation_at, fiat_sender_confirmed_at, fiat_receiver_confirmed_at")
     .eq("id", orderId)
     .maybeSingle();
 
@@ -82,11 +85,40 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!["payment_pending", "proof_submitted", "asset_transferred", "disputed"].includes(order.status)) {
-    return NextResponse.json(
-      { error: "Proofs can only be uploaded while an order is active" },
-      { status: 400 }
-    );
+  if (order.asset_unit === "trc_coin") {
+    if (kind !== "dispute") {
+      return NextResponse.json(
+        { error: "TRC Coin trades do not require receipt uploads. Attach evidence only when opening a dispute." },
+        { status: 400 }
+      );
+    }
+    const graceElapsed = Boolean(order.first_confirmation_at)
+      && Date.now() >= new Date(order.first_confirmation_at as string).getTime() + 5 * 60 * 1000;
+    const paymentWindowElapsed = Boolean(order.payment_window_expires_at)
+      && Date.now() >= new Date(order.payment_window_expires_at as string).getTime();
+    const exactlyOneConfirmed = Boolean(order.fiat_sender_confirmed_at) !== Boolean(order.fiat_receiver_confirmed_at);
+    const disputeAllowed = order.status === "payment_confirming"
+      ? graceElapsed && exactlyOneConfirmed
+      : order.status === "payment_pending"
+        ? paymentWindowElapsed && !order.fiat_sender_confirmed_at && !order.fiat_receiver_confirmed_at
+        : false;
+    if (!disputeAllowed) {
+      return NextResponse.json(
+        { error: "Dispute evidence can be uploaded only after the payment window expires or five minutes after one-sided confirmation." },
+        { status: 409 }
+      );
+    }
+  } else {
+    if (kind === "dispute") {
+      if (!["payment_pending", "proof_submitted", "asset_transferred"].includes(order.status)) {
+        return NextResponse.json({ error: "This TikTok Coin order cannot accept dispute evidence now." }, { status: 400 });
+      }
+    } else if (!["payment_pending", "proof_submitted", "asset_transferred"].includes(order.status)) {
+      return NextResponse.json(
+        { error: "Proofs can only be uploaded while an order is active" },
+        { status: 400 }
+      );
+    }
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -136,7 +168,7 @@ export async function POST(request: Request) {
   }
 
   const ext = storedMime === "application/pdf" ? "pdf" : "webp";
-  const safeKind = kind === "coin" ? "coin" : "fiat";
+  const safeKind = kind === "coin" ? "coin" : kind === "dispute" ? "dispute" : "fiat";
   const objectPath = `p2p/${orderId}/${user.id}/${safeKind}-${randomUUID()}.${ext}`;
   const { error: upErr } = await service.storage
     .from(BUCKET)
