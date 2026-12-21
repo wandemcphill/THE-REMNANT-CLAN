@@ -59,8 +59,12 @@ try{
  pass("same TRC ID cannot enter twice",first.rows[0].r.already_entered===false && replay.rows[0].r.already_entered===true,(JSON.stringify(first.rows[0].r)+" / "+JSON.stringify(replay.rows[0].r)));
  let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration/i.test(e.message);}
  pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
- let after;
- for(let i=0;i<5;i++) after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid) r",[giveaway]));
+ const firstActionId=randomUUID();
+ const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
+ const replayDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
+ pass("repeated admin draw request replays the same winner, not a second draw",replayDraw.rows[0].r.replayed===true && replayDraw.rows[0].r.winner_number===firstDraw.rows[0].r.winner_number,JSON.stringify(replayDraw.rows[0].r));
+ let after=firstDraw;
+ for(let i=1;i<5;i++) after=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,randomUUID()]));
  const settled=(await admin.query("select count(*)::int winners,coalesce(sum(prize_amount),0) total from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0];
  pass("five manual draw actions pay five unique 10,000 TRC winners",Number(settled.winners)===5 && Number(settled.total)===50000 && after.rows[0].r.completed===true,JSON.stringify(settled));
 
