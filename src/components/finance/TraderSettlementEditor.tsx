@@ -90,7 +90,7 @@ export function TraderSettlementEditor({
           account_name: accountName.trim() || null,
           wallet_tag: walletTag.trim() || null,
           tiktok_handle: tiktokHandle.trim() || null,
-          whatsapp_number: normalizeWhatsAppNumber(whatsappNumber) || null,
+          whatsapp_number: normalizeWhatsAppNumber(whatsappNumber) ? "+" + normalizeWhatsAppNumber(whatsappNumber) : null,
           city: city.trim() || null,
           instructions: instructions.trim() || null,
         },
