@@ -119,7 +119,7 @@ try {
     await admin.query(
       `insert into public.trc_trader_profiles
          (user_id, legal_name, username, nationality, country_of_operation, status, payment_methods, contact_json, settlement_json)
-       values ($1, 'Secret Legal Name', $2, 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]', '{"phone":"+234000000"}', '{"acct":"12345"}')
+       values ($1, 'Secret Legal Name', $2, 'Nigeria', 'Nigeria', 'approved', '["bank_transfer"]', '{"phone":"+234000000"}', '{"acct":"12345","whatsapp_number":"+2348012345678"}')
        returning id`,
       [traderId, `trader_${traderId.slice(0, 8)}`]
     )
@@ -140,9 +140,10 @@ try {
   let ordOnlyErr = "";
   try {
     await runAsAuth(sellerId, (c) =>
-      c.query("select public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer')", [
+      c.query("select public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer', $3::jsonb)", [
         buyOffer.id,
         `p2p-ord-fail-${randomUUID()}`,
+        JSON.stringify({ whatsapp_number: "+2348011111111" }),
       ])
     );
   } catch (e) {
@@ -157,9 +158,10 @@ try {
   await postFromTreasury(`user:${sellerId}:trc_coin:withdrawable_prize`, 25, "prize_seed");
   const sellOrder = (
     await runAsAuth(sellerId, (c) =>
-      c.query("select (public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer')).* ", [
+      c.query("select (public.trc_p2p_create_order($1::uuid, 10, 1000, $2, 'bank_transfer', $3::jsonb)).* ", [
         buyOffer.id,
         `p2p-prize-ok-${randomUUID()}`,
+        JSON.stringify({ whatsapp_number: "+2348011111111" }),
       ])
     )
   ).rows[0];

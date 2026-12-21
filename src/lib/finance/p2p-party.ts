@@ -6,6 +6,7 @@ export type CustomerOrderAction =
   | "submit_proof"
   | "submit_coin_transfer"
   | "confirm_release"
+  | "confirm_payment"
   | "wait_for_trader_release"
   | "wait_for_trader_proof"
   | "wait_for_coin_transfer"
@@ -15,6 +16,7 @@ export type TraderOrderAction =
   | "submit_proof"
   | "submit_coin_transfer"
   | "confirm_release"
+  | "confirm_payment"
   | "wait_for_customer_proof"
   | "wait_for_customer_release"
   | "wait_for_coin_transfer"
@@ -42,10 +44,7 @@ export function customerOrderAction(
     return "none";
   }
 
-  if (direction === "user_buys" && status === "payment_pending") return "submit_proof";
-  if (direction === "user_buys" && status === "proof_submitted") return "wait_for_trader_release";
-  if (direction === "user_sells" && status === "payment_pending") return "wait_for_trader_proof";
-  if (direction === "user_sells" && status === "proof_submitted") return "confirm_release";
+  if (status === "payment_pending" || status === "payment_confirming") return "confirm_payment";
   return "none";
 }
 
@@ -71,10 +70,7 @@ export function traderOrderAction(
     return "none";
   }
 
-  if (direction === "user_buys" && status === "payment_pending") return "wait_for_customer_proof";
-  if (direction === "user_buys" && status === "proof_submitted") return "confirm_release";
-  if (direction === "user_sells" && status === "payment_pending") return "submit_proof";
-  if (direction === "user_sells" && status === "proof_submitted") return "wait_for_customer_release";
+  if (status === "payment_pending" || status === "payment_confirming") return "confirm_payment";
   return "none";
 }
 
@@ -82,6 +78,7 @@ export function traderOrderAction(
 export function customerCanDispute(status: string): boolean {
   return (
     status === "payment_pending" ||
+    status === "payment_confirming" ||
     status === "proof_submitted" ||
     status === "asset_transferred"
   );
@@ -136,9 +133,33 @@ export function openedOrderMessage(
     return `TikTok Coin sell order opened. Transfer TikTok Coins to the trader's @handle on your orders page so they can pay you via ${method}.`;
   }
   if (mode === "buy") {
-    return `Order opened. Pay the trader by ${method}, then submit proof on your orders.`;
+    return `Your TRC Coin order is locked in escrow. Message the trader on WhatsApp, pay by ${method}, then both parties confirm inside TRC before the coins are released.`;
   }
-  return `Order opened. The trader pays you by ${method}. Confirm release on your orders after their proof arrives.`;
+  return `Your TRC Coin has been locked in escrow. Message the trader on WhatsApp. The trader pays you by ${method}; both parties confirm inside TRC before the coins are released.`;
+}
+
+
+/** Convert a user-entered phone number to WhatsApp's international digits-only format. */
+export function normalizeWhatsAppNumber(raw: string | null | undefined): string {
+  const value = String(raw ?? "").trim();
+  const hasInternationalPrefix = value.startsWith("+") || value.startsWith("00");
+  const hasNigeriaCountryCode = value.startsWith("234");
+  const hasNigeriaLocalPrefix = value.startsWith("0");
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  // Nigerian local numbers with a leading zero are normalized to country code 234.
+  if (digits.startsWith("0")) digits = `234${digits.slice(1)}`;
+  if (!hasInternationalPrefix && !hasNigeriaCountryCode && !hasNigeriaLocalPrefix) return "";
+  return digits.length >= 8 && digits.length <= 15 ? digits : "";
+}
+
+export function whatsappChatUrl(
+  phone: string | null | undefined,
+  message: string
+): string | null {
+  const digits = normalizeWhatsAppNumber(phone);
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
 export function formatCurrencyAmount(

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
 import { BankOrWalletSelect, CitySelect } from "@/components/ui/LocationPickers";
 import { COUNTRY_PAYMENT_RAILS } from "@/lib/geography";
+import { normalizeWhatsAppNumber } from "@/lib/finance/p2p-party";
 
 export function TraderSettlementEditor({
   countryOfOperation,
@@ -74,6 +75,10 @@ export function TraderSettlementEditor({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!normalizeWhatsAppNumber(whatsappNumber)) {
+      setNotice({ tone: "error", message: "Enter a valid WhatsApp number with +country code, 00 prefix, or Nigerian 080… format before saving." });
+      return;
+    }
     setSaving(true);
     setNotice(null);
     try {
@@ -85,6 +90,7 @@ export function TraderSettlementEditor({
           account_name: accountName.trim() || null,
           wallet_tag: walletTag.trim() || null,
           tiktok_handle: tiktokHandle.trim() || null,
+          whatsapp_number: normalizeWhatsAppNumber(whatsappNumber) ? "+" + normalizeWhatsAppNumber(whatsappNumber) : null,
           city: city.trim() || null,
           instructions: instructions.trim() || null,
         },
@@ -92,13 +98,6 @@ export function TraderSettlementEditor({
       });
       if (error) {
         setNotice({ tone: "error", message: error.message });
-        return;
-      }
-      const { error: whatsappError } = await supabase.rpc("trc_update_trader_whatsapp", {
-        p_whatsapp_number: whatsappNumber.trim() || null,
-      });
-      if (whatsappError) {
-        setNotice({ tone: "error", message: whatsappError.message });
         return;
       }
       setNotice({
@@ -152,15 +151,11 @@ export function TraderSettlementEditor({
         </label>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-          WhatsApp Number (include country code)
-          <input className="mt-1 trc-field min-h-11" value={whatsappNumber} onChange={(e)=>setWhatsappNumber(e.target.value)} placeholder="2348012345678"/>
-          <span className="mt-1 block text-[10px] text-[var(--trc-ink-muted)]">Shown to a customer only after they open a protected order with you. It opens a pre-filled trade message in WhatsApp.</span>
-        </label>
-      </div>
-
       <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
+          WhatsApp Number (+country code, 00 prefix, or Nigerian 080… format) *
+          <input className="mt-1 trc-field min-h-11" type="tel" inputMode="tel" autoComplete="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+2348012345678" required />
+        </label>
         <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
           TikTok @Handle (for TikTok Coin orders)
           <input
@@ -229,12 +224,14 @@ export function TraderSettlementEditor({
         />
       </label>
 
+      <p className="text-[11px] text-[var(--trc-ink-muted)]">Your WhatsApp number is shared only with the counterparty after an order is opened. It is not shown on your public trader card.</p>
+
       <button
         type="submit"
         disabled={saving}
         className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer disabled:opacity-50"
       >
-        {saving ? "Saving…" : "Save settlement, WhatsApp & TikTok details"}
+        {saving ? "Saving…" : "Save settlement & WhatsApp"}
       </button>
     </form>
   );
