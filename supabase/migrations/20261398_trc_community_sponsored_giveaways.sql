@@ -50,9 +50,7 @@ create index if not exists trc_sponsored_giveaway_entries_giveaway_idx
   on public.trc_sponsored_giveaway_entries(giveaway_id, entered_at);
 
 insert into public.trc_coin_accounts(code, account_kind, allow_negative, metadata)
-values
- ('platform:trc_coin:sponsored_giveaway_pool','prize_payable',false,'{"purpose":"segregated funded community sponsored giveaway reserve"}'::jsonb),
- ('platform:trc_coin:sponsored_giveaway_cash_backing','opening_contra',true,'{"purpose":"external cash received by platform host for sponsored giveaway backing"}'::jsonb)
+values ('platform:trc_coin:sponsored_giveaway_pool','prize_payable',false,'{"purpose":"segregated funded community sponsored giveaway reserve"}'::jsonb)
 on conflict (code) do nothing;
 
 alter table public.trc_sponsored_giveaways enable row level security;
@@ -151,7 +149,7 @@ begin
    'external_reference',v_receipt,
    'metadata',jsonb_build_object('sponsor_name',v_sponsor,'slug',v_slug,'cash_equivalent_ngn',v_pool,'funding_reference',v_receipt),
    'postings',jsonb_build_array(
-     jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_cash_backing','amount',-v_pool,'reason','external_cash_received_by_platform'),
+     jsonb_build_object('account_code','platform:trc_coin:treasury','amount',-v_pool,'reason','cash_backed_prize_pool_from_existing_treasury_inventory'),
      jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',v_pool,'reason','cash_backed_giveaway_reserve')
    )
  ));
@@ -506,7 +504,7 @@ begin
        'funding_basis','Platform host has already received ₦50,000 cash from OBA NIMLAN; no TRC Coin purchase or sponsor wallet debit.'
      ),
      'postings',jsonb_build_array(
-       jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_cash_backing','amount',-50000,'reason','oba_nimlan_cash_received'),
+       jsonb_build_object('account_code','platform:trc_coin:treasury','amount',-50000,'reason','oba_nimlan_cash_backed_prize_pool_from_existing_treasury_inventory'),
        jsonb_build_object('account_code','platform:trc_coin:sponsored_giveaway_pool','amount',50000,'reason','oba_nimlan_sponsored_prize_reserve')
      )
    ));
