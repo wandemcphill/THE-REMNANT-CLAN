@@ -158,18 +158,35 @@ export async function buildBoxerRig(params: {
   appearance: FighterAppearance;
   castShadow: boolean;
   loadEntranceRobe?: boolean;
+  baseModelUrl?: string;
 }): Promise<LoadedFighterRig> {
   const baseUrl =
-    params.gender === "female"
+    params.baseModelUrl ??
+    (params.gender === "female"
       ? "/assets/boxing/characters/boxer_female_base.glb"
-      : "/assets/boxing/characters/boxer_male_base.glb";
+      : "/assets/boxing/characters/boxer_male_base.glb");
+  const uploadedMixamoRig = baseUrl.endsWith("/boxer-rigged.glb");
 
   const [baseGltf, glovesGltf] = await Promise.all([
     loadGlbCached(baseUrl),
-    loadGlbCached("/assets/boxing/cosmetics/gloves_pack.glb"),
+    uploadedMixamoRig ? Promise.resolve(null) : loadGlbCached("/assets/boxing/cosmetics/gloves_pack.glb"),
   ]);
 
   const clonedModel = SkeletonUtils.clone(baseGltf.scene);
+  if (uploadedMixamoRig) {
+    // The user-supplied boxer uses Mixamo-style aliases for three torso bones.
+    // Rename the scene bones before AnimationMixer binds the existing combat clips.
+    const aliases: Record<string, string> = {
+      Spine01: "Spine1",
+      Spine02: "Spine2",
+      neck: "Neck",
+      head_end: "HeadTop_End",
+    };
+    clonedModel.traverse((object) => {
+      const replacement = aliases[object.name];
+      if (replacement) object.name = replacement;
+    });
+  }
   const root = new THREE.Group();
   root.add(clonedModel);
 
@@ -268,8 +285,8 @@ export async function buildBoxerRig(params: {
 
   // Attach sculpted 3D leather boxing gloves to LeftHand & RightHand bones
   const attachedGloves: THREE.Object3D[] = [];
-  const leftGloveSrc = glovesGltf.scene.getObjectByName("glove_left_node");
-  const rightGloveSrc = glovesGltf.scene.getObjectByName("glove_right_node");
+  const leftGloveSrc = glovesGltf?.scene.getObjectByName("glove_left_node") ?? null;
+  const rightGloveSrc = glovesGltf?.scene.getObjectByName("glove_right_node") ?? null;
 
   const recolorGlove = (clone: THREE.Object3D) => {
     clone.traverse((c) => {
@@ -305,7 +322,7 @@ export async function buildBoxerRig(params: {
 
   // Lazy-load modular hairpiece locked to Head bone local space
   const hairUrl = HAIR_ASSET_PATHS[params.appearance.hairId];
-  if (hairUrl && headBone) {
+  if (!uploadedMixamoRig && hairUrl && headBone) {
     try {
       const hairGltf = await loadGlbCached(hairUrl);
       const hairClone = hairGltf.scene.clone();
@@ -334,7 +351,7 @@ export async function buildBoxerRig(params: {
 
   // Optional championship walkout robe rebound directly to active fighter's Skeleton
   let robeGroup: THREE.Object3D | null = null;
-  if (params.loadEntranceRobe && params.appearance.entranceOutfit === "royal_robe" && primarySkeleton) {
+  if (!uploadedMixamoRig && params.loadEntranceRobe && params.appearance.entranceOutfit === "royal_robe" && primarySkeleton) {
     try {
       const robeGltf = await loadGlbCached("/assets/boxing/cosmetics/entrance_robe.glb");
       const robeClone = SkeletonUtils.clone(robeGltf.scene);

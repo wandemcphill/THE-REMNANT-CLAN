@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { QualityPreset } from "../engine/QualityManager";
 import { buildInstancedBoxingCrowd, type CrowdHandle } from "./BoxingCrowdBuilder";
 import { buildBoxingVenueAdSystem } from "./BoxingVenueAdSystem";
@@ -23,8 +25,6 @@ export interface BoxingVenueHandle {
   update: (timeSec: number, excitement: number, isLiveExchange?: boolean) => void;
   dispose: () => void;
 }
-
-const loader = new GLTFLoader();
 
 function createRingCanvasEmblemTexture(): THREE.CanvasTexture {
   const size = 1024;
@@ -99,10 +99,22 @@ function createApronBannerTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVenueHandle> {
+export async function buildBoxingVenue(
+  preset: QualityPreset,
+  renderer: THREE.WebGLRenderer,
+): Promise<BoxingVenueHandle> {
   const group = new THREE.Group();
   group.name = "trc_boxing_venue";
-  const ringSurfaceY = 1.05;
+
+  const ktx2Loader = new KTX2Loader();
+  ktx2Loader.setTranscoderPath("/assets/three/basis/");
+  ktx2Loader.detectSupport(renderer);
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.setKTX2Loader(ktx2Loader);
+
+  let ringSurfaceY = 1.05;
+  let spectatorGroundY = 0;
 
   const disposableTextures: THREE.Texture[] = [];
   const disposableMats: THREE.Material[] = [];
@@ -140,23 +152,67 @@ export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVen
       [-inner - 0.5, h / 2, 0, Math.PI / 2],
     ] as const) {
       const m = new THREE.Mesh(rGeo, riserMat);
-      m.position.set(s[0], s[1], s[2]);
+      m.position.set(s[0], s[1] + spectatorGroundY, s[2]);
       m.rotation.y = s[3];
       group.add(m);
     }
   }
 
-  // 2. Load real 3D Ring GLB asset
-  const ringGltf = await loader.loadAsync("/assets/boxing/venue/boxing_ring.glb");
-  const ringScene = ringGltf.scene;
-  ringScene.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
+  // 2. Load the uploaded Fight Night stage and Tevy CC0 ring.
+  // The stage supplies the entrance ramp, platform, lights, camera crane,
+  // card stand, podium and medical props. Its duplicate ring/crowd blocks
+  // are hidden so the dedicated ring and real spectator models are used.
+  const [stageGltf, ringGltf] = await Promise.all([
+    loader.loadAsync("/assets/boxing/venue/fight-night-stage.glb"),
+    loader.loadAsync("/assets/boxing/venue/boxing-ring-v1-lod0.glb"),
+  ]);
+
+  const stageScene = stageGltf.scene;
+  const hiddenStagePrefixes = [
+    "001-boxing-ring",
+    "003-apron-skirt",
+    "004-apron-skirt",
+    "005-corner-stool",
+    "006-corner-stool",
+    "007-crowd-block",
+    "008-crowd-block",
+    "009-arena-stand-block",
+    "012-scoreboard",
+    "013-commentary-desk",
+  ];
+  stageScene.traverse((object) => {
+    if (hiddenStagePrefixes.some((prefix) => object.name.startsWith(prefix))) {
+      object.visible = false;
+    }
+    const mesh = object as THREE.Mesh;
     if (mesh.isMesh) {
-      mesh.receiveShadow = preset.shadows && obj.name === "ring_canvas_deck";
-      mesh.castShadow = preset.shadows && obj.name.startsWith("corner_");
+      mesh.castShadow = preset.shadows;
+      mesh.receiveShadow = preset.shadows;
     }
   });
+  stageScene.updateMatrixWorld(true);
+  group.add(stageScene);
+
+  const stageBase = stageScene.getObjectByName("000-platform-stage/0");
+  if (stageBase) {
+    const stageBounds = new THREE.Box3().setFromObject(stageBase);
+    if (Number.isFinite(stageBounds.max.y)) spectatorGroundY = stageBounds.max.y;
+  }
+
+  const ringScene = ringGltf.scene;
+  ringScene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh) {
+      mesh.castShadow = preset.shadows;
+      mesh.receiveShadow = preset.shadows;
+    }
+  });
+  ringScene.updateMatrixWorld(true);
   group.add(ringScene);
+
+  const ringPlatform = ringScene.getObjectByName("ring_platform");
+  const ringBounds = new THREE.Box3().setFromObject(ringPlatform ?? ringScene);
+  if (Number.isFinite(ringBounds.max.y)) ringSurfaceY = ringBounds.max.y;
 
   // Apply crisp TRC neutral branding decal atop canvas & apron skirts
   const centerTex = createRingCanvasEmblemTexture();
@@ -190,32 +246,12 @@ export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVen
     [-3.63, 0, -Math.PI / 2],
   ] as const) {
     const b = new THREE.Mesh(apronGeo, apronMat);
-    b.position.set(px, 0.56, pz);
+    b.position.set(px, ringSurfaceY - 0.5, pz);
     b.rotation.y = ry;
     group.add(b);
   }
 
-  // 3. Entrance Walkout Tunnel & Spotlight Runway + Corner Stools + Referee Booth
-  const tunnelGeo = new THREE.BoxGeometry(2.6, 3.1, 4.2);
-  const tunnelMat = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.7 });
-  const tunnelMesh = new THREE.Mesh(tunnelGeo, tunnelMat);
-  tunnelMesh.position.set(0, 1.55, -13.2);
-  group.add(tunnelMesh);
-
-  const archGeo = new THREE.BoxGeometry(2.78, 0.22, 0.35);
-  const archMat = new THREE.MeshBasicMaterial({ color: "#eab308" });
-  const arch = new THREE.Mesh(archGeo, archMat);
-  arch.position.set(0, 3.05, -11.0);
-  group.add(arch);
-
-  const walkwayGeo = new THREE.PlaneGeometry(2.2, 7.6);
-  const walkwayMat = new THREE.MeshStandardMaterial({ color: "#7f1d1d", roughness: 0.75 });
-  const walkway = new THREE.Mesh(walkwayGeo, walkwayMat);
-  walkway.rotation.x = -Math.PI / 2;
-  walkway.position.set(0, 0.02, -7.4);
-  group.add(walkway);
-
-  // Corner stools & referee stand-by area
+  // 3. Corner stools & referee stand-by area
   const stoolGeo = new THREE.CylinderGeometry(0.22, 0.24, 0.44, 12);
   const stoolMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.5 });
   const redStool = new THREE.Mesh(stoolGeo, stoolMat);
@@ -230,8 +266,8 @@ export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVen
   judgesTable.position.set(0, 0.425, 4.18);
   group.add(judgesTable);
 
-  disposableGeos.push(tunnelGeo, archGeo, walkwayGeo, stoolGeo, deskGeo);
-  disposableMats.push(tunnelMat, archMat, walkwayMat, stoolMat, deskMat);
+  disposableGeos.push(stoolGeo, deskGeo);
+  disposableMats.push(stoolMat, deskMat);
 
   // 4. Overhead 4-panel Live Arena Jumbotron Scoreboard
   const sbCanvas = document.createElement("canvas");
@@ -253,7 +289,7 @@ export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVen
     [-1.72, 0, -Math.PI / 2],
   ] as const) {
     const scr = new THREE.Mesh(sbGeo, sbMat);
-    scr.position.set(x, 6.17, z);
+    scr.position.set(x, ringSurfaceY + 5.1, z);
     scr.rotation.y = ry;
     group.add(scr);
   }
@@ -331,7 +367,7 @@ export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVen
   }
 
   // 6. Instanced mobile-optimized Arena Crowd & Clean Venue Advertising Surfaces
-  const crowd = buildInstancedBoxingCrowd(preset.crowdCount);
+  const crowd = await buildInstancedBoxingCrowd(preset.crowdCount, spectatorGroundY);
   group.add(crowd.group);
 
   const adSystem = buildBoxingVenueAdSystem();
@@ -353,6 +389,7 @@ export async function buildBoxingVenue(preset: QualityPreset): Promise<BoxingVen
       for (const g of disposableGeos) g.dispose();
       for (const m of disposableMats) m.dispose();
       for (const t of disposableTextures) t.dispose();
+      ktx2Loader.dispose();
     },
   };
 }

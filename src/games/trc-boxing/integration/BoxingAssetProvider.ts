@@ -4,7 +4,7 @@ export interface FighterAssetDescriptor {
   mode: "glb_rig";
   baseModelUrl: string;
   hairModelUrl: string | null;
-  glovesPackUrl: string;
+  glovesPackUrl: string | null;
   entranceRobeUrl: string | null;
   coreClipsUrl: string;
   showcaseClipsUrl: string;
@@ -46,14 +46,17 @@ export const trcProductionAssetProvider: BoxingAssetProvider = {
       baseModelUrl:
         gender === "female"
           ? "/assets/boxing/characters/boxer_female_base.glb"
-          : "/assets/boxing/characters/boxer_male_base.glb",
+          : "/assets/boxing/characters/boxer-rigged.glb",
+      // The uploaded male GLB is a single atlas-textured Mixamo-compatible rig;
+      // its hair, gloves and walkout outfit are baked into the source mesh.
       hairModelUrl:
-        appearance.hairId && appearance.hairId !== "none"
+        gender === "female" && appearance.hairId && appearance.hairId !== "none"
           ? HAIR_MODEL_MAP[appearance.hairId] ?? null
           : null,
-      glovesPackUrl: "/assets/boxing/cosmetics/gloves_pack.glb",
+      glovesPackUrl:
+        gender === "female" ? "/assets/boxing/cosmetics/gloves_pack.glb" : null,
       entranceRobeUrl:
-        appearance.entranceOutfit === "royal_robe"
+        gender === "female" && appearance.entranceOutfit === "royal_robe"
           ? "/assets/boxing/cosmetics/entrance_robe.glb"
           : null,
       coreClipsUrl: "/assets/boxing/animations/boxing_core_clips.glb",
@@ -63,7 +66,7 @@ export const trcProductionAssetProvider: BoxingAssetProvider = {
   getVenueAsset() {
     return {
       mode: "glb_venue",
-      ringGlbUrl: "/assets/boxing/venue/boxing_ring.glb",
+      ringGlbUrl: "/assets/boxing/venue/boxing-ring-v1-lod0.glb",
     };
   },
 };
