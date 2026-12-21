@@ -1,0 +1,156 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { isClanAdmin } from "@/lib/clan-config";
+import type { Profile } from "@/types/database";
+
+type SponsoredGiveaway = {
+  id: string; slug: string; title: string; description: string; sponsor_name: string;
+  sponsor_user_id: string | null; sponsor_image_url: string | null; prize_pool: number;
+  winner_count: number; prize_per_winner: number; status: string; funding_source: string;
+  created_at: string;
+};
+type Entry = { giveaway_id: string; user_id: string };
+type Winner = { giveaway_id: string; user_id: string; winner_number: number; prize_amount: number; selected_at: string; profile?: { username?: string; display_name?: string } | null };
+
+export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, winners }: {
+  currentUser: Profile | null; giveaways: SponsoredGiveaway[]; entries: Entry[]; winners: Winner[];
+}) {
+  const router = useRouter();
+  const admin = isClanAdmin(currentUser?.role);
+  const [title,setTitle] = useState("");
+  const [sponsor,setSponsor] = useState("");
+  const [description,setDescription] = useState("");
+  const [pool,setPool] = useState("20000");
+  const [winnerCount,setWinnerCount] = useState("1");
+  const [imageUrl,setImageUrl] = useState("");
+  const [imageFile,setImageFile] = useState<File | null>(null);
+  const [cashBacked,setCashBacked] = useState(false);
+  const [receipt,setReceipt] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState("");
+  const [error,setError] = useState("");
+
+  const entered = useMemo(() => new Set(entries.filter(e=>e.user_id===currentUser?.id).map(e=>e.giveaway_id)),[entries,currentUser?.id]);
+  const counts = useMemo(() => entries.reduce<Record<string,number>>((a,e)=>{a[e.giveaway_id]=(a[e.giveaway_id]||0)+1;return a;},{}),[entries]);
+  const preview = Number(pool) > 0 && Number(winnerCount) > 0 ? Number(pool)/Number(winnerCount) : 0;
+  const format = (n:number|string) => new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(Number(n)||0);
+
+  async function uploadSponsorImage(): Promise<string | null> {
+    if (!imageFile) return imageUrl.trim() || null;
+    const form = new FormData(); form.append("file",imageFile);
+    const response = await fetch("/api/giveaways/sponsor-image",{method:"POST",body:form});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Sponsor image upload failed");
+    return payload.url as string;
+  }
+
+  async function createSponsoredGiveaway(e: React.FormEvent) {
+    e.preventDefault(); setError(""); setMessage("");
+    if (!currentUser) { setError("Sign in to sponsor a giveaway."); return; }
+    if (Number(pool)<20000 || !Number.isInteger(Number(winnerCount)) || Number(winnerCount)<1 || !Number.isInteger(preview)) {
+      setError("Minimum sponsorship is 20,000 TRC Coin. The prize pool must divide evenly by the winner count."); return;
+    }
+    if (cashBacked && !admin) { setError("Only platform administrators can record externally funded giveaways."); return; }
+    if (cashBacked && !receipt.trim()) { setError("Enter the platform cash receipt reference."); return; }
+    setBusy(true);
+    try {
+      const uploadedImage = await uploadSponsorImage();
+      const supabase = createClient() as any;
+      const rpc = cashBacked ? "trc_sponsored_giveaway_create_cash_backed" : "trc_sponsored_giveaway_create";
+      const {data,error:rpcError} = await supabase.rpc(rpc,{p_payload:{
+        title:title.trim(), sponsor_name:sponsor.trim(), description:description.trim(),
+        prize_pool:Number(pool), winner_count:Number(winnerCount), sponsor_image_url:uploadedImage,
+        funding_reference:cashBacked ? receipt.trim() : undefined
+      }});
+      if (rpcError) throw rpcError;
+      setMessage(`Giveaway published. Prize pool: ${format(data.prize_pool)} TRC Coin; ${data.winner_count} winner(s) at ${format(data.prize_per_winner)} TRC Coin each.`);
+      setTitle(""); setSponsor(""); setDescription(""); setImageUrl(""); setImageFile(null); setReceipt(""); setCashBacked(false);
+      router.refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not create sponsored giveaway."); }
+    finally { setBusy(false); }
+  }
+
+  async function enter(id:string) {
+    if (!currentUser) { router.push(`/auth?mode=login&next=/giveaways`); return; }
+    setBusy(true); setError(""); setMessage("");
+    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id});
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    setMessage(data?.already_entered ? "This TRC ID is already entered. One entry per account." : "Entry confirmed. Your TRC ID has one entry in this giveaway.");
+    router.refresh();
+  }
+
+  async function drawNext(id:string) {
+    if (!admin) return;
+    setBusy(true); setError(""); setMessage("");
+    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_draw_next",{p_giveaway_id:id});
+    setBusy(false);
+    if (rpcError) { setError(rpcError.message); return; }
+    setMessage(data?.replayed ? "All available winners have already been selected." : `Winner ${data.winner_number} selected and credited ${format(data.prize_amount)} withdrawable TRC Coin.`);
+    router.refresh();
+  }
+
+  return <section className="trc-sheet space-y-5 rounded-2xl p-5 sm:p-6" data-sponsored-giveaways>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><div className="trc-eyebrow">Community-funded prize draws</div>
+        <h2 className="mt-1 font-display text-xl font-bold text-white">Sponsored TRC Coin Giveaways</h2>
+        <p className="mt-1 max-w-3xl text-xs text-zinc-400">Free entry. One entry per TRC ID. Winners receive withdrawable TRC Coin. 1 TRC Coin = ₦1.</p>
+      </div>
+      <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">Minimum sponsor pool: 20,000 TRC</span>
+    </div>
+    {error ? <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</div> : null}
+    {message ? <div role="status" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</div> : null}
+
+    <form onSubmit={createSponsoredGiveaway} className="grid gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
+      <div className="text-sm font-bold text-white">{admin ? "Create a sponsored giveaway" : "Sponsor a giveaway"}</div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Giveaway title" className="trc-field"/>
+        <input required value={sponsor} onChange={e=>setSponsor(e.target.value)} placeholder="Sponsor name" className="trc-field"/>
+        <input required type="number" min="20000" step="1" value={pool} onChange={e=>setPool(e.target.value)} placeholder="Total prize pool (TRC Coin)" className="trc-field"/>
+        <input required type="number" min="1" max="100" step="1" value={winnerCount} onChange={e=>setWinnerCount(e.target.value)} placeholder="Number of winners" className="trc-field"/>
+      </div>
+      <div className="text-xs text-amber-200">Each winner receives {format(preview)} TRC Coin (₦{format(preview)}). Total pool: {format(pool)} TRC Coin (₦{format(pool)}).</div>
+      <textarea value={description} onChange={e=>setDescription(e.target.value)} rows={2} placeholder="Giveaway details (optional)" className="trc-field"/>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <input value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="Sponsor image URL (optional)" className="trc-field"/>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0]||null)} className="trc-field"/>
+      </div>
+      {admin ? <div className="space-y-2 rounded-lg border border-amber-400/20 p-3">
+        <label className="flex items-center gap-2 text-xs text-zinc-200"><input type="checkbox" checked={cashBacked} onChange={e=>setCashBacked(e.target.checked)}/> Record externally received cash backing (admin only)</label>
+        {cashBacked ? <input required value={receipt} onChange={e=>setReceipt(e.target.value)} placeholder="Cash receipt / reconciliation reference" className="trc-field"/> : null}
+        <p className="text-[11px] text-zinc-400">Use this only when the platform has already received the equivalent cash. No sponsor wallet will be debited.</p>
+      </div> : null}
+      <button disabled={busy || !currentUser} className="trc-gold-btn min-h-11 rounded-xl px-4 text-xs disabled:opacity-50">{busy ? "Please wait…" : cashBacked ? "Publish cash-backed giveaway" : "Fund and publish giveaway"}</button>
+      {!currentUser ? <p className="text-[11px] text-zinc-500">Sign in to sponsor a giveaway. Members fund sponsorship from their ordinary TRC Coin balance.</p> : null}
+    </form>
+
+    <div className="space-y-3">
+      {giveaways.length===0 ? <p className="text-sm text-zinc-400">No sponsored giveaways are open yet.</p> : giveaways.map(g=>{
+        const won = winners.filter(w=>w.giveaway_id===g.id).sort((a,b)=>a.winner_number-b.winner_number);
+        const count = counts[g.id]||0;
+        return <article key={g.id} className="grid gap-4 rounded-xl border border-white/10 bg-black/20 p-4 sm:grid-cols-[112px_1fr]">
+          <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-lg bg-white/5">
+            {g.sponsor_image_url ? <img src={g.sponsor_image_url} alt={g.sponsor_name} className="h-full max-h-36 w-full object-cover"/> : <span className="text-3xl text-amber-300">✦</span>}
+          </div>
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Sponsored by {g.sponsor_name}</span><span className="text-[10px] uppercase text-zinc-400">{g.status}</span></div>
+            <h3 className="font-display text-base font-bold text-white">{g.title}</h3>
+            {g.description ? <p className="text-xs text-zinc-400">{g.description}</p> : null}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Prize pool</div><div className="text-sm font-black text-amber-200">{format(g.prize_pool)} TRC</div><div className="text-[10px] text-zinc-500">₦{format(g.prize_pool)}</div></div>
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Winners</div><div className="text-sm font-black text-white">{g.winner_count}</div><div className="text-[10px] text-zinc-500">{format(g.prize_per_winner)} TRC each</div></div>
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Entries</div><div className="text-sm font-black text-white">{count}</div><div className="text-[10px] text-zinc-500">Unique TRC IDs</div></div>
+            </div>
+            {g.status==="open" && !entered.has(g.id) ? <button disabled={busy} onClick={()=>enter(g.id)} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Enter free — one entry per TRC ID</button> : g.status==="open" ? <div className="text-xs font-bold text-emerald-300">✓ Your TRC ID is entered</div> : null}
+            {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and pay</button> : null}
+            {won.length>0 ? <div className="space-y-1 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners selected</div>{won.map(w=><div key={w.user_id} className="text-xs text-emerald-200">Winner {w.winner_number}: TRC ID {w.user_id.slice(0,8).toUpperCase()} · {format(w.prize_amount)} TRC Coin</div>)}</div> : null}
+            <div className="text-[10px] text-zinc-500">Share this giveaway: {typeof window!=="undefined" ? window.location.origin : ""}/giveaways/{g.slug}</div>
+          </div>
+        </article>;
+      })}
+    </div>
+  </section>;
+}
