@@ -92,10 +92,10 @@ describe("BoxingFatigueSystem & Production Asset Provider", () => {
     });
     const venue = trcProductionAssetProvider.getVenueAsset();
 
-    expect(male.baseModelUrl).toBe("/assets/boxing/characters/boxer-rigged.glb");
+    expect(male.baseModelUrl).toBe("/assets/boxing/characters/boxer_male_ara.glb");
     expect(male.hairModelUrl).toBeNull();
-    expect(male.glovesPackUrl).toBeNull();
-    expect(male.entranceRobeUrl).toBeNull();
+    expect(male.glovesPackUrl).toBe("/assets/boxing/cosmetics/gloves_pack.glb");
+    expect(male.entranceRobeUrl).toBe("/assets/boxing/cosmetics/entrance_robe.glb");
 
     const assetUrls = [
       male.baseModelUrl,

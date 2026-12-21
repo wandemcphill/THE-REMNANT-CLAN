@@ -4,6 +4,7 @@ import {
   PREMIUM_HAIR_TO_SHOP_ITEM,
   PREMIUM_ROBE_TO_SHOP_ITEM,
   PREMIUM_TATTOO_TO_SHOP_ITEM,
+  PREMIUM_VICTORY_ANIMATION_TO_SHOP_ITEM,
 } from "./catalog";
 import { BoxingDomainError } from "./errors";
 import {
@@ -20,6 +21,7 @@ import {
   computeCareerStage,
   computeLevelFromXp,
   computeOverallRating,
+  getFighterStarterTechniqueIds,
 } from "./rules";
 import type { BoxingStore, PurchaseResult } from "./store";
 import type {
@@ -388,6 +390,28 @@ export class SupabaseBoxingStore implements BoxingStore {
     };
   }
 
+  private async assertVictoryAnimationOwnership(userId: string, victoryAnimId: string): Promise<void> {
+    if (victoryAnimId === "cheer_standard") return;
+    const itemId = PREMIUM_VICTORY_ANIMATION_TO_SHOP_ITEM[victoryAnimId];
+    if (!itemId) {
+      throw new BoxingDomainError("INVALID_VICTORY_ANIMATION", "Unknown victory celebration.", 400);
+    }
+    const { data, error } = await this.db
+      .from("trc_bx_user_inventory")
+      .select("item_id, quantity")
+      .eq("user_id", userId)
+      .eq("item_id", itemId)
+      .maybeSingle();
+    if (error) this.throwDbError(error, "Failed verifying celebration inventory.");
+    if (!data || Number(data.quantity) <= 0) {
+      throw new BoxingDomainError(
+        "ANIMATION_NOT_OWNED",
+        "Purchase this victory celebration before equipping it.",
+        403,
+      );
+    }
+  }
+
   private async assertCosmeticOwnership(
     userId: string,
     appearance: FighterAppearance,
@@ -445,7 +469,8 @@ export class SupabaseBoxingStore implements BoxingStore {
     const appearance = sanitizeAppearance(input.appearance, input.gender);
     await this.assertCosmeticOwnership(userId, appearance);
 
-    const starters = FIGHTING_STYLE_INFO[input.fightingStyle].starterTechniqueIds;
+    const styleStarters = FIGHTING_STYLE_INFO[input.fightingStyle].starterTechniqueIds;
+    const starters = getFighterStarterTechniqueIds(input.fightingStyle);
     const attributes = buildStartingAttributes(input.fightingStyle, input.bodyType);
     const cosmetics = defaultCosmetics(appearance);
 
@@ -463,7 +488,7 @@ export class SupabaseBoxingStore implements BoxingStore {
         stance: input.stance,
         appearance,
         attributes,
-        equipped_techniques: [starters[0], starters[1]],
+        equipped_techniques: [styleStarters[0], styleStarters[1]],
         equipped_cosmetics: cosmetics,
         max_technique_slots: 2,
         training_points: 6,
@@ -519,6 +544,9 @@ export class SupabaseBoxingStore implements BoxingStore {
       updates.appearance = merged;
     }
     if (patch.equippedCosmetics) {
+      if (patch.equippedCosmetics.victoryAnimId !== undefined) {
+        await this.assertVictoryAnimationOwnership(userId, patch.equippedCosmetics.victoryAnimId);
+      }
       updates.equipped_cosmetics = { ...f.equippedCosmetics, ...patch.equippedCosmetics };
     }
 

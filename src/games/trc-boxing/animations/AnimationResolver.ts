@@ -17,6 +17,19 @@ export type CombatStateName =
   | "pivoting_right"
   | "retreating"
   | "guarding"
+  | "blocking_high"
+  | "blocking_low"
+  | "blocking_high_left"
+  | "blocking_high_right"
+  | "blocking_low_left"
+  | "blocking_low_right"
+  | "attack_combo_body_long"
+  | "attack_combo_body_medium"
+  | "attack_combo_body_short"
+  | "attack_combo_head_long"
+  | "attack_combo_head_medium"
+  | "attack_combo_head_short"
+  | "attack_body_jab_long"
   | "slipping_left"
   | "slipping_right"
   | "bobbing"
@@ -126,6 +139,32 @@ export function resolveFighterClip(
     case "guarding":
       if (equippedSet.has("tech_rope_a_dope")) return pick("rope_a_dope");
       return pick(profile.fightingStyle === "counter_puncher" ? "guard_ara" : "guard_m2m");
+    case "blocking_high":
+      return pick("block_high_center");
+    case "blocking_low":
+      return pick("block_low_center");
+    case "blocking_high_left":
+      return pick("block_high_left");
+    case "blocking_high_right":
+      return pick("block_high_right");
+    case "blocking_low_left":
+      return pick("block_low_left");
+    case "blocking_low_right":
+      return pick("block_low_right");
+    case "attack_combo_body_long":
+      return pick("combo_body_long");
+    case "attack_combo_body_medium":
+      return pick("combo_body_medium");
+    case "attack_combo_body_short":
+      return pick("combo_body_short");
+    case "attack_combo_head_long":
+      return pick("combo_head_long");
+    case "attack_combo_head_medium":
+      return pick("combo_head_medium");
+    case "attack_combo_head_short":
+      return pick("combo_head_short");
+    case "attack_body_jab_long":
+      return pick("body_jab_long");
     case "rope_a_doping":
       return pick("rope_a_dope");
     case "shoulder_rolling":
@@ -220,12 +259,25 @@ export function resolveSynchronizedExchange(params: {
   attackState: CombatStateName;
   outcome: StrikeOutcomeCategory;
   attackerHandSpeed?: number;
+  /** Duration of the resolved clip that will actually play on the attacker rig. */
+  attackerClipDurationSec?: number;
+  /** True when the preferred Mixamo clip was found and will be used. */
+  attackerClipIsMixamo?: boolean;
+  attackerPreferredClipName?: string;
+  /** True when the hit is aimed below the chest line, regardless of combo/uppercut clip name. */
+  attackerTargetIsBody?: boolean;
 }): ExchangeAnimationPair {
   const attackerCue = resolveFighterClip(
     params.attackerProfile,
     params.attackState,
     params.attackerHandSpeed ?? 70,
   );
+  if (params.attackerPreferredClipName) {
+    attackerCue.descriptor = {
+      ...attackerCue.descriptor,
+      mixamoClipName: params.attackerPreferredClipName,
+    };
+  }
 
   let receiverState: CombatStateName = "hit_head";
   if (params.outcome === "blocked") {
@@ -239,9 +291,17 @@ export function resolveSynchronizedExchange(params: {
           : "slipping_left";
   } else if (params.outcome === "knockdown") {
     receiverState = "knocked_down";
-  } else if (params.outcome === "heavy_hit") {
+  } else if (params.outcome === "heavy_hit" && !params.attackerTargetIsBody) {
     receiverState = "hit_heavy";
-  } else if (params.attackState === "attack_body_left" || params.attackState === "attack_body_right") {
+  } else if (
+    params.attackerTargetIsBody ||
+    params.attackState === "attack_body_left" ||
+    params.attackState === "attack_body_right" ||
+    params.attackState === "attack_combo_body_long" ||
+    params.attackState === "attack_combo_body_medium" ||
+    params.attackState === "attack_combo_body_short" ||
+    params.attackState === "attack_body_jab_long"
+  ) {
     receiverState = "hit_body";
   } else if (params.attackState === "attack_hook_left") {
     receiverState = params.attackerProfile.stance === "southpaw" ? "hit_left" : "hit_right";
@@ -252,9 +312,18 @@ export function resolveSynchronizedExchange(params: {
   }
 
   const receiverCue = resolveFighterClip(params.receiverProfile, receiverState, 70);
-  const impactFraction = attackerCue.descriptor.impactFraction ?? 0.45;
-  // Calibrated clip duration impact trigger (ms) accounting for attacker hand-speed scaling
-  const impactDelayMs = Math.round((impactFraction * 780) / attackerCue.handSpeedScalar);
+  const impactFraction =
+    (params.attackerClipIsMixamo ? attackerCue.descriptor.mixamoImpactFraction : undefined) ??
+    attackerCue.descriptor.impactFraction ??
+    0.45;
+  const clipDurationSec = Math.max(0.12, Math.min(6, params.attackerClipDurationSec ?? 0.78));
+  const playbackRate = Math.max(
+    0.1,
+    attackerCue.descriptor.timeScale * attackerCue.handSpeedScalar,
+  );
+  // Contact is scheduled against the selected animation's actual duration and
+  // the exact playback rate applied by BoxingMatchEngine.playCue().
+  const impactDelayMs = Math.round((impactFraction * clipDurationSec * 1000) / playbackRate);
 
   return {
     attackerCue,
@@ -277,6 +346,8 @@ export const ALL_SUPPORTED_MOVES: readonly CombatMoveType[] = [
   "body_hook_right",
   "combo",
   "guard_high",
+  "block_high",
+  "block_low",
   "slip_left",
   "slip_right",
   "bob_weave",

@@ -9,18 +9,15 @@ node_modules/
 out/
 build/
 dist/
-
 # Capacitor / Native Mobile
 android/.gradle/
 android/app/build/
 ios/App/Pods/
 ios/App/build/
-
 # Environment & Secrets
 .env
 .env.*
 !.env.example
-
 # Debug & OS
 npm-debug.log*
 yarn-debug.log*
@@ -29,17 +26,14 @@ yarn-error.log*
 Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
-
 # Legacy local reference files (excluded from TRC repository)
 kaly.txt
 Kingdom Family App Prototype.html
 Kingdom Family Founder Documents.html
-
 # Godot raffle client local editor cache / exports
 clients/trc-raffle-platform/.godot/
 clients/trc-raffle-platform/**/*.import
 clients/trc-raffle-platform/export/
-
 # JAPA asset pipeline — large originals / staging stay local
 japa/staging/
 japa/studio-handoff/
@@ -95,12 +89,11 @@ public/assets/animations/universal/*
 !public/assets/animations/universal/glb/
 public/assets/animations/universal/glb/*
 !public/assets/animations/universal/glb/*.glb
-
 # Lagos Property Tycoon Godot editor cache
 clients/lagos-property-tycoon/.godot/
 clients/lagos-property-tycoon/**/*.import
-
-
 # TRC Ludo 3D Godot editor cache
 clients/trc-ludo-3d/.godot/
 clients/trc-ludo-3d/**/*.import
+# Rights-restricted Mixamo source exports stay local; only the compiled character+clip GLB is tracked.
+scripts/assets/source/boxing/

@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { NodeIO } from "@gltf-transform/core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC = path.join(ROOT, "public");
@@ -99,6 +100,62 @@ async function ensureAsset(asset) {
   };
 }
 
+
+async function validateBoxingFighter(required) {
+  const model = path.join(PUBLIC, "assets/boxing/characters/boxer_male_ara.glb");
+  try {
+    await fs.access(model);
+  } catch {
+    if (required) throw new Error("The approved TRC MMA fighter GLB is missing. Run npm run boxing:mixamo-import using the committed source archives.");
+    console.warn("[boxing-assets] The combined 104-clip MMA fighter is not present yet; skipping local predev validation.");
+    return;
+  }
+
+  const doc = await new NodeIO().read(model);
+  const gltf = doc.getRoot();
+  const skins = gltf.listSkins();
+  const joints = new Set(skins.flatMap((skin) => skin.listJoints().map((joint) => joint.getName())));
+  const expectedBones = [
+    "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+    "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
+    "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot",
+  ];
+  const missingBones = expectedBones.filter((bone) => !joints.has(bone));
+  if (skins.length === 0 || joints.size < 65 || missingBones.length) {
+    throw new Error("The approved MMA fighter rig is invalid: " + joints.size + " joints; missing " + (missingBones.join(", ") || "none") + ".");
+  }
+
+  const prefix = "trc-boxing-mixamo/";
+  const clips = gltf.listAnimations().filter((animation) => animation.getName().startsWith(prefix));
+  if (clips.length !== 104) {
+    throw new Error("Expected exactly 104 Mixamo clips (97 boxing + 7 celebrations), found " + clips.length + ".");
+  }
+  const ids = clips.map((animation) => animation.getName().slice(prefix.length));
+  const byId = new Map(clips.map((animation) => [animation.getName().slice(prefix.length), animation]));
+  if (new Set(ids).size !== 104) throw new Error("The Mixamo animation pack contains duplicate clip IDs.");
+
+  const checks = [
+    ["punch", ["long_head_jab", "medium_head_jab", "mid_hook_punch_to_the_head", "long_hook_punch_to_the_head", "hook_to_body", "long_hook_punch_to_body", "uppercut_to_the_body", "4_punch_combo"], ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"]],
+    ["guard", ["high_center_block", "high_left_block", "high_right_block", "low_center_block", "low_left_block", "low_right_block"], ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"]],
+    ["footwork", ["walking_advancing_forward", "walking_backwards", "left_side_step_walk", "long_right_side_step"], ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"]],
+    ["knockdown/recovery", ["knocked_out_falling_on_back", "knocked_out_falling_on_stomach", "livershot_knockdown", "getting_up_from_back", "getting_up_from_stomach"], ["Hips", "Spine", "Spine1", "LeftUpLeg", "RightUpLeg"]],
+    ["celebration", ["celebration_backflip", "celebration_bboy_hip_hop_move", "celebration_house_dancing", "celebration_moonwalk", "celebration_robot_hip_hop_dance", "celebration_silly_dancing", "celebration_tai_chi_dance"], ["Hips", "Spine", "Spine1", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg"]],
+  ];
+  for (const [label, clipIds, expectedTargets] of checks) {
+    for (const id of clipIds) {
+      const clip = byId.get(id);
+      if (!clip) throw new Error("The approved MMA fighter is missing its " + label + " clip " + id + ".");
+      const targets = new Set(clip.listChannels().map((channel) => channel.getTargetNode()?.getName()).filter(Boolean));
+      if (!expectedTargets.some((bone) => targets.has(bone))) {
+        throw new Error("The " + label + " clip " + id + " has no expected skeletal channels.");
+      }
+    }
+  }
+
+  console.log("[boxing-assets] Validated uploaded MMA fighter: " + joints.size + " joints, 104 unique Mixamo clips.");
+  console.log("[boxing-assets] Punch, guard, footwork, knockdown/recovery and seven celebration channels verified.");
+}
+
 async function main() {
   await fs.mkdir(SPECTATOR_DIR, { recursive: true });
   await ensureBasisTranscoder();
@@ -137,6 +194,8 @@ async function main() {
   if (errors.length > 0) {
     console.warn("[boxing-assets] dev mode will not be able to render the full spectator crowd until the missing assets are fetched.");
   }
+
+  await validateBoxingFighter(REQUIRED);
 }
 
 main().catch((error) => {

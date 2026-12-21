@@ -486,6 +486,28 @@ export function BoxingChampionshipHub() {
     }
   }
 
+  async function handleEquipVictoryAnimation(victoryAnimId: string) {
+    if (!activeFighter) return;
+    setBusy(true);
+    setBanner(null);
+    try {
+      const res = await fetch(`/api/boxing/fighters/${activeFighter.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ equippedCosmetics: { victoryAnimId } }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setBanner({ tone: "err", text: json.error ?? "That celebration is not unlocked for this boxer." });
+      } else {
+        setBanner({ tone: "ok", text: `${activeFighter.name} will use ${victoryAnimId.replaceAll("_", " ")} after a win.` });
+        await refreshAll();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleRegisterTournament(tournamentId: string) {
     if (!activeFighter) {
       setBanner({ tone: "err", text: "Create or select a boxer first." });
@@ -1378,6 +1400,44 @@ export function BoxingChampionshipHub() {
               );
             })}
           </div>
+
+          {activeFighter && (
+            <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4">
+              <h3 className="text-sm font-black text-white">Victory Celebration · {activeFighter.name}</h3>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Buy celebrations for 500 TRC each, then equip one to this fighter. The standard salute is always free.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Equipped victory celebration"
+                  value={activeFighter.equippedCosmetics.victoryAnimId}
+                  disabled={busy}
+                  onChange={(e) => void handleEquipVictoryAnimation(e.target.value)}
+                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white"
+                  data-testid="victory-celebration-select"
+                >
+                  <option value="cheer_standard">Standard salute · Free</option>
+                  {catalog
+                    .filter((item) =>
+                      item.category === "animation" &&
+                      item.subType === "victory_dance" &&
+                      ownedInventorySet.has(item.id),
+                    )
+                    .map((item) => (
+                      <option key={item.id} value={String(item.payload.animationId ?? "")}>
+                        {item.name} · Unlocked
+                      </option>
+                    ))}
+                </select>
+                <span className="rounded-lg border border-amber-500/25 bg-amber-950/30 px-2.5 py-2 text-[10px] font-black text-amber-300">
+                  500 TRC each
+                </span>
+              </div>
+              <p className="mt-2 text-[10px] text-slate-500">
+                Premium celebrations are account-owned and fighter-selectable; the server checks ownership when equipped.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
