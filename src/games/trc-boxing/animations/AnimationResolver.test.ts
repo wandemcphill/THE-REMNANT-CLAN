@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import {
   CLIP_CATALOGUE,
+  MIXAMO_EXPECTED_CLIP_COUNT,
   MIXAMO_PACK_ID,
   mixamoMappedClipNames,
   mirrorClipForSouthpaw,
@@ -57,6 +58,7 @@ describe("TRC Boxing Animation Resolver & Southpaw Mirroring", () => {
 
   it("maps punches, defence, hit reactions, knockdowns and recovery to real Mixamo pack IDs", () => {
     expect(MIXAMO_PACK_ID).toBe("trc-boxing-mixamo");
+    expect(MIXAMO_EXPECTED_CLIP_COUNT).toBe(97);
     const mapped = mixamoMappedClipNames();
     expect(mapped.length).toBeGreaterThanOrEqual(30);
     expect(new Set(mapped).size).toBe(mapped.length);
