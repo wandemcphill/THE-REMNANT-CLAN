@@ -20,6 +20,7 @@ export default async function GiveawaysPage() {
     { data: giveawayAds },
     { data: sponsoredGiveaways },
     { data: sponsoredWinners },
+    { data: gifterLeaderboard },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.from("giveaways").select("*").order("status", { ascending: true }).order("ends_at", { ascending: true }),
@@ -27,6 +28,7 @@ export default async function GiveawaysPage() {
     supabase.from("ad_campaigns").select("*").eq("is_active", true).eq("placement", "giveaway_sponsor").order("impressions_count", { ascending: false }).limit(2),
     db.from("trc_sponsored_giveaway_public").select("*").order("created_at", { ascending: false }).order("created_at", { ascending: false }),
     db.from("trc_sponsored_giveaway_public_winners").select("*").order("selected_at", { ascending: false }),
+    db.from("trc_giveaway_gifter_leaderboard").select("*").limit(20),
   ]);
 
   let currentUser: Profile | null = null;
@@ -63,6 +65,7 @@ export default async function GiveawaysPage() {
           giveaways={sponsoredCampaigns}
           entries={sponsoredEntries}
           winners={(sponsoredWinners || []) as any[]}
+          leaderboard={(gifterLeaderboard || []) as any[]}
         />
         <GiveawaysClient
           currentUser={currentUser}
