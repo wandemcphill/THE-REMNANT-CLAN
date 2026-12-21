@@ -54,11 +54,11 @@ try{
  const supplyBefore=(await admin.query("select public.trc_coin_reconcile_supply() r")).rows[0].r;
  const campaign=(await admin.query("select prize_pool,winner_count,prize_per_winner,funding_source from public.trc_sponsored_giveaways where id=$1",[giveaway])).rows[0];
  pass("cash-backed seed funds 50,000 TRC Coin pool",Number(reserve)>=50000 && Number(campaign.prize_pool)===50000 && Number(campaign.winner_count)===5 && Number(campaign.prize_per_winner)===10000 && campaign.funding_source==="platform_cash",JSON.stringify(campaign));
- const first=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
- for(const id of entrants.slice(1)) await auth(id,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));
- const replay=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid) r",[giveaway]));
+ const first=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true) r",[giveaway]));
+ for(const id of entrants.slice(1)) await auth(id,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true)",[giveaway]));
+ const replay=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true) r",[giveaway]));
  pass("same TRC ID cannot enter twice",first.rows[0].r.already_entered===false && replay.rows[0].r.already_entered===true,(JSON.stringify(first.rows[0].r)+" / "+JSON.stringify(replay.rows[0].r)));
- let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration/i.test(e.message);}
+ let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration/i.test(e.message);}
  pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
  const firstActionId=randomUUID();
  const firstDraw=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid) r",[giveaway,firstActionId]));
