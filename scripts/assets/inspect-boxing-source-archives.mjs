@@ -62,9 +62,9 @@ const report = {
 const output = path.join(process.cwd(), "boxing-source-report.json");
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
 for (const archive of report.archives) {
-  console.log(`[boxing-source] ${archive.archive}: ${archive.fileCount} files, ${archive.fbxCount} FBX, ${archive.glbCount} GLB, ${archive.gltfCount} glTF`);
+  console.log(`[boxing-source] ${archive.archive}: ${archive.fileCount} files, ${archive.fbxCount} FBX, ${archive.glbCount} GLB, ${archive.gltfCount} glTF`);\n  console.log(`[boxing-source] FBX files: ${archive.fbxFiles.join(" | ") || "none"}`);\n  console.log(`[boxing-source] other files: ${archive.otherTopLevel.join(" | ") || "none"}`);
   for (const model of archive.models) {
-    console.log(`[boxing-source] GLB ${model.name}: skins=${model.skinCount}, joints=${model.skins?.map((s) => s.joints.length).join(",") ?? "?"}, animations=${model.animationCount}`);
+    console.log(`[boxing-source] GLB ${model.name}: bytes=${model.bytes}, meshes=${model.meshes?.join(",")}, skins=${model.skinCount}, joints=${model.skins?.map((s) => s.joints.length).join(",") ?? "?"}, animations=${model.animationCount}`);
     console.log(`[boxing-source] joints: ${model.skins?.map((s) => s.joints.join(", ")).join(" | ") ?? model.parseError}`);
   }
 }
