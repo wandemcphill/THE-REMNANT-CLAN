@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { StatusBanner } from "@/components/ui/StatePrimitives";
 import { BankOrWalletSelect, CitySelect } from "@/components/ui/LocationPickers";
 import { COUNTRY_PAYMENT_RAILS } from "@/lib/geography";
+import { normalizeWhatsAppNumber } from "@/lib/finance/p2p-party";
 
 export function TraderSettlementEditor({
   countryOfOperation,
@@ -74,6 +75,10 @@ export function TraderSettlementEditor({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!normalizeWhatsAppNumber(whatsappNumber)) {
+      setNotice({ tone: "error", message: "Enter a valid WhatsApp number with country code before saving. TRC uses it to connect both sides of P2P orders." });
+      return;
+    }
     setSaving(true);
     setNotice(null);
     try {
@@ -148,8 +153,8 @@ export function TraderSettlementEditor({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-          WhatsApp Number (international format) *
-          <input className="mt-1 trc-field min-h-11" type="tel" inputMode="tel" autoComplete="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+2348012345678" />
+          WhatsApp Number (include country code) *
+          <input className="mt-1 trc-field min-h-11" type="tel" inputMode="tel" autoComplete="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+2348012345678" required />
         </label>
         <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
           TikTok @Handle (for TikTok Coin orders)
@@ -226,7 +231,7 @@ export function TraderSettlementEditor({
         disabled={saving}
         className="trc-gold-btn rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer disabled:opacity-50"
       >
-        {saving ? "Saving…" : "Save settlement & TikTok handle"}
+        {saving ? "Saving…" : "Save settlement & WhatsApp"}
       </button>
     </form>
   );
