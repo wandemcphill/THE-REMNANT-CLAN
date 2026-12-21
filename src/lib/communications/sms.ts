@@ -56,10 +56,10 @@ async function sendTermii(
   env: SmsEnv,
   fetchImpl: FetchLike
 ): Promise<SendResult> {
-  const baseUrl = (env.baseUrl || "https://api.ng.termii.com").trim().replace(/\\/+$/, "");
+  const baseUrl = (env.baseUrl || "https://api.ng.termii.com").trim().replace(/\/+$/, "");
   // Termii provisions an account-specific base URL. Never permit an insecure
   // or malformed host to be used for a request carrying the API key.
-  if (!/^https:\\/\\/[a-z0-9.-]+(?::\\d+)?$/i.test(baseUrl)) {
+  if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(baseUrl)) {
     return { ok: false, status: "failed", permanent: true, error: "Termii base URL must be a valid HTTPS origin" };
   }
   const response = await fetchImpl(`${baseUrl}/api/sms/send`, {
