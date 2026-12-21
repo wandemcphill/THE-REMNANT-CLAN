@@ -40,6 +40,7 @@ try {
     "ara3d", "export",
     "--params", paramsPath,
     "--formats", "glb",
+    "--no-animations",
     "--detail", "high",
     "--out", tempDir,
   ];
