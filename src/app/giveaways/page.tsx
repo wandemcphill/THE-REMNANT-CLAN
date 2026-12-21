@@ -26,7 +26,7 @@ export default async function GiveawaysPage() {
     supabase.from("giveaway_entries").select("id, giveaway_id, created_at, user:profiles(username, display_name)").eq("is_winner", true).order("created_at", { ascending: false }).limit(9),
     supabase.from("ad_campaigns").select("*").eq("is_active", true).eq("placement", "giveaway_sponsor").order("impressions_count", { ascending: false }).limit(2),
     db.from("trc_sponsored_giveaways").select("*").in("status", ["pending_review", "open", "paused", "drawing", "completed"]).order("created_at", { ascending: false }),
-    db.from("trc_sponsored_giveaway_winners").select("giveaway_id,user_id,winner_number,prize_amount,selected_at").order("selected_at", { ascending: false }),
+    db.from("trc_sponsored_giveaway_public_winners").select("*").order("selected_at", { ascending: false }),
   ]);
 
   let currentUser: Profile | null = null;
@@ -47,12 +47,6 @@ export default async function GiveawaysPage() {
     sponsoredEntries = mySponsoredEntries || [];
   }
 
-  const winnerIds = [...new Set((sponsoredWinners || []).map((w: any) => w.user_id))];
-  const { data: winnerProfiles } = winnerIds.length ? await supabase.from("profiles").select("id,seal_serial_code").in("id", winnerIds) : { data: [] };
-  const winnerProfileMap = new Map<string, string>();
-  (winnerProfiles || []).forEach((profile) => winnerProfileMap.set(profile.id, profile.seal_serial_code));
-  const sponsoredWinnersWithProfiles = (sponsoredWinners || []).map((winner: any) => ({ ...winner, profile: { seal_serial_code: winnerProfileMap.get(winner.user_id) } }));
-
   const sponsorAds = selectAdsForPlacement((giveawayAds || []) as AdCampaign[], "giveaway_sponsor", 2) as AdCampaign[];
 
   return (
@@ -63,7 +57,7 @@ export default async function GiveawaysPage() {
           currentUser={currentUser}
           giveaways={(sponsoredGiveaways || []) as any[]}
           entries={sponsoredEntries}
-          winners={sponsoredWinnersWithProfiles as any[]}
+          winners={(sponsoredWinners || []) as any[]}
         />
         <GiveawaysClient
           currentUser={currentUser}
