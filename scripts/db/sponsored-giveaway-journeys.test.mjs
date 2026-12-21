@@ -73,7 +73,7 @@ try{
  await postFromTreasury(`user:${adminId}:trc_coin`,50000,"sponsored_giveaway_admin_wallet_test_seed");
  const obaCampaign=(await admin.query("select id,status,funding_source from public.trc_sponsored_giveaways where slug='oba-nimlan-50000-trc-sponsored-giveaway'")).rows[0];
  pass("OBA seed is held as a draft for member-wallet funding",Boolean(obaCampaign) && obaCampaign.status==="draft" && obaCampaign.funding_source==="platform_cash",JSON.stringify(obaCampaign));
- await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_transfer_admin_to_sponsor($1::uuid,$2::text)",[obaCampaign.id,`oba-nimlan-${obaId}@test.invalid`]));
+ await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_transfer_admin_to_sponsor($1::uuid,$2::text)",[obaCampaign.id,`oba_nimlan-${obaId}@test.invalid`]));
  await auth(obaId,c=>c.query("select public.trc_sponsored_giveaway_fund_existing($1::uuid)",[obaCampaign.id]));
  const obaFunded=(await admin.query("select status,funding_source,sponsor_user_id,prize_pool from public.trc_sponsored_giveaways where id=$1",[obaCampaign.id])).rows[0];
  pass("admin wallet transfers 50,000 to OBA and OBA funds her own giveaway",obaFunded.status==="open" && obaFunded.funding_source==="member_wallet" && obaFunded.sponsor_user_id===obaId && Number(obaFunded.prize_pool)===50000,JSON.stringify(obaFunded));
