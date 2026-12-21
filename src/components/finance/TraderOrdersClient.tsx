@@ -482,12 +482,17 @@ export function TraderOrdersClient({
               || (order.status === "payment_pending" && Boolean(order.payment_window_expires_at) && nowMs >= disputeAvailableAt))
             : customerCanDispute(order.status);
           const disputeWaitMs = Math.max(0, disputeAvailableAt - nowMs);
-          const whatsappMessage = "Hello " + customer.label + ", I have opened a TRC Coin P2P order with you for " +
-            formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
-            formatCurrencyAmount(order.quoted_rate_ngn, currency) + " per coin. Total: " +
-            formatCurrencyAmount(order.fiat_total, currency) +
-            ". Please continue with this TRC order: " +
-            (typeof window === "undefined" ? "" : window.location.origin) + "/marketplace/orders#order-" + order.id;
+          const orderUrl = (typeof window === "undefined" ? "" : window.location.origin) + "/marketplace/orders#order-" + order.id;
+          const whatsappMessage = order.direction === "user_buys"
+            ? "Hello " + customer.label + ", I have received your order to BUY " +
+              formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
+              formatCurrencyAmount(order.quoted_rate_ngn, currency) + " per coin. Total: " +
+              formatCurrencyAmount(order.fiat_total, currency) + ". Please transfer using " +
+              (order.payment_method || "the selected payment method") + " to the bank details shown in your TRC order. I will confirm receipt inside TRC. Open the order: " + orderUrl
+            : "Hello " + customer.label + ", I have received your order to SELL " +
+              formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
+              formatCurrencyAmount(order.quoted_rate_ngn, currency) + " per coin. I will transfer " +
+              formatCurrencyAmount(order.fiat_total, currency) + " to the payout account saved in your TRC order, then mark payment sent. Please confirm receipt inside TRC. Open the order: " + orderUrl;
           const customerWhatsappUrl = assetUnit === "trc_coin"
             ? whatsappChatUrl(String(customerSettle.whatsapp_number || ""), whatsappMessage)
             : null;
