@@ -44,7 +44,7 @@ export default async function MarketplaceOrdersPage() {
       <PageHeader
         eyebrow="Marketplace"
         title="Your Orders & Escrow"
-        description="View settlement details, upload payment or TikTok transfer proofs, confirm coin release after delivery, and rate traders."
+        description="View payout details, message traders on WhatsApp, confirm TRC Coin payments on both sides, open a dispute when needed, and rate traders. TikTok Coin orders retain their delivery-proof flow."
         action={
           <Link href="/wallet" className="trc-btn-quiet">
             Wallet
