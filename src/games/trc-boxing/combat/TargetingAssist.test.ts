@@ -4,6 +4,7 @@ import {
   findBestTargetTechniqueIndex,
   isBodyTargetZone,
   isUpperBodyZoneGuarded,
+  resolveDirectionalGuardZone,
   type UpperBodyZone,
 } from "./TargetingAssist";
 
@@ -123,6 +124,15 @@ describe("TRC Boxing target-zone combat assist", () => {
     // The CPU only protects its predicted zone during its reaction window.
     expect(guard("ribs_left", ["ribs_left"], true)).toBe(true);
     expect(guard("ribs_left", ["ribs_left"], false)).toBe(false);
+  });
+
+  it("makes left/right purchased block skills cover their named side", () => {
+    expect(resolveDirectionalGuardZone("blocking_high_left", "face_right")).toBe("face_left");
+    expect(resolveDirectionalGuardZone("blocking_high_right", "face_left")).toBe("face_right");
+    expect(resolveDirectionalGuardZone("blocking_low_left", "ribs_right")).toBe("ribs_left");
+    expect(resolveDirectionalGuardZone("blocking_low_right", "ribs_left")).toBe("ribs_right");
+    expect(resolveDirectionalGuardZone("blocking_high_center", "ribs_left")).toBe("face_left");
+    expect(resolveDirectionalGuardZone("blocking_low_center", "face_right")).toBe("ribs_left");
   });
 
   it("expires one-shot parries and never lets one block an unrelated target zone", () => {
