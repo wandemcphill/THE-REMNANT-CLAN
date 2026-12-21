@@ -20,6 +20,7 @@ import {
   computeCareerStage,
   computeLevelFromXp,
   computeOverallRating,
+  getFighterStarterTechniqueIds,
 } from "./rules";
 import type { BoxingStore, PurchaseResult } from "./store";
 import type {
@@ -445,7 +446,8 @@ export class SupabaseBoxingStore implements BoxingStore {
     const appearance = sanitizeAppearance(input.appearance, input.gender);
     await this.assertCosmeticOwnership(userId, appearance);
 
-    const starters = FIGHTING_STYLE_INFO[input.fightingStyle].starterTechniqueIds;
+    const styleStarters = FIGHTING_STYLE_INFO[input.fightingStyle].starterTechniqueIds;
+    const starters = getFighterStarterTechniqueIds(input.fightingStyle);
     const attributes = buildStartingAttributes(input.fightingStyle, input.bodyType);
     const cosmetics = defaultCosmetics(appearance);
 
@@ -463,7 +465,7 @@ export class SupabaseBoxingStore implements BoxingStore {
         stance: input.stance,
         appearance,
         attributes,
-        equipped_techniques: [starters[0], starters[1]],
+        equipped_techniques: [styleStarters[0], styleStarters[1]],
         equipped_cosmetics: cosmetics,
         max_technique_slots: 2,
         training_points: 6,
