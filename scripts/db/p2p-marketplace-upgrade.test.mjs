@@ -231,6 +231,29 @@ try {
     `proofDenied=${proofDenied}, afterCustomerConfirm=${buyerConfirm.status}, buyerBeforeRelease=${buyerBeforeTraderConfirm}, escrowBeforeRelease=${escrowBeforeTraderConfirm}, finalStatus=${traderConfirm.status}, buyerBalance=${buyerOrdinaryAfter}`
   );
 
+  const outsiderId = await makeUser("p2p_outsider");
+  let outsiderPaymentRpcDenied = false;
+  let outsiderReleaseRpcDenied = false;
+  try {
+    await runAsAuth(outsiderId, (c) =>
+      c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [trcOrder.id])
+    );
+  } catch (e) {
+    outsiderPaymentRpcDenied = /only the two order participants/i.test(e.message || "");
+  }
+  try {
+    await runAsAuth(outsiderId, (c) =>
+      c.query("select * from public.trc_p2p_confirm_release($1::uuid)", [trcOrder.id])
+    );
+  } catch (e) {
+    outsiderReleaseRpcDenied = /only order participants/i.test(e.message || "");
+  }
+  pass(
+    "released TRC order private snapshot is not returned to unrelated authenticated users",
+    outsiderPaymentRpcDenied && outsiderReleaseRpcDenied,
+    "outsiderPaymentDenied=" + outsiderPaymentRpcDenied + ", outsiderReleaseDenied=" + outsiderReleaseRpcDenied
+  );
+
   // 2. TRC Coin user_sells: member's withdrawable prize is locked; trader sends fiat, member confirms receipt.
   const trcBuyOffer = (
     await runAsAuth(traderId, (c) =>
