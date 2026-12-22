@@ -366,11 +366,14 @@ export function WalletClient({
           <Link href="/wallet/claim" className="trc-btn-quiet">
             Daily claim
           </Link>
-          <Link href="/marketplace/buy" className="trc-btn-quiet">
-            Buy TRC
+          <Link href="/marketplace/buy#direct-purchase" className="trc-btn-quiet">
+            Buy direct
+          </Link>
+          <Link href="/marketplace/buy#p2p-offers" className="trc-btn-quiet">
+            Buy via P2P
           </Link>
           <Link href="/marketplace/sell" className="trc-btn-quiet">
-            Sell / cash out
+            Sell via P2P
           </Link>
           <Link href="/marketplace/orders" className="trc-btn-quiet">
             Orders
