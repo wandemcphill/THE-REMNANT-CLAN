@@ -435,7 +435,7 @@ export function MarketplaceClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div id="p2p-offers" className="space-y-6">
       {/* Live Market Snapshot + Escrow Trust Bar */}
       <section className="trc-card rounded-3xl p-5 sm:p-6">
         <div className="grid gap-4 lg:grid-cols-12 lg:items-center">
