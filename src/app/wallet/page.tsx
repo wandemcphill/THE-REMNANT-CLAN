@@ -8,13 +8,14 @@ import {
   listWalletTransactions,
 } from "@/lib/finance/ledger";
 import type { Profile } from "@/types/database";
+import { listDirectMemberPurchaseOrders } from "@/lib/finance/member-purchase";
 
 export default async function WalletPage({
   searchParams,
 }: {
-  searchParams: Promise<{ purchase?: string }>;
+  searchParams: Promise<{ purchase?: string; direct_purchase?: string }>;
 }) {
-  const { purchase: purchaseReturnRef } = await searchParams;
+  const { purchase: purchaseReturnRef, direct_purchase: directPurchaseReturnRef } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -35,14 +36,17 @@ export default async function WalletPage({
   }
 
   const currentUser = me as Profile;
-  const [{ summary, error: summaryError }, { rows: transactions, error: txError }] =
-    await Promise.all([
-      getWalletSummary(user.id),
-      listWalletTransactions(user.id),
-    ]);
-
-  const { rows: purchaseOrders, error: poError } =
-    await listPurchaseOrdersForTrader(user.id);
+  const [
+    { summary, error: summaryError },
+    { rows: transactions, error: txError },
+    { rows: purchaseOrders, error: poError },
+    { rows: directPurchaseOrders, error: directPurchaseOrdersError },
+  ] = await Promise.all([
+    getWalletSummary(user.id),
+    listWalletTransactions(user.id),
+    listPurchaseOrdersForTrader(user.id),
+    listDirectMemberPurchaseOrders(user.id),
+  ]);
 
   return (
     
@@ -56,6 +60,9 @@ export default async function WalletPage({
       purchaseOrders={purchaseOrders}
       purchaseOrdersError={poError}
       purchaseReturnRef={purchaseReturnRef ?? null}
+      directPurchaseOrders={directPurchaseOrders}
+      directPurchaseOrdersError={directPurchaseOrdersError}
+      directPurchaseReturnRef={directPurchaseReturnRef ?? null}
     />
     </PageFrame>
   );
