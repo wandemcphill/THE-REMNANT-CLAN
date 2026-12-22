@@ -39,7 +39,7 @@ jobs:
       - name: Unit tests
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 --minWorkers=1 src/lib/age/service.test.ts src/components/finance/RaffleClient.test.tsx src/components/giveaways/GiveawaysClient.test.tsx
+            npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/lib/age/service.test.ts src/components/finance/RaffleClient.test.tsx src/components/giveaways/GiveawaysClient.test.tsx
           else
             npm run test --ignore-scripts
           fi
