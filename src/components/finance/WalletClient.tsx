@@ -144,6 +144,9 @@ export function WalletClient({
   const estimateMax=currentSellRates[currentSellRates.length-1] ?? null;
   const estimatedCashLow=estimateMin==null?null:Number(cashEstimateAmount||0)*estimateMin;
   const estimatedCashHigh=estimateMax==null?null:Number(cashEstimateAmount||0)*estimateMax;
+  const withdrawablePrizeBalance = Number(classifications?.withdrawable_prize ?? 0) || 0;
+  const prizeSellEstimateLow = estimateMin == null ? null : withdrawablePrizeBalance * estimateMin;
+  const prizeSellEstimateHigh = estimateMax == null ? null : withdrawablePrizeBalance * estimateMax;
 
   function convertPrize() {
     if (convertingRef.current) return;
@@ -413,6 +416,30 @@ export function WalletClient({
                 stickers, or DM passes — conversion to Ordinary is one-way and cannot be reversed.
               </p>
             </div>
+            {withdrawablePrizeBalance > 0 ? (
+              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4" data-testid="prize-p2p-sell-callout">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-emerald-200">Your prize can be sold</p>
+                    <p className="mt-1 font-mono text-2xl font-black text-white">{formatTrcCoin(withdrawablePrizeBalance)} TRC</p>
+                    {sellRates.length > 0 ? (
+                      <p className="mt-1 text-xs text-emerald-100">
+                        {sellRates.length} active verified-trader buy offer{sellRates.length === 1 ? "" : "s"} · indicative payout range {formatTrcCoin(prizeSellEstimateLow ?? 0)}–{formatTrcCoin(prizeSellEstimateHigh ?? 0)} NGN.
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-emerald-100">See active verified traders who are ready to buy TRC. Their rates and available capacity are shown before you open an order.</p>
+                    )}
+                    <p className="mt-1 text-[11px] text-emerald-100/80">Choose a trader and open a protected P2P order. Your Withdrawable Prize TRC is locked in escrow before you contact the buyer.</p>
+                  </div>
+                  <Link
+                    href="/marketplace/sell?asset=trc_coin"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-emerald-300 px-4 text-xs font-black text-[#07111F] hover:brightness-105"
+                  >
+                    Find traders to buy your prize
+                  </Link>
+                </div>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-sm text-[var(--trc-ink-soft)]">
                 Convert prize → ordinary (1:1 free)
