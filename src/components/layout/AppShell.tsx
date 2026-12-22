@@ -233,8 +233,8 @@ export function AppShell({
       .from("clan_settings")
       .select("*")
       .eq("id", "trc")
-      .maybeSingle()
       .abortSignal(AbortSignal.timeout(2500))
+      .maybeSingle()
       .then(({ data, error }) => {
         if (active && !error && data) setSettings(data as ClanSettings);
       })
