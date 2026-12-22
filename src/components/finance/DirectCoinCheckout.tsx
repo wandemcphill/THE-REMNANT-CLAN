@@ -33,6 +33,7 @@ export function DirectCoinCheckout({
 
   const korapayAmountValid =
     amount != null && Math.abs(amount - Math.round(amount)) < 0.000001;
+  const paystackAmountValid = amount != null && amount >= 50;
   const providerEnabled =
     provider === "paystack" ? paystackEnabled : korapayEnabled;
   const anyProviderEnabled = paystackEnabled || korapayEnabled;
@@ -46,6 +47,10 @@ export function DirectCoinCheckout({
     }
     if (!providerEnabled) {
       setError(`${provider === "paystack" ? "Paystack" : "Korapay"} direct checkout is currently disabled.`);
+      return;
+    }
+    if (provider === "paystack" && !paystackAmountValid) {
+      setError("Paystack requires a minimum checkout of ₦50. Increase the TRC quantity.");
       return;
     }
     if (provider === "korapay" && !korapayAmountValid) {
@@ -177,6 +182,9 @@ export function DirectCoinCheckout({
                   {amount == null ? "—" : `₦${amount.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 </strong>
               </div>
+              {provider === "paystack" && amount != null && !paystackAmountValid ? (
+                <p className="text-[11px] text-amber-200">Paystack minimum is ₦50.00. Increase your quantity to at least 45.4545 TRC at the current ₦1.10 rate.</p>
+              ) : null}
               {provider === "korapay" && amount != null && !korapayAmountValid ? (
                 <p className="text-[11px] text-amber-200">Korapay requires a whole-naira amount. Change the quantity until the total has no kobo.</p>
               ) : null}
@@ -184,7 +192,7 @@ export function DirectCoinCheckout({
               <button
                 type="button"
                 onClick={checkout}
-                disabled={busy || amount == null || !providerEnabled || (provider === "korapay" && !korapayAmountValid)}
+                disabled={busy || amount == null || !providerEnabled || (provider === "paystack" && !paystackAmountValid) || (provider === "korapay" && !korapayAmountValid)}
                 className="trc-gold-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
