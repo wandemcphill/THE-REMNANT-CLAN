@@ -80,6 +80,7 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
     customerName?: string;
     callbackUrl?: string;
     metadata?: Record<string, unknown>;
+    narration?: string;
   }): Promise<CheckoutSession> {
     const amount = ngnToKorapayMajorUnits(input.amountNgn);
     const body: Record<string, unknown> = {
@@ -90,7 +91,7 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
         email: input.email,
         name: input.customerName || input.email,
       },
-      narration: "TRC Coin wholesale purchase",
+      narration: input.narration || "TRC Coin wholesale purchase",
       merchant_bears_cost: true,
       metadata: {
         ...(input.metadata || {}),
