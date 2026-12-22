@@ -128,7 +128,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   }
 
   async function enter(id:string) {
-    if (!currentUser) { router.push(`/auth?mode=login&next=${encodeURIComponent(window.location.pathname)}`); return; }
+    if (!currentUser) { router.push(`/auth?mode=register&next=${encodeURIComponent(window.location.pathname)}`); return; }
     if (!ageConfirmed) { setError("Confirm that you are 18 or older on this page before entering."); return; }
     setBusy(true); setError(""); setMessage("");
     const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id});
