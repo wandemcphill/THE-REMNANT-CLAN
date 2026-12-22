@@ -31,7 +31,7 @@ begin
  select p.id into v_sponsor
  from auth.users au join public.profiles p on p.id=au.id
  where lower(au.email)=lower(trim(p_sponsor_email))
-    or lower(coalesce(au.raw_app_meta_data->>'contact_email',''))=lower(trim(p_sponsor_email))
+    or lower(coalesce(to_jsonb(au)->'raw_app_meta_data'->>'contact_email',''))=lower(trim(p_sponsor_email))
  limit 1;
  if v_sponsor is null then raise exception 'No TRC member account found for that email. Send the secure invitation first.'; end if;
  if v_sponsor=v_uid then raise exception 'The sponsor account must be different from the admin account'; end if;
