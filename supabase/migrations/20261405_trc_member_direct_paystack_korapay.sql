@@ -372,7 +372,7 @@ begin
   for update;
   if not found then raise exception 'direct purchase order not found'; end if;
   if v_order.status = 'settled' then return v_order; end if;
-  if v_order.status <> 'payment_pending' then
+  if v_order.status not in ('payment_pending', 'manual_review') then
     raise exception 'direct purchase order is not settleable from status %', v_order.status;
   end if;
   if v_order.provider_reference is null or v_order.provider_reference is distinct from v_reference then
