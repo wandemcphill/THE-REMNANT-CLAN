@@ -77,6 +77,9 @@ export function WalletClient({
   purchaseOrders,
   purchaseOrdersError,
   purchaseReturnRef = null,
+  directPurchaseOrders = [],
+  directPurchaseOrdersError = null,
+  directPurchaseReturnRef = null,
 }: Props) {
   const router = useRouter();
   const [convertAmount, setConvertAmount] = useState("");
