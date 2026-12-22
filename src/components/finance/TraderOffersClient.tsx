@@ -109,6 +109,52 @@ export function TraderOffersClient({
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
+  function selectSide(side: Draft["side"]) {
+    const matchingOffer = offers.find(
+      (offer) =>
+        offer.side === side &&
+        offer.asset_unit === draft.asset_unit &&
+        (offer.fiat_currency || "NGN").toUpperCase() === draft.fiat_currency &&
+        offer.status !== "closed" &&
+        offer.status !== "admin_closed"
+    );
+    if (matchingOffer) {
+      loadOffer(matchingOffer);
+      return;
+    }
+
+    if (side === "buy" && draft.asset_unit === "trc_coin" && draft.fiat_currency === "NGN") {
+      const sellOffer = offers.find(
+        (offer) =>
+          offer.side === "sell" &&
+          offer.asset_unit === "trc_coin" &&
+          (offer.fiat_currency || "NGN").toUpperCase() === "NGN" &&
+          offer.status === "active"
+      );
+      if (sellOffer) {
+        const suggestedRate = Math.max(0.01, Number(sellOffer.rate_ngn) - 0.05);
+        const methods = offerPaymentMethods(sellOffer.payment_methods);
+        setDraft((prev) => ({
+          ...prev,
+          side,
+          rate_ngn: suggestedRate.toFixed(2),
+          buy_capacity: "",
+          min_qty: String(sellOffer.min_qty ?? prev.min_qty),
+          payment_methods: methods.length ? methods : prev.payment_methods,
+          payment_window_minutes: String(sellOffer.payment_window_minutes || 45),
+          terms_text: sellOffer.terms_text ?? prev.terms_text,
+        }));
+        setNotice({
+          tone: "info",
+          message: `Suggested buy rate set to ₦${suggestedRate.toFixed(2)} — enter the maximum TRC quantity you can pay for before publishing.`,
+        });
+        return;
+      }
+    }
+
+    patch("side", side);
+  }
+
   function togglePaymentMethod(method: string) {
     setDraft((prev) => {
       const exists = prev.payment_methods.includes(method);
@@ -261,7 +307,7 @@ export function TraderOffersClient({
               <button
                 type="button"
                 aria-pressed={draft.side === "buy"}
-                onClick={() => patch("side", "buy")}
+                onClick={() => selectSide("buy")}
                 className={draft.side === "buy"
                   ? "rounded-xl border border-[var(--trc-blue)] bg-[var(--trc-blue)]/15 p-3 text-left text-sm font-extrabold text-[var(--trc-ink)]"
                   : "rounded-xl border border-[var(--trc-border)] p-3 text-left text-sm font-bold text-[var(--trc-ink-muted)]"}
@@ -272,7 +318,7 @@ export function TraderOffersClient({
               <button
                 type="button"
                 aria-pressed={draft.side === "sell"}
-                onClick={() => patch("side", "sell")}
+                onClick={() => selectSide("sell")}
                 className={draft.side === "sell"
                   ? "rounded-xl border border-[var(--trc-blue)] bg-[var(--trc-blue)]/15 p-3 text-left text-sm font-extrabold text-[var(--trc-ink)]"
                   : "rounded-xl border border-[var(--trc-border)] p-3 text-left text-sm font-bold text-[var(--trc-ink-muted)]"}
