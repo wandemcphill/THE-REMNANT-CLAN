@@ -70,6 +70,9 @@ try{
  try { await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid)",[giveaway,randomUUID()])); }
  catch(e) { manualDrawDenied=/permission denied|not allowed|execute/i.test(e.message); }
  pass("authenticated admin cannot call the winner-selection RPC",manualDrawDenied,"manual draw RPC is not executable by authenticated users");
+ // Simulate the PostgreSQL scheduler's trusted service-role context for worker tests.
+ await admin.query("select set_config('request.jwt.claim.role','service_role',false)");
+ await admin.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:"service_role"})]);
  let firstWorkerResult=(await admin.query("select public.trc_sponsored_giveaway_process_due_draws(20) r")).rows[0].r;
  let firstWorkerWinners=(await admin.query("select count(*)::int n from public.trc_sponsored_giveaway_winners where giveaway_id=$1",[giveaway])).rows[0].n;
  pass("scheduled worker announces one winner per pass",firstWorkerWinners===1 && Number(firstWorkerResult.processed)>=1 && Number(firstWorkerResult.failed)===0,JSON.stringify({worker:firstWorkerResult,winners:firstWorkerWinners}));
