@@ -216,11 +216,11 @@ describe("FP-TREASURY authz matrix catalog", () => {
       "rpc.update_finance_settings",
       "rpc.decide_high_value_transfer",
       "api.opening_inventory",
+      "rpc.admin_mint",
       "rpc.request_high_value_transfer",
       "rpc.search_recipients",
       "rpc.confirm_buyback_payment",
       "rpc.treasury_transfer_direct",
-      "rpc.admin_mint",
     ]);
 
     for (const row of TREASURY_AUTHZ_MATRIX) {
