@@ -26,11 +26,13 @@ export function QuickWalletDrawer({
   open,
   onClose,
   snapshot,
+  userId,
   isAuthenticated,
 }: {
   open: boolean;
   onClose: () => void;
   snapshot: WalletDrawerSnapshot | null;
+  userId: string | null;
   isAuthenticated: boolean;
 }) {
   const router = useRouter();
@@ -40,14 +42,74 @@ export function QuickWalletDrawer({
     message: string;
   } | null>(null);
   const [promoDelta, setPromoDelta] = useState(0);
+  const [loadedWallet, setLoadedWallet] = useState<{
+    userId: string;
+    snapshot: WalletDrawerSnapshot;
+  } | null>(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletLoadError, setWalletLoadError] = useState(false);
+
+  const activeSnapshot =
+    snapshot ??
+    (loadedWallet?.userId === userId ? loadedWallet.snapshot : null);
+
+  useEffect(() => {
+    if (!open || !isAuthenticated || !userId || snapshot) return;
+    if (loadedWallet?.userId === userId) return;
+
+    let active = true;
+    setWalletLoading(true);
+    setWalletLoadError(false);
+
+    const supabase = createClient();
+    void supabase
+      .rpc("trc_coin_wallet_summary", { p_user_id: userId })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data) {
+          setWalletLoadError(true);
+          return;
+        }
+        const payload = data as {
+          available?: unknown;
+          classifications?: Record<string, unknown>;
+        };
+        const numberOrZero = (value: unknown) => {
+          const parsed = Number(value ?? 0);
+          return Number.isFinite(parsed) ? parsed : 0;
+        };
+        setLoadedWallet({
+          userId,
+          snapshot: {
+            ordinary: numberOrZero(
+              payload.classifications?.ordinary ?? payload.available
+            ),
+            promotional: numberOrZero(payload.classifications?.promotional),
+            withdrawablePrize: numberOrZero(
+              payload.classifications?.withdrawable_prize
+            ),
+          },
+        });
+      })
+      .catch(() => {
+        if (active) setWalletLoadError(true);
+      })
+      .finally(() => {
+        if (active) setWalletLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, isAuthenticated, userId, snapshot, loadedWallet?.userId]);
 
   useEffect(() => {
     setPromoDelta(0);
-  }, [snapshot?.promotional]);
+  }, [activeSnapshot?.promotional, userId]);
 
-  const ordinary = snapshot?.ordinary ?? 0;
-  const promotional = (snapshot?.promotional ?? 0) + promoDelta;
-  const withdrawablePrize = snapshot?.withdrawablePrize ?? 0;
+  const ordinary = activeSnapshot?.ordinary ?? 0;
+  const promotional = (activeSnapshot?.promotional ?? 0) + promoDelta;
+  const withdrawablePrize = activeSnapshot?.withdrawablePrize ?? 0;
   const totalDisplay = ordinary + promotional + withdrawablePrize;
 
   function handleDailyClaim() {
@@ -148,7 +210,7 @@ export function QuickWalletDrawer({
                 Combined Ledger Snapshot
               </p>
               <p className="mt-0.5 font-mono text-3xl font-black tabular-nums text-[var(--trc-ink)]">
-                {formatTrcCoin(totalDisplay)}
+                {activeSnapshot ? formatTrcCoin(totalDisplay) : walletLoading ? "Loading…" : "—"}
               </p>
             </div>
 
@@ -158,7 +220,7 @@ export function QuickWalletDrawer({
                   Ordinary
                 </p>
                 <p className="mt-0.5 font-mono text-sm font-black tabular-nums text-[var(--trc-ink)]">
-                  {formatTrcCoin(ordinary)}
+                  {activeSnapshot ? formatTrcCoin(ordinary) : "—"}
                 </p>
               </div>
               <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-2.5">
@@ -166,7 +228,7 @@ export function QuickWalletDrawer({
                   Promotional
                 </p>
                 <p className="mt-0.5 font-mono text-sm font-black tabular-nums text-[var(--trc-ink)]">
-                  {formatTrcCoin(promotional)}
+                  {activeSnapshot ? formatTrcCoin(promotional) : "—"}
                 </p>
               </div>
               <div className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-2.5">
@@ -174,7 +236,7 @@ export function QuickWalletDrawer({
                   Prize
                 </p>
                 <p className="mt-0.5 font-mono text-sm font-black tabular-nums text-[var(--trc-ink)]">
-                  {formatTrcCoin(withdrawablePrize)}
+                  {activeSnapshot ? formatTrcCoin(withdrawablePrize) : "—"}
                 </p>
               </div>
             </div>
@@ -182,6 +244,12 @@ export function QuickWalletDrawer({
             <p className="text-xs text-[var(--trc-ink-muted)] leading-relaxed">
               Ordinary: gifts &amp; raffles · Promotional: raffles only · Withdrawable Prize: sell to verified traders or 1:1 convert to Ordinary.
             </p>
+            {walletLoading && !activeSnapshot ? (
+              <p className="text-xs text-[var(--trc-ink-muted)]">Loading your current balances…</p>
+            ) : null}
+            {walletLoadError && !activeSnapshot ? (
+              <p className="text-xs text-amber-300">Wallet balances are temporarily unavailable. Open the full wallet to retry.</p>
+            ) : null}
           </div>
 
           <div className="rounded-2xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4 flex items-center justify-between gap-3">
