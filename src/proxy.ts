@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
@@ -24,12 +24,17 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           );
+          Object.entries(headers).forEach(([key, value]) =>
+            supabaseResponse.headers.set(key, value)
+          );
         },
       },
     }
   );
 
-  await supabase.auth.getUser();
+  // Keep this immediately after client creation. Supabase SSR uses getClaims()
+  // to validate the cookie-backed session and refresh it when needed.
+  await supabase.auth.getClaims();
   return supabaseResponse;
 }
 

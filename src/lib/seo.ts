@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const PRODUCTION_SITE_URL = "https://theremnantclan.com";
+export const PRODUCTION_SITE_URL = "https://remnantclan.co";
 export const DEVELOPMENT_SITE_URL = "http://localhost:3000";
 export const FOUNDER_TIKTOK_URL = "https://www.tiktok.com/@mumcyimisiioluwa";
 
