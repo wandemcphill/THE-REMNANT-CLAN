@@ -721,8 +721,8 @@ export function TreasuryAdminClient({
                   Confirm transfer to {destWallet}
                 </button>
               </div>
-
             </div>
+          )}
           {canMint && (
             <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4 space-y-3">
               <div>
@@ -745,7 +745,6 @@ export function TreasuryAdminClient({
                 <button type="button" disabled={busy || !mintAmount.trim() || mintReason.trim().length < 4 || !mintAdminId} className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50" onClick={() => void mintToSelected()}>Mint new TRC Coin</button>
               </div>
             </div>
-          )}
           )}
         </section>
       )}
