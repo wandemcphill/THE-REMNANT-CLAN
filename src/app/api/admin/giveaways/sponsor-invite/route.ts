@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
@@ -45,6 +44,7 @@ async function findAccountByContactEmail(
   email: string,
 ): Promise<{ user: User | null; allUsers: User[]; error?: string }> {
   const allUsers: User[] = [];
+  let matchedUser: User | null = null;
 
   for (let page = 1; page <= INTERNAL_USER_SCAN_MAX_PAGES; page += 1) {
     const { data, error } = await service.auth.admin.listUsers({
@@ -65,7 +65,7 @@ async function findAccountByContactEmail(
         candidate.app_metadata.contact_email.toLowerCase() === email),
     );
 
-    if (matches.length > 1) {
+    if (matches.length > 1 || (matches.length === 1 && matchedUser)) {
       return {
         user: null,
         allUsers,
@@ -73,12 +73,10 @@ async function findAccountByContactEmail(
       };
     }
 
-    if (matches.length === 1) {
-      return { user: matches[0], allUsers };
-    }
+    if (matches.length === 1) matchedUser = matches[0];
 
     if (pageUsers.length < INTERNAL_USER_SCAN_PAGE_SIZE) {
-      return { user: null, allUsers };
+      return { user: matchedUser, allUsers };
     }
   }
 
@@ -220,6 +218,9 @@ export async function POST(request: Request) {
     account = data.user;
   }
 
+  if (!account) return jsonError("The sponsor account could not be prepared.", 500);
+  const accountId = account.id;
+
   const { data: linkData, error: linkError } = await service.auth.admin.generateLink({
     type: "recovery",
     email: internalEmail,
@@ -269,7 +270,7 @@ export async function POST(request: Request) {
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": `trc-sponsor-password-${account.id}-${tokenHash}`,
+        "Idempotency-Key": `trc-sponsor-password-${accountId}-${tokenHash}`,
       },
       body: JSON.stringify({
         from,
@@ -299,7 +300,7 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     invited: true,
-    user_id: account.id,
+    user_id: accountId,
     username,
     email,
     email_id: resendPayload.id ?? null,
