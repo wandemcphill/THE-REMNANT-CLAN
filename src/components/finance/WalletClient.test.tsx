@@ -76,8 +76,9 @@ describe("WalletClient", () => {
 
     const journey = screen.getByLabelText(/wallet money journey/i);
     expect(journey.querySelector('a[href="/wallet/claim"]')).toBeTruthy();
-    expect(journey.querySelector('a[href="/marketplace/buy"]')).toBeTruthy();
-    expect(journey.querySelector('a[href="/marketplace/sell"]')).toBeTruthy();
+    expect(journey.querySelector('a[href="/marketplace/buy#direct-purchase"]')).toBeTruthy();
+    expect(journey.querySelector('a[href="/marketplace/buy#p2p-offers"]')?.textContent).toMatch(/buy via p2p/i);
+    expect(journey.querySelector('a[href="/marketplace/sell"]')?.textContent).toMatch(/sell via p2p/i);
     expect(journey.querySelector('a[href="/raffle"]')).toBeTruthy();
     expect(journey.querySelector('a[href="/arena"]')).toBeTruthy();
     expect(journey.querySelector('a[href="/quizzes"]')).toBeTruthy();
