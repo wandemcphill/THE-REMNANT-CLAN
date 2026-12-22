@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   app-validation:
-    name: Clean install, tests, typecheck and build
+    name: Clean install, focused tests, typecheck and build
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -39,7 +39,7 @@ jobs:
       - name: Unit tests
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npm run test --ignore-scripts -- --shard=2/2
+            npm run test --ignore-scripts -- src/lib/age/service.test.ts src/components/finance/RaffleClient.test.tsx src/components/giveaways/GiveawaysClient.test.tsx
           else
             npm run test --ignore-scripts
           fi
