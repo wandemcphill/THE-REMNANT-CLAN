@@ -39,6 +39,11 @@ export function TraderBuybackClient({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const quantity = Number(qty);
+  const payoutEstimate =
+    rate != null && qty.trim() && Number.isFinite(quantity) && quantity > 0
+      ? Math.round(quantity * Number(rate) * 100) / 100
+      : null;
 
   async function createOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -65,7 +70,7 @@ export function TraderBuybackClient({
       const row = data as TrcCoinBuybackOrder;
       setNotice({
         tone: "success",
-        message: `Buyback reserved. Status ${row.status}. Treasury pays ${formatNgn(row.fiat_amount)} at ${formatNgn(row.rate_snapshot)} per coin after the bank transfer.`,
+        message: `Buyback reserved. Status ${row.status}. Treasury owes ${formatNgn(row.fiat_amount)} at ${formatNgn(row.rate_snapshot)} per coin. Finance must complete the bank transfer and record its reference before the order is marked settled.`,
       });
       setIdempotencyKey(safeUuid());
       setQty("");
@@ -127,8 +132,10 @@ export function TraderBuybackClient({
           </div>
         </div>
         <p className="max-w-2xl text-sm text-zinc-400">
-          Creating an order locks coins from the trader wallet into escrow. Treasury confirms
-          the bank payment separately. This desk does not mark the payout as paid.
+          When you submit, the coins move from your trader wallet into escrow and the naira
+          amount is fixed at this rate. Finance must send the bank transfer and record its
+          reference before the order is marked as settled. You can cancel an unpaid request
+          to return the escrowed coins to your trader wallet.
         </p>
 
         {rate == null ? (
@@ -143,12 +150,24 @@ export function TraderBuybackClient({
             TRC Coin quantity
             <input
               required
+              type="number"
+              min="0.0001"
+              step="0.0001"
               inputMode="decimal"
               disabled={rate == null}
               className={fieldClass}
               value={qty}
               onChange={(e) => setQty(e.target.value)}
             />
+            {payoutEstimate != null ? (
+              <span className="mt-2 block text-sm font-semibold text-emerald-300">
+                Estimated payout: {formatNgn(payoutEstimate)}
+              </span>
+            ) : (
+              <span className="mt-2 block text-[11px] text-zinc-500">
+                Enter the TRC amount to see the naira payout at the published buyback rate.
+              </span>
+            )}
           </label>
           <button
             type="submit"
