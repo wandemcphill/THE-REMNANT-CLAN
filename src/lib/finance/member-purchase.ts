@@ -214,7 +214,7 @@ export async function settleVerifiedDirectMemberPurchase(params: {
   }
 
   if (order.status === "settled") return { matched: true, replayed: true, order };
-  if (order.status !== "payment_pending") {
+  if (order.status !== "payment_pending" && order.status !== "manual_review") {
     throw new TrcFinanceError(`Direct purchase cannot settle from status ${order.status}`);
   }
   if (!order.provider_reference || order.provider_reference !== reference) {
