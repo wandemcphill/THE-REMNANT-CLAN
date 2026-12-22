@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: "TRC Gaming & Community Platform | The Remnant Clan",
   description:
-    "The Remnant Clan (TRC) is an online gaming and community platform for multiplayer games, live quizzes, creator shows, Connections, Ajo / Isusu and TRC Coin.",
+    "Remnantclan.co is the official TRC platform for multiplayer games, live quizzes, creator shows, Connections, Ajo / Isusu and TRC Coin.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
