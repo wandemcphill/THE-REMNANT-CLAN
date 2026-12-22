@@ -1,6 +1,7 @@
 -- Scheduled, system-only sponsored giveaway draws.
 
 -- PostgreSQL selects at most one winner per minute using database-side cryptographic randomness.
+-- This migration is replay-safe and runs after the admin-wallet finance migration.
 
 ALTER TABLE public.trc_sponsored_giveaways
  ADD COLUMN IF NOT EXISTS draw_started_at timestamptz,
