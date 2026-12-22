@@ -105,13 +105,49 @@ export function WalletClient({
   const [giftHistoryLoaded, setGiftHistoryLoaded] = useState(false);
 
   useEffect(() => {
-    let active=true;
-    const client=createClient() as any;
-    if (typeof client?.from !== "function") return ()=>{active=false;};
-    client.from("trc_trader_offers").select("rate_ngn").eq("side","buy").eq("asset_unit","trc_coin").eq("status","active").then(({data}:any)=>{
-      if(active) setSellRates((data||[]).map((row:any)=>Number(row.rate_ngn)).filter((rate:number)=>Number.isFinite(rate)&&rate>0));
-    });
-    return ()=>{active=false;};
+    let active = true;
+    const client = createClient() as any;
+    if (typeof client?.from !== "function" || typeof client?.rpc !== "function") {
+      return () => { active = false; };
+    }
+
+    void (async () => {
+      try {
+        const primary = await client.rpc("trc_list_marketplace_traders", { p_profile_ids: null });
+        let approvedTraders = !primary.error && Array.isArray(primary.data) ? primary.data : [];
+        if (primary.error) {
+          const fallback = await client.rpc("trc_list_approved_trader_cards", { p_profile_ids: null });
+          approvedTraders = !fallback.error && Array.isArray(fallback.data) ? fallback.data : [];
+        }
+        const approvedTraderIds = Array.from(new Set(
+          approvedTraders
+            .map((trader: any) => trader?.id)
+            .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+        ));
+        if (approvedTraderIds.length === 0) {
+          if (active) setSellRates([]);
+          return;
+        }
+
+        const { data, error } = await client
+          .from("trc_trader_offers")
+          .select("rate_ngn")
+          .in("trader_profile_id", approvedTraderIds)
+          .eq("side", "buy")
+          .eq("asset_unit", "trc_coin")
+          .eq("status", "active")
+          .gt("buy_capacity", 0);
+        if (active) {
+          setSellRates(error ? [] : (data || [])
+            .map((row: any) => Number(row.rate_ngn))
+            .filter((rate: number) => Number.isFinite(rate) && rate > 0));
+        }
+      } catch {
+        if (active) setSellRates([]);
+      }
+    })();
+
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -424,10 +460,10 @@ export function WalletClient({
                     <p className="mt-1 font-mono text-2xl font-black text-white">{formatTrcCoin(withdrawablePrizeBalance)} TRC</p>
                     {sellRates.length > 0 ? (
                       <p className="mt-1 text-xs text-emerald-100">
-                        {sellRates.length} active verified-trader buy offer{sellRates.length === 1 ? "" : "s"} · indicative payout range {formatNgn(prizeSellEstimateLow ?? 0)}–{formatNgn(prizeSellEstimateHigh ?? 0)}.
+                        {sellRates.length} active approved-trader buy offer{sellRates.length === 1 ? "" : "s"} · indicative payout range {formatNgn(prizeSellEstimateLow ?? 0)}–{formatNgn(prizeSellEstimateHigh ?? 0)}.
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs text-emerald-100">See active verified traders who are ready to buy TRC. Their rates and available capacity are shown before you open an order.</p>
+                      <p className="mt-1 text-xs text-emerald-100">No active approved-trader buy offers are available right now. Open the P2P sell book to check again.</p>
                     )}
                     <p className="mt-1 text-[11px] text-emerald-100/80">Choose a trader and open a protected P2P order. Your Withdrawable Prize TRC is locked in escrow before you contact the buyer.</p>
                   </div>
