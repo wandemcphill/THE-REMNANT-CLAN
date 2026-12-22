@@ -12,6 +12,8 @@ type SponsoredGiveaway = {
   sponsor_user_id: string | null; sponsor_image_url: string | null; sponsor_url?: string | null; sponsor_message?: string; is_anonymous?: boolean; follow_required?: boolean; prize_pool: number;
   winner_count: number; prize_per_winner: number; status: string; funding_source: string;
   created_at: string; entries_count: number; draw_at: string | null;
+  draw_started_at?: string | null; draw_completed_at?: string | null;
+  draw_refunded_amount?: number | null; draw_result_note?: string | null;
 };
 type Entry = { giveaway_id: string; user_id: string };
 type Winner = { id: string; giveaway_id: string; winner_trc_id: string; winner_number: number; prize_amount: number; selected_at: string; payout_status?: string; winner_username?: string | null; winner_display_name?: string | null; giveaway_slug?: string | null; giveaway_title?: string | null; sponsor_display_name?: string | null };
@@ -60,6 +62,14 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     });
     return ()=>{active=false;};
   }, []);
+
+  useEffect(() => {
+    const activeGiveaways = giveaways.some((g) => g.status === "open" || g.status === "drawing");
+    if (!activeGiveaways) return;
+    const intervalMs = giveaways.some((g) => g.status === "drawing") ? 2500 : 10000;
+    const timer = window.setInterval(() => router.refresh(), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [giveaways, router]);
 
   const entered = useMemo(() => new Set(entries.filter(e=>e.user_id===currentUser?.id).map(e=>e.giveaway_id)),[entries,currentUser?.id]);
 
@@ -156,7 +166,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     const {error:rpcError}=await (createClient() as any).rpc("trc_sponsored_giveaway_set_draw_at",{p_giveaway_id:id,p_draw_at:date.toISOString()});
     setBusy(false);
     if (rpcError) { setError(rpcError.message); return; }
-    setMessage("Winner generation time saved. Admins can manually select each winner from that time onward.");
+    setMessage("Schedule saved. At the scheduled time, the TRC system automatically draws and announces winners. No admin can select a winner.");
     router.refresh();
   }
 
@@ -203,16 +213,6 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     if (rpcError) { setError(rpcError.message); return; }
     setMessage(`External giveaway recorded: ${format(data.trc_coin_equivalent)} TRC Coin equivalent (₦${format(data.trc_coin_equivalent)}).`);
     setExternalSponsor(""); setExternalValue("5000"); setExternalAnonymous(false); router.refresh();
-  }
-
-  async function drawNext(id:string) {
-    if (!admin) return;
-    setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_draw_next",{p_giveaway_id:id,p_action_id:crypto.randomUUID()});
-    setBusy(false);
-    if (rpcError) { setError(rpcError.message); return; }
-    setMessage(data?.replayed ? "That draw action was already processed." : `Winner ${data.winner_number} selected and credited ${format(data.prize_amount)} TRC Coin immediately. The winner was notified and a public announcement was posted.`);
-    router.refresh();
   }
 
   return <section className="trc-sheet space-y-5 rounded-2xl p-5 sm:p-6" data-sponsored-giveaways>
@@ -283,8 +283,11 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Prize pool</div><div className="text-sm font-black text-amber-200">{format(g.prize_pool)} TRC</div><div className="text-[10px] text-zinc-500">₦{format(g.prize_pool)}</div></div>
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Max winners</div><div className="text-sm font-black text-white">{g.winner_count}</div><div className="text-[10px] text-zinc-500">{format(g.prize_per_winner)} TRC each</div></div>
-              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Entries</div><div className="text-sm font-black text-white">{count}</div><div className="text-[10px] text-zinc-500">Unique TRC IDs</div></div>
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Unique TRC IDs entered</div><div className="text-sm font-black text-white">{count}</div><div className="text-[10px] text-zinc-500">Live count · one entry each</div></div>
             </div>
+            {g.status==="open" && g.draw_at ? <div className="rounded-xl border border-blue-400/25 bg-blue-400/5 p-3 text-xs text-blue-100"><div className="font-black uppercase tracking-wider">System draw scheduled</div><p className="mt-1">Entries close at {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} Lagos time. The server will randomly select and announce each winner. No admin or sponsor can choose a winner.</p></div> : null}
+            {g.status==="drawing" ? <div role="status" aria-live="polite" className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3"><div className="flex items-center gap-3"><div className="relative grid h-16 w-16 shrink-0 place-items-center" aria-hidden="true"><div className="absolute inset-0 rounded-full border-4 border-dashed border-emerald-300/80 animate-spin motion-reduce:animate-none"/><span className="font-display text-sm font-black text-emerald-100">TRC</span></div><div><div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-200"><span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-300"/> Live system draw</div><p className="mt-1 text-xs text-zinc-200">The TRC server is randomly selecting winner {Math.min(won.length+1,g.winner_count)} of {g.winner_count}. Watch the draw here; each result appears automatically as soon as the system announces it.</p></div></div></div> : null}
+            {g.status==="completed" && g.draw_result_note ? <div className="rounded-xl border border-white/10 bg-black/20 p-3 text-xs text-zinc-200">{g.draw_result_note}{Number(g.draw_refunded_amount||0)>0 ? <span className="mt-1 block text-zinc-400">Returned to funding source: {format(g.draw_refunded_amount||0)} TRC Coin.</span> : null}</div> : null}
             {admin && g.status==="pending_review" ? <div className="flex flex-wrap gap-2"><button disabled={busy} onClick={()=>review(g.id,true)} className="trc-gold-btn min-h-10 rounded-lg px-4 text-xs">Approve and open</button><button disabled={busy} onClick={()=>review(g.id,false)} className="trc-btn-quiet min-h-10 rounded-lg px-4 text-xs">Reject and refund</button></div> : null}
             {g.status==="draft" && currentUser && g.sponsor_user_id===currentUser.id ? <button type="button" disabled={busy} onClick={()=>fundExisting(g.id)} className="trc-gold-btn min-h-11 w-full rounded-lg text-xs sm:w-auto sm:px-6">Fund {format(g.prize_pool)} TRC Coin & publish giveaway</button> : null}
             {g.status==="pending_review" && !admin ? <div className="text-xs text-amber-200">Awaiting TRC admin review. Your sponsorship is reserved.</div> : null}
@@ -296,14 +299,14 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
               <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)setEditFiles(v=>({...v,[g.id]:file}));}} className="trc-field"/>
               <button type="button" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{let url=g.sponsor_image_url;const file=editFiles[g.id];if(file){const form=new FormData();form.append("file",file);const res=await fetch("/api/giveaways/sponsor-image",{method:"POST",body:form});const body=await res.json();if(!res.ok)throw new Error(body.error||"Image upload failed");url=body.url;}const {error:e}=await (createClient() as any).rpc("trc_sponsored_giveaway_admin_update",{p_giveaway_id:g.id,p_sponsor_name:editNames[g.id]??g.sponsor_name,p_sponsor_image_url:url});if(e)throw e;setMessage("Sponsor details updated.");router.refresh();}catch(err){setError(err instanceof Error?err.message:"Could not update sponsor details.");}finally{setBusy(false);}}} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save sponsor details</button>
             </div> : null}
-            {admin && ["open","drawing","paused"].includes(g.status) ? <button type="button" disabled={busy} onClick={()=>cancelGiveaway(g.id)} className="trc-btn-quiet min-h-9 rounded-lg px-3 text-[11px] text-rose-200">Cancel & return unused pool</button> : null}
-            {admin && ["open","drawing"].includes(g.status) ? <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3">
+            {admin && ["open","paused"].includes(g.status) ? <button type="button" disabled={busy} onClick={()=>cancelGiveaway(g.id)} className="trc-btn-quiet min-h-9 rounded-lg px-3 text-[11px] text-rose-200">Cancel & return unused pool</button> : null}
+            {admin && g.status==="open" ? <div className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-3">
               <label className="text-[11px] text-zinc-400" htmlFor={`draw-time-${g.id}`}>Winner generation time</label>
               <input id={`draw-time-${g.id}`} type="datetime-local" value={drawTimes[g.id] ?? (g.draw_at ? new Date(new Date(g.draw_at).getTime() + 60 * 60 * 1000).toISOString().slice(0,16) : "")} onChange={e=>setDrawTimes(v=>({...v,[g.id]:e.target.value}))} className="trc-field min-w-0 flex-1"/>
               <button type="button" disabled={busy} onClick={()=>saveDrawTime(g.id)} className="trc-btn-quiet min-h-10 rounded-lg px-3 text-xs">Save time</button>
               {g.draw_at ? <span className="w-full text-[10px] text-zinc-500">Scheduled: {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} (Lagos time)</span> : null}
             </div> : null}
-            {admin && ["open","drawing"].includes(g.status) ? <button disabled={busy || count<=won.length} onClick={()=>drawNext(g.id)} className="trc-btn-quiet min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Select next winner and notify</button> : null}
+
             {won.length>0 ? <div className="space-y-2 border-t border-white/10 pt-2"><div className="text-[10px] font-bold uppercase text-zinc-400">Winners announced — prizes credited immediately</div>{won.map(w=><div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200"><span>Winner {w.winner_number}: {w.winner_username ? <Link href={`/profile/${w.winner_username}`} className="font-bold underline underline-offset-2 hover:text-white">{w.winner_display_name || w.winner_username}</Link> : `TRC ID ${w.winner_trc_id}`} · {format(w.prize_amount)} TRC Coin (₦{format(w.prize_amount)})</span><span className="text-[10px] uppercase text-emerald-300">Credited</span></div>)}<p className="text-[11px] text-zinc-400">Each winner receives their prize immediately in the Withdrawable Prize wallet and a notification. They can sell it through the <a href="/marketplace/sell?asset=trc_coin" className="text-amber-200 underline">P2P marketplace</a>.</p></div> : null}
             <div className="flex flex-wrap items-center gap-3"><a href={`/giveaways/${g.slug}`} className="break-all text-[11px] text-zinc-400 underline">{siteOrigin ? `${siteOrigin}/giveaways/${g.slug}` : `/giveaways/${g.slug}`}</a><button type="button" onClick={()=>copyGiveawayLink(g.slug)} className="text-[11px] font-bold text-amber-200 underline underline-offset-2">{copiedSlug===g.slug ? "Giveaway link copied" : "Copy direct giveaway link"}</button></div>
           </div>
