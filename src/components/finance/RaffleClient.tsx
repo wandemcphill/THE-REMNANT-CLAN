@@ -509,7 +509,7 @@ export function RaffleClient({
             />
             I accept the raffle terms and consent to enter.
           </label>
-          <InlineAdultDeclaration source="raffle" onConfirmed={markAgeConfirmed} />
+          {currentUser ? <InlineAdultDeclaration source="raffle" onConfirmed={markAgeConfirmed} /> : <p className="text-xs text-[var(--trc-ink-muted)]">Sign in to enter. You can confirm your 18+ declaration here after signing in.</p>}
         </div>
 
         {msg ? <StatusBanner tone={buyBannerTone(msg)} message={msg} /> : null}
