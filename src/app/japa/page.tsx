@@ -37,7 +37,8 @@ export default async function JapaPage() {
   if (createServiceRoleClient()) {
     const central = await getAccountAgeStatus(user.id);
     if (central.requiresReconciliation) return <JapaAgeConflictScreen />;
-    if (!central.attested) return <JapaAgeGate />;
+    // JAPA's character-access policy needs a real DOB, not only a threshold 18+ click-through.
+    if (!central.attested || central.ageYears === null) return <JapaAgeGate />;
     if (!central.isAdult) return <JapaUnderageScreen />;
     if (!player?.date_of_birth) {
       await syncCentralDobToLegacyJapa(user.id);
