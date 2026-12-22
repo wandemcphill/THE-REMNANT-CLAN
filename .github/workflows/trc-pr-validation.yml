@@ -37,7 +37,7 @@ jobs:
         run: npm ci
 
       - name: Unit tests
-        run: npm run test --ignore-scripts -- --shard=1/2
+        run: npm run test --ignore-scripts
 
       - name: TypeScript validation
         env:
