@@ -12,13 +12,22 @@ import {
 } from "./seo";
 
 describe("getSiteUrl", () => {
-  it("uses a valid NEXT_PUBLIC_APP_URL and drops trailing slashes and paths", () => {
-    expect(getSiteUrl({ NEXT_PUBLIC_APP_URL: "https://staging.example.com/" })).toBe(
+  it("uses a valid NEXT_PUBLIC_APP_URL outside production and drops paths", () => {
+    expect(getSiteUrl({ NODE_ENV: "development", NEXT_PUBLIC_APP_URL: "https://staging.example.com/" })).toBe(
       "https://staging.example.com",
     );
     expect(getSiteUrl({ NEXT_PUBLIC_APP_URL: "https://x.test/some/path" })).toBe(
       "https://x.test",
     );
+  });
+
+  it("keeps production canonical URLs on remnantclan.co even with a stale Render URL configured", () => {
+    expect(
+      getSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_APP_URL: "https://the-remnant-clan-6s24.onrender.com",
+      }),
+    ).toBe(PRODUCTION_SITE_URL);
   });
 
   it("uses remnantclan.co as the production fallback when the variable is unset", () => {
