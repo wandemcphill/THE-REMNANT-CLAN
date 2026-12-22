@@ -203,7 +203,7 @@ try {
     await runAsAuth(buyerId, (c) =>
       c.query(
         "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
-        [trcSellOffer.id, 15, 10, `trc-buy-${randomUUID()}`, "Bank transfer", JSON.stringify({ whatsapp_number: "+2348022222222" })]
+        [trcSellOffer.id, 15, 10, `p2p:${trcSellOffer.id}:${buyerId}:15:Bank transfer:10:${randomUUID()}`, "Bank transfer", JSON.stringify({ whatsapp_number: "+2348022222222" })]
       )
     )
   ).rows[0];
@@ -215,7 +215,7 @@ try {
     await runAsAuth(secondBuyerId, (c) =>
       c.query(
         "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
-        [trcSellOffer.id, 1, 10, `trc-buy-second-${randomUUID()}`, "Bank transfer", JSON.stringify({ whatsapp_number: "+2348023333333" })]
+        [trcSellOffer.id, 1, 10, `p2p:${trcSellOffer.id}:${secondBuyerId}:1:Bank transfer:10:${randomUUID()}`, "Bank transfer", JSON.stringify({ whatsapp_number: "+2348023333333" })]
       )
     )
   ).rows[0];
