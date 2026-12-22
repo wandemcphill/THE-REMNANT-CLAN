@@ -53,6 +53,41 @@ begin
 end;
 $migration$;
 
+-- Other P2P transaction paths also used shortened order-key references. Patch
+-- cancellation, expiry, legacy confirmation, and admin resolution so every
+-- P2P coin posting derives its reference from the full order idempotency key.
+do $migration$
+declare
+  v_target record;
+  v_definition text;
+begin
+  for v_target in
+    select * from (values
+      ('public.trc_p2p_admin_resolve(uuid,text,text)', 'substr(v_order.idempotency_key, 1, 18)'),
+      ('public.trc_p2p_cancel_order(uuid,text)', 'substr(v_order.idempotency_key, 1, 20)'),
+      ('public.trc_p2p_confirm_fiat(uuid,text)', 'substr(v_order.idempotency_key,1,20)'),
+      ('public.trc_p2p_confirm_release(uuid)', 'substr(v_order.idempotency_key, 1, 20)'),
+      ('public.trc_p2p_expire_order(uuid)', 'substr(v_order.idempotency_key, 1, 20)')
+    ) as targets(signature, old_expression)
+  loop
+    select pg_get_functiondef(v_target.signature::regprocedure)
+      into v_definition;
+
+    if position(v_target.old_expression in v_definition) = 0 then
+      raise exception 'Expected shortened P2P reference pattern was not found in %',
+        v_target.signature;
+    end if;
+
+    v_definition := replace(
+      v_definition,
+      v_target.old_expression,
+      'md5(v_order.idempotency_key)'
+    );
+    execute v_definition;
+  end loop;
+end;
+$migration$;
+
 create or replace function private.trc_p2p_release_confirmed_order(p_order_id uuid)
 returns boolean
 language plpgsql
