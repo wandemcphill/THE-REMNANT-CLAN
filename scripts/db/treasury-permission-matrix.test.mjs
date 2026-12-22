@@ -100,6 +100,169 @@ try {
   const chiefNoGrant = await makeUser("chief_nogrant", "chief_moderator");
   const chiefDelegate = await makeUser("chief_delegate", "chief_moderator");
   const plainMember = await makeUser("treasury_member");
+  const preMintReconciliation = (
+    await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
+  ).rows[0].r;
+  const preMintDiagnostics = (
+    await admin.query(`
+      select
+        (select quantity from public.trc_coin_opening_inventory where id = 'trc') as opening_quantity,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'opening_contra') as opening_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'mint_contra') as mint_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind not in ('opening_contra', 'mint_contra')) as non_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p) as total_all_accounts
+    `)
+  ).rows[0];
+  console.log("PRE-MINT RECONCILIATION " + JSON.stringify(preMintReconciliation));
+  console.log("PRE-MINT DIAGNOSTICS " + JSON.stringify(preMintDiagnostics));
+
+  // --- Admin-only new-supply minting ---
+  const secondOwnerId = await makeUser("mumcy_owner_second", "mumcy_imisi");
+  const treasuryBeforeMint = (
+    await admin.query(
+      "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
+      ["platform:trc_coin:treasury"]
+    )
+  ).rows[0]?.balance;
+
+  const firstMintKey = "mint-first-" + randomUUID();
+  const firstMint = (
+    await runAsAuth(ownerId, (c) =>
+      c.query(
+        "select public.trc_coin_admin_mint($1::uuid, 10, $2, $3, false) as r",
+        [recipientId, "Initial admin issuance test", firstMintKey]
+      )
+    )
+  ).rows[0].r;
+  pass(
+    "first platform-owner admin can mint new TRC Coin supply",
+    Number(firstMint?.minted_amount) === 10,
+    "r=" + JSON.stringify(firstMint)
+  );
+
+  const walletAfterFirstMint = (
+    await admin.query(
+      "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
+      ["user:" + recipientId + ":trc_coin"]
+    )
+  ).rows[0]?.balance;
+  const replayMint = (
+    await runAsAuth(ownerId, (c) =>
+      c.query(
+        "select public.trc_coin_admin_mint($1::uuid, 10, $2, $3, false) as r",
+        [recipientId, "Initial admin issuance test", firstMintKey]
+      )
+    )
+  ).rows[0].r;
+  const walletAfterReplay = (
+    await admin.query(
+      "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
+      ["user:" + recipientId + ":trc_coin"]
+    )
+  ).rows[0]?.balance;
+  pass(
+    "admin mint idempotency prevents duplicate supply",
+    replayMint?.replayed === true && Number(walletAfterReplay) === Number(walletAfterFirstMint),
+    "replayed=" + replayMint?.replayed + ", before=" + walletAfterFirstMint + ", after=" + walletAfterReplay
+  );
+
+  const secondMintKey = "mint-second-" + randomUUID();
+  const secondMint = (
+    await runAsAuth(secondOwnerId, (c) =>
+      c.query(
+        "select public.trc_coin_admin_mint($1::uuid, 7, $2, $3, false) as r",
+        [recipientId, "Second platform-owner issuance test", secondMintKey]
+      )
+    )
+  ).rows[0].r;
+  pass(
+    "second platform-owner admin can also mint TRC Coin supply",
+    secondMint?.ok === true && Number(secondMint?.minted_amount) === 7,
+    "r=" + JSON.stringify(secondMint)
+  );
+
+  const mintContraBalance = (
+    await admin.query(
+      "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
+      ["platform:trc_coin:mint_contra"]
+    )
+  ).rows[0]?.balance;
+  const treasuryAfterMint = (
+    await admin.query(
+      "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
+      ["platform:trc_coin:treasury"]
+    )
+  ).rows[0]?.balance;
+  const mintAuditCount = (
+    await admin.query(
+      "select count(*)::int as count from public.trc_coin_audit_events where event_type = 'coin_minted' and subject_user_id = $1",
+      [recipientId]
+    )
+  ).rows[0]?.count;
+  const mintReconciliation = (
+    await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
+  ).rows[0].r;
+  const postMintDiagnostics = (
+    await admin.query(`
+      select
+        (select quantity from public.trc_coin_opening_inventory where id = 'trc') as opening_quantity,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'opening_contra') as opening_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'mint_contra') as mint_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind not in ('opening_contra', 'mint_contra')) as non_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p) as total_all_accounts
+    `)
+  ).rows[0];
+  const supplyDelta = Number(postMintDiagnostics.non_contra) - Number(preMintDiagnostics.non_contra);
+  const mintContraDelta = Number(postMintDiagnostics.mint_contra) - Number(preMintDiagnostics.mint_contra);
+  pass(
+    "admin mint adds exactly authorised supply without worsening existing ledger balance state",
+    Number(mintContraBalance) === -17 &&
+      Number(mintReconciliation?.minted_supply) === 17 &&
+      Number(mintReconciliation?.total_authorized_supply) === Number(preMintDiagnostics.opening_quantity) + 17 &&
+      supplyDelta === 17 &&
+      mintContraDelta === -17 &&
+      Number(postMintDiagnostics.total_all_accounts) === Number(preMintDiagnostics.total_all_accounts) &&
+      Boolean(mintReconciliation?.balanced) === Boolean(preMintReconciliation?.balanced) &&
+      Number(treasuryAfterMint) === Number(treasuryBeforeMint),
+    "mint_contra=" + mintContraBalance +
+      ", minted=" + mintReconciliation?.minted_supply +
+      ", authorised=" + mintReconciliation?.total_authorized_supply +
+      ", non_contra_delta=" + supplyDelta +
+      ", mint_contra_delta=" + mintContraDelta +
+      ", balanced_before_after=" + preMintReconciliation?.balanced + "->" + mintReconciliation?.balanced +
+      ", all_accounts_before_after=" + preMintDiagnostics.total_all_accounts + "->" + postMintDiagnostics.total_all_accounts +
+      ", treasury=" + treasuryBeforeMint + "->" + treasuryAfterMint
+  );
+  pass("mint retries do not duplicate audit events", mintAuditCount === 2, "audit_events=" + mintAuditCount);
+
+  const memberMintErr = await errOf(() =>
+    runAsAuth(plainMember, (c) =>
+      c.query(
+        "select public.trc_coin_admin_mint($1::uuid, 1, $2, $3, false)",
+        [recipientId, "unauthorised member mint", "mint-member-" + randomUUID()]
+      )
+    )
+  );
+  pass(
+    "ordinary member cannot mint TRC Coin",
+    memberMintErr.toLowerCase().includes("platform-owner"),
+    "err=" + memberMintErr
+  );
+
+  const chiefMintErr = await errOf(() =>
+    runAsAuth(chiefNoGrant, (c) =>
+      c.query(
+        "select public.trc_coin_admin_mint($1::uuid, 1, $2, $3, false)",
+        [recipientId, "unauthorised chief mint", "mint-chief-" + randomUUID()]
+      )
+    )
+  );
+  pass(
+    "chief moderator without platform-owner role cannot mint TRC Coin",
+    chiefMintErr.toLowerCase().includes("platform-owner"),
+    "err=" + chiefMintErr
+  );
+
 
   // --- Grant / revoke owner-only ---
   const memberGrantErr = await errOf(() =>

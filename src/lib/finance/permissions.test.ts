@@ -7,6 +7,7 @@ import {
 import { isClanAdmin } from "@/lib/clan-config";
 import {
   canApproveOpeningInventory,
+  canMintTrcCoin,
   canDecideHighValueTransfer,
   canManageTreasuryDelegation,
   canSearchTreasuryRecipients,
@@ -103,6 +104,8 @@ describe("treasury ACL — owner vs delegated vs clan admin", () => {
     expect(canDecideHighValueTransfer(false)).toBe(false);
     expect(canUpdateFinanceSettings(false)).toBe(false);
     expect(canApproveOpeningInventory(false)).toBe(false);
+    expect(canMintTrcCoin(true)).toBe(true);
+    expect(canMintTrcCoin(false)).toBe(false);
   });
 
   it("rejects inactive and expired grants", () => {
@@ -213,6 +216,7 @@ describe("FP-TREASURY authz matrix catalog", () => {
       "rpc.update_finance_settings",
       "rpc.decide_high_value_transfer",
       "api.opening_inventory",
+      "rpc.admin_mint",
       "rpc.request_high_value_transfer",
       "rpc.search_recipients",
       "rpc.confirm_buyback_payment",

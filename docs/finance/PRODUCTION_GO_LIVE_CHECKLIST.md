@@ -11,7 +11,7 @@ Do not activate while any critical item below is unchecked.
 - [ ] Paystack sandbox settle verified end-to-end (isolated; mode stays paused on prod settings)
 - [ ] Korapay sandbox settle verified end-to-end (whole-NGN quantities)
 - [ ] Manual wholesale evidence → human bank confirmation path rehearsed
-- [x] Opening inventory policy unchanged (owner-only; no arbitrary mint)
+- [ ] Admin-only mint path: only `mumcy_imisi` platform-owner accounts; ledger-backed, idempotent, audited, and included in supply reconciliation
 - [x] Raffle seed private; authenticated cannot SELECT secrets; public `seed_cipher` dropped
 - [x] Raffle cron process/expire jobs succeeding (auth smoke)
 - [ ] Weekly generate cron observed after 00:15 UTC tick

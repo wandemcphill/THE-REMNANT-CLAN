@@ -9,7 +9,7 @@
 
 ## 1. Non-negotiable rules
 
-1. **No arbitrary minting.** Ordinary users, traders, moderators, chief moderators, and the platform owner cannot create coins through transfer or wallet APIs. Supply enters only via a one-time audited **opening inventory** posting into platform treasury.
+1. **No public or discretionary minting.** Members, traders, moderators, chief moderators, and delegated treasury operators cannot issue new coins. A separate, audited `trc_coin_admin_mint` operation is available only to the two platform-owner admin accounts (`profiles.role = mumcy_imisi`). It credits a selected member wallet or approved trader wallet through the immutable ledger, records the admin, recipient, amount, reason and idempotency key, and offsets the issuance through `platform:trc_coin:mint_contra`. The original one-time **opening inventory** remains immutable and is not rewritten by later issuance.
 2. **One authoritative ledger.** Balances come from `trc_coin_entries` / projections. Never from `profiles`, `coin_listings`, client state, or admin-typed fields.
 3. **Every financial operation** has a unique reference, idempotency key, balanced entries, available-balance checks, row locks, one DB transaction, and an immutable audit trail. Corrections are compensating transactions only.
 4. **Paystack / Korapay** are for approved traders buying TRC Coins from the platform only.
@@ -63,6 +63,7 @@
 | Raffle pool | `platform:trc_coin:raffle_pool` | false |
 | Prize payable | `platform:trc_coin:prize_payable` | false |
 | Opening contra | `platform:trc_coin:opening_contra` | **true** (system only; balances opening credit) |
+| Mint contra | `platform:trc_coin:mint_contra` | **true** (system only; balances separately audited admin issuance) |
 | User wallet | `user:{uuid}:trc_coin` | false |
 | User escrow | `user:{uuid}:trc_coin:escrow` | false |
 | Trader wallet | `trader:{uuid}:trc_coin` | false |
