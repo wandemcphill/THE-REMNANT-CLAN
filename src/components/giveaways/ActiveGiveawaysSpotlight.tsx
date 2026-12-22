@@ -1,5 +1,3 @@
-"use server";
-
 import Link from "next/link";
 import { Activity, ArrowRight, Clock3, Gift, Users } from "lucide-react";
 import type { Giveaway } from "@/types/database";
