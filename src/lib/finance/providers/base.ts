@@ -56,6 +56,7 @@ export interface PaymentProviderAdapter {
     customerName?: string;
     callbackUrl?: string;
     metadata?: Record<string, unknown>;
+    narration?: string;
   }): Promise<CheckoutSession>;
   verifyPayment(reference: string): Promise<PaymentVerification>;
   verifyWebhookSignature(rawBody: string | Buffer, signatureHeader: string | null): boolean;
