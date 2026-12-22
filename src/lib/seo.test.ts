@@ -117,6 +117,9 @@ describe("per-page SEO copy", () => {
     expect(meta.title).toBe(PAGE_SEO["/battles"].title);
     expect(meta.alternates?.canonical).toBe("/battles");
     expect((meta.openGraph as { title?: string }).title).toBe(PAGE_SEO["/battles"].title);
+    expect((meta.openGraph as { siteName?: string }).siteName).toBe(
+      "TRC Gaming & Community Platform",
+    );
     expect((meta.twitter as { card?: string }).card).toBe("summary_large_image");
     const ogImages = (meta.openGraph as { images?: Array<{ url?: string }> }).images;
     expect(ogImages?.[0]?.url).toMatch(/\/brand\/trc-hero\.jpg$/);
