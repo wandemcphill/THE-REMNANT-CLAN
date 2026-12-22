@@ -119,6 +119,10 @@ describe("TRC Central Account Age Attestation Service", () => {
     expect(connectionGate.ok).toBe(false);
     if (!connectionGate.ok) expect(connectionGate.code).toBe("AGE_REQUIRED");
 
+    const japaGate = await requireAdultAccount("user-1", "japa", { store, now: NOW });
+    expect(japaGate.ok).toBe(false);
+    if (!japaGate.ok) expect(japaGate.code).toBe("AGE_REQUIRED");
+
     // Completing a DOB later is allowed once; exact-age features then work as normal.
     const dob = await recordAgeAttestation("user-1", "1999-05-14", "connections", {
       store,
