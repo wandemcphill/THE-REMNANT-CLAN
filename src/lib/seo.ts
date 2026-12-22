@@ -6,13 +6,17 @@ export const FOUNDER_TIKTOK_URL = "https://www.tiktok.com/@mumcyimisiioluwa";
 
 /**
  * Canonical public origin for metadata, robots and sitemap output.
- * NEXT_PUBLIC_APP_URL wins when it is a valid http(s) URL. Otherwise production
- * uses the real domain, so crawlers never receive localhost URLs from a deploy
- * that forgot the variable.
+ * Production always uses the custom domain. This prevents a stale Render
+ * NEXT_PUBLIC_APP_URL value from making Google treat the onrender.com host as
+ * the canonical site. A configured URL remains useful in development/staging.
  */
 export function getSiteUrl(
   env: { NODE_ENV?: string; NEXT_PUBLIC_APP_URL?: string } = process.env,
 ): string {
+  if (env.NODE_ENV === "production") {
+    return PRODUCTION_SITE_URL;
+  }
+
   const configured = env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
   if (configured) {
     try {
@@ -21,10 +25,10 @@ export function getSiteUrl(
         return parsed.origin;
       }
     } catch {
-      // fall through to the default below
+      // fall through to the development default below
     }
   }
-  return env.NODE_ENV === "production" ? PRODUCTION_SITE_URL : DEVELOPMENT_SITE_URL;
+  return DEVELOPMENT_SITE_URL;
 }
 
 export type SeoRoute = {
@@ -101,7 +105,7 @@ export const PAGE_SEO: Record<string, PageSeo> = {
   "/": {
     title: "TRC Gaming & Community Platform | The Remnant Clan",
     description:
-      "The Remnant Clan (TRC) is an online gaming and community platform for multiplayer games, live quizzes, creator shows, Connections, Ajo / Isusu and TRC Coin.",
+      "Remnantclan.co is the official TRC platform for multiplayer games, live quizzes, creator shows, Connections, Ajo / Isusu and TRC Coin.",
   },
   "/games": {
     title: "TRC Games — Quiz Arena, Ludo 3D, Boxing, WHOT, Danfo & JAPA",
@@ -310,7 +314,7 @@ export function pageMetadata(path: string): Metadata {
  */
 export function organizationJsonLd(siteUrl: string): Record<string, unknown> {
   const platformDescription =
-    "The Remnant Clan (TRC) is a Nigeria-based online gaming, live entertainment and community platform. It brings together multiplayer games, live quizzes, creator shows, social Connections, Ajo / Isusu circles, and a TRC Coin marketplace.";
+    "TRC at remnantclan.co is The Remnant Clan's online gaming, live entertainment and community platform. It brings together multiplayer games, live quizzes, creator shows, social Connections, Ajo / Isusu circles, and a TRC Coin marketplace.";
 
   return {
     "@context": "https://schema.org",
