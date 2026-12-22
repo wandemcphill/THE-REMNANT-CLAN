@@ -75,6 +75,7 @@ export function DirectCoinCheckout({
         error?: string;
         checkoutUrl?: string | null;
         terminal?: boolean;
+        needsReconciliation?: boolean;
         reference?: string;
         status?: string;
       };
@@ -85,6 +86,10 @@ export function DirectCoinCheckout({
         }
         throw new Error(json.error || "Could not initialise checkout.");
       }
+      if (json.needsReconciliation) {
+        setError(json.error || "This payment attempt is being reconciled. Do not start another checkout yet.");
+        return;
+      }
       if (json.checkoutUrl) {
         window.location.assign(json.checkoutUrl);
         return;
@@ -92,7 +97,7 @@ export function DirectCoinCheckout({
       attemptKeyRef.current = null;
       throw new Error(
         json.terminal
-          ? "That checkout attempt has ended. Please start a new purchase."
+          ? "This checkout is under review or has ended. Please check your wallet or contact TRC support before creating another order."
           : "The payment page was not returned. Your order has not been confirmed."
       );
     } catch (err) {
