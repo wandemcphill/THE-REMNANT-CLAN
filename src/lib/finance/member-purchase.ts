@@ -354,7 +354,6 @@ export async function recoverStaleDirectMemberPurchaseOrders(maxAgeHours = 24) {
       if (
         verified.status === "success" &&
         verified.currency === "NGN" &&
-        verified.reference === row.provider_reference &&
         compareAmount(verified.amount_ngn, row.fiat_amount, 2) === 0
       ) {
         const { error: settleError } = await service.rpc(
