@@ -25,6 +25,17 @@ describe("DirectCoinCheckout", () => {
     expect(screen.getByRole("button", { name: /buy trc coin/i })).toBeEnabled();
   });
 
+  it("enforces Paystack's ₦50 transaction minimum", () => {
+    render(
+      <DirectCoinCheckout signedIn rate={1.1} paystackEnabled korapayEnabled />
+    );
+    fireEvent.change(screen.getByLabelText(/trc coin quantity/i), {
+      target: { value: "40" },
+    });
+    expect(screen.getByText(/minimum is ₦50\.00/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /buy trc coin/i })).toBeDisabled();
+  });
+
   it("blocks Korapay checkout when the computed NGN amount contains kobo", () => {
     render(
       <DirectCoinCheckout
