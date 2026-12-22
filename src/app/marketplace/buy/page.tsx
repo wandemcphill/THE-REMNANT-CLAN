@@ -2,6 +2,7 @@ import { PageFrame, PageHeader } from "@/components/layout/PageChrome";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { MarketplaceClient } from "@/components/finance/MarketplaceClient";
+import { DirectCoinCheckout } from "@/components/finance/DirectCoinCheckout";
 import { MarketplaceSubNav } from "@/components/finance/MarketplaceSubNav";
 import {
   attachApprovedTraderCards,
@@ -24,6 +25,7 @@ export default async function MarketplaceBuyPage({
     traders,
     profileRes,
     traderProfileRes,
+    financeSettingsRes,
   ] = await Promise.all([
     supabase
       .from("trc_trader_offers")
@@ -48,6 +50,11 @@ export default async function MarketplaceBuyPage({
           .eq("user_id", user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase
+      .from("trc_coin_finance_settings")
+      .select("direct_member_sell_rate_ngn, paystack_enabled, korapay_enabled")
+      .eq("id", "trc")
+      .maybeSingle(),
   ]);
 
   const offers = await attachApprovedTraderCards(supabase, rawOffers || []);
@@ -61,7 +68,7 @@ export default async function MarketplaceBuyPage({
       <PageHeader
         eyebrow="Buy & Sell Coin · P2P Marketplace"
         title="Buy TRC Coin & TikTok Coins"
-        description="Compare KYC-approved traders, open a locked TRC Coin order, then message the trader on WhatsApp. Both parties confirm the fiat payment inside TRC before escrow releases. TikTok Coin purchases keep their separate delivery flow."
+        description="Buy TRC Coin directly from the platform at a fixed ₦1.10 rate using Paystack or Korapay, or compare KYC-approved traders below and use protected P2P escrow."
         action={
           <div className="flex flex-wrap gap-2">
             {!user ? (
@@ -86,6 +93,17 @@ export default async function MarketplaceBuyPage({
           </div>
         }
       />
+      <DirectCoinCheckout
+        signedIn={Boolean(user)}
+        rate={Number(financeSettingsRes.data?.direct_member_sell_rate_ngn ?? 1.1)}
+        paystackEnabled={Boolean(financeSettingsRes.data?.paystack_enabled)}
+        korapayEnabled={Boolean(financeSettingsRes.data?.korapay_enabled)}
+      />
+      <div className="mb-3 flex items-center gap-2 text-xs font-bold text-[var(--trc-ink-muted)]">
+        <span className="h-px flex-1 bg-[var(--trc-border)]" />
+        OR BUY FROM A VERIFIED TRADER VIA P2P
+        <span className="h-px flex-1 bg-[var(--trc-border)]" />
+      </div>
       <section className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-2xl border border-[#F5C542]/25 bg-[#0C152E] p-3.5 text-xs">
         <div>
           <p className="font-extrabold text-[#F5C542]">1. Verified Merchants Only</p>
