@@ -122,9 +122,8 @@ export async function initiateDirectMemberCoinCheckout(params: {
 
   const adapter = params.provider === "paystack" ? paystackProvider : korapayProvider;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "";
-  const service = requireService();
-
   try {
+    const service = requireService();
     const session = await adapter.initializeCheckout({
       email: usernameToInternalAuthEmail(params.username),
       amountNgn: String(order.fiat_amount),
@@ -166,25 +165,42 @@ export async function initiateDirectMemberCoinCheckout(params: {
       rate,
     };
   } catch (err) {
+    if (err instanceof DirectCheckoutReconciliationRequired) {
+      throw err;
+    }
+
+    const providerMessage =
+      err instanceof Error ? err.message : "Direct checkout initialization failed";
+
     if (isDefinitiveProviderFailure(err)) {
-      const { error: releaseError } = await service.rpc(
-        "trc_coin_release_member_direct_purchase_reservation",
-        {
-          p_order_id: order.id,
-          p_terminal_status: "failed",
+      try {
+        const service = requireService();
+        const { error: releaseError } = await service.rpc(
+          "trc_coin_release_member_direct_purchase_reservation",
+          {
+            p_order_id: order.id,
+            p_terminal_status: "failed",
+          }
+        );
+        if (releaseError) {
+          throw new Error(releaseError.message);
         }
-      );
-      if (releaseError) {
-        throw new TrcFinanceError(
-          `${err instanceof Error ? err.message : "Checkout initialization failed"}; reservation release also failed: ${releaseError.message}`
+      } catch (releaseError) {
+        throw new DirectCheckoutReconciliationRequired(
+          `The payment provider rejected the checkout, but TRC could not safely release the reserved coins. Support will reconcile this attempt. ${releaseError instanceof Error ? releaseError.message : ""}`,
+          order.internal_reference
         );
       }
+      throw new TrcFinanceError(providerMessage);
     }
-    throw err instanceof TrcFinanceError
-      ? err
-      : new TrcFinanceError(
-          err instanceof Error ? err.message : "Direct checkout initialization failed"
-        );
+
+    // A timeout, network failure, service-role outage or unstamped provider session
+    // may occur after the gateway creates a checkout. Retain inventory and the
+    // idempotency key; never invite the browser to create a second possible charge.
+    throw new DirectCheckoutReconciliationRequired(
+      `TRC could not confirm whether the payment gateway created your checkout. Your coins remain reserved safely. Do not start another payment; reference: ${order.internal_reference}.`,
+      order.internal_reference
+    );
   }
 }
 
