@@ -11,7 +11,7 @@ import type {
   TrcCoinPurchaseOrder,
   TrcCoinWalletSummary,
 } from "@/lib/finance/types";
-import { formatTrcCoin } from "@/lib/finance/money";
+import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import {
   canonicalPositiveCoin,
   clearStoredLedgerAttempt,
@@ -424,7 +424,7 @@ export function WalletClient({
                     <p className="mt-1 font-mono text-2xl font-black text-white">{formatTrcCoin(withdrawablePrizeBalance)} TRC</p>
                     {sellRates.length > 0 ? (
                       <p className="mt-1 text-xs text-emerald-100">
-                        {sellRates.length} active verified-trader buy offer{sellRates.length === 1 ? "" : "s"} · indicative payout range {formatTrcCoin(prizeSellEstimateLow ?? 0)}–{formatTrcCoin(prizeSellEstimateHigh ?? 0)} NGN.
+                        {sellRates.length} active verified-trader buy offer{sellRates.length === 1 ? "" : "s"} · indicative payout range {formatNgn(prizeSellEstimateLow ?? 0)}–{formatNgn(prizeSellEstimateHigh ?? 0)}.
                       </p>
                     ) : (
                       <p className="mt-1 text-xs text-emerald-100">See active verified traders who are ready to buy TRC. Their rates and available capacity are shown before you open an order.</p>
