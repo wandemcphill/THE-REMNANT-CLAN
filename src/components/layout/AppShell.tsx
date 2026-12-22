@@ -49,7 +49,13 @@ import {
   TRC_GAMES_CATALOG,
   type ProductDestination,
 } from "@/lib/products/catalog";
-import type { ClanSettings, Profile } from "@/types/database";
+import type { ClanSettings } from "@/types/database";
+import type { ShellProfile } from "@/types/shell-profile";
+import {
+  canViewTreasuryPage,
+  isPlatformOwnerRole,
+  type TreasuryPermissionFlags,
+} from "@/lib/finance/permissions";
 import { isClanAdmin, isClanStaff } from "@/lib/clan-config";
 import { defaultOpsHrefForRole } from "@/components/admin/ops-nav-config";
 import { createClient } from "@/lib/supabase/client";
@@ -71,7 +77,7 @@ const DRAWER_ICONS: Record<ProductDestination["id"], typeof Gamepad2> = {
 
 interface AppShellProps {
   children: React.ReactNode;
-  currentUser: Profile | null;
+  currentUser: ShellProfile;
   settings: ClanSettings;
   initialUnreadDmCount?: number;
   registeredMemberCount?: number | null;
@@ -82,14 +88,18 @@ interface AppShellProps {
 
 export function AppShell({
   children,
-  currentUser,
-  settings,
+  currentUser: initialCurrentUser,
+  settings: initialSettings,
   initialUnreadDmCount = 0,
   registeredMemberCount = null,
   walletSnapshot = null,
-  isApprovedTrader = false,
-  hasTreasuryAccess = false,
+  isApprovedTrader: initialIsApprovedTrader = false,
+  hasTreasuryAccess: initialHasTreasuryAccess = false,
 }: AppShellProps) {
+  const [currentUser, setCurrentUser] = useState<ShellProfile>(initialCurrentUser);
+  const [settings, setSettings] = useState(initialSettings);
+  const [isApprovedTrader, setIsApprovedTrader] = useState(initialIsApprovedTrader);
+  const [hasTreasuryAccess, setHasTreasuryAccess] = useState(initialHasTreasuryAccess);
   const pathname = usePathname() || "/";
   const router = useRouter();
   const { world } = useTrcWorld();
@@ -112,6 +122,129 @@ export function AppShell({
   useEffect(() => {
     setUnreadDmCount(initialUnreadDmCount);
   }, [initialUnreadDmCount]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    let lastUserId: string | null | undefined;
+
+    async function syncUser(userId: string | null) {
+      if (userId === lastUserId) return;
+      lastUserId = userId;
+
+      if (!userId) {
+        setCurrentUser(null);
+        setUnreadDmCount(0);
+        setIsApprovedTrader(false);
+        setHasTreasuryAccess(false);
+        return;
+      }
+
+      // Keep the shell responsive while the profile query runs. This fallback
+      // has member-only UI privileges; privileged roles come only from the DB.
+      const fallbackUser: NonNullable<ShellProfile> = {
+        id: userId,
+        username: "",
+        display_name: "Member",
+        role: "member",
+        avatar_url: null,
+      };
+      setCurrentUser(fallbackUser);
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, role, avatar_url")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (!active) return;
+      if (profileError || !profile) {
+        setUnreadDmCount(0);
+        setIsApprovedTrader(false);
+        setHasTreasuryAccess(false);
+        return;
+      }
+
+      const safeProfile = profile as NonNullable<ShellProfile>;
+      setCurrentUser(safeProfile);
+
+      const [{ count: unreadCount }, { data: traderRow }] = await Promise.all([
+        supabase
+          .from("dm_messages")
+          .select("id", { count: "exact", head: true })
+          .eq("is_read", false)
+          .neq("sender_id", userId),
+        supabase
+          .from("trc_trader_profiles")
+          .select("status")
+          .eq("user_id", userId)
+          .maybeSingle(),
+      ]);
+
+      if (!active) return;
+      setUnreadDmCount(unreadCount ?? 0);
+      setIsApprovedTrader(
+        (traderRow as { status?: string } | null)?.status === "approved"
+      );
+
+      if (!isClanStaff(safeProfile.role)) {
+        setHasTreasuryAccess(false);
+      } else if (isPlatformOwnerRole(safeProfile.role)) {
+        setHasTreasuryAccess(true);
+      } else {
+        const { data: perm } = await supabase
+          .from("trc_coin_treasury_permissions")
+          .select("*")
+          .eq("grantee_user_id", userId)
+          .maybeSingle();
+        if (!active) return;
+        const flags: TreasuryPermissionFlags | null = perm
+          ? {
+              can_transfer: Boolean(perm.can_transfer),
+              can_view_treasury: Boolean(perm.can_view_treasury),
+              can_view_history: Boolean(perm.can_view_history),
+              max_transaction_amount: perm.max_transaction_amount ?? null,
+              daily_transfer_limit: perm.daily_transfer_limit ?? null,
+              approval_threshold: perm.approval_threshold ?? null,
+              expires_at: perm.expires_at ?? null,
+              active: Boolean(perm.active),
+            }
+          : null;
+        setHasTreasuryAccess(canViewTreasuryPage(false, flags));
+      }
+    }
+
+    // getSession reads the existing browser session without a blocking Auth
+    // /user request. The profile role is still loaded from the database.
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active || error) return;
+      void syncUser(data.session?.user.id ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user.id ?? null;
+      // Defer Supabase queries until after the auth callback releases its lock.
+      void Promise.resolve().then(() => syncUser(userId));
+    });
+
+    void supabase
+      .from("clan_settings")
+      .select("*")
+      .eq("id", "trc")
+      .maybeSingle()
+      .abortSignal(AbortSignal.timeout(2500))
+      .then(({ data, error }) => {
+        if (active && !error && data) setSettings(data as ClanSettings);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -504,6 +637,7 @@ export function AppShell({
         open={walletDrawerOpen}
         onClose={() => setWalletDrawerOpen(false)}
         snapshot={walletSnapshot}
+        userId={currentUser?.id ?? null}
         isAuthenticated={Boolean(currentUser)}
       />
 
