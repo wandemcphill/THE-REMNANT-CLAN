@@ -404,6 +404,28 @@ describe("Verification (Didit + manual fallback)", () => {
     expect(w.store.all("audit").some((x) => x.action.startsWith("verification_"))).toBe(true);
   });
 
+  it("does not roll an in-review decision back when an older in-progress webhook arrives later", async () => {
+    const a = await w.member(1);
+    const sid = await sessionOf(a);
+    const inReview = body(sid, "In Review", a);
+    const accepted = await handleDiditWebhook(w.deps, inReview, signed(inReview), SECRET);
+    expect(accepted.body).toMatchObject({ status: "manual_review" });
+
+    let decisionReads = 0;
+    if (!w.deps.didit) throw new Error("Didit test provider is unavailable");
+    w.deps.didit.getDecision = async (sessionId) => {
+      decisionReads += 1;
+      return { sessionId, status: "In Review", vendorData: a, decisionReason: "Needs manual review" };
+    };
+
+    // Didit may deliver the older In Progress event after the newer In Review event.
+    const delayed = body(sid, "In Progress", a);
+    const reconciled = await handleDiditWebhook(w.deps, delayed, signed(delayed), SECRET);
+    expect(reconciled.body).toMatchObject({ status: "manual_review" });
+    expect(decisionReads).toBe(1);
+    expect(w.store.all("verifications")[0].status).toBe("manual_review");
+  });
+
   it("uses the signed V3 webhook payload without blocking on a second provider API request", async () => {
     const a = await w.member(1);
     const sid = await sessionOf(a);
