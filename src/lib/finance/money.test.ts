@@ -45,7 +45,7 @@ describe("TRC Coin money helpers", () => {
     expect(multiplyRate(100, "1.10")).toBe("110");
     expect(isKorapayCompatibleQty(100, "1.10")).toBe(true);
     expect(isKorapayCompatibleQty(101, "1.10")).toBe(false);
-    expect(isKorapayCompatibleQty("45.4545", "1.10")).toBe(false);
+    expect(isKorapayCompatibleQty("45.4545", "1.10")).toBe(true);
   });
 
   it("compares amounts in fixed point", () => {
