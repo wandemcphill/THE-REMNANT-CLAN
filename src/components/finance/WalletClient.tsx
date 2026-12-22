@@ -22,6 +22,8 @@ import {
 } from "@/lib/finance/ledger-attempt";
 import { ORDINARY_AVAILABLE_LABEL } from "@/lib/finance/wallet-integrity";
 import { wholesalePurchaseReturnNotice } from "@/lib/finance/wholesale-purchase-return";
+import { directMemberPurchaseReturnNotice } from "@/lib/finance/member-purchase-return";
+import type { DirectMemberPurchaseOrder } from "@/lib/finance/member-purchase";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -34,6 +36,9 @@ type Props = {
   purchaseOrdersError: string | null;
   /** FUND-06: `?purchase=` internal_reference from wholesale gateway callback. */
   purchaseReturnRef?: string | null;
+  directPurchaseOrders?: DirectMemberPurchaseOrder[];
+  directPurchaseOrdersError?: string | null;
+  directPurchaseReturnRef?: string | null;
 };
 
 function Metric({
@@ -72,6 +77,9 @@ export function WalletClient({
   purchaseOrders,
   purchaseOrdersError,
   purchaseReturnRef = null,
+  directPurchaseOrders = [],
+  directPurchaseOrdersError = null,
+  directPurchaseReturnRef = null,
 }: Props) {
   const router = useRouter();
   const [convertAmount, setConvertAmount] = useState("");
@@ -129,6 +137,7 @@ export function WalletClient({
   const convertStorageKey = `trc:prize-convert:${currentUser.id}`;
   const classifications = summary?.classifications;
   const purchaseReturn = wholesalePurchaseReturnNotice(purchaseReturnRef, purchaseOrders);
+  const directPurchaseReturn = directMemberPurchaseReturnNotice(directPurchaseReturnRef, directPurchaseOrders);
 
   const currentSellRates=[...sellRates].sort((a,b)=>a-b);
   const estimateMin=currentSellRates[0] ?? null;
@@ -213,10 +222,10 @@ export function WalletClient({
               Daily claim
             </Link>
             <Link
-              href="/marketplace/buy?asset=trc_coin"
+              href="/marketplace/buy#direct-purchase"
               className="inline-flex min-h-11 items-center rounded-xl bg-emerald-400 px-4 text-xs font-black text-[#07111F] hover:brightness-105"
             >
-              BUY VIA P2P
+              BUY DIRECT
             </Link>
             <Link
               href="/marketplace/sell?asset=trc_coin"
@@ -236,6 +245,14 @@ export function WalletClient({
         />
       ) : null}
 
+      {directPurchaseReturn ? (
+        <StatusBanner
+          tone={directPurchaseReturn.tone}
+          title={directPurchaseReturn.title}
+          message={directPurchaseReturn.message}
+        />
+      ) : null}
+
       <section className="trc-sheet rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
@@ -245,7 +262,8 @@ export function WalletClient({
             {estimateMin==null ? <p className="mt-2 text-xs text-zinc-400">No active TRC Coin buy offers are available right now.</p> : <p className="mt-2 text-sm font-bold text-emerald-200">Estimated proceeds: ₦{new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(estimatedCashLow||0)} – ₦{new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(estimatedCashHigh||0)}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/marketplace/buy?asset=trc_coin" className="trc-gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">BUY VIA P2P</Link>
+            <Link href="/marketplace/buy#direct-purchase" className="trc-gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">BUY DIRECT</Link>
+            <Link href="/marketplace/buy#p2p-offers" className="trc-btn-quiet inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">BUY VIA P2P</Link>
             <Link href="/marketplace/sell?asset=trc_coin" className="trc-btn-quiet inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">SELL VIA P2P</Link>
           </div>
         </div>
@@ -349,7 +367,7 @@ export function WalletClient({
             Daily claim
           </Link>
           <Link href="/marketplace/buy" className="trc-btn-quiet">
-            Buy via P2P
+            Buy TRC
           </Link>
           <Link href="/marketplace/sell" className="trc-btn-quiet">
             Sell / cash out
@@ -486,7 +504,7 @@ export function WalletClient({
             eyebrow="Ledger"
             title="No ledger transactions yet"
             description="Completed coin purchases, gifts, raffle entries, and prize conversions will appear here."
-            actionLabel="Buy via P2P Coins"
+            actionLabel="Buy TRC Coins"
             actionHref="/marketplace/buy"
           />
         ) : (
@@ -558,6 +576,42 @@ export function WalletClient({
                   </div>
                   <p className="shrink-0 rounded-md border border-[var(--trc-border)] bg-[var(--trc-surface-2)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--trc-ink-soft)]">
                     {g.status}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="trc-sheet space-y-3 rounded-2xl p-4 sm:space-y-4 sm:p-5">
+        <h2 className="font-display text-lg font-bold text-[var(--trc-ink)]">Direct TRC purchases</h2>
+        {directPurchaseOrdersError ? (
+          <StatusBanner tone="info" title="Direct purchases unavailable" message={directPurchaseOrdersError} />
+        ) : directPurchaseOrders.length === 0 ? (
+          <EmptyState
+            variant="inline"
+            eyebrow="Paystack · Korapay"
+            title="No direct purchases yet"
+            description="Successful direct checkout payments and pending confirmations will appear here."
+            actionLabel="Buy TRC Coin"
+            actionHref="/marketplace/buy#direct-purchase"
+          />
+        ) : (
+          <ul className="trc-hairline-list">
+            {directPurchaseOrders.map((order) => {
+              const highlighted = order.internal_reference === directPurchaseReturnRef;
+              return (
+                <li
+                  key={order.id}
+                  className={`py-2.5${highlighted ? " rounded-xl bg-[var(--trc-blue-soft)] ring-1 ring-[var(--trc-blue)]/35 px-3" : ""}`}
+                  data-direct-purchase-highlight={highlighted ? "true" : undefined}
+                >
+                  <p className="font-mono text-sm font-semibold text-[var(--trc-ink)]">
+                    {order.internal_reference}
+                  </p>
+                  <p className="text-xs text-[var(--trc-ink-muted)]">
+                    {formatTrcCoin(order.coin_qty)} TRC · ₦{Number(order.fiat_amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · {order.provider} · {order.status}
                   </p>
                 </li>
               );
