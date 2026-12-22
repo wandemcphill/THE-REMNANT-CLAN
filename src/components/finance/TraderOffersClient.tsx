@@ -163,11 +163,11 @@ export function TraderOffersClient({
       return;
     }
     if (draft.side === "sell" && draft.available_qty.trim() === "") {
-      setNotice({ tone: "error", message: "Available quantity is required for sell offers." });
+      setNotice({ tone: "error", message: "TRC quantity available to sell is required for sell offers." });
       return;
     }
     if (draft.side === "buy" && draft.buy_capacity.trim() === "") {
-      setNotice({ tone: "error", message: "Buy capacity is required for buy offers." });
+      setNotice({ tone: "error", message: "Maximum TRC quantity you want to buy is required for buy offers." });
       return;
     }
     if (draft.payment_methods.length === 0) {
@@ -234,10 +234,10 @@ export function TraderOffersClient({
           <div>
             <p className="trc-eyebrow">Publish or update</p>
             <h2 className="mt-1 font-display text-xl font-bold text-[var(--trc-ink)]">
-              Marketplace offer
+              Post a BUY or SELL offer
             </h2>
             <p className="mt-1 text-sm text-[var(--trc-ink-muted)]">
-              Publish one active buy or sell offer per asset and currency. Rates lock onto new orders.
+              Use this same form to post a buy offer or a sell offer. Pick a direction above; you can edit either side here.
             </p>
           </div>
           {traderWalletAvailable != null ? (
@@ -255,17 +255,33 @@ export function TraderOffersClient({
         {notice ? <StatusBanner tone={notice.tone} message={notice.message} /> : null}
 
         <form onSubmit={save} className="grid gap-4 sm:grid-cols-3">
-          <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-            Side
-            <select
-              className={fieldClass}
-              value={draft.side}
-              onChange={(e) => patch("side", e.target.value as Draft["side"])}
-            >
-              <option value="sell">Sell (Users buy from you)</option>
-              <option value="buy">Buy (You buy from users)</option>
-            </select>
-          </label>
+          <div className="space-y-2 sm:col-span-3">
+            <p className="text-xs font-bold text-[var(--trc-ink-soft)]">What do you want to do?</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={draft.side === "buy"}
+                onClick={() => patch("side", "buy")}
+                className={draft.side === "buy"
+                  ? "rounded-xl border border-[var(--trc-blue)] bg-[var(--trc-blue)]/15 p-3 text-left text-sm font-extrabold text-[var(--trc-ink)]"
+                  : "rounded-xl border border-[var(--trc-border)] p-3 text-left text-sm font-bold text-[var(--trc-ink-muted)]"}
+              >
+                I want to BUY TRC
+                <span className="mt-1 block text-[11px] font-normal">Members sell coins to me</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={draft.side === "sell"}
+                onClick={() => patch("side", "sell")}
+                className={draft.side === "sell"
+                  ? "rounded-xl border border-[var(--trc-blue)] bg-[var(--trc-blue)]/15 p-3 text-left text-sm font-extrabold text-[var(--trc-ink)]"
+                  : "rounded-xl border border-[var(--trc-border)] p-3 text-left text-sm font-bold text-[var(--trc-ink-muted)]"}
+              >
+                I want to SELL TRC
+                <span className="mt-1 block text-[11px] font-normal">Members buy coins from me</span>
+              </button>
+            </div>
+          </div>
 
           <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
             Asset
@@ -316,7 +332,7 @@ export function TraderOffersClient({
           ) : null}
 
           <label className="block text-xs font-medium text-[var(--trc-ink-soft)]">
-            Rate ({draft.fiat_currency} per coin)
+            Rate ({draft.fiat_currency} for 1 {draft.asset_unit === "trc_coin" ? "TRC Coin" : "TikTok Coin"})
             <input
               required
               inputMode="decimal"
@@ -335,7 +351,7 @@ export function TraderOffersClient({
                 className={fieldClass}
                 value={draft.available_qty}
                 onChange={(e) => patch("available_qty", e.target.value)}
-                placeholder="Coins available to sell"
+                placeholder="TRC Coin available in your trader wallet"
               />
             </label>
           ) : (
@@ -346,7 +362,7 @@ export function TraderOffersClient({
                 className={fieldClass}
                 value={draft.buy_capacity}
                 onChange={(e) => patch("buy_capacity", e.target.value)}
-                placeholder="Max coins you want to buy"
+                placeholder="Maximum TRC Coin you will buy from members"
               />
             </label>
           )}
@@ -438,7 +454,7 @@ export function TraderOffersClient({
               disabled={busy}
               className="trc-gold-btn inline-flex w-full items-center justify-center rounded-xl px-5 text-sm sm:w-auto disabled:opacity-50 cursor-pointer"
             >
-              {busy ? "Saving…" : "Save offer"}
+              {busy ? "Saving…" : draft.side === "buy" ? "Publish BUY offer" : "Publish SELL offer"}
             </button>
           </div>
         </form>
@@ -459,14 +475,14 @@ export function TraderOffersClient({
         <div>
           <p className="trc-eyebrow">Book</p>
           <h2 className="mt-1 font-display text-lg font-bold text-[var(--trc-ink)]">
-            Your offers ({offers.length})
+            Your BUY and SELL offers ({offers.length})
           </h2>
         </div>
         {offers.length === 0 ? (
           <EmptyState
             eyebrow="Offer Book"
             title="No offers yet"
-            description="Publish a buy or sell offer above for TRC Coin or TikTok Coins to appear on the live marketplace."
+            description="Choose BUY or SELL above, enter your rate and quantity, then publish. Both directions are managed from this screen."
           />
         ) : (
           <ul className="space-y-3">

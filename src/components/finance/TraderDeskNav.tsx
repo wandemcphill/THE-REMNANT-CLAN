@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   ["/trader/dashboard", "Dashboard"],
-  ["/trader/offers", "Offers"],
+  ["/trader/offers", "Buy / Sell"],
   ["/trader/orders", "Orders"],
-  ["/trader/wholesale", "Wholesale"],
-  ["/trader/buyback", "Buyback"],
+  ["/trader/wholesale", "Wholesale funding"],
+  ["/trader/buyback", "Buyback history"],
   ["/trader/payments", "Payments"],
   ["/trader/history", "History"],
 ] as const;
