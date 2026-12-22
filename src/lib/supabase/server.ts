@@ -38,3 +38,21 @@ export const getServerAuthUser = cache(async () => {
   } = await supabase.auth.getUser();
   return user;
 });
+
+
+/**
+ * Read the verified subject from the access-token claims.
+ * Unlike getUser(), this avoids a round trip to the Auth service when the
+ * project uses asymmetric JWT signing keys (the recommended configuration).
+ */
+export const getServerAuthUserId = cache(async (): Promise<string | null> => {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getClaims();
+    if (error) return null;
+    const subject = data.claims?.sub;
+    return typeof subject === "string" && subject.length > 0 ? subject : null;
+  } catch {
+    return null;
+  }
+});
