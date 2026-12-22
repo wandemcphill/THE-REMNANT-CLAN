@@ -76,9 +76,16 @@ export function korapayWholeNairaQty(
   qty: string | number,
   rateNgnPerCoin: string | number = "0.80"
 ): boolean {
-  const fiat = multiplyRate(qty, rateNgnPerCoin);
-  const minor = toMinorUnits(fiat, NGN_KOBO_SCALE);
-  return minor > 0n && minor % 100n === 0n;
+  const quantityUnits = toMinorUnits(qty, COIN_SCALE);
+  const rateUnits = toMinorUnits(rateNgnPerCoin, COIN_SCALE);
+  if (quantityUnits <= 0n || rateUnits <= 0n) return false;
+
+  // SQL settlement snapshots round qty × rate to two NGN decimals.
+  // Match PostgreSQL round(numeric, 2) exactly instead of truncating the product.
+  const product = quantityUnits * rateUnits; // scale 8
+  const divisor = 10n ** BigInt(COIN_SCALE + COIN_SCALE - NGN_KOBO_SCALE);
+  const roundedKobo = (product + divisor / 2n) / divisor;
+  return roundedKobo > 0n && roundedKobo % 100n === 0n;
 }
 
 export function isKorapayCompatibleQty(
