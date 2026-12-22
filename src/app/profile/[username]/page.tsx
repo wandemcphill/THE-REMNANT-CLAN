@@ -34,6 +34,7 @@ import { isFillerMedia } from "@/lib/presentation";
 import { FeedPostCard } from "@/components/feed/FeedPostCard";
 import { FollowButton } from "@/components/follows/FollowButton";
 import { ProfilePageActions } from "@/components/profile/ProfilePageActions";
+import { ProfileSignOutButton } from "@/components/profile/ProfileSignOutButton";
 import { MumcyTikTokStatsBanner } from "@/components/brand/MumcyTikTokStatsBanner";
 import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import { followTargetForProfileRole } from "@/lib/follows/rules";
@@ -371,6 +372,8 @@ export default async function ProfilePage({
                   dmLinkHref={`/messages?partner=${profile.id}`}
                 />
               )}
+
+              {isOwner ? <ProfileSignOutButton /> : null}
 
               {tiktokLink && (
                 <a
