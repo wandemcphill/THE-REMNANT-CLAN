@@ -21,8 +21,9 @@ describe("getSiteUrl", () => {
     );
   });
 
-  it("falls back to the production domain in production when the variable is unset", () => {
-    expect(getSiteUrl({ NODE_ENV: "production" })).toBe(PRODUCTION_SITE_URL);
+  it("uses remnantclan.co as the production fallback when the variable is unset", () => {
+    expect(PRODUCTION_SITE_URL).toBe("https://remnantclan.co");
+    expect(getSiteUrl({ NODE_ENV: "production" })).toBe("https://remnantclan.co");
   });
 
   it("falls back to localhost outside production", () => {
