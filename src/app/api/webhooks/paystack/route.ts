@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { paystackProvider } from "@/lib/finance/providers/paystack";
 import { settleVerifiedPurchase } from "@/lib/finance/wholesale";
+import { settleVerifiedDirectMemberPurchase } from "@/lib/finance/member-purchase";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 
 export const runtime = "nodejs";
@@ -27,6 +28,23 @@ export async function POST(request: Request) {
 
   if (event.event_type !== "settled" || !event.provider_reference) {
     return NextResponse.json({ status: "ignored" });
+  }
+
+  try {
+    const direct = await settleVerifiedDirectMemberPurchase({
+      provider: "paystack",
+      providerReference: event.provider_reference,
+      providerEventId: event.provider_event_id,
+      rawPayload: payload,
+    });
+    if (direct.matched) {
+      return NextResponse.json({ status: direct.replayed ? "replayed" : "settled" });
+    }
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Direct purchase settlement failed" },
+      { status: 422 }
+    );
   }
 
   const service = createServiceRoleClient();

@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { jsJsonStringify, korapayProvider } from "@/lib/finance/providers/korapay";
 import { ngnToKobo, isKorapayCompatibleQty } from "@/lib/finance/money";
 
@@ -31,6 +31,50 @@ describe("provider contracts", () => {
     } finally {
       if (prev === undefined) delete process.env.KORAPAY_WEBHOOK_SECRET;
       else process.env.KORAPAY_WEBHOOK_SECRET = prev;
+    }
+  });
+
+  it("Korapay webhook matching uses the queryable reference", () => {
+    const event = korapayProvider.parseWebhook({
+      event: "charge.success",
+      data: {
+        reference: "KPY-QUERY-REFERENCE",
+        payment_reference: "MERCHANT-REFERENCE",
+        amount: 110,
+        currency: "NGN",
+        status: "success",
+      },
+    });
+    expect(event.provider_reference).toBe("KPY-QUERY-REFERENCE");
+  });
+
+  it("Korapay verification returns amount_accepted for settlement", async () => {
+    const previousFetch = globalThis.fetch;
+    const previousSecret = process.env.KORAPAY_SECRET_KEY;
+    process.env.KORAPAY_SECRET_KEY = "test_korapay_secret";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: true,
+        data: {
+          reference: "KPY-QUERY-REFERENCE",
+          status: "success",
+          amount: "110.00",
+          amount_paid: "100.00",
+          amount_accepted: "100.00",
+          currency: "NGN",
+        },
+      }),
+    }) as unknown as typeof fetch;
+
+    try {
+      const result = await korapayProvider.verifyPayment("KPY-QUERY-REFERENCE");
+      expect(result.status).toBe("success");
+      expect(result.amount_ngn).toBe("100");
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousSecret === undefined) delete process.env.KORAPAY_SECRET_KEY;
+      else process.env.KORAPAY_SECRET_KEY = previousSecret;
     }
   });
 

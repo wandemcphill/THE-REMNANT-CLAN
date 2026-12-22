@@ -6,17 +6,17 @@ import {
   pickFinanceWorkerSecretHeader,
 } from "@/lib/finance/worker-auth";
 import { recoverStaleWholesaleOrders } from "@/lib/finance/wholesale";
+import { recoverStaleDirectMemberPurchaseOrders } from "@/lib/finance/member-purchase";
 import type { Profile } from "@/types/database";
 
 export const runtime = "nodejs";
 
 /**
- * Releases stale unpaid wholesale TRC Coin checkout orders and expired inventory reservations.
+ * Releases stale unpaid wholesale and direct-member checkout reservations.
  * Authorised for platform owner sessions or TRC_FINANCE_WORKER_SECRET callers.
  */
 export async function POST(request: Request) {
   const headerSecret = pickFinanceWorkerSecretHeader(request.headers);
-
   let authorised = financeWorkerSecretMatches(headerSecret);
 
   if (!authorised) {
@@ -48,25 +48,30 @@ export async function POST(request: Request) {
     } catch {
       return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
-    if (parsed.maxAgeHours !== undefined) {
-      if (
-        typeof parsed.maxAgeHours !== "number" ||
+    if (
+      parsed.maxAgeHours !== undefined &&
+      (typeof parsed.maxAgeHours !== "number" ||
         !Number.isInteger(parsed.maxAgeHours) ||
         parsed.maxAgeHours < 1 ||
-        parsed.maxAgeHours > 720
-      ) {
-        return NextResponse.json(
-          { error: "maxAgeHours must be an integer from 1 to 720" },
-          { status: 400 }
-        );
-      }
-      maxAgeHours = parsed.maxAgeHours;
+        parsed.maxAgeHours > 720)
+    ) {
+      return NextResponse.json(
+        { error: "maxAgeHours must be an integer from 1 to 720" },
+        { status: 400 }
+      );
     }
+    if (parsed.maxAgeHours !== undefined) maxAgeHours = parsed.maxAgeHours as number;
   }
 
   try {
-    const result = await recoverStaleWholesaleOrders(maxAgeHours);
-    return NextResponse.json({ ok: true, maxAgeHours, ...result });
+    const wholesale = await recoverStaleWholesaleOrders(maxAgeHours);
+    const directMember = await recoverStaleDirectMemberPurchaseOrders(maxAgeHours);
+    return NextResponse.json({
+      ok: true,
+      maxAgeHours,
+      ...wholesale,
+      directMemberPurchases: directMember,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Recovery failed" },

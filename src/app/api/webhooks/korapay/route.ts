@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { korapayProvider } from "@/lib/finance/providers/korapay";
 import { settleVerifiedPurchase } from "@/lib/finance/wholesale";
+import { settleVerifiedDirectMemberPurchase } from "@/lib/finance/member-purchase";
 import { createServiceRoleClient } from "@/lib/automation-auth";
 
 export const runtime = "nodejs";
@@ -30,6 +31,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ status: "ignored" });
   }
 
+  const providerEventId = `${event.event_type}:${event.provider_reference}`;
+  try {
+    const direct = await settleVerifiedDirectMemberPurchase({
+      provider: "korapay",
+      providerReference: event.provider_reference,
+      providerEventId,
+      rawPayload: payload,
+    });
+    if (direct.matched) {
+      return NextResponse.json({ status: direct.replayed ? "replayed" : "settled" });
+    }
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Direct purchase settlement failed" },
+      { status: 422 }
+    );
+  }
+
   const service = createServiceRoleClient();
   if (!service) {
     return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });
@@ -54,8 +73,6 @@ export async function POST(request: Request) {
         .eq("internal_reference", reference)
         .maybeSingle()
     ).data;
-
-  const providerEventId = `${event.event_type}:${reference}`;
 
   if (!order) {
     await service.from("trc_coin_payment_events").upsert(

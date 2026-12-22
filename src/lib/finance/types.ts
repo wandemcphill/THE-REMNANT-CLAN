@@ -168,6 +168,7 @@ export interface TrcCoinPurchaseOrder {
 export interface TrcFinanceSettings {
   id: "trc";
   wholesale_sell_rate_ngn: string | number;
+  direct_member_sell_rate_ngn?: string | number;
   wholesale_buyback_rate_ngn: string | number | null;
   payment_mode: TrcPaymentMode;
   paystack_enabled: boolean;

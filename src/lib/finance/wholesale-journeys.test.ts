@@ -236,9 +236,11 @@ describe("FP-WHOLESALE recover route gate (mocked recover + session)", () => {
 
   async function loadRecoverRoute(mocks: {
     recover?: ReturnType<typeof vi.fn>;
+    recoverDirect?: ReturnType<typeof vi.fn>;
     createClient?: ReturnType<typeof vi.fn>;
   }) {
     const recover = mocks.recover ?? vi.fn(async () => ({ released: 0 }));
+    const recoverDirect = mocks.recoverDirect ?? vi.fn(async () => ({ scanned: 0, released: 0, settled: 0, manualReview: 0 }));
     const createClient =
       mocks.createClient ??
       vi.fn(async () => ({
@@ -254,6 +256,9 @@ describe("FP-WHOLESALE recover route gate (mocked recover + session)", () => {
 
     vi.doMock("@/lib/finance/wholesale", () => ({
       recoverStaleWholesaleOrders: recover,
+    }));
+    vi.doMock("@/lib/finance/member-purchase", () => ({
+      recoverStaleDirectMemberPurchaseOrders: recoverDirect,
     }));
     vi.doMock("@/lib/supabase/server", () => ({ createClient }));
 
@@ -298,6 +303,7 @@ describe("FP-WHOLESALE recover route gate (mocked recover + session)", () => {
     process.env.TRC_FINANCE_WORKER_SECRET = secret;
     const { POST, recover, createClient } = await loadRecoverRoute({
       recover: vi.fn(async () => ({ released: 2, scanned: 2 })),
+      recoverDirect: vi.fn(async () => ({ scanned: 0, released: 0, settled: 0, manualReview: 0 })),
     });
     const res = await POST(
       new Request("http://localhost/api/finance/wholesale/recover", {
@@ -310,7 +316,7 @@ describe("FP-WHOLESALE recover route gate (mocked recover + session)", () => {
       })
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, maxAgeHours: 24, released: 2 });
+    expect(await res.json()).toMatchObject({ ok: true, maxAgeHours: 24, released: 2, directMemberPurchases: { scanned: 0, released: 0 } });
     expect(recover).toHaveBeenCalledWith(24);
     expect(createClient).not.toHaveBeenCalled();
   });
