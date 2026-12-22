@@ -50,7 +50,7 @@ export function InlineAdultDeclaration({ source, onConfirmed }: Props) {
         if (!active) return;
         if (!response.ok || !body.ok || !body.status) {
           setError(body.error || "Could not check your TRC age declaration.");
-          setState("error");
+          setState("unattested");
           return;
         }
         confirmStatus(body.status);
@@ -58,7 +58,7 @@ export function InlineAdultDeclaration({ source, onConfirmed }: Props) {
       .catch(() => {
         if (!active) return;
         setError("Network error while checking your TRC age declaration.");
-        setState("error");
+        setState("unattested");
       });
     return () => {
       active = false;
