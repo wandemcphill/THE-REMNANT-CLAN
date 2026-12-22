@@ -183,7 +183,7 @@ export function DirectCoinCheckout({
                 </strong>
               </div>
               {provider === "paystack" && amount != null && !paystackAmountValid ? (
-                <p className="text-[11px] text-amber-200">Paystack minimum is ₦50.00. Increase your quantity to at least 45.4545 TRC at the current ₦1.10 rate.</p>
+                <p className="text-[11px] text-amber-200">Paystack minimum is ₦50.00. Increase your quantity until the total reaches ₦50.00.</p>
               ) : null}
               {provider === "korapay" && amount != null && !korapayAmountValid ? (
                 <p className="text-[11px] text-amber-200">Korapay requires a whole-naira amount. Change the quantity until the total has no kobo.</p>
