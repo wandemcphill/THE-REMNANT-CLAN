@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAccountAgeStatus, recordAgeAttestation } from "@/lib/age";
+import { getAccountAgeStatus, recordAgeAttestation, recordAdultSelfDeclaration } from "@/lib/age";
 
 export const dynamic = "force-dynamic";
 
@@ -53,14 +53,35 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { dateOfBirth?: unknown; source?: unknown } = {};
+  let body: { dateOfBirth?: unknown; source?: unknown; declareAdult?: unknown } = {};
   try {
-    body = (await request.json()) as { dateOfBirth?: unknown; source?: unknown };
+    body = (await request.json()) as { dateOfBirth?: unknown; source?: unknown; declareAdult?: unknown };
   } catch {
     return NextResponse.json(
       { ok: false, code: "INVALID_BODY", error: "Invalid request payload." },
       { status: 400 },
     );
+  }
+
+  if (body.declareAdult === true) {
+    const declarationSource =
+      body.source === "giveaway" || body.source === "raffle" ? body.source : "general";
+    try {
+      const res = await recordAdultSelfDeclaration(user.id, declarationSource);
+      if (!res.ok) {
+        return NextResponse.json(
+          { ok: false, code: res.code, error: res.message, status: res.status ?? null },
+          { status: res.httpStatus },
+        );
+      }
+      return NextResponse.json({ ok: true, created: res.created, status: res.status });
+    } catch (err) {
+      console.error("[age-attestation] adult declaration failed:", err);
+      return NextResponse.json(
+        { ok: false, code: "SERVICE_UNAVAILABLE", error: "Could not save your 18+ declaration." },
+        { status: 503 },
+      );
+    }
   }
 
   const dob = typeof body.dateOfBirth === "string" ? body.dateOfBirth.trim() : "";
