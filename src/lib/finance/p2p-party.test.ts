@@ -14,12 +14,11 @@ import {
 } from "@/lib/finance/p2p-party";
 
 describe("customer marketplace actions", () => {
-  it("requires both TRC Coin counterparties to confirm payment", () => {
-    expect(customerOrderAction("user_buys", "payment_pending")).toBe("confirm_payment");
-    expect(customerOrderAction("user_buys", "payment_confirming")).toBe("confirm_payment");
-    expect(customerOrderAction("user_sells", "payment_pending")).toBe("confirm_payment");
-    expect(customerOrderAction("user_sells", "payment_confirming")).toBe("confirm_payment");
-    expect(customerOrderAction("user_buys", "proof_submitted")).toBe("none");
+  it("allows only the trader to confirm TRC Coin transfers", () => {
+    expect(customerOrderAction("user_buys", "payment_pending")).toBe("wait_for_trader_release");
+    expect(customerOrderAction("user_buys", "payment_confirming")).toBe("wait_for_trader_release");
+    expect(customerOrderAction("user_sells", "payment_pending")).toBe("wait_for_trader_release");
+    expect(customerOrderAction("user_sells", "payment_confirming")).toBe("wait_for_trader_release");
     expect(traderOrderAction("user_buys", "payment_pending")).toBe("confirm_payment");
     expect(traderOrderAction("user_sells", "payment_confirming")).toBe("confirm_payment");
   });
@@ -108,11 +107,12 @@ describe("offer payment method", () => {
     expect(k1).not.toBe(k2);
   });
 
-  it("explains WhatsApp coordination and bilateral confirmation for TRC Coin", () => {
+  it("explains trader-only confirmation and the customer dispute window", () => {
     expect(openedOrderMessage("buy", "OPay")).toMatch(/locked in escrow/i);
     expect(openedOrderMessage("buy", "OPay")).toMatch(/WhatsApp/i);
-    expect(openedOrderMessage("buy", "OPay")).toMatch(/both parties confirm/i);
-    expect(openedOrderMessage("sell", "OPay")).toMatch(/both parties confirm/i);
+    expect(openedOrderMessage("buy", "OPay")).toMatch(/Only the trader confirms/i);
+    expect(openedOrderMessage("buy", "OPay")).toMatch(/dispute/i);
+    expect(openedOrderMessage("sell", "OPay")).toMatch(/five minutes/i);
   });
 
   it("normalizes WhatsApp phones and generates a prefilled chat URL", () => {
