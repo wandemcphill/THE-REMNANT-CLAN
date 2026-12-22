@@ -31,7 +31,7 @@ import {
   ACCENT_STYLES,
   type ProductDestination,
 } from "@/lib/products/catalog";
-import type { Profile } from "@/types/database";
+import type { ShellProfile } from "@/types/shell-profile";
 import {
   formatRegisteredCount,
   formatRegisteredCountCompact,
@@ -52,7 +52,7 @@ const DEST_ICON: Record<ProductDestination["id"], typeof Gamepad2> = {
 };
 
 interface TopAdvertiserBarProps {
-  currentUser: Profile | null;
+  currentUser: ShellProfile;
   unreadCount?: number;
   registeredMemberCount?: number | null;
   showOps?: boolean;
