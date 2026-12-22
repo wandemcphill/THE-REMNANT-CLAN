@@ -38,6 +38,7 @@ export type TraderP2pOrder = {
   fiat_sender_confirmed_at?: string | null;
   fiat_receiver_confirmed_at?: string | null;
   first_confirmation_at?: string | null;
+  trader_transfer_confirmed_at?: string | null;
   proof_json: Record<string, unknown> | null;
   terms_snapshot?: Record<string, unknown> | null;
   delivery_details?: Record<string, unknown> | null;
@@ -248,8 +249,8 @@ export function TraderOrdersClient({
       if (error) { fail(error.message); return; }
       const result = data as { status?: string } | null;
       ok(result?.status === "released"
-        ? "Both parties confirmed. Escrow has been released to the buyer's TRC wallet."
-        : "Your confirmation is recorded. The buyer or seller must confirm the other side before coins are released.");
+        ? "Escrow has been released to the TRC Coin buyer."
+        : "Your transfer confirmation is recorded. The customer has five minutes to open a dispute; if no dispute is opened, escrow releases automatically.");
       router.refresh();
     } catch (err) {
       fail(err instanceof Error ? err.message : "Could not confirm payment.");
@@ -471,20 +472,15 @@ export function TraderOrdersClient({
           const canRate =
             (order.status === "released" || order.status === "admin_released") &&
             !existingRating;
-          const myConfirmedAt = order.direction === "user_buys"
-            ? order.fiat_receiver_confirmed_at : order.fiat_sender_confirmed_at;
+          const myConfirmedAt = order.trader_transfer_confirmed_at
+            ?? (order.direction === "user_buys"
+              ? order.fiat_receiver_confirmed_at
+              : order.fiat_sender_confirmed_at);
           const otherConfirmedAt = order.direction === "user_buys"
             ? order.fiat_sender_confirmed_at : order.fiat_receiver_confirmed_at;
-          const disputeAvailableAt = order.first_confirmation_at
-            ? new Date(order.first_confirmation_at).getTime() + 5 * 60 * 1000
-            : order.payment_window_expires_at
-              ? new Date(order.payment_window_expires_at).getTime()
-              : Number.POSITIVE_INFINITY;
           const canOpenDispute = assetUnit === "trc_coin"
-            ? ((order.status === "payment_confirming" && Boolean(order.first_confirmation_at) && nowMs >= disputeAvailableAt)
-              || (order.status === "payment_pending" && Boolean(order.payment_window_expires_at) && nowMs >= disputeAvailableAt))
+            ? false
             : customerCanDispute(order.status);
-          const disputeWaitMs = Math.max(0, disputeAvailableAt - nowMs);
           const orderUrl = siteOrigin + "/marketplace/orders#order-" + order.id;
           const whatsappMessage = order.direction === "user_buys"
             ? "Hello " + customer.label + ", I have received your order to BUY " +
@@ -641,13 +637,13 @@ export function TraderOrdersClient({
 
               {assetUnit === "trc_coin" && action === "confirm_payment" ? (
                 myConfirmedAt ? (
-                  <StatusBanner tone="info" message="You have confirmed your side. Waiting for the customer to confirm. Coins remain in escrow until both parties confirm." />
+                  <StatusBanner tone="info" message="Your transfer confirmation is recorded. The customer can dispute during the five-minute escrow window. If no dispute is opened, TRC Coin releases automatically." />
                 ) : (
                   <div className="space-y-2">
-                    {otherConfirmedAt ? <StatusBanner tone="info" message="The customer has already confirmed their side. Verify the fiat payment before confirming receipt." /> : null}
+                    {otherConfirmedAt ? <StatusBanner tone="info" message="An older confirmation is recorded from the customer. Verify the transfer and confirm it from the trader account." /> : null}
                     <button type="button" disabled={busy === order.id} onClick={() => void confirmPayment(order.id)}
                       className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-extrabold disabled:opacity-50">
-                      {busy === order.id ? "Confirming…" : order.direction === "user_buys" ? "I have received payment" : "I have made payment"}
+                      {busy === order.id ? "Confirming…" : order.direction === "user_buys" ? "I have received payment" : "I have sent the payout"}
                     </button>
                   </div>
                 )
@@ -821,8 +817,6 @@ export function TraderOrdersClient({
                     Open dispute
                   </button>
                 </div>
-              ) : order.status === "payment_confirming" && disputeWaitMs > 0 ? (
-                <p className="text-[11px] text-[var(--trc-ink-muted)]">Dispute access opens after the five-minute confirmation grace period. Remaining: {Math.ceil(disputeWaitMs / 1000)} seconds.</p>
               ) : null}
 
               {order.status === "disputed" ? (
