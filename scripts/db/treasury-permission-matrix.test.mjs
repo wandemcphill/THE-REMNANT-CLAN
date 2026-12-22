@@ -100,6 +100,22 @@ try {
   const chiefNoGrant = await makeUser("chief_nogrant", "chief_moderator");
   const chiefDelegate = await makeUser("chief_delegate", "chief_moderator");
   const plainMember = await makeUser("treasury_member");
+  const preMintReconciliation = (
+    await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
+  ).rows[0].r;
+  const preMintDiagnostics = (
+    await admin.query(`
+      select
+        (select quantity from public.trc_coin_opening_inventory where id = 'trc') as opening_quantity,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'opening_contra') as opening_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'mint_contra') as mint_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind not in ('opening_contra', 'mint_contra')) as non_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p) as total_all_accounts
+    `)
+  ).rows[0];
+  console.log("PRE-MINT RECONCILIATION " + JSON.stringify(preMintReconciliation));
+  console.log("PRE-MINT DIAGNOSTICS " + JSON.stringify(preMintDiagnostics));
+
   // --- Admin-only new-supply minting ---
   const secondOwnerId = await makeUser("mumcy_owner_second", "mumcy_imisi");
   const treasuryBeforeMint = (
@@ -195,7 +211,10 @@ try {
     "mint_contra=" + mintContraBalance +
       ", minted=" + mintReconciliation?.minted_supply +
       ", balanced=" + mintReconciliation?.balanced +
-      ", treasury=" + treasuryBeforeMint + "->" + treasuryAfterMint
+      ", treasury=" + treasuryBeforeMint + "->" + treasuryAfterMint +
+      ", pre_reconciliation=" + JSON.stringify(preMintReconciliation) +
+      ", post_reconciliation=" + JSON.stringify(mintReconciliation) +
+      ", pre_diagnostics=" + JSON.stringify(preMintDiagnostics)
   );
   pass("mint retries do not duplicate audit events", mintAuditCount === 2, "audit_events=" + mintAuditCount);
 
