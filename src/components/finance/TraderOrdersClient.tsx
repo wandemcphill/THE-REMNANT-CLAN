@@ -41,6 +41,7 @@ export type TraderP2pOrder = {
   proof_json: Record<string, unknown> | null;
   terms_snapshot?: Record<string, unknown> | null;
   delivery_details?: Record<string, unknown> | null;
+  lock_txn_id?: string | null;
   created_at: string;
   customer?:
     | { username: string; display_name: string }
@@ -495,8 +496,11 @@ export function TraderOrdersClient({
               formatOrderAssetAmount(order.coin_qty, assetUnit) + " at " +
               formatCurrencyAmount(order.quoted_rate_ngn, currency) + " per coin. I will transfer " +
               formatCurrencyAmount(order.fiat_total, currency) + " to the payout account saved in your TRC order, then mark payment sent. Please confirm receipt inside TRC. Open the order: " + orderUrl;
-          const customerWhatsappUrl = assetUnit === "trc_coin"
-            ? whatsappChatUrl(String(customerSettle.whatsapp_number || ""), whatsappMessage)
+          const customerWhatsappNumber = String(customerSettle.whatsapp_number || "").trim();
+          const escrowActive = Boolean(order.lock_txn_id) &&
+            !["released", "admin_released", "admin_refunded", "cancelled", "expired"].includes(order.status);
+          const customerWhatsappUrl = assetUnit === "trc_coin" && escrowActive
+            ? whatsappChatUrl(customerWhatsappNumber, whatsappMessage)
             : null;
 
           return (
@@ -596,9 +600,15 @@ export function TraderOrdersClient({
               ) : null}
 
               {assetUnit === "trc_coin" && customerWhatsappUrl ? (
-                <a href={customerWhatsappUrl} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold text-emerald-200">
-                  Message customer on WhatsApp
+                <a
+                  href={customerWhatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={order.direction === "user_sells" ? "Message coin seller on WhatsApp" : "Message customer on WhatsApp"}
+                  className="inline-flex min-h-10 items-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold text-emerald-200"
+                >
+                  {order.direction === "user_sells" ? "Message coin seller on WhatsApp" : "Message customer on WhatsApp"}
+                  <span className="ml-2 font-mono text-emerald-100">{customerWhatsappNumber}</span>
                 </a>
               ) : null}
 

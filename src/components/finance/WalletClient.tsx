@@ -11,7 +11,7 @@ import type {
   TrcCoinPurchaseOrder,
   TrcCoinWalletSummary,
 } from "@/lib/finance/types";
-import { formatTrcCoin } from "@/lib/finance/money";
+import { formatNgn, formatTrcCoin } from "@/lib/finance/money";
 import {
   canonicalPositiveCoin,
   clearStoredLedgerAttempt,
@@ -105,13 +105,49 @@ export function WalletClient({
   const [giftHistoryLoaded, setGiftHistoryLoaded] = useState(false);
 
   useEffect(() => {
-    let active=true;
-    const client=createClient() as any;
-    if (typeof client?.from !== "function") return ()=>{active=false;};
-    client.from("trc_trader_offers").select("rate_ngn").eq("side","buy").eq("asset_unit","trc_coin").eq("status","active").then(({data}:any)=>{
-      if(active) setSellRates((data||[]).map((row:any)=>Number(row.rate_ngn)).filter((rate:number)=>Number.isFinite(rate)&&rate>0));
-    });
-    return ()=>{active=false;};
+    let active = true;
+    const client = createClient() as any;
+    if (typeof client?.from !== "function" || typeof client?.rpc !== "function") {
+      return () => { active = false; };
+    }
+
+    void (async () => {
+      try {
+        const primary = await client.rpc("trc_list_marketplace_traders", { p_profile_ids: null });
+        let approvedTraders = !primary.error && Array.isArray(primary.data) ? primary.data : [];
+        if (primary.error) {
+          const fallback = await client.rpc("trc_list_approved_trader_cards", { p_profile_ids: null });
+          approvedTraders = !fallback.error && Array.isArray(fallback.data) ? fallback.data : [];
+        }
+        const approvedTraderIds = Array.from(new Set(
+          approvedTraders
+            .map((trader: any) => trader?.id)
+            .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+        ));
+        if (approvedTraderIds.length === 0) {
+          if (active) setSellRates([]);
+          return;
+        }
+
+        const { data, error } = await client
+          .from("trc_trader_offers")
+          .select("rate_ngn")
+          .in("trader_profile_id", approvedTraderIds)
+          .eq("side", "buy")
+          .eq("asset_unit", "trc_coin")
+          .eq("status", "active")
+          .gt("buy_capacity", 0);
+        if (active) {
+          setSellRates(error ? [] : (data || [])
+            .map((row: any) => Number(row.rate_ngn))
+            .filter((rate: number) => Number.isFinite(rate) && rate > 0));
+        }
+      } catch {
+        if (active) setSellRates([]);
+      }
+    })();
+
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -144,6 +180,9 @@ export function WalletClient({
   const estimateMax=currentSellRates[currentSellRates.length-1] ?? null;
   const estimatedCashLow=estimateMin==null?null:Number(cashEstimateAmount||0)*estimateMin;
   const estimatedCashHigh=estimateMax==null?null:Number(cashEstimateAmount||0)*estimateMax;
+  const withdrawablePrizeBalance = Number(classifications?.withdrawable_prize ?? 0) || 0;
+  const prizeSellEstimateLow = estimateMin == null ? null : withdrawablePrizeBalance * estimateMin;
+  const prizeSellEstimateHigh = estimateMax == null ? null : withdrawablePrizeBalance * estimateMax;
 
   function convertPrize() {
     if (convertingRef.current) return;
@@ -413,6 +452,30 @@ export function WalletClient({
                 stickers, or DM passes — conversion to Ordinary is one-way and cannot be reversed.
               </p>
             </div>
+            {withdrawablePrizeBalance > 0 ? (
+              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4" data-testid="prize-p2p-sell-callout">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-emerald-200">Your prize can be sold</p>
+                    <p className="mt-1 font-mono text-2xl font-black text-white">{formatTrcCoin(withdrawablePrizeBalance)} TRC</p>
+                    {sellRates.length > 0 ? (
+                      <p className="mt-1 text-xs text-emerald-100">
+                        {sellRates.length} active approved-trader buy offer{sellRates.length === 1 ? "" : "s"} · indicative payout range {formatNgn(prizeSellEstimateLow ?? 0)}–{formatNgn(prizeSellEstimateHigh ?? 0)}.
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-emerald-100">No active approved-trader buy offers are available right now. Open the P2P sell book to check again.</p>
+                    )}
+                    <p className="mt-1 text-[11px] text-emerald-100/80">Choose a trader and open a protected P2P order. Your Withdrawable Prize TRC is locked in escrow before you contact the buyer.</p>
+                  </div>
+                  <Link
+                    href="/marketplace/sell?asset=trc_coin"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-emerald-300 px-4 text-xs font-black text-[#07111F] hover:brightness-105"
+                  >
+                    Find traders to buy your prize
+                  </Link>
+                </div>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-sm text-[var(--trc-ink-soft)]">
                 Convert prize → ordinary (1:1 free)

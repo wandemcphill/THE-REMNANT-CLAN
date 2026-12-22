@@ -150,6 +150,7 @@ export function MarketplaceClient({
   const [msgTone, setMsgTone] = useState<"success" | "error">("success");
   const [openedOrderId, setOpenedOrderId] = useState<string | null>(null);
   const [whatsappHref, setWhatsappHref] = useState<string | null>(null);
+  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
 
   const trcCount = useMemo(
     () => offers.filter((o) => o.asset_unit === "trc_coin").length,
@@ -309,6 +310,7 @@ export function MarketplaceClient({
     setMsg(null);
     setOpenedOrderId(null);
     setWhatsappHref(null);
+    setWhatsappNumber(null);
 
     const methods = asMethods(offer.payment_methods);
     const chosenMethod = exactOfferPaymentMethod(methods, methodByOffer[offer.id]);
@@ -403,14 +405,16 @@ export function MarketplaceClient({
       }
       const row = (data || null) as {
         id?: string;
+        lock_txn_id?: string | null;
         delivery_details?: {
           trader_settlement?: { whatsapp_number?: string | null };
           customer_settlement?: { whatsapp_number?: string | null };
         };
       } | null;
       setAttemptNonces((prev) => ({ ...prev, [offer.id]: safeUuid() }));
-      if (!isTikTok && row?.id) {
+      if (!isTikTok && row?.id && row.lock_txn_id) {
         const traderPhone = row.delivery_details?.trader_settlement?.whatsapp_number;
+        if (traderPhone) setWhatsappNumber(traderPhone);
         const orderUrl = window.location.origin + "/trader/orders#order-" + row.id;
         const message = mode === "buy"
           ? "Hello " + trader.label + ", I have opened an order to BUY " +
@@ -526,8 +530,10 @@ export function MarketplaceClient({
                 </Link>
                 {whatsappHref ? (
                   <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
+                    aria-label="Message trader on WhatsApp"
                     className="inline-flex items-center rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-3.5 py-2 text-xs font-bold text-emerald-200">
                     Message trader on WhatsApp
+                    {whatsappNumber ? <span className="ml-2 font-mono text-emerald-100">{whatsappNumber}</span> : null}
                   </a>
                 ) : null}
               </div>
