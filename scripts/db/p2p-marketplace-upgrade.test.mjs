@@ -1,8 +1,8 @@
-// End-to-end Postgres verification for migration 20261305:
-//   - TRC Coin user_buys create -> proof -> confirm_release credits buyer wallet atomically
-//   - TRC Coin user_sells create -> cancel returns locked withdrawable_prize & capacity immediately
-//   - TikTok Coin user_buys full 4-step bilateral flow + rating_avg recomputation
-//   - TikTok Coin user_sells full flow + dispute -> admin_resolve refund restores capacity
+// End-to-end Postgres verification for TRC P2P marketplace changes:
+//   - Different orders on the same trader offer get distinct deterministic ledger references
+//   - Only the trader can confirm TRC Coin transfer; escrow auto-releases after five minutes
+//   - The customer can dispute during that window and prevent automatic release
+//   - TikTok Coin bilateral delivery remains unchanged
 //   - Ledger reconciliation keeps other_non_contra = 0 and circulating sum conserved throughout
 // Runs ONLY against a FRESH disposable local replay database!
 import pg from "pg";
@@ -69,6 +69,23 @@ async function getBalance(code) {
     [code]
   );
   return Number(r.rows[0]?.b ?? 0);
+}
+
+async function runExpiryWorker() {
+  await admin.query("begin");
+  try {
+    await admin.query("set local role service_role");
+    await admin.query("select set_config('request.jwt.claim.role','service_role',true)");
+    await admin.query("select set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ role: "service_role" }),
+    ]);
+    const result = await admin.query("select public.trc_p2p_expire_due_orders(50) as result");
+    await admin.query("commit");
+    return result.rows[0].result;
+  } catch (err) {
+    await admin.query("rollback").catch(() => {});
+    throw err;
+  }
 }
 
 try {
