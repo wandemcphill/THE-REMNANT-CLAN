@@ -320,7 +320,7 @@ try {
     "outsiderPaymentDenied=" + outsiderPaymentRpcDenied + ", outsiderReleaseDenied=" + outsiderReleaseRpcDenied
   );
 
-  // 2. TRC Coin user_sells: member's withdrawable prize is locked; trader sends fiat, member confirms receipt.
+  // 2. TRC Coin user_sells: member's withdrawable prize is locked; trader marks payout sent.
   const trcBuyOffer = (
     await runAsAuth(traderId, (c) =>
       c.query("select * from public.trc_trader_upsert_offer($1::jsonb)", [
@@ -370,25 +370,40 @@ try {
     )
   ).rows[0];
   const sellerBeforeConfirm = await getBalance(`user:${coinSellerId}:trc_coin:withdrawable_prize`);
-  const sellerFiatConfirm = (
+  let sellerConfirmDenied = false;
+  try {
     await runAsAuth(coinSellerId, (c) =>
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [sellOrder.id])
-    )
+    );
+  } catch (e) {
+    sellerConfirmDenied = /only the trader can confirm/i.test(e.message || "");
+  }
+  const traderBalanceBeforeRelease = await getBalance(`trader:${traderId}:trc_coin`);
+  await admin.query(
+    "update public.trc_p2p_orders set trader_transfer_confirmed_at=now()-interval '6 minutes' where id=$1",
+    [sellOrder.id]
+  );
+  const sellReleaseWorkerResult = await runExpiryWorker();
+  const releasedSellOrder = (
+    await admin.query("select * from public.trc_p2p_orders where id=$1", [sellOrder.id])
   ).rows[0];
   const traderBalanceAfterSell = await getBalance(`trader:${traderId}:trc_coin`);
   pass(
-    "trc_coin user_sells: withdrawable prize is locked and buyer trader receives coins after both confirm",
+    "trc_coin user_sells: member cannot confirm trader transfer; trader receives coins after dispute window",
     sellerPrizeAfterLock === 0 &&
       sellEscrowAfterLock === 12 &&
       traderFiatConfirm.status === "payment_confirming" &&
       sellerBeforeConfirm === 0 &&
-      sellerFiatConfirm.status === "released" &&
+      sellerConfirmDenied &&
+      traderBalanceBeforeRelease === 85 &&
+      sellReleaseWorkerResult.auto_released >= 1 &&
+      releasedSellOrder.status === "released" &&
       traderBalanceAfterSell === 97 &&
-      sellerFiatConfirm.delivery_details?.customer_settlement?.account_number === "1112223334",
-    `sellerAfterLock=${sellerPrizeAfterLock}, sellerEscrow=${sellEscrowAfterLock}, statusAfterTraderConfirm=${traderFiatConfirm.status}, sellerBeforeFinal=${sellerBeforeConfirm}, finalStatus=${sellerFiatConfirm.status}, traderBalance=${traderBalanceAfterSell}`
+      releasedSellOrder.delivery_details?.customer_settlement?.account_number === "1112223334",
+    `sellerAfterLock=${sellerPrizeAfterLock}, sellerEscrow=${sellEscrowAfterLock}, afterTraderConfirm=${traderFiatConfirm.status}, memberConfirmDenied=${sellerConfirmDenied}, beforeReleaseTraderBalance=${traderBalanceBeforeRelease}, worker=${JSON.stringify(sellReleaseWorkerResult)}, finalStatus=${releasedSellOrder.status}, traderBalance=${traderBalanceAfterSell}`
   );
 
-  // 3. TRC Coin dispute is blocked until the five-minute one-sided confirmation grace period.
+  // 3. The customer can dispute immediately after trader confirmation; the worker must skip disputed escrow.
   const disputeOrder = (
     await runAsAuth(buyerId, (c) =>
       c.query(
@@ -398,39 +413,13 @@ try {
       )
     )
   ).rows[0];
-  const firstDisputeConfirmation = (
-    await runAsAuth(buyerId, (c) =>
+  const traderDisputeConfirm = (
+    await runAsAuth(traderId, (c) =>
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [disputeOrder.id])
     )
   ).rows[0];
   await admin.query(
-    "update public.trc_p2p_orders set payment_window_expires_at=now()-interval '1 minute' where id=$1",
-    [disputeOrder.id]
-  );
-  await admin.query("begin");
-  await admin.query("set local role service_role");
-  await admin.query("select set_config('request.jwt.claim.role','service_role',true)");
-  await admin.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ role: "service_role" })]);
-  await admin.query("select public.trc_p2p_expire_due_orders(50)");
-  await admin.query("commit");
-  const statusAfterExpiryWorker = (
-    await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
-  ).rows[0].status;
-  const escrowAfterExpiryWorker = await getBalance("trader:" + traderId + ":trc_coin:escrow");
-  let earlyDisputeDenied = false;
-  try {
-    await runAsAuth(buyerId, (c) =>
-      c.query("select * from public.trc_p2p_open_dispute($1::uuid, $2, $3::jsonb)", [
-        disputeOrder.id,
-        "Payment was not received",
-        JSON.stringify({ note: "Bank transfer reference supplied in WhatsApp" }),
-      ])
-    );
-  } catch (e) {
-    earlyDisputeDenied = /five minutes/i.test(e.message || "");
-  }
-  await admin.query(
-    "update public.trc_p2p_orders set first_confirmation_at=now()-interval '6 minutes' where id=$1",
+    "update public.trc_p2p_orders set trader_transfer_confirmed_at=now()-interval '6 minutes' where id=$1",
     [disputeOrder.id]
   );
   const openedDispute = (
@@ -442,6 +431,11 @@ try {
       ])
     )
   ).rows[0];
+  const disputeWorkerResult = await runExpiryWorker();
+  const statusAfterExpiryWorker = (
+    await admin.query("select status from public.trc_p2p_orders where id=$1", [disputeOrder.id])
+  ).rows[0].status;
+  const escrowAfterExpiryWorker = await getBalance("trader:" + traderId + ":trc_coin:escrow");
   const disputeEvidence = (
     await admin.query("select status,evidence_json from public.trc_p2p_disputes where order_id=$1", [disputeOrder.id])
   ).rows[0];
@@ -457,17 +451,17 @@ try {
     )
   ).rows[0];
   pass(
-    "trc_coin dispute: blocked before grace, accepted after five minutes, evidence recorded, admin refund resolves",
-    firstDisputeConfirmation.status === "payment_confirming" &&
-      statusAfterExpiryWorker === "payment_confirming" &&
+    "trc_coin dispute: customer opens immediately after trader confirmation; auto-release skips disputed escrow",
+    traderDisputeConfirm.status === "payment_confirming" &&
+      disputeWorkerResult.auto_released === 0 &&
+      statusAfterExpiryWorker === "disputed" &&
       escrowAfterExpiryWorker === 5 &&
-      earlyDisputeDenied &&
       openedDispute.status === "open" &&
       orderStatusAfterDispute === "disputed" &&
       disputeEvidence.status === "open" &&
       disputeEvidence.evidence_json?.note === "Bank transfer reference supplied in WhatsApp" &&
       disputeRefund.status === "admin_refunded",
-    `first=${firstDisputeConfirmation.status}, afterExpiryWorker=${statusAfterExpiryWorker}, escrowAfterExpiryWorker=${escrowAfterExpiryWorker}, earlyDenied=${earlyDisputeDenied}, disputeRecord=${openedDispute.status}, orderStatus=${orderStatusAfterDispute}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
+    `traderConfirm=${traderDisputeConfirm.status}, worker=${JSON.stringify(disputeWorkerResult)}, afterWorker=${statusAfterExpiryWorker}, escrowAfterWorker=${escrowAfterExpiryWorker}, disputeRecord=${openedDispute.status}, orderStatus=${orderStatusAfterDispute}, evidence=${JSON.stringify(disputeEvidence)}, resolved=${disputeRefund.status}`
   );
 
   // 4. Unpaid order cancel restores TRC escrow and offer capacity immediately
