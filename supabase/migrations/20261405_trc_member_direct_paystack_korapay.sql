@@ -229,8 +229,8 @@ begin
   if coalesce((select auth.jwt()->>'role'), '') <> 'service_role' then
     raise exception 'service role required';
   end if;
-  if v_reference is null or v_checkout_url is null then
-    raise exception 'provider reference and checkout URL are required';
+  if v_reference is null then
+    raise exception 'provider reference is required';
   end if;
 
   select * into v_order
@@ -261,7 +261,7 @@ begin
 
   update public.trc_coin_member_purchase_orders
   set provider_reference = v_reference,
-      checkout_url = v_checkout_url
+      checkout_url = coalesce(v_checkout_url, checkout_url)
   where id = p_order_id
   returning * into v_order;
   return v_order;
