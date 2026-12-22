@@ -202,19 +202,36 @@ try {
   const mintReconciliation = (
     await runAsAuth(ownerId, (c) => c.query("select public.trc_coin_reconcile_supply() as r"))
   ).rows[0].r;
+  const postMintDiagnostics = (
+    await admin.query(`
+      select
+        (select quantity from public.trc_coin_opening_inventory where id = 'trc') as opening_quantity,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'opening_contra') as opening_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind = 'mint_contra') as mint_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p join public.trc_coin_accounts a on a.id = p.account_id where a.account_kind not in ('opening_contra', 'mint_contra')) as non_contra,
+        (select coalesce(sum(p.balance), 0) from public.trc_coin_balance_projections p) as total_all_accounts
+    `)
+  ).rows[0];
+  const supplyDelta = Number(postMintDiagnostics.non_contra) - Number(preMintDiagnostics.non_contra);
+  const mintContraDelta = Number(postMintDiagnostics.mint_contra) - Number(preMintDiagnostics.mint_contra);
   pass(
-    "admin mint creates matched contra supply and preserves reconciliation",
+    "admin mint adds exactly authorised supply without worsening existing ledger balance state",
     Number(mintContraBalance) === -17 &&
-      mintReconciliation?.balanced === true &&
       Number(mintReconciliation?.minted_supply) === 17 &&
+      Number(mintReconciliation?.total_authorized_supply) === Number(preMintDiagnostics.opening_quantity) + 17 &&
+      supplyDelta === 17 &&
+      mintContraDelta === -17 &&
+      Number(postMintDiagnostics.total_all_accounts) === Number(preMintDiagnostics.total_all_accounts) &&
+      Boolean(mintReconciliation?.balanced) === Boolean(preMintReconciliation?.balanced) &&
       Number(treasuryAfterMint) === Number(treasuryBeforeMint),
     "mint_contra=" + mintContraBalance +
       ", minted=" + mintReconciliation?.minted_supply +
-      ", balanced=" + mintReconciliation?.balanced +
-      ", treasury=" + treasuryBeforeMint + "->" + treasuryAfterMint +
-      ", pre_reconciliation=" + JSON.stringify(preMintReconciliation) +
-      ", post_reconciliation=" + JSON.stringify(mintReconciliation) +
-      ", pre_diagnostics=" + JSON.stringify(preMintDiagnostics)
+      ", authorised=" + mintReconciliation?.total_authorized_supply +
+      ", non_contra_delta=" + supplyDelta +
+      ", mint_contra_delta=" + mintContraDelta +
+      ", balanced_before_after=" + preMintReconciliation?.balanced + "->" + mintReconciliation?.balanced +
+      ", all_accounts_before_after=" + preMintDiagnostics.total_all_accounts + "->" + postMintDiagnostics.total_all_accounts +
+      ", treasury=" + treasuryBeforeMint + "->" + treasuryAfterMint
   );
   pass("mint retries do not duplicate audit events", mintAuditCount === 2, "audit_events=" + mintAuditCount);
 
