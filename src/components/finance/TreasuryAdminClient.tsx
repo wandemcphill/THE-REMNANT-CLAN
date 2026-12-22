@@ -86,6 +86,8 @@ type Props = {
   buybackOrders?: TrcCoinBuybackOrder[];
   manualPurchaseOrders?: TrcCoinPurchaseOrder[];
   treasuryPermissions?: TrcCoinTreasuryPermission[];
+  currentUserId: string;
+  adminWallets: Array<{ id: string; username: string }>;
 };
 
 export function TreasuryAdminClient({
@@ -100,6 +102,8 @@ export function TreasuryAdminClient({
   buybackOrders = [],
   manualPurchaseOrders = [],
   treasuryPermissions = [],
+  currentUserId,
+  adminWallets,
 }: Props) {
   const router = useRouter();
   const [qty, setQty] = useState("");
@@ -108,6 +112,9 @@ export function TreasuryAdminClient({
   const [hits, setHits] = useState<RecipientHit[]>([]);
   const [selected, setSelected] = useState<RecipientHit | null>(null);
   const [destWallet, setDestWallet] = useState<"member" | "trader">("member");
+  const [adminSourceWallet, setAdminSourceWallet] = useState<"member" | "trader">("member");
+  const [mintAdminId, setMintAdminId] = useState(currentUserId);
+  const [mintWallet, setMintWallet] = useState<"member" | "trader">("member");
   const [transferAmt, setTransferAmt] = useState("");
   const [transferReason, setTransferReason] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -205,13 +212,23 @@ export function TreasuryAdminClient({
       `treasury-xfer:${selected.user_id}:${transferAmt}:${destWallet}:${nonce}`;
     setTransferKey(key);
     try {
-      const { data, error } = await supabase.rpc("trc_coin_request_high_value_transfer", {
-        p_to_user_id: selected.user_id,
-        p_amount: transferAmt,
-        p_reason: transferReason,
-        p_idempotency_key: key,
-        p_as_trader: destWallet === "trader",
-      });
+      const { data, error } = isOwner
+        ? await supabase.rpc("trc_coin_admin_wallet_transfer", {
+            p_from_admin_user_id: currentUserId,
+            p_from_trader: adminSourceWallet === "trader",
+            p_to_user_id: selected.user_id,
+            p_amount: transferAmt,
+            p_reason: transferReason,
+            p_idempotency_key: key,
+            p_to_trader: destWallet === "trader",
+          })
+        : await supabase.rpc("trc_coin_request_high_value_transfer", {
+            p_to_user_id: selected.user_id,
+            p_amount: transferAmt,
+            p_reason: transferReason,
+            p_idempotency_key: key,
+            p_as_trader: destWallet === "trader",
+          });
       if (error) {
         setMsg(error.message);
         return;
@@ -238,8 +255,9 @@ export function TreasuryAdminClient({
       setMsg("Only platform-owner admins can mint TRC Coin.");
       return;
     }
-    if (!selected) {
-      setMsg("Select a recipient from search first.");
+    const mintRecipient = adminWallets.find((admin) => admin.id === mintAdminId);
+    if (!mintRecipient) {
+      setMsg("Select one of the two admin wallets as the mint destination.");
       return;
     }
     const amount = Number(mintAmount);
@@ -257,13 +275,8 @@ export function TreasuryAdminClient({
       setMsg("Enter a mint reason between 4 and 250 characters.");
       return;
     }
-    if (destWallet === "trader" && !selected.is_approved_trader) {
-      setMsg("Recipient is not an approved trader — cannot mint to a trader wallet.");
-      return;
-    }
-
     const confirmed = window.confirm(
-      "Mint " + formatTrcCoin(mintAmount) + " NEW TRC Coin supply to " + selected.display_name + " (@" + selected.username + ") in the " + destWallet + " wallet? This is issuance, not a purchase or treasury transfer."
+      "Mint " + formatTrcCoin(mintAmount) + " NEW TRC Coin supply to admin @" + mintRecipient.username + " in the " + mintWallet + " wallet? This is new issuance, not a purchase or treasury transfer."
     );
     if (!confirmed || busy) return;
 
@@ -271,15 +284,15 @@ export function TreasuryAdminClient({
     const supabase = createClient();
     const key =
       mintKey ||
-      "admin-mint:" + selected.user_id + ":" + mintAmount.trim() + ":" + destWallet + ":" + makeNonce();
+      "admin-mint:" + mintAdminId + ":" + mintAmount.trim() + ":" + mintWallet + ":" + makeNonce();
     setMintKey(key);
     try {
       const { data, error } = await supabase.rpc("trc_coin_admin_mint", {
-        p_to_user_id: selected.user_id,
+        p_to_user_id: mintAdminId,
         p_amount: mintAmount.trim(),
         p_reason: reason,
         p_idempotency_key: key,
-        p_as_trader: destWallet === "trader",
+        p_as_trader: mintWallet === "trader",
       });
       if (error) {
         setMsg(error.message);
@@ -292,7 +305,7 @@ export function TreasuryAdminClient({
       setMsg(
         result?.replayed
           ? "Existing admin mint returned (idempotent replay); no additional coins were issued."
-          : formatTrcCoin(String(result?.minted_amount ?? mintAmount)) + " new TRC Coin minted to @" + selected.username + "."
+          : formatTrcCoin(String(result?.minted_amount ?? mintAmount)) + " new TRC Coin minted to admin @" + mintRecipient.username + " (" + mintWallet + " wallet)."
       );
       router.refresh();
     } catch {
@@ -653,6 +666,15 @@ export function TreasuryAdminClient({
               ))}
             </ul>
           )}
+          {isOwner && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--trc-ink-muted)]">
+              <span>Transfer from your admin wallet:</span>
+              <select className="trc-field max-w-xs" value={adminSourceWallet} onChange={(e) => { setAdminSourceWallet(e.target.value as "member" | "trader"); setTransferKey(null); }}>
+                <option value="member">Member wallet · giveaways / general transfers</option>
+                <option value="trader">Trader wallet · buying / selling / trader funding</option>
+              </select>
+            </div>
+          )}
           {selected && (
             <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface-elevated)] p-4 space-y-3">
               <p className="text-sm font-semibold text-[var(--trc-ink)]">
@@ -699,55 +721,29 @@ export function TreasuryAdminClient({
                   Confirm transfer to {destWallet}
                 </button>
               </div>
-              {canMint && (
-                <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4 space-y-3">
-                  <div>
-                    <p className="trc-eyebrow">Admin issuance · New supply</p>
-                    <h3 className="mt-1 font-display text-base font-bold text-[var(--trc-ink)]">
-                      Mint TRC Coin
-                    </h3>
-                    <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
-                      Creates new TRC Coin supply directly in the selected wallet. It does not use treasury stock or require a purchase. Each mint records the admin, recipient, amount and reason in the immutable ledger.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      className="trc-field max-w-[10rem] font-mono"
-                      type="number"
-                      inputMode="decimal"
-                      min="0.0001"
-                      step="0.0001"
-                      placeholder="Mint amount"
-                      value={mintAmount}
-                      onChange={(e) => {
-                        setMintAmount(e.target.value);
-                        setMintKey(null);
-                      }}
-                    />
-                    <input
-                      className="trc-field min-w-[14rem] flex-1"
-                      maxLength={250}
-                      placeholder="Required reason for issuance"
-                      value={mintReason}
-                      onChange={(e) => {
-                        setMintReason(e.target.value);
-                        setMintKey(null);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      disabled={busy || !mintAmount.trim() || mintReason.trim().length < 4}
-                      className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50"
-                      onClick={() => void mintToSelected()}
-                    >
-                      Mint new TRC Coin
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-[var(--trc-ink-muted)]">
-                    Destination: @{selected.username} · {destWallet} wallet
-                  </p>
-                </div>
-              )}
+            </div>
+          )}
+          {canMint && (
+            <div className="rounded-xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-4 space-y-3">
+              <div>
+                <p className="trc-eyebrow">Admin issuance · New supply</p>
+                <h3 className="mt-1 font-display text-base font-bold text-[var(--trc-ink)]">Mint into an admin wallet</h3>
+                <p className="mt-1 text-xs text-[var(--trc-ink-muted)]">
+                  New TRC Coin supply can only be minted into either of the two admin wallets. Use the member wallet for giveaways and general transfers, or the trader wallet for buying, selling and trader funding. Every mint is recorded in the ledger and audit trail.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <select className="trc-field max-w-xs" value={mintAdminId} onChange={(e) => { setMintAdminId(e.target.value); setMintKey(null); }}>
+                  {adminWallets.map((admin) => <option key={admin.id} value={admin.id}>@{admin.username}</option>)}
+                </select>
+                <select className="trc-field max-w-xs" value={mintWallet} onChange={(e) => { setMintWallet(e.target.value as "member" | "trader"); setMintKey(null); }}>
+                  <option value="member">Admin member wallet · giveaways / transfers</option>
+                  <option value="trader">Admin trader wallet · buying / selling</option>
+                </select>
+                <input className="trc-field max-w-[10rem] font-mono" type="number" inputMode="decimal" min="0.0001" step="0.0001" placeholder="Mint amount" value={mintAmount} onChange={(e) => { setMintAmount(e.target.value); setMintKey(null); }} />
+                <input className="trc-field min-w-[14rem] flex-1" maxLength={250} placeholder="Required reason for issuance" value={mintReason} onChange={(e) => { setMintReason(e.target.value); setMintKey(null); }} />
+                <button type="button" disabled={busy || !mintAmount.trim() || mintReason.trim().length < 4 || !mintAdminId} className="trc-gold-btn rounded-xl px-4 text-sm disabled:opacity-50" onClick={() => void mintToSelected()}>Mint new TRC Coin</button>
+              </div>
             </div>
           )}
         </section>

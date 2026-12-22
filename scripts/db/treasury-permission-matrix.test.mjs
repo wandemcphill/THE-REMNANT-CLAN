@@ -125,12 +125,26 @@ try {
     )
   ).rows[0]?.balance;
 
+  const unauthorizedMintErr = await errOf(() =>
+    runAsAuth(ownerId, (c) =>
+      c.query(
+        "select public.trc_coin_admin_mint($1::uuid, 1, $2, $3, false)",
+        [recipientId, "Mint to ordinary member", "mint-member-" + randomUUID()]
+      )
+    )
+  );
+  pass(
+    "platform owner cannot mint directly to an ordinary member wallet",
+    unauthorizedMintErr.toLowerCase().includes("mint destination must be one of the two admin accounts"),
+    "err=" + unauthorizedMintErr
+  );
+
   const firstMintKey = "mint-first-" + randomUUID();
   const firstMint = (
     await runAsAuth(ownerId, (c) =>
       c.query(
         "select public.trc_coin_admin_mint($1::uuid, 10, $2, $3, false) as r",
-        [recipientId, "Initial admin issuance test", firstMintKey]
+        [ownerId, "Initial admin issuance test", firstMintKey]
       )
     )
   ).rows[0].r;
@@ -143,21 +157,21 @@ try {
   const walletAfterFirstMint = (
     await admin.query(
       "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
-      ["user:" + recipientId + ":trc_coin"]
+      ["user:" + ownerId + ":trc_coin"]
     )
   ).rows[0]?.balance;
   const replayMint = (
     await runAsAuth(ownerId, (c) =>
       c.query(
         "select public.trc_coin_admin_mint($1::uuid, 10, $2, $3, false) as r",
-        [recipientId, "Initial admin issuance test", firstMintKey]
+        [ownerId, "Initial admin issuance test", firstMintKey]
       )
     )
   ).rows[0].r;
   const walletAfterReplay = (
     await admin.query(
       "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
-      ["user:" + recipientId + ":trc_coin"]
+      ["user:" + ownerId + ":trc_coin"]
     )
   ).rows[0]?.balance;
   pass(
@@ -171,7 +185,7 @@ try {
     await runAsAuth(secondOwnerId, (c) =>
       c.query(
         "select public.trc_coin_admin_mint($1::uuid, 7, $2, $3, false) as r",
-        [recipientId, "Second platform-owner issuance test", secondMintKey]
+        [secondOwnerId, "Second platform-owner issuance test", secondMintKey]
       )
     )
   ).rows[0].r;
@@ -195,8 +209,8 @@ try {
   ).rows[0]?.balance;
   const mintAuditCount = (
     await admin.query(
-      "select count(*)::int as count from public.trc_coin_audit_events where event_type = 'coin_minted' and subject_user_id = $1",
-      [recipientId]
+      "select count(*)::int as count from public.trc_coin_audit_events where event_type = 'coin_minted' and subject_user_id = any($1::uuid[])",
+      [[ownerId, secondOwnerId]]
     )
   ).rows[0]?.count;
   const mintReconciliation = (
