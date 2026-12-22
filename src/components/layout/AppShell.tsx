@@ -229,12 +229,14 @@ export function AppShell({
       void Promise.resolve().then(() => syncUser(userId));
     });
 
-    void supabase
-      .from("clan_settings")
-      .select("*")
-      .eq("id", "trc")
-      .abortSignal(AbortSignal.timeout(2500))
-      .maybeSingle()
+    void Promise.resolve(
+      supabase
+        .from("clan_settings")
+        .select("*")
+        .eq("id", "trc")
+        .abortSignal(AbortSignal.timeout(2500))
+        .maybeSingle()
+    )
       .then(({ data, error }) => {
         if (active && !error && data) setSettings(data as ClanSettings);
       })
