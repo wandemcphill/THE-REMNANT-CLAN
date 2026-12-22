@@ -12,7 +12,7 @@ import {
   LogIn,
 } from "lucide-react";
 import { shellMoneyNavItem } from "@/lib/layout/shell-money-nav";
-import type { Profile } from "@/types/database";
+import type { ShellProfile } from "@/types/shell-profile";
 
 /**
  * Symmetric 5-Slot Floating Translucent Mobile Pill Dock:
@@ -22,7 +22,7 @@ export function MobilePillDock({
   currentUser,
   isLiveNow,
 }: {
-  currentUser: Profile | null;
+  currentUser: ShellProfile;
   isLiveNow: boolean;
 }) {
   const pathname = usePathname() || "/";
