@@ -148,8 +148,10 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
       message?: string;
       data?: {
         status?: string;
-        amount?: number;
-        fee?: number;
+        amount?: number | string;
+        amount_paid?: number | string;
+        amount_accepted?: number | string;
+        fee?: number | string;
         currency?: string;
         reference?: string;
         payment_reference?: string;
@@ -158,7 +160,10 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
     if (!res.ok || !json.data) {
       throw new Error(json.message || "Korapay verify failed");
     }
-    const amount = normalizeNgnAmount(String(json.data.amount ?? 0));
+    // Kora explicitly instructs merchants to credit using amount_accepted when
+    // it is supplied; amount_paid may differ on bank-transfer under/overpayments.
+    const acceptedAmount = json.data.amount_accepted ?? json.data.amount;
+    const amount = normalizeNgnAmount(String(acceptedAmount ?? 0));
     return {
       provider: "korapay",
       reference:
@@ -221,8 +226,10 @@ export class KorapayProviderAdapter implements PaymentProviderAdapter {
       provider: "korapay",
       event_type: mapEvent(event),
       provider_event_id: null,
+      // `reference` is the Kora transaction-query reference. Keep the legacy
+      // payment_reference only as a fallback for older payload variants.
       provider_reference:
-        body.data?.payment_reference || body.data?.reference || null,
+        body.data?.reference || body.data?.payment_reference || null,
       amount_ngn:
         body.data?.amount != null
           ? normalizeNgnAmount(String(body.data.amount))
