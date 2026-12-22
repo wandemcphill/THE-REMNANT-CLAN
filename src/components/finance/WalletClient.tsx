@@ -216,13 +216,13 @@ export function WalletClient({
               href="/marketplace/buy?asset=trc_coin"
               className="inline-flex min-h-11 items-center rounded-xl bg-emerald-400 px-4 text-xs font-black text-[#07111F] hover:brightness-105"
             >
-              DEPOSIT / BUY
+              BUY VIA P2P
             </Link>
             <Link
               href="/marketplace/sell?asset=trc_coin"
               className="inline-flex min-h-11 items-center rounded-xl border border-amber-300 bg-amber-300/10 px-4 text-xs font-black text-amber-200 hover:bg-amber-300/20"
             >
-              WITHDRAW / SELL
+              SELL VIA P2P
             </Link>
           </div>
         }
@@ -245,8 +245,8 @@ export function WalletClient({
             {estimateMin==null ? <p className="mt-2 text-xs text-zinc-400">No active TRC Coin buy offers are available right now.</p> : <p className="mt-2 text-sm font-bold text-emerald-200">Estimated proceeds: ₦{new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(estimatedCashLow||0)} – ₦{new Intl.NumberFormat("en-NG",{maximumFractionDigits:0}).format(estimatedCashHigh||0)}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/marketplace/buy?asset=trc_coin" className="trc-gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">DEPOSIT / BUY</Link>
-            <Link href="/marketplace/sell?asset=trc_coin" className="trc-btn-quiet inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">WITHDRAW / SELL</Link>
+            <Link href="/marketplace/buy?asset=trc_coin" className="trc-gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">BUY VIA P2P</Link>
+            <Link href="/marketplace/sell?asset=trc_coin" className="trc-btn-quiet inline-flex min-h-11 items-center rounded-lg px-4 text-xs font-black">SELL VIA P2P</Link>
           </div>
         </div>
       </section>
@@ -349,7 +349,7 @@ export function WalletClient({
             Daily claim
           </Link>
           <Link href="/marketplace/buy" className="trc-btn-quiet">
-            Buy TRC
+            Buy via P2P
           </Link>
           <Link href="/marketplace/sell" className="trc-btn-quiet">
             Sell / cash out
@@ -486,7 +486,7 @@ export function WalletClient({
             eyebrow="Ledger"
             title="No ledger transactions yet"
             description="Completed coin purchases, gifts, raffle entries, and prize conversions will appear here."
-            actionLabel="Buy TRC Coins"
+            actionLabel="Buy via P2P Coins"
             actionHref="/marketplace/buy"
           />
         ) : (
