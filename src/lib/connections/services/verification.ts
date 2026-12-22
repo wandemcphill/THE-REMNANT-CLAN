@@ -80,7 +80,15 @@ export function mapDiditStatus(s: string): VerificationStatus {
   }
 }
 
-const TERMINAL = new Set<VerificationStatus>(["verified", "rejected", "failed", "expired"]);
+/**
+ * Didit does not guarantee webhook delivery order. In Review is non-terminal
+ * at the provider, but it must still be protected from a delayed older
+ * In Progress / Not Started event. Re-fetch the current Didit decision when a
+ * webhook conflicts with one of these already-decided local states.
+ */
+const RECONCILE_ON_CONFLICT = new Set<VerificationStatus>([
+  "verified", "rejected", "failed", "expired", "manual_review",
+]);
 
 export async function startVerification(
   deps: Deps,
@@ -300,10 +308,11 @@ export async function handleDiditWebhook(
       : null;
   const nextFromWebhook = mapDiditStatus(rawStatus);
 
-  // Didit permits legitimate transitions after a decision (Approved -> Kyc Expired,
-  // Declined -> Resubmitted, Approved -> In Review). When a saved terminal result changes,
-  // reconcile against the live decision endpoint so a delayed older webhook cannot roll it back.
-  if (TERMINAL.has(rec.status) && rec.status !== nextFromWebhook) {
+  // A webhook is a change signal, not an ordered event log. Didit may deliver an
+  // older In Progress event after a newer In Review / Approved / Declined result.
+  // Reconcile every conflicting delivery after a decision-like state against the
+  // current V3 decision before changing the local record.
+  if (RECONCILE_ON_CONFLICT.has(rec.status) && rec.status !== nextFromWebhook) {
     if (!deps.didit?.getDecision) {
       return { status: 503, body: { ok: false, error: "decision_reconciliation_unavailable" } };
     }
