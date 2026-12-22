@@ -139,7 +139,7 @@ describe("MarketplaceClient", () => {
 
   it("opens an order after a payment method is chosen", async () => {
     const user = userEvent.setup();
-    rpc.mockResolvedValue({ data: { id: "ord-1", delivery_details: { trader_settlement: { whatsapp_number: "+2348012345678" } } }, error: null });
+    rpc.mockResolvedValue({ data: { id: "ord-1", lock_txn_id: "lock-1", delivery_details: { trader_settlement: { whatsapp_number: "+2348012345678" } } }, error: null });
 
     render(
       <MarketplaceClient
@@ -175,6 +175,7 @@ describe("MarketplaceClient", () => {
       "href",
       expect.stringContaining("wa.me/2348012345678")
     );
+    expect(screen.getByText("+2348012345678")).toBeInTheDocument();
   });
 
   it("asks guests to sign in instead of calling create_order", async () => {
