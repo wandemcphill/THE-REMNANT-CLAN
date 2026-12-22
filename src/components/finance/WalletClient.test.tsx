@@ -84,6 +84,26 @@ describe("WalletClient", () => {
     expect(journey.querySelector('a[href="/quizzes"]')).toBeTruthy();
   });
 
+  it("offers a direct P2P sell route when the member has withdrawable prize TRC", () => {
+    render(
+      <WalletClient
+        currentUser={member}
+        summary={summary}
+        summaryError={null}
+        transactions={[]}
+        transactionsError={null}
+        purchaseOrders={[]}
+        purchaseOrdersError={null}
+      />
+    );
+
+    const callout = screen.getByTestId("prize-p2p-sell-callout");
+    expect(callout).toHaveTextContent("3 TRC");
+    expect(
+      screen.getByRole("link", { name: /find traders to buy your prize/i })
+    ).toHaveAttribute("href", "/marketplace/sell?asset=trc_coin");
+  });
+
   it("shows a wallet unavailable banner when summary fails", () => {
     render(
       <WalletClient
