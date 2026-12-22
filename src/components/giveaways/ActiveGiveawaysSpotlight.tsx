@@ -76,12 +76,22 @@ export function ActiveGiveawaysSpotlight({
               Active giveaways appear here first. Anyone can monitor the public entry total and draw status; sign-up is required only when you enter.
             </p>
           </div>
-          <Link
-            href="/giveaways"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 text-xs font-extrabold text-white transition hover:border-[#F5C542]/60 hover:bg-white/10"
-          >
-            All giveaways <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isAuthenticated ? (
+              <Link
+                href={signupHref("/giveaways")}
+                className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-[#F5C542] px-4 text-xs font-black text-[#171717] hover:brightness-105"
+              >
+                Sign up to enter
+              </Link>
+            ) : null}
+            <Link
+              href="/giveaways"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 text-xs font-extrabold text-white transition hover:border-[#F5C542]/60 hover:bg-white/10"
+            >
+              All giveaways <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         {total === 0 ? (
