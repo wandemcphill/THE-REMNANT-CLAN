@@ -47,11 +47,7 @@ function AuthCard() {
   const nextPath = safeNextPath(searchParams.get("next"));
   const requestedMode = searchParams.get("mode");
   const [mode, setMode] = useState<"register" | "login">(
-    requestedMode === "register"
-      ? "register"
-      : requestedMode === "login" || nextPath
-        ? "login"
-        : "register"
+    requestedMode === "login" && !nextPath ? "login" : "register"
   );
   const [showOptional, setShowOptional] = useState(false);
   const [showReset, setShowReset] = useState(false);
