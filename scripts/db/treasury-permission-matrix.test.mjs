@@ -171,7 +171,7 @@ try {
   const walletAfterReplay = (
     await admin.query(
       "select balance from public.trc_coin_balance_projections bp join public.trc_coin_accounts a on a.id = bp.account_id where a.code = $1",
-      ["user:" + recipientId + ":trc_coin"]
+      ["user:" + ownerId + ":trc_coin"]
     )
   ).rows[0]?.balance;
   pass(
