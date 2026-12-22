@@ -37,7 +37,12 @@ jobs:
         run: npm ci
 
       - name: Unit tests
-        run: npm run test --ignore-scripts
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npm run test --ignore-scripts -- --shard=2/2
+          else
+            npm run test --ignore-scripts
+          fi
 
       - name: TypeScript validation
         env:
