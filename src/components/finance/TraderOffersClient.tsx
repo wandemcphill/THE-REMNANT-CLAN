@@ -138,7 +138,7 @@ export function TraderOffersClient({
           ...prev,
           side,
           rate_ngn: suggestedRate.toFixed(2),
-          buy_capacity: "",
+          buy_capacity: String(Math.min(Number(sellOffer.available_qty ?? 0), 3_000_000)),
           min_qty: String(sellOffer.min_qty ?? prev.min_qty),
           payment_methods: methods.length ? methods : prev.payment_methods,
           payment_window_minutes: String(sellOffer.payment_window_minutes || 45),
@@ -146,7 +146,7 @@ export function TraderOffersClient({
         }));
         setNotice({
           tone: "info",
-          message: `Suggested buy rate set to ₦${suggestedRate.toFixed(2)} — enter the maximum TRC quantity you can pay for before publishing.`,
+          message: `Suggested buy rate set to ₦${suggestedRate.toFixed(2)}. Buy capacity is prefilled from your active sell quantity, capped at 3,000,000 TRC; review it before publishing.`,
         });
         return;
       }
@@ -214,6 +214,18 @@ export function TraderOffersClient({
     }
     if (draft.side === "buy" && draft.buy_capacity.trim() === "") {
       setNotice({ tone: "error", message: "Maximum TRC quantity you want to buy is required for buy offers." });
+      return;
+    }
+
+    if (
+      draft.side === "buy" &&
+      draft.asset_unit === "trc_coin" &&
+      Number(draft.buy_capacity) > 3_000_000
+    ) {
+      setNotice({
+        tone: "error",
+        message: "TRC Coin BUY capacity cannot exceed 3,000,000 TRC.",
+      });
       return;
     }
     if (draft.payment_methods.length === 0) {
@@ -405,6 +417,7 @@ export function TraderOffersClient({
               Buy capacity
               <input
                 inputMode="decimal"
+                max={draft.asset_unit === "trc_coin" ? 3000000 : undefined}
                 className={fieldClass}
                 value={draft.buy_capacity}
                 onChange={(e) => patch("buy_capacity", e.target.value)}

@@ -128,14 +128,47 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   }
 
   async function enter(id:string) {
-    if (!currentUser) { router.push(`/auth?mode=login&next=${encodeURIComponent(window.location.pathname)}`); return; }
-    if (!ageConfirmed) { setError("Confirm that you are 18 or older on this page before entering."); return; }
-    setBusy(true); setError(""); setMessage("");
-    const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id});
-    setBusy(false);
-    if (rpcError) { setError(rpcError.message); return; }
-    setMessage(data?.already_entered ? "This TRC ID is already entered. One entry per account." : "Entry confirmed. Your TRC ID has one entry in this giveaway.");
-    router.refresh();
+    if (!currentUser) {
+      router.push(`/auth?mode=login&next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/giveaways/enter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ giveawayId: id }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { ok?: boolean; entry?: { already_entered?: boolean }; error?: string }
+        | null;
+
+      if (!response.ok || !payload?.ok) {
+        throw new Error(
+          payload?.error ||
+            "TRC could not confirm your entry. Check your connection and retry.",
+        );
+      }
+
+      setMessage(
+        payload.entry?.already_entered
+          ? "This TRC ID is already entered. One entry per account."
+          : "Entry confirmed. Your TRC ID has one entry in this giveaway.",
+      );
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "TRC could not confirm your entry. Check your connection and retry.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function cancelGiveaway(id:string) {

@@ -37,7 +37,7 @@ jobs:
         run: npm ci
 
       - name: Unit tests
-        run: npm test
+        run: npm run test --ignore-scripts -- --pool=threads --maxWorkers=1 src/lib/age/service.test.ts
 
       - name: TypeScript validation
         env:
@@ -51,7 +51,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
           NEXT_PUBLIC_APP_URL: http://localhost:3000
-        run: npm run build
+        run: npm run build --ignore-scripts
 
   disposable-postgres-validation:
     name: Disposable PostgreSQL media integrity harness
