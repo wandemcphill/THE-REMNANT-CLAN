@@ -50,6 +50,8 @@ describe("provider contracts", () => {
 
   it("Korapay verification returns amount_accepted for settlement", async () => {
     const previousFetch = globalThis.fetch;
+    const previousSecret = process.env.KORAPAY_SECRET_KEY;
+    process.env.KORAPAY_SECRET_KEY = "test_korapay_secret";
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -71,6 +73,8 @@ describe("provider contracts", () => {
       expect(result.amount_ngn).toBe("100");
     } finally {
       globalThis.fetch = previousFetch;
+      if (previousSecret === undefined) delete process.env.KORAPAY_SECRET_KEY;
+      else process.env.KORAPAY_SECRET_KEY = previousSecret;
     }
   });
 
