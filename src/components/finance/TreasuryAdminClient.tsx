@@ -247,7 +247,8 @@ export function TreasuryAdminClient({
       setMsg("Enter a positive TRC Coin mint amount.");
       return;
     }
-    if (amount * 10000 !== Math.round(amount * 10000)) {
+    const decimalPart = mintAmount.trim().split(/[eE]/)[0].split('.')[1] ?? '';
+    if (decimalPart.length > 4) {
       setMsg("Mint amounts can have at most four decimal places.");
       return;
     }
