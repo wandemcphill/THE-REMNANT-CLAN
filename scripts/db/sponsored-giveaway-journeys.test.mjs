@@ -70,6 +70,13 @@ try{
  try { await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_draw_next($1::uuid,$2::uuid)",[giveaway,randomUUID()])); }
  catch(e) { manualDrawDenied=/permission denied|not allowed|execute/i.test(e.message); }
  pass("authenticated admin cannot call the winner-selection RPC",manualDrawDenied,"manual draw RPC is not executable by authenticated users");
+ let cancelDenied=false;
+ try {
+   await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_admin_cancel($1::uuid,$2::text)",[giveaway,"Admin attempted cancellation after cutoff"]));
+ } catch(e) {
+   cancelDenied=/cannot be cancelled after the scheduled draw cutoff/i.test(e.message);
+ }
+ pass("admin cannot cancel a giveaway after the scheduled cutoff",cancelDenied,"scheduled outcome is locked once the draw cutoff passes");
  // Simulate the PostgreSQL scheduler's trusted service-role context for worker tests.
  await admin.query("select set_config('request.jwt.claim.role','service_role',false)");
  await admin.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:"service_role"})]);
