@@ -264,9 +264,6 @@ export async function settleVerifiedDirectMemberPurchase(params: {
     if (verified.currency !== "NGN") {
       throw new TrcFinanceError("Incorrect payment currency");
     }
-    if (verified.reference !== reference) {
-      throw new TrcFinanceError("Verified gateway reference does not match this direct purchase");
-    }
     if (compareAmount(verified.amount_ngn, order.fiat_amount, 2) !== 0) {
       throw new TrcFinanceError("Verified payment amount does not match the direct purchase order");
     }
