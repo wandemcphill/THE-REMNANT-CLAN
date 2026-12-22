@@ -197,7 +197,7 @@ try {
     )
   ).rows[0];
 
-  // 1. TRC Coin user_buys: escrow locks first; both fiat confirmations are required to release.
+  // 1. TRC Coin user_buys: escrow locks first; only trader can confirm transfer.
   const buyerId = await makeUser("mp_buyer");
   const trcOrder = (
     await runAsAuth(buyerId, (c) =>
@@ -209,6 +209,38 @@ try {
   ).rows[0];
 
   const traderEscrowAfterLock = await getBalance(`trader:${traderId}:trc_coin:escrow`);
+
+  const secondBuyerId = await makeUser("mp_buyer_second");
+  const secondOfferOrder = (
+    await runAsAuth(secondBuyerId, (c) =>
+      c.query(
+        "select * from public.trc_p2p_create_order($1::uuid, $2, $3, $4, $5, $6::jsonb)",
+        [trcSellOffer.id, 1, 10, `trc-buy-second-${randomUUID()}`, "Bank transfer", JSON.stringify({ whatsapp_number: "+2348023333333" })]
+      )
+    )
+  ).rows[0];
+  const lockReferences = (
+    await admin.query(
+      "select reference from public.trc_coin_transactions where id = any($1::uuid[]) order by reference",
+      [[trcOrder.lock_txn_id, secondOfferOrder.lock_txn_id]]
+    )
+  ).rows.map((row) => row.reference);
+  const uniqueOfferLockReferences =
+    lockReferences.length === 2 &&
+    new Set(lockReferences).size === 2 &&
+    lockReferences.every((reference) => /^P2P-LOCK-[a-f0-9]{32}$/.test(reference));
+  await runAsAuth(secondBuyerId, (c) =>
+    c.query("select * from public.trc_p2p_cancel_order($1::uuid, $2)", [
+      secondOfferOrder.id,
+      "Reference uniqueness test cleanup",
+    ])
+  );
+  pass(
+    "same trader offer creates distinct stable TRC ledger lock references",
+    uniqueOfferLockReferences,
+    JSON.stringify(lockReferences)
+  );
+
   let proofDenied = false;
   try {
     await runAsAuth(buyerId, (c) =>
@@ -221,11 +253,14 @@ try {
     proofDenied = /bilateral payment confirmation/i.test(e.message || "");
   }
 
-  const buyerConfirm = (
+  let buyerConfirmDenied = false;
+  try {
     await runAsAuth(buyerId, (c) =>
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [trcOrder.id])
-    )
-  ).rows[0];
+    );
+  } catch (e) {
+    buyerConfirmDenied = /only the trader can confirm/i.test(e.message || "");
+  }
   const buyerBeforeTraderConfirm = await getBalance(`user:${buyerId}:trc_coin`);
   const escrowBeforeTraderConfirm = await getBalance(`trader:${traderId}:trc_coin:escrow`);
   const traderConfirm = (
@@ -233,19 +268,33 @@ try {
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [trcOrder.id])
     )
   ).rows[0];
+  const buyerStillEscrowed = await getBalance(`user:${buyerId}:trc_coin`);
+  const escrowDuringDisputeWindow = await getBalance(`trader:${traderId}:trc_coin:escrow`);
+  await admin.query(
+    "update public.trc_p2p_orders set trader_transfer_confirmed_at=now()-interval '6 minutes' where id=$1",
+    [trcOrder.id]
+  );
+  const releaseWorkerResult = await runExpiryWorker();
+  const releasedTrcOrder = (
+    await admin.query("select * from public.trc_p2p_orders where id=$1", [trcOrder.id])
+  ).rows[0];
   const buyerOrdinaryAfter = await getBalance(`user:${buyerId}:trc_coin`);
   pass(
-    "trc_coin user_buys: coins stay escrowed after one confirmation and release after both",
+    "trc_coin user_buys: only trader confirms; escrow releases after the five-minute dispute window",
     proofDenied &&
-      buyerConfirm.status === "payment_confirming" &&
+      buyerConfirmDenied &&
       buyerBeforeTraderConfirm === 0 &&
       escrowBeforeTraderConfirm >= 15 &&
-      traderConfirm.status === "released" &&
+      traderConfirm.status === "payment_confirming" &&
+      buyerStillEscrowed === 0 &&
+      escrowDuringDisputeWindow >= 15 &&
+      releaseWorkerResult.auto_released >= 1 &&
+      releasedTrcOrder.status === "released" &&
       buyerOrdinaryAfter === 15 &&
-      traderConfirm.terms_snapshot?.trader_settlement?.account_number === "0123456789" &&
-      traderConfirm.terms_snapshot?.trader_settlement?.whatsapp_number === "+2348012345678" &&
-      traderConfirm.delivery_details?.customer_settlement?.whatsapp_number === "+2348022222222",
-    `proofDenied=${proofDenied}, afterCustomerConfirm=${buyerConfirm.status}, buyerBeforeRelease=${buyerBeforeTraderConfirm}, escrowBeforeRelease=${escrowBeforeTraderConfirm}, finalStatus=${traderConfirm.status}, buyerBalance=${buyerOrdinaryAfter}`
+      releasedTrcOrder.terms_snapshot?.trader_settlement?.account_number === "0123456789" &&
+      releasedTrcOrder.terms_snapshot?.trader_settlement?.whatsapp_number === "+2348012345678" &&
+      releasedTrcOrder.delivery_details?.customer_settlement?.whatsapp_number === "+2348022222222",
+    `proofDenied=${proofDenied}, customerConfirmDenied=${buyerConfirmDenied}, afterTraderConfirm=${traderConfirm.status}, escrowDuringWindow=${escrowDuringDisputeWindow}, worker=${JSON.stringify(releaseWorkerResult)}, finalStatus=${releasedTrcOrder.status}, buyerBalance=${buyerOrdinaryAfter}`
   );
 
   const outsiderId = await makeUser("p2p_outsider");
@@ -256,7 +305,7 @@ try {
       c.query("select * from public.trc_p2p_confirm_payment($1::uuid)", [trcOrder.id])
     );
   } catch (e) {
-    outsiderPaymentRpcDenied = /only the two order participants/i.test(e.message || "");
+    outsiderPaymentRpcDenied = /only the trader can confirm/i.test(e.message || "");
   }
   try {
     await runAsAuth(outsiderId, (c) =>
