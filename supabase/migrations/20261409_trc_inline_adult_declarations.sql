@@ -379,5 +379,4 @@ begin
     'ticket_ids', to_jsonb(v_ticket_ids)
   );
 end;
-$function$
-
+$function$;
