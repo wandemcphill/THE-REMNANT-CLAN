@@ -54,6 +54,7 @@ export class PaystackProviderAdapter implements PaymentProviderAdapter {
     customerName?: string;
     callbackUrl?: string;
     metadata?: Record<string, unknown>;
+    narration?: string;
   }): Promise<CheckoutSession> {
     const amountKobo = ngnToKobo(input.amountNgn);
     const body: Record<string, unknown> = {
