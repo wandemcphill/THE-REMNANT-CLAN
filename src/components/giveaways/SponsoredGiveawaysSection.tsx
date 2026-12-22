@@ -190,7 +190,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       const response=await fetch("/api/admin/giveaways/sponsor-invite",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:obaEmail.trim()})});
       const data=await response.json();
       if (!response.ok) throw new Error(data.error||"Could not invite sponsor.");
-      setMessage("OBA NIMLAN's account invitation has been sent. She can set her own password securely from the email. Keep the email in this field for the funding step after she registers.");
+      setMessage(`Password setup email submitted to Resend for ${data.email || obaEmail.trim()}. OBA's TRC username is ${data.username}. She should use that username with the password she chooses when signing in.`);
     } catch(err) { setError(err instanceof Error?err.message:"Could not invite sponsor."); }
     finally { setBusy(false); }
   }
@@ -334,7 +334,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       <div className="text-xs font-bold text-white sm:col-span-2">Create OBA NIMLAN's normal TRC account</div>
       <input required type="email" value={obaEmail} onChange={e=>setObaEmail(e.target.value)} placeholder="OBA NIMLAN's email address" className="trc-field"/>
       <button disabled={busy||!obaEmail.trim()} className="trc-gold-btn min-h-10 rounded-lg px-4 text-xs">Send secure account invitation</button>
-      <p className="text-[11px] text-zinc-400 sm:col-span-2">No password is needed here. The invitation lets her set her own password through TRC's secure sign-up flow.</p>
+      <p className="text-[11px] text-zinc-400 sm:col-span-2">No password is needed here. TRC emails a secure password setup link. OBA then signs in with the TRC username shown in the success message and the password she chooses.</p>
     </form> : null}
     {admin && giveaways.some(g=>g.slug==="oba-nimlan-50000-trc-sponsored-giveaway" && g.funding_source==="platform_cash" && g.status==="draft") ? <div className="rounded-xl border border-amber-400/20 p-4">
       <div className="text-xs font-bold text-white">Transfer OBA's first sponsorship from the admin wallet</div>
