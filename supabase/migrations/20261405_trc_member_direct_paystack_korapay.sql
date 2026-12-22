@@ -148,6 +148,13 @@ begin
   if v_fiat <= 0 then
     raise exception 'Direct purchase amount must be positive';
   end if;
+  if p_provider = 'paystack' and v_fiat < 50 then
+    raise exception 'Paystack direct purchases must be at least ₦50.00';
+  end if;
+  if v_settings.high_value_approval_threshold is not null
+     and v_fiat >= v_settings.high_value_approval_threshold then
+    raise exception 'Direct purchase amount exceeds the automatic checkout approval threshold';
+  end if;
   if p_provider = 'korapay' and v_fiat <> trunc(v_fiat) then
     raise exception 'Korapay requires a whole-naira amount at the direct TRC rate; adjust the coin quantity';
   end if;
