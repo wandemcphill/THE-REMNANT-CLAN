@@ -37,6 +37,11 @@ export function canViewTreasuryPage(
   return treasuryPermissionActive(perm, now) && Boolean(perm?.can_view_treasury);
 }
 
+/** Only a platform-owner account may issue new TRC Coin supply. */
+export function canMintTrcCoin(isOwner: boolean): boolean {
+  return isOwner;
+}
+
 export function canTransferTreasury(
   isOwner: boolean,
   perm: TreasuryPermissionFlags | null | undefined,
@@ -188,6 +193,12 @@ export const TREASURY_AUTHZ_MATRIX = [
   {
     id: "api.opening_inventory",
     surface: "POST /api/finance/opening-inventory",
+    authority: "platform_owner" as const,
+    delegated: false,
+  },
+  {
+    id: "rpc.admin_mint",
+    surface: "trc_coin_admin_mint",
     authority: "platform_owner" as const,
     delegated: false,
   },
