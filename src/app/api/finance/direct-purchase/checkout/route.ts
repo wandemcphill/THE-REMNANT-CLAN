@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeCoinAmount, isKorapayCompatibleQty } from "@/lib/finance/money";
 import {
+  DirectCheckoutReconciliationRequired,
   getDirectMemberCoinRateNgn,
   initiateDirectMemberCoinCheckout,
   type DirectCoinProvider,
@@ -93,8 +94,15 @@ export async function POST(request: Request) {
       status: result.order.status,
       replayed: result.replayed,
       terminal: result.terminal,
+      needsReconciliation: "needsReconciliation" in result ? Boolean(result.needsReconciliation) : false,
     });
   } catch (err) {
+    if (err instanceof DirectCheckoutReconciliationRequired) {
+      return NextResponse.json(
+        { error: err.message, reference: err.reference, needsReconciliation: true },
+        { status: 202 }
+      );
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Could not start direct TRC checkout" },
       { status: 400 }
