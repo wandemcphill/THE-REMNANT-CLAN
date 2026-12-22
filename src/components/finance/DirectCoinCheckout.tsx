@@ -103,7 +103,7 @@ export function DirectCoinCheckout({
   }
 
   return (
-    <section className="trc-sheet mb-5 overflow-hidden rounded-2xl border border-emerald-400/30">
+    <section id="direct-purchase" className="trc-sheet mb-5 overflow-hidden rounded-2xl border border-emerald-400/30">
       <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-200">
