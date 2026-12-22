@@ -62,9 +62,9 @@ export function QuickWalletDrawer({
     setWalletLoadError(false);
 
     const supabase = createClient();
-    void supabase
-      .rpc("trc_coin_wallet_summary", { p_user_id: userId })
-      .then(({ data, error }) => {
+    void Promise.resolve(
+      supabase.rpc("trc_coin_wallet_summary", { p_user_id: userId })
+    ).then(({ data, error }) => {
         if (!active) return;
         if (error || !data) {
           setWalletLoadError(true);
