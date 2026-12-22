@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   ArrowRight,
   Brain,
@@ -28,7 +29,8 @@ import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
 import { ActiveGiveawaysSpotlight, type HomeSponsoredGiveaway } from "@/components/giveaways/ActiveGiveawaysSpotlight";
-import { createClient, getServerAuthUser } from "@/lib/supabase/server";
+import { createClient, getServerAuthUserId } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
 import { pageMetadata } from "@/lib/seo";
 import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
 import { formatTrcCoin } from "@/lib/finance/money";
@@ -99,17 +101,89 @@ type PublicRaffleRow = {
   audience_scope?: "all" | "subscribers_only" | null;
 };
 
+type HomeGiveaway = Pick<
+  Giveaway,
+  "id" | "title" | "prize_summary" | "giveaway_type" | "status" | "entries_count" | "winner_count" | "ends_at"
+>;
+
 export default async function HomePage() {
   const supabase = await createClient();
-  const user = await getServerAuthUser();
+  const userId = await getServerAuthUserId();
+
+  // The giveaway board is the first meaningful content on the page. Bound
+  // these two public reads so a struggling Data API cannot block first paint.
+  const [standardGiveaways, sponsoredGiveaways] = await Promise.all([
+    Promise.resolve(
+      supabase
+        .from("giveaways")
+        .select("id, title, prize_summary, giveaway_type, status, entries_count, winner_count, ends_at")
+        .eq("status", "active")
+        .order("ends_at", { ascending: true })
+        .limit(3)
+        .abortSignal(AbortSignal.timeout(1800))
+    )
+      .then(({ data }) => (data ?? []) as HomeGiveaway[])
+      .catch(() => [] as HomeGiveaway[]),
+    Promise.resolve(
+      (supabase as any)
+        .from("trc_sponsored_giveaway_public")
+        .select("id, slug, title, sponsor_name, prize_pool, winner_count, status, draw_at, entries_count, is_anonymous")
+        .in("status", ["open", "drawing"])
+        .order("draw_at", { ascending: true, nullsFirst: false })
+        .limit(3)
+        .abortSignal(AbortSignal.timeout(1800))
+    )
+      .then(({ data }) => (data ?? []) as HomeSponsoredGiveaway[])
+      .catch(() => [] as HomeSponsoredGiveaway[]),
+  ]);
+
+  return (
+    <PageFrame width="wide">
+      <div className="space-y-12 sm:space-y-16">
+        <ActiveGiveawaysSpotlight
+          standardGiveaways={standardGiveaways}
+          sponsoredGiveaways={sponsoredGiveaways}
+          isAuthenticated={Boolean(userId)}
+        />
+        <Suspense
+          fallback={
+            <div
+              aria-busy="true"
+              className="min-h-[240px] rounded-3xl border border-[var(--trc-border)] bg-[var(--trc-surface)] p-6 text-sm text-[var(--trc-ink-muted)]"
+            >
+              Loading the rest of TRC…
+            </div>
+          }
+        >
+          <HomePageContent giveaways={standardGiveaways} userId={userId} />
+        </Suspense>
+      </div>
+    </PageFrame>
+  );
+}
+
+async function HomePageContent({
+  giveaways,
+  userId,
+}: {
+  giveaways: HomeGiveaway[];
+  userId: string | null;
+}) {
+  const supabase = await createClient();
+  const serviceSupabase = createServiceRoleClient();
+  const ajoSettingsPromise = serviceSupabase
+    ? serviceSupabase
+        .from("trc_ajo_settings")
+        .select("enabled, live_financials_enabled")
+        .eq("id", 1)
+        .maybeSingle()
+    : Promise.resolve({ data: null, error: null });
 
   const [
     { data: settingsRow },
     { count: registeredMemberCount },
     { data: publicProfiles },
     { data: rawRaffleDraws },
-    { data: activeGiveaways },
-    { data: activeSponsoredGiveaways },
     { count: activeOffersCount },
     approvedTraders,
     { data: ajoSettingsRow },
@@ -138,27 +212,11 @@ export default async function HomePage() {
       .order("draw_at", { ascending: true })
       .limit(6),
     supabase
-      .from("giveaways")
-      .select("id, title, prize_summary, giveaway_type, status, entries_count, winner_count, ends_at")
-      .eq("status", "active")
-      .order("ends_at", { ascending: true })
-      .limit(3),
-    (supabase as any)
-      .from("trc_sponsored_giveaway_public")
-      .select("id, slug, title, sponsor_name, prize_pool, winner_count, status, draw_at, entries_count, is_anonymous")
-      .in("status", ["open", "drawing"])
-      .order("draw_at", { ascending: true, nullsFirst: false })
-      .limit(3),
-    supabase
       .from("trc_trader_offers")
       .select("id", { count: "exact", head: true })
       .eq("status", "active"),
     listApprovedMarketplaceTraders(supabase).catch(() => []),
-    supabase
-      .from("trc_ajo_settings")
-      .select("enabled, live_financials_enabled")
-      .eq("id", "default")
-      .maybeSingle(),
+    ajoSettingsPromise,
     supabase
       .from("trc_ajo_rooms")
       .select("id", { count: "exact", head: true })
@@ -202,11 +260,6 @@ export default async function HomePage() {
     { heldTicketDrawIds: new Set(), now: new Date() }
   ).slice(0, 3);
 
-  const giveaways = (activeGiveaways || []) as Pick<
-    Giveaway,
-    "id" | "title" | "prize_summary" | "giveaway_type" | "status" | "entries_count" | "winner_count" | "ends_at"
-  >[];
-  const sponsoredGiveaways = (activeSponsoredGiveaways || []) as HomeSponsoredGiveaway[];
 
   const ajoLiveEnabled =
     isAjoLiveFinancialsEnvEnabled() &&
@@ -261,13 +314,8 @@ export default async function HomePage() {
   >[];
 
   return (
-    <PageFrame width="wide">
-      <div className="space-y-12 sm:space-y-16">
-        <ActiveGiveawaysSpotlight
-          standardGiveaways={giveaways}
-          sponsoredGiveaways={sponsoredGiveaways}
-          isAuthenticated={Boolean(user)}
-        />
+    <div className="space-y-12 sm:space-y-16">
+
 
         {/* ================================================================
             SECTION 1: PRODUCT HERO & PRIMARY CALLS TO ACTION
@@ -324,7 +372,7 @@ export default async function HomePage() {
                   <Compass className="h-4 w-4 text-[#2CEAA3]" />
                   <span>Discover TRC</span>
                 </a>
-                {user ? (
+                {userId ? (
                   <Link
                     href="/dashboard"
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-[#D5E0F5] hover:bg-white/10 transition"
@@ -1446,7 +1494,7 @@ export default async function HomePage() {
             )}
           </div>
         </section>
-      </div>
-    </PageFrame>
+
+    </div>
   );
 }
