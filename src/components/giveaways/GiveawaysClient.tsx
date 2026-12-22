@@ -484,7 +484,7 @@ export function GiveawaysClient({
                 {!currentUser ? (
                   <button
                     type="button"
-                    onClick={() => router.push("/auth?mode=login&next=/giveaways")}
+                    onClick={() => router.push("/auth?mode=register&next=/giveaways")}
                     className="trc-gold-btn w-full min-h-11 cursor-pointer rounded-xl text-xs"
                   >
                     Sign up to enter giveaway
