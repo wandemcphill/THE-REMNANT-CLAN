@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RaffleClient } from "@/components/finance/RaffleClient";
 import type { Profile } from "@/types/database";
 
@@ -56,6 +56,10 @@ describe("RaffleClient", () => {
     from.mockReset();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("renders load errors as an alert", () => {
     render(
       <RaffleClient
@@ -80,7 +84,25 @@ describe("RaffleClient", () => {
     expect(screen.getByText("No raffle draws open")).toBeInTheDocument();
   });
 
-  it("keeps Enter disabled until consent and age are attested", () => {
+  it("keeps Enter disabled until consent and the saved inline 18+ declaration are complete", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          status: { state: "unattested", attested: false, isAdult: false, ageYears: null },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          created: true,
+          status: { state: "adult", attested: true, isAdult: true, ageYears: null },
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
     render(
       <RaffleClient
         currentUser={member}
@@ -91,9 +113,19 @@ describe("RaffleClient", () => {
         promotionalBalance={5}
       />
     );
-    expect(screen.getByRole("button", { name: "Enter" })).toBeDisabled();
-    expect(screen.getByLabelText(/accept the raffle terms/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/18 years of age/i)).toBeInTheDocument();
+
+    const enter = screen.getByRole("button", { name: "Enter" });
+    const consent = screen.getByLabelText(/accept the raffle terms/i);
+    expect(enter).toBeDisabled();
+
+    const declaration = await screen.findByRole("button", { name: "I’m 18 or older" });
+    fireEvent.click(declaration);
+    await waitFor(() => expect(screen.getByText(/Your 18\+ declaration is saved/i)).toBeInTheDocument());
+    expect(enter).toBeDisabled();
+
+    fireEvent.click(consent);
+    await waitFor(() => expect(enter).toBeEnabled());
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("shows settle winners for held draws and hides enter controls", () => {
