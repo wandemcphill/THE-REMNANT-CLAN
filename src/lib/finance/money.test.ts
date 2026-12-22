@@ -38,6 +38,13 @@ describe("TRC Coin money helpers", () => {
     expect(isKorapayCompatibleQty(10, "0.80")).toBe(true);
   });
 
+  it("supports the separate ₦1.10 direct purchase rate for both providers", () => {
+    expect(multiplyRate(100, "1.10")).toBe("110");
+    expect(isKorapayCompatibleQty(100, "1.10")).toBe(true);
+    expect(isKorapayCompatibleQty(101, "1.10")).toBe(false);
+    expect(isKorapayCompatibleQty("45.4545", "1.10")).toBe(false);
+  });
+
   it("compares amounts in fixed point", () => {
     expect(compareAmount("1.0000", "1")).toBe(0);
     expect(compareAmount("2", "1.5")).toBe(1);
