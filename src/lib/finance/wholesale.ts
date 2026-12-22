@@ -102,6 +102,7 @@ export async function initiateWholesaleCheckout(params: {
       reference: po.internal_reference,
       customerName: params.displayName,
       callbackUrl: `${appUrl}/wallet?purchase=${po.internal_reference}`,
+      narration: "TRC Coin wholesale purchase",
       metadata: {
         purchase_order_id: po.id,
         trader_user_id: po.trader_user_id,
