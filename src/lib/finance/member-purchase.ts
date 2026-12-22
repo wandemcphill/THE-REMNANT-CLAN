@@ -35,6 +35,13 @@ export interface DirectMemberPurchaseOrder {
   settled_at: string | null;
 }
 
+export class DirectCheckoutReconciliationRequired extends Error {
+  constructor(message: string, readonly reference: string) {
+    super(message);
+    this.name = "DirectCheckoutReconciliationRequired";
+  }
+}
+
 function requireService() {
   const client = createServiceRoleClient();
   if (!client) throw new TrcFinanceError("Service role required for direct purchase settlement");
@@ -77,6 +84,10 @@ export async function initiateDirectMemberCoinCheckout(params: {
   if (orderError) throw new TrcFinanceError(orderError.message);
   const order = orderData as DirectMemberPurchaseOrder;
 
+  if (order.status === "manual_review") {
+    return { order, checkoutUrl: null, replayed: true, terminal: true, needsReconciliation: true, rate };
+  }
+
   if (order.status === "settled" || ["failed", "expired", "cancelled"].includes(order.status)) {
     return {
       order,
@@ -85,6 +96,16 @@ export async function initiateDirectMemberCoinCheckout(params: {
       terminal: true,
       rate,
     };
+  }
+
+  // A checkout whose provider reference was not persisted is ambiguous. Do not open
+  // a duplicate session against the same reserved inventory; keep it for reconciliation.
+  if (order.status === "payment_pending" && !order.provider_reference) {
+    return { order, checkoutUrl: null, replayed: true, terminal: false, needsReconciliation: true, rate };
+  }
+
+  if (order.status === "payment_pending" && order.provider_reference && !order.checkout_url) {
+    return { order, checkoutUrl: null, replayed: true, terminal: false, needsReconciliation: true, rate };
   }
 
   // Keep a stamped checkout recoverable after a browser/network retry. Do not open a
@@ -131,8 +152,9 @@ export async function initiateDirectMemberCoinCheckout(params: {
     if (stampError) {
       // A gateway session may already exist. Keep the inventory reservation for
       // reconciliation rather than releasing coins into a paid/possibly-paid race.
-      throw new TrcFinanceError(
-        `Checkout created but its reference could not be saved: ${stampError.message}`
+      throw new DirectCheckoutReconciliationRequired(
+        `Checkout may have been created, but its reference could not be saved. The reserved coins have been held safely for reconciliation. Reference: ${order.internal_reference}.`,
+        order.internal_reference
       );
     }
 
@@ -216,6 +238,18 @@ export async function settleVerifiedDirectMemberPurchase(params: {
   if (order.status === "settled") return { matched: true, replayed: true, order };
   if (order.status !== "payment_pending" && order.status !== "manual_review") {
     throw new TrcFinanceError(`Direct purchase cannot settle from status ${order.status}`);
+  }
+  if (!order.provider_reference && order.internal_reference === reference) {
+    const { error: stampError } = await service.rpc(
+      "trc_coin_stamp_member_direct_purchase_provider_reference",
+      {
+        p_order_id: order.id,
+        p_provider_reference: reference,
+        p_checkout_url: null,
+      }
+    );
+    if (stampError) throw new TrcFinanceError(stampError.message);
+    order.provider_reference = reference;
   }
   if (!order.provider_reference || order.provider_reference !== reference) {
     throw new TrcFinanceError("Gateway reference does not match the stamped direct purchase");
