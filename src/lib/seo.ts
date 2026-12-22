@@ -283,7 +283,7 @@ export function pageMetadata(path: string): Metadata {
       url: imageUrl,
       width: 1200,
       height: 630,
-      alt: "The Remnant Clan — Mumcy Imisi Official Digital HQ",
+      alt: "TRC Gaming & Community Platform — The Remnant Clan",
     },
   ];
   return {
@@ -292,7 +292,7 @@ export function pageMetadata(path: string): Metadata {
     alternates: { canonical: path },
     openGraph: {
       type: "website",
-      siteName: "The Remnant Clan (TRC)",
+      siteName: "TRC Gaming & Community Platform",
       title: seo.title,
       description: seo.description,
       url: path,
