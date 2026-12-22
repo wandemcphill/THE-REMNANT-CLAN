@@ -27,7 +27,7 @@ const c = new pg.Client({ connectionString: url });
 await c.connect();
 
 const U = (n) => `dddddddd-dddd-4ddd-8ddd-dddd${String(n).padStart(8, "0")}`;
-const [U_CONN_ONLY, U_JAPA_MINOR, U_MATCHED, U_CONFLICT, U_STAFF, U_ACT_HOST] = [1, 2, 3, 4, 5, 6].map(U);
+const [U_CONN_ONLY, U_JAPA_MINOR, U_MATCHED, U_CONFLICT, U_STAFF, U_ACT_HOST, U_ADULT_CLICK] = [1, 2, 3, 4, 5, 6, 7].map(U);
 
 const service = () => c.query("select set_config('request.jwt.claim.role', 'service_role', false)");
 async function seedUser(id, name) {
@@ -66,7 +66,7 @@ try {
     await c.query("insert into public.profiles (id, username, display_name, role) values ($1, 'mumcy_age_test', 'Platform Owner', 'mumcy_imisi') on conflict (id) do nothing", [ownerId]);
   }
 
-  for (const [idx, id] of [U_CONN_ONLY, U_JAPA_MINOR, U_MATCHED, U_CONFLICT, U_STAFF, U_ACT_HOST].entries()) {
+  for (const [idx, id] of [U_CONN_ONLY, U_JAPA_MINOR, U_MATCHED, U_CONFLICT, U_STAFF, U_ACT_HOST, U_ADULT_CLICK].entries()) {
     await seedUser(id, `agetest_${idx + 1}`);
   }
 
@@ -125,6 +125,29 @@ try {
   const rConflict = await byUser(U_CONFLICT);
   assert.equal(rConflict.status, "conflict_pending_review");
   assert.equal(rConflict.date_of_birth, null);
+
+  // A click-through 18+ declaration is stored without inventing a date of birth.
+  await c.query(
+    `insert into public.trc_account_age_attestations
+      (user_id, date_of_birth, status, source, verification_status, adult_declaration_at)
+     values ($1, null, 'attested', 'self_declared', 'self_declared', now())`,
+    [U_ADULT_CLICK],
+  );
+  const clickAdult = await c.query(
+    "select private.trc_account_has_18plus_attestation($1) as eligible",
+    [U_ADULT_CLICK],
+  );
+  assert.equal(clickAdult.rows[0].eligible, true);
+  const underageAdultGate = await c.query(
+    "select private.trc_account_has_18plus_attestation($1) as eligible",
+    [U_JAPA_MINOR],
+  );
+  assert.equal(underageAdultGate.rows[0].eligible, false);
+  const conflictAdultGate = await c.query(
+    "select private.trc_account_has_18plus_attestation($1) as eligible",
+    [U_CONFLICT],
+  );
+  assert.equal(conflictAdultGate.rows[0].eligible, false);
 
   // Self-resolution constraint check
   await rejects(
