@@ -110,7 +110,37 @@ export function deriveAgeStatusFromRow(
     };
   }
 
-  if (row.status === "conflict_pending_review" || !row.date_of_birth) {
+  if (row.status === "conflict_pending_review") {
+    return {
+      userId,
+      state: "conflict_pending_review",
+      attested: true,
+      isAdult: false,
+      requiresReconciliation: true,
+      ageYears: null,
+      source: row.source,
+      verificationStatus: row.verification_status,
+      lockedAt: row.locked_at,
+    };
+  }
+
+  // Threshold-only features may accept a recorded 18+ self-declaration without storing a DOB.
+  // Connections/JAPA still require a DOB below because they calculate age bands and eligibility.
+  if (!row.date_of_birth && row.adult_declaration_at) {
+    return {
+      userId,
+      state: "adult",
+      attested: true,
+      isAdult: true,
+      requiresReconciliation: false,
+      ageYears: null,
+      source: row.source,
+      verificationStatus: row.verification_status,
+      lockedAt: row.locked_at,
+    };
+  }
+
+  if (!row.date_of_birth) {
     return {
       userId,
       state: "conflict_pending_review",
@@ -206,6 +236,7 @@ export function createSupabaseAgeStore(svc: SupabaseClient): AgeServiceStore {
           return {
             user_id: row.user_id,
             date_of_birth: row.date_of_birth,
+            adult_declaration_at: row.adult_declaration_at ?? null,
             status: row.status,
             source: row.source,
             verification_status: row.verification_status,
@@ -532,6 +563,15 @@ export async function requireAdultAccount(
       status,
     };
   }
+  if ((context === "connections" || context === "japa") && status.ageYears === null) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      code: "AGE_REQUIRED",
+      message: "This feature also needs your date of birth to calculate age eligibility. Add it once here; your 18+ declaration is already saved.",
+      status,
+    };
+  }
   return { ok: true, status };
 }
 
@@ -576,6 +616,48 @@ export async function recordAgeAttestation(
 
   if (current.attested) {
     const existingRow = await store.getCanonicalRow(userId);
+
+    // A member who first used the simple 18+ declaration may later need a DOB for
+    // Connections/JAPA age calculations. Allow that single completion, then lock it.
+    if (existingRow && !existingRow.date_of_birth && existingRow.adult_declaration_at) {
+      const completed = await store.upsertCanonicalRow({
+        user_id: userId,
+        date_of_birth: validated.normalized,
+        adult_declaration_at: existingRow.adult_declaration_at,
+        status: "attested",
+        source: "self_declared",
+        verification_status: "self_declared",
+        attested_at: existingRow.attested_at,
+        locked_at: existingRow.locked_at,
+        legacy_sources: { ...existingRow.legacy_sources, dob_added_from: source },
+      });
+      await store.appendAuditLog({
+        user_id: userId,
+        actor_user_id: userId,
+        action: validated.isAdult ? "self_attested" : "self_attested_underage",
+        previous_status: existingRow.status,
+        new_status: "attested",
+        source,
+        reason: "DOB added after the member's threshold-only 18+ declaration",
+        metadata: { is_adult: validated.isAdult, completed_after_adult_declaration: true },
+      });
+      await store.syncLegacyJapaDob(userId, validated.normalized, "self_declared");
+      if (validated.isAdult && (source === "connections" || opts?.syncConnectionsTable)) {
+        await store.syncLegacyConnectionsDob(userId, validated.normalized, "self_declared");
+      }
+      const completedStatus = deriveAgeStatusFromRow(userId, completed, now);
+      if (!completedStatus.isAdult) {
+        return {
+          ok: false,
+          httpStatus: 403,
+          code: "UNDERAGE",
+          message: "This feature is restricted to adults aged 18 and above.",
+          status: completedStatus,
+        };
+      }
+      return { ok: true, status: completedStatus, created: false };
+    }
+
     if (existingRow?.date_of_birth === validated.normalized) {
       // Idempotent confirmation of exact same DOB — ensure legacy mirrors stay aligned
       await store.syncLegacyJapaDob(userId, validated.normalized, "self_declared");
@@ -646,6 +728,67 @@ export async function recordAgeAttestation(
   }
 
   return { ok: true, status: nextStatus, created: true };
+}
+
+/**
+ * Records a one-time click-through 18+ declaration for features that only need an
+ * adult threshold (for example sponsored giveaways). It deliberately does not create
+ * a DOB; Connections/JAPA will still request a DOB when age calculation is required.
+ */
+export async function recordAdultSelfDeclaration(
+  userId: string,
+  source: "giveaway" | "raffle" | "general" = "general",
+  opts?: { store?: AgeServiceStore; now?: Date },
+): Promise<RecordAgeAttestationResult> {
+  const store = resolveStore(opts?.store);
+  const now = opts?.now ?? new Date();
+  const nowIso = now.toISOString();
+  const current = await reconcileLegacyAgeRecords(userId, { store, now });
+
+  if (current.state === "conflict_pending_review") {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: "AGE_CONFLICT_PENDING_REVIEW",
+      message: "Your account has conflicting date-of-birth records awaiting TRC staff review.",
+      status: current,
+    };
+  }
+  if (current.attested && !current.isAdult) {
+    return {
+      ok: false,
+      httpStatus: 403,
+      code: "UNDERAGE",
+      message: "This feature is restricted to members aged 18 and above.",
+      status: current,
+    };
+  }
+  if (current.isAdult) return { ok: true, status: current, created: false };
+
+  const saved = await store.upsertCanonicalRow({
+    user_id: userId,
+    date_of_birth: null,
+    adult_declaration_at: nowIso,
+    status: "attested",
+    source: "self_declared",
+    verification_status: "self_declared",
+    attested_at: nowIso,
+    locked_at: nowIso,
+    legacy_sources: { declaration_type: "18_plus_clickthrough", declared_from: source },
+  });
+
+  await store.appendAuditLog({
+    user_id: userId,
+    actor_user_id: userId,
+    action: "self_attested",
+    previous_status: null,
+    new_status: "attested",
+    source,
+    reason: "Member explicitly confirmed they are 18 or older on an eligible TRC feature page.",
+    metadata: { is_adult: true, declaration_type: "18_plus_clickthrough", exact_dob_collected: false },
+  });
+
+  return { ok: true, status: deriveAgeStatusFromRow(userId, saved, now), created: true };
 }
 
 /**
