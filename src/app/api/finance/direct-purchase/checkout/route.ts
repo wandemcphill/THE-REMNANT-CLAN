@@ -64,6 +64,16 @@ export async function POST(request: Request) {
   try {
     const rate = await getDirectMemberCoinRateNgn();
     if (
+      body.provider === "paystack" &&
+      Number((Number(coinQty) * Number(rate)).toFixed(2)) < 50
+    ) {
+      return NextResponse.json(
+        { error: "Paystack requires a minimum direct purchase of ₦50.00 (45.4545 TRC at the current rate)." },
+        { status: 400 }
+      );
+    }
+
+    if (
       body.provider === "korapay" &&
       !isKorapayCompatibleQty(coinQty, rate)
     ) {
