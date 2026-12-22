@@ -17,8 +17,10 @@ const visKey = (p: Pillar) => (p === "love" ? "visLove" : p === "friends" ? "vis
 /** Eighteen-plus activation. The date of birth is collected once, stored privately and locked; it is never shown again. */
 export function Onboarding() {
   const { config, refresh, me } = useConnections();
-  // Age already confirmed once on TRC (Connections, JAPA or central form): never ask again.
-  const ageKnown = Boolean(me.ageStatus?.attested && me.ageStatus.isAdult);
+  // A simple 18+ declaration is enough for threshold-only features, but Connections also needs
+  // the actual age to enforce member-selected age ranges in discovery and matching.
+  const ageKnown = Boolean(me.ageStatus?.attested && me.ageStatus.isAdult && me.ageStatus.ageYears !== null);
+  const adultDeclarationNeedsAge = Boolean(me.ageStatus?.attested && me.ageStatus.isAdult && me.ageStatus.ageYears === null);
   const firstStep = ageKnown ? 1 : 0;
   const [step, setStep] = useState(firstStep);
   const [dob, setDob] = useState("");
@@ -75,7 +77,7 @@ export function Onboarding() {
       </ol>
       <div className="mt-4 space-y-4">
         {step === 0 ? (<>
-          <Notice kind="info">Connections is for adults aged 18 and over. Your date of birth is stored privately, used only to confirm your age, and cannot be changed later.</Notice>
+          <Notice kind="info">{adultDeclarationNeedsAge ? "Your TRC account already has an 18+ declaration. Connections also needs your actual age to apply the age ranges you choose for discovery and matching. Add your date of birth once; it is stored privately and locked." : "Connections is for adults aged 18 and over. Your date of birth is stored privately and used to calculate age ranges for discovery and matching. It is locked once confirmed."}</Notice>
           <Field label="Date of birth"><input type="date" className="trc-field min-h-10 w-full rounded-xl px-3" value={dob} max={maxDob} onChange={(e) => setDob(e.target.value)} /></Field>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /><span>I confirm I am 18 or older and the date of birth above is mine.</span></label>
         </>) : null}

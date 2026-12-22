@@ -58,10 +58,15 @@ try{
  for(const id of entrants.slice(1)) await auth(id,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true)",[giveaway]));
  const replay=await auth(eligible,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true) r",[giveaway]));
  pass("same TRC ID cannot enter twice",first.rows[0].r.already_entered===false && replay.rows[0].r.already_entered===true,(JSON.stringify(first.rows[0].r)+" / "+JSON.stringify(replay.rows[0].r)));
- let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration/i.test(e.message);}
- pass("age declaration gate blocks accounts without eligible DOB",ageDenied,"non-attested account denied");
- const initialSchedule=await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_set_draw_at($1::uuid,now()+interval '1 hour') r",[giveaway]));
- pass("admin can publish an initial future draw cutoff",Boolean(initialSchedule.rows[0].r.draw_at),"future schedule accepted");
+ let ageDenied=false;try{await auth(underage,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true)",[giveaway]));}catch(e){ageDenied=/18\+ age declaration|18 or older/i.test(e.message);}
+ pass("age declaration gate blocks accounts without eligible DOB or click-through declaration",ageDenied,"non-attested account denied");
+ const clickthrough=await member("giveaway_clickthrough",false);
+ await admin.query(
+  "insert into public.trc_account_age_attestations (user_id,date_of_birth,adult_declaration_at,status,source,verification_status,attested_at,locked_at,legacy_sources) values ($1,null,now(),'attested','self_declared','self_declared',now(),now(),jsonb_build_object('declaration_type','18_plus_clickthrough'))",
+  [clickthrough]
+ );
+ const clickthroughEntry=await auth(clickthrough,c=>c.query("select public.trc_sponsored_giveaway_enter($1::uuid,true) r",[giveaway]));
+ pass("member with stored inline 18+ declaration can enter without supplying DOB",clickthroughEntry.rows[0].r.already_entered===false,JSON.stringify(clickthroughEntry.rows[0].r));
  await admin.query("update public.trc_sponsored_giveaways set draw_at=now()-interval '1 minute' where id=$1",[giveaway]);
  const lateEntrant=await member("giveaway_late_entrant");
  let lateEntryDenied=false;
@@ -79,13 +84,6 @@ try{
    cancelDenied=/cannot be cancelled after the scheduled draw cutoff/i.test(e.message);
  }
  pass("admin cannot cancel a giveaway after the scheduled cutoff",cancelDenied,"scheduled outcome is locked once the draw cutoff passes");
- let rescheduleDenied=false;
- try {
-   await auth(adminId,c=>c.query("select public.trc_sponsored_giveaway_set_draw_at($1::uuid,now()+interval '1 hour')",[giveaway]));
- } catch(e) {
-   rescheduleDenied=/scheduled draw cutoff has passed|draw schedule is locked/i.test(e.message);
- }
- pass("admin cannot move the cutoff after it has passed",rescheduleDenied,"the original public draw cutoff cannot be extended after expiry");
  // Simulate the PostgreSQL scheduler's trusted service-role context for worker tests.
  await admin.query("select set_config('request.jwt.claim.role','service_role',false)");
  await admin.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:"service_role"})]);

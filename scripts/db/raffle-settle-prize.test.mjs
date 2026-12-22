@@ -71,6 +71,10 @@ async function makeUser(label, role = "member") {
     "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
     [id, `${label}_${id.slice(0, 8)}`, label, role]
   );
+  await admin.query(
+    "insert into public.trc_account_age_attestations (user_id,date_of_birth,adult_declaration_at,status,source,verification_status,attested_at,locked_at,legacy_sources) values ($1,null,now(),'attested','self_declared','self_declared',now(),now(),jsonb_build_object('declaration_type','18_plus_clickthrough'))",
+    [id]
+  );
   await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [id]);
   return id;
 }

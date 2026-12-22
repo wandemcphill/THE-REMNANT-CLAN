@@ -95,7 +95,9 @@ export async function requireAdultJapaPlayer(supabase: UserClient) {
     age = ageStatusFor(gate.player.date_of_birth as string | null);
   }
 
-  if (!age.attested) return failure(403, 'AGE_REQUIRED', 'Confirm your date of birth once to enter JAPA');
+  if (!age.attested || age.ageYears === null) {
+    return failure(403, 'AGE_REQUIRED', 'JAPA needs your date of birth to complete adult character access. Confirm it once on the JAPA page.');
+  }
   if (!age.adult) return failure(403, 'UNDERAGE', 'JAPA is for adults aged 18 or over');
   if (activeSuspensionEnd(gate.player.suspended_until as string | null)) {
     return failure(403, 'SUSPENDED', 'Your JAPA access is paused');

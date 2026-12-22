@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { isClanAdmin } from "@/lib/clan-config";
+import { InlineAdultDeclaration } from "@/components/age/InlineAdultDeclaration";
 import type { Profile } from "@/types/database";
 
 type SponsoredGiveaway = {
@@ -52,6 +53,8 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
   const [copiedSlug,setCopiedSlug] = useState<string | null>(null);
+  const [ageConfirmed,setAgeConfirmed] = useState(false);
+  const markAgeConfirmed = useCallback(() => setAgeConfirmed(true), []);
 
   useEffect(() => {
     let active=true;
@@ -126,6 +129,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
 
   async function enter(id:string) {
     if (!currentUser) { router.push(`/auth?mode=login&next=${encodeURIComponent(window.location.pathname)}`); return; }
+    if (!ageConfirmed) { setError("Confirm that you are 18 or older on this page before entering."); return; }
     setBusy(true); setError(""); setMessage("");
     const {data,error:rpcError} = await (createClient() as any).rpc("trc_sponsored_giveaway_enter",{p_giveaway_id:id});
     setBusy(false);
@@ -225,6 +229,9 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     </div>
     {error ? <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</div> : null}
     {message ? <div role="status" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</div> : null}
+    {currentUser && giveaways.some(g => g.status === "open" && !entered.has(g.id)) ? (
+      <InlineAdultDeclaration source="giveaway" onConfirmed={markAgeConfirmed} />
+    ) : null}
 
     <form onSubmit={createSponsoredGiveaway} className="grid gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
       <div className="text-sm font-bold text-white">{admin ? "Create a sponsored giveaway" : "Sponsor a giveaway"}</div>
@@ -292,7 +299,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             {g.status==="draft" && currentUser && g.sponsor_user_id===currentUser.id ? <button type="button" disabled={busy} onClick={()=>fundExisting(g.id)} className="trc-gold-btn min-h-11 w-full rounded-lg text-xs sm:w-auto sm:px-6">Fund {format(g.prize_pool)} TRC Coin & publish giveaway</button> : null}
             {g.status==="pending_review" && !admin ? <div className="text-xs text-amber-200">Awaiting TRC admin review. Your sponsorship is reserved.</div> : null}
             {g.status==="open" && !entered.has(g.id) ? <div className="space-y-2">
-              <button disabled={busy} onClick={()=>enter(g.id)} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6">Enter free — one entry per TRC ID</button>
+              <button disabled={busy || (Boolean(currentUser) && !ageConfirmed)} onClick={()=>enter(g.id)} className="trc-gold-btn min-h-10 w-full rounded-lg text-xs sm:w-auto sm:px-6 disabled:cursor-not-allowed disabled:opacity-50">{!currentUser ? "Sign in to enter" : ageConfirmed ? "Enter free — one entry per TRC ID" : "Confirm 18+ above to enter"}</button>
             </div> : g.status==="open" ? <div className="text-xs font-bold text-emerald-300">✓ Your TRC ID is entered</div> : null}
             {admin ? <div className="grid gap-2 rounded-lg border border-white/10 p-3 sm:grid-cols-[1fr_1fr_auto]">
               <input value={editNames[g.id] ?? g.sponsor_name} onChange={e=>setEditNames(v=>({...v,[g.id]:e.target.value}))} aria-label="Sponsor display name" className="trc-field" placeholder="Sponsor name"/>

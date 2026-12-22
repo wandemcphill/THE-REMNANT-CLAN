@@ -65,7 +65,7 @@ export function JapaAgeGate() {
       <CentralAgeAttestationForm
         featureName="JAPA"
         source="japa"
-        actionSummary="JAPA is an 18+ life-sim. Confirm your date of birth once — it will also be reused automatically across TRC Connections so you are never asked twice."
+        actionSummary="JAPA needs your date of birth to enforce adult character access. If you already confirmed 18+ on another TRC page, that declaration is saved; add your date of birth once here. It is stored privately and reused for Connections age-range matching."
         onConfirmedAdult={() => router.refresh()}
         onLockedUnderage={() => router.refresh()}
       />

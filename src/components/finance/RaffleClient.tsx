@@ -20,6 +20,7 @@ import {
   RaffleCeremonyModal,
 } from "@/components/finance/RaffleDrawCeremony";
 import type { Profile } from "@/types/database";
+import { InlineAdultDeclaration } from "@/components/age/InlineAdultDeclaration";
 
 const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -128,6 +129,7 @@ export function RaffleClient({
   const [promoSpend, setPromoSpend] = useState<Record<string, number>>({});
   const [consent, setConsent] = useState(false);
   const [ageOk, setAgeOk] = useState(false);
+  const markAgeConfirmed = useCallback(() => setAgeOk(true), []);
   const [msg, setMsg] = useState<string | null>(null);
   const [submittingDrawId, setSubmittingDrawId] = useState<string | null>(null);
   const [ticketCounts, setTicketCounts] = useState(myTickets);
@@ -507,15 +509,7 @@ export function RaffleClient({
             />
             I accept the raffle terms and consent to enter.
           </label>
-          <label htmlFor="raffle-age" className="flex min-h-10 items-center gap-2.5 cursor-pointer">
-            <input
-              id="raffle-age"
-              type="checkbox"
-              checked={ageOk}
-              onChange={(e) => setAgeOk(e.target.checked)}
-            />
-            I am 18 years of age or older.
-          </label>
+          {currentUser ? <InlineAdultDeclaration source="raffle" onConfirmed={markAgeConfirmed} /> : <p className="text-xs text-[var(--trc-ink-muted)]">Sign in to enter. You can confirm your 18+ declaration here after signing in.</p>}
         </div>
 
         {msg ? <StatusBanner tone={buyBannerTone(msg)} message={msg} /> : null}

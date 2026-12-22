@@ -51,6 +51,8 @@ export interface AccountAgeStatus {
 export interface CanonicalAgeRow {
   user_id: string;
   date_of_birth: string | null;
+  /** Timestamp of an explicit 18+ click-through declaration where exact DOB is not needed. */
+  adult_declaration_at?: string | null;
   status: CanonicalAgeRecordStatus;
   source: CanonicalAgeSource;
   verification_status: CanonicalAgeVerificationStatus;
@@ -111,6 +113,7 @@ export interface AgeServiceStore {
   upsertCanonicalRow(row: {
     user_id: string;
     date_of_birth: string | null;
+    adult_declaration_at?: string | null;
     status: CanonicalAgeRecordStatus;
     source: CanonicalAgeSource;
     verification_status: CanonicalAgeVerificationStatus;

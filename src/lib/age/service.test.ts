@@ -8,6 +8,7 @@ import {
   isAccountAdult,
   isMissingRelationError,
   recordAgeAttestation,
+  recordAdultSelfDeclaration,
   reconcileLegacyAgeRecords,
   requireAdultAccount,
   resolveAgeConflictByStaff,
@@ -95,6 +96,72 @@ describe("TRC Central Account Age Attestation Service", () => {
       expect(gate.code).toBe("AGE_REQUIRED");
       expect(gate.httpStatus).toBe(403);
     }
+  });
+
+  it("stores a one-click 18+ declaration for threshold-only features without inventing a DOB", async () => {
+    const { store, getCanonical, auditLogs } = makeMemoryAgeStore();
+
+    const res = await recordAdultSelfDeclaration("user-1", "giveaway", { store, now: NOW });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.created).toBe(true);
+      expect(res.status.state).toBe("adult");
+      expect(res.status.isAdult).toBe(true);
+      expect(res.status.ageYears).toBeNull();
+      expect("date_of_birth" in (res.status as unknown as Record<string, unknown>)).toBe(false);
+    }
+    expect(getCanonical()?.date_of_birth).toBeNull();
+    expect(getCanonical()?.adult_declaration_at).toBe(NOW.toISOString());
+    expect(auditLogs.at(-1)?.action).toBe("self_attested");
+    expect((await requireAdultAccount("user-1", "raffle", { store, now: NOW })).ok).toBe(true);
+
+    const connectionGate = await requireAdultAccount("user-1", "connections", { store, now: NOW });
+    expect(connectionGate.ok).toBe(false);
+    if (!connectionGate.ok) expect(connectionGate.code).toBe("AGE_REQUIRED");
+
+    const japaGate = await requireAdultAccount("user-1", "japa", { store, now: NOW });
+    expect(japaGate.ok).toBe(false);
+    if (!japaGate.ok) expect(japaGate.code).toBe("AGE_REQUIRED");
+
+    // Completing a DOB later is allowed once; exact-age features then work as normal.
+    const dob = await recordAgeAttestation("user-1", "1999-05-14", "connections", {
+      store,
+      now: NOW,
+      syncConnectionsTable: true,
+    });
+    expect(dob.ok).toBe(true);
+    if (dob.ok) {
+      expect(dob.status.state).toBe("adult");
+      expect(dob.status.ageYears).toBe(27);
+    }
+    expect(getCanonical()?.date_of_birth).toBe("1999-05-14");
+  });
+
+  it("does not let an existing underage or conflicting account self-declare into adult-only access", async () => {
+    const minor = makeMemoryAgeStore({
+      legacy: { japaDob: "2010-08-01", hasJapaPlayerRow: true },
+    });
+    const result = await recordAdultSelfDeclaration("user-1", "giveaway", {
+      store: minor.store,
+      now: NOW,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe("UNDERAGE");
+    expect(minor.getCanonical()?.adult_declaration_at).toBeUndefined();
+
+    const conflict = makeMemoryAgeStore({
+      legacy: {
+        connectionsDob: "1994-06-20",
+        japaDob: "2010-06-20",
+        hasJapaPlayerRow: true,
+      },
+    });
+    const conflictResult = await recordAdultSelfDeclaration("user-1", "giveaway", {
+      store: conflict.store,
+      now: NOW,
+    });
+    expect(conflictResult.ok).toBe(false);
+    if (!conflictResult.ok) expect(conflictResult.code).toBe("AGE_CONFLICT_PENDING_REVIEW");
   });
 
   it("records adult DOB once via JAPA and reuses it across Connections & Raffle without re-prompting", async () => {
