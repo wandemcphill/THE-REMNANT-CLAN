@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "The Remnant Clan (TRC)",
+    siteName: "TRC Gaming & Community Platform",
     title: "TRC Gaming & Community Platform | The Remnant Clan",
     description:
       "Play multiplayer games, compete in live quizzes, watch creator shows, join Connections and Ajo / Isusu circles, and use the TRC Coin marketplace.",
