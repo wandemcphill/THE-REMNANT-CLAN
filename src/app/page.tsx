@@ -1453,7 +1453,7 @@ async function HomePageContent({
             quizzes, and enter member spaces.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            {user ? (
+            {userId ? (
               <>
                 <Link
                   href="/games"
