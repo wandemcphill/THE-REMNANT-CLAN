@@ -83,6 +83,23 @@ begin
       v_target.old_expression,
       'md5(v_order.idempotency_key)'
     );
+
+    if v_target.signature = 'public.trc_p2p_cancel_order(uuid,text)' then
+      if position(
+        E'if v_uid = v_order.customer_user_id then\\n    null;'
+        in v_definition
+      ) = 0 then
+        raise exception 'Expected customer cancellation branch was not found in %',
+          v_target.signature;
+      end if;
+
+      v_definition := replace(
+        v_definition,
+        E'if v_uid = v_order.customer_user_id then\\n    null;',
+        E'if v_uid = v_order.customer_user_id then\\n    if v_order.asset_unit = ''trc_coin'' and v_order.status = ''payment_pending'' then\\n      raise exception ''TRC Coin orders cannot be cancelled by the customer after the payment window opens; open a dispute if the transfer is not completed'';\\n    end if;\\n    null;'
+      );
+    end if;
+
     execute v_definition;
   end loop;
 end;
@@ -376,14 +393,15 @@ begin
     end if;
 
     if v_order.status = 'payment_confirming' then
-      if v_order.trader_transfer_confirmed_at is null then
-        raise exception 'The trader must confirm the transfer before the customer can dispute it';
-      end if;
+      -- Customer may dispute immediately while the trader-confirmed escrow is held.
+      null;
     elsif v_order.status = 'payment_pending' then
-      if v_order.payment_window_expires_at is null
-         or now() < v_order.payment_window_expires_at then
-        raise exception 'A dispute becomes available when the payment window expires';
-      end if;
+      -- A customer may dispute as soon as they have sent money or a payout is late.
+      -- This prevents the trader from cancelling/expiring a disputed order.
+      null;
+    elsif v_order.status in ('proof_submitted', 'asset_transferred') then
+      -- Preserve dispute access for legacy TRC orders created before the current escrow flow.
+      null;
     else
       raise exception 'This order cannot be disputed in its current state';
     end if;
