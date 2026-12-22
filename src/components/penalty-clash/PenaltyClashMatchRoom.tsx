@@ -40,10 +40,15 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
   const [technique, setTechnique] = useState<ShotTechnique | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [meta, setMeta] = useState<MatchMeta | null>(null);
+  const [finalisationError, setFinalisationError] = useState<string | null>(null);
+  const [finalisationRetry, setFinalisationRetry] = useState(0);
   const prefs = usePcDisplayPrefs();
-  const finalisedRef = useRef(false);
+  const finalisedRef = useRef<string | null>(null);
+  const snapshotRequestRef = useRef(0);
 
   const fetchSnapshot = useCallback(async () => {
+    const requestId = ++snapshotRequestRef.current;
+    const isLatestRequest = () => requestId === snapshotRequestRef.current;
     try {
       const role = viewerUserId ? "contestant" : "spectator";
       const res = await fetch(
@@ -51,6 +56,9 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
         { cache: "no-store" },
       );
       const data = (await res.json().catch(() => ({}))) as SnapshotResponse;
+      // Realtime notifications, polling and action replies can overlap. Never let an
+      // older response roll the match backwards after a newer snapshot was received.
+      if (!isLatestRequest()) return;
       if (res.status === 403) {
         setForbidden(true);
         return;
@@ -63,14 +71,19 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
         setError("This match is not a Penalty Clash shootout.");
         return;
       }
+      setForbidden(false);
       setError(null);
       setView(data.snapshot.penaltyShootout);
     } catch {
-      setError("Network error while syncing the match.");
+      if (isLatestRequest()) setError("Network error while syncing the match.");
     } finally {
-      setLoading(false);
+      if (isLatestRequest()) setLoading(false);
     }
   }, [matchId, viewerUserId]);
+
+  useEffect(() => () => {
+    snapshotRequestRef.current += 1;
+  }, []);
 
   useEffect(() => {
     void fetchSnapshot();
@@ -141,10 +154,39 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
   }, [viewerUserId, view, meta, matchId]);
 
   useEffect(() => {
-    if (!completed || finalisedRef.current || !viewerUserId) return;
-    finalisedRef.current = true;
-    void pcApi(`/matches/${encodeURIComponent(matchId)}`);
-  }, [completed, viewerUserId, matchId]);
+    if (!completed || finalisedRef.current === matchId || !viewerUserId) return;
+    let active = true;
+    finalisedRef.current = matchId;
+
+    void (async () => {
+      let lastError = "The server has not confirmed that the match record was saved.";
+      // The completion hook is best-effort; retry the participant finalisation endpoint
+      // so a transient network or database error does not silently lose records/trophies.
+      for (let attempt = 0; attempt < 3 && active; attempt += 1) {
+        const result = await pcApi<MatchMeta & { finalised?: boolean }>(
+          `/matches/${encodeURIComponent(matchId)}`,
+        );
+        if (result.ok && result.data.finalised) {
+          if (active) setFinalisationError(null);
+          return;
+        }
+        lastError = result.ok
+          ? "The match has finished, but the server has not confirmed its records yet."
+          : result.error;
+        if (attempt < 2 && active) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
+        }
+      }
+      if (active) {
+        finalisedRef.current = null;
+        setFinalisationError(lastError);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [completed, viewerUserId, matchId, finalisationRetry]);
 
   const dispatch = useCallback(
     async (kind: string, action: Record<string, unknown>, id: string) => {
@@ -168,7 +210,7 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
     [matchId, fetchSnapshot],
   );
 
-  const canAct = Boolean(view?.status === "live" && view.mySeat && view.current && !playing && view.current.myZone === null);
+  const canAct = Boolean(view?.status === "live" && view.mySeat && view.current && !playing && !busy && view.current.myZone === null);
 
   const onTargetSelect = useCallback(
     (zone: PenaltyZone) => {
@@ -358,6 +400,23 @@ export function PenaltyClashMatchRoom({ matchId, viewerUserId }: { matchId: stri
                 : "The shootout has finished."}
             {view.completedReason === "forfeit" ? " (by forfeit)" : ""}
           </p>
+          {finalisationError ? (
+            <div className="space-y-2 rounded-xl border border-amber-300/30 bg-amber-500/10 p-3" role="alert">
+              <p className="text-xs text-amber-100">
+                Your match result is visible, but records have not synced yet: {finalisationError}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFinalisationError(null);
+                  setFinalisationRetry((n) => n + 1);
+                }}
+                className="trc-btn-quiet inline-flex min-h-10 items-center gap-1.5 px-3 text-xs"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Retry record sync
+              </button>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Link href={hubHref} className="trc-gold-btn inline-flex min-h-11 items-center rounded-xl px-4 text-xs">
               {meta?.links.tournamentId ? "Back to the tournament" : meta?.links.roomId ? "Back to the room" : "Back to Penalty Clash"}
