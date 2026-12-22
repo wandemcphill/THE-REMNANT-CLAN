@@ -484,10 +484,10 @@ export function GiveawaysClient({
                 {!currentUser ? (
                   <button
                     type="button"
-                    onClick={() => router.push("/auth?mode=login&next=/giveaways")}
+                    onClick={() => router.push("/auth?mode=register&next=/giveaways")}
                     className="trc-gold-btn w-full min-h-11 cursor-pointer rounded-xl text-xs"
                   >
-                    Sign in to enter giveaway
+                    Sign up to enter giveaway
                   </button>
                 ) : isEntered ? (
                   <div className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-300">

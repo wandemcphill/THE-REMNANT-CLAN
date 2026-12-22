@@ -27,6 +27,7 @@ import {
 import { PageFrame } from "@/components/layout/PageChrome";
 import { GameArtworkPlate } from "@/components/games/GameArtworkPlate";
 import { DynamicAdStage } from "@/components/ads/DynamicAdStage";
+import { ActiveGiveawaysSpotlight, type HomeSponsoredGiveaway } from "@/components/giveaways/ActiveGiveawaysSpotlight";
 import { createClient, getServerAuthUser } from "@/lib/supabase/server";
 import { pageMetadata } from "@/lib/seo";
 import { formatTikTokCompact, getMumcyTikTokStats } from "@/lib/tiktok-stats";
@@ -108,6 +109,7 @@ export default async function HomePage() {
     { data: publicProfiles },
     { data: rawRaffleDraws },
     { data: activeGiveaways },
+    { data: activeSponsoredGiveaways },
     { count: activeOffersCount },
     approvedTraders,
     { data: ajoSettingsRow },
@@ -137,9 +139,15 @@ export default async function HomePage() {
       .limit(6),
     supabase
       .from("giveaways")
-      .select("id, title, prize_summary, giveaway_type, status")
+      .select("id, title, prize_summary, giveaway_type, status, entries_count, winner_count, ends_at")
       .eq("status", "active")
       .order("ends_at", { ascending: true })
+      .limit(3),
+    (supabase as any)
+      .from("trc_sponsored_giveaway_public")
+      .select("id, slug, title, sponsor_name, prize_pool, winner_count, status, draw_at, entries_count, is_anonymous")
+      .in("status", ["open", "drawing"])
+      .order("draw_at", { ascending: true, nullsFirst: false })
       .limit(3),
     supabase
       .from("trc_trader_offers")
@@ -196,8 +204,9 @@ export default async function HomePage() {
 
   const giveaways = (activeGiveaways || []) as Pick<
     Giveaway,
-    "id" | "title" | "prize_summary" | "giveaway_type" | "status"
+    "id" | "title" | "prize_summary" | "giveaway_type" | "status" | "entries_count" | "winner_count" | "ends_at"
   >[];
+  const sponsoredGiveaways = (activeSponsoredGiveaways || []) as HomeSponsoredGiveaway[];
 
   const ajoLiveEnabled =
     isAjoLiveFinancialsEnvEnabled() &&
@@ -254,6 +263,12 @@ export default async function HomePage() {
   return (
     <PageFrame width="wide">
       <div className="space-y-12 sm:space-y-16">
+        <ActiveGiveawaysSpotlight
+          standardGiveaways={giveaways}
+          sponsoredGiveaways={sponsoredGiveaways}
+          isAuthenticated={Boolean(user)}
+        />
+
         {/* ================================================================
             SECTION 1: PRODUCT HERO & PRIMARY CALLS TO ACTION
            ================================================================ */}
