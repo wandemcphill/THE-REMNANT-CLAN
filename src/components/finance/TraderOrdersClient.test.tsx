@@ -32,6 +32,36 @@ describe("TraderOrdersClient", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("desk orders failed");
   });
 
+  it("shows a member coin seller WhatsApp number only while member coins are escrowed", async () => {
+    const order = {
+      id: "order-trader-sell",
+      lock_txn_id: "lock-trader-sell",
+      direction: "user_sells" as const,
+      asset_unit: "trc_coin" as const,
+      coin_qty: 7,
+      quoted_rate_ngn: 100,
+      fiat_total: 700,
+      fiat_currency: "NGN",
+      payment_method: "Bank transfer",
+      status: "payment_pending",
+      payment_window_expires_at: "2026-12-24T12:00:00Z",
+      first_confirmation_at: null,
+      proof_json: null,
+      terms_snapshot: { customer_settlement: { whatsapp_number: "+2348098765432" } },
+      delivery_details: {},
+      created_at: "2026-12-23T00:00:00Z",
+      customer: { username: "member_one", display_name: "Member One" },
+    };
+    const { rerender } = render(<TraderOrdersClient orders={[order]} loadError={null} />);
+
+    const contact = await screen.findByRole("link", { name: "Message coin seller on WhatsApp" });
+    expect(contact).toHaveAttribute("href", expect.stringContaining("wa.me/2348098765432"));
+    expect(screen.getByText("+2348098765432")).toBeInTheDocument();
+
+    rerender(<TraderOrdersClient orders={[{ ...order, status: "released" }]} loadError={null} />);
+    expect(screen.queryByRole("link", { name: "Message coin seller on WhatsApp" })).not.toBeInTheDocument();
+  });
+
   it("renders an empty state with a path back to offers", () => {
     render(<TraderOrdersClient orders={[]} loadError={null} />);
     expect(screen.getByText("No marketplace orders yet")).toBeInTheDocument();
