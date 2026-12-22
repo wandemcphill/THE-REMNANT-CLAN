@@ -295,24 +295,85 @@ export async function recoverStaleDirectMemberPurchaseOrders(maxAgeHours = 24) {
   const cutoff = new Date(Date.now() - maxAgeHours * 3600_000).toISOString();
   const { data: stale, error } = await service
     .from("trc_coin_member_purchase_orders")
-    .select("id")
+    .select("id, provider, provider_reference, fiat_amount")
     .in("status", ["inventory_reserved", "payment_pending"])
     .lt("created_at", cutoff)
     .limit(50);
   if (error) throw new TrcFinanceError(error.message);
 
   let released = 0;
+  let settled = 0;
+  let manualReview = 0;
   for (const row of stale || []) {
-    const { error: releaseError } = await service.rpc(
-      "trc_coin_release_member_direct_purchase_reservation",
-      {
-        p_order_id: row.id,
-        p_terminal_status: "expired",
+    // A stale order with no stamped provider reference cannot safely be released:
+    // a gateway session may have been created before the reference-save request failed.
+    if (!row.provider_reference) {
+      const { error: reviewError } = await service
+        .from("trc_coin_member_purchase_orders")
+        .update({ status: "manual_review" })
+        .eq("id", row.id)
+        .in("status", ["inventory_reserved", "payment_pending"]);
+      if (!reviewError) manualReview += 1;
+      continue;
+    }
+
+    try {
+      const provider = row.provider === "paystack" ? paystackProvider : korapayProvider;
+      const verified = await provider.verifyPayment(row.provider_reference);
+      if (
+        verified.status === "success" &&
+        verified.currency === "NGN" &&
+        verified.reference === row.provider_reference &&
+        compareAmount(verified.amount_ngn, row.fiat_amount, 2) === 0
+      ) {
+        const { error: settleError } = await service.rpc(
+          "trc_coin_settle_member_direct_purchase_order",
+          {
+            p_order_id: row.id,
+            p_provider_reference: row.provider_reference,
+          }
+        );
+        if (!settleError) {
+          settled += 1;
+          continue;
+        }
+      } else if (verified.status === "failed" || verified.status === "reversed") {
+        const { error: releaseError } = await service.rpc(
+          "trc_coin_release_member_direct_purchase_reservation",
+          {
+            p_order_id: row.id,
+            p_terminal_status: "failed",
+          }
+        );
+        if (!releaseError) {
+          released += 1;
+          continue;
+        }
       }
-    );
-    if (!releaseError) released += 1;
+
+      // Pending, amount mismatch, currency mismatch, or provider uncertainty must
+      // never release reserved coins automatically. Escalate to review instead.
+      const { error: reviewError } = await service
+        .from("trc_coin_member_purchase_orders")
+        .update({ status: "manual_review" })
+        .eq("id", row.id)
+        .in("status", ["inventory_reserved", "payment_pending"]);
+      if (!reviewError) manualReview += 1;
+    } catch {
+      const { error: reviewError } = await service
+        .from("trc_coin_member_purchase_orders")
+        .update({ status: "manual_review" })
+        .eq("id", row.id)
+        .in("status", ["inventory_reserved", "payment_pending"]);
+      if (!reviewError) manualReview += 1;
+    }
   }
-  return { scanned: stale?.length ?? 0, released };
+  return {
+    scanned: stale?.length ?? 0,
+    released,
+    settled,
+    manualReview,
+  };
 }
 
 export async function listDirectMemberPurchaseOrders(
