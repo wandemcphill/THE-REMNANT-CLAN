@@ -49,7 +49,7 @@ export const getServerAuthUserId = cache(async (): Promise<string | null> => {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getClaims();
-    if (error) return null;
+    if (error || !data) return null;
     const subject = data.claims?.sub;
     return typeof subject === "string" && subject.length > 0 ? subject : null;
   } catch {
