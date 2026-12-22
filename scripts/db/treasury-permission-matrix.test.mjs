@@ -136,7 +136,7 @@ try {
   pass(
     "platform owner cannot mint directly to an ordinary member wallet",
     unauthorizedMintErr.toLowerCase().includes("mint destination must be one of the two admin accounts"),
-    \`err="\${unauthorizedMintErr}"\`
+    "err=" + unauthorizedMintErr
   );
 
   const firstMintKey = "mint-first-" + randomUUID();
