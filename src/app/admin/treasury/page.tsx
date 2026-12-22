@@ -29,6 +29,9 @@ export default async function AdminTreasuryPage() {
 
   const profile = me as Profile;
   const isOwner = isPlatformOwnerRole(profile.role);
+  const { data: adminProfiles } = isOwner
+    ? await supabase.from("profiles").select("id, username").eq("role", "mumcy_imisi").order("username")
+    : { data: [] };
   const { data: perm } = await supabase
     .from("trc_coin_treasury_permissions")
     .select("*")
@@ -105,6 +108,8 @@ export default async function AdminTreasuryPage() {
     <AdminSubNav viewerRole={profile.role} hasTreasuryAccess />
     <TreasuryAdminClient
       isOwner={isOwner}
+      currentUserId={user.id}
+      adminWallets={(adminProfiles || []).map((admin) => ({ id: admin.id, username: admin.username || admin.id }))}
       canTransfer={canTransferTreasury(isOwner, permission)}
       canViewHistory={canViewTreasuryHistory(isOwner, permission)}
       reconciliation={(reconciliation as Record<string, unknown>) || null}
