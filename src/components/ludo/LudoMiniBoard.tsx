@@ -7,6 +7,13 @@ const FILL: Record<number, string> = { 0: "#e0443e", 1: "#2fae5b", 2: "#f0b429",
 const SOFT: Record<number, string> = { 0: "#f6b8b4", 1: "#b3e3c4", 2: "#f9e0a2", 3: "#b4d2f7" };
 const BASE_ORIGIN: Record<number, [number, number]> = { 0: [0, 0], 1: [9, 0], 2: [9, 9], 3: [0, 9] };
 const SLOT_OFFSETS: Array<[number, number]> = [[1.8, 1.8], [3.2, 1.8], [1.8, 3.2], [3.2, 3.2]];
+const HOME_FINISH_GRID: Readonly<Record<number, ReadonlyArray<readonly [number, number]>>> = {
+  // Matches clients/trc-ludo-3d/scripts/engine/ludo_board_coords.gd (SVG cell-centre offset +0.5).
+  0: [[6.55, 7.05], [6.55, 7.95], [6.98, 7.28], [6.98, 7.72]],
+  1: [[7.05, 6.55], [7.95, 6.55], [7.28, 6.98], [7.72, 6.98]],
+  2: [[8.45, 7.05], [8.45, 7.95], [8.02, 7.28], [8.02, 7.72]],
+  3: [[7.05, 8.45], [7.95, 8.45], [7.28, 8.02], [7.72, 8.02]],
+};
 
 /** Where a token is drawn, in board cells (centre of the cell). */
 export function tokenCell(color: LudoColor, progress: number, tokenIndex: number): [number, number] {
@@ -16,9 +23,8 @@ export function tokenCell(color: LudoColor, progress: number, tokenIndex: number
     return [ox + dx + 0.5, oy + dy + 0.5];
   }
   if (progress >= HOME_FINISH_PROGRESS) {
-    const toward: Record<number, [number, number]> = { 0: [-0.9, 0], 1: [0, -0.9], 2: [0.9, 0], 3: [0, 0.9] };
-    const [tx, ty] = toward[color];
-    return [7.5 + tx + (tokenIndex % 2) * 0.25, 7.5 + ty + Math.floor(tokenIndex / 2) * 0.25];
+    const [c, r] = HOME_FINISH_GRID[color][tokenIndex % 4];
+    return [c, r];
   }
   if (progress >= HOME_LANE_START_PROGRESS) {
     const [c, r] = HOME_LANE_GRID[color][progress - HOME_LANE_START_PROGRESS];
