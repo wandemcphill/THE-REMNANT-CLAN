@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Loader2, RefreshCw, Volume2, VolumeX, Wifi, WifiOff, Zap } from "lucide-react";
-import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameProvider";\nimport type { LudoState } from "@/lib/games/ludo/types";
+import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameProvider";
+import type { LudoState } from "@/lib/games/ludo/types";
 import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 import { Ludo2DGame } from "./Ludo2DGame";
 
@@ -166,6 +167,8 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
 
 function PresentationStage(props: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl: string; backHref: string; backLabel: string }) {
   const { mode: viewMode, choose, ready } = useGameViewPreference("ludo", "3d");
+  const [practiceState, setPracticeState] = useState<LudoState | undefined>(undefined);
+  const activeMode = props.mode;
   if (!ready) {
     return <div className="flex min-h-[420px] items-center justify-center rounded-2xl border border-white/10 bg-slate-950 text-sm text-slate-300"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Preparing your preferred Ludo display...</div>;
   }
