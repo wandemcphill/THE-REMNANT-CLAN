@@ -33,10 +33,12 @@ import {
 } from 'lucide-react';
 import { GiftPickerModal } from '@/components/gifts/GiftPickerModal';
 import { GiftStageOverlayHost } from '@/components/gifts/GiftStageOverlayHost';
+import { useGameViewPreference } from '@/components/games/GameViewPreference';
 import { AvatarPreview3D } from '@/games/trc-whot-arena/components/AvatarPreview3D';
 import { CardThemeGallery3D } from '@/games/trc-whot-arena/components/CardThemeGallery3D';
 import { LeaderboardPanel, QuickMatchPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
 import { MatchHUD, type ActiveMatchMeta, type WaitlistState } from '@/games/trc-whot-arena/components/MatchHUD';
+import { WhotTable2D } from '@/games/trc-whot-arena/components/WhotTable2D';
 import { SoloSetupModal, type SoloLaunchConfig } from '@/games/trc-whot-arena/components/SoloSetupModal';
 import { WhotRuleStudio } from '@/games/trc-whot-arena/components/WhotRuleStudio';
 import {
@@ -151,6 +153,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const [tableTheme, setTableTheme] = useState<TableThemeId>('obsidian_gold');
   const [paused, setPaused] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('title_orbit');
+  const { mode: whotViewMode, choose: setWhotViewMode } = useGameViewPreference('whot', '3d');
 
   // Practice (offline) match
   const [matchState, setMatchState] = useState<WhotMatchState>(() => createShowcaseMatch(defaultLocalProfile()));
@@ -190,6 +193,8 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const reactionTargetRef = useRef<(userId: string) => string>(() => 'Player');
 
   const isOnline = screen === 'playing' && onlineMatchId !== null;
+  // The lounge remains the default shell outside a live match; during a match only the chosen renderer is mounted.
+  const shouldRender3D = screen !== 'playing' || whotViewMode === '3d';
 
   // ── Engine events → announcer / SFX / avatar reactions (never replays history) ──
   const processEvents = useCallback((fresh: readonly WhotGameEvent[]) => {
@@ -434,8 +439,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   playCardRef.current = handlePlayCard;
   drawCardRef.current = handleDrawCard;
 
-  // ── Mount the 3D lounge once ──
+  // ── Mount the selected 3D renderer only; 2D and 3D share the same match state. ──
   useEffect(() => {
+    if (!shouldRender3D) return;
     const el = canvasMountRef.current;
     if (!el) return;
     const scene = new WhotLoungeScene3D(el, {
@@ -446,9 +452,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     sceneRef.current = scene;
     return () => {
       scene.dispose();
-      sceneRef.current = null;
+      if (sceneRef.current === scene) sceneRef.current = null;
     };
-  }, []);
+  }, [shouldRender3D]);
 
   // Billboard: sponsors only on breaks/results/lobby (never during a live hand), house promos otherwise.
   const surfaceRef = useRef<ReturnType<typeof surfaceFor>>('waiting_room');
@@ -806,7 +812,12 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#070709] text-[#F6F7F9] select-none">
-      <div ref={canvasMountRef} className="fixed inset-0 z-0 h-full w-full" />
+      {shouldRender3D ? <div ref={canvasMountRef} className="fixed inset-0 z-0 h-full w-full" /> : null}
+      {screen === 'playing' && whotViewMode === '2d' && !onlineLoading && !online.fatal ? (
+        <div className="fixed inset-0 z-0 flex items-center justify-center overflow-y-auto bg-[#07140f] pb-28 pt-20">
+          <WhotTable2D projection={spectatorProjection} localPlayerId={localPlayerId} spectator={isSpectator} />
+        </div>
+      ) : null}
 
       {/* TITLE */}
       {screen === 'title' && modal === 'none' && (
@@ -1031,6 +1042,8 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           notice={isOnline ? online.notice : null}
           connection={isOnline ? online.connection : 'live'}
           turnDeadlineAt={turnDeadlineAt}
+          presentationMode={whotViewMode}
+          onPresentationModeChange={setWhotViewMode}
           onPlayCard={handlePlayCard}
           onDrawCard={handleDrawCard}
           onDeclareWhotShape={handleDeclareWhotShape}
