@@ -27,6 +27,13 @@ export type { PublicMatch, MatchSnapshot, ClientAction, RoomListing, TournamentL
 
 export type GraphicsQualityMode = 'auto' | 'high' | 'balanced' | 'low';
 
+export interface AIPracticeProgress {
+  level: number;
+  gamesPlayed: number;
+  wins: number;
+  processedMatchIds: string[];
+}
+
 // ── Typed fetch ───────────────────────────────────────────────────────────────
 
 export type ApiResult<T extends object = object> =
@@ -104,6 +111,8 @@ export interface WhotProfile {
   muteGifts: boolean;
   muteChat: boolean;
   graphics: GraphicsQualityMode;
+  highestAiLevel: number;
+  aiPracticeProgress: AIPracticeProgress;
   stats: PlayerStatsRow | null;
   rulesets: { id: string; name: string; ruleset: WhotRuleset; createdAt: number }[];
   activeMatchId: string | null;
@@ -125,6 +134,8 @@ export const whotApi = {
   profile: () => call<WhotProfile>('/api/whot/profile'),
   updatePreferences: (patch: Partial<Pick<WhotProfile, 'avatarId' | 'cardTheme' | 'tableTheme' | 'soundEnabled' | 'musicEnabled' | 'announcerEnabled' | 'reduceEffects' | 'muteGifts' | 'muteChat' | 'graphics'>>) =>
     call<object>('/api/whot/profile', { method: 'PATCH', body: JSON.stringify(patch) }),
+  recordPracticeResult: (result: { level: number; won: boolean; matchId: string }) =>
+    post<{ highestAiLevel: number; aiPracticeProgress: AIPracticeProgress; promoted: boolean; challengeReset: boolean; replayed: boolean }>('/api/whot/practice', result),
   saveRuleset: (name: string, ruleset: WhotRuleset) => post<{ saved: { id: string } }>('/api/whot/profile', { name, ruleset }),
   deleteRuleset: (id: string) => call<object>(`/api/whot/profile${qs({ id })}`, { method: 'DELETE' }),
 
@@ -216,6 +227,7 @@ export interface LocalPlayerProfile {
   preferredCardTheme: CardThemeId;
   graphicsQuality: GraphicsQualityMode;
   highestUnlockedAiLevel: number;
+  aiPracticeProgress: AIPracticeProgress;
   savedRulesets: WhotRuleset[];
 }
 
@@ -232,6 +244,7 @@ export function defaultLocalProfile(): LocalPlayerProfile {
     preferredCardTheme: 'classic_nigerian' as CardThemeId,
     graphicsQuality: 'auto',
     highestUnlockedAiLevel: 1,
+    aiPracticeProgress: { level: 1, gamesPlayed: 0, wins: 0, processedMatchIds: [] },
     savedRulesets: [],
   };
 }
@@ -244,6 +257,11 @@ export function loadLocalPlayerProfile(): LocalPlayerProfile {
     if (!raw) return base;
     const p = JSON.parse(raw) as Partial<LocalPlayerProfile>;
     const lvl = Number(p.highestUnlockedAiLevel);
+    const progress = p.aiPracticeProgress && typeof p.aiPracticeProgress === 'object'
+      ? p.aiPracticeProgress as Partial<AIPracticeProgress>
+      : {};
+    const gamesPlayed = Math.max(0, Math.min(4, Math.floor(Number(progress.gamesPlayed) || 0)));
+    const wins = Math.max(0, Math.min(gamesPlayed, Math.floor(Number(progress.wins) || 0)));
     return {
       ...base,
       selectedAvatarId: NIGERIAN_AVATAR_REGISTRY.some((a) => a.avatarId === p.selectedAvatarId) ? (p.selectedAvatarId as string) : base.selectedAvatarId,
@@ -252,7 +270,13 @@ export function loadLocalPlayerProfile(): LocalPlayerProfile {
       unlockedAvatarStylePacks: Array.isArray(p.unlockedAvatarStylePacks) ? p.unlockedAvatarStylePacks.filter((x) => typeof x === 'string') : [],
       preferredCardTheme: (p.preferredCardTheme as CardThemeId) ?? base.preferredCardTheme,
       graphicsQuality: (['auto', 'high', 'balanced', 'low'] as const).includes(p.graphicsQuality as GraphicsQualityMode) ? (p.graphicsQuality as GraphicsQualityMode) : 'auto',
-      highestUnlockedAiLevel: Number.isFinite(lvl) ? Math.min(20, Math.max(1, Math.floor(lvl))) : 1,
+      highestUnlockedAiLevel: Number.isFinite(lvl) ? Math.min(5, Math.max(1, Math.floor(lvl))) : 1,
+      aiPracticeProgress: {
+        level: Number.isFinite(lvl) ? Math.min(5, Math.max(1, Math.floor(lvl))) : 1,
+        gamesPlayed,
+        wins,
+        processedMatchIds: Array.isArray(progress.processedMatchIds) ? progress.processedMatchIds.filter((x): x is string => typeof x === 'string').slice(-30) : [],
+      },
       savedRulesets: Array.isArray(p.savedRulesets) ? p.savedRulesets : [],
     };
   } catch {
