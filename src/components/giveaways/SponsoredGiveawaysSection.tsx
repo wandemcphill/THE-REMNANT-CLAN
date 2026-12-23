@@ -256,7 +256,7 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><div className="trc-eyebrow">Community-funded prize draws</div>
         <h2 className="mt-1 font-display text-xl font-bold text-white">Sponsored TRC Coin Giveaways</h2>
-        <p className="mt-1 max-w-3xl text-xs text-zinc-400">Free entry for members aged 18+. Your TRC account must have a valid age declaration. One entry per TRC ID. Winners receive withdrawable TRC Coin. 1 TRC Coin = ₦1 before trader-specific P2P rates.</p>
+        <p className="mt-1 max-w-3xl text-xs text-zinc-400">Free entry for members aged 18+. Your TRC account must have a valid age declaration. At least two distinct TRC IDs must enter before the draw can select winners. If fewer than two enter by the scheduled cutoff, the giveaway is cancelled and the remaining prize pool is returned to its funding source. One entry per TRC ID. Winners receive withdrawable TRC Coin. 1 TRC Coin = ₦1 before trader-specific P2P rates.</p>
       </div>
       <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">Minimum sponsor pool: 20,000 TRC</span>
     </div>
