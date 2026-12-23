@@ -1,6 +1,6 @@
 /**
- * Play Against Computer (20 Progressive Unlockable Levels) & Friendly Match Setup (Sections 23–29).
- * - Level 1 unlocked initially; defeating level N unlocks N+1 up to Master Level 20.
+ * Play Against Computer (5-Level Ladder) & Friendly Match Setup (Sections 23–29).
+ * - Level 1 unlocked initially; defeating level N unlocks N+1 up to Master Level 5.
  * - Supports 1 to 5 computer opponents (2–6 total players around the dynamic 3D table).
  * - Strictly non-monetised (zero coins wagered against computer opponents).
  */
@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import { Bot, Lock, Play, Shield, Users, X } from 'lucide-react';
 import { AI_LEVEL_SPECS } from '@/lib/games/whot/ai/whotAI';
+import type { AIPracticeProgress } from '@/games/trc-whot-arena/game/network/trcNetworkAdapter';
 import { CARD_THEMES, type CardThemeId } from '@/lib/games/whot/cards/catalogue';
 import type { TableThemeId } from '@/lib/games/whot/marketplace/rooms';
 import type { WhotRuleset } from '@/lib/games/whot/rulesets/types';
@@ -15,7 +16,7 @@ import type { WhotRuleset } from '@/lib/games/whot/rulesets/types';
 export interface SoloLaunchConfig {
   mode: 'solo_ai' | 'friendly';
   opponentCount: number; // 1..5 -> 2..6 total players
-  aiLevel: number; // 1..20
+  aiLevel: number; // 1..5
   ruleset: WhotRuleset;
   cardTheme: CardThemeId;
   tableTheme: TableThemeId;
@@ -24,6 +25,7 @@ export interface SoloLaunchConfig {
 interface SoloSetupModalProps {
   initialMode: 'solo_ai' | 'friendly';
   highestUnlockedAiLevel: number;
+  aiPracticeProgress: AIPracticeProgress;
   availableRulesets: readonly WhotRuleset[];
   defaultCardTheme: CardThemeId;
   defaultTableTheme: TableThemeId;
@@ -41,6 +43,7 @@ const TABLE_THEMES: { id: TableThemeId; label: string }[] = [
 export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
   initialMode,
   highestUnlockedAiLevel,
+  aiPracticeProgress,
   availableRulesets,
   defaultCardTheme,
   defaultTableTheme,
@@ -50,7 +53,7 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
   const [mode, setMode] = useState<'solo_ai' | 'friendly'>(initialMode);
   const [opponentCount, setOpponentCount] = useState<number>(initialMode === 'friendly' ? 3 : 1);
   const [selectedLevel, setSelectedLevel] = useState<number>(
-    Math.min(highestUnlockedAiLevel, 20)
+    Math.min(highestUnlockedAiLevel, 5)
   );
   const [rulesetId, setRulesetId] = useState<string>(
     availableRulesets[0]?.id ?? 'TRC_WHOT_STANDARD_V1'
@@ -78,7 +81,7 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
             </div>
             <div>
               <h2 className="font-[family-name:var(--font-trc-display)] text-xl font-bold text-white">
-                {mode === 'solo_ai' ? 'Play Against Computer (20-Level Ladder)' : 'Friendly Table Match'}
+                {mode === 'solo_ai' ? 'Play Against Computer (5-Level Ladder)' : 'Friendly Table Match'}
               </h2>
               <p className="text-xs text-[#9EA4B3]">
                 Fair-play AI sees only public table state &amp; its own hand · Free play (zero coins staked)
@@ -150,19 +153,19 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
             </div>
           </div>
 
-          {/* 20 Progressive AI Levels */}
+          {/* Five-game qualification ladder */}
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-white">
-                Computer Difficulty Level (Unlocked: 1 – {highestUnlockedAiLevel})
+                Computer Difficulty Level (Unlocked: 1 – {Math.min(highestUnlockedAiLevel, 5)})
               </span>
               <span className="text-xs text-[#F5C542]">
                 Selected: {activeSpec.title} ({activeSpec.tier})
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+            <div className="grid grid-cols-5 gap-1.5">
               {AI_LEVEL_SPECS.map((spec) => {
-                const locked = mode === 'solo_ai' && spec.level > highestUnlockedAiLevel;
+                const locked = mode === 'solo_ai' && spec.level > Math.min(highestUnlockedAiLevel, 5);
                 const active = selectedLevel === spec.level;
                 return (
                   <button
@@ -190,12 +193,26 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
             </div>
             <p className="mt-2 rounded-lg border border-white/10 bg-[#111520] px-3 py-2 text-xs text-[#C8CDD8]">
               <strong className="text-white">{activeSpec.title}:</strong> {activeSpec.description}
-              {mode === 'solo_ai' && selectedLevel === highestUnlockedAiLevel && highestUnlockedAiLevel < 20 && (
-                <span className="ml-1.5 text-[#2CEAA3]">
-                  Win this match to unlock Level {highestUnlockedAiLevel + 1}!
-                </span>
-              )}
+              {mode === 'solo_ai' && selectedLevel === highestUnlockedAiLevel && highestUnlockedAiLevel < 5 ? (
+                <span className="ml-1.5 text-[#2CEAA3]">Win at least 3 of your next 5 games to unlock Level {highestUnlockedAiLevel + 1}.</span>
+              ) : null}
             </p>
+            {mode === 'solo_ai' && selectedLevel === highestUnlockedAiLevel && highestUnlockedAiLevel < 5 ? (
+              <div className="mt-3 rounded-lg border border-[#2CEAA3]/20 bg-[#0D1716] p-3">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-white">Level {highestUnlockedAiLevel} qualification</span>
+                  <span className="font-mono text-[#2CEAA3]">{aiPracticeProgress.wins}/3 wins · {aiPracticeProgress.gamesPlayed}/5 games</span>
+                </div>
+                <div className="flex gap-1.5">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <span key={i} className={`h-2 flex-1 rounded-full ${i < aiPracticeProgress.gamesPlayed ? "bg-[#2CEAA3]" : "bg-white/10"}`} />
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] text-[#9EA4B3]">Complete five games at this level. Three wins advance you; otherwise a fresh five-game challenge begins.</p>
+              </div>
+            ) : mode === 'solo_ai' && highestUnlockedAiLevel === 5 ? (
+              <p className="mt-2 rounded-lg border border-[#2CEAA3]/20 bg-[#0D1716] px-3 py-2 text-xs text-[#2CEAA3]">Master level unlocked. Play as many free practice games as you like.</p>
+            ) : null}
           </div>
 
           {/* Ruleset, Card Theme, Table Theme */}
@@ -279,7 +296,7 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
             className="flex items-center gap-2 rounded-lg bg-[#F5C542] px-5 py-2 text-sm font-bold text-[#070709] transition hover:bg-[#ffd45c]"
           >
             <Play className="h-4 w-4" />
-            Deal {opponentCount + 1}-Player 3D Table
+            Start {opponentCount + 1}-Player Game
           </button>
         </div>
       </div>
