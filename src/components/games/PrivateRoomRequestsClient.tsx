@@ -108,6 +108,26 @@ export function PrivateRoomRequestsClient() {
     }
   };
 
+  const openApprovedRoom = async (item: RequestRow) => {
+    setBusy(true); setError(null);
+    try {
+      if (item.game === "ludo") {
+        await api(`/api/ludo/rooms/${encodeURIComponent(item.room_id)}/respond`, {
+          method: "POST", body: JSON.stringify({ accept: true }),
+        });
+        window.location.assign(`/ludo/room/${encodeURIComponent(item.room_id)}`);
+        return;
+      }
+      const href = item.game === "whot"
+        ? `/games/whot-arena/rooms/${encodeURIComponent(item.room_id)}`
+        : `/games/${item.game}/rooms/${encodeURIComponent(item.room_id)}`;
+      window.location.assign(href);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not enter this private room.");
+      setBusy(false);
+    }
+  };
+
   const card = (item: RequestRow, direction: "incoming" | "outgoing") => (
     <article key={item.id} className="rounded-xl border border-white/10 bg-[#111827] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -132,7 +152,10 @@ export function PrivateRoomRequestsClient() {
         </div>
       ) : null}
       {direction === "outgoing" && item.status === "approved" ? (
-        <p className="mt-3 text-xs font-semibold text-emerald-300">Approved. Open the private room using its shared room link or code.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="text-xs font-semibold text-emerald-300">Approved. The host has granted access.</p>
+          <button type="button" disabled={busy} onClick={() => void openApprovedRoom(item)} className="rounded-lg bg-[#D7A64A] px-3 py-2 text-xs font-extrabold text-[#17130A] disabled:opacity-50">Open private room</button>
+        </div>
       ) : null}
     </article>
   );
