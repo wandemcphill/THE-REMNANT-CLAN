@@ -48,7 +48,7 @@ export class WhotMatchmakingService {
     return (this.deps.now ?? Date.now)();
   }
 
-  async enqueue(userId: string, input: { rulesetId: string; playerCount: number; stake: number }): Promise<ServiceResult<{ status: QueueStatus }>> {
+  async enqueue(userId: string, input: { rulesetId: string; playerCount: number; stake: number; termsAccepted?: boolean }): Promise<ServiceResult<{ status: QueueStatus }>> {
     const now = this.now();
     const settings = await loadSettings(this.store, now);
     if (!settings.enabled) return fail(503, "DISABLED", "TRC Whot Arena is switched off");
@@ -56,6 +56,9 @@ export class WhotMatchmakingService {
     const stakeCheck = validateStake(settings, input.stake, { tierOnly: true });
     if (!stakeCheck.ok) return stakeCheck;
     const paid = input.stake > 0;
+    if (paid && input.termsAccepted !== true) {
+      return fail(400, "TERMS_REQUIRED", "Confirm the TRC Coin matchmaking buy-in is reserved in escrow and the fixed 10% platform commission is deducted before payouts.");
+    }
     const ruleset = resolveRuleset(input.rulesetId, paid);
     if (!ruleset) return fail(400, "RULESET_NOT_ALLOWED", paid ? "Only approved rulesets can be played for TRC Coin" : "Unknown ruleset");
     if (!Number.isInteger(input.playerCount) || input.playerCount < ruleset.minPlayers || input.playerCount > Math.min(6, ruleset.maxPlayers)) {
