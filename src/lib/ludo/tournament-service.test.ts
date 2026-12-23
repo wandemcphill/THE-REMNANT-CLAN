@@ -74,6 +74,7 @@ describe("bracket planner", () => {
       }
     }
     expect(() => planBracket(12 as never)).toThrow();
+    expect(() => planBracket(8, 2, 1, 3)).toThrow();
     expect(planBracket(36).filter((p) => p.roundNumber === 1)).toHaveLength(9);
   });
 
