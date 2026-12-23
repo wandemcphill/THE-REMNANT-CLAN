@@ -101,32 +101,42 @@ describe("public profile column classification", () => {
     }
   });
 
-  it("migrations 20261249 + 20261293 grant anon exactly the public columns", () => {
-    const sql20261249 = readFileSync(
-      join(process.cwd(), "supabase", "migrations", "20261249_profiles_anon_public_columns.sql"),
+  it("the targeted migration revokes broad profile reads and grants only public columns", () => {
+    const migration = readFileSync(
+      join(
+        process.cwd(),
+        "supabase",
+        "migrations",
+        "20261415_trc_targeted_profile_privacy_finance_hardening.sql",
+      ),
       "utf8",
     );
-    const sql20261293 = readFileSync(
-      join(process.cwd(), "supabase", "migrations", "20261293_trc_social_profile_and_privacy.sql"),
-      "utf8",
+    const revokedTableRead =
+      /revoke select on table public\\.profiles from public, anon, authenticated;/i;
+    const revokePrivateColumns = migration.match(
+      /revoke select \\(([\\s\\S]*?)\\) on table public\\.profiles from anon, authenticated;/i,
     );
-    const sql20261401 = readFileSync(
-      join(process.cwd(), "supabase", "migrations", "20261401_trc_giveaway_immediate_payouts_and_leaderboard_privacy.sql"),
-      "utf8",
+    const grantPublicColumns = migration.match(
+      /grant select \\(([\\s\\S]*?)\\) on table public\\.profiles to anon, authenticated;/i,
     );
-    const m1 = sql20261249.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
-    const m2 = sql20261293.match(/grant select \(([\s\S]*?)\) on table public\.profiles to anon;/);
-    const m3 = sql20261401.match(
-      /grant select \(([^)]*)\) on (?:table )?public\.profiles to anon(?:,\s*authenticated)?;/i,
-    );
-    expect(m1).not.toBeNull();
-    expect(m2).not.toBeNull();
-    expect(m3).not.toBeNull();
-    const granted = [...m1![1].split(","), ...m2![1].split(","), ...m3![1].split(",")]
-      .map((s) => s.trim())
+
+    expect(migration).toMatch(revokedTableRead);
+    expect(revokePrivateColumns).not.toBeNull();
+    expect(grantPublicColumns).not.toBeNull();
+
+    const granted = grantPublicColumns![1]
+      .split(",")
+      .map((column) => column.trim())
       .filter(Boolean)
       .sort();
+    const revoked = revokePrivateColumns![1]
+      .split(",")
+      .map((column) => column.trim())
+      .filter(Boolean);
     expect(granted).toEqual([...PUBLIC_PROFILE_FIELDS].sort());
+    expect(revoked).toEqual(
+      expect.arrayContaining(["age_display", "education_level", "profession", "privacy_settings"]),
+    );
   });
 
   it("builds a select list without wildcards or duplicates", () => {
