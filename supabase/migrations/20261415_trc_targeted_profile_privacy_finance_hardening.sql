@@ -95,7 +95,7 @@ begin
     return new;
   end if;
 
-  if not (select private.is_platform_owner()) then
+  if not coalesce((select private.is_platform_owner()), false) then
     new.role := 'member';
   end if;
 
@@ -123,7 +123,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or not (select private.is_admin()) then
+  if auth.uid() is null or not coalesce((select private.is_admin()), false) then
     raise exception 'Finance administrator access required'
       using errcode = '42501';
   end if;
@@ -170,6 +170,11 @@ create policy trc_sponsored_winners_owner_admin_read
         and g.sponsor_user_id = (select auth.uid())
     )
   );
+
+revoke select on table
+  public.trc_sponsored_giveaways,
+  public.trc_sponsored_giveaway_winners
+from public, anon;
 
 grant select on table
   public.trc_sponsored_giveaways,
