@@ -6,6 +6,8 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/automation-auth";
+import { hasApprovedPrivateRoomRequest } from "@/lib/games/private-room-access";
+import { noOpRoomRentalGateway, supabaseRoomRentalGateway } from "@/lib/games/private-room-rentals";
 import { resolveNextRequestArenaAuth, type ArenaRequestAuth } from "@/lib/arena/http-handlers";
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import type { LedgerDeps } from "./ledger";
@@ -150,7 +152,8 @@ export function buildWhotRuntime(store: WhotStore, opts: { nameOf?: (id: string)
   const ledger: LedgerDeps = { store, now: opts.now };
   const profile = new WhotProfileService(store, nameOf);
   const matches = new WhotMatchService({ store, ledger, now: opts.now, notify: opts.tick });
-  const rooms = new WhotRoomService({ store, matches, ledger, profile: profile.lookup, nameOf, notify: opts.notify, now: opts.now });
+  const persistent = store === supabaseWhotStore;
+  const rooms = new WhotRoomService({ store, matches, ledger, profile: profile.lookup, nameOf, notify: opts.notify, now: opts.now, rentals: persistent ? supabaseRoomRentalGateway : noOpRoomRentalGateway, privateRoomAccess: persistent ? hasApprovedPrivateRoomRequest : undefined });
   const tournaments = new WhotTournamentService({ store, matches, ledger, profile: profile.lookup, nameOf, notify: opts.notify, now: opts.now });
   const matchmaking = new WhotMatchmakingService({ store, matches, ledger, profile: profile.lookup, now: opts.now });
   const social = new WhotSocialService({ store, nameOf, canSpectate: rooms.canSpectate, now: opts.now });
