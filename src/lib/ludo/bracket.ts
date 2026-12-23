@@ -28,7 +28,6 @@ export function planBracket(size: TournamentSize, tableSize = 4): PlannedTable[]
   if (rounds[rounds.length - 1]?.count !== 1) throw new Error("Could not produce a final table");
   const out: PlannedTable[] = [];
   rounds.forEach((round, idx) => {
-    let feeder = 1;
     for (let table = 1; table <= round.count; table += 1) {
       let feeders: number[] = [];
       if (idx > 0) {
@@ -47,7 +46,6 @@ export function planBracket(size: TournamentSize, tableSize = 4): PlannedTable[]
         seatsExpected: idx === 0 ? round.sizes[table - 1] : feeders.length,
         feeders,
       });
-      feeder += 1;
     }
   });
   return out;
