@@ -1,0 +1,141 @@
+import { NextResponse } from "next/server";
+import { createServiceRoleClient } from "@/lib/automation-auth";
+import { resolveNextRequestArenaAuth } from "@/lib/arena/http-handlers";
+import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
+import type { PrivateRoomGame } from "@/lib/games/private-room-access";
+
+export const runtime = "nodejs";
+
+const GAMES = new Set<PrivateRoomGame>(["whot", "scrabble", "checkers", "ludo"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function signedIn(request: Request) {
+  const auth = await resolveNextRequestArenaAuth();
+  if (!auth.userId) return { response: NextResponse.json({ ok: false, error: "Sign in required." }, { status: 401 }) };
+  if (!allowArenaRead(`private-room-requests:${auth.userId}:${new URL(request.url).pathname}`, Date.now(), 60, 60_000)) {
+    return { response: NextResponse.json({ ok: false, error: "Too many requests." }, { status: 429 }) };
+  }
+  const db = createServiceRoleClient();
+  if (!db) return { response: NextResponse.json({ ok: false, error: "Private room requests are temporarily unavailable." }, { status: 503 }) };
+  return { userId: auth.userId, db };
+}
+
+async function publicName(db: NonNullable<ReturnType<typeof createServiceRoleClient>>, userId: string) {
+  const { data } = await db.from("profiles").select("display_name,username").eq("id", userId).maybeSingle();
+  const row = data as { display_name?: string | null; username?: string | null } | null;
+  return row?.display_name?.trim() || (row?.username ? `@${row.username}` : "TRC member");
+}
+
+export async function GET(request: Request) {
+  const auth = await signedIn(request);
+  if ("response" in auth) return auth.response;
+  const { data, error } = await auth.db.from("trc_game_private_room_requests")
+    .select("id,game,room_id,room_name,host_user_id,host_name,requester_user_id,requester_name,message,status,created_at,decided_at,expires_at")
+    .or(`host_user_id.eq.${auth.userId},requester_user_id.eq.${auth.userId}`)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) return NextResponse.json({ ok: false, error: "Could not load private-room requests." }, { status: 500 });
+  return NextResponse.json({
+    ok: true,
+    incoming: (data ?? []).filter((r) => r.host_user_id === auth.userId),
+    outgoing: (data ?? []).filter((r) => r.requester_user_id === auth.userId),
+  });
+}
+
+export async function POST(request: Request) {
+  const auth = await signedIn(request);
+  if ("response" in auth) return auth.response;
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return NextResponse.json({ ok: false, error: "Invalid request body." }, { status: 400 }); }
+  const game = body.game as PrivateRoomGame;
+  const roomId = typeof body.roomId === "string" ? body.roomId : "";
+  const message = typeof body.message === "string" ? body.message.trim().slice(0, 280) : "";
+  if (!GAMES.has(game) || !UUID_RE.test(roomId)) {
+    return NextResponse.json({ ok: false, error: "Choose a game and enter a valid private room ID." }, { status: 400 });
+  }
+
+  let room: { name: string; hostId: string; expiresAt: string | null; status: string } | null = null;
+  if (game === "scrabble" || game === "checkers") {
+    const { data } = await auth.db.from("trc_board_rooms")
+      .select("name,host_id,visibility,status,expires_at")
+      .eq("id", roomId).eq("game", game).eq("visibility", "private").maybeSingle();
+    if (data) room = { name: String(data.name), hostId: String(data.host_id), expiresAt: data.expires_at as string | null, status: String(data.status) };
+  } else if (game === "whot") {
+    const { data } = await auth.db.from("trc_whot_rooms")
+      .select("title,host_user_id,visibility,status,expires_at,kind")
+      .eq("id", roomId).eq("visibility", "private").eq("kind", "casual").maybeSingle();
+    if (data) room = { name: String(data.title), hostId: String(data.host_user_id), expiresAt: data.expires_at as string | null, status: String(data.status) };
+  } else {
+    const { data } = await auth.db.from("trc_ludo_rooms")
+      .select("name,host_user_id,status,expires_at")
+      .eq("id", roomId).maybeSingle();
+    if (data) room = { name: String(data.name), hostId: String(data.host_user_id), expiresAt: data.expires_at as string | null, status: String(data.status) };
+  }
+
+  const now = Date.now();
+  if (!room || !["open", "lobby"].includes(room.status) || (room.expiresAt && Date.parse(room.expiresAt) <= now)) {
+    return NextResponse.json({ ok: false, error: "That private room is no longer accepting access requests." }, { status: 404 });
+  }
+  if (room.hostId === auth.userId) {
+    return NextResponse.json({ ok: false, error: "You are already the host of this room." }, { status: 400 });
+  }
+
+  const [hostName, requesterName] = await Promise.all([
+    publicName(auth.db, room.hostId),
+    publicName(auth.db, auth.userId),
+  ]);
+  const expiry = room.expiresAt ?? new Date(now + 24 * 60 * 60_000).toISOString();
+  const { data, error } = await auth.db.from("trc_game_private_room_requests").upsert({
+    game,
+    room_id: roomId,
+    room_name: room.name,
+    host_user_id: room.hostId,
+    host_name: hostName,
+    requester_user_id: auth.userId,
+    requester_name: requesterName,
+    message,
+    status: "pending",
+    created_at: new Date(now).toISOString(),
+    decided_at: null,
+    expires_at: expiry,
+  }, { onConflict: "game,room_id,requester_user_id" })
+    .select("id,game,room_id,room_name,host_name,requester_name,status,created_at,expires_at")
+    .single();
+  if (error) return NextResponse.json({ ok: false, error: "Could not submit the private-room request." }, { status: 500 });
+  return NextResponse.json({ ok: true, request: data }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const auth = await signedIn(request);
+  if ("response" in auth) return auth.response;
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return NextResponse.json({ ok: false, error: "Invalid request body." }, { status: 400 }); }
+  const requestId = typeof body.requestId === "string" ? body.requestId : "";
+  const action = body.action;
+  if (!UUID_RE.test(requestId) || !["approve", "decline", "cancel"].includes(String(action))) {
+    return NextResponse.json({ ok: false, error: "Choose a valid request and action." }, { status: 400 });
+  }
+  const { data: row, error: readError } = await auth.db.from("trc_game_private_room_requests")
+    .select("id,host_user_id,requester_user_id,status,expires_at")
+    .eq("id", requestId).maybeSingle();
+  if (readError || !row) return NextResponse.json({ ok: false, error: "Private-room request not found." }, { status: 404 });
+  if (row.status !== "pending") return NextResponse.json({ ok: false, error: "This request has already been decided." }, { status: 409 });
+  if (Date.parse(String(row.expires_at)) <= Date.now()) {
+    await auth.db.from("trc_game_private_room_requests").update({ status: "expired", decided_at: new Date().toISOString() }).eq("id", requestId).eq("status", "pending");
+    return NextResponse.json({ ok: false, error: "The private room has expired." }, { status: 410 });
+  }
+
+  const hostAction = action === "approve" || action === "decline";
+  if (hostAction && row.host_user_id !== auth.userId) return NextResponse.json({ ok: false, error: "Only the room host can decide this request." }, { status: 403 });
+  if (action === "cancel" && row.requester_user_id !== auth.userId) return NextResponse.json({ ok: false, error: "Only the requester can cancel this request." }, { status: 403 });
+
+  const status = action === "approve" ? "approved" : action === "decline" ? "declined" : "cancelled";
+  const { data, error } = await auth.db.from("trc_game_private_room_requests")
+    .update({ status, decided_at: new Date().toISOString() })
+    .eq("id", requestId).eq("status", "pending")
+    .select("id,status,decided_at").maybeSingle();
+  if (error || !data) return NextResponse.json({ ok: false, error: "This request changed before the action completed. Refresh and try again." }, { status: 409 });
+  return NextResponse.json({ ok: true, request: data });
+}
