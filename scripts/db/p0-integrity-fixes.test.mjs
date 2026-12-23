@@ -169,7 +169,7 @@ try {
   }
   pass(
     "D1.1 user_sells rejects Ordinary-only seller",
-    ordOnlyErr.includes("withdrawable_prize") || ordOnlyErr.includes("insufficient balance"),
+    ordOnlyErr.includes("withdrawable_prize") || ordOnlyErr.includes("withdrawable prize balance") || ordOnlyErr.includes("insufficient balance"),
     `error="${ordOnlyErr}"`
   );
 
