@@ -46,7 +46,11 @@ set search_path = ''
 as $function$
   select
     public.trc_get_player_profile_card(p.id)
-    || jsonb_build_object('is_destiny_helper', coalesce(p.is_destiny_helper, false))
+    || jsonb_build_object(
+      'is_destiny_helper', coalesce(p.is_destiny_helper, false),
+      'discoverable', coalesce((p.privacy_settings ->> 'discoverable')::boolean, true),
+      'allow_dm_requests', coalesce((p.privacy_settings ->> 'allow_dm_requests')::boolean, true)
+    )
   from public.profiles p
   where p.id = (select auth.uid())
      or coalesce(p.privacy_settings ->> 'discoverable', 'true') <> 'false'
@@ -131,6 +135,77 @@ grant execute on function public.trc_list_birthday_profiles() to authenticated;
 
 comment on function public.trc_list_birthday_profiles() is
   'Returns the caller''s birthday and other members'' birthdays only when those members explicitly opt in.';
+
+-- Referral metrics are private profile fields. Expose only the minimal leaderboard
+-- and the caller's own invite list through authenticated RPCs.
+create or replace function public.trc_list_referral_leaderboard()
+returns setof jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required'
+      using errcode = '42501';
+  end if;
+
+  return query
+    select jsonb_build_object(
+      'id', p.id,
+      'username', p.username,
+      'display_name', p.display_name,
+      'avatar_url', p.avatar_url,
+      'role', p.role,
+      'is_verified', p.is_verified,
+      'referrals_count', p.referrals_count
+    )
+    from public.profiles p
+    where p.referrals_count > 0
+      and not coalesce(p.hide_from_leaderboards, false)
+    order by p.referrals_count desc, p.created_at asc
+    limit 15;
+end;
+$function$;
+
+revoke all on function public.trc_list_referral_leaderboard() from public, anon;
+grant execute on function public.trc_list_referral_leaderboard() to authenticated;
+
+create or replace function public.trc_list_my_referrals()
+returns setof jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required'
+      using errcode = '42501';
+  end if;
+
+  return query
+    select jsonb_build_object(
+      'id', p.id,
+      'username', p.username,
+      'display_name', p.display_name,
+      'avatar_url', p.avatar_url,
+      'created_at', p.created_at
+    )
+    from public.profiles p
+    where p.referred_by = v_user_id
+    order by p.created_at desc
+    limit 25;
+end;
+$function$;
+
+revoke all on function public.trc_list_my_referrals() from public, anon;
+grant execute on function public.trc_list_my_referrals() to authenticated;
 
 -- Birthday discovery is authenticated and opt-in for all members except the caller,
 -- who can always see their own birthday. No other profile columns are returned.
