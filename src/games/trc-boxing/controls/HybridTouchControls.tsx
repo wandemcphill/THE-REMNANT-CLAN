@@ -7,13 +7,13 @@ import type { AttackActionKey } from "../combat/BoxingMatchEngine";
 
 interface HybridTouchControlsProps {
   movementAssist: boolean;
-  hasTechnique: boolean;
+  techniqueLabels: string[];
   onMove: (x: number, z: number) => void;
   onAction: (action: AttackActionKey) => void;
   onGuardChange: (held: boolean) => void;
   onBodyGuardChange: (held: boolean) => void;
   onDodge: () => void;
-  onTechnique: () => void;
+  onTechnique: (slot: number) => void;
   onToggleAssist: () => void;
 }
 
@@ -27,7 +27,7 @@ interface ActivePointer {
 
 export function HybridTouchControls({
   movementAssist,
-  hasTechnique,
+  techniqueLabels,
   onMove,
   onAction,
   onGuardChange,
@@ -42,6 +42,7 @@ export function HybridTouchControls({
   const bodyGuardPointer = useRef<number | null>(null);
   const nextHand = useRef<PunchHand>("lead");
   const [stickOffset, setStickOffset] = useState({ x: 0, y: 0 });
+  const [techniqueIndex, setTechniqueIndex] = useState(0);
 
   const updateStick = (event: ReactPointerEvent<HTMLDivElement>) => {
     const active = joystickPointer.current;
@@ -212,14 +213,17 @@ export function HybridTouchControls({
           >
             SLIP
           </button>
-          {hasTechnique && (
+          {techniqueLabels.length > 0 && (
             <button
               type="button"
-              onClick={onTechnique}
+              onClick={() => {
+              onTechnique(techniqueIndex);
+              setTechniqueIndex((current) => (current + 1) % techniqueLabels.length);
+            }}
               data-testid="boxing-gesture-technique"
               className="min-h-9 rounded-lg border border-amber-300/40 bg-amber-950/85 px-2.5 text-[9px] font-black text-amber-200 shadow-lg active:bg-amber-600 active:text-slate-950"
             >
-              SKILL
+              {techniqueLabels[techniqueIndex] ?? "SKILL"}
             </button>
           )}
           <button
