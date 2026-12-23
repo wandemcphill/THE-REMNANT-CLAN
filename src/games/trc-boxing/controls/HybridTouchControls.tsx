@@ -164,7 +164,7 @@ export function HybridTouchControls({
       style={{ touchAction: "none", userSelect: "none" }}
     >
       <div
-        className="pointer-events-auto relative h-[104px] w-[104px] shrink-0 rounded-full border border-white/25 bg-slate-950/55 shadow-xl backdrop-blur-sm"
+        className="pointer-events-auto relative h-[88px] w-[88px] shrink-0 rounded-full border border-white/25 bg-slate-950/55 shadow-xl backdrop-blur-sm"
         aria-label="Movement joystick"
         data-testid="boxing-movement-stick"
         onPointerDown={beginStick}
@@ -174,9 +174,9 @@ export function HybridTouchControls({
         onLostPointerCapture={endStick}
         style={{ touchAction: "none" }}
       >
-        <div className="absolute inset-3 rounded-full border border-white/10" />
+        <div className="absolute inset-2 rounded-full border border-white/10" />
         <div
-          className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-amber-300/70 bg-amber-500/80 shadow-lg"
+          className="absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-amber-300/70 bg-amber-500/80 shadow-lg"
           style={{
             transform: `translate(-50%, -50%) translate(${stickOffset.x}px, ${stickOffset.y}px)`,
           }}
@@ -184,8 +184,8 @@ export function HybridTouchControls({
         <span className="absolute bottom-1 left-0 right-0 text-center text-[8px] font-black tracking-wider text-white/70">MOVE</span>
       </div>
 
-      <div className="pointer-events-auto flex min-w-0 flex-1 flex-col items-center gap-1.5">
-        <div className="flex gap-1.5">
+      <div className="pointer-events-auto flex min-w-0 flex-1 flex-col items-center gap-1">
+        <div className="flex gap-1">
           <button
             type="button"
             aria-label="Hold head guard"
@@ -194,7 +194,7 @@ export function HybridTouchControls({
             onPointerUp={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
             onPointerCancel={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
             onLostPointerCapture={(event) => releaseButton(event, onGuardChange, headGuardPointer)}
-            className="min-h-10 min-w-[58px] rounded-xl border border-sky-300/50 bg-sky-950/80 px-2 text-[9px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
+            className="min-h-9 min-w-[45px] rounded-lg border border-sky-300/50 bg-sky-950/80 px-1.5 text-[8px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
             style={{ touchAction: "none" }}
           >
             GUARD
@@ -207,18 +207,18 @@ export function HybridTouchControls({
             onPointerUp={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
             onPointerCancel={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
             onLostPointerCapture={(event) => releaseButton(event, onBodyGuardChange, bodyGuardPointer)}
-            className="min-h-10 min-w-[58px] rounded-xl border border-sky-300/40 bg-sky-950/75 px-2 text-[9px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
+            className="min-h-9 min-w-[45px] rounded-lg border border-sky-300/40 bg-sky-950/75 px-1.5 text-[8px] font-black text-sky-100 shadow-lg active:bg-sky-500 active:text-slate-950"
             style={{ touchAction: "none" }}
           >
             BODY
           </button>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex max-w-[130px] flex-wrap justify-center gap-1">
           <button
             type="button"
-            onClick={onDodge}
+            onClick={onDodge
             data-testid="boxing-gesture-dodge"
-            className="min-h-9 rounded-lg border border-slate-300/20 bg-slate-950/75 px-2.5 text-[9px] font-black text-white shadow-lg active:bg-slate-700"
+            className="min-h-8 min-w-[40px] rounded-lg border border-slate-300/20 bg-slate-950/75 px-1.5 text-[8px] font-black text-white shadow-lg active:bg-slate-700"
           >
             SLIP
           </button>
@@ -230,9 +230,10 @@ export function HybridTouchControls({
                 setTechniqueIndex((current) => (current + 1) % techniqueLabels.length);
               }}
               data-testid="boxing-gesture-technique"
-              className="min-h-9 rounded-lg border border-amber-300/40 bg-amber-950/85 px-2.5 text-[9px] font-black text-amber-200 shadow-lg active:bg-amber-600 active:text-slate-950"
+              aria-label={`Use ${techniqueLabels[techniqueIndex] ?? "equipped technique"}`}
+              className="min-h-8 min-w-[40px] max-w-[66px] truncate rounded-lg border border-amber-300/40 bg-amber-950/85 px-1.5 text-[8px] font-black text-amber-200 shadow-lg active:bg-amber-600 active:text-slate-950"
             >
-              {techniqueLabels[techniqueIndex] ?? "SKILL"}
+              SKILL {techniqueIndex + 1}
             </button>
           )}
           <button
@@ -240,7 +241,7 @@ export function HybridTouchControls({
             onClick={onToggleAssist}
             aria-pressed={movementAssist}
             data-testid="boxing-gesture-assist"
-            className={`min-h-9 rounded-lg border px-2 text-[9px] font-black shadow-lg ${movementAssist ? "border-emerald-300/50 bg-emerald-950/85 text-emerald-200" : "border-slate-300/20 bg-slate-950/75 text-slate-300"}`}
+            className={`min-h-8 min-w-[40px] rounded-lg border px-1.5 text-[8px] font-black shadow-lg ${movementAssist ? "border-emerald-300/50 bg-emerald-950/85 text-emerald-200" : "border-slate-300/20 bg-slate-950/75 text-slate-300"}`}
           >
             AUTO {movementAssist ? "ON" : "OFF"}
           </button>
@@ -248,7 +249,7 @@ export function HybridTouchControls({
       </div>
 
       <div
-        className="pointer-events-auto flex h-[104px] w-[112px] shrink-0 flex-col items-center justify-center rounded-2xl border border-rose-300/40 bg-rose-950/70 shadow-xl backdrop-blur-sm"
+        className="pointer-events-auto flex h-[88px] w-[96px] shrink-0 flex-col items-center justify-center rounded-2xl border border-rose-300/40 bg-rose-950/70 shadow-xl backdrop-blur-sm"
         aria-label="Punch gesture pad"
         data-testid="boxing-punch-gesture-pad"
         onPointerDown={beginGesture}
@@ -258,7 +259,7 @@ export function HybridTouchControls({
         onContextMenu={(event) => event.preventDefault()}
         style={{ touchAction: "none" }}
       >
-        <span className="text-[10px] font-black tracking-wider text-white">PUNCH</span>
+        <span className="text-[9px] font-black tracking-wider text-white">PUNCH</span>
         <span className="mt-1 text-center text-[8px] font-semibold leading-3 text-rose-100/80">Tap: jab / cross</span>
         <span className="text-center text-[8px] font-semibold leading-3 text-rose-100/80">Swipe: hooks / uppercuts</span>
         <span className="text-center text-[8px] font-semibold leading-3 text-rose-100/80">Down: body · Hold: power</span>
