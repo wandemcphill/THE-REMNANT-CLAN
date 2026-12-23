@@ -34,6 +34,7 @@ const VAULT_PREFIXES = [
   "/wallet",
   "/marketplace",
   "/raffle",
+  "/active-giveaways",
   "/ajo",
   "/rooms",
   "/trader",
@@ -167,6 +168,7 @@ export const VAULT_RAIL_LINKS: readonly NavLinkSpec[] = [
     matchPrefixes: ["/marketplace", "/coins"],
   },
   { href: "/raffle", label: "Weekly Raffle", matchPrefixes: ["/raffle"] },
+  { href: "/active-giveaways", label: "Active Giveaways & Raffles", matchPrefixes: ["/active-giveaways"] },
   { href: "/ajo", label: "Ajo / Isusu", matchPrefixes: ["/ajo", "/rooms"] },
   { href: "/wallet", label: "My Wallet", matchPrefixes: ["/wallet"], exact: true },
   { href: "/wallet/claim", label: "Daily Free Coins", matchPrefixes: ["/wallet/claim"] },
@@ -209,4 +211,4 @@ export function isNavLinkActive(pathname: string, item: NavLinkSpec): boolean {
  * Browser-safe inline resolver snippet mirrored inside RootLayout's pre-hydration
  * script so direct loads on /live or /wallet never flash the wrong color world.
  */
-export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/property-tycoon","/ludo","/games/trc-quiz-arena","/games/whot-arena","/games/scrabble","/games/checkers","/penalty-clash","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/ajo","/rooms","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;
+export const PREHYDRATION_WORLD_SCRIPT = `(function(){try{var p=window.location.pathname||"/";var w="clan";if(p==="/admin"||p.indexOf("/admin/")===0)w="ops";else if(["/live","/chase","/arena","/property-tycoon","/ludo","/games/trc-quiz-arena","/games/whot-arena","/games/scrabble","/games/checkers","/penalty-clash","/leaderboards","/challenge","/battles","/quizzes","/giveaways","/missions","/recap"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="stage";else if(["/wallet","/marketplace","/raffle","/active-giveaways","/ajo","/rooms","/trader","/traders","/referrals","/coins","/cashout","/campaigns"].some(function(x){return p===x||p.indexOf(x+"/")===0;}))w="vault";document.documentElement.setAttribute("data-world",w);var a=localStorage.getItem("trc-appearance");if(a==="auto"||a==="dark"||a==="obsidian"){document.documentElement.setAttribute("data-appearance",a);}else{var legacy=localStorage.getItem("trc-theme");if(legacy==="sovereign-obsidian")document.documentElement.setAttribute("data-appearance","auto");}}catch(e){}})();`;
