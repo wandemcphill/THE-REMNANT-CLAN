@@ -147,6 +147,75 @@ describe('forfeit', () => {
   });
 });
 
+describe('finish-out when the market is exhausted', () => {
+  it('passes instead of ranking remaining hand points, then awards the win to the player who clears their hand', () => {
+    const state = make(2, ENTROPY_A);
+    const active = state.players[state.activePlayerIndex];
+    const next = state.players[(state.activePlayerIndex + 1) % state.players.length];
+    const topCard = state.discardPile[state.discardPile.length - 1];
+    const allCards = [
+      ...state.players.flatMap((player) => player.hand),
+      ...state.drawPile,
+      ...state.discardPile,
+    ];
+    const cannotPlay = allCards.find((card) =>
+      card.id !== topCard.id &&
+      !card.isWhot &&
+      card.shape !== state.activeShape &&
+      card.number !== state.activeNumber
+    );
+    const canPlay = allCards.find((card) =>
+      card.id !== topCard.id &&
+      card.id !== cannotPlay?.id &&
+      !card.isWhot &&
+      (card.shape === state.activeShape || card.number === state.activeNumber)
+    );
+    expect(cannotPlay).toBeTruthy();
+    expect(canPlay).toBeTruthy();
+
+    active.hand = [cannotPlay!];
+    next.hand = [canPlay!];
+    state.drawPile = [];
+    state.discardPile = [topCard];
+    state.pendingPenalty = { type: 'none', accumulatedCards: 0, sourcePlayerId: null, stackDepth: 0 };
+
+    const passed = applyPlayerAction(state, { type: 'draw_card', playerId: active.id });
+    expect(passed.phase).toBe('playing');
+    expect(passed.matchWinnerId).toBeNull();
+    expect(passed.events.some((event) => event.type === 'RoundEnded')).toBe(false);
+    expect(passed.activePlayerIndex).toBe(state.players.indexOf(next));
+    expect(getLegalMoves(passed, next.id).canDraw).toBe(false);
+
+    const finished = applyPlayerAction(passed, { type: 'play_card', playerId: next.id, cardId: canPlay!.id });
+    expect(finished.phase).toBe('match_over');
+    expect(finished.matchWinnerId).toBe(next.id);
+    expect(finished.events.some((event) => event.type === 'RoundEnded' && event.payload.reason === 'check_up')).toBe(true);
+    expect(finished.events.some((event) => event.type === 'RoundEnded' && event.payload.reason === 'market_exhausted')).toBe(false);
+  });
+
+  it('resolves an undrawable penalty by passing the turn, not by counting cards', () => {
+    const state = make(2, ENTROPY_A);
+    const active = state.players[state.activePlayerIndex];
+    const topCard = state.discardPile[state.discardPile.length - 1];
+    state.drawPile = [];
+    state.discardPile = [topCard];
+    state.pendingPenalty = {
+      type: 'pick_two',
+      accumulatedCards: 2,
+      sourcePlayerId: state.players[1].id,
+      stackDepth: 1,
+    };
+
+    const next = applyPlayerAction(state, { type: 'draw_card', playerId: active.id });
+    expect(next.phase).toBe('playing');
+    expect(next.matchWinnerId).toBeNull();
+    expect(next.roundWinnerId).toBeNull();
+    expect(next.pendingPenalty.type).toBe('none');
+    expect(next.activePlayerIndex).not.toBe(state.activePlayerIndex);
+    expect(next.events.some((event) => event.type === 'RoundEnded')).toBe(false);
+  });
+});
+
 describe('fixed 10% commission', () => {
   it('is 1000 bps and pays out exactly the pool, never minting', () => {
     expect(MANDATORY_HOUSE_COMMISSION_BPS).toBe(1000);
