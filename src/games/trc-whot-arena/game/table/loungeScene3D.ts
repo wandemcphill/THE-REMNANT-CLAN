@@ -663,10 +663,10 @@ export class WhotLoungeScene3D {
   private buildIdleTitleShowcase(): void {
     // Same four Ara characters the title table settles on, so the first seats are not a throwaway cast.
     const demoSeats = [
-      { id: 't0', avatarId: 'modern_female_young' },
-      { id: 't1', avatarId: 'yoruba_male_adewale' },
-      { id: 't2', avatarId: 'yoruba_female_funmilayo' },
-      { id: 't3', avatarId: 'hausa_male_ibrahim' },
+      { id: 't0', avatarId: 'modern_female_young', displayName: 'Lounge guest 1', kind: 'computer' },
+      { id: 't1', avatarId: 'yoruba_male_adewale', displayName: 'Lounge guest 2', kind: 'computer' },
+      { id: 't2', avatarId: 'yoruba_female_funmilayo', displayName: 'Lounge guest 3', kind: 'computer' },
+      { id: 't3', avatarId: 'hausa_male_ibrahim', displayName: 'Lounge guest 4', kind: 'computer' },
     ];
     preloadNigerianAvatars(demoSeats.map((s) => getAvatarById(s.avatarId)));
     this.rebuildSeats(demoSeats, 0);
