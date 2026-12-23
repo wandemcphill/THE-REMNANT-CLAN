@@ -188,7 +188,7 @@ export function WhotTable2D({
         <div className="absolute bottom-2 left-1/2 z-0 -translate-x-1/2 text-[9px] font-bold tracking-[0.35em] text-emerald-100/20 sm:bottom-4">
           THE REMNANT CLAN
         </div>
-        <div className="absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/35 px-3 py-1 text-[10px] text-white/75 sm:top-4">
+        <div className="absolute bottom-3 left-3 z-20 rounded-full border border-white/10 bg-black/35 px-3 py-1 text-[10px] text-white/75">
           {spectator ? "SPECTATING" : active?.id === localPlayerId ? "YOUR TURN" : (active?.username ? "@" + active.username : active?.displayName ?? "Waiting")}
         </div>
       </div>
