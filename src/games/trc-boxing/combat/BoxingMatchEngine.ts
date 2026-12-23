@@ -130,6 +130,7 @@ interface FighterSim {
   attrs: FighterSubAttributes;
   pos: THREE.Vector3;
   velocity: THREE.Vector3;
+  impactVelocity: THREE.Vector3;
   yaw: number;
   hp: number;
   stamina: number;
@@ -239,6 +240,7 @@ export class BoxingMatchEngine {
       attrs: playerAttrs,
       pos: new THREE.Vector3(-0.45, params.ringSurfaceY, 0.45),
       velocity: new THREE.Vector3(),
+      impactVelocity: new THREE.Vector3(),
       yaw: 0,
       hp: 100,
       stamina: 100,
@@ -275,6 +277,7 @@ export class BoxingMatchEngine {
       attrs: cpuAttrs,
       pos: new THREE.Vector3(0.45, params.ringSurfaceY, -0.45),
       velocity: new THREE.Vector3(),
+      impactVelocity: new THREE.Vector3(),
       yaw: Math.PI,
       hp: 100,
       stamina: 100,
@@ -830,9 +833,9 @@ export class BoxingMatchEngine {
     const direction = new THREE.Vector3().subVectors(defender.pos, attacker.pos).setY(0);
     if (direction.lengthSq() < 1e-4) return;
     direction.normalize();
-    defender.velocity.addScaledVector(direction, strength);
+    defender.impactVelocity.addScaledVector(direction, strength);
     const maxSpeed = 2.8;
-    if (defender.velocity.length() > maxSpeed) defender.velocity.setLength(maxSpeed);
+    if (defender.impactVelocity.length() > maxSpeed) defender.impactVelocity.setLength(maxSpeed);
   }
   private resolveActiveStrike(): void {
     const s = this.activeStrike;
@@ -1263,6 +1266,8 @@ export class BoxingMatchEngine {
     cpu.velocity.lerp(desiredVelocity, 1 - Math.exp(-12 * dt));
     cpu.velocity.y = 0;
     cpu.pos.addScaledVector(cpu.velocity, dt);
+    cpu.pos.addScaledVector(cpu.impactVelocity, dt);
+    cpu.impactVelocity.multiplyScalar(Math.exp(-5.5 * dt));
     this.clampToRing(cpu.pos);
 
     if (!isBusy && this.simTime >= cpu.lockedAnimUntil) {
@@ -1312,6 +1317,8 @@ export class BoxingMatchEngine {
     p.velocity.lerp(desiredVelocity, response);
     p.velocity.y = 0;
     p.pos.addScaledVector(p.velocity, dt);
+    p.pos.addScaledVector(p.impactVelocity, dt);
+    p.impactVelocity.multiplyScalar(Math.exp(-5.5 * dt));
 
     // Resolve body-to-body spacing while preserving continuous movement.
     const separation = new THREE.Vector3().subVectors(c.pos, p.pos);
@@ -1406,6 +1413,7 @@ export class BoxingMatchEngine {
           sim.guard = 100;
           sim.pos.set(sim.side === "player" ? -0.45 : 0.45, this.ringSurfaceY, sim.side === "player" ? 0.45 : -0.45);
           sim.velocity.set(0, 0, 0);
+          sim.impactVelocity.set(0, 0, 0);
         }
         this.phase = "fighting";
         this.bannerText = `ROUND ${this.round} — BOX!`;
