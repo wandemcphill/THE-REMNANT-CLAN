@@ -8,7 +8,6 @@ import {
   Coins,
   ShieldCheck,
   Upload,
-  CheckCircle2,
   Clock,
   Copy,
   Check,
@@ -52,12 +51,10 @@ export function CashoutHubClient({
   currentUser,
   settings,
   myRequests: initialRequests,
-  stats,
 }: {
-  currentUser: Profile | null;
+  currentUser: Pick<Profile, "id" | "username" | "tiktok_handle"> | null;
   settings: CashoutSettings;
   myRequests: CoinCashoutRequest[];
-  stats: { completed_payouts: number; total_coins_converted: number };
 }) {
   const router = useRouter();
   const [requests, setRequests] = useState<CoinCashoutRequest[]>(initialRequests);
@@ -340,14 +337,6 @@ export function CashoutHubClient({
                   }`}
                 />
                 Desk {settings.is_desk_open ? "OPEN" : "CLOSED"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-zinc-300">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                {stats.completed_payouts.toLocaleString()} payouts completed
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-zinc-300">
-                <Coins className="h-3.5 w-3.5 text-amber-300" />
-                {stats.total_coins_converted.toLocaleString()} coins converted
               </span>
             </div>
           </div>
