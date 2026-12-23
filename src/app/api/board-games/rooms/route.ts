@@ -68,6 +68,9 @@ export async function POST(request: Request) {
       formula: formulaOf(body.formula),
       ratingMin: num(body.ratingMin) ?? null,
       ratingMax: num(body.ratingMax) ?? null,
+      termsAccepted: bool(body.termsAccepted),
+      rentalDurationHours: num(body.rentalDurationHours) === 48 ? 48 : 24,
+      rentalTermsAccepted: bool(body.rentalTermsAccepted),
     };
     return respond(await rt.games.createRoom(user.userId, input));
   });
