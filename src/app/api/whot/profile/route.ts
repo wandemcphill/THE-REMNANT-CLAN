@@ -1,21 +1,24 @@
 import { NextResponse } from "next/server";
-import { readJson, respond, str, withWhot } from "@/lib/whot/http";
+import { readJson, respond, str, withWhot, publicIdentitiesOf } from "@/lib/whot/http";
 
 export const runtime = "nodejs";
 
 /** The signed-in player's preferences, stats, saved rulesets and (if any) live match to resume. */
 export async function GET(request: Request) {
   return withWhot(request, {}, async (rt, user) => {
-    const [prefs, stats, rulesets, active] = await Promise.all([
+    const [prefs, stats, rulesets, active, identity] = await Promise.all([
       rt.profile.getPreferences(user.userId),
       rt.profile.stats(user.userId),
       rt.profile.listRulesets(user.userId),
       rt.matches.activeMatchFor(user.userId),
+      publicIdentitiesOf([user.userId]).then((rows) => rows[0] ?? null),
     ]);
     return NextResponse.json({
       ok: true,
       userId: user.userId,
-      displayName: (await rt.nameOf(user.userId)) ?? "Player",
+      displayName: identity?.displayName ?? (await rt.nameOf(user.userId)) ?? "Player",
+      username: identity?.username ?? null,
+      profilePhotoUrl: identity?.profilePhotoUrl ?? null,
       ...prefs,
       stats,
       rulesets: rulesets.map((r) => ({ id: r.id, name: r.name, ruleset: r.ruleset, createdAt: r.createdAt })),
