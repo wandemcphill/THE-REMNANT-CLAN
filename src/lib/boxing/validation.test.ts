@@ -65,6 +65,25 @@ describe("boxing match submission evidence validation", () => {
     expect(parsed).toMatchObject({ ok: false });
   });
 
+  it("accepts a knockout loss when the round records the knockdown suffered", () => {
+    const parsed = validateRecordMatchInput({
+      ...validDecision,
+      outcome: "loss",
+      method: "KO",
+      knockdownsSuffered: 1,
+      judgeScores: ["9-10", "9-10", "9-10"],
+      rounds: [
+        {
+          ...validDecision.rounds[0],
+          fighterPoints: 9,
+          opponentPoints: 10,
+          opponentKnockdowns: 1,
+        },
+      ],
+    });
+    expect(parsed.ok).toBe(true);
+  });
+
   it("rejects match-level knockdown totals that disagree with round records", () => {
     const parsed = validateRecordMatchInput({
       ...validDecision,
