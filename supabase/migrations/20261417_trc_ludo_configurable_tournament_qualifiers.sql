@@ -40,3 +40,12 @@ alter table public.trc_ludo_tournament_tables
 alter table public.trc_ludo_tournament_tables
   add constraint trc_ludo_tournament_tables_qualifier_count_check
     check (cardinality(qualifier_user_ids) <= cardinality(player_ids));
+
+-- The original entry-slot check capped brackets at 32; the existing 36-player
+-- rollout expanded tournament size but also needs the registration slot range.
+alter table public.trc_ludo_tournament_entries
+  drop constraint if exists trc_ludo_tournament_entries_slot_check;
+
+alter table public.trc_ludo_tournament_entries
+  add constraint trc_ludo_tournament_entries_slot_check
+    check (slot between 1 and 36);
