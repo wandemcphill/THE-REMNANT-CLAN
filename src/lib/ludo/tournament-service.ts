@@ -263,7 +263,8 @@ export class LudoTournamentService {
     }
     const plan = planBracket(t.size, t.tableSize, t.qualifiersPerTable, t.finalTableSize);
     const deadline = now + settings.tournamentReadyGraceSeconds * 1000;
-    const tables: TournamentTableRecord[] = plan.map((p) => {
+    const initialPlan = t.progressionVersion === 1 ? plan.filter((p) => p.roundNumber === 1) : plan;
+    const tables: TournamentTableRecord[] = initialPlan.map((p) => {
       const first = p.roundNumber === 1;
       const start = plan.filter((x) => x.roundNumber === 1).slice(0, p.tableNumber - 1).reduce((sum, x) => sum + x.seatsExpected, 0);
       return {
@@ -418,8 +419,103 @@ export class LudoTournamentService {
     await this.advance(table.tournamentId);
   }
 
-  /** Fills next-round tables from each completed heat’s verified qualifiers, or crowns the final winner. */
+  /** Dispatch legacy pre-generated brackets separately from new round-by-round tournaments. */
   private async advance(tournamentId: string): Promise<void> {
+    const tournament = await this.store.getTournament(tournamentId);
+    if (!tournament || tournament.status !== "live") return;
+    if (tournament.progressionVersion === 0) return this.advanceLegacy(tournamentId);
+    return this.advanceDynamic(tournament);
+  }
+
+  /** Build the next round from actual verified qualifiers, not the planned full-field count. */
+  private async advanceDynamic(tournament: TournamentRecord): Promise<void> {
+    const tables = await this.store.listTables(tournament.id);
+    const currentRound = tables.filter((table) => table.roundNumber === tournament.currentRound);
+    if (currentRound.length === 0 || currentRound.some((table) => table.status !== "completed")) return;
+
+    const finalTable = currentRound.find((table) => table.isFinal);
+    if (finalTable) {
+      return this.finish(tournament, finalTable.qualifierUserIds?.[0] ?? finalTable.winnerUserId);
+    }
+
+    const qualified = currentRound.flatMap((table) =>
+      (table.qualifierUserIds ?? []).filter((id) => table.playerIds.includes(id))
+    );
+    const entrants = [...new Set(qualified)];
+    if (entrants.length === 0) return this.finish(tournament, null);
+    if (entrants.length === 1) return this.finish(tournament, entrants[0]);
+
+    const settings = await this.deps.matches.settings();
+    const now = this.now();
+    const nextRound = tournament.currentRound + 1;
+    const deadline = now + settings.tournamentReadyGraceSeconds * 1000;
+    const shuffled = seededShuffle(entrants, "ludo-tournament-round:" + tournament.id + ":" + nextRound);
+    const nextTables: TournamentTableRecord[] = [];
+
+    if (entrants.length <= tournament.finalTableSize) {
+      nextTables.push({
+        id: randomUUID(),
+        tournamentId: tournament.id,
+        roundNumber: nextRound,
+        tableNumber: 1,
+        label: "Final",
+        isFinal: true,
+        playerIds: shuffled,
+        seatsExpected: shuffled.length,
+        matchId: null,
+        status: "ready",
+        winnerUserId: null,
+        qualifierUserIds: [],
+        readyDeadlineAtMs: deadline,
+        createdAtMs: now,
+      });
+    } else {
+      const plan = planBracketForEntrants(entrants.length, tournament.tableSize, tournament.qualifiersPerTable, tournament.finalTableSize);
+      const firstStage = plan.filter((table) => table.roundNumber === 1 && !table.isFinal);
+      let cursor = 0;
+      for (const planned of firstStage) {
+        const assigned = shuffled.slice(cursor, cursor + planned.seatsExpected);
+        cursor += planned.seatsExpected;
+        if (assigned.length === 0) continue;
+        const isBye = assigned.length === 1;
+        const tableNumber = nextTables.length + 1;
+        nextTables.push({
+          id: randomUUID(),
+          tournamentId: tournament.id,
+          roundNumber: nextRound,
+          tableNumber,
+          label: isBye ? "Round " + nextRound + " · Bye " + tableNumber : "Round " + nextRound + " · Table " + tableNumber,
+          isFinal: false,
+          playerIds: assigned,
+          seatsExpected: assigned.length,
+          matchId: null,
+          status: isBye ? "completed" : "ready",
+          winnerUserId: isBye ? assigned[0] : null,
+          qualifierUserIds: isBye ? assigned : [],
+          readyDeadlineAtMs: isBye ? null : deadline,
+          createdAtMs: now,
+        });
+      }
+    }
+
+    if (nextTables.length === 0) return this.finish(tournament, null);
+    try {
+      await this.store.insertTables(nextTables);
+    } catch (error) {
+      // Concurrent completion hooks can attempt the same deterministic next round; only one insert wins.
+      if (error instanceof DuplicateKeyError) return;
+      throw error;
+    }
+    await this.store.updateTournament(tournament.id, { currentRound: nextRound });
+    for (const table of nextTables) {
+      if (table.status !== "ready") continue;
+      for (const id of table.playerIds) {
+        await this.store.updateEntry(tournament.id, id, { readyAtMs: null, status: "active" });
+      }
+    }
+  }
+  /** Compatibility path for tournaments launched before round-by-round bracket generation. */
+  private async advanceLegacy(tournamentId: string): Promise<void> {
     const t = await this.store.getTournament(tournamentId);
     if (!t || t.status !== "live") return;
     const plan = planBracket(t.size, t.tableSize, t.qualifiersPerTable, t.finalTableSize);
