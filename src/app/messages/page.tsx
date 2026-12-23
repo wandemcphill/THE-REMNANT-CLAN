@@ -309,7 +309,7 @@ export default async function MessagesPage({
 
       // Ordinary member social contacts directory (strictly role = 'member', never protected roles,
       // and honoring discoverable / allow_dm_requests / block boundaries).
-      if (myRole === "member") {
+      if (myRole === "member" && currentUser) {
         const { data: blocksRaw } = await supabase
           .from("trc_dm_blocks")
           .select("blocker_user_id, blocked_user_id")
