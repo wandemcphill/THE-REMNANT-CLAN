@@ -398,6 +398,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         KeyU: "uppercut_right",
         KeyB: "body_hook_left",
         KeyN: "body_hook_right",
+        KeyH: "power_punch",
         KeyQ: "slip_left",
         KeyE: "slip_right",
         ShiftLeft: "bob_weave",
