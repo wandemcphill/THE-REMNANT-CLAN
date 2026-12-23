@@ -373,12 +373,18 @@ describe("rooms, spectating and waiting list", () => {
     const [host, p2] = [newUser(1000), newUser(1000)];
     await enablePaid(host, p2);
     const funded = store.ledger.total();
-    const created = await rt.rooms.createRoom(host, { title: "High table", visibility: "public", maxPlayers: 2, minPlayers: 2, stake: 500 });
+    const createdWithoutTerms = await rt.rooms.createRoom(host, { title: "High table", visibility: "public", maxPlayers: 2, minPlayers: 2, stake: 500 });
+    expect(createdWithoutTerms.ok).toBe(false);
+    if (!createdWithoutTerms.ok) expect(createdWithoutTerms.code).toBe("TERMS_REQUIRED");
+    const created = await rt.rooms.createRoom(host, { title: "High table", visibility: "public", maxPlayers: 2, minPlayers: 2, stake: 500, termsAccepted: true });
     if (!created.ok) throw new Error(created.message);
     const prize = created.room.prize;
     expect(prize).toBeTruthy();
     expect(prize!.houseCommissionAmount).toBe(100);
-    await rt.rooms.join(created.room.id, p2, {});
+    const joinWithoutTerms = await rt.rooms.join(created.room.id, p2, {});
+    expect(joinWithoutTerms.ok).toBe(false);
+    if (!joinWithoutTerms.ok) expect(joinWithoutTerms.code).toBe("TERMS_REQUIRED");
+    await rt.rooms.join(created.room.id, p2, { termsAccepted: true });
     expect(store.ledger.balance(ESCROW_ACCOUNT)).toBe(1000);
     const cancelled = await rt.rooms.cancel(created.room.id, host);
     expect(cancelled.ok).toBe(true);
@@ -389,6 +395,32 @@ describe("rooms, spectating and waiting list", () => {
 });
 
 describe("tournaments", () => {
+  it("requires a paid tournament entrant to confirm their contribution before escrow", async () => {
+    const organiser = newUser(1000);
+    const entrant = newUser(1000);
+    await enablePaid(organiser, entrant);
+    const funded = store.ledger.total();
+    const created = await rt.tournaments.create(organiser, {
+      name: "Paid Night Cup",
+      size: 4,
+      minPlayers: 4,
+      stake: 500,
+      startsAt: clock.t + 3_600_000,
+    });
+    if (!created.ok) throw new Error(created.message);
+
+    const denied = await rt.tournaments.register(created.tournament.id, entrant);
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.code).toBe("TERMS_REQUIRED");
+    expect(store.ledger.wallet(entrant)).toBe(1000);
+    expect(store.ledger.total()).toBe(funded);
+
+    const accepted = await rt.tournaments.register(created.tournament.id, entrant, { termsAccepted: true });
+    expect(accepted.ok).toBe(true);
+    expect(store.ledger.wallet(entrant)).toBe(500);
+    expect(store.ledger.balance(ESCROW_ACCOUNT)).toBe(500);
+  });
+
   it("runs a 4-player free knockout from registration to a verified champion", async () => {
     const users = [newUser(), newUser(), newUser(), newUser()];
     const created = await rt.tournaments.create(users[0], { name: "Night Cup", size: 4, minPlayers: 4, stake: 0, startsAt: clock.t + 3_600_000 });
@@ -486,5 +518,48 @@ describe("custom rulesets and profile", () => {
     expect(free.ok && free.room.customRuleset).toBe(true);
     const paid = await rt.rooms.createRoom(u, { title: "Paid house rules", visibility: "public", stake: 500, customRuleset: BUILTIN_RULESETS[0] });
     expect(paid.ok).toBe(false);
+  });
+});
+
+
+describe("WHOT free computer practice ladder", () => {
+  it("requires three wins in five games, resets a failed challenge, and deduplicates match IDs without moving coins", async () => {
+    const userId = newUser();
+    const walletBefore = store.ledger.wallet(userId);
+    await rt.profile.updatePreferences(userId, { highestAiLevel: 5 });
+    expect((await rt.profile.getPreferences(userId)).highestAiLevel).toBe(1);
+
+    for (const [index, won] of [true, false, true, false, false].entries()) {
+      const result = await rt.profile.recordPracticeResult(userId, {
+        level: 1,
+        won,
+        matchId: `practice-fail-${index}`,
+      });
+      expect(result.ok).toBe(true);
+    }
+    let profile = await rt.profile.getPreferences(userId);
+    expect(profile.highestAiLevel).toBe(1);
+    expect(profile.aiPracticeProgress).toMatchObject({ level: 1, gamesPlayed: 0, wins: 0 });
+
+    for (const [index, won] of [true, false, true, true, false].entries()) {
+      const result = await rt.profile.recordPracticeResult(userId, {
+        level: 1,
+        won,
+        matchId: `practice-pass-${index}`,
+      });
+      expect(result.ok).toBe(true);
+    }
+    profile = await rt.profile.getPreferences(userId);
+    expect(profile.highestAiLevel).toBe(2);
+    expect(profile.aiPracticeProgress).toMatchObject({ level: 2, gamesPlayed: 0, wins: 0 });
+
+    const replay = await rt.profile.recordPracticeResult(userId, {
+      level: 1,
+      won: true,
+      matchId: "practice-pass-4",
+    });
+    expect(replay.ok && replay.replayed).toBe(true);
+    expect((await rt.profile.getPreferences(userId)).highestAiLevel).toBe(2);
+    expect(store.ledger.wallet(userId)).toBe(walletBefore);
   });
 });

@@ -308,10 +308,12 @@ test('Rule Studio validates conflicts, exports/imports JSON, and blocks executab
 });
 
 // ============================================================================
-// 4. 20-LEVEL AI FAIR PLAY & ZERO PRIVATE-HAND LEAKAGE
+// 4. FIVE-LEVEL AI FAIR PLAY & ZERO PRIVATE-HAND LEAKAGE
 // ============================================================================
-test('All 20 AI levels produce legal moves and buildAIPlayerView exposes zero opponent private cards', () => {
-  assert.equal(AI_LEVEL_SPECS.length, 20);
+test('All five public AI levels produce legal moves and keep opponent hands private', () => {
+  assert.equal(AI_LEVEL_SPECS.length, 5);
+  assert.deepEqual(AI_LEVEL_SPECS.map((spec) => spec.title), ['Easy', 'Normal', 'Hard', 'Expert', 'Master']);
+  assert.equal(AI_LEVEL_SPECS[4].strategyLevel, 20);
   const match = createWhotMatch({
     matchId: 'ai_fairplay',
     seed: 555,
@@ -327,7 +329,7 @@ test('All 20 AI levels produce legal moves and buildAIPlayerView exposes zero op
   }
   assert.equal(serialized.includes('"hand":'), false);
 
-  for (let lvl = 1; lvl <= 20; lvl++) {
+  for (let lvl = 1; lvl <= 5; lvl++) {
     const active = match.players[match.activePlayerIndex];
     const move = computeAIMoveForMatch(match, active.id, lvl);
     const legal = getLegalMoves(match, active.id);

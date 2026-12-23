@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Crown, Download, Flag, Grid, Handshake, Play, RotateCcw, Sparkles } from "lucide-react";
+import { Bot, Box, Crown, Download, Flag, Grid, Handshake, Play, RotateCcw, Sparkles } from "lucide-react";
 import { CheckersBoard2D } from "./CheckersBoard2D";
 import { BoardSkinSelector } from "./BoardSkinSelector";
+import { useGameViewPreference } from "@/components/games/GameViewPreference";
 import { AudioControlsPopover } from "./AudioControlsPopover";
 import { SoloAIReasoningCard } from "./SoloAIReasoningCard";
 import { MatchReplayModal } from "./MatchReplayModal";
@@ -38,9 +39,13 @@ type Difficulty = "beginner" | "intermediate" | "expert";
 export function CheckersSoloView({
   settings,
   viewerName,
+  viewerUsername,
+  viewerAvatarUrl,
 }: {
   settings: GameSettings;
   viewerName: string;
+  viewerUsername?: string | null;
+  viewerAvatarUrl?: string | null;
 }) {
   const availableRulesets = useMemo(
     () => listEnabledCheckersRulesets().filter((r) => settings.rulesets.includes(r.id)),
@@ -50,7 +55,7 @@ export function CheckersSoloView({
     (availableRulesets[0]?.id as CheckersRulesetId | undefined) ?? "english_american",
   );
   const [difficulty, setDifficulty] = useState<Difficulty>("beginner");
-  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const { mode: viewMode, choose: setViewMode } = useGameViewPreference("checkers", "2d");
   const [state, setState] = useState<CheckersGameState | null>(null);
   const [undoStack, setUndoStack] = useState<CheckersGameState[]>([]);
   const [selected, setSelected] = useState<BoardCoord | null>(null);
@@ -91,7 +96,7 @@ export function CheckersSoloView({
         rulesetId: ruleset,
         turnTimerSeconds: 60,
         allowUndo: true,
-        darkPlayer: { id: "you", displayName: viewerName, avatarInitials: viewerName.slice(0, 2).toUpperCase(), avatarColor: "#D4A359", rating: 1500 },
+        darkPlayer: { id: "you", displayName: viewerUsername ? `@${viewerUsername.replace(/^@/, "")}` : viewerName, avatarInitials: (viewerUsername ?? viewerName).slice(0, 2).toUpperCase(), avatarColor: "#D4A359", rating: 1500 },
         lightPlayer: {
           id: "ai",
           displayName: `TRC AI (${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)})`,
@@ -273,11 +278,18 @@ export function CheckersSoloView({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-white">{p.displayName}</p>
-                      <p className="text-xs text-slate-400">
-                        {p.color === "dark" ? skin.checkers2d.darkPieceLabel : skin.checkers2d.lightPieceLabel}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#0B0E14] text-xs font-bold text-white">
+                        {p.id === "you" && viewerAvatarUrl
+                          ? <img src={viewerAvatarUrl} alt="" className="h-full w-full object-cover" />
+                          : p.isBot ? <Bot className="h-4 w-4 text-slate-300" aria-label="Computer" /> : (viewerUsername ?? p.displayName).slice(0, 2).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">{p.id === "you" && viewerUsername ? `@${viewerUsername.replace(/^@/, "")}` : p.displayName}</p>
+                        <p className="text-xs text-slate-400">
+                          {p.color === "dark" ? skin.checkers2d.darkPieceLabel : skin.checkers2d.lightPieceLabel}
+                        </p>
+                      </div>
                     </div>
                     {onTurn ? (
                       <span className="text-xs font-semibold text-[#D4A359]">{p.isBot && aiThinking ? "Thinking…" : "On Turn"}</span>

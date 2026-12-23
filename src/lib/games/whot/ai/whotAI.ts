@@ -1,5 +1,5 @@
 /**
- * 20-Level Progressive Nigerian Whot Computer Opponent AI.
+ * Five-Level Progressive Nigerian Whot Computer Opponent AI.
  * Strictly receives ONLY AIPlayerView (its own hand + public match info).
  * Never accesses opponent hands or hidden draw-pile order.
  */
@@ -35,9 +35,11 @@ export interface AILevelSpec {
   usesDiscardMemory: boolean;
   usesOpponentPressure: boolean;
   usesMultiTurnLookahead: boolean;
+  /** Internal strength tier selected from the original evaluator (1–20). */
+  strategyLevel?: number;
 }
 
-export const AI_LEVEL_SPECS: readonly AILevelSpec[] = Array.from({ length: 20 }, (_, i) => {
+const LEGACY_AI_LEVEL_SPECS: readonly AILevelSpec[] = Array.from({ length: 20 }, (_, i) => {
   const level = i + 1;
   if (level <= 4) {
     return {
@@ -111,8 +113,27 @@ export const AI_LEVEL_SPECS: readonly AILevelSpec[] = Array.from({ length: 20 },
   };
 });
 
+const PUBLIC_AI_LEVELS = [
+  { title: "Easy", tier: "Beginner" as const, description: "Learns the rules and makes occasional weaker choices." },
+  { title: "Normal", tier: "Casual" as const, description: "Uses useful special cards and starts applying pressure." },
+  { title: "Hard", tier: "Tactical" as const, description: "Tracks public discards and reacts to opponents nearing a win." },
+  { title: "Expert", tier: "Advanced" as const, description: "Plans combinations and weighs endgame consequences." },
+  { title: "Master", tier: "Master" as const, description: "Uses the strongest evaluator, public card counting and multi-turn lookahead." },
+] as const;
+const STRATEGY_LEVELS = [1, 5, 10, 15, 20] as const;
+
+/** Five simple public levels mapped onto the strongest five tiers of the original evaluator. */
+export const AI_LEVEL_SPECS: readonly AILevelSpec[] = STRATEGY_LEVELS.map((strategyLevel, index) => ({
+  ...LEGACY_AI_LEVEL_SPECS[strategyLevel - 1],
+  level: index + 1,
+  strategyLevel,
+  title: PUBLIC_AI_LEVELS[index].title,
+  tier: PUBLIC_AI_LEVELS[index].tier,
+  description: PUBLIC_AI_LEVELS[index].description,
+}));
+
 export function getAILevelSpec(level: number): AILevelSpec {
-  const clamped = Math.max(1, Math.min(20, Math.round(level)));
+  const clamped = Math.max(1, Math.min(5, Math.round(level)));
   return AI_LEVEL_SPECS[clamped - 1];
 }
 
@@ -176,6 +197,7 @@ export function buildAIPlayerView(state: WhotMatchState, playerId: string): AIPl
 }
 
 function chooseBestWhotShape(view: AIPlayerView, spec: AILevelSpec, rng: SeededRNG): PlayableShape {
+  const strategyLevel = spec.strategyLevel ?? spec.level;
   const shapeScores: Record<PlayableShape, number> = {
     ball: 0,
     angle: 0,
@@ -187,7 +209,7 @@ function chooseBestWhotShape(view: AIPlayerView, spec: AILevelSpec, rng: SeededR
   for (const card of view.ownHand) {
     if (!card.isWhot) {
       const s = card.shape as PlayableShape;
-      shapeScores[s] += 10 + (spec.level >= 5 ? card.starDoubleValue * 0.4 : 0);
+      shapeScores[s] += 10 + (strategyLevel >= 5 ? card.starDoubleValue * 0.4 : 0);
     }
   }
 
@@ -226,6 +248,7 @@ function scoreCandidateCard(
   rng: SeededRNG
 ): number {
   const rs = view.ruleset;
+  const strategyLevel = spec.strategyLevel ?? spec.level;
   const remainingAfter = view.ownHand.filter((c) => c.id !== card.id);
 
   // Instant win (Check Up!) always highest priority
@@ -237,11 +260,11 @@ function scoreCandidateCard(
 
   // Penalty defense is critical for Casual+
   if (view.pendingPenalty.type !== 'none') {
-    score += spec.level >= 5 ? 250 : 120;
+    score += strategyLevel >= 5 ? 250 : 120;
   }
 
   // Shed high point value cards early (Star counts double in classic scoring)
-  if (spec.level >= 5) {
+  if (strategyLevel >= 5) {
     score += card.starDoubleValue * 1.4;
   }
 
@@ -249,7 +272,7 @@ function scoreCandidateCard(
   if (card.isWhot) {
     if (view.ownHand.length <= 2) {
       score += 65;
-    } else if (spec.level >= 5) {
+    } else if (strategyLevel >= 5) {
       score -= 45;
     }
   }
@@ -280,7 +303,7 @@ function scoreCandidateCard(
     );
     if (followUps.length > 0) {
       score += spec.usesMultiTurnLookahead ? 85 + followUps.length * 14 : 45;
-    } else if (spec.level >= 9) {
+    } else if (strategyLevel >= 9) {
       score -= 18; // Don't waste Hold On without follow-up
     }
   }
@@ -338,7 +361,8 @@ export function decideAIAction(view: AIPlayerView, level: number): PlayerAction 
     view.ownHand.length === 2 &&
     view.playableCardIds.length > 0
   ) {
-    const rememberChance = spec.level <= 2 ? 0.65 : spec.level <= 5 ? 0.88 : 0.99;
+    const strategyLevel = spec.strategyLevel ?? spec.level;
+    const rememberChance = strategyLevel <= 2 ? 0.65 : strategyLevel <= 5 ? 0.88 : 0.99;
     if (rng.next() < rememberChance) {
       // Check if already announced via view isn't tracked on ownHand, caller handles announce_last_card or play
     }
@@ -386,7 +410,7 @@ export function computeAIMoveForMatch(state: WhotMatchState, playerId: string, l
     player.hand.length === 2
   ) {
     const legal = getLegalMoves(state, playerId);
-    if (legal.playableCardIds.length > 0 && level >= 3) {
+    if (legal.playableCardIds.length > 0 && (getAILevelSpec(level).strategyLevel ?? level) >= 9) {
       return { type: 'announce_last_card', playerId };
     }
   }

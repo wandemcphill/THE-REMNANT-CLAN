@@ -13,7 +13,7 @@ export async function POST(request: Request, context: { params: Promise<{ tourna
     if (body instanceof Response) return body;
     switch (action) {
       case "register":
-        return respond(await rt.tournaments.register(tournamentId, user.userId, str(body.code)));
+        return respond(await rt.tournaments.register(tournamentId, user.userId, { code: str(body.code), termsAccepted: body.termsAccepted === true }));
       case "withdraw":
         return respond(await rt.tournaments.withdraw(tournamentId, user.userId));
       case "cancel":

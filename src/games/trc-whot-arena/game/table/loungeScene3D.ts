@@ -244,6 +244,7 @@ export class WhotLoungeScene3D {
   private animLayerGroup = new THREE.Group();
   private avatars: Map<string, ArticulatedAvatarInstance> = new Map();
   private avatarPlaceholders = new Map<string, THREE.Group>();
+  private currentPlayerIdentities: Readonly<Record<string, { username?: string | null; profilePhotoUrl?: string | null }>> = {};
   private chairMeshes: THREE.Object3D[] = [];
   private seatSlots = new Map<string, SeatLayoutSlot>();
   private handBadgeResources: Array<{ texture: THREE.CanvasTexture; material: THREE.SpriteMaterial }> = [];
@@ -662,10 +663,10 @@ export class WhotLoungeScene3D {
   private buildIdleTitleShowcase(): void {
     // Same four Ara characters the title table settles on, so the first seats are not a throwaway cast.
     const demoSeats = [
-      { id: 't0', avatarId: 'modern_female_young' },
-      { id: 't1', avatarId: 'yoruba_male_adewale' },
-      { id: 't2', avatarId: 'yoruba_female_funmilayo' },
-      { id: 't3', avatarId: 'hausa_male_ibrahim' },
+      { id: 't0', avatarId: 'modern_female_young', displayName: 'Lounge guest 1', kind: 'computer' },
+      { id: 't1', avatarId: 'yoruba_male_adewale', displayName: 'Lounge guest 2', kind: 'computer' },
+      { id: 't2', avatarId: 'yoruba_female_funmilayo', displayName: 'Lounge guest 3', kind: 'computer' },
+      { id: 't3', avatarId: 'hausa_male_ibrahim', displayName: 'Lounge guest 4', kind: 'computer' },
     ];
     preloadNigerianAvatars(demoSeats.map((s) => getAvatarById(s.avatarId)));
     this.rebuildSeats(demoSeats, 0);
@@ -695,42 +696,114 @@ export class WhotLoungeScene3D {
   private localLookUserId: string | null = null;
   private localLook: Partial<AvatarCustomisationState> | undefined;
 
-  private createAvatarPlaceholder(avatarId: string, slot: SeatLayoutSlot): THREE.Group {
-    const spec = getAvatarById(avatarId);
+  /**
+   * Live table seats use the member's actual TRC identity, not a generated full-body character.
+   * The sprite is a lightweight 3D billboard; its face image is optional and falls back to initials.
+   */
+  private createAvatarPlaceholder(player: { id: string; avatarId: string; displayName: string; kind: string }, slot: SeatLayoutSlot): THREE.Group {
+    const spec = getAvatarById(player.avatarId);
+    const identity = this.currentPlayerIdentities[player.id] ?? {};
+    const isMember = player.kind !== "computer";
+    const username = identity.username?.trim().replace(/^@/, "") || "";
+    const displayLabel = player.displayName?.trim() || "TRC member";
+    const label = isMember ? (username ? "@" + username : displayLabel) : displayLabel;
+    const photoUrl = identity.profilePhotoUrl ?? "";
+    const accent = spec?.visualPalette.accentHex ?? "#D4A359";
     const root = new THREE.Group();
-    root.position.set(slot.x, 0, slot.z);
+    root.position.set(slot.x, 0.82, slot.z);
     root.rotation.y = slot.angleRad;
-    const bodyMaterial = new THREE.MeshStandardMaterial({
-      color: spec.visualPalette.primaryGarmentHex,
-      roughness: 0.78,
-      metalness: 0.02,
-    });
-    const skinMaterial = new THREE.MeshStandardMaterial({
-      color: spec.visualPalette.skinHex,
-      roughness: 0.82,
-      metalness: 0,
-    });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.56, 4, 8), bodyMaterial);
-    body.position.set(0, 0.88, 0.54);
-    body.castShadow = true;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skinMaterial);
-    head.position.set(0, 1.48, 0.54);
-    head.castShadow = true;
-    root.add(body, head);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 360;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return root;
+
+    const photo = new Image();
+    photo.crossOrigin = "anonymous";
+    let photoReady = false;
+    const paint = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(9, 16, 19, 0.96)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(12, 12, 296, 336, 34);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(160, 142, 94, 0, Math.PI * 2);
+      ctx.clip();
+      if (photoReady) {
+        ctx.drawImage(photo, 66, 48, 188, 188);
+      } else {
+        ctx.fillStyle = "#24332e";
+        ctx.fillRect(66, 48, 188, 188);
+        ctx.fillStyle = "#F4E9D0";
+        ctx.font = "bold 72px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText((username || displayLabel).slice(0, 2).toUpperCase(), 160, 142);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#F8F7F3";
+      ctx.font = "bold 26px sans-serif";
+      ctx.textAlign = "center";
+      const clipped = label.length > 19 ? label.slice(0, 18) + "…" : label;
+      ctx.fillText(clipped, 160, 292, 266);
+      ctx.fillStyle = accent;
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(isMember ? "TRC MEMBER" : "COMPUTER", 160, 322);
+    };
+    paint();
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(this.renderer.capabilities.getMaxAnisotropy(), 4);
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+    const badge = new THREE.Sprite(material);
+    badge.scale.set(0.92, 1.04, 1);
+    root.add(badge);
+
+    if (isMember && photoUrl.startsWith("https://")) {
+      photo.onload = () => {
+        if (this.disposed || !root.parent) return;
+        photoReady = true;
+        paint();
+        texture.needsUpdate = true;
+      };
+      photo.onerror = () => {
+        // Initials are deliberately retained when a profile photo is unavailable or blocked by CORS.
+      };
+      photo.src = photoUrl;
+    }
     return root;
   }
 
   private disposeAvatarPlaceholder(root: THREE.Group): void {
     root.traverse((object) => {
+      if ((object as THREE.Sprite).isSprite) {
+        const sprite = object as THREE.Sprite;
+        sprite.material.map?.dispose();
+        sprite.material.dispose();
+      }
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.geometry.dispose();
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      materials.forEach((material) => material.dispose());
+      materials.forEach((material) => {
+        if (material instanceof THREE.MeshBasicMaterial || material instanceof THREE.MeshStandardMaterial) {
+          material.map?.dispose();
+        }
+        material.dispose();
+      });
     });
   }
 
-  private rebuildSeats(players: readonly { id: string; avatarId: string }[], localSeatIndex: number): void {
+  private rebuildSeats(players: readonly { id: string; avatarId: string; displayName: string; kind: string }[], localSeatIndex: number): void {
     const gen = ++this.seatBuildGeneration;
 
     // Dispose previous seat avatars & chairs
@@ -759,37 +832,9 @@ export class WhotLoungeScene3D {
       this.seatsGroup.add(chair);
       this.chairMeshes.push(chair);
 
-      const placeholder = this.createAvatarPlaceholder(p.avatarId, slot);
-      this.seatsGroup.add(placeholder);
-      this.avatarPlaceholders.set(p.id, placeholder);
-
-      const spec = getAvatarById(p.avatarId);
-      const custom = p.id === this.localLookUserId ? this.localLook : undefined;
-      void loadNigerianAvatar3D(spec, custom, { seated: true, showShadowDisc: false })
-        .then((avatar) => {
-          if (this.disposed || gen !== this.seatBuildGeneration) {
-            avatar.dispose();
-            return;
-          }
-          avatar.root.position.set(slot.x, 0, slot.z);
-          avatar.root.rotation.y = slot.angleRad;
-          const desired = this.desiredAvatarStates.get(p.id);
-          if (desired) {
-            avatar.setAnimationState(desired);
-          }
-          this.seatsGroup.add(avatar.root);
-          this.avatars.set(p.id, avatar);
-          const placeholder = this.avatarPlaceholders.get(p.id);
-          if (placeholder) {
-            this.seatsGroup.remove(placeholder);
-            this.disposeAvatarPlaceholder(placeholder);
-            this.avatarPlaceholders.delete(p.id);
-          }
-          this.updateLocalSeatVisibility();
-        })
-        .catch(() => {
-          // Graceful no-op if a seat load is interrupted
-        });
+      const identityBadge = this.createAvatarPlaceholder(p, slot);
+      this.seatsGroup.add(identityBadge);
+      this.avatarPlaceholders.set(p.id, identityBadge);
     });
   }
 
@@ -1096,8 +1141,10 @@ export class WhotLoungeScene3D {
   syncMatchState(
     state: WhotMatchState,
     legalCardIds: readonly string[],
-    spectatorMode = false
+    spectatorMode = false,
+    identities: Readonly<Record<string, { username?: string | null; profilePhotoUrl?: string | null }>> = this.currentPlayerIdentities
   ): void {
+    this.currentPlayerIdentities = identities;
     this.currentMatchState = state;
     this.currentLegalCardIds = new Set(legalCardIds);
     this.isSpectatorMode = spectatorMode;
@@ -1105,7 +1152,10 @@ export class WhotLoungeScene3D {
     const localSeatIdx = spectatorMode
       ? 0
       : this.localSeatIndexOf(state);
-    const sig = state.players.map((p) => `${p.id}:${p.avatarId}`).join('|') + `@${localSeatIdx}`;
+    const sig = state.players.map((p) => {
+      const identity = identities[p.id];
+      return `${p.id}:${p.avatarId}:${identity?.username ?? ""}:${identity?.profilePhotoUrl ?? ""}`;
+    }).join('|') + `@${localSeatIdx}`;
     if (sig !== this.lastSyncedSeatSignature) {
       this.lastSyncedSeatSignature = sig;
       this.rebuildSeats(state.players, localSeatIdx);

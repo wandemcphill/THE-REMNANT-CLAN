@@ -52,6 +52,7 @@ export interface CreateRoomInput {
   maxPlayers?: number;
   minPlayers?: number;
   stake?: number;
+  termsAccepted?: boolean;
   prizePreset?: keyof typeof PRIZE_PRESETS | "custom";
   prizeFormula?: PrizeDistributionFormula;
   spectatorsAllowed?: boolean;
@@ -157,6 +158,9 @@ export class WhotRoomService {
     const stakeCheck = validateStake(settings, stake);
     if (!stakeCheck.ok) return stakeCheck;
     const paid = stake > 0;
+    if (paid && input.termsAccepted !== true) {
+      return fail(400, "TERMS_REQUIRED", `Confirm the ${stake} TRC buy-in, escrow terms and 10% platform commission before creating this room.`);
+    }
 
     let ruleset: WhotRuleset | null = null;
     if (input.customRuleset) {
@@ -397,11 +401,14 @@ export class WhotRoomService {
 
   // ── join / leave / ready ───────────────────────────────────────────────────────
 
-  async join(ref: string, userId: string, ctx: { code?: string; passcode?: string } = {}): Promise<ServiceResult<{ room: RoomListing; seat: number }>> {
+  async join(ref: string, userId: string, ctx: { code?: string; passcode?: string; termsAccepted?: boolean } = {}): Promise<ServiceResult<{ room: RoomListing; seat: number }>> {
     const room = await this.resolve(ref);
     if (!room) return fail(404, "ROOM_NOT_FOUND", "Room not found");
     if (room.visibility === "private" && room.hostUserId !== userId && ctx.code?.toUpperCase() !== room.code) return fail(404, "ROOM_NOT_FOUND", "Room not found");
     if (!passOk(room, ctx.passcode)) return fail(403, "BAD_PASSCODE", "Wrong room passcode");
+    if (room.stakeTrc > 0 && ctx.termsAccepted !== true) {
+      return fail(400, "TERMS_REQUIRED", `Accept the ${room.stakeTrc} TRC buy-in, escrow terms and 10% platform commission before joining.`);
+    }
     const res = await this.joinInternal(room, userId, undefined, false);
     if (!res.ok) return res;
     return ok({ room: (await this.listingFor((await this.store.one("rooms", { id: room.id }))!, userId, true))!, seat: res.seat });

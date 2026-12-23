@@ -9,6 +9,7 @@
  */
 
 import React, { useState } from 'react';
+import { GameViewSwitch, type GameViewMode } from '@/components/games/GameViewPreference';
 import {
   Camera,
   Eye,
@@ -32,7 +33,6 @@ import type {
   QueuedAnnouncement,
 } from '@/games/trc-whot-arena/game/announcer/announcerManager';
 import type { AudioChannelSettings } from '@/games/trc-whot-arena/game/audio/soundEngine';
-import { getAvatarById } from '@/lib/games/whot/avatars/registry';
 import {
   PLAYABLE_SHAPES,
   SHAPE_LABELS,
@@ -99,6 +99,8 @@ interface MatchHUDProps {
   connection?: 'live' | 'reconnecting' | 'offline';
   /** Server countdown (ms epoch) for the active turn, if any. */
   turnDeadlineAt?: number | null;
+  presentationMode?: GameViewMode;
+  onPresentationModeChange?: (mode: GameViewMode) => void;
   onPlayCard: (cardId: string) => void;
   onDrawCard: () => void;
   onDeclareWhotShape: (shape: PlayableShape) => void;
@@ -201,6 +203,8 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
   notice,
   connection = 'live',
   turnDeadlineAt,
+  presentationMode = '3d',
+  onPresentationModeChange = () => {},
   onPlayCard,
   onDrawCard,
   onDeclareWhotShape,
@@ -248,6 +252,7 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
   const localPlayer = !isSpectator && matchState
     ? matchState.players.find((p) => p.id === localPlayerId) ?? null
     : null;
+  const localPublicPlayer = pub.players.find((p) => p.id === localPlayerId) ?? null;
 
   const isLocalTurn =
     !isSpectator &&
@@ -346,19 +351,22 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={() => setDrawer(drawer === 'camera' ? 'none' : 'camera')}
-            title="Camera Angles"
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
-              drawer === 'camera'
-                ? 'border-[#F5C542] bg-[#F5C542] text-[#070709]'
-                : 'border-white/15 bg-[#0D0F16]/94 text-[#E7E9EE] hover:border-[#F5C542]/50'
-            }`}
-          >
-            <Camera className="h-4 w-4" />
-            <span className="hidden md:inline">Camera</span>
-          </button>
+          <GameViewSwitch value={presentationMode} onChange={onPresentationModeChange} className="border-white/10 bg-[#0D0F16]/94" />
+          {presentationMode === '3d' ? (
+            <button
+              type="button"
+              onClick={() => setDrawer(drawer === 'camera' ? 'none' : 'camera')}
+              title="Camera Angles"
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
+                drawer === 'camera'
+                  ? 'border-[#F5C542] bg-[#F5C542] text-[#070709]'
+                  : 'border-white/15 bg-[#0D0F16]/94 text-[#E7E9EE] hover:border-[#F5C542]/50'
+              }`}
+            >
+              <Camera className="h-4 w-4" />
+              <span className="hidden md:inline">Camera</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -413,7 +421,6 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
           {pub.players
             .filter((p) => isSpectator || p.id !== localPlayerId)
             .map((p) => {
-              const av = getAvatarById(p.avatarId);
               return (
                 <div
                   key={p.id}
@@ -423,11 +430,12 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
                       : 'border-white/10 bg-[#0D0F16]/90 text-[#C8CDD8]'
                   }`}
                 >
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: av.visualPalette.accentHex }}
-                  />
-                  <span className="max-w-[115px] truncate font-semibold">{p.displayName}</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-[#17221D] text-[10px] font-bold text-white">
+                    {p.profilePhotoUrl
+                      ? <img src={p.profilePhotoUrl} alt="" className="h-full w-full object-cover" />
+                      : (p.username ?? p.displayName).slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="max-w-[115px] truncate font-semibold">{p.username ? `@${p.username}` : p.displayName}</span>
                   <span className="rounded-md bg-black/35 px-1.5 py-0.5 font-mono font-extrabold tabular-nums text-[#F5C542]">
                     {p.cardCount} {p.cardCount === 1 ? "CARD" : "CARDS"}
                   </span>
@@ -488,7 +496,7 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
       </div>
 
       {/* SIDE DRAWERS (Camera / Audio / Social) */}
-      {drawer !== 'none' && (
+      {drawer !== 'none' && (drawer !== 'camera' || presentationMode === '3d') && (
         <div className="pointer-events-auto fixed top-16 right-3 z-40 w-80 max-w-[calc(100vw-24px)] rounded-xl border border-[#F5C542]/35 bg-[#0D0F16]/96 p-4 text-xs text-[#E7E9EE] shadow-2xl">
           <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
             <span className="font-[family-name:var(--font-trc-display)] text-sm font-bold text-white">
@@ -870,8 +878,15 @@ export const MatchHUD: React.FC<MatchHUDProps> = ({
           <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 rounded-xl border border-[#F5C542]/30 bg-[#0D0F16]/94 px-3.5 py-2.5 shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
+                {localPublicPlayer?.profilePhotoUrl ? (
+                  <img src={localPublicPlayer.profilePhotoUrl} alt="" className="h-7 w-7 rounded-full border border-white/20 object-cover" />
+                ) : (
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#17221D] text-[10px] font-bold text-white">
+                    {(localPublicPlayer?.username ?? localPlayer?.displayName ?? 'You').slice(0, 2).toUpperCase()}
+                  </span>
+                )}
                 <span className="font-[family-name:var(--font-trc-display)] font-bold text-white">
-                  {localPlayer?.displayName ?? 'You'}
+                  {localPublicPlayer?.username ? `@${localPublicPlayer.username}` : localPlayer?.displayName ?? 'You'}
                 </span>
                 <span className="font-mono text-[#F5C542] tabular-nums">
                   {localPlayer?.hand.length ?? 0} Cards

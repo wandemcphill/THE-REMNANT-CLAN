@@ -4,7 +4,7 @@
  * TRC WHOT ARENA — application shell.
  *
  * Two clearly separated modes share one 3D lounge:
- *  - PRACTICE: offline play against the 20-level computer. Free, local, no results, no wallet, no prizes.
+ *  - PRACTICE: offline one-on-one practice against the five-level computer. Free, local, no results, no wallet, no prizes.
  *  - ONLINE: server-authoritative tables (quick match, rooms, competitions, tournaments, spectating). The browser sends
  *    intents; the server owns shuffles, rules, timers, escrow and settlement and returns a per-viewer projection.
  *
@@ -21,6 +21,7 @@ import {
   Compass,
   Eye,
   LayoutGrid,
+  Megaphone,
   Palette,
   Play,
   PlusCircle,
@@ -33,10 +34,12 @@ import {
 } from 'lucide-react';
 import { GiftPickerModal } from '@/components/gifts/GiftPickerModal';
 import { GiftStageOverlayHost } from '@/components/gifts/GiftStageOverlayHost';
+import { GameViewSwitch, useGameViewPreference } from '@/components/games/GameViewPreference';
 import { AvatarPreview3D } from '@/games/trc-whot-arena/components/AvatarPreview3D';
 import { CardThemeGallery3D } from '@/games/trc-whot-arena/components/CardThemeGallery3D';
-import { LeaderboardPanel, QuickMatchPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
+import { LeaderboardPanel, QuickMatchPanel, RequestsPanel, RoomsPanel, TournamentsPanel } from '@/games/trc-whot-arena/components/ArenaOnlinePanels';
 import { MatchHUD, type ActiveMatchMeta, type WaitlistState } from '@/games/trc-whot-arena/components/MatchHUD';
+import { WhotTable2D } from '@/games/trc-whot-arena/components/WhotTable2D';
 import { SoloSetupModal, type SoloLaunchConfig } from '@/games/trc-whot-arena/components/SoloSetupModal';
 import { WhotRuleStudio } from '@/games/trc-whot-arena/components/WhotRuleStudio';
 import {
@@ -67,7 +70,6 @@ import {
 import { useOnlineMatch } from '@/games/trc-whot-arena/game/network/useOnlineMatch';
 import { reactionText } from '@/games/trc-whot-arena/game/social/socialAdapter';
 import { WhotLoungeScene3D, type CameraPresetId } from '@/games/trc-whot-arena/game/table/loungeScene3D';
-import { preloadNigerianAvatars } from '@/games/trc-whot-arena/game/avatars/avatarRig3D';
 import { computeAIMoveForMatch } from '@/lib/games/whot/ai/whotAI';
 import { NIGERIAN_AVATAR_REGISTRY, getAvatarById, type AvatarCustomisationState } from '@/lib/games/whot/avatars/registry';
 import { SHAPE_LABELS, getCardTheme, type CardThemeId, type PlayableShape } from '@/lib/games/whot/cards/catalogue';
@@ -83,7 +85,7 @@ import type { TableThemeId } from '@/lib/games/whot/marketplace/rooms';
 import { unlockAvatarStylePack } from '@/lib/games/whot/progression/missionsAndAchievements';
 import { BUILTIN_RULESETS, TRC_WHOT_STANDARD_V1 } from '@/lib/games/whot/rulesets/presets';
 import type { WhotRuleset } from '@/lib/games/whot/rulesets/types';
-import { toSpectatorProjection } from '@/lib/games/whot/spectator/projection';
+import { toSpectatorProjection, type WhotPlayerPublicIdentity } from '@/lib/games/whot/spectator/projection';
 
 type ScreenMode = 'title' | 'lobby' | 'playing';
 type ActiveModal =
@@ -93,8 +95,10 @@ type ActiveModal =
   | 'quick_match'
   | 'rooms'
   | 'create_room'
+  | 'create_challenge'
   | 'competitions'
   | 'watch_live'
+  | 'requests'
   | 'tournament'
   | 'leaderboards'
   | 'my_stats'
@@ -151,6 +155,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const [tableTheme, setTableTheme] = useState<TableThemeId>('obsidian_gold');
   const [paused, setPaused] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('title_orbit');
+  const { mode: whotViewMode, choose: setWhotViewMode } = useGameViewPreference('whot', '3d');
 
   // Practice (offline) match
   const [matchState, setMatchState] = useState<WhotMatchState>(() => createShowcaseMatch(defaultLocalProfile()));
@@ -190,6 +195,8 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const reactionTargetRef = useRef<(userId: string) => string>(() => 'Player');
 
   const isOnline = screen === 'playing' && onlineMatchId !== null;
+  // The lounge remains the default shell outside a live match; during a match only the chosen renderer is mounted.
+  const shouldRender3D = screen !== 'playing' || whotViewMode === '3d';
 
   // ── Engine events → announcer / SFX / avatar reactions (never replays history) ──
   const processEvents = useCallback((fresh: readonly WhotGameEvent[]) => {
@@ -296,7 +303,26 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     return getLegalMoves(matchState, profile.userId);
   }, [screen, isSpectator, isOnline, snap, matchState, profile.userId]);
 
-  const spectatorProjection = useMemo(() => toSpectatorProjection(displayState), [displayState]);
+  const playerIdentities = useMemo(() => {
+    const identities: Record<string, WhotPlayerPublicIdentity> = {};
+    for (const player of snap?.match.players ?? []) {
+      identities[player.userId] = {
+        username: player.username ?? null,
+        profilePhotoUrl: player.profilePhotoUrl ?? null,
+      };
+    }
+    if (account !== 'loading' && account) {
+      identities[account.userId] = {
+        username: serverProfile?.username ?? null,
+        profilePhotoUrl: serverProfile?.profilePhotoUrl ?? null,
+      };
+    }
+    return identities;
+  }, [snap?.match.players, account, serverProfile]);
+  const spectatorProjection = useMemo(
+    () => toSpectatorProjection(displayState, 0, playerIdentities),
+    [displayState, playerIdentities]
+  );
 
   const matchMeta: ActiveMatchMeta = useMemo(() => {
     if (isOnline && snap) {
@@ -348,6 +374,8 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
         selectedAvatarId: NIGERIAN_AVATAR_REGISTRY.some((a) => a.avatarId === p.avatarId) ? p.avatarId : prev.selectedAvatarId,
         preferredCardTheme: (p.cardTheme as CardThemeId) || prev.preferredCardTheme,
         graphicsQuality: p.graphics ?? prev.graphicsQuality,
+        highestUnlockedAiLevel: Math.max(1, Math.min(5, p.highestAiLevel ?? prev.highestUnlockedAiLevel)),
+        aiPracticeProgress: p.aiPracticeProgress ?? prev.aiPracticeProgress,
       }));
     });
     void whotApi.ads().then((r) => {
@@ -434,8 +462,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   playCardRef.current = handlePlayCard;
   drawCardRef.current = handleDrawCard;
 
-  // ── Mount the 3D lounge once ──
+  // ── Mount the selected 3D renderer only; 2D and 3D share the same match state. ──
   useEffect(() => {
+    if (!shouldRender3D) return;
     const el = canvasMountRef.current;
     if (!el) return;
     const scene = new WhotLoungeScene3D(el, {
@@ -446,9 +475,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     sceneRef.current = scene;
     return () => {
       scene.dispose();
-      sceneRef.current = null;
+      if (sceneRef.current === scene) sceneRef.current = null;
     };
-  }, []);
+  }, [shouldRender3D]);
 
   // Billboard: sponsors only on breaks/results/lobby (never during a live hand), house promos otherwise.
   const surfaceRef = useRef<ReturnType<typeof surfaceFor>>('waiting_room');
@@ -490,12 +519,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     const scene = sceneRef.current;
     if (!scene) return;
     if (isOnline && !snap) return;
-    // Warm the exact character models required by this table before seat creation.
-    preloadNigerianAvatars(displayState.players.map((player) => getAvatarById(player.avatarId)));
     scene.setLocalPlayerId(localPlayerId);
-    if (!isOnline) scene.setLocalAvatarLook(profile.userId, profile.avatarCustomisations[profile.selectedAvatarId]);
-    scene.syncMatchState(displayState, legalMoves?.playableCardIds ?? [], screen === 'playing' && isSpectator);
-  }, [displayState, legalMoves, screen, isSpectator, isOnline, snap, localPlayerId, profile.userId, profile.selectedAvatarId, profile.avatarCustomisations]);
+    scene.syncMatchState(displayState, legalMoves?.playableCardIds ?? [], screen === 'playing' && isSpectator, playerIdentities);
+  }, [displayState, legalMoves, screen, isSpectator, isOnline, snap, localPlayerId, playerIdentities, shouldRender3D]);
 
   // Practice events (online events arrive through the hook, already de-duplicated).
   useEffect(() => {
@@ -557,24 +583,65 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     return () => window.clearTimeout(t);
   }, [screen, paused, isOnline, matchState]);
 
-  // Match completion: cosmetic progress only (tokens, AI unlock). Money and results live on the server.
+  // Match completion: offline computer progress is five games per level; three wins advance one level.
   useEffect(() => {
     if (screen !== 'playing' || displayState.phase !== 'match_over' || isSpectator) return;
     const id = displayState.matchId;
     if (settledRef.current.has(id)) return;
     settledRef.current.add(id);
     const won = displayState.matchWinnerId === localPlayerId;
-    setProfile((prev) => {
-      const unlock = !isOnline && won && Boolean(practiceMeta.aiLevel) && practiceMeta.aiLevel! >= prev.highestUnlockedAiLevel && prev.highestUnlockedAiLevel < 20;
-      return {
-        ...prev,
-        avatarCustomisationTokens: prev.avatarCustomisationTokens + 1,
-        highestUnlockedAiLevel: unlock ? prev.highestUnlockedAiLevel + 1 : prev.highestUnlockedAiLevel,
-      };
-    });
-    // Refresh the "resume" pointer and stats after a table finishes.
+    setProfile((prev) => ({
+      ...prev,
+      avatarCustomisationTokens: prev.avatarCustomisationTokens + 1,
+    }));
+
+    const level = practiceMeta.aiLevel;
+    if (!isOnline && level && level >= 1 && level <= 5) {
+      if (account && account !== 'loading') {
+        void whotApi.recordPracticeResult({ level, won, matchId: id }).then((result) => {
+          if (!result.ok) return;
+          setProfile((prev) => ({
+            ...prev,
+            highestUnlockedAiLevel: result.highestAiLevel,
+            aiPracticeProgress: result.aiPracticeProgress,
+          }));
+          setServerProfile((prev) => prev ? {
+            ...prev,
+            highestAiLevel: result.highestAiLevel,
+            aiPracticeProgress: result.aiPracticeProgress,
+          } : prev);
+        });
+      } else {
+        setProfile((prev) => {
+          if (level !== prev.highestUnlockedAiLevel || level >= 5) return prev;
+          const current = prev.aiPracticeProgress.level === level
+            ? prev.aiPracticeProgress
+            : { version: 1 as const, level, gamesPlayed: 0, wins: 0, processedMatchIds: [] };
+          if (current.processedMatchIds.includes(id)) return prev;
+          const gamesPlayed = current.gamesPlayed + 1;
+          const wins = current.wins + (won ? 1 : 0);
+          const processedMatchIds = [...current.processedMatchIds, id].slice(-128);
+          const promoted = gamesPlayed >= 5 && wins >= 3;
+          const reset = gamesPlayed >= 5;
+          const nextLevel = promoted ? Math.min(5, level + 1) : level;
+          return {
+            ...prev,
+            highestUnlockedAiLevel: nextLevel,
+            aiPracticeProgress: {
+              version: 1,
+              level: nextLevel,
+              gamesPlayed: reset ? 0 : gamesPlayed,
+              wins: reset ? 0 : wins,
+              processedMatchIds,
+            },
+          };
+        });
+      }
+    }
+
+    // Refresh the "resume" pointer and stats after an online table finishes.
     if (isOnline) void whotApi.profile().then((r) => r.ok && setServerProfile(r as unknown as WhotProfile));
-  }, [screen, displayState.phase, displayState.matchId, displayState.matchWinnerId, isSpectator, isOnline, localPlayerId, practiceMeta.aiLevel]);
+  }, [screen, displayState.phase, displayState.matchId, displayState.matchWinnerId, isSpectator, isOnline, localPlayerId, practiceMeta.aiLevel, account]);
 
   // ── Waiting list / room follow-up for tables that belong to a room ──
   const roomId = isOnline && snap ? snap.match.roomId : null;
@@ -604,8 +671,6 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const launchPractice = useCallback(
     (params: { seats: PlayerSeatConfig[]; ruleset: WhotRuleset; cardTheme: CardThemeId; newTableTheme?: TableThemeId; title: string; aiLevel?: number }) => {
       soundRef.current?.unlock();
-      // Begin loading the chosen seats' characters while the practice match is prepared.
-      preloadNigerianAvatars(params.seats.map((seat) => getAvatarById(seat.avatarId)));
       announcerRef.current?.resetMatchDeduplication();
       processedPracticeEvents.current = 0;
       const fresh = createWhotMatch({
@@ -635,7 +700,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
 
   const launchQuickSolo = useCallback(
     (aiLevelOverride?: number, opponentCount = 3) => {
-      const lvl = aiLevelOverride ?? Math.min(profile.highestUnlockedAiLevel, 20);
+      const lvl = aiLevelOverride ?? Math.min(profile.highestUnlockedAiLevel, 5);
       launchPractice({
         seats: [humanSeat(), ...PRACTICE_OPPONENTS.slice(0, opponentCount).map((o, i) => ({ id: `ai_opp_${i + 1}`, displayName: o.name, avatarId: o.avatarId, kind: 'computer' as const, aiLevel: lvl }))],
         ruleset: TRC_WHOT_STANDARD_V1,
@@ -806,7 +871,12 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#070709] text-[#F6F7F9] select-none">
-      <div ref={canvasMountRef} className="fixed inset-0 z-0 h-full w-full" />
+      {shouldRender3D ? <div ref={canvasMountRef} className="fixed inset-0 z-0 h-full w-full" /> : null}
+      {screen === 'playing' && whotViewMode === '2d' && !onlineLoading && !online.fatal ? (
+        <div className="fixed inset-0 z-0 flex items-center justify-center overflow-y-auto bg-[#07140f] pb-28 pt-20">
+          <WhotTable2D projection={spectatorProjection} localPlayerId={localPlayerId} spectator={isSpectator} />
+        </div>
+      ) : null}
 
       {/* TITLE */}
       {screen === 'title' && modal === 'none' && (
@@ -831,7 +901,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
               </div>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-[#E7E9EE]/90 sm:text-base">
-              Authentic 54-card Nigerian Whot in a 3D Lagos gaming lounge. Practise against 20 computer tiers, or play real people in rooms, competitions and tournaments.
+              Authentic 54-card Nigerian Whot in a 3D Lagos gaming lounge. Practise one-on-one against five computer difficulty levels, or play real people in rooms, competitions and tournaments.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
@@ -933,7 +1003,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
                   <div>
                     <Bot className="mb-3 h-7 w-7 text-[#F5C542]" />
                     <h2 className="font-[family-name:var(--font-trc-display)] text-lg font-bold text-white">Practice vs Computer</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-[#9EA4B3]">20 tiers from Beginner to Master, 2 to 6 players. Offline, free, no results or prizes. Unlocked to Level {profile.highestUnlockedAiLevel}.</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#9EA4B3]">Five difficulty levels. Win 3 of 5 games to advance. Free computer practice, no coin entry or prizes. Unlocked to Level {profile.highestUnlockedAiLevel}.</p>
                   </div>
                   <div className="mt-4 text-xs font-bold text-[#F5C542]">Set up a table →</div>
                 </button>
@@ -968,6 +1038,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
                   { icon: Users, tint: 'text-[#F5C542]', title: 'Friendly Room', text: 'Host a free table and share the code.', online: true, onClick: () => openOnline('create_room') },
                   { icon: PlusCircle, tint: 'text-[#2CEAA3]', title: 'Create a Competition', text: 'Bookable room with buy-in, schedule and transparent prize split.', online: true, onClick: () => openOnline('create_room') },
                   { icon: Compass, tint: 'text-[#F5C542]', title: 'Find a Room', text: 'Filter public tables by stake, seats, rules and time.', online: true, onClick: () => openOnline('rooms') },
+                  { icon: Megaphone, tint: 'text-[#2CEAA3]', title: 'Requests & Challenges', text: 'Accept 1 vs 1 challenges, join public seats, or recruit for tournaments.', online: true, onClick: () => openOnline('requests') },
                   { icon: Calendar, tint: 'text-[#FF4D2E]', title: 'Scheduled Competitions', text: 'Upcoming booked events with locked terms.', online: true, onClick: () => openOnline('competitions') },
                   { icon: Eye, tint: 'text-[#2CEAA3]', title: 'Watch Live', text: 'Spectate tables, react, and join the next game from the waiting list.', online: true, onClick: () => openOnline('watch_live') },
                   { icon: Trophy, tint: 'text-[#F5C542]', title: 'Leaderboards', text: 'Daily to all-time boards from verified results.', online: false, onClick: () => setModal('leaderboards') },
@@ -1031,6 +1102,8 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           notice={isOnline ? online.notice : null}
           connection={isOnline ? online.connection : 'live'}
           turnDeadlineAt={turnDeadlineAt}
+          presentationMode={whotViewMode}
+          onPresentationModeChange={setWhotViewMode}
           onPlayCard={handlePlayCard}
           onDrawCard={handleDrawCard}
           onDeclareWhotShape={handleDeclareWhotShape}
@@ -1044,7 +1117,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
             }
             launchQuickSolo(practiceMeta.aiLevel, Math.max(1, matchState.players.length - 1));
           }}
-          onPlayNextAiLevel={!isOnline && practiceMeta.aiLevel && practiceMeta.aiLevel < 20 ? () => launchQuickSolo(practiceMeta.aiLevel! + 1, Math.max(1, matchState.players.length - 1)) : undefined}
+          onPlayNextAiLevel={!isOnline && practiceMeta.aiLevel && profile.highestUnlockedAiLevel > practiceMeta.aiLevel ? () => launchQuickSolo(profile.highestUnlockedAiLevel, Math.max(1, matchState.players.length - 1)) : undefined}
           onTogglePause={() => setPaused((p) => !p)}
           onExitToLobby={exitToLobby}
           onSelectCameraPreset={setCameraPreset}
@@ -1116,6 +1189,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
         <SoloSetupModal
           initialMode={modal}
           highestUnlockedAiLevel={profile.highestUnlockedAiLevel}
+          aiPracticeProgress={profile.aiPracticeProgress}
           availableRulesets={allRulesets}
           defaultCardTheme={profile.preferredCardTheme}
           defaultTableTheme={tableTheme}
@@ -1134,15 +1208,38 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
       )}
 
       {modal === 'quick_match' && <QuickMatchPanel onEnterMatch={(id) => enterOnlineMatch(id)} onClose={() => setModal('none')} />}
-      {(modal === 'rooms' || modal === 'create_room' || modal === 'competitions' || modal === 'watch_live') && (
+      {(modal === 'rooms' || modal === 'create_room' || modal === 'create_challenge' || modal === 'competitions' || modal === 'watch_live') && (
         <RoomsPanel
-          initialTab={modal === 'create_room' ? 'create' : 'browse'}
+          initialTab={modal === 'create_room' || modal === 'create_challenge' ? 'create' : 'browse'}
           initialRoomRef={deepRoom ?? undefined}
           initialKind={modal === 'competitions' ? 'competition' : undefined}
+          initialMaxPlayers={modal === 'create_challenge' ? 2 : undefined}
+          initialTitle={modal === 'create_challenge' ? 'TRC 1 vs 1 Challenge' : undefined}
           initialStatus={modal === 'watch_live' ? 'live' : undefined}
           savedRulesets={profile.savedRulesets}
           onEnterMatch={(id) => enterOnlineMatch(id)}
           onWatchMatch={(id, code) => enterOnlineMatch(id, code)}
+          onClose={() => setModal('none')}
+        />
+      )}
+      {modal === 'requests' && (
+        <RequestsPanel
+          onOpenRoom={(room) => {
+            setDeepRoom({ ref: room.id, code: room.code ?? undefined });
+            setModal('rooms');
+          }}
+          onOpenTournament={(tournament) => {
+            setDeepTournament(tournament.id);
+            setModal('tournament');
+          }}
+          onPostRoom={() => {
+            setDeepRoom(null);
+            setModal('create_challenge');
+          }}
+          onCreateTournament={() => {
+            setDeepTournament(null);
+            setModal('tournament');
+          }}
           onClose={() => setModal('none')}
         />
       )}
@@ -1157,7 +1254,7 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           onSelectRulesetForPlay={(ruleset, launchNow) => {
             if (!launchNow) return setModal('none');
             launchPractice({
-              seats: [humanSeat(), ...PRACTICE_OPPONENTS.slice(0, Math.max(1, ruleset.minPlayers - 1)).map((o, i) => ({ id: `ai_custom_${i + 1}`, displayName: o.name, avatarId: o.avatarId, kind: 'computer' as const, aiLevel: Math.min(profile.highestUnlockedAiLevel, 20) }))],
+              seats: [humanSeat(), ...PRACTICE_OPPONENTS.slice(0, Math.max(1, ruleset.minPlayers - 1)).map((o, i) => ({ id: `ai_custom_${i + 1}`, displayName: o.name, avatarId: o.avatarId, kind: 'computer' as const, aiLevel: Math.min(profile.highestUnlockedAiLevel, 5) }))],
               ruleset,
               cardTheme: profile.preferredCardTheme,
               title: `Custom Rules: ${ruleset.name}`,

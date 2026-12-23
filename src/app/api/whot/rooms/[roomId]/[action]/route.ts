@@ -11,7 +11,7 @@ export async function POST(request: Request, context: { params: Promise<{ roomId
   return withWhot(request, { write: true }, async (rt, user) => {
     const body = await readJson(request);
     if (body instanceof Response) return body;
-    const ctx = { code: str(body.code), passcode: str(body.passcode) };
+    const ctx = { code: str(body.code), passcode: str(body.passcode), termsAccepted: body.termsAccepted === true };
     switch (action) {
       case "join":
         return respond(await rt.rooms.join(roomId, user.userId, ctx));

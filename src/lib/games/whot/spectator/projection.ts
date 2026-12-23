@@ -11,6 +11,9 @@ import type { TurnDirection } from '@/lib/games/whot/rulesets/types';
 export interface SpectatorPublicPlayer {
   readonly id: string;
   readonly displayName: string;
+  /** Public TRC identity fields are enriched by the authenticated match route; absent for offline/bot seats. */
+  readonly username?: string | null;
+  readonly profilePhotoUrl?: string | null;
   readonly avatarId: string;
   readonly seatIndex: number;
   readonly kind: 'human' | 'computer';
@@ -58,9 +61,12 @@ export interface SpectatorPublicProjection {
  * Constructs a completely new spectator-safe public projection.
  * Guaranteed never to include player private hands, hidden deck order, or secret cards.
  */
+export type WhotPlayerPublicIdentity = { username?: string | null; profilePhotoUrl?: string | null };
+
 export function toSpectatorProjection(
   state: WhotMatchState,
-  broadcastDelayMs = 0
+  broadcastDelayMs = 0,
+  identities: Readonly<Record<string, WhotPlayerPublicIdentity>> = {}
 ): SpectatorPublicProjection {
   const activePlayer = state.players[state.activePlayerIndex];
   const topCard = state.discardPile.length > 0 ? state.discardPile[state.discardPile.length - 1] : null;
@@ -68,6 +74,8 @@ export function toSpectatorProjection(
   const players: SpectatorPublicPlayer[] = state.players.map((p, idx) => ({
     id: p.id,
     displayName: p.displayName,
+    username: identities[p.id]?.username ?? null,
+    profilePhotoUrl: identities[p.id]?.profilePhotoUrl ?? null,
     avatarId: p.avatarId,
     seatIndex: p.seatIndex,
     kind: p.kind,

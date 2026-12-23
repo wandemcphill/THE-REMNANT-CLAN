@@ -22,9 +22,11 @@ export async function viewerProfilePhotoUrl(
       .select("avatar_url, profile_photo_flagged")
       .eq("id", user.id)
       .maybeSingle();
-    if (!error && data && data.profile_photo_flagged !== true) {
+    if (!error && data) {
+      if (data.profile_photo_flagged === true) return "";
       const url = data.avatar_url;
       if (typeof url === "string" && url.startsWith("https://")) return url;
+      return "";
     }
   } catch {
     // Fall through to auth metadata if the optional profile lookup is unavailable.
@@ -35,4 +37,24 @@ export async function viewerProfilePhotoUrl(
     if (typeof value === "string" && /^https:\/\//i.test(value)) return value;
   }
   return "";
+}
+
+/** Canonical TRC username for game labels; metadata is only a fallback when no profile record is available. */
+export async function viewerUsername(
+  user: { id: string; user_metadata?: Record<string, unknown> | null } | null | undefined,
+): Promise<string | null> {
+  if (!user?.id) return null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
+    if (!error && data) {
+      const username = typeof data.username === "string" ? data.username.trim().replace(/^@/, "") : "";
+      return username || null;
+    }
+  } catch {
+    // Use the authenticated profile claim only when the profile lookup itself is unavailable.
+  }
+  const metadata = user.user_metadata ?? {};
+  const username = metadata.username ?? metadata.user_name;
+  return typeof username === "string" && username.trim() ? username.trim().replace(/^@/, "").slice(0, 40) : null;
 }
