@@ -150,7 +150,7 @@ export function LudoTournamentClient({ tournamentId }: { tournamentId: string })
     <div className="space-y-5">
       <Card title={t.name}>
         <p className="text-sm text-[var(--trc-ink-muted)]">
-          {rulesetLabel(t.rulesetId)} <span className="text-xs">({t.rulesetVersion})</span> · {t.size} players · heats of up to {t.tableSize} · {t.qualifiersPerTable} advance per heat · final {t.finalTableSize} · {t.status}
+          {rulesetLabel(t.rulesetId)} <span className="text-xs">({t.rulesetVersion})</span> · {t.size} players · heats of up to {t.tableSize} · {t.qualifiersPerTable} advance per heat · final up to {t.finalTableSize} · {t.status}
           {registration ? ` · starts ${formatDate(t.startsAtMs)} (${countdown(untilStart)})` : ""}
           {t.status === "live" ? ` · round ${t.currentRound}` : ""}
         </p>
