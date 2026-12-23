@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, Crown, Download, Flag, Grid, Handshake, Play, RotateCcw, Sparkles } from "lucide-react";
 import { CheckersBoard2D } from "./CheckersBoard2D";
 import { BoardSkinSelector } from "./BoardSkinSelector";
+import { useGameViewPreference } from "@/components/games/GameViewPreference";
 import { AudioControlsPopover } from "./AudioControlsPopover";
 import { SoloAIReasoningCard } from "./SoloAIReasoningCard";
 import { MatchReplayModal } from "./MatchReplayModal";
@@ -50,7 +51,7 @@ export function CheckersSoloView({
     (availableRulesets[0]?.id as CheckersRulesetId | undefined) ?? "english_american",
   );
   const [difficulty, setDifficulty] = useState<Difficulty>("beginner");
-  const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
+  const { mode: viewMode, choose: setViewMode } = useGameViewPreference("checkers", "2d");
   const [state, setState] = useState<CheckersGameState | null>(null);
   const [undoStack, setUndoStack] = useState<CheckersGameState[]>([]);
   const [selected, setSelected] = useState<BoardCoord | null>(null);
