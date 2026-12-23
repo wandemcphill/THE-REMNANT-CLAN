@@ -184,7 +184,6 @@ export function createDemoTournament(params?: {
   return {
     tournamentId: params?.tournamentId ?? `trc_cup_${seed}`,
     progression,
-    progression,
     name: params?.name ?? 'TRC WHOT ARENA 32-Player Championship',
     seed,
     ruleset,
