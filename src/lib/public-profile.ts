@@ -1,12 +1,11 @@
 import type { ClanRole, Profile, ProfilePrivacySettings } from "@/types/database";
 
 /**
- * Profile columns that logged-out (anon) visitors may read.
+ * Profile columns that anonymous and authenticated clients may read directly.
  *
- * The database grants SELECT on public.profiles to anon for these columns only
- * (20261249_profiles_anon_public_columns.sql + 20261293_trc_social_profile_and_privacy.sql).
- * Any anon query that selects a column outside this list fails with "permission denied",
- * so public queries must use PUBLIC_PROFILE_COLUMNS, not "*".
+ * The targeted security migration grants only this allowlist to client roles.
+ * Privacy-controlled values (age, education, profession) and privacy settings are
+ * returned through the profile-card RPC or the self-only profile RPC, never raw table reads.
  */
 export const CORE_PUBLIC_PROFILE_FIELDS = [
   "id",
@@ -39,10 +38,7 @@ export const CORE_PUBLIC_PROFILE_FIELDS = [
 ] as const;
 
 export const EXPANSION_PUBLIC_PROFILE_FIELDS = [
-  "education_level",
-  "profession",
   "interests",
-  "privacy_settings",
   "player_level",
   "gifter_tier",
   "follower_count",
@@ -57,6 +53,9 @@ export const PUBLIC_PROFILE_FIELDS = [
 
 export const HIDDEN_PROFILE_FIELDS = [
   "birth_day",
+  "education_level",
+  "profession",
+  "privacy_settings",
   "birth_month",
   "loyalty_points",
   "raffle_tickets",
