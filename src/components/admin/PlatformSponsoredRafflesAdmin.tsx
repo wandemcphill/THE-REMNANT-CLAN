@@ -12,7 +12,7 @@ type Raffle = {
 const fmt = (n: number | string) => new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(Number(n) || 0);
 const localDate = (iso: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(iso)) + " WAT";
 
-export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance }: { initialRaffles: Raffle[]; treasuryBalance: number }) {
+export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance }: { initialRaffles: Raffle[]; treasuryBalance: number | null }) {
   const router = useRouter();
   const raffles = initialRaffles;
   const [title, setTitle] = useState("");
@@ -69,8 +69,8 @@ export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-xs font-black uppercase tracking-wider text-sky-300">Prize funding available</div>
-            <div className="mt-1 text-2xl font-black text-white">{fmt(treasuryBalance)} TRC</div>
-            <p className="mt-1 text-xs text-slate-400">New raffle prize pools are reserved from the platform treasury before publication.</p>
+            <div className="mt-1 text-2xl font-black text-white">{treasuryBalance == null ? "Checked when publishing" : `${fmt(treasuryBalance)} TRC`}</div>
+            <p className="mt-1 text-xs text-slate-400">New raffle prize pools are reserved from the platform treasury before publication. The database verifies available funds at the moment of publishing.</p>
           </div>
           <Coins className="h-8 w-8 text-amber-300" />
         </div>
