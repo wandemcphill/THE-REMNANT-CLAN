@@ -419,7 +419,7 @@ export class BoardGameService {
     return { ok: true, room: await this.hydrateRoom(room, userId, code) };
   }
 
-  async joinRoom(userId: string, roomId: string, code?: string): Promise<Step<{ room: RoomRow; roomView: RoomView; seatToken: string; matchId: string | null }>> {
+  async joinRoom(userId: string, roomId: string, code?: string, termsAccepted = false): Promise<Step<{ room: RoomRow; roomView: RoomView; seatToken: string; matchId: string | null }>> {
     const room = await this.store.room(roomId);
     if (!room || room.status !== "open") return fail(404, "ROOM", "That room is not open.");
     const existingSeats = await this.store.seats(room.id);
@@ -428,6 +428,9 @@ export class BoardGameService {
     }
     const gated = await this.gate(userId, room.game, room.entryFee);
     if (!gated.ok) return gated;
+    if (room.entryFee > 0 && termsAccepted !== true) {
+      return fail(400, "TERMS_REQUIRED", "Confirm the TRC Coin buy-in is escrowed and a fixed 10% platform commission is deducted before prize distribution.");
+    }
     const invite = await this.store.invite(room.id, userId);
     const approvedRequest = room.visibility === "private"
       ? await this.privateRoomAccess(room.game, room.id, userId)
