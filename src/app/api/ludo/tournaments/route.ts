@@ -24,6 +24,9 @@ export async function POST(request: Request) {
         rulesetId: str(body.rulesetId) as RulesetId,
         size: Number(body.size),
         startsAtMs: Number(body.startsAtMs),
+        tableSize: Number(body.tableSize ?? 4),
+        qualifiersPerTable: Number(body.qualifiersPerTable ?? 1),
+        finalTableSize: Number(body.finalTableSize ?? 2),
       })
     );
   });
