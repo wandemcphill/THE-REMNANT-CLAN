@@ -92,6 +92,8 @@ export interface WhotConfig {
 export interface WhotProfile {
   userId: string;
   displayName: string;
+  username?: string | null;
+  profilePhotoUrl?: string | null;
   avatarId: string;
   cardTheme: string;
   tableTheme: string;
