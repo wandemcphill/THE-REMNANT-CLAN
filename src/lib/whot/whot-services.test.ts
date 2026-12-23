@@ -129,6 +129,45 @@ describe("quick match: exact stake matching and money flow", () => {
     expect(store.ledger.total()).toBe(funded);
   });
 
+  it("pays a four-player finish-out match to exactly one winner without counting remaining cards", async () => {
+    const users = Array.from({ length: 4 }, () => newUser(1000));
+    await enablePaid(...users);
+    const funded = store.ledger.total();
+
+    for (const userId of users) {
+      const queued = await rt.matchmaking.enqueue(userId, {
+        rulesetId: "TRC_WHOT_STANDARD_V1",
+        playerCount: 4,
+        stake: 500,
+        termsAccepted: true,
+      });
+      expect(queued.ok).toBe(true);
+    }
+
+    const status = await rt.matchmaking.status(users[0]);
+    if (status.state !== "matched") throw new Error("expected four-player match");
+    await playOut(status.matchId, users);
+
+    const match = (await store.one("matches", { id: status.matchId }))!;
+    expect(match.status).toBe("completed");
+    expect(match.settlementStatus).toBe("settled");
+    expect(match.state.ruleset.totalRounds).toBe(1);
+    expect(match.state.ruleset.marketExhaustionPolicy).toBe("reshuffle_discard");
+    expect(match.state.finalStandings.filter((standing) => standing.position === 1)).toHaveLength(1);
+    expect(match.winnerUserId).toBeTruthy();
+    expect(match.state.events.some((event) =>
+      event.type === "RoundEnded" && event.payload.reason === "market_exhausted"
+    )).toBe(false);
+
+    expect(store.ledger.balance(FEE_ACCOUNT)).toBe(200);
+    expect(store.ledger.journal.filter((entry) => entry.reason === "whot_prize_payout")).toHaveLength(1);
+    expect(store.ledger.wallet(match.winnerUserId!)).toBe(2300);
+    for (const userId of users.filter((id) => id !== match.winnerUserId)) {
+      expect(store.ledger.wallet(userId)).toBe(500);
+    }
+    expect(store.ledger.total()).toBe(funded);
+  });
+
   it("requires paid quick-match consent before reserving the buy-in", async () => {
     const a = newUser(1000);
     await enablePaid(a);
@@ -410,7 +449,7 @@ describe("rooms, spectating and waiting list", () => {
 });
 
 describe("tournaments", () => {
-  it("accepts a 36-player tournament and snapshots the selected WHOT victory rule", async () => {
+  it("enforces finish-out for every new tournament, including requests from legacy clients", async () => {
     const organiser = newUser();
     const created = await rt.tournaments.create(organiser, {
       name: "Lagos 36",
@@ -427,9 +466,10 @@ describe("tournaments", () => {
     if (!created.ok) return;
     expect(created.tournament.size).toBe(36);
     expect(created.tournament.progression).toEqual({ tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 });
-    expect(created.tournament.victoryMode).toBe("deck_exhaustion_lowest_points");
+    expect(created.tournament.victoryMode).toBe("finish_out");
     const saved = await store.one("tournaments", { id: created.tournament.id });
-    expect(saved?.ruleset.marketExhaustionPolicy).toBe("end_round_lowest_points");
+    expect(saved?.ruleset.marketExhaustionPolicy).toBe("reshuffle_discard");
+    expect(saved?.ruleset.totalRounds).toBe(1);
   });
 
   it("requires a paid tournament entrant to confirm their contribution before escrow", async () => {
