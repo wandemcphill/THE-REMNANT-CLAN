@@ -264,7 +264,7 @@ export class LudoTournamentService {
     const plan = planBracket(t.size, t.tableSize, t.qualifiersPerTable, t.finalTableSize);
     const deadline = now + settings.tournamentReadyGraceSeconds * 1000;
     const initialPlan = t.progressionVersion === 1 ? plan.filter((p) => p.roundNumber === 1) : plan;
-    const tables: TournamentTableRecord[] = initialPlan.map((p) => {
+    const tables: TournamentTableRecord[] = initialPlan.filter((p) => p.roundNumber === 1).map((p) => {
       const first = p.roundNumber === 1;
       const start = plan.filter((x) => x.roundNumber === 1).slice(0, p.tableNumber - 1).reduce((sum, x) => sum + x.seatsExpected, 0);
       return {
