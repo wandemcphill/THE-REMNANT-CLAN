@@ -765,6 +765,75 @@ export class BoxingMatchEngine {
     p.y = this.ringSurfaceY;
   }
 
+  private getStrikeGloveCenters(attacker: FighterSim, strikeArm: StrikeArmRole): THREE.Vector3[] {
+    const physicalArm = resolvePhysicalArm(attacker.profile.stance, strikeArm);
+    const readGlove = (glove: THREE.Object3D | null, hand: THREE.Bone | null) => {
+      const point = new THREE.Vector3();
+      if (glove) {
+        glove.updateWorldMatrix(true, true);
+        const bounds = new THREE.Box3().setFromObject(glove);
+        if (!bounds.isEmpty()) return bounds.getCenter(point);
+        glove.getWorldPosition(point);
+        return point;
+      }
+      if (hand) {
+        hand.getWorldPosition(point);
+        return point;
+      }
+      return null;
+    };
+
+    if (physicalArm === "left") {
+      const point = readGlove(attacker.rig.leftGlove, attacker.rig.leftHandBone);
+      return point ? [point] : [];
+    }
+    if (physicalArm === "right") {
+      const point = readGlove(attacker.rig.rightGlove, attacker.rig.rightHandBone);
+      return point ? [point] : [];
+    }
+    if (physicalArm === "both") {
+      return [
+        readGlove(attacker.rig.leftGlove, attacker.rig.leftHandBone),
+        readGlove(attacker.rig.rightGlove, attacker.rig.rightHandBone),
+      ].filter((point): point is THREE.Vector3 => point !== null);
+    }
+    return [];
+  }
+
+  private getTargetCollider(defender: FighterSim, zone: UpperBodyZone): { center: THREE.Vector3; radius: number } {
+    const isFace = zone.startsWith("face");
+    const center = new THREE.Vector3();
+    defender.rig.root.updateWorldMatrix(true, true);
+
+    if (isFace && defender.rig.headBone) {
+      defender.rig.headBone.getWorldPosition(center);
+    } else if (!isFace && defender.rig.torsoBone) {
+      defender.rig.torsoBone.getWorldPosition(center);
+    } else if (defender.rig.hipsBone) {
+      defender.rig.hipsBone.getWorldPosition(center);
+      center.y += isFace ? 0.78 : 0.62;
+    } else {
+      center.copy(defender.pos);
+      center.y += isFace ? 1.62 : 1.18;
+    }
+
+    const side = zone.endsWith("_left") ? -1 : zone.endsWith("_right") ? 1 : 0;
+    const localOffset = isFace
+      ? new THREE.Vector3(side * 0.075, 0.025, 0)
+      : new THREE.Vector3(side * 0.16, -0.025, 0);
+    localOffset.applyQuaternion(defender.rig.root.quaternion);
+    center.add(localOffset);
+    return { center, radius: isFace ? 0.205 : 0.265 };
+  }
+
+  private applyImpactImpulse(attacker: FighterSim, defender: FighterSim, strength: number): void {
+    const direction = new THREE.Vector3().subVectors(defender.pos, attacker.pos).setY(0);
+    if (direction.lengthSq() < 1e-4) return;
+    direction.normalize();
+    defender.velocity.addScaledVector(direction, strength);
+    const maxSpeed = 2.8;
+    if (defender.velocity.length() > maxSpeed) defender.velocity.setLength(maxSpeed);
+  }
   private resolveActiveStrike(): void {
     const s = this.activeStrike;
     if (!s || s.resolved) return;
@@ -775,9 +844,25 @@ export class BoxingMatchEngine {
     const defender = s.attackerSide === "player" ? this.cpu : this.player;
     const dist = attacker.pos.distanceTo(defender.pos);
 
-    if (dist > s.reach) {
-      // Whiffed out of range -> open defender counter window
+    // Broad range guard, followed by actual animated glove-to-anatomy contact.
+    if (dist > s.reach + 0.34) {
       defender.counterWindowUntil = this.simTime + 0.95;
+      return;
+    }
+
+    attacker.rig.root.updateWorldMatrix(true, true);
+    defender.rig.root.updateWorldMatrix(true, true);
+    const targetCollider = this.getTargetCollider(defender, s.targetZone);
+    const gloveCenters = this.getStrikeGloveCenters(attacker, s.strikeArm);
+    const contact = resolveGloveContact(
+      gloveCenters,
+      targetCollider.center,
+      targetCollider.radius,
+      0.145 * (1 - s.accuracyPenalty),
+    );
+    if (!contact.hit) {
+      defender.counterWindowUntil = this.simTime + 0.95;
+      this.lastCallout = attacker.side === "player" ? "PUNCH MISSED" : "";
       return;
     }
 
@@ -843,12 +928,14 @@ export class BoxingMatchEngine {
       defender.lockedAnimUntil = this.simTime + blockLock;
       this.playCue(defender, blockCue, true);
       this.sound.playImpact("blocked");
+      this.applyImpactImpulse(attacker, defender, 0.18);
       this.excitement = Math.min(1, this.excitement + 0.12);
     } else {
       attacker.roundLanded += 1;
       const newHp = Math.max(0, defender.hp - appliedDamage);
       defender.hp = newHp;
       defender.stamina = Math.max(0, defender.stamina - s.staminaDamage);
+      this.applyImpactImpulse(attacker, defender, Math.min(1.65, 0.28 + appliedDamage * 0.075));
       if (s.isBody) {
         defender.fatigue.bodyDamage = Math.min(100, defender.fatigue.bodyDamage + appliedDamage * 1.15);
       } else {
