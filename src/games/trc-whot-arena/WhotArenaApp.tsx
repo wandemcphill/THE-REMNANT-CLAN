@@ -615,11 +615,11 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
           if (level !== prev.highestUnlockedAiLevel || level >= 5) return prev;
           const current = prev.aiPracticeProgress.level === level
             ? prev.aiPracticeProgress
-            : { level, gamesPlayed: 0, wins: 0, processedMatchIds: [] };
+            : { version: 1 as const, level, gamesPlayed: 0, wins: 0, processedMatchIds: [] };
           if (current.processedMatchIds.includes(id)) return prev;
           const gamesPlayed = current.gamesPlayed + 1;
           const wins = current.wins + (won ? 1 : 0);
-          const processedMatchIds = [...current.processedMatchIds, id].slice(-30);
+          const processedMatchIds = [...current.processedMatchIds, id].slice(-128);
           const promoted = gamesPlayed >= 5 && wins >= 3;
           const reset = gamesPlayed >= 5;
           const nextLevel = promoted ? Math.min(5, level + 1) : level;
