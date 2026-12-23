@@ -39,7 +39,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const entries = useMemo(() => new Set([...freeEntryIds, ...paidEntryIds]), [freeEntryIds, paidEntryIds]);
+  const entries = useMemo(() => new Set([...freeEntryIds.map((id) => `free:${id}`), ...paidEntryIds.map((id) => `paid:${id}`)]), [freeEntryIds, paidEntryIds]);
   const cards = useMemo(() => {
     const combined = [
       ...freeGiveaways.filter((g) => g.status === "open").map((item) => ({ ...item, kind: "free" as const })),
@@ -99,7 +99,13 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
           <span>Only people aged 18 or older may enter. You must save your 18+ declaration before the Join button will accept an entry.</span>
         </div>
         <div className="mt-3">
-          <InlineAdultDeclaration source="raffle" onConfirmed={markAdultConfirmed} />
+          {currentUser ? (
+            <InlineAdultDeclaration source="raffle" onConfirmed={markAdultConfirmed} />
+          ) : (
+            <p className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-5 text-slate-300">
+              Sign in or create a TRC account, then save your 18+ declaration before joining. You can browse active events without signing in.
+            </p>
+          )}
         </div>
       </header>
 
@@ -133,7 +139,7 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {cards.map((item) => {
-              const joined = entries.has(item.id);
+              const joined = entries.has(`${item.kind}:${item.id}`);
               const paid = item.kind === "paid";
               return (
                 <article key={item.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1730] p-5 shadow-lg">
