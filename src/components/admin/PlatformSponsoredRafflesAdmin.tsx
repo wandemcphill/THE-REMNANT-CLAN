@@ -102,7 +102,7 @@ export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance 
         <div className="rounded-xl border border-sky-300/20 bg-sky-300/5 p-3 text-xs text-sky-100">
           <div className="flex items-center gap-2 font-bold"><Ticket className="h-4 w-4" /> Prize split preview</div>
           <div className="mt-1">{perWinner ? `${fmt(winners)} winner(s) × ${fmt(perWinner)} TRC each = ${fmt(pool)} TRC` : "Choose a prize pool that divides evenly across the selected winners."}</div>
-          <div className="mt-1 text-slate-300">The raffle only draws with at least two distinct entrants. If fewer than two join by the cutoff, all entry fees are refunded and the reserved prize pool returns to treasury.</div>
+          <div className="mt-1 text-slate-300">The raffle requires at least two distinct entrants. The system selects up to the configured winner count, never selecting the same account twice; if fewer people enter than winner slots, only those entrants can win and unused prize shares return to treasury. If fewer than two join by the cutoff, all entry fees are refunded and the full prize pool returns to treasury.</div>
         </div>
         <button type="submit" disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-black text-white disabled:opacity-50">
           <CalendarClock className="h-4 w-4" /> {busy ? "Publishing…" : "Publish sponsored raffle"}
