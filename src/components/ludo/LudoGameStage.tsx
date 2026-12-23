@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Loader2, RefreshCw, Volume2, VolumeX, Wifi, WifiOff, Zap } from "lucide-react";
-import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameProvider";
+import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameProvider";\nimport type { LudoState } from "@/lib/games/ludo/types";
 import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 import { Ludo2DGame } from "./Ludo2DGame";
 
@@ -172,18 +172,16 @@ function PresentationStage(props: { mode: LudoPlayMode; viewerName: string; view
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {props.mode.kind === "online" ? (
-          <>
-            <p className="text-xs text-[var(--trc-ink-muted)]">This is the same live match. Switching views reconnects your seat without creating a new match.</p>
-            <GameViewSwitch value={viewMode} onChange={choose} />
-          </>
-        ) : (
-          <p className="text-xs text-[var(--trc-ink-muted)]">Your practice game keeps its local engine active. Choose 2D or 3D in the Ludo lobby before starting a new practice match.</p>
-        )}
+        <p className="text-xs text-[var(--trc-ink-muted)]">
+          {props.mode.kind === "online"
+            ? "Switching views keeps the same server-authoritative match."
+            : "Switch 2D or 3D at any point. Your local practice position and turn are carried across."}
+        </p>
+        <GameViewSwitch value={viewMode} onChange={choose} />
       </div>
       {viewMode === "2d"
-        ? <Ludo2DGame mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} />
-        : <LudoGameProvider mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl}><Stage backHref={props.backHref} backLabel={props.backLabel} /></LudoGameProvider>}
+        ? <Ludo2DGame mode={activeMode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} onPracticeStateChange={setPracticeState} />
+        : <LudoGameProvider mode={activeMode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} onPracticeStateChange={props.mode.kind === "offline" ? setPracticeState : undefined}><Stage backHref={props.backHref} backLabel={props.backLabel} /></LudoGameProvider>}
     </div>
   );
 }
