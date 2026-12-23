@@ -40,7 +40,7 @@ import { fetchPublicTikTokProfile, getMumcyTikTokStats } from "@/lib/tiktok-stat
 import { followTargetForProfileRole } from "@/lib/follows/rules";
 import {
   getGifterTierBadge,
-  projectPlayerProfileCard,
+  type ProjectedPlayerCard,
   PUBLIC_PROFILE_COLUMNS,
   resolvePublicMediaUrl,
   withPublicProfileColumns,
@@ -54,46 +54,56 @@ export default async function ProfilePage({
   const { username } = await params;
   const supabase = await createClient();
 
-  // Signed-in viewers keep the full row, as before. Anon visitors get only the public columns
-  // (hidden fields such as birthday and loyalty points are not readable by anon).
+  // Every visitor reads only the public column allowlist. Privacy-controlled profile
+  // fields come from the card RPC; the full profile comes only from the self-only RPC.
   const { data: authData } = await supabase.auth.getUser();
-  const { data: profileRow } = authData.user
-    ? await supabase
-        .from("profiles")
-        .select("*")
-        .ilike("username", decodeURIComponent(username))
-        .maybeSingle()
-    : await withPublicProfileColumns((cols) =>
-        supabase
-          .from("profiles")
-          .select(cols as "*")
-          .ilike("username", decodeURIComponent(username))
-          .maybeSingle()
-      );
+  const { data: profileRow, error: profileLookupError } = await withPublicProfileColumns((cols) =>
+    supabase
+      .from("profiles")
+      .select(cols as "*")
+      .ilike("username", decodeURIComponent(username))
+      .maybeSingle()
+  );
 
+  if (profileLookupError) {
+    throw new Error("Unable to load the public profile record");
+  }
   if (!profileRow) {
     notFound();
   }
 
-  const profile = profileRow as Profile;
+  const { data: profileCardData, error: profileCardError } = await supabase.rpc(
+    "trc_get_player_profile_card",
+    { p_user_id: profileRow.id },
+  );
+  if (profileCardError || !profileCardData || typeof profileCardData !== "object") {
+    throw new Error("The privacy-filtered profile card is unavailable");
+  }
+
   let currentUser: Profile | null = null;
   let likedIds = new Set<string>();
 
   if (authData.user) {
-    const [{ data: me }, { data: likes }] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", authData.user.id)
-        .maybeSingle(),
+    const [{ data: me, error: meError }, { data: likes }] = await Promise.all([
+      supabase.rpc("trc_get_my_profile"),
       supabase
         .from("post_likes")
         .select("post_id")
         .eq("user_id", authData.user.id),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    if (meError) {
+      throw new Error("Unable to load your own profile");
+    }
+    currentUser = (me as unknown as Profile | null) ?? null;
     likedIds = new Set((likes || []).map((l) => l.post_id));
   }
+
+  const projectedCard = profileCardData as unknown as ProjectedPlayerCard;
+  const profile = {
+    ...(profileRow as unknown as Profile),
+    ...(profileCardData as Partial<Profile>),
+    ...(currentUser?.id === profileRow.id ? currentUser : {}),
+  } as Profile;
 
   const syncedRoleStats =
     profile.role === "mumcy_imisi"
@@ -216,9 +226,6 @@ export default async function ProfilePage({
   }
 
   const isOwner = Boolean(currentUser && currentUser.id === profile.id);
-  const projectedCard = projectPlayerProfileCard(profile, {
-    viewerId: currentUser?.id ?? null,
-  });
   const gifterTierBadge = getGifterTierBadge(projectedCard.gifter_tier);
   const gameRatings = (gameRatingsRaw ?? []) as Array<{
     game_type: string;
