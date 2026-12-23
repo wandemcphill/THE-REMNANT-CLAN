@@ -458,14 +458,9 @@ export function MemberOrdersClient({
           const canRate =
             (order.status === "released" || order.status === "admin_released") &&
             !existingRating;
-          const disputeAvailableAt = order.payment_window_expires_at
-            ? new Date(order.payment_window_expires_at).getTime()
-            : Number.POSITIVE_INFINITY;
           const canOpenDispute = assetUnit === "trc_coin"
-            ? order.status === "payment_confirming"
-              || (order.status === "payment_pending" && Boolean(order.payment_window_expires_at) && nowMs >= disputeAvailableAt)
+            ? ["payment_pending", "payment_confirming", "proof_submitted", "asset_transferred"].includes(order.status)
             : customerCanDispute(order.status);
-          const disputeWaitMs = Math.max(0, disputeAvailableAt - nowMs);
           const traderOrderUrl = (typeof window === "undefined" ? "" : window.location.origin) + "/trader/orders#order-" + order.id;
           const whatsappMessage = order.direction === "user_buys"
             ? "Hello " + trader.label + ", I have opened an order to BUY " +
@@ -817,7 +812,7 @@ export function MemberOrdersClient({
                 />
               ) : null}
 
-              {customerCanCancel(order.status) ? (
+              {assetUnit === "tiktok_coin" && customerCanCancel(order.status) ? (
                 confirmCancelId === order.id ? (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
@@ -886,8 +881,6 @@ export function MemberOrdersClient({
                     Open dispute
                   </button>
                 </div>
-              ) : order.status === "payment_pending" && disputeWaitMs > 0 ? (
-                <p className="text-[11px] text-[var(--trc-ink-muted)]">You can open a dispute if the payment window expires without the trader handling the order. Remaining: {Math.ceil(disputeWaitMs / 1000)} seconds.</p>
               ) : null}
 
               {order.status === "disputed" ? (
