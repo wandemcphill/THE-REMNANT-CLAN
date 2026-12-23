@@ -64,29 +64,7 @@ function solveBracket(
   return best;
 }
 
-/** Build a bracket for the actual number of verified players currently advancing (2–36). */
-export function planBracketForEntrants(
-  entrants: number,
-  tableSize: number,
-  qualifiersPerTable: number,
-  finalTableSize: number
-): PlannedTable[] {
-  if (!Number.isInteger(entrants) || entrants < 2 || entrants > 36) {
-    throw new Error("A Ludo bracket needs between 2 and 36 entrants");
-  }
-  if (![2, 3, 4].includes(tableSize)) throw new Error("Ludo tables must seat 2, 3 or 4 players");
-  if (!Number.isInteger(qualifiersPerTable) || qualifiersPerTable < 1 || qualifiersPerTable >= tableSize) {
-    throw new Error("Qualifiers per table must be at least 1 and fewer than the table size");
-  }
-  if (![2, 3, 4].includes(finalTableSize) || finalTableSize > entrants) {
-    throw new Error("The final table size must be 2, 3 or 4 and cannot exceed the entrant count");
-  }
-
-  const solved = solveBracket(entrants, tableSize, qualifiersPerTable, finalTableSize, new Map());
-  if (!solved || solved.finalists !== finalTableSize) {
-    throw new Error("These tournament settings cannot produce a valid final");
-  }
-
+function renderSolvedBracket(solved: SolvedBracket): PlannedTable[] {
   const out: PlannedTable[] = [];
   let previousTableCount = 0;
   solved.stages.forEach((stageSizes, stageIndex) => {
@@ -122,6 +100,49 @@ export function planBracketForEntrants(
   return out;
 }
 
+function exactBracket(
+  entrants: number,
+  tableSize: number,
+  qualifiersPerTable: number,
+  finalTableSize: number
+): PlannedTable[] {
+  const solved = solveBracket(entrants, tableSize, qualifiersPerTable, finalTableSize, new Map());
+  if (!solved || solved.finalists !== finalTableSize) {
+    throw new Error("These tournament settings cannot produce a valid final");
+  }
+  return renderSolvedBracket(solved);
+}
+
+/** Build a bracket for the actual number of verified players currently advancing (2–36).
+ * When no-shows make the requested final size unreachable, it safely selects the largest
+ * achievable final size below the organiser's maximum rather than stalling the tournament.
+ */
+export function planBracketForEntrants(
+  entrants: number,
+  tableSize: number,
+  qualifiersPerTable: number,
+  finalTableSize: number
+): PlannedTable[] {
+  if (!Number.isInteger(entrants) || entrants < 2 || entrants > 36) {
+    throw new Error("A Ludo bracket needs between 2 and 36 entrants");
+  }
+  if (![2, 3, 4].includes(tableSize)) throw new Error("Ludo tables must seat 2, 3 or 4 players");
+  if (!Number.isInteger(qualifiersPerTable) || qualifiersPerTable < 1 || qualifiersPerTable >= tableSize) {
+    throw new Error("Qualifiers per table must be at least 1 and fewer than the table size");
+  }
+  if (![2, 3, 4].includes(finalTableSize)) throw new Error("The final table size must be 2, 3 or 4");
+
+  const maxFinalSize = Math.min(finalTableSize, entrants);
+  for (let target = maxFinalSize; target >= 2; target -= 1) {
+    try {
+      return exactBracket(entrants, tableSize, qualifiersPerTable, target);
+    } catch {
+      // Try a smaller final when the actual qualifier count cannot fill the requested size.
+    }
+  }
+  throw new Error("The remaining qualifiers cannot be arranged into a valid final");
+}
+
 /** Supported public tournament sizes retain the original size-specific final defaults. */
 export function planBracket(
   size: TournamentSize,
@@ -131,7 +152,7 @@ export function planBracket(
 ): PlannedTable[] {
   if (![8, 16, 32, 36].includes(size)) throw new Error("Tournament size must be 8, 16, 32 or 36");
   const targetFinalTableSize = finalTableSize ?? (size === 16 ? 4 : size === 36 ? 3 : 2);
-  return planBracketForEntrants(size, tableSize, qualifiersPerTable, targetFinalTableSize);
+  return exactBracket(size, tableSize, qualifiersPerTable, targetFinalTableSize);
 }
 
 export function seededShuffle<T>(items: T[], key: string): T[] {
