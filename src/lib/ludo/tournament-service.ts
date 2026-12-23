@@ -80,8 +80,8 @@ export class LudoTournamentService {
     const name = String(input.name ?? "").trim();
     if (!NAME_RE.test(name)) return fail(400, "BAD_NAME", "Tournament name must be 1-80 letters, numbers or simple punctuation");
     if (input.rulesetId !== "classic" && input.rulesetId !== "naija") return fail(400, "BAD_RULESET", "Unknown ruleset");
-    if (![8, 16, 32].includes(input.size) || !settings.tournamentSizes.includes(input.size)) {
-      return fail(400, "BAD_SIZE", "Tournament size must be 8, 16 or 32 players");
+    if (![8, 16, 32, 36].includes(input.size) || !settings.tournamentSizes.includes(input.size)) {
+      return fail(400, "BAD_SIZE", "Tournament size must be 8, 16, 32 or 36 players");
     }
     if (!rulesetEnabled(settings, input.rulesetId)) return fail(403, "RULESET_DISABLED", "This ruleset is currently unavailable");
     if (await this.store.getSuspension(organiserId)) return fail(403, "SUSPENDED", "Your Ludo access is suspended");
@@ -247,7 +247,7 @@ export class LudoTournamentService {
     const deadline = now + settings.tournamentReadyGraceSeconds * 1000;
     const tables: TournamentTableRecord[] = plan.map((p) => {
       const first = p.roundNumber === 1;
-      const start = (p.tableNumber - 1) * 4;
+      const start = plan.filter((x) => x.roundNumber === 1).slice(0, p.tableNumber - 1).reduce((sum, x) => sum + x.seatsExpected, 0);
       return {
         id: randomUUID(),
         tournamentId: t.id,
@@ -255,7 +255,7 @@ export class LudoTournamentService {
         tableNumber: p.tableNumber,
         label: p.label,
         isFinal: p.isFinal,
-        playerIds: first ? order.slice(start, start + 4) : [],
+        playerIds: first ? order.slice(start, start + p.seatsExpected) : [],
         seatsExpected: p.seatsExpected,
         matchId: null,
         status: first ? "ready" : "pending",
