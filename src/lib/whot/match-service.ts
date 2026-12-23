@@ -70,6 +70,8 @@ export interface PublicPlayer {
   seat: number;
   userId: string;
   displayName: string;
+  username?: string | null;
+  profilePhotoUrl?: string | null;
   avatarId: string;
   connected: boolean;
   forfeited: boolean;
