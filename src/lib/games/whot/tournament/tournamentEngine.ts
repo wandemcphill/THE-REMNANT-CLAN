@@ -370,9 +370,11 @@ export function advanceTournamentRound(
   const progression = state.progression ?? { tableSize: 4, qualifiersPerTable: 2, finalTableSize: 4 };
   const nextCap = allQualifiers.length <= progression.finalTableSize
     ? progression.finalTableSize
-    : allQualifiers.length <= progression.tableSize
-      ? (allQualifiers.length % progression.finalTableSize === 0 ? progression.finalTableSize : allQualifiers.length)
-      : progression.tableSize;
+    : allQualifiers.length === 3 && progression.finalTableSize === 2 && progression.tableSize === 2
+      ? 3
+      : allQualifiers.length <= progression.tableSize
+        ? (allQualifiers.length % progression.finalTableSize === 0 ? progression.finalTableSize : allQualifiers.length)
+        : progression.tableSize;
   const nextTablesRaw = allocateTournamentTables(allQualifiers, state.seed + nextRoundNum * 503, nextCap);
   const isFinal = nextTablesRaw.length === 1;
   const nextQualSlots = isFinal ? 1 : progression.qualifiersPerTable;
