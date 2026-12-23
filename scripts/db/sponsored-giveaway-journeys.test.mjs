@@ -27,9 +27,17 @@ async function postFromTreasury(destCode,amount,reason="test_fixture") {
  ]);
  return result.rows[0].r;
 }
+async function seedProfileAsServiceRole(sql,values){
+ await admin.query("begin");
+ try{
+  await admin.query("select set_config('request.jwt.claim.role','service_role',true),set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:"service_role"})]);
+  await admin.query(sql,values);
+  await admin.query("commit");
+ }catch(e){await admin.query("rollback").catch(()=>{});throw e;}
+}
 async function member(label,age=true,role="member"){
  const id=randomUUID();await admin.query("insert into auth.users(id,email) values($1,$2)",[id,`${label}-${id}@test.invalid`]);
- await admin.query("insert into public.profiles(id,username,display_name,role) values($1,$2,$3,$4)",[id,`${label}_${id.slice(0,8)}`,label,role]);
+ await seedProfileAsServiceRole("insert into public.profiles(id,username,display_name,role) values($1,$2,$3,$4)",[id,`${label}_${id.slice(0,8)}`,label,role]);
  if(age) await admin.query("insert into public.trc_account_age_attestations(user_id,date_of_birth,status,source,verification_status) values($1,current_date-interval '25 years','attested','self_declared','self_declared')",[id]);
  return id;
 }
