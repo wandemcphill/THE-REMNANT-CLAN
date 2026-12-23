@@ -142,6 +142,25 @@ describe("public profile column classification", () => {
     );
   });
 
+  it("keeps private profile reads behind self/admin RPCs and filters directory visibility", () => {
+    const migration = readFileSync(
+      join(
+        process.cwd(),
+        "supabase",
+        "migrations",
+        "20261415_trc_targeted_profile_privacy_finance_hardening.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toMatch(/create or replace function public\\.trc_get_my_profile\\(\\)/i);
+    expect(migration).toMatch(/v_user_id uuid := auth\\.uid\\(\\)/i);
+    expect(migration).toMatch(/create or replace function public\\.trc_list_directory_profiles\\(\\)/i);
+    expect(migration).toMatch(/privacy_settings ->> 'discoverable'/i);
+    expect(migration).toMatch(/create or replace function public\\.trc_admin_list_profiles\\(\\)/i);
+    expect(migration).toMatch(/private\\.is_admin\\(\\)/i);
+  });
+
   it("builds a select list without wildcards or duplicates", () => {
     const parts = PUBLIC_PROFILE_COLUMNS.split(", ");
     expect(parts).not.toContain("*");
