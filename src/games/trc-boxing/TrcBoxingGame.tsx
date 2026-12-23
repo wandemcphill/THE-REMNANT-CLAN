@@ -738,7 +738,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
       {/* Touch-Friendly Mobile + Desktop Control Deck */}
       <div
-        className="hidden md:grid grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2"
+        className="hidden grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2 [@media(hover:hover)_and_(pointer:fine)]:grid"
         data-testid="boxing-mobile-controls"
       >
         <div className="col-span-full rounded-xl border border-amber-500/25 bg-slate-950/80 p-2.5" data-testid="boxing-zone-controls">
