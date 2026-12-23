@@ -194,13 +194,13 @@ export default async function PlatformHostPage() {
 
   if (user) {
     const [{ data: me }, { count: sponsorOps }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.rpc("trc_get_my_profile"),
       supabase
         .from("trc_sponsor_operators")
         .select("sponsor_id", { count: "exact", head: true })
         .eq("user_id", user.id),
     ]);
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     sponsorOperatorCount = sponsorOps ?? 0;
   }
 
