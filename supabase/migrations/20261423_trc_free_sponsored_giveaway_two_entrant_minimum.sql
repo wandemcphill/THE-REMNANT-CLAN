@@ -69,15 +69,22 @@ $new$;
     if position(v_old in v_def) = 0 then raise exception 'Could not locate sponsored giveaway completion update anchor'; end if;
     v_def := replace(v_def,v_old,v_new);
 
-    v_old := $old$         when v_winners=0 then 'The '||v_giveaway.title||' reached its scheduled cutoff without eligible entries. The full prize pool was returned to its funding source.'
-       when v_winners<v_giveaway.winner_count then 'The '||v_giveaway.title||' has drawn all eligible entrants automatically. The unused prize balance was returned to its funding source.'
-       else 'The '||v_giveaway.title||' system draw is complete. All scheduled winners have been announced.'$old$;
-    v_new := $new$         when v_distinct_entries<2 then 'The '||v_giveaway.title||' did not reach the two-account minimum. No further winner was selected and the remaining prize pool was returned to its funding source.'
-       when v_winners=0 then 'The '||v_giveaway.title||' reached its scheduled cutoff without eligible entries. The full prize pool was returned to its funding source.'
-       when v_winners<v_giveaway.winner_count then 'The '||v_giveaway.title||' has drawn all eligible entrants automatically. The unused prize balance was returned to its funding source.'
-       else 'The '||v_giveaway.title||' system draw is complete. All scheduled winners have been announced.'$new$;
-    if position(v_old in v_def) = 0 then raise exception 'Could not locate sponsored giveaway broadcast copy anchor'; end if;
-    v_def := replace(v_def,v_old,v_new);
+    -- Replace only the broadcast CASE after the broadcasts INSERT; the
+    -- refund-metadata CASE earlier in the function must retain its zero-entry reason.
+    declare
+      v_broadcast_pos integer;
+      v_broadcast_tail text;
+    begin
+      v_broadcast_pos := position('insert into public.broadcasts' in v_def);
+      if v_broadcast_pos = 0 then raise exception 'Could not locate sponsored giveaway broadcast section'; end if;
+      v_broadcast_tail := substring(v_def from v_broadcast_pos);
+      v_old := 'when v_winners=0 then';
+      v_new := 'when v_distinct_entries<2 then';
+      if position(v_old in v_broadcast_tail) = 0 then raise exception 'Could not locate sponsored giveaway broadcast CASE'; end if;
+      v_broadcast_tail := replace(v_broadcast_tail,v_old,v_new);
+      v_broadcast_tail := replace(v_broadcast_tail,' reached its scheduled cutoff without eligible entries.',' did not reach the two-account minimum by the scheduled cutoff.');
+      v_def := substring(v_def from 1 for v_broadcast_pos-1) || v_broadcast_tail;
+    end;
     execute v_def;
   end if;
 end
