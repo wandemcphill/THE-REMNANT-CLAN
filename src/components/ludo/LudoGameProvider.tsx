@@ -204,7 +204,13 @@ export function LudoGameProvider({ mode, viewerName, viewerPhotoUrl = "", initia
           },
           onGameAction: (a) => void s?.handleGameAction(a),
           onUiRequest: (kind, payload) => {
-            if (kind === "PRACTICE_STATE") {\n              if (mode.kind === "offline") {\n                const snapshot = practiceStateFromGodot(payload);\n                if (snapshot) onPracticeStateChange?.(snapshot);\n              }\n              return;\n            }\n            if (kind === "SETTINGS_CHANGED") {
+            if (kind === "PRACTICE_STATE") {
+              if (mode.kind === "offline") {
+                const snapshot = practiceStateFromGodot(payload);
+                if (snapshot) onPracticeStateChange?.(snapshot);
+              }
+              return;
+            }\n            if (kind === "SETTINGS_CHANGED") {
               const tier = payload.qualityTier;
               if (typeof tier === "string" && (QUALITY_TIERS as readonly string[]).includes(tier)) {
                 setSettings((prev) => {
