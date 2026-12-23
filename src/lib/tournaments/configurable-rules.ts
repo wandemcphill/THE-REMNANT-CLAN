@@ -122,7 +122,7 @@ export function planConfigurableTournament(
   let remaining = entrantIds.slice();
   const rounds: PlannedTournamentRound[] = [];
   let round = 1;
-  while (remaining.length > rules.finalTableSize && !(remaining.length === rules.finalTableSize + 1 && remaining.length <= rules.tableSize + 1)) {
+  while (remaining.length > rules.finalTableSize && !(remaining.length === 3 && rules.finalTableSize === 2 && rules.tableSize === 2)) {
     const effectiveTableSize = remaining.length <= rules.tableSize && remaining.length % rules.finalTableSize === 0 ? rules.finalTableSize : rules.tableSize;
     const groups = allocateTournamentGroups(remaining, effectiveTableSize);
     const tables: PlannedTournamentTable[] = groups.map((players, index) => ({
