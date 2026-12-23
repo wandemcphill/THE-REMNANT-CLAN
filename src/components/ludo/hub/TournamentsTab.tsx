@@ -22,6 +22,9 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
   const [name, setName] = useState("");
   const [ruleset, setRuleset] = useState<RulesetId>("naija");
   const [size, setSize] = useState<number>(sizes[0] ?? 8);
+  const [tableSize, setTableSize] = useState<number>(4);
+  const [qualifiersPerTable, setQualifiersPerTable] = useState<number>(1);
+  const [finalTableSize, setFinalTableSize] = useState<number>(2);
   const [startsAt, setStartsAt] = useState(() => localInputValue(Date.now() + 3_600_000));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +46,7 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
   const create = async () => {
     setBusy(true);
     setError(null);
-    const r = await api.createTournament({ name, rulesetId: ruleset, size, startsAtMs: new Date(startsAt).getTime() });
+    const r = await api.createTournament({ name, rulesetId: ruleset, size, startsAtMs: new Date(startsAt).getTime(), tableSize, qualifiersPerTable, finalTableSize });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     router.push(`/ludo/tournament/${encodeURIComponent(r.view.tournament.id)}`);
@@ -67,11 +70,32 @@ export function TournamentsTab({ config }: { config: PublicConfig | null }) {
         </label>
         <RulesetPicker value={ruleset} onChange={setRuleset} config={config} />
         <Segmented label="Entrants" value={size} options={sizes.map((n) => ({ id: n, label: `${n} players` }))} onChange={setSize} />
+        <Segmented
+          label="Players per table"
+          value={tableSize}
+          options={[2, 3, 4].map((n) => ({ id: n, label: `${n} players` }))}
+          onChange={(next) => {
+            setTableSize(next);
+            setQualifiersPerTable((current) => Math.min(current, next - 1));
+          }}
+        />
+        <Segmented
+          label="Qualifiers from each table"
+          value={qualifiersPerTable}
+          options={Array.from({ length: Math.min(2, tableSize - 1) }, (_, i) => ({ id: i + 1, label: `${i + 1} advance` }))}
+          onChange={setQualifiersPerTable}
+        />
+        <Segmented
+          label="Final table size"
+          value={finalTableSize}
+          options={[2, 3, 4].map((n) => ({ id: n, label: `${n} players` }))}
+          onChange={setFinalTableSize}
+        />
         <label className="block text-sm">
           <span className="text-xs text-[var(--trc-ink-muted)]">Starts at</span>
           <input type="datetime-local" className="trc-field mt-1 w-full" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
         </label>
-        <p className="text-xs text-[var(--trc-ink-muted)]">Tables seat up to four players. The bracket, readiness and forfeits are run by the server. No wagering between players.</p>
+        <p className="text-xs text-[var(--trc-ink-muted)]">The server runs the bracket and verifies finishing places. If an odd number remains, a player may receive an automatic bye. No wagering between players.</p>
         <p className="text-xs text-[var(--trc-ink-muted)]">{feeLine(config, config?.tournamentFeeTrc, size, "Tournament")}</p>
         <button type="button" className="trc-gold-btn min-h-11 rounded-xl px-5 text-sm font-bold" onClick={create} disabled={busy || name.trim().length === 0}>
           Create tournament
