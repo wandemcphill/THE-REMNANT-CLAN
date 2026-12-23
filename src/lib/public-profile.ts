@@ -184,6 +184,7 @@ export const DEFAULT_PROFILE_PRIVACY: ProfilePrivacySettings = {
   discoverable: true,
   allow_dm_requests: true,
   mute_reactions: false,
+  show_birthday: false,
 };
 
 export function normalizePrivacySettings(
@@ -203,6 +204,7 @@ export function normalizePrivacySettings(
     mute_reactions: Boolean(
       raw?.mute_reactions ?? DEFAULT_PROFILE_PRIVACY.mute_reactions,
     ),
+    show_birthday: Boolean(raw?.show_birthday ?? DEFAULT_PROFILE_PRIVACY.show_birthday),
   };
 }
 
