@@ -28,6 +28,7 @@ export type { PublicMatch, MatchSnapshot, ClientAction, RoomListing, TournamentL
 export type GraphicsQualityMode = 'auto' | 'high' | 'balanced' | 'low';
 
 export interface AIPracticeProgress {
+  version: 1;
   level: number;
   gamesPlayed: number;
   wins: number;
@@ -244,7 +245,7 @@ export function defaultLocalProfile(): LocalPlayerProfile {
     preferredCardTheme: 'classic_nigerian' as CardThemeId,
     graphicsQuality: 'auto',
     highestUnlockedAiLevel: 1,
-    aiPracticeProgress: { level: 1, gamesPlayed: 0, wins: 0, processedMatchIds: [] },
+    aiPracticeProgress: { version: 1, level: 1, gamesPlayed: 0, wins: 0, processedMatchIds: [] },
     savedRulesets: [],
   };
 }
@@ -256,10 +257,11 @@ export function loadLocalPlayerProfile(): LocalPlayerProfile {
     const raw = window.localStorage.getItem(PROFILE_KEY);
     if (!raw) return base;
     const p = JSON.parse(raw) as Partial<LocalPlayerProfile>;
-    const lvl = Number(p.highestUnlockedAiLevel);
     const progress = p.aiPracticeProgress && typeof p.aiPracticeProgress === 'object'
       ? p.aiPracticeProgress as Partial<AIPracticeProgress>
       : {};
+    const hasCurrentProgress = progress.version === 1;
+    const lvl = hasCurrentProgress ? Number(p.highestUnlockedAiLevel) : 1;
     const gamesPlayed = Math.max(0, Math.min(4, Math.floor(Number(progress.gamesPlayed) || 0)));
     const wins = Math.max(0, Math.min(gamesPlayed, Math.floor(Number(progress.wins) || 0)));
     return {
@@ -272,6 +274,7 @@ export function loadLocalPlayerProfile(): LocalPlayerProfile {
       graphicsQuality: (['auto', 'high', 'balanced', 'low'] as const).includes(p.graphicsQuality as GraphicsQualityMode) ? (p.graphicsQuality as GraphicsQualityMode) : 'auto',
       highestUnlockedAiLevel: Number.isFinite(lvl) ? Math.min(5, Math.max(1, Math.floor(lvl))) : 1,
       aiPracticeProgress: {
+        version: 1,
         level: Number.isFinite(lvl) ? Math.min(5, Math.max(1, Math.floor(lvl))) : 1,
         gamesPlayed,
         wins,
