@@ -347,6 +347,62 @@ $$;
 revoke all on function public.trc_p2p_confirm_payment(uuid) from public, anon;
 grant execute on function public.trc_p2p_confirm_payment(uuid) to authenticated;
 
+-- Keep the older confirmation endpoint safe for clients that still call it:
+-- only the trader may acknowledge the transfer, with direction-specific semantics.
+create or replace function public.trc_p2p_confirm_fiat(
+  p_order_id uuid,
+  p_confirmation text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_uid uuid := (select auth.uid());
+  v_order public.trc_p2p_orders;
+begin
+  if v_uid is null then
+    raise exception 'sign in required';
+  end if;
+  if p_confirmation is null or p_confirmation not in ('sent', 'received') then
+    raise exception 'confirmation must be sent or received';
+  end if;
+
+  select * into v_order
+  from public.trc_p2p_orders
+  where id = p_order_id;
+
+  if not found then
+    raise exception 'order not found';
+  end if;
+  if v_order.asset_unit <> 'trc_coin' then
+    raise exception 'Use the separate TikTok Coin delivery confirmation flow';
+  end if;
+  if v_uid is distinct from v_order.trader_user_id then
+    raise exception 'Only the trader can confirm a TRC Coin transfer';
+  end if;
+  if v_order.direction = 'user_buys' and p_confirmation <> 'received' then
+    raise exception 'The trader must confirm receipt of the customer''s bank transfer';
+  end if;
+  if v_order.direction = 'user_sells' and p_confirmation <> 'sent' then
+    raise exception 'The trader must confirm sending the customer''s payout';
+  end if;
+
+  v_order := public.trc_p2p_confirm_payment(p_order_id);
+  return jsonb_build_object(
+    'order_id', v_order.id,
+    'status', v_order.status,
+    'released', false,
+    'trader_transfer_confirmed_at', v_order.trader_transfer_confirmed_at,
+    'message', 'Trader confirmation recorded. The customer may dispute while escrow is held; otherwise it releases automatically after five minutes.'
+  );
+end;
+$;
+
+revoke all on function public.trc_p2p_confirm_fiat(uuid, text) from public, anon;
+grant execute on function public.trc_p2p_confirm_fiat(uuid, text) to authenticated;
+
 create or replace function public.trc_p2p_open_dispute(
   p_order_id uuid,
   p_reason text,
