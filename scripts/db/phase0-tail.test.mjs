@@ -74,17 +74,18 @@ async function makeUser(label, role = "member") {
     [id, `${label}_${id.slice(0, 8)}`, label, role]
   );
   // Administrative fixtures preserve explicit roles through the guarded profile trigger.
-  // Use the same service-role context the trusted test harness uses; never disable production guards.
-  await admin.query(
-    "select set_config('request.jwt.claim.role', 'service_role', false), set_config('request.jwt.claims', $1, false)",
-    [JSON.stringify({ role: "service_role" })]
-  );
+  // Scope the service-role JWT context to this insert transaction; never disable production guards.
+  await admin.query("begin");
   try {
-    await insertProfile();
-  } finally {
     await admin.query(
-      "select set_config('request.jwt.claim.role', '', false), set_config('request.jwt.claims', '', false)"
+      "select set_config('request.jwt.claim.role', 'service_role', true), set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ role: "service_role" })]
     );
+    await insertProfile();
+    await admin.query("commit");
+  } catch (err) {
+    await admin.query("rollback").catch(() => {});
+    throw err;
   }
   await admin.query("select public.trc_coin_ensure_member_classifications($1::uuid)", [id]);
   return id;
