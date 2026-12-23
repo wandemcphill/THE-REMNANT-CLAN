@@ -159,7 +159,7 @@ export class WhotRoomService {
     if (!stakeCheck.ok) return stakeCheck;
     const paid = stake > 0;
     if (paid && input.termsAccepted !== true) {
-      return fail(400, "TERMS_REQUIRED", `Confirm the ${stake} TRC buy-in and escrow terms before creating this room.`);
+      return fail(400, "TERMS_REQUIRED", `Confirm the ${stake} TRC buy-in, escrow terms and 10% platform commission before creating this room.`);
     }
 
     let ruleset: WhotRuleset | null = null;
@@ -407,7 +407,7 @@ export class WhotRoomService {
     if (room.visibility === "private" && room.hostUserId !== userId && ctx.code?.toUpperCase() !== room.code) return fail(404, "ROOM_NOT_FOUND", "Room not found");
     if (!passOk(room, ctx.passcode)) return fail(403, "BAD_PASSCODE", "Wrong room passcode");
     if (room.stakeTrc > 0 && ctx.termsAccepted !== true) {
-      return fail(400, "TERMS_REQUIRED", `Accept the ${room.stakeTrc} TRC buy-in and escrow terms before joining.`);
+      return fail(400, "TERMS_REQUIRED", `Accept the ${room.stakeTrc} TRC buy-in, escrow terms and 10% platform commission before joining.`);
     }
     const res = await this.joinInternal(room, userId, undefined, false);
     if (!res.ok) return res;
