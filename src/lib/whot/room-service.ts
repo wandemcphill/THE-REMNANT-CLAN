@@ -745,6 +745,18 @@ export class WhotRoomService {
       await this.cancelInternal(r, "private room rental expired");
       cancelled += 1;
     }
+    // End a private wager room at the exact end of the host's paid 24/48-hour rental.
+    // Cancellation refunds any still-held player entry and the room-rent clearing account.
+    for (const r of await this.store.select("rooms", {
+      kind: "casual",
+      visibility: "private",
+      status: "open",
+      expiresAt: { lte: now },
+    })) {
+      await this.cancelInternal(r, "private-room rental expired");
+      cancelled += 1;
+    }
+
     // Idle casual rooms. A rented private wager room follows its selected 24/48-hour expiry,
     // not the shorter default idle timeout.
     for (const r of await this.store.select("rooms", { kind: "casual", status: "open", updatedAt: { lt: now - settings.roomTtlMinutes * 60_000 } })) {
