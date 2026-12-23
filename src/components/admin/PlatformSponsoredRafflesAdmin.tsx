@@ -9,7 +9,7 @@ type Raffle = {
   winner_count: number; prize_per_winner: number; entry_fee: number;
   status: string; draw_at: string; entries_count: number; seed_commit: string;
 };
-const fmt = (n: number) => new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(Number(n) || 0);
+const fmt = (n: number | string) => new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(Number(n) || 0);
 const localDate = (iso: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(iso)) + " WAT";
 
 export function PlatformSponsoredRafflesAdmin({ initialRaffles, treasuryBalance }: { initialRaffles: Raffle[]; treasuryBalance: number }) {
