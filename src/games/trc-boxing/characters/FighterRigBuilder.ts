@@ -35,8 +35,11 @@ export interface LoadedFighterRig {
   mixer: THREE.AnimationMixer;
   headBone: THREE.Bone | null;
   hipsBone: THREE.Bone | null;
+  torsoBone: THREE.Bone | null;
   leftHandBone: THREE.Bone | null;
   rightHandBone: THREE.Bone | null;
+  leftGlove: THREE.Object3D | null;
+  rightGlove: THREE.Object3D | null;
   robeGroup: THREE.Object3D | null;
   skeleton: THREE.Skeleton | null;
   setRobeVisible: (visible: boolean) => void;
@@ -188,8 +191,11 @@ export async function buildBoxerRig(params: {
   let primarySkeleton: THREE.Skeleton | null = null;
   let headBone: THREE.Bone | null = null;
   let hipsBone: THREE.Bone | null = null;
+  let torsoBone: THREE.Bone | null = null;
   let leftHandBone: THREE.Bone | null = null;
   let rightHandBone: THREE.Bone | null = null;
+  let leftGloveNode: THREE.Object3D | null = null;
+  let rightGloveNode: THREE.Object3D | null = null;
   const customTexturesToDispose: THREE.Texture[] = [];
   const customMaterialsToDispose: THREE.Material[] = [];
 
@@ -258,6 +264,7 @@ export async function buildBoxerRig(params: {
     if ((obj as THREE.Bone).isBone) {
       if (obj.name === "Head") headBone = obj as THREE.Bone;
       if (obj.name === "Hips") hipsBone = obj as THREE.Bone;
+      if (obj.name === "Spine2" || obj.name === "Spine1") torsoBone = obj as THREE.Bone;
       if (obj.name === "LeftHand") leftHandBone = obj as THREE.Bone;
       if (obj.name === "RightHand") rightHandBone = obj as THREE.Bone;
     }
@@ -315,12 +322,14 @@ export async function buildBoxerRig(params: {
     const lg = leftGloveSrc.clone();
     recolorGlove(lg);
     (leftHandBone as THREE.Bone).add(lg);
+    leftGloveNode = lg;
     attachedGloves.push(lg);
   }
   if (rightHandBone && rightGloveSrc) {
     const rg = rightGloveSrc.clone();
     recolorGlove(rg);
     (rightHandBone as THREE.Bone).add(rg);
+    rightGloveNode = rg;
     attachedGloves.push(rg);
   }
 
@@ -391,8 +400,11 @@ export async function buildBoxerRig(params: {
     mixer,
     headBone,
     hipsBone,
+    torsoBone,
     leftHandBone,
     rightHandBone,
+    leftGlove: leftGloveNode,
+    rightGlove: rightGloveNode,
     robeGroup,
     skeleton: primarySkeleton,
     setRobeVisible(visible: boolean) {

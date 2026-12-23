@@ -244,56 +244,123 @@ export function validateRecordMatchInput(body: Record<string, unknown>):
   if (!VALID_OUTCOMES.includes(outcome) || !VALID_METHODS.includes(method)) {
     return { ok: false, error: "Invalid match outcome or method." };
   }
-  if (outcome === "draw" && method !== "DRAW") {
-    return { ok: false, error: "Draw matches must record DRAW method." };
+  if ((outcome === "draw") !== (method === "DRAW")) {
+    return { ok: false, error: "Draw outcome and DRAW method must be used together." };
   }
 
-  const roundsScheduled = Math.max(1, Math.min(12, Math.round(Number(body.roundsScheduled) || 3)));
-  const endedRound = Math.max(1, Math.min(roundsScheduled, Math.round(Number(body.endedRound) || 1)));
-  const endedTimeSec = Math.max(1, Math.min(180, Math.round(Number(body.endedTimeSec) || 60)));
-  const knockdownsScored = Math.max(0, Math.min(15, Math.round(Number(body.knockdownsScored) || 0)));
-  const knockdownsSuffered = Math.max(0, Math.min(15, Math.round(Number(body.knockdownsSuffered) || 0)));
+  const readInt = (value: unknown, min: number, max: number): number | null => {
+    const parsed = typeof value === "number" || typeof value === "string" ? Number(value) : Number.NaN;
+    return Number.isSafeInteger(parsed) && parsed >= min && parsed <= max ? parsed : null;
+  };
 
-  const rawRounds = Array.isArray(body.rounds) ? body.rounds.slice(0, roundsScheduled) : [];
-  const rounds: MatchRoundStats[] = rawRounds.map((r: unknown, idx: number) => {
-    const rec = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
-    const fThrown = Math.max(0, Math.min(250, Math.round(Number(rec.fighterThrown) || 0)));
-    const fLanded = Math.max(0, Math.min(fThrown, Math.round(Number(rec.fighterLanded) || 0)));
-    const oThrown = Math.max(0, Math.min(250, Math.round(Number(rec.opponentThrown) || 0)));
-    const oLanded = Math.max(0, Math.min(oThrown, Math.round(Number(rec.opponentLanded) || 0)));
-    return {
-      roundNumber: idx + 1,
-      fighterPoints: Math.max(7, Math.min(10, Math.round(Number(rec.fighterPoints) || 10))),
-      opponentPoints: Math.max(7, Math.min(10, Math.round(Number(rec.opponentPoints) || 9))),
-      fighterThrown: fThrown,
-      fighterLanded: fLanded,
-      opponentThrown: oThrown,
-      opponentLanded: oLanded,
-      fighterKnockdowns: Math.max(0, Math.min(5, Math.round(Number(rec.fighterKnockdowns) || 0))),
-      opponentKnockdowns: Math.max(0, Math.min(5, Math.round(Number(rec.opponentKnockdowns) || 0))),
-    };
-  });
+  const roundsScheduled = readInt(body.roundsScheduled, 1, 12);
+  if (roundsScheduled === null) {
+    return { ok: false, error: "roundsScheduled must be an integer between 1 and 12." };
+  }
+  const endedRound = readInt(body.endedRound, 1, roundsScheduled);
+  if (endedRound === null) {
+    return { ok: false, error: "endedRound must be within the scheduled rounds." };
+  }
+  const endedTimeSec = readInt(body.endedTimeSec, 1, 180);
+  if (endedTimeSec === null) {
+    return { ok: false, error: "endedTimeSec must be between 1 and 180 seconds." };
+  }
+  const knockdownsScored = readInt(body.knockdownsScored, 0, 15);
+  const knockdownsSuffered = readInt(body.knockdownsSuffered, 0, 15);
+  if (knockdownsScored === null || knockdownsSuffered === null) {
+    return { ok: false, error: "Knockdown totals must be integers between 0 and 15." };
+  }
 
-  if (rounds.length === 0) {
+  if (
+    (method === "KO" || method === "TKO") &&
+    (outcome === "draw" ||
+      (outcome === "win" && knockdownsScored < 1) ||
+      (outcome === "loss" && knockdownsSuffered < 1))
+  ) {
+    return { ok: false, error: "A KO/TKO result must include the corresponding knockdown scored or suffered." };
+  }
+
+  if (!Array.isArray(body.rounds) || body.rounds.length !== endedRound) {
+    return { ok: false, error: "A completed match must include exactly one valid round record for every round played." };
+  }
+
+  const rounds: MatchRoundStats[] = [];
+  for (let idx = 0; idx < body.rounds.length; idx += 1) {
+    const raw = body.rounds[idx];
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { ok: false, error: `Round ${idx + 1} must be an object.` };
+    }
+    const rec = raw as Record<string, unknown>;
+    const roundNumber = readInt(rec.roundNumber, idx + 1, idx + 1);
+    const fighterPoints = readInt(rec.fighterPoints, 7, 10);
+    const opponentPoints = readInt(rec.opponentPoints, 7, 10);
+    const fighterThrown = readInt(rec.fighterThrown, 0, 250);
+    const fighterLanded = readInt(rec.fighterLanded, 0, 250);
+    const opponentThrown = readInt(rec.opponentThrown, 0, 250);
+    const opponentLanded = readInt(rec.opponentLanded, 0, 250);
+    const fighterKnockdowns = readInt(rec.fighterKnockdowns, 0, 5);
+    const opponentKnockdowns = readInt(rec.opponentKnockdowns, 0, 5);
+
+    if (
+      roundNumber === null ||
+      fighterPoints === null ||
+      opponentPoints === null ||
+      fighterThrown === null ||
+      fighterLanded === null ||
+      opponentThrown === null ||
+      opponentLanded === null ||
+      fighterKnockdowns === null ||
+      opponentKnockdowns === null ||
+      fighterLanded > fighterThrown ||
+      opponentLanded > opponentThrown
+    ) {
+      return { ok: false, error: `Round ${idx + 1} contains invalid or contradictory statistics.` };
+    }
+
     rounds.push({
-      roundNumber: 1,
-      fighterPoints: outcome === "loss" ? 9 : 10,
-      opponentPoints: outcome === "win" ? 9 : 10,
-      fighterThrown: 12,
-      fighterLanded: 5,
-      opponentThrown: 10,
-      opponentLanded: 4,
-      fighterKnockdowns: knockdownsScored,
-      opponentKnockdowns: knockdownsSuffered,
+      roundNumber,
+      fighterPoints,
+      opponentPoints,
+      fighterThrown,
+      fighterLanded,
+      opponentThrown,
+      opponentLanded,
+      fighterKnockdowns,
+      opponentKnockdowns,
     });
   }
 
-  const rawScores = Array.isArray(body.judgeScores) ? body.judgeScores : [];
-  const judgeScores: [string, string, string] = [
-    sanitizeText(rawScores[0], 16) || "30-27",
-    sanitizeText(rawScores[1], 16) || "29-28",
-    sanitizeText(rawScores[2], 16) || "30-27",
-  ];
+  const roundKnockdownsScored = rounds.reduce((sum, round) => sum + round.fighterKnockdowns, 0);
+  const roundKnockdownsSuffered = rounds.reduce((sum, round) => sum + round.opponentKnockdowns, 0);
+  if (roundKnockdownsScored !== knockdownsScored || roundKnockdownsSuffered !== knockdownsSuffered) {
+    return { ok: false, error: "Match knockdown totals must equal the sum of the round records." };
+  }
+
+  if (!Array.isArray(body.judgeScores) || body.judgeScores.length !== 3) {
+    return { ok: false, error: "All three judge scorecards are required." };
+  }
+  const scorecards = body.judgeScores.map((score) => {
+    const clean = sanitizeText(score, 16);
+    const match = /^(\d{1,3})-(\d{1,3})$/.exec(clean);
+    return match ? { clean, fighter: Number(match[1]), opponent: Number(match[2]) } : null;
+  });
+  if (scorecards.some((score) => score === null)) {
+    return { ok: false, error: "Each judge scorecard must use the fighter-opponent format, such as 30-27." };
+  }
+
+  if (method === "UD" || method === "SD" || method === "MD") {
+    const fighterCards = scorecards.filter((score) => score!.fighter > score!.opponent).length;
+    const opponentCards = scorecards.filter((score) => score!.fighter < score!.opponent).length;
+    if (
+      (outcome === "win" && fighterCards < 2) ||
+      (outcome === "loss" && opponentCards < 2) ||
+      (outcome === "draw" && (fighterCards >= 2 || opponentCards >= 2))
+    ) {
+      return { ok: false, error: "Decision outcome must agree with the majority of the three judge scorecards." };
+    }
+  }
+
+  const judgeScores = scorecards.map((score) => score!.clean) as [string, string, string];
 
   return {
     ok: true,

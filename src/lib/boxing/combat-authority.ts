@@ -24,6 +24,53 @@ export type AuthoritativeInputCommand =
   | { type: "dodge"; dodgeKind: "slip_left" | "slip_right" | "bob_weave" | "shoulder_roll" }
   | { type: "advance_clock"; dtSec: number };
 
+/** Parse untrusted JSON before it reaches the authoritative simulator. */
+export function parseAuthoritativeInputCommand(value: unknown): AuthoritativeInputCommand | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const command = value as Record<string, unknown>;
+
+  if (command.type === "move") {
+    if (
+      typeof command.dx !== "number" ||
+      !Number.isFinite(command.dx) ||
+      Math.abs(command.dx) > 1 ||
+      typeof command.dz !== "number" ||
+      !Number.isFinite(command.dz) ||
+      Math.abs(command.dz) > 1 ||
+      typeof command.guard !== "boolean"
+    ) return null;
+    return { type: "move", dx: command.dx, dz: command.dz, guard: command.guard };
+  }
+
+  if (command.type === "strike") {
+    const allowed = ["jab", "cross", "hook", "uppercut", "body_hook"] as const;
+    if (typeof command.strikeKind !== "string" || !allowed.includes(command.strikeKind as (typeof allowed)[number])) {
+      return null;
+    }
+    return { type: "strike", strikeKind: command.strikeKind as (typeof allowed)[number] };
+  }
+
+  if (command.type === "dodge") {
+    const allowed = ["slip_left", "slip_right", "bob_weave", "shoulder_roll"] as const;
+    if (typeof command.dodgeKind !== "string" || !allowed.includes(command.dodgeKind as (typeof allowed)[number])) {
+      return null;
+    }
+    return { type: "dodge", dodgeKind: command.dodgeKind as (typeof allowed)[number] };
+  }
+
+  if (command.type === "advance_clock") {
+    if (
+      typeof command.dtSec !== "number" ||
+      !Number.isFinite(command.dtSec) ||
+      command.dtSec < 0.01 ||
+      command.dtSec > 5
+    ) return null;
+    return { type: "advance_clock", dtSec: command.dtSec };
+  }
+
+  return null;
+}
+
 const STRIKE_SPECS: Record<
   "jab" | "cross" | "hook" | "uppercut" | "body_hook",
   { stamina: number; cooldownMs: number; damage: number; stamDmg: number; reach: number }

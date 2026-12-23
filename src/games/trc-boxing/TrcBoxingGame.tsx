@@ -30,6 +30,8 @@ import {
 import type { TrcBoxingGameModuleProps } from "./integration/TrcBoxingBridge";
 import { trcProductionAssetProvider } from "./integration/BoxingAssetProvider";
 import { buildBoxingVenue, type BoxingVenueHandle } from "./venue/BoxingVenueBuilder";
+import { HybridTouchControls } from "./controls/HybridTouchControls";
+import { BoxingImpactEffects } from "./engine/BoxingImpactEffects";
 
 export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -48,6 +50,15 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
   const [contextLost, setContextLost] = useState(false);
   const [muted, setMuted] = useState(false);
   const [fpsDisplay, setFpsDisplay] = useState(60);
+  const [showMouseControlDeck, setShowMouseControlDeck] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setShowMouseControlDeck(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const [hud, setHud] = useState<HudSnapshot>({
     phase: "intro",
     playerTargetZone: "face_left",
@@ -92,6 +103,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     let scene: THREE.Scene | null = null;
     let pmremTarget: THREE.WebGLRenderTarget | null = null;
     let venue: BoxingVenueHandle | null = null;
+    let impactEffects: BoxingImpactEffects | null = null;
     let playerRig: LoadedFighterRig | null = null;
     let cpuRig: LoadedFighterRig | null = null;
     let sound: BoxingSoundEngine | null = null;
@@ -144,6 +156,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
     renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
 
     scene = new THREE.Scene();
+    impactEffects = new BoxingImpactEffects(scene);
     scene.background = new THREE.Color("#070b14");
     scene.fog = new THREE.FogExp2("#070b14", 0.022);
 
@@ -227,6 +240,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
           sound: sound!,
           ringSurfaceY: venue.ringSurfaceY,
           onCameraShake: (strength) => camCtrl.triggerImpactShake(strength),
+          onImpact: (position, kind) => impactEffects?.trigger(position, kind),
         });
         engineRef.current = matchEngine;
         setLoading(false);
@@ -271,6 +285,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
             ringSurfaceY: venue?.ringSurfaceY ?? 1.05,
             phase: camPhase,
           });
+          impactEffects?.update(dt, camCtrl.camera);
 
           if (renderer && scene) {
             renderer.render(scene, camCtrl.camera);
@@ -349,6 +364,8 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       playerRig?.dispose();
       cpuRig?.dispose();
       venue?.dispose();
+      impactEffects?.dispose();
+      impactEffects = null;
       pmremTarget?.dispose();
       if (scene) disposeObject3DTree(scene);
       if (renderer) {
@@ -397,6 +414,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
         KeyU: "uppercut_right",
         KeyB: "body_hook_left",
         KeyN: "body_hook_right",
+        KeyH: "power_punch",
         KeyQ: "slip_left",
         KeyE: "slip_right",
         ShiftLeft: "bob_weave",
@@ -587,6 +605,17 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
       {/* 3D WebGL Arena Viewport (responsive height across 360x800 portrait & 800x360 mobile landscape) */}
       <div className="relative h-[46vh] min-h-[180px] sm:min-h-[260px] max-h-[540px] w-full bg-slate-950">
         <div ref={containerRef} className="h-full w-full" />
+        <HybridTouchControls
+          movementAssist={hud.movementAssist && hud.defenseAssist}
+          techniqueLabels={setup.fighter.equippedTechniques.map((id) => TECHNIQUE_CATALOG[id]?.name ?? id)}
+          onMove={setMoveDir}
+          onAction={triggerAction}
+          onGuardChange={setGuard}
+          onBodyGuardChange={setBodyGuard}
+          onDodge={() => triggerAction("bob_weave")}
+          onTechnique={(slot) => triggerAction(`technique_${slot}` as AttackActionKey)}
+          onToggleAssist={() => setMovementAssist(!(hud.movementAssist && hud.defenseAssist))}
+        />
 
         {/* Live Match Status / Callout Overlay */}
         <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-1 px-2 text-center">
@@ -725,7 +754,7 @@ export function TrcBoxingGame({ setup, bridge }: TrcBoxingGameModuleProps) {
 
       {/* Touch-Friendly Mobile + Desktop Control Deck */}
       <div
-        className="grid grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2"
+        className={`${showMouseControlDeck ? "grid" : "hidden"} grid-cols-1 gap-2 border-t border-slate-800 bg-slate-900/95 p-2.5 sm:grid-cols-2`}
         data-testid="boxing-mobile-controls"
       >
         <div className="col-span-full rounded-xl border border-amber-500/25 bg-slate-950/80 p-2.5" data-testid="boxing-zone-controls">
