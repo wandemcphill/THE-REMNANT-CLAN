@@ -80,6 +80,7 @@ export const supabaseRoomRentalGateway: RoomRentalGateway = {
         const { data: room, error: roomError } = await db.from("trc_board_rooms").select("status,match_id").eq("id", rental.room_id).eq("game", game).maybeSingle();
         if (roomError) throw new Error(roomError.message);
         status = room?.status ?? null;
+        matchId = typeof room?.match_id === "string" ? room.match_id : null;
       }
       // A match id means the room was successfully started even if its room row has since
       // moved to "completed". Its host rent must settle, never be refunded by reconciliation.
