@@ -67,6 +67,7 @@ describe("bracket planner", () => {
       expect(rounds.map((r) => plan.filter((p) => p.roundNumber === r).length)).toEqual([...shapes[size]]);
       expect(plan.every((p) => p.seatsExpected >= 2 && p.seatsExpected <= 4)).toBe(true);
       expect(plan.filter((p) => p.isFinal)).toHaveLength(1);
+      expect(plan.find((p) => p.isFinal)?.seatsExpected).toBe(({ 8: 2, 16: 4, 32: 2, 36: 3 } as const)[size]);
       expect(plan.filter((p) => p.roundNumber === 1).reduce((a, p) => a + p.seatsExpected, 0)).toBe(size);
       for (const p of plan.filter((x) => x.roundNumber > 1)) {
         const prevCount = plan.filter((x) => x.roundNumber === p.roundNumber - 1).length;
