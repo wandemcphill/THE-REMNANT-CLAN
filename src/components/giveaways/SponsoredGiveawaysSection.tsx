@@ -314,6 +314,11 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
       {giveaways.length===0 ? <p className="text-sm text-zinc-400">No sponsored giveaways are open yet.</p> : giveaways.map(g=>{
         const won = winners.filter(w=>w.giveaway_id===g.id).sort((a,b)=>a.winner_number-b.winner_number);
         const count = Number(g.entries_count)||0;
+        // The stored prize_pool/winner_count are the original draw targets.
+        // Public cards show what remains after already-selected winners.
+        const paidOut = won.reduce((total,w)=>total+Math.max(0,Number(w.prize_amount)||0),0);
+        const remainingPrizePool = Math.max(0,Number(g.prize_pool)||0-paidOut);
+        const remainingWinnerCount = Math.max(0,Number(g.winner_count)||0-won.length);
         return <article key={g.id} className="grid gap-4 rounded-xl border border-white/10 bg-black/20 p-4 sm:grid-cols-[112px_1fr]">
           <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-lg bg-white/5">
             {g.sponsor_image_url ? <img src={g.sponsor_image_url} alt={g.sponsor_name} className="h-full max-h-36 w-full object-cover"/> : <span className="text-3xl text-amber-300">✦</span>}
@@ -325,8 +330,8 @@ export function SponsoredGiveawaysSection({ currentUser, giveaways, entries, win
             {g.sponsor_message ? <div className="rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100"><strong>Sponsor request (optional):</strong> {g.sponsor_message}</div> : null}
             {g.sponsor_url ? <a href={g.sponsor_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-amber-400/40 px-3 text-xs font-bold text-amber-200 underline underline-offset-2">Open sponsor link / livestream</a> : null}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Prize pool</div><div className="text-sm font-black text-amber-200">{format(g.prize_pool)} TRC</div><div className="text-[10px] text-zinc-500">₦{format(g.prize_pool)}</div></div>
-              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Max winners</div><div className="text-sm font-black text-white">{g.winner_count}</div><div className="text-[10px] text-zinc-500">{format(g.prize_per_winner)} TRC each</div></div>
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Remaining prize pool</div><div className="text-sm font-black text-amber-200">{format(remainingPrizePool)} TRC</div><div className="text-[10px] text-zinc-500">₦{format(remainingPrizePool)} left</div></div>
+              <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Winners remaining</div><div className="text-sm font-black text-white">{remainingWinnerCount}</div><div className="text-[10px] text-zinc-500">{format(g.prize_per_winner)} TRC each</div></div>
               <div className="trc-row p-2"><div className="text-[10px] text-zinc-400">Unique TRC IDs entered</div><div className="text-sm font-black text-white">{count}</div><div className="text-[10px] text-zinc-500">Live count · one entry each</div></div>
             </div>
             {g.status==="open" && g.draw_at ? <div className="rounded-xl border border-blue-400/25 bg-blue-400/5 p-3 text-xs text-blue-100"><div className="font-black uppercase tracking-wider">System draw scheduled</div><p className="mt-1">Entries close at {new Date(g.draw_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})} Lagos time. The server will randomly select and announce each winner. No admin or sponsor can choose a winner.</p></div> : null}
