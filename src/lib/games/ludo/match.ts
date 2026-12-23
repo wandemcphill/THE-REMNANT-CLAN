@@ -2,6 +2,7 @@ import { chooseMove, type Rng } from "./ai";
 import { advanceTurn, cloneState, createInitialState, currentPlayer, finishedCount } from "./core";
 import { rollDiceFromSeed } from "./rng";
 import { createRulesetConfig, rulesEngineFor } from "./rulesets";
+import { TOKENS_PER_PLAYER } from "./types";
 import type {
   EngineError,
   LegalMove,
