@@ -343,6 +343,16 @@ describe("forfeits and match flow", () => {
     expect(f2.events.some((e) => e.type === "GAME_OVER")).toBe(true);
   });
 
+  it("does not forfeit a player who already finished a tournament placement match", () => {
+    const base = makeState("classic", 3);
+    base.tournamentPlacementMode = true;
+    const finished = withTokens(base, { 0: [56, 56, 56, 56] });
+    finished.finishOrder = [0];
+    const result = forfeitSeat(finished, 0, "disconnected");
+    expect(result.state.forfeited).toEqual([]);
+    expect(result.state.finishOrder).toEqual([0]);
+    expect(result.events).toHaveLength(0);
+  });
   it("is a no-op to forfeit twice or after game over", () => {
     const s = makeState("classic", 2);
     const f = forfeitSeat(s, 2, "x");
