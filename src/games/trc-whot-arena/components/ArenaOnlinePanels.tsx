@@ -142,6 +142,7 @@ function when(ms: number | null | undefined): string {
 export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matchId: string) => void; onClose: () => void }) {
   const config = useConfig();
   const [stake, setStake] = useState(0);
+  const [wagerTermsAccepted, setWagerTermsAccepted] = useState(false);
   const [players, setPlayers] = useState(2);
   const [rulesetId, setRulesetId] = useState('TRC_WHOT_STANDARD_V1');
   const [status, setStatus] = useState<QueueStatus>({ state: 'idle' });
@@ -181,7 +182,7 @@ export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matc
   const join = async () => {
     setBusy(true);
     setError(null);
-    const r = await whotApi.queueJoin({ rulesetId, playerCount: players, stake });
+    const r = await whotApi.queueJoin({ rulesetId, playerCount: players, stake, termsAccepted: stake > 0 && wagerTermsAccepted });
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setStatus(r.status);
@@ -222,7 +223,7 @@ export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matc
             Stake
             <div className="mt-1 flex flex-wrap gap-2">
               {stakeOptions(config).map((s) => (
-                <button key={s} type="button" onClick={() => setStake(s)} aria-pressed={stake === s} className={`rounded-lg border px-3 py-2 text-sm font-bold ${stake === s ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]' : 'border-white/15 text-[#E7E9EE]'}`}>
+                <button key={s} type="button" onClick={() => { setStake(s); setWagerTermsAccepted(false); }} aria-pressed={stake === s} className={`rounded-lg border px-3 py-2 text-sm font-bold ${stake === s ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]' : 'border-white/15 text-[#E7E9EE]'}`}>
                   {s === 0 ? 'Free' : trc(s)}
                 </button>
               ))}
@@ -251,8 +252,14 @@ export function QuickMatchPanel({ onEnterMatch, onClose }: { onEnterMatch: (matc
             {stake > 0 && <span className="mt-1 block text-[11px] text-[#9EA4B3]">Paid tables only use rulesets approved for paid competition.</span>}
           </label>
           <PrizeBox stake={stake} players={players} preset="winner_takes_all" />
+          {stake > 0 && (
+            <label className="flex items-start gap-2 rounded-lg border border-[#F5C542]/25 bg-[#17140D] p-3 text-xs text-[#E7E9EE]">
+              <input type="checkbox" checked={wagerTermsAccepted} onChange={(e) => setWagerTermsAccepted(e.target.checked)} className="mt-0.5" />
+              <span>I confirm the {trc(stake)} TRC Coin buy-in is reserved from my wallet when I join this queue. A fixed 10% platform commission is deducted from the final pot; I receive a refund if I cancel or no match is formed.</span>
+            </label>
+          )}
           <div className="text-xs text-[#9EA4B3]">{waiting > 0 ? `${waiting} player${waiting === 1 ? '' : 's'} already waiting at this stake.` : 'Nobody is waiting at this stake yet. You will be first in line.'}</div>
-          <button type="button" data-testid="quick-match-join" className={`${btnPrimary} w-full`} onClick={join} disabled={busy || !config?.enabled}>
+          <button type="button" data-testid="quick-match-join" className={`${btnPrimary} w-full`} onClick={join} disabled={busy || !config?.enabled || (stake > 0 && !wagerTermsAccepted)}>
             {stake > 0 ? `Find a ${trc(stake)} match` : 'Find a free match'}
           </button>
           <p className="text-[11px] text-[#7C8496]">No opponents? You can always practise offline against the computer from the lobby.</p>
