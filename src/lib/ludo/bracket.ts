@@ -36,7 +36,7 @@ function solveBracket(
   finalTableSize: number,
   memo: Map<number, SolvedBracket | null>
 ): SolvedBracket | null {
-  if (entrants >= 2 && entrants <= finalTableSize) {
+  if (entrants === finalTableSize) {
     return { stages: [], finalists: entrants, playedTables: 0 };
   }
   if (memo.has(entrants)) return memo.get(entrants) ?? null;
@@ -86,7 +86,7 @@ export function planBracket(
   if (![2, 3, 4].includes(targetFinalTableSize)) throw new Error("The final table must seat 2, 3 or 4 players");
 
   const solved = solveBracket(size, tableSize, qualifiersPerTable, targetFinalTableSize, new Map());
-  if (!solved || solved.finalists < 2 || solved.finalists > 4) {
+  if (!solved || solved.finalists !== targetFinalTableSize) {
     throw new Error("These tournament settings cannot produce a valid final");
   }
 
