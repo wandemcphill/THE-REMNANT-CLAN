@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasApprovedPrivateRoomRequest } from "@/lib/games/private-room-access";
 import { resolveNextRequestArenaAuth, type ArenaRequestAuth } from "@/lib/arena/http-handlers";
 import { allowArenaRead, arenaReadKey } from "@/lib/arena/read-rate-limit";
 import { LudoMatchService } from "./match-service";
@@ -39,7 +40,7 @@ let rehearsalStore: InMemoryLudoStore | null = null;
 
 function buildRuntime(store: LudoStore, ledger: LudoLedgerDeps | null): LudoRuntime {
   const matches = new LudoMatchService({ store });
-  const rooms = new LudoRoomService({ store, matches, ledger });
+  const rooms = new LudoRoomService({ store, matches, ledger, privateRoomAccess: store === supabaseLudoStore ? hasApprovedPrivateRoomRequest : undefined });
   const tournaments = new LudoTournamentService({ store, matches, ledger });
   const themes = new LudoThemeService({ store, matches, ledger });
   matches.hooks = { onCompleted: (m) => rooms.onMatchEnded(m) };
