@@ -107,7 +107,10 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setMode('solo_ai')}
+                  onClick={() => {
+                    setMode('solo_ai');
+                    setOpponentCount(1);
+                  }}
                   className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                     mode === 'solo_ai'
                       ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]'
@@ -118,7 +121,10 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMode('friendly')}
+                  onClick={() => {
+                    setMode('friendly');
+                    setOpponentCount(3);
+                  }}
                   className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                     mode === 'friendly'
                       ? 'border-[#2CEAA3] bg-[#2CEAA3]/15 text-[#2CEAA3]'
