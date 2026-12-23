@@ -763,6 +763,7 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
   const [busy, setBusy] = useState(false);
   const [terms, setTerms] = useState(false);
   const [joinTerms, setJoinTerms] = useState(false);
+  const [requestLinkCopied, setRequestLinkCopied] = useState(false);
   const entered = useRef(false);
 
   const load = useCallback(async () => {
@@ -804,6 +805,15 @@ function RoomLobby({ roomRef, code, onEnterMatch, onWatchMatch, onBack, onClose 
       {!room && !error && <p className="py-6 text-center text-sm text-[#9EA4B3]">Loading…</p>}
       {room && d && (
         <div className="space-y-3">
+          {room.visibility === "private" && d.you.isHost && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F5C542]/20 bg-[#17140D] p-3">
+              <p className="text-xs text-[#C8CDD8]">Share a separate access-request link. Members can ask you for approval without using the public requests feed.</p>
+              <button type="button" className={btnGhost} onClick={() => {
+                const href = `${window.location.origin}/games/private-requests?game=whot&roomId=${encodeURIComponent(room.id)}`;
+                void navigator.clipboard.writeText(href).then(() => { setRequestLinkCopied(true); window.setTimeout(() => setRequestLinkCopied(false), 2200); }).catch(() => setError("Could not copy the access-request link."));
+              }}>{requestLinkCopied ? "Copied" : "Copy access-request link"}</button>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <Fact label="Status" value={room.status.replace('_', ' ')} />
             <Fact label="Seats" value={`${room.seatsTaken}/${room.maxPlayers}`} />
