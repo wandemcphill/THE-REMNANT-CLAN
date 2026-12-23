@@ -61,7 +61,8 @@ function PlayerSeat({
       </div>
       <div className="min-w-0">
         <div className="flex items-center gap-1">
-          <span className="truncate text-xs font-semibold text-white">{isLocal ? "You" : player.username ? "@" + player.username : player.displayName}</span>
+          <span className="truncate text-xs font-semibold text-white">{player.username ? "@" + player.username : player.displayName}</span>
+          {isLocal ? <span className="rounded bg-emerald-300/15 px-1 py-0.5 text-[8px] font-bold text-emerald-100">YOU</span> : null}
           {player.kind === "computer" ? <Bot className="h-3 w-3 shrink-0 text-emerald-200" aria-label="Computer" /> : null}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-300">
