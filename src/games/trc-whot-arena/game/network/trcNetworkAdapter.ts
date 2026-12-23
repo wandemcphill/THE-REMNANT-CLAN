@@ -142,7 +142,7 @@ export const whotApi = {
 
   queueStatus: () =>
     call<{ status: QueueStatus; lobby: { stakeTrc: number; playerCount: number; waiting: number }[] }>('/api/whot/queue'),
-  queueJoin: (input: { rulesetId: string; playerCount: number; stake: number }) => post<{ status: QueueStatus }>('/api/whot/queue', input),
+  queueJoin: (input: { rulesetId: string; playerCount: number; stake: number; termsAccepted?: boolean }) => post<{ status: QueueStatus }>('/api/whot/queue', input),
   queueLeave: () => call<object>('/api/whot/queue', { method: 'DELETE' }),
 
   rooms: (filters: Partial<Record<keyof RoomFilters | 'paid', string | number | boolean | undefined>> = {}) =>
