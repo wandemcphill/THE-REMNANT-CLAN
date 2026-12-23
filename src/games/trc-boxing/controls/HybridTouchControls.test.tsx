@@ -110,7 +110,7 @@ describe("HybridTouchControls pointer handling", () => {
     const handlers = renderControls();
     const stick = screen.getByTestId("boxing-movement-stick");
 
-    fireEvent.pointerDown(stick, { pointerId: 7, clientX: 44, clientY: 44 });
+    fireEvent.pointerDown(stick, { pointerId: 7, clientX: 60, clientY: 44 });
     fireEvent.pointerCancel(stick, { pointerId: 8 });
 
     expect(handlers.onMove).not.toHaveBeenLastCalledWith(0, 0);
