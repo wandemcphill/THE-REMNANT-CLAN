@@ -395,6 +395,32 @@ describe("rooms, spectating and waiting list", () => {
 });
 
 describe("tournaments", () => {
+  it("requires a paid tournament entrant to confirm their contribution before escrow", async () => {
+    const organiser = newUser(1000);
+    const entrant = newUser(1000);
+    await enablePaid(organiser, entrant);
+    const funded = store.ledger.total();
+    const created = await rt.tournaments.create(organiser, {
+      name: "Paid Night Cup",
+      size: 4,
+      minPlayers: 4,
+      stake: 500,
+      startsAt: clock.t + 3_600_000,
+    });
+    if (!created.ok) throw new Error(created.message);
+
+    const denied = await rt.tournaments.register(created.tournament.id, entrant);
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.code).toBe("TERMS_REQUIRED");
+    expect(store.ledger.wallet(entrant)).toBe(1000);
+    expect(store.ledger.total()).toBe(funded);
+
+    const accepted = await rt.tournaments.register(created.tournament.id, entrant, { termsAccepted: true });
+    expect(accepted.ok).toBe(true);
+    expect(store.ledger.wallet(entrant)).toBe(500);
+    expect(store.ledger.balance(ESCROW_ACCOUNT)).toBe(500);
+  });
+
   it("runs a 4-player free knockout from registration to a verified champion", async () => {
     const users = [newUser(), newUser(), newUser(), newUser()];
     const created = await rt.tournaments.create(users[0], { name: "Night Cup", size: 4, minPlayers: 4, stake: 0, startsAt: clock.t + 3_600_000 });
