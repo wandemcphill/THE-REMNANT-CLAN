@@ -253,7 +253,7 @@ describe("tournament play", () => {
       expect(finished.status).toBe("completed");
       const tables = await ctx.store.listTables(t.id);
       const rounds = [...new Set(tables.map((x) => x.roundNumber))].length;
-      expect(rounds).toBe(size === 16 ? 3 : 2);
+      expect(rounds).toBe(3);
       expect(tables.every((x) => x.status === "completed")).toBe(true);
       expect((await ctx.store.listEntries(t.id)).filter((e) => e.status === "champion")).toHaveLength(1);
       // No player ever sat at more than one table in the same round.
