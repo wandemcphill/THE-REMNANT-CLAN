@@ -1,8 +1,8 @@
 import { randomUUID, randomInt } from "node:crypto";
 import type { Difficulty, RulesetId } from "@/lib/games/ludo/types";
-import { isLedgerEnabled, holdHostFee, refundHeldFee, settleHeldFee, type LudoLedgerDeps } from "./ledger";
+import { type LudoLedgerDeps } from "./ledger";
 import type { LudoMatchService, Participant } from "./match-service";
-import { roomFeeFor, rulesetEnabled, rulesetVersionFor } from "./settings";
+import { rulesetEnabled, rulesetVersionFor } from "./settings";
 import {
   DuplicateKeyError,
   SeatConflictError,
@@ -76,8 +76,9 @@ export class LudoRoomService {
     if (await this.store.findActiveSeatForUser(hostId)) return fail(409, "IN_ROOM", "You are already in a room");
     if (await this.store.findActiveMatchForUser(hostId)) return fail(409, "IN_MATCH", "Finish your current match first");
 
-    const paid = isLedgerEnabled(this.deps.ledger);
-    const feeTrc = paid ? roomFeeFor(settings, input.playerCount) : 0;
+    // Ludo rooms are currently free-entry; private-room rent applies only to wager rooms.
+    // Tournament entry fees remain separate and are still charged by the tournament service.
+    const feeTrc = 0;
     const now = this.now();
     const room: RoomRecord = {
       id: randomUUID(),
@@ -148,10 +149,7 @@ export class LudoRoomService {
         invites: isHost || isStaff ? named : named.filter((i) => i.invitedUserId === userId),
         yourSeat: mine?.seat ?? null,
         isHost,
-        feeNote:
-          room.feeTrc > 0
-            ? `Hosting fee of ${room.feeTrc} TRC was paid by the host. Guests play free.`
-            : "No hosting fee (paid features are off or this size is free).",
+        feeNote: "Free-entry Ludo room. No room rent or participant buy-in applies.",
       },
     };
   }
