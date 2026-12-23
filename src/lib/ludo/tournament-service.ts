@@ -74,7 +74,7 @@ export class LudoTournamentService {
 
   async create(
     organiserId: string,
-    input: { name: string; rulesetId: RulesetId; size: number; startsAtMs: number }
+    input: { name: string; rulesetId: RulesetId; size: number; startsAtMs: number; tableSize?: number; qualifiersPerTable?: number; finalTableSize?: number }
   ): Promise<ServiceResult<{ view: TournamentView }>> {
     const settings = await this.deps.matches.settings();
     const name = String(input.name ?? "").trim();
@@ -82,6 +82,19 @@ export class LudoTournamentService {
     if (input.rulesetId !== "classic" && input.rulesetId !== "naija") return fail(400, "BAD_RULESET", "Unknown ruleset");
     if (![8, 16, 32, 36].includes(input.size) || !settings.tournamentSizes.includes(input.size)) {
       return fail(400, "BAD_SIZE", "Tournament size must be 8, 16, 32 or 36 players");
+    }
+    const tableSize = input.tableSize ?? 4;
+    const qualifiersPerTable = input.qualifiersPerTable ?? 1;
+    const finalTableSize = input.finalTableSize ?? 2;
+    if (![2, 3, 4].includes(tableSize)) return fail(400, "BAD_TABLE_SIZE", "Ludo tables must seat 2, 3 or 4 players");
+    if (!Number.isInteger(qualifiersPerTable) || qualifiersPerTable < 1 || qualifiersPerTable >= tableSize) {
+      return fail(400, "BAD_QUALIFIERS", "Qualifiers per table must be at least 1 and fewer than the table size");
+    }
+    if (![2, 3, 4].includes(finalTableSize)) return fail(400, "BAD_FINAL_SIZE", "The final table must seat 2, 3 or 4 players");
+    try {
+      planBracket(input.size as TournamentSize, tableSize, qualifiersPerTable, finalTableSize);
+    } catch (error) {
+      return fail(400, "INVALID_BRACKET", error instanceof Error ? error.message : "These tournament settings cannot produce a valid bracket");
     }
     if (!rulesetEnabled(settings, input.rulesetId)) return fail(403, "RULESET_DISABLED", "This ruleset is currently unavailable");
     if (await this.store.getSuspension(organiserId)) return fail(403, "SUSPENDED", "Your Ludo access is suspended");
@@ -98,6 +111,9 @@ export class LudoTournamentService {
       rulesetId: input.rulesetId,
       rulesetVersion: rulesetVersionFor(input.rulesetId),
       size: input.size as TournamentSize,
+      tableSize: tableSize as 2 | 3 | 4,
+      qualifiersPerTable,
+      finalTableSize: finalTableSize as 2 | 3 | 4,
       status: "registration",
       startsAtMs: input.startsAtMs,
       feeTrc,
@@ -243,7 +259,7 @@ export class LudoTournamentService {
       const prev = entries.find((e) => e.userId === order[i])!;
       await this.store.upsertEntry({ ...prev, status: "active", slot: i + 1 });
     }
-    const plan = planBracket(t.size);
+    const plan = planBracket(t.size, t.tableSize, t.qualifiersPerTable, t.finalTableSize);
     const deadline = now + settings.tournamentReadyGraceSeconds * 1000;
     const tables: TournamentTableRecord[] = plan.map((p) => {
       const first = p.roundNumber === 1;
@@ -258,9 +274,10 @@ export class LudoTournamentService {
         playerIds: first ? order.slice(start, start + p.seatsExpected) : [],
         seatsExpected: p.seatsExpected,
         matchId: null,
-        status: first ? "ready" : "pending",
-        winnerUserId: null,
-        readyDeadlineAtMs: first ? deadline : null,
+        status: first && p.seatsExpected === 1 ? "completed" : first ? "ready" : "pending",
+        winnerUserId: first && p.seatsExpected === 1 ? order[start] ?? null : null,
+        qualifierUserIds: first && p.seatsExpected === 1 && order[start] ? [order[start]] : [],
+        readyDeadlineAtMs: first && p.seatsExpected > 1 ? deadline : null,
         createdAtMs: now,
       };
     });
@@ -268,6 +285,7 @@ export class LudoTournamentService {
     await this.store.updateTournament(t.id, { currentRound: 1, launchedAtMs: now });
     // Tables whose players all readied up during registration start immediately.
     for (const table of tables.filter((x) => x.status === "ready")) await this.startTable(table.id, false);
+    if (tables.some((x) => x.roundNumber === 1 && x.seatsExpected === 1)) await this.advance(t.id);
     return { ok: true };
   }
 
@@ -330,7 +348,7 @@ export class LudoTournamentService {
       await this.store.updateEntry(t.id, id, { status: "no_show", eliminatedRound: table.roundNumber });
     }
     if (readyIds.length < 2) {
-      await this.completeTable(table, readyIds[0] ?? null, null);
+      await this.completeTable(table, readyIds.length ? [readyIds[0]] : [], null);
       return;
     }
     try {
@@ -359,59 +377,120 @@ export class LudoTournamentService {
     const table = await this.store.getTable(match.tournamentTableId!);
     if (!table || table.status !== "live" || table.matchId !== match.id) return;
     if (match.status === "completed") {
-      // Advancement is derived ONLY from the engine-verified result: the winner must be a seated human of this very match.
+      // Placements are read from persisted engine state and mapped through this match's persisted seats.
+      // Client hints, unseated users, AI seats, and forfeited players can never qualify.
       const players = await this.store.getPlayers(match.id);
-      const winner = players.find((p) => p.userId && p.userId === match.winnerUserId && table.playerIds.includes(p.userId));
-      await this.completeTable(table, winner?.userId ?? null, match.id);
+      const finishOrder = Array.isArray(match.state.finishOrder) ? match.state.finishOrder : [];
+      const forfeited = new Set(match.state.forfeited ?? []);
+      const placements: string[] = [];
+      for (const color of finishOrder) {
+        const player = players.find((p) => p.color === color);
+        if (!player?.userId || player.forfeited || forfeited.has(color) || !table.playerIds.includes(player.userId)) continue;
+        if (!placements.includes(player.userId)) placements.push(player.userId);
+      }
+      const winner = placements[0];
+      const verifiedWinner = players.find((p) => p.userId && p.userId === match.winnerUserId && table.playerIds.includes(p.userId));
+      const isConsistent = Boolean(winner && verifiedWinner && verifiedWinner.userId === winner);
+      const tournament = await this.store.getTournament(table.tournamentId);
+      const qualifierLimit = Math.min(tournament?.qualifiersPerTable ?? 1, Math.max(1, table.playerIds.length - 1));
+      await this.completeTable(table, isConsistent ? placements.slice(0, qualifierLimit) : [], match.id);
     } else {
-      await this.completeTable(table, null, match.id); // cancelled / abandoned: no verified winner
+      await this.completeTable(table, [], match.id); // cancelled / abandoned: no verified placements
     }
   }
 
-  private async completeTable(table: TournamentTableRecord, winnerUserId: string | null, matchId: string | null): Promise<void> {
+  private async completeTable(table: TournamentTableRecord, qualifierUserIds: string[], matchId: string | null): Promise<void> {
     if (!(await this.store.claimTableStatus(table.id, "live", "completed"))) return;
-    await this.store.updateTable(table.id, { winnerUserId, ...(matchId ? { matchId } : {}) });
+    const qualifiers = [...new Set(qualifierUserIds)].filter((id) => table.playerIds.includes(id));
+    const winnerUserId = qualifiers[0] ?? null;
+    await this.store.updateTable(table.id, { winnerUserId, qualifierUserIds: qualifiers, ...(matchId ? { matchId } : {}) });
     for (const id of table.playerIds) {
-      if (id === winnerUserId) continue;
+      if (qualifiers.includes(id)) continue;
       const e = await this.store.getEntry(table.tournamentId, id);
       if (e && e.status !== "no_show") await this.store.updateEntry(table.tournamentId, id, { status: "eliminated", eliminatedRound: table.roundNumber });
     }
     await this.advance(table.tournamentId);
   }
 
-  /** Fills next-round tables whose feeder tables are all complete, or finishes the tournament. Idempotent. */
+  /** Fills next-round tables from each completed heat’s verified qualifiers, or crowns the final winner. */
   private async advance(tournamentId: string): Promise<void> {
     const t = await this.store.getTournament(tournamentId);
     if (!t || t.status !== "live") return;
-    const tables = await this.store.listTables(tournamentId);
-    const plan = planBracket(t.size);
+    const plan = planBracket(t.size, t.tableSize, t.qualifiersPerTable, t.finalTableSize);
     const settings = await this.deps.matches.settings();
     const now = this.now();
-    for (const p of plan) {
-      if (p.feeders.length === 0) continue;
-      const row = tables.find((x) => x.roundNumber === p.roundNumber && x.tableNumber === p.tableNumber);
-      if (!row || row.status !== "pending") continue;
-      const feeders = tables.filter((x) => x.roundNumber === p.roundNumber - 1 && p.feeders.includes(x.tableNumber));
-      if (feeders.length !== p.feeders.length || feeders.some((f) => f.status !== "completed")) continue;
-      const winners = feeders.map((f) => f.winnerUserId).filter((x): x is string => Boolean(x));
-      if (winners.length === 0) {
-        await this.store.updateTable(row.id, { status: "completed", playerIds: [] });
-        continue;
+    const rounds = [...new Set(plan.map((p) => p.roundNumber))].sort((a, b) => a - b);
+
+    for (const roundNumber of rounds) {
+      const roundPlan = plan.filter((p) => p.roundNumber === roundNumber).sort((a, b) => a.tableNumber - b.tableNumber);
+      const feederNumbers = roundPlan[0]?.feeders ?? [];
+      if (feederNumbers.length === 0) continue;
+
+      const current = await this.store.listTables(tournamentId);
+      const roundRows = roundPlan.map((p) => current.find((x) => x.roundNumber === roundNumber && x.tableNumber === p.tableNumber));
+      if (roundRows.every((row) => !row || row.status !== "pending")) continue;
+      const feeders = current
+        .filter((x) => x.roundNumber === roundNumber - 1 && feederNumbers.includes(x.tableNumber))
+        .sort((a, b) => a.tableNumber - b.tableNumber);
+      if (feeders.length !== feederNumbers.length || feeders.some((f) => f.status !== "completed")) continue;
+
+      const qualifiedIds = feeders.flatMap((feeder) =>
+        (feeder.qualifierUserIds ?? []).filter((id) => feeder.playerIds.includes(id))
+      );
+      const uniqueIds = [...new Set(qualifiedIds)];
+      const expectedEntrants = roundPlan.reduce((sum, p) => sum + p.seatsExpected, 0);
+      if (uniqueIds.length > expectedEntrants) {
+        console.error("[ludo] tournament advancement rejected: qualifiers exceed planned seats", tournamentId, roundNumber);
+        return;
       }
-      await this.store.updateTable(row.id, { playerIds: winners, status: "ready", readyDeadlineAtMs: now + settings.tournamentReadyGraceSeconds * 1000 });
-      for (const id of winners) await this.store.updateEntry(tournamentId, id, { readyAtMs: null, status: "active" });
-      await this.store.updateTournament(tournamentId, { currentRound: p.roundNumber });
+      const shuffled = seededShuffle(uniqueIds, "ludo-tournament-round:" + tournamentId + ":" + roundNumber);
+      let cursor = 0;
+      for (let index = 0; index < roundPlan.length; index += 1) {
+        const p = roundPlan[index];
+        const row = roundRows[index];
+        if (!row || row.status !== "pending") continue;
+        const assigned = shuffled.slice(cursor, cursor + p.seatsExpected);
+        cursor += p.seatsExpected;
+
+        if (assigned.length === 0) {
+          await this.store.updateTable(row.id, {
+            playerIds: [], winnerUserId: null, qualifierUserIds: [], status: "completed", readyDeadlineAtMs: null,
+          });
+          continue;
+        }
+        if (assigned.length === 1) {
+          await this.store.updateTable(row.id, {
+            playerIds: assigned, seatsExpected: 1, winnerUserId: assigned[0], qualifierUserIds: assigned, status: "completed", readyDeadlineAtMs: null,
+          });
+          await this.store.updateEntry(tournamentId, assigned[0], { readyAtMs: null, status: "active" });
+          continue;
+        }
+
+        await this.store.updateTable(row.id, {
+          playerIds: assigned, seatsExpected: assigned.length, winnerUserId: null, qualifierUserIds: [], status: "ready",
+          readyDeadlineAtMs: now + settings.tournamentReadyGraceSeconds * 1000,
+        });
+        for (const id of assigned) await this.store.updateEntry(tournamentId, id, { readyAtMs: null, status: "active" });
+      }
+      await this.store.updateTournament(tournamentId, { currentRound: roundNumber });
     }
+
     const fresh = await this.store.listTables(tournamentId);
     const finalTable = fresh.find((x) => x.isFinal);
-    if (finalTable && finalTable.status === "completed") await this.finish(t, finalTable.winnerUserId);
+    if (finalTable && finalTable.status === "completed") {
+      await this.finish(t, finalTable.qualifierUserIds?.[0] ?? finalTable.winnerUserId);
+    }
   }
-
   private async finish(t: TournamentRecord, champion: string | null): Promise<void> {
     if (!(await this.store.claimTournamentStatus(t.id, "live", "completed"))) return;
     const settings = await this.deps.matches.settings();
     let feeState: FeeState = t.feeState;
     if (champion) {
+      for (const entry of await this.store.listEntries(t.id)) {
+        if (entry.userId !== champion && entry.status === "active") {
+          await this.store.updateEntry(t.id, entry.userId, { status: "eliminated" });
+        }
+      }
       await this.store.updateEntry(t.id, champion, { status: "champion" });
       if (t.feeTrc > 0 && this.deps.ledger) {
         const res = await settleHeldFee(this.deps.ledger, { scope: "tournament", scopeId: t.id, settings });
