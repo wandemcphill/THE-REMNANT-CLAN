@@ -28,6 +28,11 @@ const PRIVACY_LABELS: Array<{
   hint: string;
 }> = [
   {
+    key: "show_birthday",
+    label: "Share birthday in clan list",
+    hint: "Only your day and month are shown to signed-in members when enabled.",
+  },
+  {
     key: "show_age",
     label: "Show optional age",
     hint: "Only signed-in members can see your optional age or range.",
