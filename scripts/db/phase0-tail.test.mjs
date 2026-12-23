@@ -143,6 +143,7 @@ try {
   // Test 1: draw_giveaway_winners sets trc.trusted_rpc='1' under service_role
   // ---------------------------------------------------------------------------
   const winnerId = await makeUser("ga_winner");
+  const secondEntrantId = await makeUser("ga_second_entrant");
   await admin.query("begin");
   await admin.query("select set_config('trc.trusted_rpc', '1', true)");
   await admin.query("update public.profiles set loyalty_points = 10 where id = $1", [winnerId]);
@@ -150,20 +151,22 @@ try {
 
   const ga = (
     await admin.query(
-      "insert into public.giveaways (title, description, prize_summary, ticket_cost, winner_count, ends_at) values ('Tail GA', 'Test', '5000', 1, 1, now() + interval '1 day') returning id"
+      "insert into public.giveaways (title, description, prize_summary, ticket_cost, winner_count, ends_at) values ('Tail GA', 'Test', '5000', 1, 2, now() + interval '1 day') returning id"
     )
   ).rows[0];
   await runAsAuth(winnerId, (c) => c.query("select public.enter_clan_giveaway($1::uuid)", [ga.id]));
+  await runAsAuth(secondEntrantId, (c) => c.query("select public.enter_clan_giveaway($1::uuid)", [ga.id]));
   const drawRes = (
     await runAsServiceRole((c) => c.query("select public.draw_giveaway_winners($1::uuid) as r", [ga.id]))
   ).rows[0].r;
   const winnerAfter = (
     await admin.query("select loyalty_points from public.profiles where id = $1", [winnerId])
   ).rows[0];
-  // 10 + 10 (enter_clan_giveaway) + 100 (draw_giveaway_winners) = 120
+  // Both distinct entrants are selected; the original account must receive +100.
+  // 10 initial + 10 for entering + 100 from the draw = 120.
   pass(
     "draw_giveaway_winners persists +100 winner loyalty_points under service_role",
-    drawRes.winners_selected === 1 && winnerAfter.loyalty_points === 120,
+    drawRes.winners_selected === 2 && winnerAfter.loyalty_points === 120,
     `winners=${drawRes.winners_selected}, points=${winnerAfter.loyalty_points} (exp 120)`
   );
 
