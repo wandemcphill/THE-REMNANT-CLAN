@@ -33,6 +33,7 @@ export interface PlayerPreferences {
 }
 
 export interface AIPracticeProgress {
+  version: 1;
   level: number;
   gamesPlayed: number;
   wins: number;
@@ -42,13 +43,14 @@ export interface AIPracticeProgress {
 const MAX_AI_LEVEL = 5;
 
 function initialAIPracticeProgress(level: number): AIPracticeProgress {
-  return { level, gamesPlayed: 0, wins: 0, processedMatchIds: [] };
+  return { version: 1, level, gamesPlayed: 0, wins: 0, processedMatchIds: [] };
 }
 
 function sanitizeAIPracticeProgress(raw: unknown, highestAiLevel: number): AIPracticeProgress {
   const base = initialAIPracticeProgress(highestAiLevel);
   if (!raw || typeof raw !== "object") return base;
   const value = raw as Record<string, unknown>;
+  if (value.version !== 1) return base;
   const gamesPlayed = typeof value.gamesPlayed === "number" && Number.isFinite(value.gamesPlayed)
     ? Math.max(0, Math.min(4, Math.floor(value.gamesPlayed)))
     : 0;
@@ -125,8 +127,11 @@ export class WhotProfileService {
 
   async getPreferences(userId: string): Promise<{ preferences: PlayerPreferences; highestAiLevel: number; aiPracticeProgress: AIPracticeProgress }> {
     const row = await this.store.one("preferences", { userId });
-    const highestAiLevel = Math.max(1, Math.min(MAX_AI_LEVEL, row?.highestAiLevel ?? 1));
     const data = (row?.data ?? {}) as Record<string, unknown>;
+    const progressVersion = (data.aiPracticeProgress as Record<string, unknown> | undefined)?.version;
+    const highestAiLevel = progressVersion === 1
+      ? Math.max(1, Math.min(MAX_AI_LEVEL, row?.highestAiLevel ?? 1))
+      : 1;
     return {
       preferences: sanitizePreferences(data),
       highestAiLevel,
@@ -138,8 +143,11 @@ export class WhotProfileService {
     // Compare-and-set prevents a simultaneous preferences update from overwriting a just-recorded game result.
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const existing = await this.store.one("preferences", { userId });
-      const level = Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1));
       const currentData = (existing?.data ?? {}) as Record<string, unknown>;
+      const progressVersion = (currentData.aiPracticeProgress as Record<string, unknown> | undefined)?.version;
+      const level = progressVersion === 1
+        ? Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1))
+        : 1;
       const next = sanitizePreferences(patch, sanitizePreferences(currentData));
       // Unlocks are awarded only by recordPracticeResult after a completed five-game challenge.
       // A preferences PATCH can never grant AI difficulty levels.
@@ -181,8 +189,11 @@ export class WhotProfileService {
     // Compare-and-set makes match result recording idempotent even if the client retries or two results arrive together.
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const existing = await this.store.one("preferences", { userId });
-      const highestAiLevel = Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1));
       const data = (existing?.data ?? {}) as Record<string, unknown>;
+      const progressVersion = (data.aiPracticeProgress as Record<string, unknown> | undefined)?.version;
+      const highestAiLevel = progressVersion === 1
+        ? Math.max(1, Math.min(MAX_AI_LEVEL, existing?.highestAiLevel ?? 1))
+        : 1;
       let progress = sanitizeAIPracticeProgress(data.aiPracticeProgress, highestAiLevel);
       if (progress.processedMatchIds.includes(input.matchId)) {
         return ok({ highestAiLevel, aiPracticeProgress: progress, promoted: false, challengeReset: false, replayed: true });
