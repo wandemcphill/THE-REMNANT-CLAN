@@ -5,6 +5,7 @@ import {
   deriveFallbackMediaUrl,
   HIDDEN_PROFILE_FIELDS,
   isMissingProfileExpansionColumnError,
+  normalizePrivacySettings,
   PUBLIC_PROFILE_COLUMNS,
   PUBLIC_PROFILE_FIELDS,
   projectPlayerProfileCard,
@@ -159,6 +160,16 @@ describe("public profile column classification", () => {
     expect(migration).toMatch(/privacy_settings ->> 'discoverable'/i);
     expect(migration).toMatch(/create or replace function public\.trc_admin_list_profiles\(\)/i);
     expect(migration).toMatch(/private\.is_admin\(\)/i);
+    expect(migration).toMatch(/create or replace function public\.trc_list_birthday_profiles\(\)/i);
+    expect(migration).toMatch(/show_birthday/i);
+    expect(migration).toMatch(/create or replace function public\.trc_get_profile_sync_states\(p_user_ids uuid\[\]\)/i);
+    expect(migration).toMatch(/create or replace function public\.trc_list_referral_leaderboard\(\)/i);
+    expect(migration).toMatch(/create or replace function public\.trc_list_my_referrals\(\)/i);
+  });
+
+  it("defaults birthday sharing to off", () => {
+    expect(normalizePrivacySettings().show_birthday).toBe(false);
+    expect(normalizePrivacySettings({ show_birthday: true }).show_birthday).toBe(true);
   });
 
   it("builds a select list without wildcards or duplicates", () => {
