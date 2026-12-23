@@ -75,12 +75,27 @@ export const supabaseRoomRentalGateway: RoomRentalGateway = {
         const { data: room, error: roomError } = await db.from("trc_whot_rooms").select("status,match_id,games_played").eq("id", rental.room_id).maybeSingle();
         if (roomError) throw new Error(roomError.message);
         status = room?.status ?? null;
-        matchId = typeof room?.match_id === "string" ? room.match_id : (Number(room?.games_played ?? 0) > 0 ? "completed-match" : null);
+        const { data: priorMatch, error: matchError } = await db.from("trc_whot_matches")
+          .select("id")
+          .eq("room_id", rental.room_id)
+          .limit(1)
+          .maybeSingle();
+        if (matchError) throw new Error(matchError.message);
+        matchId = typeof room?.match_id === "string"
+          ? room.match_id
+          : (typeof priorMatch?.id === "string" ? priorMatch.id : (Number(room?.games_played ?? 0) > 0 ? "completed-match" : null));
       } else {
         const { data: room, error: roomError } = await db.from("trc_board_rooms").select("status,match_id").eq("id", rental.room_id).eq("game", game).maybeSingle();
         if (roomError) throw new Error(roomError.message);
         status = room?.status ?? null;
-        matchId = typeof room?.match_id === "string" ? room.match_id : null;
+        const { data: priorMatch, error: matchError } = await db.from("trc_board_matches")
+          .select("id")
+          .eq("room_id", rental.room_id)
+          .eq("game", game)
+          .limit(1)
+          .maybeSingle();
+        if (matchError) throw new Error(matchError.message);
+        matchId = typeof room?.match_id === "string" ? room.match_id : (typeof priorMatch?.id === "string" ? priorMatch.id : null);
       }
       // A match id means the room was successfully started even if its room row has since
       // moved to "completed". Its host rent must settle, never be refunded by reconciliation.
