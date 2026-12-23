@@ -69,7 +69,6 @@ import {
 import { useOnlineMatch } from '@/games/trc-whot-arena/game/network/useOnlineMatch';
 import { reactionText } from '@/games/trc-whot-arena/game/social/socialAdapter';
 import { WhotLoungeScene3D, type CameraPresetId } from '@/games/trc-whot-arena/game/table/loungeScene3D';
-import { preloadNigerianAvatars } from '@/games/trc-whot-arena/game/avatars/avatarRig3D';
 import { computeAIMoveForMatch } from '@/lib/games/whot/ai/whotAI';
 import { NIGERIAN_AVATAR_REGISTRY, getAvatarById, type AvatarCustomisationState } from '@/lib/games/whot/avatars/registry';
 import { SHAPE_LABELS, getCardTheme, type CardThemeId, type PlayableShape } from '@/lib/games/whot/cards/catalogue';
@@ -626,8 +625,6 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
   const launchPractice = useCallback(
     (params: { seats: PlayerSeatConfig[]; ruleset: WhotRuleset; cardTheme: CardThemeId; newTableTheme?: TableThemeId; title: string; aiLevel?: number }) => {
       soundRef.current?.unlock();
-      // Begin loading the chosen seats' characters while the practice match is prepared.
-      preloadNigerianAvatars(params.seats.map((seat) => getAvatarById(seat.avatarId)));
       announcerRef.current?.resetMatchDeduplication();
       processedPracticeEvents.current = 0;
       const fresh = createWhotMatch({
