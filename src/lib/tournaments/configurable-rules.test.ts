@@ -29,6 +29,14 @@ describe("configurable tournament rules", () => {
     expect(plan.rounds.flatMap((round) => round.tables).every((table) => table.playerIds.length >= 2)).toBe(true);
   });
 
+  it("plans the organiser's 36-player WHOT progression to a final four", () => {
+    const plan = planConfigurableTournament(Array.from({ length: 36 }, (_, i) => `p${i + 1}`), base);
+    expect(plan.rounds.map((round) => [round.entrants, round.advancing])).toEqual([
+      [36, 18], [18, 10], [10, 6], [6, 4], [4, 1],
+    ]);
+    expect(plan.rounds[0].tables).toHaveLength(9);
+  });
+
   it("balances groups without one-player tables", () => {
     expect(allocateTournamentGroups(Array.from({ length: 10 }, (_, i) => i), 4).map((g) => g.length)).toEqual([3, 3, 4]);
   });
