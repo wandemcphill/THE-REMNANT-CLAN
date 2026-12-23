@@ -87,6 +87,13 @@ export function GamesCatalogueClient({
 
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
+              href="/games/private-requests"
+              className="trc-btn-quiet text-xs"
+            >
+              <Users className="h-3.5 w-3.5 text-[#F5C542]" />
+              <span>Private room requests</span>
+            </Link>
+            <Link
               href="/ludo/computer"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2E6BFF] px-4 py-2.5 text-xs font-extrabold text-white shadow-[0_12px_26px_-10px_rgba(46,107,255,0.85)] hover:brightness-110 transition"
             >
