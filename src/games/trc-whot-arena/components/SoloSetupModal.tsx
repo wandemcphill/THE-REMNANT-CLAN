@@ -114,7 +114,7 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
                       : 'border-white/10 bg-[#131722] text-[#C8CDD8]'
                   }`}
                 >
-                  AI Ladder (L1–L20)
+                  AI Ladder (L1–L5)
                 </button>
                 <button
                   type="button"
@@ -130,27 +130,34 @@ export const SoloSetupModal: React.FC<SoloSetupModalProps> = ({
               </div>
             </div>
 
-            <div>
-              <span className="mb-1.5 block text-xs font-medium text-[#9EA4B3]">
-                Total Players Around 3D Table ({opponentCount + 1} Seats)
-              </span>
-              <div className="grid grid-cols-5 gap-1.5">
-                {[1, 2, 3, 4, 5].map((opps) => (
-                  <button
-                    key={opps}
-                    type="button"
-                    onClick={() => setOpponentCount(opps)}
-                    className={`rounded-lg border py-2 font-mono text-xs font-bold transition ${
-                      opponentCount === opps
-                        ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]'
-                        : 'border-white/10 bg-[#131722] text-[#C8CDD8]'
-                    }`}
-                  >
-                    {opps + 1}P
-                  </button>
-                ))}
+            {mode === 'friendly' ? (
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-[#9EA4B3]">
+                  Total Players Around 3D Table ({opponentCount + 1} Seats)
+                </span>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[1, 2, 3, 4, 5].map((opps) => (
+                    <button
+                      key={opps}
+                      type="button"
+                      onClick={() => setOpponentCount(opps)}
+                      className={`rounded-lg border py-2 font-mono text-xs font-bold transition ${
+                        opponentCount === opps
+                          ? 'border-[#F5C542] bg-[#F5C542]/15 text-[#F5C542]'
+                          : 'border-white/10 bg-[#131722] text-[#C8CDD8]'
+                      }`}
+                    >
+                      {opps + 1}P
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-lg border border-[#2CEAA3]/25 bg-[#0F1B1A] px-3 py-3 text-xs text-[#C8CDD8]">
+                <Bot className="h-5 w-5 shrink-0 text-[#2CEAA3]" />
+                <span><strong className="text-white">One-on-one practice.</strong> You play against one computer opponent. No TRC Coin, entry fee or prize.</span>
+              </div>
+            )}
           </div>
 
           {/* Five-game qualification ladder */}
