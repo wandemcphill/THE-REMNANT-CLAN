@@ -2,9 +2,14 @@
 -- Additive only: existing tournaments retain the previous four-player / winner-only defaults.
 
 alter table public.trc_ludo_tournaments
+  add column if not exists progression_version smallint not null default 0,
   add column if not exists table_size smallint not null default 4,
   add column if not exists qualifiers_per_table smallint not null default 1,
   add column if not exists final_table_size smallint not null default 2;
+
+alter table public.trc_ludo_tournaments
+  drop constraint if exists trc_ludo_tournaments_progression_version_check,
+  add constraint trc_ludo_tournaments_progression_version_check check (progression_version in (0, 1));
 
 alter table public.trc_ludo_tournaments
   drop constraint if exists trc_ludo_tournaments_table_size_check,
