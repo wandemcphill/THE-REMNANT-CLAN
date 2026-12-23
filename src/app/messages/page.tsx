@@ -1,7 +1,5 @@
 import { PageFrame } from "@/components/layout/PageChrome";
 import {
-  CORE_PUBLIC_PROFILE_COLUMNS,
-  isMissingProfileExpansionColumnError,
   PUBLIC_PROFILE_COLUMNS,
   withPublicProfileColumns,
 } from "@/lib/public-profile";
@@ -170,7 +168,7 @@ export default async function MessagesPage({
   if (user) {
     const [{ data: me }, { data: myThreads }, { data: unreadRows }] =
       await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.rpc("trc_get_my_profile"),
         withPublicProfileColumns((cols) =>
           supabase
             .from("dm_threads")
@@ -187,7 +185,7 @@ export default async function MessagesPage({
           .neq("sender_id", user.id),
       ]);
 
-    currentUser = (me as Profile | null) ?? null;
+    currentUser = (me as unknown as Profile | null) ?? null;
     threads = (myThreads || []) as DmThread[];
 
     for (const row of unreadRows || []) {
@@ -303,29 +301,26 @@ export default async function MessagesPage({
           );
         }
 
-        let memberRes = await supabase
-          .from("profiles")
-          .select(PUBLIC_PROFILE_COLUMNS)
-          .eq("role", "member")
-          .neq("id", currentUser.id)
-          .order("player_level", { ascending: false })
-          .limit(50);
-        if (isMissingProfileExpansionColumnError(memberRes.error)) {
-          memberRes = (await supabase
-            .from("profiles")
-            .select(CORE_PUBLIC_PROFILE_COLUMNS)
-            .eq("role", "member")
-            .neq("id", currentUser.id)
-            .order("updated_at", { ascending: false })
-            .limit(50)) as typeof memberRes;
+        const { data: directoryRows, error: directoryError } = await supabase.rpc(
+          "trc_list_directory_profiles",
+        );
+        if (directoryError) {
+          throw new Error("The privacy-filtered member messaging directory is unavailable");
         }
-        for (const mp of (memberRes.data || []) as unknown as Profile[]) {
-          if (blockedIds.has(mp.id)) continue;
-          const priv = mp.privacy_settings as
-            | { discoverable?: boolean; allow_dm_requests?: boolean }
-            | null
-            | undefined;
-          if (priv?.discoverable === false || priv?.allow_dm_requests === false) continue;
+        const memberRows = ((directoryRows || []) as unknown as Array<
+          Profile & { discoverable?: boolean; allow_dm_requests?: boolean }
+        >)
+          .filter(
+            (mp) =>
+              mp.role === "member" &&
+              mp.id !== currentUser.id &&
+              mp.discoverable !== false &&
+              mp.allow_dm_requests !== false &&
+              !blockedIds.has(mp.id),
+          )
+          .sort((a, b) => Number(b.player_level ?? 0) - Number(a.player_level ?? 0))
+          .slice(0, 50);
+        for (const mp of memberRows) {
           addContact(mp, `Level ${mp.player_level ?? 0} Member`, "community_member", null);
         }
       }
