@@ -35,7 +35,8 @@ async function roomStillRequestable(
     const { data, error } = await db.from("trc_board_rooms")
       .select("host_id,visibility,status,expires_at")
       .eq("id", roomId).eq("game", game).maybeSingle();
-    return !error && Boolean(data) && data.host_id === hostId && data.visibility === "private" &&
+    if (error || !data) return false;
+    return data.host_id === hostId && data.visibility === "private" &&
       ["open", "forming"].includes(String(data.status)) &&
       (!data.expires_at || Date.parse(String(data.expires_at)) > Date.now());
   }
@@ -43,14 +44,16 @@ async function roomStillRequestable(
     const { data, error } = await db.from("trc_whot_rooms")
       .select("host_user_id,visibility,status,expires_at,kind")
       .eq("id", roomId).maybeSingle();
-    return !error && Boolean(data) && data.host_user_id === hostId && data.visibility === "private" &&
+    if (error || !data) return false;
+    return data.host_user_id === hostId && data.visibility === "private" &&
       data.kind === "casual" && data.status === "open" &&
       (!data.expires_at || Date.parse(String(data.expires_at)) > Date.now());
   }
   const { data, error } = await db.from("trc_ludo_rooms")
     .select("host_user_id,status,expires_at")
     .eq("id", roomId).maybeSingle();
-  return !error && Boolean(data) && data.host_user_id === hostId && data.status === "lobby" &&
+  if (error || !data) return false;
+  return data.host_user_id === hostId && data.status === "lobby" &&
     (!data.expires_at || Date.parse(String(data.expires_at)) > Date.now());
 }
 
