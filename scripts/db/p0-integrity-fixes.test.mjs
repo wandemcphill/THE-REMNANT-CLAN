@@ -49,34 +49,30 @@ async function makeUser(label, role = "member") {
   const metadata = JSON.stringify({ username, display_name: label });
 
   if (role !== "member") {
-    // Privileged test identities must be created through a trusted fixture path.
-    // Skip the auth.users default-member trigger, then insert the requested role
-    // as service_role; the normal mandatory-platform-follow trigger still runs.
+    // Privileged identities in this disposable replay are trusted fixtures.
+    // Bypass auth/profile insert triggers while creating them, then explicitly
+    // apply the mandatory platform-follow rule after the official account exists.
     await admin.query("set session_replication_role = replica");
     try {
       await admin.query(
         "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
         [id, email, metadata]
       );
-    } finally {
-      await admin.query("set session_replication_role = origin");
-    }
-    await admin.query("select set_config('request.jwt.claim.role', 'service_role', false)");
-    try {
       await admin.query(
         "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4)",
         [id, username, label, role]
       );
     } finally {
-      await admin.query("select set_config('request.jwt.claim.role', '', false)");
+      await admin.query("set session_replication_role = origin");
     }
+    await admin.query("select public.trc_ensure_official_platform_follow($1::uuid)", [id]);
   } else {
     // handle_new_auth_user creates the corresponding member profile using metadata.
     await admin.query(
       "insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)",
       [id, email, metadata]
     );
-    // Ensure the profile exists whether the auth trigger is enabled in this
+    // Ensure the profile exists whether the auth trigger was enabled in this
     // disposable fixture database or not.
     await admin.query(
       "insert into public.profiles (id, username, display_name, role) values ($1, $2, $3, $4) on conflict (id) do nothing",
