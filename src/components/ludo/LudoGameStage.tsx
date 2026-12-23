@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expand, Loader2, RefreshCw, Volume2, VolumeX, Wifi, WifiOff, Zap } from "lucide-react";
 import { LudoGameProvider, useLudoSession, type LudoPlayMode } from "./LudoGameProvider";
-import { useGameViewPreference } from "@/components/games/GameViewPreference";
+import { GameViewSwitch, useGameViewPreference } from "@/components/games/GameViewPreference";
 import { Ludo2DGame } from "./Ludo2DGame";
 
 export const LUDO_BUILD_PATH = "/games/trc-ludo-3d/index.html";
@@ -165,13 +165,27 @@ function Stage({ backHref, backLabel }: { backHref: string; backLabel: string })
 }
 
 function PresentationStage(props: { mode: LudoPlayMode; viewerName: string; viewerPhotoUrl: string; backHref: string; backLabel: string }) {
-  const { mode: viewMode, ready } = useGameViewPreference("ludo", "3d");
+  const { mode: viewMode, choose, ready } = useGameViewPreference("ludo", "3d");
   if (!ready) {
     return <div className="flex min-h-[420px] items-center justify-center rounded-2xl border border-white/10 bg-slate-950 text-sm text-slate-300"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Preparing your preferred Ludo display...</div>;
   }
-  return viewMode === "2d"
-    ? <Ludo2DGame mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} />
-    : <LudoGameProvider mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl}><Stage backHref={props.backHref} backLabel={props.backLabel} /></LudoGameProvider>;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {props.mode.kind === "online" ? (
+          <>
+            <p className="text-xs text-[var(--trc-ink-muted)]">This is the same live match. Switching views reconnects your seat without creating a new match.</p>
+            <GameViewSwitch value={viewMode} onChange={choose} />
+          </>
+        ) : (
+          <p className="text-xs text-[var(--trc-ink-muted)]">Your practice game keeps its local engine active. Choose 2D or 3D in the Ludo lobby before starting a new practice match.</p>
+        )}
+      </div>
+      {viewMode === "2d"
+        ? <Ludo2DGame mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl} backHref={props.backHref} backLabel={props.backLabel} />
+        : <LudoGameProvider mode={props.mode} viewerName={props.viewerName} viewerPhotoUrl={props.viewerPhotoUrl}><Stage backHref={props.backHref} backLabel={props.backLabel} /></LudoGameProvider>}
+    </div>
+  );
 }
 
 /** The same match can be rendered by the existing Godot 3D client or the new React 2D client. */
