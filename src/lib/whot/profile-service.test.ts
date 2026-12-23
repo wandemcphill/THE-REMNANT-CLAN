@@ -140,3 +140,34 @@ test("WHOT practice ladder keeps concurrent unique results with compare-and-set 
   assert.equal(latest.aiPracticeProgress.wins, 1);
   assert.equal(latest.aiPracticeProgress.processedMatchIds.length, 2);
 });
+
+
+test("legacy 20-tier WHOT unlock data resets to Level 1 for the five-level ladder", async () => {
+  const { service, rows } = makeService();
+  await (rows as Map<string, PreferenceRow>).set("legacy-member", {
+    userId: "legacy-member",
+    data: {},
+    highestAiLevel: 18,
+    updatedAt: 100,
+  });
+
+  const profile = await service.getPreferences("legacy-member");
+  assert.equal(profile.highestAiLevel, 1);
+  assert.deepEqual(
+    {
+      version: profile.aiPracticeProgress.version,
+      level: profile.aiPracticeProgress.level,
+      gamesPlayed: profile.aiPracticeProgress.gamesPlayed,
+    },
+    { version: 1, level: 1, gamesPlayed: 0 },
+  );
+
+  const firstResult = await service.recordPracticeResult("legacy-member", {
+    level: 1,
+    won: true,
+    matchId: "legacy-reset-first-game",
+  });
+  assert.equal(firstResult.ok, true);
+  const saved = rows.get("legacy-member");
+  assert.equal(saved?.highestAiLevel, 1);
+});
