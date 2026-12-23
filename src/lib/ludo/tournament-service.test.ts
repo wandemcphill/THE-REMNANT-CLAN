@@ -15,7 +15,7 @@ async function newTournament(ctx: Ctx, size: TournamentSize, ruleset: "classic" 
     startsAtMs: ctx.clock.t + START_IN,
     tableSize: progression.tableSize ?? 4,
     qualifiersPerTable: progression.qualifiersPerTable ?? 1,
-    finalTableSize: progression.finalTableSize ?? 2,
+    finalTableSize: progression.finalTableSize ?? (size === 16 ? 4 : size === 36 ? 3 : 2),
   });
   if (!res.ok) throw new Error(`create failed: ${res.code}`);
   return res.view.tournament;
@@ -57,15 +57,15 @@ describe("bracket planner", () => {
   it("supports default winner-advances brackets and automatic byes", () => {
     const shapes = {
       8: [2, 1],
-      16: [4, 2, 1],
+      16: [4, 1],
       32: [8, 2, 1],
-      36: [9, 3, 2, 1],
+      36: [9, 3, 1],
     } as const;
     for (const size of [8, 16, 32, 36] as const) {
       const plan = planBracket(size);
       const rounds = [...new Set(plan.map((p) => p.roundNumber))];
       expect(rounds.map((r) => plan.filter((p) => p.roundNumber === r).length)).toEqual([...shapes[size]]);
-      expect(plan.every((p) => p.seatsExpected >= 1 && p.seatsExpected <= 4)).toBe(true);
+      expect(plan.every((p) => p.seatsExpected >= 2 && p.seatsExpected <= 4)).toBe(true);
       expect(plan.filter((p) => p.isFinal)).toHaveLength(1);
       expect(plan.filter((p) => p.roundNumber === 1).reduce((a, p) => a + p.seatsExpected, 0)).toBe(size);
       for (const p of plan.filter((x) => x.roundNumber > 1)) {
@@ -160,11 +160,11 @@ describe("tournament play", () => {
     expect(launched.ok).toBe(true);
     const tables = await ctx.store.listTables(t.id);
     const roundCounts = [1, 2, 3, 4].map((round) => tables.filter((table) => table.roundNumber === round).length);
-    expect(roundCounts).toEqual([9, 3, 2, 1]);
+    expect(roundCounts).toEqual([9, 3, 1]);
     const firstRound = tables.filter((table) => table.roundNumber === 1);
     expect(firstRound.every((table) => table.playerIds.length === 4)).toBe(true);
     expect(new Set(firstRound.flatMap((table) => table.playerIds)).size).toBe(36);
-    expect(tables.find((table) => table.isFinal)?.seatsExpected).toBe(2);
+    expect(tables.find((table) => table.isFinal)?.seatsExpected).toBe(3);
   });
 
   it("runs an 8-player bracket: 2 tables of 4, then a final, advancing only from completed matches", async () => {
@@ -255,7 +255,7 @@ describe("tournament play", () => {
       expect(finished.status).toBe("completed");
       const tables = await ctx.store.listTables(t.id);
       const rounds = [...new Set(tables.map((x) => x.roundNumber))].length;
-      expect(rounds).toBe(3);
+      expect(rounds).toBe(size === 32 ? 3 : 2);
       expect(tables.every((x) => x.status === "completed")).toBe(true);
       expect((await ctx.store.listEntries(t.id)).filter((e) => e.status === "champion")).toHaveLength(1);
       // No player ever sat at more than one table in the same round.
