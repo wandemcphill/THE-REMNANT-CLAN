@@ -164,8 +164,8 @@ export function ActiveGiveawaysClient({ currentUser, freeGiveaways, paidRaffles,
                     {paid ? <span className="inline-flex items-center gap-1"><Coins className="h-3.5 w-3.5 text-amber-300" /> Entry requirement: <strong className="text-amber-200">{money(item.entry_fee)} TRC Coin</strong></span> : <span className="font-bold text-emerald-200">Free to enter</span>}
                     {paid ? <p className="mt-1 text-[11px] text-slate-400">Your entry fee is debited once and is not added to the prize pool. One entry per account.</p> : <p className="mt-1 text-[11px] text-slate-400">Sponsored by {item.sponsor_name}.</p>}
                   </div>
-                  <button type="button" disabled={busyId !== null || joined || !adultConfirmed} onClick={() => void join(item.id, item.kind)} className="mt-5 min-h-11 w-full rounded-xl bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50">
-                    {busyId === item.id ? "Confirming entry…" : joined ? "Already entered" : !adultConfirmed ? "Confirm 18+ above to join" : "Join now"}
+                  <button type="button" disabled={busyId !== null || joined || (Boolean(currentUser) && !adultConfirmed)} onClick={() => void join(item.id, item.kind)} className="mt-5 min-h-11 w-full rounded-xl bg-blue-600 px-4 text-sm font-black text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50">
+                    {busyId === item.id ? "Confirming entry…" : joined ? "Already entered" : !currentUser ? "Sign in to join" : !adultConfirmed ? "Confirm 18+ above to join" : "Join now"}
                   </button>
                 </article>
               );
