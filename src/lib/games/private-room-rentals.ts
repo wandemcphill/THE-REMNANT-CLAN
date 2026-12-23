@@ -72,10 +72,10 @@ export const supabaseRoomRentalGateway: RoomRentalGateway = {
       let status: string | null = null;
       let matchId: string | null = null;
       if (game === "whot") {
-        const { data: room, error: roomError } = await db.from("trc_whot_rooms").select("status,match_id").eq("id", rental.room_id).maybeSingle();
+        const { data: room, error: roomError } = await db.from("trc_whot_rooms").select("status,match_id,games_played").eq("id", rental.room_id).maybeSingle();
         if (roomError) throw new Error(roomError.message);
         status = room?.status ?? null;
-        matchId = typeof room?.match_id === "string" ? room.match_id : null;
+        matchId = typeof room?.match_id === "string" ? room.match_id : (Number(room?.games_played ?? 0) > 0 ? "completed-match" : null);
       } else {
         const { data: room, error: roomError } = await db.from("trc_board_rooms").select("status,match_id").eq("id", rental.room_id).eq("game", game).maybeSingle();
         if (roomError) throw new Error(roomError.message);
