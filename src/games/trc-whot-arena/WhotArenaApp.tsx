@@ -515,12 +515,9 @@ export default function WhotArenaApp({ initial }: { initial?: WhotArenaInitial }
     const scene = sceneRef.current;
     if (!scene) return;
     if (isOnline && !snap) return;
-    // Warm the exact character models required by this table before seat creation.
-    preloadNigerianAvatars(displayState.players.map((player) => getAvatarById(player.avatarId)));
     scene.setLocalPlayerId(localPlayerId);
-    if (!isOnline) scene.setLocalAvatarLook(profile.userId, profile.avatarCustomisations[profile.selectedAvatarId]);
-    scene.syncMatchState(displayState, legalMoves?.playableCardIds ?? [], screen === 'playing' && isSpectator);
-  }, [displayState, legalMoves, screen, isSpectator, isOnline, snap, localPlayerId, profile.userId, profile.selectedAvatarId, profile.avatarCustomisations]);
+    scene.syncMatchState(displayState, legalMoves?.playableCardIds ?? [], screen === 'playing' && isSpectator, playerIdentities);
+  }, [displayState, legalMoves, screen, isSpectator, isOnline, snap, localPlayerId, playerIdentities, shouldRender3D]);
 
   // Practice events (online events arrive through the hook, already de-duplicated).
   useEffect(() => {
