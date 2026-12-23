@@ -101,7 +101,7 @@ export default async function ProfilePage({
   const projectedCard = profileCardData as unknown as ProjectedPlayerCard;
   const profile = {
     ...(profileRow as unknown as Profile),
-    ...(profileCardData as Partial<Profile>),
+    ...(profileCardData as unknown as Partial<Profile>),
     ...(currentUser?.id === profileRow.id ? currentUser : {}),
   } as Profile;
 
