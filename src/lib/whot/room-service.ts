@@ -740,11 +740,6 @@ export class WhotRoomService {
         cancelled += 1;
       }
     }
-    // Fixed rental expiry for private rooms; live matches are never cut off mid-game.
-    for (const r of await this.store.select("rooms", { visibility: "private", status: "open", expiresAt: { lte: now } })) {
-      await this.cancelInternal(r, "private room rental expired");
-      cancelled += 1;
-    }
     // End a private wager room at the exact end of the host's paid 24/48-hour rental.
     // Cancellation refunds any still-held player entry and the room-rent clearing account.
     for (const r of await this.store.select("rooms", {
