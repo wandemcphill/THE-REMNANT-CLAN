@@ -162,6 +162,7 @@ export class LudoMatchService {
       ruleset: rulesetConfigFor(settings, input.rulesetId),
       players: enginePlayers,
       startingPlayerIdx: startIdx,
+      tournamentPlacementMode: Boolean(input.tournamentId),
     });
     const now = this.now();
     const record: MatchRecord = {
