@@ -176,9 +176,23 @@ describe("tournament play", () => {
     expect(tables.some((table) => table.isFinal)).toBe(false); // Later rounds are created from actual qualifiers.
   });
 
+  it("keeps pre-migration tournaments on their existing pre-generated bracket path", async () => {
+    const ctx = setup();
+    const t = await newTournament(ctx, 8);
+    await ctx.store.updateTournament(t.id, { progressionVersion: 0 });
+    await register(ctx, t.id, 8);
+    ctx.clock.t += START_IN;
+    await ctx.tournaments.sweep();
+    const tables = await ctx.store.listTables(t.id);
+    expect(tables).toHaveLength(3);
+    expect(tables.filter((table) => table.roundNumber === 1)).toHaveLength(2);
+    expect(tables.find((table) => table.roundNumber === 2)?.status).toBe("pending");
+  });
+
   it("runs an 8-player bracket: 2 tables of 4, then a final, advancing only from completed matches", async () => {
     const ctx = setup();
     const t = await newTournament(ctx, 8);
+    expect(t.progressionVersion).toBe(1);
     await register(ctx, t.id, 8);
     // Countdown and scheduled launch.
     const early = await ctx.tournaments.view(t.id, ctx.users[1].id);
