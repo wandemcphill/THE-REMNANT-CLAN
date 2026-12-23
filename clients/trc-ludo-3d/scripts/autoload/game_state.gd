@@ -49,7 +49,9 @@ var pending_match_config: Dictionary = {
 }
 
 ## Last authoritative snapshot payload handed over by the host before the match scene was ready.
-var pending_snapshot: Dictionary = {}\n## Local practice state transferred from the 2D renderer when switching to 3D.\nvar pending_practice_snapshot: Dictionary = {}
+var pending_snapshot: Dictionary = {}
+## Local practice state transferred from the 2D renderer when switching to 3D.
+var pending_practice_snapshot: Dictionary = {}
 ## Loadouts per seat colour for the current online match: {"0": {"board": "classic", ...}}
 var seat_loadouts: Dictionary = {}
 ## Palettes for themes the server says are in use at this table (covers admin-created themes).
